@@ -58,6 +58,7 @@ public sealed class RootNavigator : IDisposable
         mainShell = sessionScope.ServiceProvider.GetRequiredService<MainShellViewModel>();
         mainShell.LogoutRequested += OnLogoutRequested;
         window.Content = new MainShellView { DataContext = mainShell };
+        rootServices.GetRequiredService<PlanificadorProcesos>().Iniciar();
     }
 
     private void OnLogoutRequested()
@@ -71,6 +72,7 @@ public sealed class RootNavigator : IDisposable
 
     private void DisposeSession()
     {
+        rootServices.GetService<PlanificadorProcesos>()?.Detener();
         if (mainShell is not null)
         {
             mainShell.LogoutRequested -= OnLogoutRequested;

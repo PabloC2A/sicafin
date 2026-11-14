@@ -49,6 +49,7 @@ public static class Rutas
     public const string PeriodoContable = nameof(PeriodoContable);
     public const string CierresContables = nameof(CierresContables);
     public const string ResumenesAnuales = nameof(ResumenesAnuales);
+    public const string Respaldos = nameof(Respaldos);
     public const string PlanCuentas = nameof(PlanCuentas);
     public const string Seguridad = nameof(Seguridad);
     public const string UsuariosSistema = nameof(UsuariosSistema);

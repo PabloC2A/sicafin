@@ -10,6 +10,23 @@ namespace SICAFIN.Tests.E2E;
 public sealed class AuxiliaresFase10Tests : E2EJourneyTest
 {
     [Fact]
+    public async Task RegistroDesdePantalla_PersisteRefrescaYRechazaDuplicado()
+    {
+        var mundo = await MundoLogueadoAsync("registro-anual-ui");
+        using var scope = mundo.Boot.Services.CreateScope();
+        var vm = scope.ServiceProvider.GetRequiredService<ResumenesAnualesViewModel>(); await vm.CargaActual;
+        vm.Anio = 2025; vm.NuevoRegistroCommand.Execute(null);
+        vm.CuentaRegistro = "1.1.01.05.01"; vm.OficinaRegistro = "01"; vm.MonedaRegistro = "usd"; vm.DebeRegistro = 125.50m; vm.HaberRegistro = 25m;
+        await vm.GuardarRegistroCommand.ExecuteAsync(null);
+        Assert.Null(vm.ErrorRegistro); Assert.False(vm.MostrarRegistro);
+        var item = Assert.Single(vm.Paginador.Elementos); Assert.Equal(100.50m, item.SaldoCierre); Assert.Equal("USD", item.MonedaCodigo);
+        vm.NuevoRegistroCommand.Execute(null); vm.CuentaRegistro = item.CuentaCodigo; vm.DebeRegistro = 1;
+        await vm.GuardarRegistroCommand.ExecuteAsync(null);
+        Assert.NotNull(vm.ErrorRegistro); Assert.True(vm.MostrarRegistro);
+        var rows = await Send(mundo, new ListarResumenesAnuales(2025)); Assert.Single(rows.Valor);
+        vm.Desactivar();
+    }
+    [Fact]
     public async Task ResumenAnualPersistidoSeConsultaPorAnioYUsuarioRestringidoNoPuedeLeerlo()
     {
         var mundo = await MundoLogueadoAsync("auxiliares-fase10");

@@ -28,6 +28,7 @@ public sealed class AnualesFase10LayoutTests
         m.Send(Arg.Any<ListarResumenesAnuales>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<ResumenAnualDto>>.Exitoso([
             new(Guid.NewGuid(), 2026, "1.1.01.05.01-CUENTA-LARGA", "OFICINA-NORTE", "USD", 125000.25m, 10000.20m, 115000.05m)]));
         using var nav = new NavigationStore(); var vm = new ResumenesAnualesViewModel(m, ContabilidadFase8Datos.Sesion(), nav, FechaFija.Defecto); await vm.CargaActual;
+        vm.NuevoRegistroCommand.Execute(null);
         var view = new ResumenesAnualesView { DataContext = vm }; var window = new Window { Width = ancho, Height = 1000, RequestedThemeVariant = oscuro ? ThemeVariant.Dark : ThemeVariant.Light, Content = new ScrollViewer { Content = view } };
         try
         {

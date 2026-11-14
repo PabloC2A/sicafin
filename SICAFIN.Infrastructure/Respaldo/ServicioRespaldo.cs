@@ -6,7 +6,7 @@ using SICAFIN.Infrastructure.Persistence;
 namespace SICAFIN.Infrastructure.Respaldo;
 
 /// <summary>
-/// Respaldo del libro SQLite (VACUUM INTO + copia timestamped). La cajera lo
+/// Respaldo cifrado y consistente del libro SQLite. La cajera lo
 /// invoca al cierre; el archivo queda en AppData/Sicafin/respaldos.
 /// </summary>
 public sealed class ServicioRespaldo : IServicioRespaldo
@@ -21,28 +21,10 @@ public sealed class ServicioRespaldo : IServicioRespaldo
     public async Task<string> CrearAsync(string destinoDir, CancellationToken ct = default)
     {
         Directory.CreateDirectory(destinoDir);
-        var destino = Path.Combine(destinoDir, $"sicafin-{DateTime.UtcNow:yyyyMMdd-HHmmss}.db");
-
-        var conexion = (SqliteConnection)_context.Database.GetDbConnection();
-        var cerrar = false;
-        if (conexion.State != System.Data.ConnectionState.Open)
-        {
-            await conexion.OpenAsync(ct);
-            cerrar = true;
-        }
-
-        try
-        {
-            using var comando = conexion.CreateCommand();
-            comando.CommandText = $"VACUUM INTO '{destino.Replace("'", "''")}'";
-            await comando.ExecuteNonQueryAsync(ct);
-        }
-        finally
-        {
-            if (cerrar)
-                await conexion.CloseAsync();
-        }
-
+        var destino = Path.Combine(destinoDir, $"sicafin-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.db");
+        var template = _context.Database.GetDbConnection().ConnectionString;
+        var source = new SqliteConnectionStringBuilder(template).DataSource;
+        await Task.Run(() => { ct.ThrowIfCancellationRequested(); GestorRespaldosLocales.Copiar(template, source, destino); }, ct);
         return destino;
     }
 }

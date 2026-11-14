@@ -47,7 +47,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         ProximaEjecucionProceso = null;
         ProcesoActivo = true;
         _dialogos.MostrarDialogoCatalogo(this, "Nuevo proceso programado",
-            "Registre una programación de referencia; el sistema no ejecuta este proceso automáticamente.", ModoDialogoCatalogo.Proceso,
+            "Configure CRON. Los procesos del sistema se ejecutan con la aplicación abierta y una sesión contable autorizada.", ModoDialogoCatalogo.Proceso,
             ConfirmarProcesoCommand, CancelarDialogoCommand, "Crear");
     }
 
@@ -65,7 +65,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         _horaProximaEjecucionProceso = proceso.ProximaEjecucion?.TimeOfDay ?? TimeSpan.Zero;
         ProcesoActivo = proceso.Activo;
         _dialogos.MostrarDialogoCatalogo(this, "Editar proceso programado",
-            "Actualice la programación, próxima ejecución o disponibilidad.", ModoDialogoCatalogo.Proceso,
+            "Actualice CRON, la fecha mínima de ejecución o la disponibilidad.", ModoDialogoCatalogo.Proceso,
             ConfirmarProcesoCommand, CancelarDialogoCommand, "Guardar");
     }
 

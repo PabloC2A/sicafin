@@ -6,8 +6,22 @@
              x:Class="SICAFIN.Desktop.Views.Contabilidad.ResumenesAnualesView" x:DataType="vm:ResumenesAnualesViewModel">
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Resúmenes anuales" Breadcrumb="Inicio › Contabilidad › Resúmenes anuales" Subtitle="Consulta de los registros anuales guardados por cuenta, oficina y moneda">
-            <layout:PageHeader.ExtraActions><Button Content="Volver a contabilidad" Command="{Binding VolverCommand}" Classes="secondary-button"/></layout:PageHeader.ExtraActions>
+            <layout:PageHeader.ExtraActions><StackPanel Orientation="Horizontal" Spacing="8"><Button Command="{Binding NuevoRegistroCommand}" Classes="primary-button" IsVisible="{Binding PuedeRegistrar}" IsEnabled="{Binding !Ocupado}"><primitives:IconLabel Icon="Plus" Text="Registrar resumen" IconBrush="{DynamicResource PrimaryActionForegroundColor}"/></Button><Button Content="Volver a contabilidad" Command="{Binding VolverCommand}" Classes="secondary-button"/></StackPanel></layout:PageHeader.ExtraActions>
         </layout:PageHeader>
+        <Border Classes="card" Padding="24" IsVisible="{Binding MostrarRegistro}"><StackPanel Spacing="16">
+            <TextBlock Text="Registrar resumen anual" Classes="card-heading"/>
+            <TextBlock Text="Use el año y los códigos de cuenta, oficina y moneda del registro original. Esta acción no contabiliza movimientos ni reemplaza registros existentes." Classes="caption-text" TextWrapping="Wrap"/>
+            <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="760" ColumnSpacing="16" RowSpacing="16">
+                <StackPanel Spacing="6"><TextBlock Text="Año del registro" Classes="form-label"/><forms:AccessibleNumericUpDown Value="{Binding Anio}" Minimum="2000" Maximum="2100" FormatString="0" Increment="1" AutomationProperties.Name="Año del nuevo resumen"/></StackPanel>
+                <StackPanel Spacing="6"><TextBlock Text="Código de cuenta" Classes="form-label"/><TextBox Text="{Binding CuentaRegistro}" MaxLength="30" AutomationProperties.Name="Código de cuenta del resumen"/></StackPanel>
+                <StackPanel Spacing="6"><TextBlock Text="Código de oficina" Classes="form-label"/><TextBox Text="{Binding OficinaRegistro}" MaxLength="30" AutomationProperties.Name="Código de oficina del resumen"/></StackPanel>
+                <StackPanel Spacing="6"><TextBlock Text="Moneda" Classes="form-label"/><TextBox Text="{Binding MonedaRegistro}" MaxLength="10" AutomationProperties.Name="Moneda del resumen"/></StackPanel>
+                <StackPanel Spacing="6"><TextBlock Text="Debe" Classes="form-label"/><forms:AccessibleNumericUpDown Value="{Binding DebeRegistro}" Minimum="0" FormatString="N2" Increment="1" AutomationProperties.Name="Debe del resumen"/></StackPanel>
+                <StackPanel Spacing="6"><TextBlock Text="Haber" Classes="form-label"/><forms:AccessibleNumericUpDown Value="{Binding HaberRegistro}" Minimum="0" FormatString="N2" Increment="1" AutomationProperties.Name="Haber del resumen"/></StackPanel>
+            </layout:AdaptiveFieldsGrid>
+            <TextBlock Text="{Binding ErrorRegistro}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding ErrorRegistro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding !Ocupado}"><Button Command="{Binding GuardarRegistroCommand}" Classes="primary-button"><primitives:IconLabel Icon="ContentSaveOutline" Text="Guardar resumen" IconBrush="{DynamicResource PrimaryActionForegroundColor}"/></Button><Button Content="Cancelar" Command="{Binding CancelarRegistroCommand}" Classes="secondary-button"/></StackPanel>
+        </StackPanel></Border>
         <Border Classes="card" Padding="24"><StackPanel Spacing="16">
             <TextBlock Text="Esta consulta no genera cierres ni asientos. Cada fila corresponde a un resumen anual guardado; no se mezclan importes de distintas monedas." Classes="caption-text" TextWrapping="Wrap"/>
             <layout:AdaptiveFieldsGrid MaxColumns="3" CollapseWidth="760" ColumnSpacing="12" RowSpacing="12">

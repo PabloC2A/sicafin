@@ -4,8 +4,8 @@ namespace SICAFIN.Domain.Catalogos;
 
 /// <summary>
 /// Traducción de job: la lista de tareas de la noche
-/// (interés mensual, mora diaria, balance). Sin motor automático:
-/// el responsable las corre por caso de uso y cada corrida queda en bitácora.
+/// (interés mensual, mora diaria, balance). El planificador local y la ejecución
+/// manual usan los casos de uso; cada corrida queda en bitácora.
 /// </summary>
 public sealed class ProcesoProgramado : EntidadBase
 {
@@ -99,12 +99,8 @@ public sealed class ProcesoProgramado : EntidadBase
 
     private static void ValidarCron(string expresionCron)
     {
-        if (string.IsNullOrWhiteSpace(expresionCron))
-            throw new DomainException("La expresión cron del proceso es obligatoria.");
-
-        var partes = expresionCron.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (partes.Length is not (5 or 6))
-            throw new DomainException("La expresión cron debe tener 5 o 6 campos (ej. '0 22 * * *').");
+        try { _ = new ExpresionCron(expresionCron); }
+        catch (FormatException ex) { throw new DomainException(ex.Message); }
     }
 }
 

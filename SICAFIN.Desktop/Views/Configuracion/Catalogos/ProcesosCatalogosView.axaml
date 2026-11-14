@@ -71,7 +71,7 @@
                 <TextBlock Text="Sin ejecuciones registradas para este proceso." Classes="caption-text"><TextBlock.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="Historial.Vacio"/><Binding Path="!Ocupado"/><Binding Path="ErrorHistorial" Converter="{x:Static StringConverters.IsNullOrEmpty}"/></MultiBinding></TextBlock.IsVisible></TextBlock>
             </StackPanel>
 
-            <StackPanel Spacing="6"><TextBlock Text="Procesos registrados" Classes="card-heading"/><TextBlock Text="La programación es informativa: el sistema no ejecuta estos procesos automáticamente. El cierre de hoy se inicia desde su botón." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
+            <StackPanel Spacing="6"><TextBlock Text="Procesos programados" Classes="card-heading"/><TextBlock Text="CRON usa la hora local del equipo. Los procesos activos del sistema se ejecutan automáticamente con SICAFIN abierto y una sesión con permiso para registrar contabilidad. Mora, interés de ahorros, provisión, cierre y verificación del balance tienen ejecutor. Otros nombres requieren conectar su ejecutor. No se recuperan horarios omitidos mientras la aplicación está cerrada; puede ejecutar el cierre manualmente. Cada ocurrencia queda registrada y no se repite automáticamente si falla." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
             <controls:StandardTable x:Name="GuideTable" ContentMinWidth="640" IsVisible="{Binding !PaginadorProcesos.Vacio}">
                 <controls:StandardTable.Header><Grid ColumnDefinitions="2.4*,1.1*,1.6*,1*,96" ColumnSpacing="16">
                     <TextBlock Text="PROCESO" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/>
@@ -85,7 +85,7 @@
                         <StackPanel Spacing="4" VerticalAlignment="Center"><TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap"/><TextBlock Text="{Binding Descripcion}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding Descripcion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/></StackPanel>
                         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center"><TextBlock Text="{Binding ExpresionCron}" Classes="entity-mono" TextWrapping="Wrap"/><TextBlock Text="Expresión CRON" Classes="caption-text"/></StackPanel>
                         <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center">
-                            <TextBlock Text="Próxima" Classes="caption-text"/><TextBlock Text="{Binding ProximaEjecucion, StringFormat='{}{0:dd/MM/yyyy HH:mm}', TargetNullValue='Sin fecha programada'}" TextWrapping="Wrap"/>
+                            <TextBlock Text="No ejecutar antes de" Classes="caption-text"/><TextBlock Text="{Binding ProximaEjecucion, StringFormat='{}{0:dd/MM/yyyy HH:mm}', TargetNullValue='Sin restricción adicional'}" TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding UltimaEjecucion, StringFormat='Última: {0:dd/MM/yyyy HH:mm}', TargetNullValue='Sin ejecuciones previas'}" Classes="caption-text" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Grid.Column="3" VerticalAlignment="Center"><primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}"/><primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}"/></StackPanel>

@@ -37,6 +37,7 @@ internal static class DependencyInjectionConfigurator
 
         // 2. Inicialización obligatoria del bundle SQLitePCLRaw SQLCipher
         SQLitePCL.Batteries_V2.Init();
+        Infrastructure.Respaldo.GestorRespaldosLocales.AplicarPendiente(connectionString);
 
         var services = new ServiceCollection();
 
@@ -56,6 +57,8 @@ internal static class DependencyInjectionConfigurator
 
         // 5. Servicios Productivos de Presentación/Sesión Permitidos en F4
         services.AddSingleton<SesionActual>();
+        services.AddSingleton(sp => new Infrastructure.Respaldo.GestorRespaldosLocales(connectionString, sp.GetRequiredService<SesionActual>()));
+        services.AddSingleton(sp => new PlanificadorProcesos(sp.GetRequiredService<IServiceScopeFactory>(), sp.GetRequiredService<SesionActual>(), sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PlanificadorProcesos>>(), rutaDb));
         services.AddSingleton<IServicioApariencia, ServicioApariencia>();
         // La sesión es la identidad del pipeline MediatR (RBAC + auditoría); reemplaza
         // al UsuarioNoAutenticado por defecto de la infraestructura.
@@ -132,6 +135,7 @@ internal static class DependencyInjectionConfigurator
         services.AddTransient<ViewModels.Contabilidad.PeriodoContableViewModel>();
         services.AddTransient<ViewModels.Contabilidad.CierresContablesViewModel>();
         services.AddTransient<ViewModels.Contabilidad.ResumenesAnualesViewModel>();
+        services.AddTransient<ViewModels.Configuracion.RespaldosViewModel>();
         services.AddTransient<ViewModels.Contabilidad.PlanCuentasViewModel>();
         services.AddTransient<ViewModels.Seguridad.UsuariosViewModel>();
         services.AddTransient<ViewModels.Seguridad.RolesViewModel>();

@@ -141,8 +141,8 @@
                         <TextBlock Text="Minuto, hora, día del mes, mes y día de semana." Classes="caption-text" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Spacing="6" IsVisible="{Binding Padre.EsEdicionProceso}">
-                        <forms:DateField Label="Próxima ejecución" SelectedDate="{Binding Padre.ProximaEjecucionProceso, Mode=TwoWay}" FechaInvalida="{Binding EjecucionInvalida, Mode=TwoWay}" />
-                        <TextBlock Text="Al cambiar la fecha se conserva la hora de la próxima ejecución registrada." Classes="caption-text" TextWrapping="Wrap" />
+                        <forms:DateField Label="No ejecutar antes de (opcional)" SelectedDate="{Binding Padre.ProximaEjecucionProceso, Mode=TwoWay}" FechaInvalida="{Binding EjecucionInvalida, Mode=TwoWay}" />
+                        <TextBlock Text="Al cambiar la fecha se conserva la hora registrada. Después de esta fecha, se respeta la expresión CRON." Classes="caption-text" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Spacing="6" IsVisible="{Binding !Padre.EsEdicionProceso}">
                         <TextBlock Text="Descripción (opcional)" Classes="form-label" />

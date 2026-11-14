@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion" xmlns:infra="using:SICAFIN.Infrastructure.Respaldo"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout" xmlns:controls="using:SICAFIN.Desktop.Controls"
+             xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:icons="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Desktop.Views.Configuracion.RespaldosView" x:DataType="vm:RespaldosViewModel">
+    <StackPanel Spacing="16" Margin="0,0,0,24">
+        <layout:PageHeader Title="Respaldos y recuperación" Breadcrumb="Inicio › Administración › Sistema › Respaldos" Subtitle="Copias completas verificadas de la base en uso"/>
+        <Border Classes="card" Padding="24"><StackPanel Spacing="16">
+            <TextBlock Text="Base en uso" Classes="card-heading"/><TextBlock Text="{Binding BaseActual}" Classes="caption-text" TextWrapping="Wrap"/>
+            <TextBlock Text="Se conservan los usuarios, permisos y movimientos del momento del respaldo. Las copias permanecen cifradas con la clave de esta instalación." Classes="caption-text" TextWrapping="Wrap"/>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding !Ocupado}"><Button Command="{Binding CrearCommand}" Classes="primary-button"><primitives:IconLabel Icon="DatabaseExportOutline" Text="Crear respaldo" IconBrush="{DynamicResource PrimaryActionForegroundColor}"/></Button><Button Command="{Binding ActualizarCommand}" Classes="secondary-button"><primitives:IconLabel Icon="Refresh" Text="Actualizar"/></Button></StackPanel>
+            <TextBlock Text="{Binding Carpeta}" Classes="caption-text" TextWrapping="Wrap"/>
+            <controls:StandardTable ContentMinWidth="620">
+                <controls:StandardTable.Header><Grid ColumnDefinitions="3*,1.6*,1*,64" ColumnSpacing="16"><TextBlock Text="ARCHIVO" Classes="entity-list-header"/><TextBlock Grid.Column="1" Text="CREADO" Classes="entity-list-header"/><TextBlock Grid.Column="2" Text="BYTES" Classes="entity-list-header" HorizontalAlignment="Right"/><TextBlock Grid.Column="3" Text="ACCIÓN" Classes="entity-list-header"/></Grid></controls:StandardTable.Header>
+                <controls:StandardTable.Rows><ItemsControl ItemsSource="{Binding Respaldos}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="infra:RespaldoLocal"><Grid ColumnDefinitions="3*,1.6*,1*,64" ColumnSpacing="16" Margin="0,8">
+                    <TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Ruta}"/><TextBlock Grid.Column="1" Text="{Binding Fecha, StringFormat='{}{0:dd/MM/yyyy HH:mm}'}" VerticalAlignment="Center"/><TextBlock Grid.Column="2" Text="{Binding Bytes, StringFormat='{}{0:N0}'}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    <Button Grid.Column="3" Classes="row-action" Width="32" Height="32" Padding="0" HorizontalAlignment="Center" Command="{Binding $parent[UserControl].((vm:RespaldosViewModel)DataContext).SeleccionarCommand}" CommandParameter="{Binding}" ToolTip.Tip="Seleccionar para recuperar" AutomationProperties.Name="Seleccionar respaldo para recuperar"><icons:MaterialIcon Kind="DatabaseImportOutline" Width="18" Height="18"/></Button>
+                </Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></controls:StandardTable.Rows>
+            </controls:StandardTable>
+        </StackPanel></Border>
+        <Border Classes="card" Padding="24"><StackPanel Spacing="16">
+            <TextBlock Text="Recuperar al reiniciar" Classes="card-heading"/>
+            <TextBlock Text="Seleccione un respaldo compatible. La recuperación reemplazará la base al volver a abrir SICAFIN y conservará una copia del estado anterior. Necesitará los usuarios y contraseñas guardados en ese respaldo." Classes="caption-text" TextWrapping="Wrap"/>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBox Text="{Binding ArchivoRecuperar}" IsReadOnly="True" AutomationProperties.Name="Archivo de respaldo seleccionado"/><Button Grid.Column="1" Click="Examinar" Classes="secondary-button" IsEnabled="{Binding !Ocupado}"><primitives:IconLabel Icon="FolderOpenOutline" Text="Examinar"/></Button></Grid>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding !Ocupado}"><Button Command="{Binding RecuperarCommand}" Classes="primary-button"><primitives:IconLabel Icon="DatabaseImportOutline" Text="Preparar recuperación" IconBrush="{DynamicResource PrimaryActionForegroundColor}"/></Button><Button Command="{Binding CancelarRecuperacionCommand}" IsVisible="{Binding RecuperacionPendiente}" Content="Cancelar recuperación" Classes="secondary-button"/></StackPanel>
+            <TextBlock Text="Recuperación pendiente: cierre SICAFIN y vuelva a abrirlo para aplicarla." IsVisible="{Binding RecuperacionPendiente}" TextWrapping="Wrap"/>
+        </StackPanel></Border>
+        <TextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/><TextBlock Text="{Binding Error}" Classes="form-error" TextWrapping="Wrap"/><TextBlock Text="{Binding BusyMessage}" IsVisible="{Binding Ocupado}" Classes="caption-text"/>
+    </StackPanel>
+</UserControl>
