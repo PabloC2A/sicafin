@@ -9,10 +9,10 @@ using SICAFIN.Infrastructure.Persistence;
 internal static class Phase4
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
-    private static string Canonical => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "sicafin.db");
+    internal static string Canonical => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "sicafin.db");
     private static SqliteConnection Open(string path, SqliteOpenMode mode) => new(new SqliteConnectionStringBuilder
     { DataSource = path, Password = RutaBaseDatos.ClaveCifrado("Development"), Mode = mode, Pooling = false }.ConnectionString);
-    private static async Task Copy(string source, string destination)
+    internal static async Task Copy(string source, string destination)
     {
         await using var a = Open(source, SqliteOpenMode.ReadOnly); await a.OpenAsync();
         await using var b = Open(destination, SqliteOpenMode.ReadWriteCreate); await b.OpenAsync();
@@ -23,7 +23,7 @@ internal static class Phase4
         using var foreignKeys = await check.ExecuteReaderAsync();
         if (await foreignKeys.ReadAsync()) throw new InvalidOperationException("El respaldo contiene referencias rotas.");
     }
-    private static async Task<SortedDictionary<string, string>> Fingerprint(string path)
+    internal static async Task<SortedDictionary<string, string>> Fingerprint(string path)
     {
         await using var db = Open(path, SqliteOpenMode.ReadOnly); await db.OpenAsync();
         using var transaction = db.BeginTransaction(deferred: true);
@@ -52,7 +52,7 @@ internal static class Phase4
     {
         SQLitePCL.Batteries_V2.Init(); Directory.CreateDirectory(output);
         var manifest = JsonNode.Parse(await File.ReadAllTextAsync(manifestPath))!;
-        if (phase is not (4 or 5 or 6) || manifest["Destino"]!.GetValue<string>() != Canonical || manifest["FaseCompletada"]!.GetValue<int>() != phase - 1) throw new InvalidOperationException("Se requiere el checkpoint de la fase anterior en Desarrollo.");
+        if (phase is not (4 or 5 or 6 or 7) || manifest["Destino"]!.GetValue<string>() != Canonical || manifest["FaseCompletada"]!.GetValue<int>() != phase - 1) throw new InvalidOperationException("Se requiere el checkpoint de la fase anterior en Desarrollo.");
         var scenario = Path.Combine(Path.GetDirectoryName(Canonical)!, "escenarios", "100-socios-v1", $"fase{phase}-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(scenario);
         var before = Path.Combine(scenario, "antes.db"); await Copy(Canonical, before);
@@ -71,7 +71,7 @@ internal static class Phase4
         SQLitePCL.Batteries_V2.Init();
         using var manifest = JsonDocument.Parse(await File.ReadAllTextAsync(manifestPath));
         using var preflight = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, "preflight.json")));
-        if (phase is not (4 or 5 or 6)) throw new InvalidOperationException("Fase no admitida.");
+        if (phase is not (4 or 5 or 6 or 7)) throw new InvalidOperationException("Fase no admitida.");
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, $"fase{phase}-rehearsal.json")));
         using var visual = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, "visual", "resultado.json")));
         if (!preflight.RootElement.GetProperty("InstalacionPermitida").GetBoolean() || !report.RootElement.GetProperty("Validado").GetBoolean() || !visual.RootElement.GetProperty("Validado").GetBoolean())
@@ -101,6 +101,13 @@ internal static class Phase4
                 if (await Phase3.CreditFingerprintAsync(db) != creditReport.RootElement.GetProperty("HuellaCreditos").GetString())
                     throw new InvalidOperationException("Los expedientes cambiaron después de validarse.");
             }
+        }
+        if(phase==7)
+        {
+            using var manual=JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output,"casos-manuales.json")));
+            var hashes=await Fingerprint(safe);
+            var operational=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(hashes.Where(p=>p.Key is not ("Usuarios" or "AuditoriaComandos")))));
+            if(operational!=manual.RootElement.GetProperty("HuellaOperativa").GetString())throw new InvalidOperationException("Los casos manuales cambiaron después de validarse.");
         }
         await Copy(safe, Canonical);
         var copied = await Fingerprint(Canonical); var validated = await Fingerprint(safe);

@@ -4,6 +4,49 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Infrastructure;
 
+if (args.Length == 3 && args[0] == "finalize-phase9")
+{
+    await Phase9.PackageAsync(args[1], args[2]); return;
+}
+if (args.Length == 2 && args[0] == "verify-checkpoint")
+{
+    await Phase9.VerifyAsync(args[1]); return;
+}
+if (args.Length == 3 && args[0] == "verify-checkpoint-access")
+{
+    await Phase9.VerifyAccessAsync(args[1], args[2]); return;
+}
+if (args.Length == 3 && args[0] == "restore-checkpoint")
+{
+    await Phase9.RestoreAsync(args[1], args[2]); return;
+}
+if (args.Length == 2 && args[0] == "recover-development")
+{
+    await Phase9.RecoverDevelopmentAsync(args[1]); return;
+}
+
+if (args.Length == 3 && args[0] == "prepare-phase8")
+{
+    await Phase8.PrepareAsync(args[1],args[2]); return;
+}
+if (args.Length == 2 && args[0] == "verify-phase8-source")
+{
+    await Phase8.VerifyAsync(args[1]); return;
+}
+
+if (args.Length == 3 && args[0] == "prepare-phase7")
+{
+    await Phase7.PrepareAsync(args[1],args[2]); return;
+}
+if (args.Length == 3 && args[0] == "load-phase7")
+{
+    await Phase7.RunAsync(args[1],args[2]); return;
+}
+if (args.Length == 3 && args[0] == "install-phase7")
+{
+    await Phase4.InstallAsync(args[1],args[2],phase:7); return;
+}
+
 if (args.Length == 3 && args[0] == "prepare-phase6")
 {
     await Phase4.PrepareAsync(args[1], args[2], phase: 6); return;

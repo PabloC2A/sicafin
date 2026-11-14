@@ -476,6 +476,7 @@ public sealed partial class BandejaNotificaciones : UserControl
                         var accion = dto.Tipo switch
                         {
                             "CreditoPorAprobar" => "Revisar solicitud →",
+                            "ProvisionGenerada" => "Ver provisión del crédito →",
                             "CuotaVencida" => "Ver crédito y cuotas →",
                             "TurnoSinCerrar" => "Ver turno →",
                             _ => null

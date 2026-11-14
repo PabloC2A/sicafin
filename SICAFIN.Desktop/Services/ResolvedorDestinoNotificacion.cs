@@ -19,7 +19,7 @@ public sealed class ResolvedorDestinoNotificacion(IMediator mediador, Func<strin
     {
         if (aviso.ReferenciaId is not { } referencia || referencia == Guid.Empty)
             return DomainError.Invalid("Este aviso no tiene una operación vinculada. Puede marcarlo como leído manualmente.");
-        if (aviso.Tipo is "CreditoPorAprobar" or "CuotaVencida")
+        if (aviso.Tipo is "CreditoPorAprobar" or "CuotaVencida" or "ProvisionGenerada")
         {
             if (!PermisosPorRuta.PuedeNavegar(Rutas.Prestamos, tienePermiso))
                 return DomainError.Forbidden("Su usuario no tiene permiso para consultar este crédito.");
@@ -38,7 +38,8 @@ public sealed class ResolvedorDestinoNotificacion(IMediator mediador, Func<strin
                 return DomainError.Invalid("El crédito vinculado ya no está disponible o no se pudo consultar. El aviso sigue pendiente.");
             if (aviso.SucursalId is { } agencia && credito.Valor.SucursalId != agencia)
                 return DomainError.Invalid("El crédito vinculado no pertenece a la agencia del aviso. El aviso sigue pendiente.");
-            var ruta = reestructura ? Rutas.Restructuracion
+            var ruta = aviso.Tipo == "ProvisionGenerada" ? Rutas.CarteraCredito
+                : reestructura ? Rutas.Restructuracion
                 : aviso.Tipo == "CreditoPorAprobar" && credito.Valor.PuedeAprobarse
                     && PermisosPorRuta.PuedeNavegar(Rutas.AprobacionCredito, tienePermiso) ? Rutas.AprobacionCredito
                 : Rutas.Prestamos;

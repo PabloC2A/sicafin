@@ -21,6 +21,7 @@ public sealed class AhorroFase5LayoutTests
     [InlineData(1280, 1)]
     [InlineData(720, 2)]
     [InlineData(1280, 2)]
+    [InlineData(1600, 2)]
     public void TablasDeFondosYCargos_CompartenAnchoYCabeceraSinDesbordarPagina(int ancho, int tab) => HeadlessAvalonia.Ejecutar(() =>
     {
         using var nav = new NavigationStore();
@@ -42,6 +43,12 @@ public sealed class AhorroFase5LayoutTests
             var row = Assert.Single(rows.GetVisualDescendants().OfType<Grid>(), g => g.ColumnDefinitions.Count == 5);
             Assert.InRange(Math.Abs(header.Bounds.Width - row.Bounds.Width), 0, 1);
             for (var i = 0; i < 5; i++) Assert.InRange(Math.Abs(header.ColumnDefinitions[i].ActualWidth - row.ColumnDefinitions[i].ActualWidth), 0, 1);
+            if(tab==2)
+            {
+                var actions=row.GetVisualDescendants().OfType<Button>().Where(b=>b.IsEffectivelyVisible).ToArray();
+                Assert.Equal(3,actions.Length);
+                Assert.All(actions,b=>{Assert.Equal(32,b.Bounds.Width);Assert.Equal(32,b.Bounds.Height);Assert.IsType<Material.Icons.Avalonia.MaterialIcon>(b.Content);});
+            }
             Assert.InRange(view.Bounds.Width, 1, window.ClientSize.Width + 1);
         }
         finally { window.Close(); }

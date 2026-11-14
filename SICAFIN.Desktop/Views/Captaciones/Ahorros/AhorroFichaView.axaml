@@ -8,6 +8,7 @@
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Captaciones.Ahorros.AhorroFichaView"
              x:DataType="vm:AhorroFichaViewModel">
 
@@ -340,13 +341,13 @@
                                 </StackPanel>
                             </Border>
 
-                            <controls:StandardTable ContentMinWidth="1120" MaxHeight="460">
-                                <controls:StandardTable.Header><Grid ColumnDefinitions="2*,1.2*,120,120,310" ColumnSpacing="12"><TextBlock Grid.Column="0" Text="Cargo / momento" Classes="table-header-text" /><TextBlock Grid.Column="1" Text="Condiciones" Classes="table-header-text" /><TextBlock Grid.Column="2" Text="Pendiente" Classes="table-header-text" HorizontalAlignment="Right" /><TextBlock Grid.Column="3" Text="Estado" Classes="table-header-text" /><TextBlock Grid.Column="4" Text="Acciones" Classes="table-header-text" /></Grid></controls:StandardTable.Header>
+                            <controls:StandardTable ContentMinWidth="1000" MaxHeight="460">
+                                <controls:StandardTable.Header><Grid x:Name="CargosCuentaHeader" ColumnDefinitions="2.4*,1.6*,1*,1.1*,112" ColumnSpacing="12"><TextBlock Grid.Column="0" Text="Cargo / momento" Classes="table-header-text" /><TextBlock Grid.Column="1" Text="Condiciones" Classes="table-header-text" /><TextBlock Grid.Column="2" Text="Pendiente" Classes="table-header-text" HorizontalAlignment="Right" /><TextBlock Grid.Column="3" Text="Estado" Classes="table-header-text" /><TextBlock Grid.Column="4" Text="Acciones" Classes="table-header-text" /></Grid></controls:StandardTable.Header>
                                 <controls:StandardTable.Rows><ItemsControl ItemsSource="{Binding CargosCuenta}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:CargoCuentaFila">
                                         <Border Classes="data-row" Margin="0,0,0,6">
-                                            <Grid ColumnDefinitions="2*,1.2*,120,120,310" ColumnSpacing="12">
+                                            <Grid x:Name="CargoCuentaRow" ColumnDefinitions="2.4*,1.6*,1*,1.1*,112" ColumnSpacing="12">
                                                 <StackPanel VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Nombre}" Classes="entity-title" TextWrapping="Wrap" />
                                                     <TextBlock Text="{Binding MomentoTexto}" Classes="caption-text" />
@@ -356,17 +357,17 @@
                                                     <TextBlock Text="{Binding ValorTexto, StringFormat={}Valor: {0}}" Classes="caption-text" />
                                                 </StackPanel>
                                                 <TextBlock Grid.Column="2" Text="{Binding Pendiente, StringFormat={}$ {0:N2}}" Classes="entity-mono" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                                <primitives:StatusBadge Grid.Column="3" Text="{Binding Estado}" Kind="{Binding EstadoKind}" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                                    <Button AutomationProperties.Name="Cobrar cargo" Classes="primary-button" Content="Cobrar" IsVisible="{Binding PuedeCobrar}"
+                                                <primitives:StatusBadge Grid.Column="3" Text="{Binding Situacion}" Kind="{Binding EstadoKind}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="4" Classes="row-actions" VerticalAlignment="Center">
+                                                    <Button AutomationProperties.Name="Cobrar cargo" Classes="row-action" ToolTip.Tip="Cobrar desde el saldo de esta libreta" IsVisible="{Binding PuedeCobrar}"
                                                             IsEnabled="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).PuedeAsignarCargosCuenta}"
-                                                            Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).PagarCargoCuentaCommand}" CommandParameter="{Binding}" />
-                                                    <Button AutomationProperties.Name="Exonerar cargo" Classes="secondary-button" Content="Exonerar" IsVisible="{Binding PuedeExonerar}"
+                                                            Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).PagarCargoCuentaCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="CashMinus" Width="18" Height="18" /></Button>
+                                                    <Button AutomationProperties.Name="Exonerar cargo" Classes="row-action" ToolTip.Tip="Exonerar el cargo con motivo" IsVisible="{Binding PuedeExonerar}"
                                                             IsEnabled="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).PuedeConcederCargosCuenta}"
-                                                            Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).ExonerarCargoCuentaCommand}" CommandParameter="{Binding}" />
-                                                    <Button AutomationProperties.Name="Dar de baja cargo recurrente" Classes="secondary-button" Content="Dar de baja" IsVisible="{Binding PuedeInactivar}"
+                                                            Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).ExonerarCargoCuentaCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="TagOffOutline" Width="18" Height="18" /></Button>
+                                                    <Button AutomationProperties.Name="Dar de baja cargo recurrente" Classes="row-action" ToolTip.Tip="Dar de baja el cargo recurrente" IsVisible="{Binding PuedeInactivar}"
                                                             IsEnabled="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).PuedeConcederCargosCuenta}"
-                                                            Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).InactivarCargoCuentaCommand}" CommandParameter="{Binding}" />
+                                                            Command="{Binding $parent[UserControl].((vm:AhorroFichaViewModel)DataContext).InactivarCargoCuentaCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="StopCircleOutline" Width="18" Height="18" /></Button>
                                                 </StackPanel>
                                             </Grid>
                                         </Border>

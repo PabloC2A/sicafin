@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
@@ -37,6 +37,24 @@ public sealed class NavegacionNotificacionesTests
     }
 
     [Fact]
+    public async Task Provision_SinPermiso_NoConsultaElCredito()
+    {
+        var mediator=Substitute.For<IMediator>();
+        var result=await new ResolvedorDestinoNotificacion(mediator,_=>false).ResolverAsync(Aviso("ProvisionGenerada",Guid.NewGuid()),default);
+        Assert.False(result.EsExitoso);Assert.Equal("FORBIDDEN",result.Errores[0].Codigo);Assert.Empty(mediator.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task Provision_DeOtraAgencia_NoNavega()
+    {
+        var mediator=Substitute.For<IMediator>();var id=Guid.NewGuid();
+        mediator.Send(new ObtenerCredito(id),Arg.Any<CancellationToken>()).Returns(Resultado<CreditoDto>.Exitoso(Credito(id) with {SucursalId=Guid.NewGuid()}));
+        var aviso=Aviso("ProvisionGenerada",id) with {SucursalId=Guid.NewGuid()};
+        var result=await new ResolvedorDestinoNotificacion(mediator,_=>true).ResolverAsync(aviso,default);
+        Assert.False(result.EsExitoso);
+    }
+
+    [Fact]
     public async Task SinPermiso_NoConsultaElCredito()
     {
         var mediator = Substitute.For<IMediator>();
@@ -48,6 +66,7 @@ public sealed class NavegacionNotificacionesTests
 
     [Theory]
     [InlineData("CuotaVencida", "Activo", true, Rutas.Prestamos)]
+    [InlineData("ProvisionGenerada", "Activo", false, Rutas.CarteraCredito)]
     [InlineData("CreditoPorAprobar", "Solicitado", true, Rutas.AprobacionCredito)]
     [InlineData("CreditoPorAprobar", "Solicitado", false, Rutas.Prestamos)]
     [InlineData("CreditoPorAprobar", "Activo", true, Rutas.Prestamos)]

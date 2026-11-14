@@ -15,7 +15,7 @@ using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 
-public sealed record CargoCuentaFila(CargoCuentaAhorroDto Cargo)
+public sealed record CargoCuentaFila(CargoCuentaAhorroDto Cargo, DateOnly? FechaCorte = null)
 {
     public Guid Id => Cargo.Id;
     public string Nombre => Cargo.Nombre;
@@ -30,6 +30,12 @@ public sealed record CargoCuentaFila(CargoCuentaAhorroDto Cargo)
     public decimal Pendiente => Cargo.MontoPendiente;
     public DateOnly? Vencimiento => Cargo.FechaVencimiento;
     public string Estado => Cargo.Estado;
+    public string Situacion => EstadoDominio == EstadoCargoCuenta.Activo
+        ? Pendiente > 0 && Vencimiento is { } fecha
+            ? fecha < (FechaCorte ?? DateOnly.FromDateTime(DateTime.Now)) ? "Vencido"
+                : fecha == (FechaCorte ?? DateOnly.FromDateTime(DateTime.Now)) ? "Vence hoy" : "Vigente"
+            : "Vigente"
+        : Estado;
     public EstadoCargoCuenta? EstadoDominio => Enum.TryParse<EstadoCargoCuenta>(Cargo.Estado, out var estado) && Enum.IsDefined(estado)
         ? estado : null;
     public bool PuedeCobrar => EstadoDominio == EstadoCargoCuenta.Activo && Pendiente > 0 && Momento is not ("ActivacionCuenta" or "Retiro" or "CierreCuenta" or "SinActividad" or "Sobregiro");
@@ -40,7 +46,7 @@ public sealed record CargoCuentaFila(CargoCuentaAhorroDto Cargo)
         EstadoCargoCuenta.Pagado => "success",
         EstadoCargoCuenta.Exonerado => "info",
         EstadoCargoCuenta.Inactivo => "cancelled",
-        _ => "warning",
+        _ => Situacion == "Vencido" ? "cancelled" : "warning",
     };
 }
 
@@ -177,7 +183,7 @@ public sealed partial class AhorroFichaViewModel
                 _navigationStore.MostrarErrores(asignados.Errores); return;
             }
             foreach (var cargo in asignados.Valor.OrderBy(c => c.FechaVencimiento).ThenBy(c => c.Nombre))
-                CargosCuenta.Add(new(cargo));
+                CargosCuenta.Add(new(cargo, _fecha.Hoy));
             var catalogo = await _mediador.Send(new ListarCargos(SoloActivos: true), ct);
             ct.ThrowIfCancellationRequested();
             if (Cuenta?.Id != cuentaId) return;

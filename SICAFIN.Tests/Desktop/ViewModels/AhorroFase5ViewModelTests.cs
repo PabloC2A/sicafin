@@ -39,6 +39,21 @@ internal static class AhorroFase5Datos
 
 public sealed class AhorroFase5ViewModelTests
 {
+    [Theory]
+    [InlineData(-1,"Vencido")]
+    [InlineData(0,"Vence hoy")]
+    [InlineData(7,"Vigente")]
+    public void Cargo_DistingueVencimientoSegunFechaOperativa(int offset,string expected)
+    {
+        var corte=new DateOnly(2026,11,14);
+        var dto=new CargoCuentaAhorroDto(Guid.NewGuid(),Guid.NewGuid(),Guid.NewGuid(),"Emisión de estado de cuenta","FechaEspecifica","Fijo",false,2m,corte.AddDays(offset),null,null,null,2m,0m,0m,"Activo",null,[]);
+        var row=new CargoCuentaFila(dto,corte);
+        Assert.Equal(expected,row.Situacion);
+        Assert.Equal("Activo",row.Estado);
+        Assert.True(row.PuedeCobrar);
+        Assert.Equal(offset<0?"cancelled":"warning",row.EstadoKind);
+    }
+
     [Fact]
     public async Task Asignacion_ConservaValorPersonalizadoDelContadorAlEntrarEnEstadoOcupado()
     {

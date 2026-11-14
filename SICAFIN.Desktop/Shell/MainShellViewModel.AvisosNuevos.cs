@@ -27,7 +27,7 @@ public sealed partial class MainShellViewModel
     public string AccionAvisoNuevo => AvisosNuevos.Count == 1 && TieneDestino(AvisosNuevos[0]) ? "Ver operación →" : "Ver avisos →";
 
     private static bool TieneDestino(NotificacionDto aviso) => aviso.ReferenciaId is { } id && id != Guid.Empty
-        && aviso.Tipo is "CreditoPorAprobar" or "CuotaVencida" or "TurnoSinCerrar";
+        && aviso.Tipo is "CreditoPorAprobar" or "CuotaVencida" or "TurnoSinCerrar" or "ProvisionGenerada";
 
     private void IniciarActualizacionAvisos()
     {
