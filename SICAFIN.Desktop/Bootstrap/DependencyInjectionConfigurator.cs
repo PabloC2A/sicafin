@@ -1,11 +1,19 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using MediatR;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using SICAFIN.Application.Common.Autorizacion;
+using SICAFIN.Application.Catalogos.Comandos;
+using SICAFIN.Application.Catalogos.Consultas;
+using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Infrastructure;
+using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Desktop.Bootstrap;
 
@@ -58,7 +66,8 @@ internal static class DependencyInjectionConfigurator
         // 5. Servicios Productivos de Presentación/Sesión Permitidos en F4
         services.AddSingleton<SesionActual>();
         services.AddSingleton(sp => new Infrastructure.Respaldo.GestorRespaldosLocales(connectionString, sp.GetRequiredService<SesionActual>()));
-        services.AddSingleton(sp => new PlanificadorProcesos(sp.GetRequiredService<IServiceScopeFactory>(), sp.GetRequiredService<SesionActual>(), sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PlanificadorProcesos>>(), rutaDb));
+        services.AddSingleton<IProcesosProgramados>(sp => new ProcesosProgramadosEnScopes(sp.GetRequiredService<IServiceScopeFactory>()));
+        services.AddSingleton(sp => new PlanificadorProcesos(sp.GetRequiredService<IProcesosProgramados>(), sp.GetRequiredService<SesionActual>(), sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PlanificadorProcesos>>(), rutaDb));
         services.AddSingleton<IServicioApariencia, ServicioApariencia>();
         // La sesión es la identidad del pipeline MediatR (RBAC + auditoría); reemplaza
         // al UsuarioNoAutenticado por defecto de la infraestructura.
@@ -87,9 +96,27 @@ internal static class DependencyInjectionConfigurator
     }
 
     /// <summary>
-    /// Registra todos los ViewModels de pantallas y diálogos (migrado desde
-    /// App.axaml.cs en F8 para eliminar el segundo root).
+    /// Mantiene la creación y disposición de scopes en el composition root.
+    /// Cada ejecución obtiene un mediador/contexto independiente.
     /// </summary>
+    private sealed class ProcesosProgramadosEnScopes(IServiceScopeFactory scopes) : IProcesosProgramados
+    {
+        public async Task<Resultado<IReadOnlyList<ProcesoProgramadoDto>>> ListarActivosAsync(CancellationToken ct)
+        {
+            using var scope = scopes.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<IMediator>()
+                .Send(new ListarProcesosProgramados(SoloActivos: true), ct);
+        }
+
+        public async Task<Resultado<bool>> EjecutarAsync(Guid procesoId, string actor, CancellationToken ct)
+        {
+            using var scope = scopes.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<IMediator>()
+                .Send(new EjecutarProcesoProgramado(procesoId, actor), ct);
+        }
+    }
+
+    /// <summary>Registra los ViewModels de pantallas y diálogos.</summary>
     private static void RegistrarPresentacion(IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

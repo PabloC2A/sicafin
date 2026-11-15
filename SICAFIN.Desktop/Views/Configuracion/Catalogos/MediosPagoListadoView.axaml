@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
              xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
@@ -42,7 +42,7 @@
                                             <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
                                         </StackPanel>
                                         <Button Grid.Column="3" AutomationProperties.Name="Desactivar forma de pago" Classes="row-action"
-                                                HorizontalAlignment="Center" VerticalAlignment="Center" Width="40" Height="40"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                 Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarMedioPagoCommand}"
                                                 CommandParameter="{Binding Id}" IsVisible="{Binding Activo}" ToolTip.Tip="Desactivar forma de pago">
                                             <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />

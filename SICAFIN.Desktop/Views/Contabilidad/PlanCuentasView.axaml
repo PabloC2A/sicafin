@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
@@ -255,10 +255,10 @@
                                 <Border Classes="data-row" Margin="0,0,0,6"><Grid ColumnDefinitions="*,180,Auto,Auto" ColumnSpacing="10">
                                     <TextBlock Text="{Binding Actividad, Converter={x:Static converters:ActividadFinancieraNombreConverter.Instancia}}" Classes="entity-title" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding CuentaCodigo}" Classes="entity-mono" VerticalAlignment="Center" />
-                                    <Button Grid.Column="2" AutomationProperties.Name="{Binding Actividad, Converter={x:Static converters:ActividadFinancieraNombreConverter.Instancia}, StringFormat='Editar cuenta de {0}'}" Classes="row-action" Width="40" Height="40" ToolTip.Tip="Editar cuenta de actividad" Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).EditarActividadCommand}" CommandParameter="{Binding}">
+                                    <Button Grid.Column="2" AutomationProperties.Name="{Binding Actividad, Converter={x:Static converters:ActividadFinancieraNombreConverter.Instancia}, StringFormat='Editar cuenta de {0}'}" Classes="row-action" ToolTip.Tip="Editar cuenta de actividad" Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).EditarActividadCommand}" CommandParameter="{Binding}">
                                         <material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                                     </Button>
-                                    <Button Grid.Column="3" AutomationProperties.Name="{Binding Actividad, Converter={x:Static converters:ActividadFinancieraNombreConverter.Instancia}, StringFormat='Quitar cuenta de {0}'}" Classes="row-action" Width="40" Height="40" ToolTip.Tip="Quitar cuenta de actividad" Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).EliminarActividadCommand}" CommandParameter="{Binding}">
+                                    <Button Grid.Column="3" AutomationProperties.Name="{Binding Actividad, Converter={x:Static converters:ActividadFinancieraNombreConverter.Instancia}, StringFormat='Quitar cuenta de {0}'}" Classes="row-action" ToolTip.Tip="Quitar cuenta de actividad" Command="{Binding $parent[UserControl].((vm:PlanCuentasViewModel)DataContext).EliminarActividadCommand}" CommandParameter="{Binding}">
                                         <material:MaterialIcon Kind="{StaticResource ActionIconDelete}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                     </Button>
                                 </Grid></Border>

@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MediatR;
@@ -29,7 +29,7 @@ public sealed class AhorroFase5LayoutTests
             Substitute.For<IDialogService>());
         vm.Cuenta = AhorroFase5Datos.Cuenta() with { Retenciones = [new(Guid.NewGuid(), 20m, "Motivo largo para comprobar la distribución de fondos retenidos en la libreta", false, new(2026, 10, 3), "cajero", null, null, true)] };
         vm.CargosCuenta.Add(new(new(Guid.NewGuid(), vm.Cuenta.Id, Guid.NewGuid(), "Cargo administrativo con nombre largo", "Mensual", "Fijo", false, 5m,
-            new(2026, 10, 3), 10, 3, 1, 5m, 0m, 0m, "Activo", null, [])));
+            new(2026, 10, 3), 10, 3, 1, 5m, 0m, 0m, "Activo", null, []), FechaFija.Defecto.Hoy));
         vm.SelectedTabIndex = tab;
         var view = new AhorroFichaView { DataContext = vm };
         var scroll = new ScrollViewer { Content = view, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };

@@ -1,4 +1,5 @@
-using Avalonia.Automation;
+﻿using Avalonia.Automation;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -92,7 +93,14 @@ public sealed class CalendarioServiciosTests
             Assert.Equal(2, actions.Length);
             Assert.Same(actions[0].Parent, actions[1].Parent);
             Assert.All(actions, a => Assert.Same(servicio, a.CommandParameter));
-            Assert.Equal(actions[0].Bounds.Height, actions[1].Bounds.Height);
+            var editar = Assert.Single(actions, a => a.Command == vm.EditarServicioCommand);
+            var agregar = Assert.Single(actions, a => a.Command == vm.AbrirPropiedadServicioCommand);
+            Assert.Equal(32, editar.Bounds.Width);
+            Assert.Equal(32, editar.Bounds.Height);
+            Assert.Equal(42, agregar.Bounds.Height);
+            var centroEditar = editar.TranslatePoint(new Avalonia.Point(0, editar.Bounds.Height / 2), view)!.Value;
+            var centroAgregar = agregar.TranslatePoint(new Avalonia.Point(0, agregar.Bounds.Height / 2), view)!.Value;
+            Assert.InRange(Math.Abs(centroEditar.Y - centroAgregar.Y), 0, 1);
             var properties = view.GetVisualDescendants().OfType<Expander>().First();
             properties.IsExpanded = true;
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();

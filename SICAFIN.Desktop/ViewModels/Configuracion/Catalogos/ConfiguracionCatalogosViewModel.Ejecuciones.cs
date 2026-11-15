@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -11,6 +11,8 @@ using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Presentation.Pagination;
+using SICAFIN.Desktop.Presentation.Messages;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
@@ -30,6 +32,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [ObservableProperty] private string? _resultadoDevengo;
     [ObservableProperty] private string? _errorDevengo;
     private int _revisionHistorial;
+    private int _revisionProcesos;
     private bool _ejecutandoProceso;
     private IReadOnlyList<FilaTableroProcesoDto> _filasTablero = [];
 
@@ -48,28 +51,40 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private async Task CargarProcesosAsync(CancellationToken ct)
     {
+        var revision = ++_revisionProcesos;
+        if (!PuedeConsultarProcesos)
+        {
+            Procesos.Clear();
+            _filasTablero = [];
+            FiltrarTablero(true);
+            ErrorProcesos = "No tiene permiso para consultar procesos.";
+            return;
+        }
         using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
         var token = ligada.Token;
+        var sesion = new SesionDeOperacion(_sesion, token);
+        bool Vigente() => revision == _revisionProcesos && sesion.SigueVigente(Permisos.CatalogosGestionar);
         ErrorProcesos = null;
         await EjecutarOperacionAsync(async () =>
         {
             var tablero = await _mediador.Send(new TableroProcesos(), token);
-            token.ThrowIfCancellationRequested();
+            if (!Vigente()) return;
             if (!tablero.EsExitoso)
             {
                 _filasTablero = [];
+                Procesos.Clear();
                 FiltrarTablero(true);
-                ErrorProcesos = string.Join(" ", tablero.Errores.Select(e => e.Mensaje));
+                ErrorProcesos = MensajesError.Unir(tablero.Errores);
                 return;
             }
             _filasTablero = tablero.Valor.OrderBy(p => p.Nombre).ToArray();
             FiltrarTablero(true);
             var detalle = await _mediador.Send(new ListarProcesosProgramados(), token);
-            token.ThrowIfCancellationRequested();
+            if (!Vigente()) return;
             if (!detalle.EsExitoso)
             {
                 Procesos.Clear();
-                ErrorProcesos = string.Join(" ", detalle.Errores.Select(e => e.Mensaje));
+                ErrorProcesos = MensajesError.Unir(detalle.Errores);
                 return;
             }
             var pagina = PaginadorProcesos.CurrentPage;
@@ -78,11 +93,13 @@ public sealed partial class ConfiguracionCatalogosViewModel
             PaginadorProcesos.GoToPageCommand.Execute(pagina);
         }, ex =>
         {
+            if (!Vigente()) return;
             _filasTablero = [];
+            Procesos.Clear();
             FiltrarTablero(true);
             ErrorProcesos = "No se pudo actualizar procesos. Intente consultar de nuevo.";
             _navigationStore.MostrarErrorInesperado(ex);
-        }, mensaje: "Consultando procesos...");
+        }, mensaje: "Consultando procesos...", sigueVigente: Vigente);
     }
 
     [RelayCommand]
@@ -101,16 +118,17 @@ public sealed partial class ConfiguracionCatalogosViewModel
         var id = ProcesoHistorial.ProcesoId;
         var revision = ++_revisionHistorial;
         using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        var sesion = new SesionDeOperacion(_sesion, ligada.Token);
         ErrorHistorial = null;
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarEjecucionesProceso(id, 50), ligada.Token);
-            if (ligada.IsCancellationRequested || revision != _revisionHistorial) return;
+            if (revision != _revisionHistorial || !sesion.SigueVigente(Permisos.CatalogosGestionar)) return;
             Historial.EstablecerFuente(r.EsExitoso ? r.Valor.OrderByDescending(e => e.Inicio) : []);
-            if (!r.EsExitoso) ErrorHistorial = string.Join(" ", r.Errores.Select(e => e.Mensaje));
+            if (!r.EsExitoso) ErrorHistorial = MensajesError.Unir(r.Errores);
         }, ex =>
         {
-            if (revision != _revisionHistorial || ligada.IsCancellationRequested) return;
+            if (revision != _revisionHistorial || !sesion.SigueVigente(Permisos.CatalogosGestionar)) return;
             Historial.EstablecerFuente([]);
             ErrorHistorial = "No se pudo consultar el historial. Intente de nuevo.";
             _navigationStore.MostrarErrorInesperado(ex);
@@ -122,15 +140,18 @@ public sealed partial class ConfiguracionCatalogosViewModel
     {
         if (!PuedeEjecutarProceso()) return;
         var usuario = _sesion.UsuarioId;
+        var vida = TokenVida;
+        var sesion = new SesionDeOperacion(_sesion, vida);
         var fecha = _fecha.Hoy;
         var usado = false;
         _navigationStore.ShowConfirmation("Ejecutar cierre operativo diario",
             $"Fecha operativa: {fecha:dd/MM/yyyy}. Procesa mora, cargos, actividad, devengo diario de ahorros y abonos por corte, y provisión. Cada paso guarda sus cambios: un fallo puede dejar procesamiento parcial. Revise el historial antes de volver a ejecutar.",
             "Ejecutar cierre", new AsyncRelayCommand(async ct =>
             {
-                if (usado || !PuedeEjecutarProceso() || usuario != _sesion.UsuarioId || fecha != _fecha.Hoy) return;
+                if (usado || !PuedeEjecutarProceso() || !sesion.SigueVigente(Permisos.ContabilidadRegistrar) || fecha != _fecha.Hoy) return;
                 usado = true;
-                await EjecutarCierreAsync(usuario, ct);
+                using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, vida);
+                await EjecutarCierreAsync(usuario, ligada.Token);
             }));
     }
 
@@ -138,15 +159,18 @@ public sealed partial class ConfiguracionCatalogosViewModel
     {
         _ejecutandoProceso = true;
         ErrorCierre = null;
+        ResultadoCierre = null;
+        var sesion = new SesionDeOperacion(_sesion, ct);
         OrientarProductos = false;
         try
         {
             await EjecutarOperacionAsync(async () =>
             {
                 var r = await _mediador.Send(new ProcesarCierreDiarioSistema(usuario), ct);
+                if (!sesion.SigueVigente(Permisos.ContabilidadRegistrar)) return;
                 if (!r.EsExitoso)
                 {
-                    ErrorCierre = string.Join(" ", r.Errores.Select(e => e.Mensaje)) +
+                    ErrorCierre = MensajesError.Unir(r.Errores) +
                         " Puede haber pasos ya guardados. Revise el historial y las cuentas antes de volver a ejecutar.";
                     OrientarProductos = ErrorCierre.Contains("rol", StringComparison.OrdinalIgnoreCase) ||
                         ErrorCierre.Contains("cuenta contable", StringComparison.OrdinalIgnoreCase);
@@ -165,6 +189,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
                 if (ProcesoHistorial is not null) await ConsultarHistorialAsync(ct);
             }, ex =>
             {
+                if (!sesion.SigueVigente(Permisos.ContabilidadRegistrar)) return;
                 ErrorCierre = "No se pudo confirmar el resultado. Puede haber pasos guardados; revise el historial antes de repetir.";
                 _navigationStore.MostrarErrorInesperado(ex);
             }, mensaje: "Ejecutando cierre operativo diario...", tragarCancelacion: false);
@@ -183,23 +208,29 @@ public sealed partial class ConfiguracionCatalogosViewModel
             return;
         }
         var (anio, mes, usuario) = (AnioDevengo, MesDevengo, _sesion.UsuarioId);
+        var vida = TokenVida;
+        var sesion = new SesionDeOperacion(_sesion, vida);
         var usado = false;
         _navigationStore.ShowConfirmation("Devengo mensual de créditos",
             $"Período {mes:00}/{anio}. Registra el interés devengado de créditos con producto de devengo. Omite los registros ya existentes del período. Es independiente del interés de ahorros y de la provisión.",
             "Generar devengo", new AsyncRelayCommand(async ct =>
             {
-                if (usado || !PuedeEjecutarProceso() || usuario != _sesion.UsuarioId) return;
+                if (usado || !PuedeEjecutarProceso() || !sesion.SigueVigente(Permisos.ContabilidadRegistrar)) return;
                 usado = true;
+                using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, vida);
                 _ejecutandoProceso = true;
+                ResultadoDevengo = null;
                 try
                 {
                     await EjecutarOperacionAsync(async () =>
                     {
-                        var r = await _mediador.Send(new GenerarDevengoMensual(anio, mes, usuario), ct);
-                        if (!r.EsExitoso) { ErrorDevengo = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
+                        var r = await _mediador.Send(new GenerarDevengoMensual(anio, mes, usuario), ligada.Token);
+                        if (!sesion.SigueVigente(Permisos.ContabilidadRegistrar) || ligada.IsCancellationRequested) return;
+                        if (!r.EsExitoso) { ErrorDevengo = MensajesError.Unir(r.Errores); return; }
                         ResultadoDevengo = $"Último devengo completado · Período {mes:00}/{anio}: {r.Valor} registros de devengo nuevos. Los existentes no se duplican.";
                     }, ex =>
                     {
+                        if (!sesion.SigueVigente(Permisos.ContabilidadRegistrar) || ligada.IsCancellationRequested) return;
                         ErrorDevengo = "No se pudo confirmar el resultado del devengo. Consulte los registros antes de repetir.";
                         _navigationStore.MostrarErrorInesperado(ex);
                     }, mensaje: "Generando devengo mensual de créditos...", tragarCancelacion: false);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -12,6 +12,7 @@ using SICAFIN.Application.Common;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Presentation.Messages;
 using SICAFIN.Desktop.Presentation.Pagination;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Domain.Seguridad;
@@ -74,21 +75,22 @@ public sealed partial class ResumenesAnualesViewModel : ViewModelBase
         if (anio is < 2000 or > 2100) { ErrorConsulta = "Seleccione un año entre 2000 y 2100."; return; }
         using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
         var token = ligada.Token;
+        var sesion = new SesionDeOperacion(_sesion, token);
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new ListarResumenesAnuales(anio), token);
-            if (token.IsCancellationRequested || revision != _revision) return;
-            if (!r.EsExitoso) { ErrorConsulta = string.Join(" ", r.Errores.Select(e => e.Mensaje)); return; }
+            if (revision != _revision || !sesion.SigueVigente(Permisos.ContabilidadConsultar)) return;
+            if (!r.EsExitoso) { ErrorConsulta = MensajesError.Unir(r.Errores); return; }
             _filas = r.Valor.OrderBy(f => f.OficinaCodigo).ThenBy(f => f.CuentaCodigo).ThenBy(f => f.MonedaCodigo).ToArray();
             _anioConsultado = anio;
             var pagina = Paginador.CurrentPage;
             Filtrar(); Paginador.GoToPageCommand.Execute(pagina);
         }, ex =>
         {
-            if (revision != _revision || token.IsCancellationRequested) return;
+            if (revision != _revision || !sesion.SigueVigente(Permisos.ContabilidadConsultar)) return;
             ErrorConsulta = "No se pudieron consultar los resúmenes anuales. Intente de nuevo.";
             _navigation.MostrarErrorInesperado(ex);
-        }, mensaje: "Consultando resúmenes anuales...", sigueVigente: () => revision == _revision && !token.IsCancellationRequested);
+        }, mensaje: "Consultando resúmenes anuales...", sigueVigente: () => revision == _revision && sesion.SigueVigente(Permisos.ContabilidadConsultar));
         NotificarEstado();
     }
 }

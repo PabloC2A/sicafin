@@ -1,10 +1,12 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
+using Avalonia.Automation;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Catalogos.Consultas;
+using SICAFIN.Application.Catalogos.Comandos;
 using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Desktop.Controls;
 using SICAFIN.Desktop.Navigation.Services;
@@ -39,6 +41,18 @@ public sealed class AnualesFase10LayoutTests
             var fila = Assert.Single(filas.GetVisualDescendants().OfType<Grid>(), g => g.ColumnDefinitions.Count == 6);
             for (var i = 0; i < 6; i++) Assert.InRange(Math.Abs(cabecera.ColumnDefinitions[i].ActualWidth - fila.ColumnDefinitions[i].ActualWidth), 0, 1);
             Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "USD");
+            var respuesta = new TaskCompletionSource<Resultado<Guid>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            m.Send(Arg.Any<RegistrarResumenAnual>(), Arg.Any<CancellationToken>()).Returns(respuesta.Task);
+            vm.CuentaRegistro = "1.1.01"; vm.OficinaRegistro = "01";
+            var guardar = vm.GuardarRegistroCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            var campo = Assert.Single(view.GetVisualDescendants().OfType<TextBox>(), input => AutomationProperties.GetName(input) == "Código de cuenta del resumen");
+            Assert.False(campo.IsEffectivelyEnabled);
+            respuesta.SetResult(Resultado<Guid>.Fallido(DomainError.BusinessRule("Resumen ya registrado")));
+            await guardar;
+            Assert.True(campo.IsEffectivelyEnabled);
+            Assert.True(vm.MostrarRegistro);
+            Assert.Equal("Resumen ya registrado", vm.ErrorRegistro);
         }
         finally { window.Close(); vm.Desactivar(); }
     });

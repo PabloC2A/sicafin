@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos" xmlns:catalog="using:SICAFIN.Application.Catalogos.Dtos"
  xmlns:controls="using:SICAFIN.Desktop.Controls" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
  xmlns:material="using:Material.Icons.Avalonia" x:Class="SICAFIN.Desktop.Views.Configuracion.Catalogos.CalendarioCatalogosView" x:DataType="vm:ConfiguracionCatalogosViewModel">
@@ -44,14 +44,14 @@
                                                         <primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                        <Button Width="40" Height="40" AutomationProperties.Name="Desactivar feriado" Classes="row-action"
+                                                        <Button AutomationProperties.Name="Desactivar feriado" Classes="row-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).DesactivarFeriadoCommand}"
                                                                 CommandParameter="{Binding Id}"
                                                                 IsVisible="{Binding Activo}"
                                                                 ToolTip.Tip="Desactivar">
                                                             <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                         </Button>
-                                                        <Button Width="40" Height="40" AutomationProperties.Name="Reactivar feriado" Classes="row-action"
+                                                        <Button AutomationProperties.Name="Reactivar feriado" Classes="row-action"
                                                                 Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).ReactivarFeriadoCommand}"
                                                                 CommandParameter="{Binding Id}"
                                                                 IsVisible="{Binding !Activo}"

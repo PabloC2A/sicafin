@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
              xmlns:dto="using:SICAFIN.Application.Catalogos.Dtos"
@@ -54,8 +54,8 @@
                                 <TextBlock Classes="caption-text"><Run Text="Hasta: " /><Run Text="{Binding DiasHasta, TargetNullValue='Sin límite'}" /></TextBlock>
                             </StackPanel>
                             <TextBlock Grid.Column="3" Text="{Binding ProvisionPorcentaje, StringFormat='{}{0:N2} %'}" Classes="entity-mono" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                            <Button Grid.Column="4"  Classes="row-action" MinHeight="40" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Editar provisión"
-                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarProvisionCommand}" CommandParameter="{Binding}" ToolTip.Tip="Cambiar el porcentaje de provisión"  Width="40" Height="40"><material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" /></Button>
+                            <Button Grid.Column="4"  Classes="row-action" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Editar provisión"
+                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarProvisionCommand}" CommandParameter="{Binding}" ToolTip.Tip="Cambiar el porcentaje de provisión"><material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" /></Button>
                         </Grid></Border></DataTemplate>
                     </ListBox.ItemTemplate></ListBox></controls:StandardTable.Rows>
                 </controls:StandardTable>

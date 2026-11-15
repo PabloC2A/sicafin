@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Navigation.Services;
 using System;
@@ -196,7 +196,8 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
             return true;
         }
 
-        bool valido = IndiceGarante >= 0 && IndiceGarante < Credito.Garantes.Count && Credito.Garantes[IndiceGarante].Estado == "Activo";
+        bool valido = IndiceGarante >= 0 && IndiceGarante < Credito.Garantes.Count
+            && Credito.Garantes[IndiceGarante].Estado == nameof(EstadoGarante.Activo);
         AsignarError(nameof(IndiceGarante), valido ? null : "Elija la persona que respalda.");
         return valido;
     }

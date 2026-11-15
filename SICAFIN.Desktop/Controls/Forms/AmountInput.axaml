@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:SICAFIN.Desktop.Controls.Forms"
              x:Class="SICAFIN.Desktop.Controls.Forms.AmountInput">
@@ -15,8 +15,8 @@
                            FormatString="{Binding FormatString, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
                            PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
                            IsReadOnly="{Binding IsReadOnly, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"
-                           CornerRadius="10"
-                           MinHeight="42">
+                           CornerRadius="{DynamicResource MediumCornerRadius}"
+                           MinHeight="{DynamicResource ControlMinHeight}">
                 <controls:AccessibleNumericUpDown.InnerLeftContent>
                     <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,1,0" Padding="0,0,12,0" Margin="12,0,12,0">
                         <TextBlock Text="{Binding Symbol, RelativeSource={RelativeSource AncestorType=controls:AmountInput}}"

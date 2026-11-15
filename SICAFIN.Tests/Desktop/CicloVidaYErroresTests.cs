@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Presentation.Messages;
@@ -36,6 +36,48 @@ public sealed class CicloVidaYErroresTests
             => EjecutarOperacionAsync(operacion, alFallar, tragarCancelacion: false, sigueVigente: vigente);
 
         public void CancelarReemplazable() => FinalizarOperacionCancelada();
+    }
+
+    [Fact]
+    public async Task CargaAnterior_ErrorTrasSalirYReactivar_NoNotificaEnLaNuevaVida()
+    {
+        var pantalla = new PantallaPrueba();
+        var respuesta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Exception? reportado = null;
+        pantalla.Lanzar(_ => respuesta.Task, ex => reportado = ex);
+        var cargaAnterior = pantalla.CargaActual;
+
+        pantalla.Desactivar();
+        pantalla.Activar();
+        respuesta.SetException(new InvalidOperationException("Fallo de una carga anterior"));
+        await cargaAnterior;
+
+        Assert.Null(reportado);
+        Assert.False(pantalla.Token.IsCancellationRequested);
+    }
+
+    [Fact]
+    public async Task OperacionAnterior_CanceladaYTerminadaTrasReactivar_NoNotificaErrorEnLaNuevaVida()
+    {
+        var pantalla = new PantallaPrueba();
+        var anterior = pantalla.Token;
+        var finalizar = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Exception? reportado = null;
+        var operacion = pantalla.OperarAsync(async () =>
+        {
+            await finalizar.Task;
+            anterior.ThrowIfCancellationRequested();
+        }, ex => reportado = ex);
+
+        pantalla.Desactivar();
+        pantalla.Activar();
+        finalizar.SetResult();
+        await operacion;
+
+        Assert.True(anterior.IsCancellationRequested);
+        Assert.False(pantalla.Token.IsCancellationRequested);
+        Assert.Null(reportado);
+        Assert.False(pantalla.IsBusy);
     }
 
     [Fact]

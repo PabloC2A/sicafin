@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
              xmlns:suc="using:SICAFIN.Application.Clientes.Dtos"
@@ -12,7 +12,7 @@
                            Breadcrumb="Inicio › Contabilidad › Período"
                            Subtitle="Período mensual y bloqueo contable por agencia; independientes del cierre operativo diario" />
 
-        <Button Content="Ver historial de cierres contables" Classes="secondary-button" Command="{Binding VerHistorialCommand}" IsVisible="{Binding PuedeVerHistorial}" HorizontalAlignment="Left" />
+        <Button AutomationProperties.Name="Ver historial de cierres contables" Content="Ver historial de cierres contables" Classes="secondary-button" Command="{Binding VerHistorialCommand}" IsVisible="{Binding PuedeVerHistorial}" HorizontalAlignment="Left" />
 
         <Border Classes="card" IsEnabled="{Binding PuedeGestionar}">
             <StackPanel Spacing="12">

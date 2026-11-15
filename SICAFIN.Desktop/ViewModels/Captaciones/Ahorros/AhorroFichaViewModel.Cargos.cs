@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -15,7 +15,7 @@ using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 
-public sealed record CargoCuentaFila(CargoCuentaAhorroDto Cargo, DateOnly? FechaCorte = null)
+public sealed record CargoCuentaFila(CargoCuentaAhorroDto Cargo, DateOnly FechaCorte)
 {
     public Guid Id => Cargo.Id;
     public string Nombre => Cargo.Nombre;
@@ -32,8 +32,8 @@ public sealed record CargoCuentaFila(CargoCuentaAhorroDto Cargo, DateOnly? Fecha
     public string Estado => Cargo.Estado;
     public string Situacion => EstadoDominio == EstadoCargoCuenta.Activo
         ? Pendiente > 0 && Vencimiento is { } fecha
-            ? fecha < (FechaCorte ?? DateOnly.FromDateTime(DateTime.Now)) ? "Vencido"
-                : fecha == (FechaCorte ?? DateOnly.FromDateTime(DateTime.Now)) ? "Vence hoy" : "Vigente"
+            ? fecha < FechaCorte ? "Vencido"
+                : fecha == FechaCorte ? "Vence hoy" : "Vigente"
             : "Vigente"
         : Estado;
     public EstadoCargoCuenta? EstadoDominio => Enum.TryParse<EstadoCargoCuenta>(Cargo.Estado, out var estado) && Enum.IsDefined(estado)

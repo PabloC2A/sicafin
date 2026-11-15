@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
              xmlns:conv="using:SICAFIN.Desktop.Presentation.Converters"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
@@ -16,7 +16,7 @@
                 <TextBlock Text="Cierre operativo diario" Classes="card-heading"/>
                 <TextBlock Text="Procesa mora, cargos, actividad de cuentas, devengo diario de ahorros y abonos por corte, y provisión. El devengo mensual de créditos se ejecuta por separado." Classes="caption-text" TextWrapping="Wrap"/>
                 <TextBlock Text="{Binding ErrorCierre}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding ErrorCierre, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <Button Content="Revisar productos pendientes" Command="{Binding RevisarProductosCommand}" IsVisible="{Binding OrientarProductos}" Classes="secondary-button" HorizontalAlignment="Left"/>
+                <Button AutomationProperties.Name="Revisar productos pendientes" Content="Revisar productos pendientes" Command="{Binding RevisarProductosCommand}" IsVisible="{Binding OrientarProductos}" Classes="secondary-button" HorizontalAlignment="Left"/>
                 <Border Background="{DynamicResource SuccessSurfaceColor}" CornerRadius="8" Padding="16" IsVisible="{Binding ResultadoCierre, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding ResultadoCierre}" TextWrapping="Wrap"/>
                 </Border>
@@ -35,7 +35,7 @@
             <StackPanel Spacing="12">
                 <TextBlock Text="Estado de las ejecuciones" Classes="card-heading"/>
                 <TextBlock Text="Los horarios e inicio/fin de la bitácora se presentan en UTC. La fecha de corrida del proceso puede corresponder a una ejecución anterior; el estado procede de la última bitácora. Consulte el historial para conocer su inicio y fin." Classes="caption-text" TextWrapping="Wrap"/>
-                <Button Content="Actualizar procesos" Command="{Binding CargarProcesosCommand}" Classes="secondary-button" HorizontalAlignment="Left" IsEnabled="{Binding !Ocupado}"/>
+                <Button AutomationProperties.Name="Actualizar procesos" Content="Actualizar procesos" Command="{Binding CargarProcesosCommand}" Classes="secondary-button" HorizontalAlignment="Left" IsEnabled="{Binding !Ocupado}"/>
                 <TextBlock Text="{Binding ErrorProcesos}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding ErrorProcesos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 <controls:StandardTable x:Name="TableroTable" ContentMinWidth="560" IsVisible="{Binding Tablero.HayResultados}">
                     <controls:StandardTable.Header><Grid ColumnDefinitions="2*,1.4*,1*,100" ColumnSpacing="16">
@@ -56,7 +56,7 @@
             <StackPanel Spacing="12" IsVisible="{Binding ProcesoHistorial, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <TextBlock Text="{Binding ProcesoHistorial.Nombre, StringFormat='Historial: {0}'}" Classes="card-heading" TextWrapping="Wrap"/>
                 <TextBlock Text="Hasta 50 ejecuciones recientes. Cada fila muestra los datos guardados; una ejecución en curso no tiene fecha de finalización." Classes="caption-text" TextWrapping="Wrap"/>
-                <Button Content="Actualizar historial" Command="{Binding ConsultarHistorialCommand}" Classes="secondary-button" HorizontalAlignment="Left" IsEnabled="{Binding !Ocupado}"/>
+                <Button AutomationProperties.Name="Actualizar historial" Content="Actualizar historial" Command="{Binding ConsultarHistorialCommand}" Classes="secondary-button" HorizontalAlignment="Left" IsEnabled="{Binding !Ocupado}"/>
                 <TextBlock Text="{Binding ErrorHistorial}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding ErrorHistorial, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 <controls:StandardTable x:Name="HistorialTable" ContentMinWidth="500" IsVisible="{Binding Historial.HayResultados}">
                     <controls:StandardTable.Header><Grid ColumnDefinitions="1.4*,1.4*,1*" ColumnSpacing="16"><TextBlock Text="INICIO UTC" Classes="entity-list-header"/><TextBlock Grid.Column="1" Text="FIN UTC" Classes="entity-list-header"/><TextBlock Grid.Column="2" Text="ESTADO" Classes="entity-list-header"/></Grid></controls:StandardTable.Header>
@@ -75,7 +75,7 @@
             <controls:StandardTable x:Name="GuideTable" ContentMinWidth="640" IsVisible="{Binding !PaginadorProcesos.Vacio}">
                 <controls:StandardTable.Header><Grid ColumnDefinitions="2.4*,1.1*,1.6*,1*,96" ColumnSpacing="16">
                     <TextBlock Text="PROCESO" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBlock Grid.Column="1" Text="PROGRAMACIÓN" Classes="entity-list-header" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="CRON" Classes="entity-list-header" TextWrapping="Wrap" VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="2" Text="EJECUCIONES" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/>
                     <TextBlock Grid.Column="3" Text="ESTADO" Classes="entity-list-header" VerticalAlignment="Center" TextWrapping="Wrap"/>
                     <TextBlock Grid.Column="4" Text="ACCIONES" Classes="micro-header" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/>
@@ -90,8 +90,8 @@
                         </StackPanel>
                         <StackPanel Grid.Column="3" VerticalAlignment="Center"><primitives:StatusBadge Text="Activo" Kind="active" IsVisible="{Binding Activo}"/><primitives:StatusBadge Text="Inactivo" Kind="cancelled" IsVisible="{Binding !Activo}"/></StackPanel>
                         <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Button Classes="row-action" Width="40" Height="40" AutomationProperties.Name="{Binding Nombre, StringFormat='Gestionar parámetros de {0}'}" ToolTip.Tip="Gestionar parámetros" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).AbrirParametrosProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="TuneVariant" Width="18" Height="18"/></Button>
-                            <Button Classes="row-action" Width="40" Height="40" AutomationProperties.Name="{Binding Nombre, StringFormat='Editar programación de {0}'}" ToolTip.Tip="Editar programación" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18"/></Button>
+                            <Button Classes="row-action" AutomationProperties.Name="{Binding Nombre, StringFormat='Gestionar parámetros de {0}'}" ToolTip.Tip="Gestionar parámetros" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).AbrirParametrosProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="TuneVariant" Width="18" Height="18"/></Button>
+                            <Button Classes="row-action" AutomationProperties.Name="{Binding Nombre, StringFormat='Editar programación de {0}'}" ToolTip.Tip="Editar programación" Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarProcesoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18"/></Button>
                         </StackPanel>
                     </Grid></Border>
                 </DataTemplate></ListBox.ItemTemplate></ListBox></controls:StandardTable.Rows>

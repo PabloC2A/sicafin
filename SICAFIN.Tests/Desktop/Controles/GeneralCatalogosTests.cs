@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MediatR;
@@ -58,7 +58,8 @@ public sealed class GeneralCatalogosTests
             Assert.InRange(scroll.Extent.Width - scroll.Viewport.Width, -1, 1);
             var action = Assert.Single(view.GetVisualDescendants().OfType<Button>(), b => b.Command == vm.EditarConfiguracionCommand && b.IsEffectivelyVisible);
             Assert.Same(item, action.CommandParameter);
-            Assert.True(action.Bounds.Height >= 44);
+            Assert.Equal(32, action.Bounds.Width);
+            Assert.Equal(32, action.Bounds.Height);
         }
         finally { window.Close(); }
     });

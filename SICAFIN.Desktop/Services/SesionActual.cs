@@ -1,3 +1,4 @@
+﻿using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Application.Seguridad.Dtos;
@@ -12,6 +13,9 @@ namespace SICAFIN.Desktop.Services;
 /// </summary>
 public sealed partial class SesionActual : ObservableObject, IUsuarioActual
 {
+    private long _version;
+    /// <summary>Cambia en cada inicio/cierre, incluso si el DTO conserva los mismos valores.</summary>
+    public long Version => Interlocked.Read(ref _version);
     [ObservableProperty]
     private SesionDto? _sesion;
 
@@ -26,18 +30,21 @@ public sealed partial class SesionActual : ObservableObject, IUsuarioActual
 
     public void Iniciar(SesionDto sesion)
     {
+        Interlocked.Increment(ref _version);
         Sesion = sesion;
         NotificarIdentidad();
     }
 
     public void Cerrar()
     {
+        Interlocked.Increment(ref _version);
         Sesion = null;
         NotificarIdentidad();
     }
 
     private void NotificarIdentidad()
     {
+        OnPropertyChanged(nameof(Version));
         OnPropertyChanged(nameof(Autenticado));
         OnPropertyChanged(nameof(UsuarioId));
         OnPropertyChanged(nameof(Codigo));

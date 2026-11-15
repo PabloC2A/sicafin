@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Catalogos"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
@@ -20,8 +20,8 @@
                             <Border Background="{DynamicResource MutedSurfaceColor}" CornerRadius="10" Padding="12" VerticalAlignment="Center">
                                 <StackPanel Spacing="6"><TextBlock Text="Valor actual" Classes="caption-text"/><TextBlock Text="{Binding ValorVisible}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" TextWrapping="Wrap" /></StackPanel>
                             </Border>
-                            <Button Grid.Column="1"  Classes="row-action" MinHeight="44" VerticalAlignment="Center" AutomationProperties.Name="{Binding Nombre, StringFormat='Editar {0}'}"
-                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarConfiguracionCommand}" CommandParameter="{Binding}"  Width="44" Height="44" ToolTip.Tip="Editar"><material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" /></Button>
+                            <Button Grid.Column="1"  Classes="row-action" VerticalAlignment="Center" AutomationProperties.Name="{Binding Nombre, StringFormat='Editar {0}'}"
+                                    Command="{Binding $parent[UserControl].((vm:ConfiguracionCatalogosViewModel)DataContext).EditarConfiguracionCommand}" CommandParameter="{Binding}" ToolTip.Tip="Editar"><material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" /></Button>
                         </Grid>
                     </layout:AdaptiveFieldsGrid>
                 </Border>

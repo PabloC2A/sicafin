@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Collections.Generic;
 using System.Linq;
@@ -364,7 +364,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     {
         try { await CargarSolicitudesCoreAsync(ct); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch
+        catch (Exception)
         {
             ErrorCarga = "No se pudieron actualizar las solicitudes. Vuelva a consultar antes de decidir.";
             throw;

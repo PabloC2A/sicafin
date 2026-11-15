@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Consultas;
@@ -168,7 +168,7 @@ public sealed class AhorroFase5ViewModelTests
     public void CargoNoActivo_NoOfreceCobroNiConcesiones(string estado)
     {
         var cargo = new CargoCuentaFila(new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Cargo", "Mensual", "Fijo", false, 10m,
-            null, 1, 1, 1, 10m, 0m, 0m, estado, null, []));
+            null, 1, 1, 1, 10m, 0m, 0m, estado, null, []), new DateOnly(2026, 11, 14));
         Assert.False(cargo.PuedeCobrar); Assert.False(cargo.PuedeExonerar); Assert.False(cargo.PuedeInactivar);
     }
 }

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -84,7 +84,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
 
     private bool ValidarSocio()
     {
-        bool valido = Socio?.Estado == "Activo";
+        bool valido = Socio is { EstaActivo: true };
         AsignarError(nameof(Socio), valido ? null : "Elija un socio titular activo.");
         return valido;
     }

@@ -81,7 +81,8 @@ public abstract partial class ViewModelBase : SICAFIN.Desktop.Presentation.Valid
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            alFallar(ex);
+            // Una carga anterior no debe publicar errores sobre la nueva pantalla.
+            if (!token.IsCancellationRequested) alFallar(ex);
         }
     }
 
@@ -105,6 +106,9 @@ public abstract partial class ViewModelBase : SICAFIN.Desktop.Presentation.Valid
     {
         ArgumentNullException.ThrowIfNull(operacion);
         ArgumentNullException.ThrowIfNull(alFallar);
+        // La pantalla puede reactivarse antes de que termine una operación anterior.
+        // Su cancelación pertenece a la vida con la que comenzó, no a la nueva.
+        var tokenVida = TokenVida;
 
         if (mensaje is not null)
         {
@@ -122,7 +126,7 @@ public abstract partial class ViewModelBase : SICAFIN.Desktop.Presentation.Valid
         {
             await operacion();
         }
-        catch (OperationCanceledException) when (tragarCancelacion || TokenVida.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (tragarCancelacion || tokenVida.IsCancellationRequested) { }
         catch (Exception ex)
         {
             alFallar(ex);

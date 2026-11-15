@@ -1,8 +1,11 @@
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Catalogos.Comandos;
 using SICAFIN.Application.Catalogos.Dtos;
+using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Domain.Catalogos;
+using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
 
@@ -31,6 +34,15 @@ public sealed partial class ConfiguracionCatalogosViewModel
     {
         var valido = ValidarRequerido(NombreProceso, nameof(NombreProceso), "nombre del proceso");
         valido &= ValidarRequerido(ExpresionCronProceso, nameof(ExpresionCronProceso), "expresión de programación");
+        if (!string.IsNullOrWhiteSpace(ExpresionCronProceso))
+        {
+            try { _ = new ExpresionCron(ExpresionCronProceso.Trim()); }
+            catch (FormatException)
+            {
+                AsignarError(nameof(ExpresionCronProceso), "Use una expresión CRON válida de cinco campos numéricos, o seis incluyendo segundos.");
+                valido = false;
+            }
+        }
         return valido;
     }
 
@@ -45,6 +57,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         DescripcionProceso = null;
         ExpresionCronProceso = string.Empty;
         ProximaEjecucionProceso = null;
+        _horaProximaEjecucionProceso = TimeSpan.Zero;
         ProcesoActivo = true;
         _dialogos.MostrarDialogoCatalogo(this, "Nuevo proceso programado",
             "Configure CRON. Los procesos del sistema se ejecutan con la aplicación abierta y una sesión contable autorizada.", ModoDialogoCatalogo.Proceso,
@@ -79,14 +92,20 @@ public sealed partial class ConfiguracionCatalogosViewModel
             return;
         }
 
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        var sesion = new SesionDeOperacion(_sesion, ligada.Token);
+        var modal = _navigationStore.CurrentModalViewModel;
+        bool Vigente() => sesion.SigueVigente(Permisos.CatalogosGestionar)
+            && ReferenceEquals(modal, _navigationStore.CurrentModalViewModel);
         await EjecutarOperacionAsync(async () =>
         {
             var proximaEjecucion = ProximaEjecucionProceso?.Date.Add(_horaProximaEjecucionProceso);
             var r = EsEdicionProceso
                 ? await _mediador.Send(new ActualizarProcesoProgramado(_procesoIdEdicion,
-                    ExpresionCronProceso.Trim(), proximaEjecucion, ProcesoActivo, _sesion.UsuarioId), ct)
+                    ExpresionCronProceso.Trim(), proximaEjecucion, ProcesoActivo, sesion.UsuarioId), ligada.Token)
                 : await _mediador.Send(new CrearProcesoProgramado(NombreProceso.Trim(),
-                    ExpresionCronProceso.Trim(), DescripcionProceso?.Trim(), _sesion.UsuarioId), ct);
+                    ExpresionCronProceso.Trim(), DescripcionProceso?.Trim(), sesion.UsuarioId), ligada.Token);
+            if (!Vigente()) return;
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -98,8 +117,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
             _navigationStore.MostrarExito(EsEdicionProceso
                 ? "Programación actualizada correctamente."
                 : "Proceso programado creado correctamente.");
-            await CargarProcesosAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando proceso programado...");
+            await CargarProcesosAsync(ligada.Token);
+        }, ex => { if (Vigente()) _navigationStore.MostrarErrorInesperado(ex); }, mensaje: "Guardando proceso programado...");
     }
 
     [RelayCommand]
@@ -150,17 +169,23 @@ public sealed partial class ConfiguracionCatalogosViewModel
             return;
         }
 
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        var sesion = new SesionDeOperacion(_sesion, ligada.Token);
+        var modal = _navigationStore.CurrentModalViewModel;
+        bool Vigente() => sesion.SigueVigente(Permisos.CatalogosGestionar)
+            && ReferenceEquals(modal, _navigationStore.CurrentModalViewModel);
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new DefinirParametroProceso(_procesoParametroId,
                 NombreParametroProceso.Trim(), ValorParametroProceso.Trim(), DescripcionParametroProceso?.Trim(),
-                _sesion.UsuarioId), ct);
+                sesion.UsuarioId), ligada.Token);
+            if (!Vigente()) return;
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
             _parametroGuardado = true;
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito(EsEdicionParametroProceso ? "Parámetro actualizado." : "Parámetro agregado.");
-            await CargarProcesosAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando parámetro del proceso...");
+            await CargarProcesosAsync(ligada.Token);
+        }, ex => { if (Vigente()) _navigationStore.MostrarErrorInesperado(ex); }, mensaje: "Guardando parámetro del proceso...");
     }
 
     [RelayCommand]
@@ -169,26 +194,31 @@ public sealed partial class ConfiguracionCatalogosViewModel
         if (parametro is null || _procesoParametroId == Guid.Empty || !PuedeGestionarProceso()) return;
         var procesoId = _procesoParametroId;
         var usuario = _sesion.UsuarioId;
+        var vida = TokenVida;
+        var sesion = new SesionDeOperacion(_sesion, vida);
         var usado = false;
         _navigationStore.ShowConfirmation("Quitar parámetro",
             $"¿Desea quitar el parámetro '{parametro.Nombre}' de {ProcesoParametroNombre}?", "Quitar",
             new AsyncRelayCommand(async ct =>
             {
-                if (usado || !PuedeGestionarProceso() || usuario != _sesion.UsuarioId) return;
+                if (usado || !PuedeGestionarProceso() || !sesion.SigueVigente(Permisos.CatalogosGestionar)) return;
                 usado = true;
-                await EjecutarQuitarParametroAsync(procesoId, parametro.Nombre, usuario, ct);
+                using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, vida);
+                await EjecutarQuitarParametroAsync(procesoId, parametro.Nombre, usuario, ligada.Token);
             }), isDanger: true);
     }
 
     private async Task EjecutarQuitarParametroAsync(Guid procesoId, string nombre, string usuario, CancellationToken ct)
     {
+        var sesion = new SesionDeOperacion(_sesion, ct);
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var r = await _mediador.Send(new QuitarParametroProceso(procesoId, nombre, usuario), ct);
+            if (!sesion.SigueVigente(Permisos.CatalogosGestionar)) return;
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
             _navigationStore.MostrarExito("Parámetro eliminado.");
             await CargarProcesosAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado);
+        }, ex => { if (sesion.SigueVigente(Permisos.CatalogosGestionar)) _navigationStore.MostrarErrorInesperado(ex); });
     }
 }

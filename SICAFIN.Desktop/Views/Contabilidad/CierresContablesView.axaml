@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
              xmlns:dto="using:SICAFIN.Application.Contabilidad.Dtos"
@@ -24,8 +24,8 @@
                         </ComboBox>
                     </StackPanel>
                     <WrapPanel VerticalAlignment="Bottom">
-                        <Button Classes="secondary-button" Content="Actualizar historial" Command="{Binding ConsultarCommand}" IsEnabled="{Binding !IsBusy}" Margin="0,0,12,0" />
-                        <Button Classes="secondary-button" Content="Actualizar agencias" Command="{Binding ActualizarSucursalesCommand}" IsEnabled="{Binding !IsBusy}" />
+                        <Button AutomationProperties.Name="Actualizar historial" Classes="secondary-button" Content="Actualizar historial" Command="{Binding ConsultarCommand}" IsEnabled="{Binding !IsBusy}" Margin="0,0,12,0" />
+                        <Button AutomationProperties.Name="Actualizar agencias" Classes="secondary-button" Content="Actualizar agencias" Command="{Binding ActualizarSucursalesCommand}" IsEnabled="{Binding !IsBusy}" />
                     </WrapPanel>
                 </layout:AdaptiveFieldsGrid>
                 <TextBlock Text="{Binding ErrorSucursales}" IsVisible="{Binding HayErrorSucursales}" Classes="caption-text" TextWrapping="Wrap" />
@@ -44,7 +44,7 @@
                 <TextBlock Text="Historial de cierres contables" Classes="card-heading" />
                 <TextBlock Text="Solo se puede eliminar el cierre más reciente de la agencia."
                            Classes="caption-text" TextWrapping="Wrap" />
-                <Button Content="Registrar cierre / gestionar período" Classes="primary-button" Command="{Binding RegistrarCommand}"
+                <Button AutomationProperties.Name="Registrar cierre / gestionar período" Content="Registrar cierre / gestionar período" Classes="primary-button" Command="{Binding RegistrarCommand}"
                         IsVisible="{Binding MostrarRegistro}" HorizontalAlignment="Left" />
                 <TextBlock Text="Consultando cierres contables…" IsVisible="{Binding IsBusy}" Classes="caption-text" />
                 <Border IsVisible="{Binding HayErrorConsulta}" Background="{DynamicResource SecondarySurfaceColor}" Padding="12" CornerRadius="8">

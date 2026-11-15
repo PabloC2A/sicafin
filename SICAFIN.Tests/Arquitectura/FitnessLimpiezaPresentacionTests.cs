@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Text.RegularExpressions;
 using SICAFIN.Desktop.Controls.Layout;
 using SICAFIN.Desktop.Navigation.Routes;
@@ -36,7 +36,9 @@ public sealed partial class FitnessLimpiezaPresentacionTests
     [GeneratedRegex(@"\b(SolicitarNavegacion|NavegarA)\(""")]
     private static partial Regex RutaLiteral();
 
-    [GeneratedRegex(@"Errores\.Select\(e => e\.Mensaje\)")]
+    // Solo detecta texto formado a mano; un array de errores en una bitácora
+    // estructurada no es un mensaje de UI ni debe convertirse en string.
+    [GeneratedRegex(@"string\.Join\([^;\r\n]*\.Errores\.Select\(")]
     private static partial Regex UnionManualDeErrores();
 
     [GeneratedRegex(@"public \w+\(\) : this\(\s*null!")]

@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -32,7 +32,7 @@ public sealed class PlanificadorProcesosTests : E2EJourneyTest
         var history = await db.EjecucionesProceso.AsNoTracking().ToListAsync();
         var row = Assert.Single(history); Assert.Equal(failure ? "Fallo" : "Ok", row.Estado.ToString());
         var path = db.Database.GetDbConnection().DataSource;
-        using var restarted = new PlanificadorProcesos(mundo.Boot.Services.GetRequiredService<IServiceScopeFactory>(), session,
+        using var restarted = new PlanificadorProcesos(mundo.Boot.Services.GetRequiredService<IProcesosProgramados>(), session,
             mundo.Boot.Services.GetRequiredService<ILogger<PlanificadorProcesos>>(), path);
         await restarted.RevisarAsync(now.AddSeconds(25));
         Assert.Equal(1, await db.EjecucionesProceso.CountAsync()); Assert.Equal(0, await db.AsientosContables.CountAsync());
