@@ -72,9 +72,7 @@ public sealed partial class ServicioAtajosTeclado : IServicioAtajosTeclado
         var normalized = atajos.ToDictionary(p => p.Key, p => KeyGesture.Parse(p.Value).ToString());
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-            File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(new Preference(normalized, enterAvanza)));
-            File.Move(path + ".tmp", path, true);
+            ArchivoPreferencias.Guardar(path, new Preference(normalized, enterAvanza));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

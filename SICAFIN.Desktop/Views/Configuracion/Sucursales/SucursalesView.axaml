@@ -27,7 +27,7 @@
                           SearchCommand="{Binding AplicarFiltroCommand}"
                           ClearCommand="{Binding LimpiarFiltrosCommand}" />
 
-        <controls:StandardTable x:Name="GuideTable" ContentMinWidth="920">
+        <controls:StandardTable x:Name="GuideTable" IsVisible="{Binding !HayErrorConsulta}" ContentMinWidth="920">
             <controls:StandardTable.Header>
                 <Grid ColumnDefinitions="80,*,*,150,120" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />

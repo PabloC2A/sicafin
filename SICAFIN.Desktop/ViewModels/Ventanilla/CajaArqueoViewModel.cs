@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -22,9 +22,8 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// </summary>
 public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
 {
-    private readonly IMediator _mediador;
-    private readonly SesionActual _sesion;
-    private readonly NavigationStore _navigationStore;
+    private bool _cierreRegistrado;
+    private Guid? _turnoConteoId;
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
@@ -68,11 +67,9 @@ public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
     public string EstadoConteoKind => !ConteoIngresado ? "pending" : HayDiferencia ? "warning" : "success";
 
     public CajaArqueoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+        : base(mediador, sesion, navigationStore)
     {
         BusyMessage = "Cargando conteo...";
-        _mediador = mediador;
-        _sesion = sesion;
-        _navigationStore = navigationStore;
         foreach (var valor in new[] { 100m, 50m, 20m, 10m, 5m, 1m, 0.50m, 0.25m, 0.10m, 0.05m, 0.01m })
         {
             var fila = new DenominacionConteo(valor);
@@ -85,11 +82,17 @@ public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
             Denominaciones.Add(fila);
         }
 
-        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
+        IniciarCarga(CargarAsync, Navegacion.MostrarErrorInesperado);
     }
 
     protected override void AlCambiarTurno(TurnoCajaDto? value)
     {
+        if (_turnoConteoId.HasValue && _turnoConteoId != value?.Id)
+        {
+            ConteoFisico = null;
+            foreach (var fila in Denominaciones) fila.Cantidad = 0;
+        }
+        _turnoConteoId = value?.Id;
         OnPropertyChanged(nameof(HayTurnoAbierto));
         OnPropertyChanged(nameof(Diferencia));
         OnPropertyChanged(nameof(DiferenciaAbsoluta));
@@ -125,7 +128,7 @@ public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
         ConteoFisico = TotalDenominaciones;
     }
 
-    private bool PuedeCerrar() => !IsBusy && !HayErrorCarga && ObtenerError(nameof(ConteoFisico)) is null;
+    private bool PuedeCerrar() => TienePermisoOperacion && !_cierreRegistrado && !IsBusy && !HayErrorCarga && ObtenerError(nameof(ConteoFisico)) is null;
 
     private bool ValidarConteo()
     {
@@ -142,9 +145,10 @@ public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeCerrar))]
     private async Task CerrarAsync(CancellationToken ct)
     {
+        if (!TienePermisoOperacion || _cierreRegistrado || IsBusy || HayErrorCarga) return;
         if (TurnoAbierto is null)
         {
-            _navigationStore.MostrarError("No hay turno abierto para cerrar.");
+            Navegacion.MostrarError("No hay turno abierto para cerrar.");
             return;
         }
 
@@ -163,13 +167,14 @@ public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
 
         decimal conteoValor = conteo.Value;
         var diferencia = Diferencia;
-        _navigationStore.ShowConfirmation(
+        var saldoRevisado = TurnoAbierto.SaldoSistema;
+        Navegacion.ShowConfirmation(
             title: "Cierre de turno",
             message: diferencia == 0m
                 ? "¿Confirma el cierre del turno? El conteo está cuadrado."
                 : $"¿Confirma el cierre con diferencia de $ {diferencia:N2} ({(diferencia < 0 ? "falta dinero" : "sobra dinero")})? Quedará auditada.",
             confirmText: "Cerrar turno",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarCierreAsync(turnoId, conteoValor, token)),
+            confirmCommand: CrearConfirmacionVigente(async token => await EjecutarCierreAsync(turnoId, conteoValor, saldoRevisado, token)),
             isDanger: diferencia != 0m,
             details:
             [
@@ -190,28 +195,37 @@ public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore.IrATurno();
+        Navegacion.IrATurno();
     }
 
     private Task CargarAsync(CancellationToken ct)
-        => CargarTurnoActualAsync(_mediador, _navigationStore, ct);
+        => CargarTurnoActualAsync(ct);
 
-    private async Task EjecutarCierreAsync(Guid turnoId, decimal conteo, CancellationToken ct)
+    private async Task EjecutarCierreAsync(Guid turnoId, decimal conteo, decimal saldoRevisado, CancellationToken ct)
     {
-        _navigationStore.CloseModal();
+        if (!TienePermisoOperacion || _cierreRegistrado || !PuedeEditar || TurnoAbierto?.Id != turnoId) return;
+        Navegacion.CloseModal();
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new CerrarTurno(turnoId, conteo, usuarioId), ct);
+            var usuarioId = Sesion.UsuarioId;
+            var actual = await EnviarAsync(new ObtenerTurnoDelOperador(), ct);
+            if (!actual.EsExitoso || actual.Valor is not { Estado: "Abierto" } turno || turno.Id != turnoId || turno.SaldoSistema != saldoRevisado)
+            {
+                ErrorCarga = "El turno o su saldo cambió. Actualice y revise el conteo antes de confirmar el cierre.";
+                return;
+            }
+            var r = await EnviarAsync(new CerrarTurno(turnoId, conteo, usuarioId), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.MostrarErrores(r.Errores);
+                Navegacion.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.MostrarExito("Turno cerrado. Arqueo registrado y auditado.");
-            _navigationStore.SolicitarNavegacion(Rutas.HistorialTurnos);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Cerrando turno y registrando conteo...");
+            _cierreRegistrado = true; CerrarCommand.NotifyCanExecuteChanged();
+            TurnoAbierto = null;
+            Navegacion.MostrarExito("Turno cerrado. Arqueo registrado y auditado.");
+            Navegacion.SolicitarNavegacion(Rutas.HistorialTurnos);
+        }, Navegacion.MostrarErrorInesperado, mensaje: "Cerrando turno y registrando conteo...");
     }
 }

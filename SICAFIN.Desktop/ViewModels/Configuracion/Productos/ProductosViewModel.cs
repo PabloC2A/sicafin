@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -22,6 +22,47 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 /// </summary>
 public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
 {
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var modal = _navigationStore.CurrentModalViewModel;
+        var vigilarModal = modal is null || modal is ProductoDialogViewModel d && ReferenceEquals(d.Padre, this);
+        return SolicitudVigente.EnviarAsync(
+            _mediador, solicitud, _sesion,
+            () => !vigilarModal || ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
+    protected override void AlDesactivar()
+    {
+        EditorCredito.Desactivar();
+        EditorAhorro.Desactivar();
+        EditorAporte.Desactivar();
+    }
+
+    private void ConfirmarDesactivacionProducto(
+        Func<string, SICAFIN.Application.Common.IComando<Guid>> crearComando,
+        Func<CancellationToken, Task> recargar, string detalle, string exito)
+    {
+        if (!PuedeGestionarCargos || IsBusy || TokenVida.IsCancellationRequested) return;
+        var usuario = _sesion.UsuarioId;
+        _navigationStore.ConfirmarDesactivar("Desactivar producto", detalle,
+            ConfirmacionVigente.Crear(_sesion, async ct =>
+            {
+                await EjecutarOperacionAsync(async () =>
+                {
+                    var resultado = await EnviarAsync(crearComando(usuario), ct);
+                    if (!resultado.EsExitoso)
+                    {
+                        _navigationStore.MostrarErrores(resultado.Errores);
+                        return;
+                    }
+                    _navigationStore.CloseModal();
+                    _navigationStore.MostrarExito(exito);
+                    await recargar(ct);
+                }, _navigationStore.MostrarErrorInesperado, mensaje: "Desactivando producto...");
+            }, () => PuedeGestionarCargos && !IsBusy, TokenVida));
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -125,16 +166,22 @@ public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
         IniciarCarga(InicializarCatalogosProductosAsync, _navigationStore.MostrarErrorInesperado);
     }
 
-    partial void OnSearchTextChanged(string value) => NotificarFiltro();
+    partial void OnSearchTextChanged(string value) => NotificarFiltro(true);
 
-    private void NotificarFiltro()
+    private void NotificarFiltro(bool reiniciarPagina = false)
     {
+        if (reiniciarPagina)
+        {
+            PaginadorCredito.GoToPageCommand.Execute(1);
+            PaginadorAhorro.GoToPageCommand.Execute(1);
+            PaginadorAporte.GoToPageCommand.Execute(1);
+        }
         OnPropertyChanged(nameof(ProductosCreditoVisibles));
         OnPropertyChanged(nameof(ProductosAhorroVisibles));
         OnPropertyChanged(nameof(ProductosAporteVisibles));
-        PaginadorCredito.RefrescarFuente(ProductosCreditoVisibles);
-        PaginadorAhorro.RefrescarFuente(ProductosAhorroVisibles);
-        PaginadorAporte.RefrescarFuente(ProductosAporteVisibles);
+        PaginadorCredito.EstablecerFuente(ProductosCreditoVisibles);
+        PaginadorAhorro.EstablecerFuente(ProductosAhorroVisibles);
+        PaginadorAporte.EstablecerFuente(ProductosAporteVisibles);
     }
 
     [RelayCommand]
@@ -156,10 +203,16 @@ public sealed partial class ProductosViewModel : ViewModelBase, IBusyState
 
     private async Task InicializarCatalogosProductosAsync(CancellationToken ct)
     {
+        var vida = TokenVida;
+        var version = _sesion.Version;
         ErrorConsulta = null;
         await CargarProductosCreditoAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         await CargarProductosAhorroAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         await CargarProductosAporteAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         await CargarPendientesAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
     }
 }

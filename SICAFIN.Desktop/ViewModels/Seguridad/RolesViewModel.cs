@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -101,6 +101,9 @@ public sealed partial class RolesViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly ObservadorSesion _observadorSesion;
+    public bool PuedeGestionar => _sesion.Tiene(SeguridadPermisos.AdminRoles);
+    public bool PuedeDesactivarSeleccionado => PuedeGestionar && RolSeleccionado is { Activo: true };
 
     [ObservableProperty]
     private RolDto? _rolSeleccionado;
@@ -159,6 +162,7 @@ public sealed partial class RolesViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _observadorSesion = new ObservadorSesion(sesion, AlCambiarSesion);
         foreach (var permiso in Permisos)
         {
             permiso.PropertyChanged += AlCambiarPermiso;
@@ -267,6 +271,7 @@ public sealed partial class RolesViewModel : ViewModelBase
 
     partial void OnRolSeleccionadoChanged(RolDto? value)
     {
+        OnPropertyChanged(nameof(PuedeDesactivarSeleccionado));
         PermisosDelSeleccionado.Clear();
         GruposDelSeleccionado.Clear();
         if (value != null)
@@ -321,20 +326,23 @@ public sealed partial class RolesViewModel : ViewModelBase
             return;
         }
 
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        var sesion = new SesionDeOperacion(_sesion, ligada.Token);
+        var nombre = NombreRol.Trim();
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion.UsuarioId;
             var r = await _mediador.Send(new CrearRol(
-                NombreRol.Trim(),
+                nombre,
                 string.IsNullOrWhiteSpace(DescripcionRol) ? null : DescripcionRol.Trim(),
-                elegidos, usuarioId), ct);
+                elegidos, sesion.UsuarioId), ligada.Token);
+            if (!sesion.SigueVigente(SeguridadPermisos.AdminRoles)) return;
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.MostrarExito($"Rol {NombreRol.Trim()} creado correctamente.");
+            _navigationStore.MostrarExito($"Rol {nombre} creado correctamente.");
             MostrarFormulario = false;
             NombreRol = string.Empty;
             DescripcionRol = null;
@@ -343,8 +351,11 @@ public sealed partial class RolesViewModel : ViewModelBase
                 p.Seleccionado = false;
             }
 
-            await CargarAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Creando rol...");
+            await CargarAsync(ligada.Token);
+        }, ex =>
+        {
+            if (sesion.SigueVigente(SeguridadPermisos.AdminRoles)) _navigationStore.MostrarErrorInesperado(ex);
+        }, mensaje: "Creando rol...");
     }
 
     [RelayCommand]
@@ -359,37 +370,53 @@ public sealed partial class RolesViewModel : ViewModelBase
 
         var id = RolSeleccionado.Id;
         var nombre = RolSeleccionado.Nombre;
-        var operador = _sesion.Id;
+        var vida = TokenVida;
+        var sesion = new SesionDeOperacion(_sesion, vida);
         var consumida = false;
         _navigationStore.ConfirmarDesactivar(title: "Desactivar rol", message: $"¿Confirma desactivar el rol {nombre}? Primero debe reasignar a todos los usuarios que lo tengan.", confirmCommand: new AsyncRelayCommand(async token =>
         {
-            if (consumida || Ocupado || operador != _sesion.Id || !_sesion.Tiene(SeguridadPermisos.AdminRoles) || TokenVida.IsCancellationRequested) return;
+            if (consumida || Ocupado || !sesion.SigueVigente(SeguridadPermisos.AdminRoles)) return;
             consumida = true;
-            await EjecutarDesactivarAsync(id, nombre, token);
+            using var ligada = CancellationTokenSource.CreateLinkedTokenSource(token, vida);
+            await EjecutarDesactivarAsync(id, nombre, ligada.Token);
         }), details: [("Rol:", nombre)]);
         await Task.CompletedTask;
     }
 
     private async Task CargarAsync(CancellationToken ct)
     {
+        if (!PuedeGestionar)
+        {
+            Roles.Clear(); RolSeleccionado = null;
+            ErrorConsulta = "No tiene permiso para consultar roles.";
+            return;
+        }
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        var sesion = new SesionDeOperacion(_sesion, ligada.Token);
+        bool Vigente() => sesion.SigueVigente(SeguridadPermisos.AdminRoles);
         ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
-            if (!await CargaAdministracion.CargarAsync(Roles, token => _mediador.Send(new ListarRoles(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct))
+            var seleccionado = RolSeleccionado?.Id;
+            if (!await CargaAdministracion.CargarAsync(Roles, token => _mediador.Send(new ListarRoles(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ligada.Token, Vigente))
             {
+                if (Vigente()) RolSeleccionado = null;
                 return;
             }
-        }, _navigationStore.MostrarErrorInesperado);
+            RolSeleccionado = Roles.FirstOrDefault(rol => rol.Id == seleccionado);
+        }, ex => { if (Vigente()) _navigationStore.MostrarErrorInesperado(ex); });
     }
 
     private async Task EjecutarDesactivarAsync(Guid id, string nombre, CancellationToken ct)
     {
         _navigationStore.CloseModal();
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        var sesion = new SesionDeOperacion(_sesion, ligada.Token);
 
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new DesactivarRol(id, usuarioId), ct);
+            var r = await _mediador.Send(new DesactivarRol(id, sesion.UsuarioId), ligada.Token);
+            if (!sesion.SigueVigente(SeguridadPermisos.AdminRoles)) return;
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -397,7 +424,34 @@ public sealed partial class RolesViewModel : ViewModelBase
             }
 
             _navigationStore.MostrarExito($"Rol {nombre} desactivado.");
-            await CargarAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado);
+            await CargarAsync(ligada.Token);
+        }, ex => { if (sesion.SigueVigente(SeguridadPermisos.AdminRoles)) _navigationStore.MostrarErrorInesperado(ex); });
+    }
+
+    protected override void AlDesactivar()
+    {
+        _observadorSesion.Detener();
+        LimpiarFormulario();
+    }
+
+    protected override void AlActivar() => _observadorSesion.Iniciar();
+
+    private void AlCambiarSesion()
+    {
+        RolSeleccionado = null;
+        Roles.Clear();
+        LimpiarFormulario();
+        ErrorConsulta = "La sesión cambió. Actualice la consulta para continuar.";
+        OnPropertyChanged(nameof(PuedeGestionar));
+        OnPropertyChanged(nameof(PuedeDesactivarSeleccionado));
+    }
+
+    private void LimpiarFormulario()
+    {
+        MostrarFormulario = false;
+        NombreRol = string.Empty;
+        DescripcionRol = null;
+        foreach (var permiso in Permisos) permiso.Seleccionado = false;
+        LimpiarErrores();
     }
 }

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -34,10 +34,20 @@ public sealed record PersonalFila(
 
 /// <summary>
 /// Administración de personal: altas y bajas (equivale a la gestión de
-/// staff de Mifos). Sin paginado: la nómina cabe en una sola tabla.
+/// staff de Mifos), con búsqueda y paginación en memoria.
 /// </summary>
 public sealed partial class PersonalViewModel : ViewModelBase
 {
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var modal = _navigationStore.CurrentModalViewModel;
+        var vigilarModal = modal is null || modal is PersonalDialogViewModel d && ReferenceEquals(d.Padre, this);
+        return SolicitudVigente.EnviarAsync(
+            _mediador, solicitud, _sesion,
+            () => !vigilarModal || ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -113,6 +123,9 @@ public sealed partial class PersonalViewModel : ViewModelBase
     [RelayCommand]
     private async Task CargarAsync(CancellationToken ct)
     {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var pagina = PaginadorFilas.CurrentPage;
         var revision = ++_revisionCarga;
         _cargaPersonal?.Cancel();
         using var carga = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
@@ -124,7 +137,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
         {
             await EjecutarOperacionAsync(async () =>
             {
-                var sucs = await _mediador.Send(new ListarSucursales(), token);
+                var sucs = await EnviarAsync(new ListarSucursales(), token);
                 if (token.IsCancellationRequested || revision != _revisionCarga) return;
                 var porSucursal = sucs.EsExitoso
                     ? sucs.Valor.ToDictionary(s => s.Id, s => s.Nombre)
@@ -144,7 +157,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
                     }
                 }
 
-                var r = await _mediador.Send(new ListarPersonal(SoloActivos: soloActivos), token);
+                var r = await EnviarAsync(new ListarPersonal(SoloActivos: soloActivos), token);
                 if (token.IsCancellationRequested || revision != _revisionCarga) return;
                 if (!r.EsExitoso)
                 {
@@ -164,6 +177,8 @@ public sealed partial class PersonalViewModel : ViewModelBase
 
                 NotificarLista();
             }, ex => { if (revision != _revisionCarga || token.IsCancellationRequested) return; ErrorConsulta = "No se pudo actualizar el personal. Intente de nuevo."; _navigationStore.MostrarErrorInesperado(ex); }, sigueVigente: () => revision == _revisionCarga && !token.IsCancellationRequested);
+        if (!vida.IsCancellationRequested && !ct.IsCancellationRequested && version == _sesion.Version)
+            PaginadorFilas.GoToPageCommand.Execute(Math.Min(pagina, PaginadorFilas.TotalPaginas));
         }
         finally
         {
@@ -182,6 +197,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
     private void AbrirNuevo()
     {
         if (!_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios) || Ocupado || TokenVida.IsCancellationRequested) return;
+        LimpiarErrores();
         Nombres = string.Empty;
         Apellidos = string.Empty;
         Cedula = string.Empty;
@@ -267,7 +283,7 @@ public sealed partial class PersonalViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CrearPersonal(
+            var r = await EnviarAsync(new CrearPersonal(
                 Nombres.Trim(), Apellidos.Trim(), Cedula.Trim(), Celular.Trim(),
                 SucursalId, EsOficialCredito, _sesion.UsuarioId,
                 Email: string.IsNullOrWhiteSpace(Email) ? null : Email.Trim(),
@@ -291,21 +307,16 @@ public sealed partial class PersonalViewModel : ViewModelBase
         if (!_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios) || Ocupado || TokenVida.IsCancellationRequested) return;
         var persona = Filas.FirstOrDefault(p => p.Id == id && p.Activo);
         if (persona is null) return;
-        var operador = _sesion.Id;
-        var usada = false;
-        _navigationStore.ConfirmarDesactivar("Desactivar personal", $"{persona.NombreCompleto} quedará inactivo y no podrá asignarse a turnos.", new AsyncRelayCommand(async ct =>
-        {
-            if (usada || operador != _sesion.Id || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios) || Ocupado || TokenVida.IsCancellationRequested) return;
-            usada = true;
-            await EjecutarDesactivarAsync(id, ct);
-        }));
+        _navigationStore.ConfirmarDesactivar("Desactivar personal", $"{persona.NombreCompleto} quedará inactivo y no podrá asignarse a turnos.",
+            ConfirmacionVigente.Crear(_sesion, ct => EjecutarDesactivarAsync(id, ct),
+                () => !Ocupado && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios), TokenVida));
     }
 
     private async Task EjecutarDesactivarAsync(Guid id, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new DesactivarPersonal(id, _sesion.UsuarioId), ct);
+            var r = await EnviarAsync(new DesactivarPersonal(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);

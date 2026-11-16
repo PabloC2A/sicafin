@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -40,6 +40,13 @@ public sealed record AlertaOperativa(
 /// </summary>
 public sealed partial class InicioViewModel : ViewModelBase
 {
+    private readonly SesionActual _sesion;
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var revision = _revisionConsulta;
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, () => revision == _revisionConsulta, TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
     private readonly DateOnly _hoy;
@@ -233,9 +240,10 @@ public sealed partial class InicioViewModel : ViewModelBase
         ? "Revise los créditos atrasados y dé seguimiento a su cobranza."
         : "Mantenga actualizada la información de socios y caja.";
 
-    public InicioViewModel(IMediator mediador, NavigationStore navigationStore, IFechaOperativa fecha)
+    public InicioViewModel(IMediator mediador, NavigationStore navigationStore, IFechaOperativa fecha, SesionActual? sesion = null)
     {
         BusyMessage = "Cargando inicio...";
+        _sesion = sesion ?? new SesionActual();
         _navigationStore = navigationStore;
         _mediador = mediador;
         _hoy = fecha.Hoy;
@@ -344,197 +352,4 @@ public sealed partial class InicioViewModel : ViewModelBase
     [ObservableProperty] private bool _desdeInvalida;
     [ObservableProperty] private bool _hastaInvalida;
 
-    private async Task CargarAsync(CancellationToken ct)
-    {
-        var revision = ++_revisionConsulta;
-        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
-        ct = ligada.Token;
-        if (DesdeInvalida || HastaInvalida)
-        {
-            ErrorConsulta = "Corrija las fechas antes de actualizar.";
-            return;
-        }
-        ErrorConsulta = null;
-        await EjecutarOperacionAsync(async () =>
-        {
-            await CargarResumenFinancieroAsync(revision, ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            var turnos = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            if (turnos.EsExitoso) TurnoActivo = turnos.Valor;
-            else ErrorConsulta = "No se pudo actualizar el turno de caja. Los datos mostrados pueden corresponder a la consulta anterior.";
-            await CargarProyeccionCajaAsync(turnos.EsExitoso ? turnos.Valor : null, revision, turnos.EsExitoso, ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-
-            var mora = await _mediador.Send(new ListarCarteraVencida(), ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            if (mora.EsExitoso) _filasMora = mora.Valor;
-            else ErrorConsulta = "No se pudo actualizar la mora. Los datos mostrados pueden corresponder a la consulta anterior.";
-            CreditosEnMora = _filasMora.Count;
-
-            // El backend limita cada página a 100. Publicar solo cuando el padrón
-            // completo esté disponible evita mostrar totales parciales como definitivos.
-            var socios = await _mediador.Send(new ListarClientes(TamanoPagina: 100), ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            if (socios.EsExitoso)
-            {
-                var acumulados = new List<ClienteDto>(socios.Valor.Items);
-                var completo = true;
-                for (var pagina = 2; pagina <= socios.Valor.TotalPaginas; pagina++)
-                {
-                    var siguiente = await _mediador.Send(new ListarClientes(Pagina: pagina, TamanoPagina: 100), ct);
-                    if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-                    if (!siguiente.EsExitoso)
-                    {
-                        completo = false;
-                        break;
-                    }
-                    acumulados.AddRange(siguiente.Valor.Items);
-                }
-                if (completo) _todosSocios = acumulados;
-                else ErrorConsulta = "No se pudo actualizar el padrón completo de socios. Intente actualizar de nuevo.";
-            }
-            else ErrorConsulta = "No se pudo actualizar el padrón de socios. Intente actualizar de nuevo.";
-
-            (SegmentosSocios, TotalSociosTablero, BarrasMora, MaxMora, TotalMoraTablero) =
-                TableroInicioCalculado.CalcularComposicion(_todosSocios, _filasMora);
-            var movimientos = await _mediador.Send(new ListarMovimientosCaja(_hoy.AddDays(-364), _hoy), ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            if (movimientos.EsExitoso) _movimientosCaja = movimientos.Valor;
-            else ErrorConsulta = "No se pudo actualizar el flujo de caja. Intente actualizar de nuevo.";
-            TieneFlujo = movimientos.EsExitoso;
-            AplicarPeriodo();
-        }, ex => { if (revision != _revisionConsulta || ct.IsCancellationRequested) return; ErrorConsulta = "No se pudo actualizar todo el tablero. Intente de nuevo; los datos anteriores pueden seguir visibles."; _navigationStore.MostrarErrorInesperado(ex); }, sigueVigente: () => revision == _revisionConsulta && !ct.IsCancellationRequested);
-    }
-
-    private async Task CargarResumenFinancieroAsync(int revision, CancellationToken ct)
-    {
-        try
-        {
-            var resumen = await _mediador.Send(new ObtenerResumenInicio(), ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            if (resumen is { EsExitoso: true }) Complementarios.Publicar(resumen.Valor);
-            else Complementarios.NoDisponible(resumen?.Errores.Any(e => e.Codigo == "FORBIDDEN") == true
-                ? "Se requiere permiso para ver reportes financieros."
-                : "No se pudo actualizar el resumen financiero. Intente actualizar de nuevo.");
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
-        catch (Exception)
-        {
-            if (!ct.IsCancellationRequested && revision == _revisionConsulta)
-                Complementarios.NoDisponible("No se pudo actualizar el resumen financiero. Intente actualizar de nuevo.");
-        }
-    }
-
-    private async Task CargarProyeccionCajaAsync(TurnoCajaDto? actual, int revision, bool turnoDisponible, CancellationToken ct)
-    {
-        if (actual is null || !actual.EstaAbierto)
-        {
-            Complementarios.ProyeccionNoDisponible(turnoDisponible
-                ? "Abra un turno y actualice Inicio. La estimación usa únicamente el historial de esa caja."
-                : "No se pudo consultar el saldo actual de caja. Intente actualizar de nuevo.");
-            return;
-        }
-        try
-        {
-            var historial = await _mediador.Send(new ListarTurnos(actual.CajaId), ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            if (historial is { EsExitoso: true })
-                Complementarios.PublicarProyeccion(ProyeccionCajaCalculada.Calcular(actual, historial.Valor, _hoy), actual.SaldoSistema);
-            else Complementarios.ProyeccionNoDisponible("No se pudo consultar el historial de esta caja. Intente actualizar de nuevo.", actual.SaldoSistema);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
-        catch (Exception)
-        {
-            if (!ct.IsCancellationRequested && revision == _revisionConsulta)
-                Complementarios.ProyeccionNoDisponible("No se pudo actualizar la proyección de caja. Intente actualizar de nuevo.", actual.SaldoSistema);
-        }
-    }
-
-
-    private void ConstruirAlertas()
-    {
-        var alertas = new List<AlertaOperativa>();
-        var pendientes = _todosSocios.Count(s => s.Estado == nameof(EstadoCliente.Pendiente));
-        if (pendientes > 0)
-        {
-            alertas.Add(new AlertaOperativa(
-                $"{pendientes.ToString("N0", CultureInfo.InvariantCulture)} solicitudes pendientes",
-                "Socios por aprobar en la lista",
-                MaterialIconKind.AccountClockOutline,
-                "Ver lista",
-                IrPadronCommand));
-        }
-
-        var tramoCritico = _filasMora
-            .GroupBy(f => f.Rango)
-            .OrderByDescending(g => g.Sum(f => f.TotalAdeudado))
-            .FirstOrDefault();
-        if (tramoCritico is not null)
-        {
-            var total = tramoCritico.Sum(f => f.TotalAdeudado);
-            alertas.Add(new AlertaOperativa(
-                $"${total.ToString("N0", CultureInfo.InvariantCulture)} en tramo {tramoCritico.Key}",
-                $"{tramoCritico.Count().ToString("N0", CultureInfo.InvariantCulture)} créditos concentran el atraso",
-                MaterialIconKind.AlertOutline,
-                "Ver atrasos",
-                IrCarteraCommand));
-        }
-
-        if (TurnoActivo is null)
-        {
-            alertas.Add(new AlertaOperativa(
-                "Turno de caja cerrado",
-                "Abra un turno para operar en ventanilla",
-                MaterialIconKind.CashRegister,
-                "Abrir turno",
-                IrVentanillaCommand));
-        }
-
-        Alertas = alertas.ToArray();
-        TodoAlDia = alertas.Count == 0;
-        OnPropertyChanged(nameof(ResumenAlertas));
-    }
-
-    private void AplicarPeriodo()
-    {
-        var tablero = TableroInicioCalculado.Calcular(_todosSocios, _filasMora, _movimientosCaja,
-            _hoy, TieneFlujo, PresetSeleccionado, Desde, Hasta);
-        SociosActivos = tablero.SociosActivos;
-        SociosActivosTendencia = tablero.SociosActivosTendencia;
-        SociosActivosTendenciaKind = tablero.SociosActivosTendenciaKind;
-        AltasPeriodo = tablero.AltasPeriodo;
-        AltasTendencia = tablero.AltasTendencia;
-        AltasTendenciaKind = tablero.AltasTendenciaKind;
-        Pendientes = tablero.Pendientes;
-        PendientesTendencia = tablero.PendientesTendencia;
-        PendientesTendenciaKind = tablero.PendientesTendenciaKind;
-        CarteraRiesgo = tablero.CarteraRiesgo;
-        CarteraRiesgoSub = tablero.CarteraRiesgoSub;
-        CreditosMora = tablero.CreditosMora;
-        CreditosMoraSub = tablero.CreditosMoraSub;
-        DiasMoraProm = tablero.DiasMoraProm;
-        DiasMoraPromSub = tablero.DiasMoraPromSub;
-        SociosEnMora = tablero.SociosEnMora;
-        SociosEnMoraSub = tablero.SociosEnMoraSub;
-        PuntosAltas = tablero.PuntosAltas;
-        MaxAltas = tablero.MaxAltas;
-        PuntosFlujo = tablero.PuntosFlujo;
-        FlujoComparativo = tablero.FlujoComparativo;
-        AgrupacionFlujo = tablero.AgrupacionFlujo;
-        MostrarFlujo = TieneFlujo && tablero.HayCoberturaFlujo;
-        NotaCoberturaFlujo = tablero.NotaCoberturaFlujo;
-        OnPropertyChanged(nameof(SociosMoraCantidad));
-        OnPropertyChanged(nameof(ResumenMora));
-        OnPropertyChanged(nameof(ResumenAltas));
-        if (TieneFlujo)
-        {
-            MaxFlujo = tablero.MaxFlujo;
-            MinFlujo = tablero.MinFlujo;
-            FlujoIngresos = tablero.FlujoIngresos;
-            FlujoEgresos = tablero.FlujoEgresos;
-            FlujoNeto = tablero.FlujoNeto;
-        }
-        ConstruirAlertas();
-    }
 }

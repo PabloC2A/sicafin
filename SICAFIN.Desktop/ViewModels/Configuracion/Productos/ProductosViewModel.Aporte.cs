@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,7 +19,7 @@ public sealed partial class ProductosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            if (!await CargaAdministracion.CargarAsync(ProductosAporte, token => _mediador.Send(new ListarProductosAporte(SoloActivos: false), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct))
+            if (!await CargaAdministracion.CargarAsync(ProductosAporte, token => EnviarAsync(new ListarProductosAporte(SoloActivos: false), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct, paginador: PaginadorAporte))
             {
                 return;
             }
@@ -49,25 +49,7 @@ public sealed partial class ProductosViewModel
     public void ConfigurarContabilidadAporte(ProductoAporteDto item) => AbrirRolesAporte(item);
 
     [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
-    public void DesactivarProductoAporte(Guid id)
-    {
-        _navigationStore.ConfirmarDesactivar("Desactivar producto", "El certificado de aporte quedará inactivo.", new AsyncRelayCommand(async ct => await EjecutarDesactivarAporteAsync(id, ct)));
-    }
-
-    private async Task EjecutarDesactivarAporteAsync(Guid id, CancellationToken ct)
-    {
-        await EjecutarOperacionAsync(async () =>
-        {
-            var r = await _mediador.Send(new DesactivarProductoAporte(id, _sesion.UsuarioId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.CloseModal();
-            _navigationStore.MostrarExito("Producto de aportaciones desactivado.");
-            await CargarAporteYPendientesAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Desactivando producto de aportaciones...");
-    }
+    public void DesactivarProductoAporte(Guid id) => ConfirmarDesactivacionProducto(
+        usuario => new DesactivarProductoAporte(id, usuario), CargarAporteYPendientesAsync,
+        "El certificado de aporte quedará inactivo.", "Producto de aportaciones desactivado.");
 }

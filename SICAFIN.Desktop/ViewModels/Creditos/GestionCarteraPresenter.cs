@@ -16,6 +16,8 @@ using SICAFIN.Application.Personal.Dtos;
 
 namespace SICAFIN.Desktop.ViewModels.Creditos;
 
+public sealed record OpcionCargoCredito(string Codigo, string Nombre);
+
 /// <summary>
 /// Gestión de cartera: pausas de mora, cargos al crédito, verificación de
 /// buró y reasignación de oficial/cartera.
@@ -23,6 +25,17 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 public sealed partial class GestionCarteraPresenter : AccionCarteraPresenter
 {
     private long _revisionCargaGestion;
+    public bool PuedeGestionarCredito => PuedeUsarCredito && Sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar);
+
+    public void NotificarDisponibilidad()
+    {
+        OnPropertyChanged(nameof(PuedeGestionarCredito));
+        RegistrarPausaCommand.NotifyCanExecuteChanged(); AplicarCargoCreditoCommand.NotifyCanExecuteChanged();
+        RegistrarBuroCommand.NotifyCanExecuteChanged(); ReasignarOficialCommand.NotifyCanExecuteChanged();
+        ReasignarCarteraCommand.NotifyCanExecuteChanged(); AnularCargoCreditoCommand.NotifyCanExecuteChanged();
+        ExonerarCargoCreditoCommand.NotifyCanExecuteChanged();
+    }
+
 
     public GestionCarteraPresenter(IMediator mediador, SesionActual sesion,
         NavigationStore navigationStore, IContextoAccionesCartera contexto)
@@ -61,8 +74,11 @@ public sealed partial class GestionCarteraPresenter : AccionCarteraPresenter
     [ObservableProperty] private Guid? _carteraDestinoId;
     [ObservableProperty] private string _motivoReasignacionCartera = string.Empty;
 
-    public string[] TiposCargoCredito { get; } = ["Apertura", "SeguroDesgravamen", "MoraCuota", "GastoCobranza"];
-    public string[] MomentosCargoCredito { get; } = ["Entrega", "Cuota", "Al vencer"];
+    public OpcionCargoCredito[] TiposCargoCredito { get; } =
+        [new("Apertura", "Apertura"), new("SeguroDesgravamen", "Seguro de desgravamen"),
+         new("MoraCuota", "Mora de cuota"), new("GastoCobranza", "Gasto de cobranza")];
+    public OpcionCargoCredito[] MomentosCargoCredito { get; } =
+        [new("Desembolso", "Al entregar el crédito"), new("Cuota", "En una cuota"), new("Vencimiento", "Al vencer")];
 
     public DateTime? PausaDesdeFecha
     {
@@ -81,6 +97,12 @@ public sealed partial class GestionCarteraPresenter : AccionCarteraPresenter
     partial void OnGestionChanged(GestionCarteraDto? value) => OnPropertyChanged(nameof(OficialActualTexto));
     public async Task CargarGestionAsync(CancellationToken ct)
     {
+        try { await CargarGestionVigenteAsync(ct); }
+        catch (OperationCanceledException) { }
+    }
+
+    internal async Task CargarGestionVigenteAsync(CancellationToken ct)
+    {
         var revision = ++_revisionCargaGestion;
         var credito = Credito?.Id;
         Gestion = null;
@@ -89,14 +111,14 @@ public sealed partial class GestionCarteraPresenter : AccionCarteraPresenter
             return;
         }
 
-        var g = await Mediador.Send(new ObtenerGestionCartera(credito.Value), ct);
+        var g = await EnviarAsync(new ObtenerGestionCartera(credito.Value), ct);
         if (ct.IsCancellationRequested || revision != _revisionCargaGestion || Credito?.Id != credito) return;
         if (g.EsExitoso)
         {
             Gestion = g.Valor;
         }
 
-        var p = await Mediador.Send(new ListarPersonal(SoloActivos: true, SoloOficiales: true), ct);
+        var p = await EnviarAsync(new ListarPersonal(SoloActivos: true, SoloOficiales: true), ct);
         if (ct.IsCancellationRequested || revision != _revisionCargaGestion || Credito?.Id != credito) return;
         if (p.EsExitoso)
         {
@@ -107,7 +129,7 @@ public sealed partial class GestionCarteraPresenter : AccionCarteraPresenter
             }
         }
 
-        var c = await Mediador.Send(new ListarCargos(SoloActivos: true), ct);
+        var c = await EnviarAsync(new ListarCargos(SoloActivos: true), ct);
         if (ct.IsCancellationRequested || revision != _revisionCargaGestion || Credito?.Id != credito) return;
         if (c.EsExitoso)
         {
@@ -128,5 +150,6 @@ public sealed partial class GestionCarteraPresenter : AccionCarteraPresenter
         _revisionCargaGestion++;
         Gestion = null;
         base.NotificarCreditoActualizado();
+        NotificarDisponibilidad();
     }
 }

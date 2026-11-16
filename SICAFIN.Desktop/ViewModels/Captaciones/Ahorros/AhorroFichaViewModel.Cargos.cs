@@ -111,7 +111,7 @@ public sealed partial class AhorroFichaViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var resultado = await _mediador.Send(new AsignarCargoACuentaAhorro(
+            var resultado = await EnviarAsync(new AsignarCargoACuentaAhorro(
                 cuentaId, cargo.Id, _sesion.UsuarioId, vencimiento, valor), ct);
             if (!resultado.EsExitoso)
             {
@@ -174,7 +174,7 @@ public sealed partial class AhorroFichaViewModel
         CargosCuenta.Clear(); CargosDisponiblesCuenta.Clear(); CargoCuentaSeleccionado = null;
         try
         {
-            var asignados = await _mediador.Send(new ListarCargosCuentaAhorro(cuentaId), ct);
+            var asignados = await EnviarAsync(new ListarCargosCuentaAhorro(cuentaId), ct);
             ct.ThrowIfCancellationRequested();
             if (Cuenta?.Id != cuentaId) return;
             if (!asignados.EsExitoso)
@@ -184,7 +184,7 @@ public sealed partial class AhorroFichaViewModel
             }
             foreach (var cargo in asignados.Valor.OrderBy(c => c.FechaVencimiento).ThenBy(c => c.Nombre))
                 CargosCuenta.Add(new(cargo, _fecha.Hoy));
-            var catalogo = await _mediador.Send(new ListarCargos(SoloActivos: true), ct);
+            var catalogo = await EnviarAsync(new ListarCargos(SoloActivos: true), ct);
             ct.ThrowIfCancellationRequested();
             if (Cuenta?.Id != cuentaId) return;
             if (!catalogo.EsExitoso)
@@ -195,7 +195,7 @@ public sealed partial class AhorroFichaViewModel
             foreach (var cargo in catalogo.Valor.Where(c => c.AplicaA == "Ahorro" && c.Momento != "ActivacionCuenta").OrderBy(c => c.Nombre))
                 CargosDisponiblesCuenta.Add(cargo);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
             ErrorCargos = "No se pudieron completar los cargos. Actualice la libreta.";

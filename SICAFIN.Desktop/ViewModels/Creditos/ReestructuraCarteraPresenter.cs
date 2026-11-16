@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Navigation.Services;
 using System;
@@ -110,7 +110,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
-            var r = await Mediador.Send(new SolicitarReestructura(
+            var r = await EnviarAsync(new SolicitarReestructura(
                 Credito.Id, TipoReestructura.ExtensionPlazo, MesesExtra, MesesGracia,
                 null, MotivoReestructura.Trim(), usuarioId), ct);
             if (!r.EsExitoso)
@@ -121,7 +121,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
 
             Navigation.MostrarExito("Solicitud de reestructuración registrada y enviada a revisión (principio de cuatro ojos).");
             MotivoReestructura = string.Empty;
-            await CargarSolicitudesAsync(ct);
+            await CargarSolicitudesVigenteAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Enviando solicitud de reestructura a gerencia...");
     }
 
@@ -132,7 +132,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
-            var r = await Mediador.Send(new AprobarReestructura(solicitudId, usuarioId), ct);
+            var r = await EnviarAsync(new AprobarReestructura(solicitudId, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 Navigation.MostrarErrores(r.Errores);
@@ -140,7 +140,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
             }
 
             Navigation.MostrarExito("Solicitud aprobada. Ahora puede presionar 'Aplicar' para recalcular las cuotas sobre el saldo.");
-            await CargarSolicitudesAsync(ct);
+            await CargarSolicitudesVigenteAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Aprobando solicitud de reestructura...", tragarCancelacion: false);
     }
 
@@ -160,7 +160,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
             title: "Rechazar reestructura",
             message: "¿Confirma rechazar la solicitud de reestructuración? Esta decisión es definitiva.",
             confirmText: "Rechazar",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarRechazoAsync(solicitudId, motivo, token)),
+            confirmCommand: CrearConfirmacionVigente(async token => await EjecutarRechazoAsync(solicitudId, motivo, token)),
             isDanger: true,
             details:
             [
@@ -177,7 +177,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
-            var r = await Mediador.Send(new RechazarReestructura(solicitudId, motivo, usuarioId), ct);
+            var r = await EnviarAsync(new RechazarReestructura(solicitudId, motivo, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 Navigation.MostrarErrores(r.Errores);
@@ -186,7 +186,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
 
             Navigation.MostrarExito("Solicitud de reestructuración rechazada.");
             MotivoRechazo = string.Empty;
-            await CargarSolicitudesAsync(ct);
+            await CargarSolicitudesVigenteAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Rechazando solicitud de reestructura...");
     }
 
@@ -198,7 +198,7 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
-            var r = await Mediador.Send(new AplicarReestructura(solicitudId, usuarioId), ct);
+            var r = await EnviarAsync(new AplicarReestructura(solicitudId, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 Navigation.MostrarErrores(r.Errores);
@@ -207,12 +207,18 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
 
             Navigation.MostrarExito("¡Reestructuración aplicada exitosamente! Se generaron las nuevas cuotas y se preservó el histórico.");
             await RecargarCreditoAsync(creditoId, ct);
-            await CargarSolicitudesAsync(ct);
+            await CargarSolicitudesVigenteAsync(ct);
             await Contexto.RecargarGestionAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Regenerando tabla de amortización sobre el saldo de capital...", tragarCancelacion: false);
     }
 
     public async Task CargarSolicitudesAsync(CancellationToken ct)
+    {
+        try { await CargarSolicitudesVigenteAsync(ct); }
+        catch (OperationCanceledException) { }
+    }
+
+    internal async Task CargarSolicitudesVigenteAsync(CancellationToken ct)
     {
         var revision = ++_revisionCargaSolicitudes;
         var credito = Credito?.Id;
@@ -223,7 +229,8 @@ public sealed partial class ReestructuraCarteraPresenter : AccionCarteraPresente
         }
 
         SICAFIN.Domain.Common.Resultado<IReadOnlyList<SolicitudReestructuraDto>> s;
-        try { s = await Mediador.Send(new ListarSolicitudesReestructura(credito.Value), ct); }
+        try { s = await EnviarAsync(new ListarSolicitudesReestructura(credito.Value), ct); }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex) when (!ct.IsCancellationRequested) { if (revision == _revisionCargaSolicitudes) ErrorSolicitudes = "No se pudieron consultar las reestructuras. Actualice el crédito."; Navigation.MostrarErrorInesperado(ex); return; }
         if (ct.IsCancellationRequested || revision != _revisionCargaSolicitudes || Credito?.Id != credito) return;
         if (!s.EsExitoso) { ErrorSolicitudes = "No se pudieron consultar las reestructuras. Actualice el crédito."; return; }

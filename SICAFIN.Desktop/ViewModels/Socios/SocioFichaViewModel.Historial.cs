@@ -11,7 +11,7 @@ public sealed partial class SocioFichaViewModel
         get
         {
             if (_historial is not null) return _historial;
-            _historial = new HistorialSocioPresenter(_mediador, _navigationStore, () => Detalle?.Id, () => TokenVida);
+            _historial = new HistorialSocioPresenter(_mediador, _navigationStore, () => Detalle?.Id, () => TokenFicha, _sesion);
             _historial.PropertyChanged += (_, cambio) => OnPropertyChanged(cambio.PropertyName);
             return _historial;
         }

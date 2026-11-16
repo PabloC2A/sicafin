@@ -18,6 +18,7 @@ using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Domain.Ahorros;
 using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
@@ -43,6 +44,29 @@ public sealed record SolicitudAhorroFila(CuentaAhorroDto Cuenta, string Producto
 /// <summary>Bandeja del ciclo solicitud → aprobación → activación de una libreta.</summary>
 public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
 {
+    private long _revisionCarga;
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var revision = _revisionCarga;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionCarga;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = CapturarContexto();
+        var modal = _navigationStore.CurrentModalViewModel;
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion,
+            () => contexto() && ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
+    private IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var contexto = CapturarContexto();
+        return ConfirmacionVigente.Crear(_sesion, ejecutar, () => contexto() && !IsBusy, TokenVida);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -218,7 +242,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
             "Activar cuenta de ahorro",
             "La cuenta quedará habilitada para operar. El depósito y los cargos de activación que correspondan se procesan en la misma operación; si el saldo no alcanza, la activación será rechazada.",
             "Activar cuenta",
-            new AsyncRelayCommand(token => EjecutarActivacionAsync(
+            CrearConfirmacionVigente(token => EjecutarActivacionAsync(
                 fila, deposito, medio?.Id, turnoId, referencia, banco, token)),
             details: detalles);
         await Task.CompletedTask;
@@ -239,14 +263,14 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
             ErrorOperacion = string.Empty;
             if (turnoId.HasValue)
             {
-                await CargarTurnoAsync(_mediador, ct);
+                await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
                 if (TurnoActivo?.Id != turnoId)
                 {
                     ErrorOperacion = "El turno de caja cambió o ya no está disponible. Actualice y revise la activación antes de confirmar.";
                     return;
                 }
             }
-            var resultado = await _mediador.Send(new ActivarCuentaAhorro(
+            var resultado = await EnviarAsync(new ActivarCuentaAhorro(
                 fila.Cuenta.Id,
                 _sesion.UsuarioId,
                 deposito,
@@ -300,7 +324,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
             titulo,
             mensaje,
             textoConfirmacion,
-            new AsyncRelayCommand(token => EjecutarCambioConfirmadoAsync(comando, exito, token)),
+            CrearConfirmacionVigente(token => EjecutarCambioConfirmadoAsync(comando, exito, token)),
             esPeligroso,
             detalles);
     }
@@ -317,7 +341,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
         await EjecutarOperacionAsync(async () =>
         {
             ErrorOperacion = string.Empty;
-            var resultado = await _mediador.Send(comando, ct);
+            var resultado = await EnviarAsync(comando, ct);
             if (!resultado.EsExitoso)
             {
                 ErrorOperacion = SICAFIN.Desktop.Presentation.Messages.MensajesError.Unir(resultado.Errores);
@@ -336,7 +360,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
         await EjecutarOperacionAsync(async () =>
         {
             ErrorCatalogos = string.Empty;
-            var productos = await _mediador.Send(new ListarProductosAhorro(SoloActivos: false), ct);
+            var productos = await EnviarAsync(new ListarProductosAhorro(SoloActivos: false), ct);
             if (productos.EsExitoso)
             {
                 _productos.Clear();
@@ -347,7 +371,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
             _mediosCargados = false;
             MediosPago.Clear();
             MedioPagoSeleccionado = null;
-            var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
+            var medios = await EnviarAsync(new ListarMediosPago(SoloActivos: true), ct);
             if (medios.EsExitoso)
             {
                 _mediosCargados = true;
@@ -355,7 +379,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
             }
             else ErrorCatalogos = "No se pudieron actualizar los medios de pago. Actualice antes de activar con depósito.";
 
-            await CargarTurnoAsync(_mediador, ct);
+            await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
             await CargarSolicitudesAsync(ct);
         }, ex => { ErrorCarga = "No se pudieron actualizar las solicitudes. Vuelva a intentar."; _navigationStore.MostrarErrorInesperado(ex); }, mensaje: "Cargando solicitudes de ahorro...");
     }
@@ -363,7 +387,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
     private async Task CargarSolicitudesAsync(CancellationToken ct)
     {
         try { await CargarSolicitudesCoreAsync(ct); }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) { throw; }
         catch (Exception)
         {
             ErrorCarga = "No se pudieron actualizar las solicitudes. Vuelva a consultar antes de decidir.";
@@ -373,9 +397,10 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
 
     private async Task CargarSolicitudesCoreAsync(CancellationToken ct)
     {
+        _revisionCarga++;
         ErrorCarga = string.Empty;
         var estado = FiltroSeleccionado.Estado;
-        var resultado = await _mediador.Send(new ListarSolicitudesCuentaAhorro(estado), ct);
+        var resultado = await EnviarAsync(new ListarSolicitudesCuentaAhorro(estado), ct);
         ct.ThrowIfCancellationRequested();
         if (!resultado.EsExitoso)
         {
@@ -392,7 +417,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
         {
             if (!titulares.TryGetValue(cuenta.ClienteId, out var titular))
             {
-                var cliente = await _mediador.Send(new ConsultarCliente(cuenta.ClienteId), ct);
+                var cliente = await EnviarAsync(new ConsultarCliente(cuenta.ClienteId), ct);
                 titular = cliente is { EsExitoso: true } ? cliente.Valor.NombreCompleto : "Titular no disponible";
                 titulares[cuenta.ClienteId] = titular;
             }

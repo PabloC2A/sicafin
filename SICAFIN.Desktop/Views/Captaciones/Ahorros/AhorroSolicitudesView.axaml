@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Ahorros"
              xmlns:cat="using:SICAFIN.Application.Catalogos.Dtos"
@@ -126,9 +126,7 @@
                     <forms:AmountInput AutomationProperties.Name="Depósito inicial de activación" Label="{Binding EtiquetaDeposito}" Symbol="$" Amount="{Binding DepositoInicial, Mode=TwoWay}" />
                     <StackPanel Spacing="6">
                         <TextBlock Text="Medio de pago" Classes="form-label" />
-                        <ComboBox x:Name="MedioPagoActivacion" HorizontalAlignment="Stretch" AutomationProperties.Name="Medio de pago de activación" ItemsSource="{Binding MediosPago}" SelectedItem="{Binding MedioPagoSeleccionado}" PlaceholderText="No aplica sin depósito">
-                            <ComboBox.ItemTemplate><DataTemplate x:DataType="cat:MedioPagoDto"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
-                        </ComboBox>
+                        <forms:MedioPagoSelector x:Name="MedioPagoActivacion" HorizontalAlignment="Stretch" AutomationProperties.Name="Medio de pago de activación" ItemsSource="{Binding MediosPago}" SelectedItem="{Binding MedioPagoSeleccionado}" PlaceholderText="No aplica sin depósito" />
                         <TextBlock Text="{Binding TurnoTexto}" Classes="field-help" IsVisible="{Binding MedioEsEfectivo}" />
                     </StackPanel>
                     <StackPanel Spacing="6" IsVisible="{Binding RequiereReferencia}">

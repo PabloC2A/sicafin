@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Ahorros.Consultas;
@@ -64,6 +64,12 @@ public sealed class CompositionRootTests
             Assert.NotNull(sesion1);
             Assert.Same(sesion1, sesion2);
             Assert.False(sesion1.Autenticado);
+
+            // El exportador es compartido y no captura ventanas ni servicios del scope de sesión.
+            var exportador = bootstrap.Services.GetRequiredService<IExportadorReportes>();
+            Assert.IsType<ExportadorReportes>(exportador);
+            using (var scope = bootstrap.Services.CreateScope())
+                Assert.Same(exportador, scope.ServiceProvider.GetRequiredService<IExportadorReportes>());
 
             // 5. Presencia de MediatR / ISender en Fase 5 (incorporado mediante infraestructura)
             Assert.NotNull(bootstrap.Services.GetService(Type.GetType("MediatR.IMediator, MediatR") ?? typeof(object)));

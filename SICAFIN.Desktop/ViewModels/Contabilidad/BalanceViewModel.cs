@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -23,9 +23,20 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// </summary>
 public sealed partial class BalanceViewModel : ViewModelBase
 {
+    private long _revisionContexto;
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida; var version = _sesion.Version; var revision = _revisionContexto;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionContexto;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+        => SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, CapturarContexto(), TokenVida, ct);
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly IServicioReportes _reportes;
+    private readonly IExportadorReportes _exportador;
     private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
@@ -71,7 +82,7 @@ public sealed partial class BalanceViewModel : ViewModelBase
         return valido;
     }
 
-    public BalanceViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IFechaOperativa fecha)
+    public BalanceViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IFechaOperativa fecha, IExportadorReportes? exportador = null)
     {
         BusyMessage = "Consultando balance...";
         Anio = fecha.Hoy.Year;
@@ -80,6 +91,7 @@ public sealed partial class BalanceViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _reportes = reportes;
+        _exportador = exportador ?? new ExportadorReportes();
         Balance.CollectionChanged += (_, _) =>
         {
             PaginadorBalance.RefrescarFuente(Balance);
@@ -91,6 +103,7 @@ public sealed partial class BalanceViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeConsultar))]
     private async Task ConsultarAsync(CancellationToken ct)
     {
+        _revisionContexto++;
         if (!ValidarPeriodo())
         {
             ConsultarCommand.NotifyCanExecuteChanged();
@@ -102,7 +115,7 @@ public sealed partial class BalanceViewModel : ViewModelBase
         ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
-            if (!await CargaColecciones.CargarAsync(Balance, token => _mediador.Send(new ConsultarBalanceComprobacion(anioConsulta, mesConsulta), token), _navigationStore, ct))
+            if (!await CargaColecciones.CargarAsync(Balance, token => EnviarAsync(new ConsultarBalanceComprobacion(anioConsulta, mesConsulta), token), _navigationStore, ct))
             {
                 ErrorConsulta = "No se pudo consultar el balance. Se conservan los datos del último período consultado, si existen.";
                 return;
@@ -124,6 +137,11 @@ public sealed partial class BalanceViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeExportar))]
     private async Task ExportarExcelAsync(CancellationToken ct)
     {
+        if (IsBusy || TokenVida.IsCancellationRequested) return;
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        ct = ligada.Token;
+        var contexto = CapturarContexto();
+        bool Vigente() => !ct.IsCancellationRequested && contexto();
         if (Balance.Count == 0)
         {
             _navigationStore.MostrarError("Nada por exportar. Consulte primero un período con saldos.");
@@ -133,9 +151,10 @@ public sealed partial class BalanceViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var xls = _reportes.BalanceExcel([.. Balance]);
-            var ruta = await GuardadorReportes.GuardarYAbrirAsync(
+            var ruta = await _exportador.GuardarYAbrirAsync(
                 xls, GuardadorReportes.NombreUnico($"balance-{AnioConsultado}{MesConsultado:D2}", "xlsx"), ct);
+            if (!Vigente()) return;
             _navigationStore.MostrarExito($"Balance exportado en:\n{ruta}", "Reporte Generado");
-        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al exportar Excel"), mensaje: "Generando balance en Excel...", tragarCancelacion: false);
+        }, ex => { if (Vigente()) _navigationStore.MostrarErrorInesperado(ex, "Error al exportar Excel"); }, mensaje: "Generando balance en Excel...");
     }
 }

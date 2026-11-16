@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
              xmlns:seg="using:SICAFIN.Application.Seguridad.Dtos"
@@ -20,7 +20,7 @@
         <layout:PageHeader x:Name="GuidePageHeader" Title="Roles y permisos"
                            Breadcrumb="Inicio › Administración › Roles"
                            Subtitle="Consulte los accesos de cada perfil o cree un rol con los permisos necesarios."
-                           PrimaryActionText="Nuevo rol"
+                           PrimaryActionText="Nuevo rol" ShowPrimaryAction="{Binding PuedeGestionar}"
                            PrimaryActionCommand="{Binding AlternarFormularioCommand}" SecondaryActionText="Reintentar" ShowSecondaryAction="{Binding HayErrorConsulta}" SecondaryActionCommand="{Binding ActualizarVistaCommand}" />
         <TextBlock Text="{Binding ErrorConsulta}" Classes="form-error" TextWrapping="Wrap" IsVisible="{Binding HayErrorConsulta}" />
         <TextBlock Text="{Binding BusyMessage}" IsVisible="{Binding Ocupado}" Classes="caption-text" />
@@ -80,8 +80,8 @@
                         <Button AutomationProperties.Name="Desactivar rol" Classes="danger-button"
                                 HorizontalAlignment="Left"
                                 HorizontalContentAlignment="Center"
-                                Command="{Binding DesactivarRolCommand}"
-                                IsEnabled="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Command="{Binding DesactivarRolCommand}" IsVisible="{Binding PuedeGestionar}"
+                                IsEnabled="{Binding PuedeDesactivarSeleccionado}"
                                 Margin="0,8,0,0">
                             <primitives:IconLabel Icon="{StaticResource ActionIconDeactivate}" Text="Desactivar rol" IconSize="16" Gap="8" IsBold="False" />
                         </Button>

@@ -1,4 +1,4 @@
-using System.Windows.Input;
+﻿using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Desktop.Controls.Dialogs;
@@ -56,7 +56,13 @@ public sealed partial class CatalogoDialogViewModel : DialogContenedorBase<Confi
     {
         ConfirmarFechasCommand = new RelayCommand(() => confirmarCommand.Execute(null),
             () => !DesdeInvalida && !HastaInvalida && !EjecucionInvalida && !VigenteDesdeInvalida && !VigenteHastaInvalida && confirmarCommand.CanExecute(null));
-        confirmarCommand.CanExecuteChanged += (_, _) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
+        ObservarConfirmacion(ConfirmarFechasCommand);
+    }
+
+    protected override void AlDesactivar()
+    {
+        base.AlDesactivar();
+        if (EsPropiedadServicio) Padre.LimpiarPropiedadServicioSensible();
     }
 
     public bool UseDrawer => Modo is ModoDialogoCatalogo.Cargo

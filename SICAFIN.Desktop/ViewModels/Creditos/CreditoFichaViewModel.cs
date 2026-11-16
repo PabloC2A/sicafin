@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,6 +7,7 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
@@ -17,7 +18,6 @@ using SICAFIN.Application.Reporting;
 using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
-using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Domain.Creditos;
@@ -35,9 +35,26 @@ public sealed record CreditoParams(Guid CreditoId, Guid? SolicitudId = null, Soc
 /// </summary>
 public sealed partial class CreditoFichaViewModel : ViewModelBase
 {
+    private long _revisionCarga;
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var revision = _revisionCarga;
+        var credito = Credito?.Id;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionCarga && credito == Credito?.Id;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = CapturarContexto();
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, contexto, TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly IServicioReportes _reportes;
+    private readonly IExportadorReportes _exportador;
     private readonly NavigationStore _navigationStore;
     private readonly IDialogService _dialogos;
 
@@ -102,7 +119,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
 
     public decimal? ProximaCuota => Credito?.ProximaCuota?.SaldoPendiente;
 
-    public CreditoFichaViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IDialogService dialogos)
+    public CreditoFichaViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IDialogService dialogos, IExportadorReportes? exportador = null)
     {
         BusyMessage = "Consultando crédito...";
         _mediador = mediador;
@@ -110,6 +127,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         _navigationStore = navigationStore;
         _dialogos = dialogos;
         _reportes = reportes;
+        _exportador = exportador ?? new ExportadorReportes();
         Cuotas.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayCuotas));
         Transacciones.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayTransacciones));
     }
@@ -180,6 +198,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
 
     public void CargarPorId(Guid creditoId)
     {
+        _revisionCarga++;
         IniciarCarga(ct => CargarDatosCompletosAsync(creditoId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
@@ -191,6 +210,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     [RelayCommand]
     private async Task BuscarAsync(CancellationToken ct)
     {
+        _revisionCarga++;
         if (string.IsNullOrWhiteSpace(BusquedaNumeroCredito))
         {
             _navigationStore.MostrarError("Ingrese un número de operación de crédito (ej: CRE-01-000001).");
@@ -213,7 +233,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
                 return;
             }
 
-            var resultado = await _mediador.Send(new ObtenerCreditoPorNumero(numero), ct);
+            var resultado = await EnviarAsync(new ObtenerCreditoPorNumero(numero), ct);
             ct.ThrowIfCancellationRequested();
             if (resultado.EsExitoso)
             {
@@ -228,14 +248,16 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
+        var vigente = CapturarContexto();
         _dialogos.MostrarSelectorSocio(
-            socio => IniciarCarga(ct => CargarCreditosDeSocioAsync(socio.Id, ct), _navigationStore.MostrarErrorInesperado),
+            socio => { if (vigente()) IniciarCarga(ct => CargarCreditosDeSocioAsync(socio.Id, ct), _navigationStore.MostrarErrorInesperado); },
             SocioTitular?.NumeroDocumento ?? string.Empty);
     }
 
     [RelayCommand]
     private async Task SeleccionarCreditoAsync(CreditoDto credito, CancellationToken ct)
     {
+        _revisionCarga++;
         await CargarDatosCompletosAsync(credito.Id, ct);
     }
 
@@ -283,6 +305,11 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportarTablaPdfAsync(CancellationToken ct)
     {
+        if (IsBusy || TokenVida.IsCancellationRequested) return;
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        ct = ligada.Token;
+        var contexto = CapturarContexto();
+        bool Vigente() => !ct.IsCancellationRequested && contexto();
         if (Credito is null)
         {
             _navigationStore.MostrarError("Consulte un crédito primero para generar su tabla de amortización.");
@@ -292,17 +319,19 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var pdf = _reportes.TablaAmortizacionPdf(Credito);
-            var ruta = await GuardadorReportes.GuardarYAbrirAsync(
+            var ruta = await _exportador.GuardarYAbrirAsync(
                 pdf, GuardadorReportes.NombreUnico($"tabla-{Credito.NumeroCredito}", "pdf"), ct);
+            if (!Vigente()) return;
             _navigationStore.MostrarExito($"Tabla de amortización exportada en:\n{ruta}", "Reporte Generado");
-        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al exportar PDF"), mensaje: "Generando tabla de amortización en PDF...", tragarCancelacion: false);
+        }, ex => { if (Vigente()) _navigationStore.MostrarErrorInesperado(ex, "Error al exportar PDF"); }, mensaje: "Generando tabla de amortización en PDF...");
     }
 
     private async Task CargarCreditosDeSocioAsync(Guid socioId, CancellationToken ct)
     {
+        _revisionCarga++;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarCreditos(socioId), ct);
+            var r = await EnviarAsync(new ListarCreditos(socioId), ct);
             if (!r.EsExitoso)
             {
                 ErrorCarga = "No se pudieron consultar los créditos del socio.";
@@ -332,7 +361,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         ErrorCarga = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
+            var r = await EnviarAsync(new ObtenerCredito(creditoId), ct);
             ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
@@ -346,7 +375,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
             Credito = r.Valor;
             BusquedaNumeroCredito = Credito.NumeroCredito;
 
-            var rSocio = await _mediador.Send(new ConsultarCliente(Credito.ClienteId), ct);
+            var rSocio = await EnviarAsync(new ConsultarCliente(Credito.ClienteId), ct);
             if (rSocio.EsExitoso)
             {
                 SocioTitular = rSocio.Valor;
@@ -354,7 +383,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
 
             if (ProductosCredito.Count == 0)
             {
-                var rProd = await _mediador.Send(new ListarProductosCredito(SoloActivos: false), ct);
+                var rProd = await EnviarAsync(new ListarProductosCredito(SoloActivos: false), ct);
                 if (rProd.EsExitoso)
                 {
                     foreach (var p in rProd.Valor)

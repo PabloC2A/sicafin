@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -22,7 +22,7 @@ public sealed partial class LibretaSelectorViewModel : ViewModelBase
         _navegacion = navegacion;
         _seleccionar = seleccionar;
     }
-    private bool PuedeContinuar() => Seleccionada is { EstaActiva: true } && Libretas.Contains(Seleccionada);
+    private bool PuedeContinuar() => !TokenVida.IsCancellationRequested && Seleccionada is { EstaActiva: true } && Libretas.Contains(Seleccionada);
     [RelayCommand(CanExecute = nameof(PuedeContinuar))]
     private void Continuar()
     {

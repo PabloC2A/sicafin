@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Caja.Comandos;
 using SICAFIN.Application.Caja.Consultas;
@@ -35,7 +35,7 @@ public sealed class VentanillaViewModelTests
     {
         mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<TurnoCajaDto?>.Exitoso(turno));
-        return new VentanillaViewModel(mediador, new SesionActual(), navigationStore);
+        return new VentanillaViewModel(mediador, CajaCalidadFase10Datos.Sesion(), navigationStore);
     }
 
     private static async Task EsperarCargaAsync(VentanillaViewModel vm, bool conTurno)

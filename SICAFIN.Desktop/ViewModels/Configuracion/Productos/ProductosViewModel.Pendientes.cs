@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -32,38 +32,53 @@ public sealed partial class ProductosViewModel
 
     private async Task CargarPendientesAsync(CancellationToken ct)
     {
-        var resultado = await _mediador.Send(new ListarProductosPendientesDeHabilitar(), ct);
-        if (!resultado.EsExitoso)
+        await EjecutarOperacionAsync(async () =>
         {
-            ProductosPendientes.Clear();
-            NotificarPendientesVisibles();
-            ErrorConsulta = "No se pudo actualizar la configuración pendiente de los productos.";
-            _navigationStore.MostrarErrores(resultado.Errores);
-            return;
-        }
+            var resultado = await EnviarAsync(new ListarProductosPendientesDeHabilitar(), ct);
+            if (!resultado.EsExitoso)
+            {
+                ProductosPendientes.Clear();
+                NotificarPendientesVisibles();
+                ErrorConsulta = "No se pudo actualizar la configuración pendiente de los productos.";
+                _navigationStore.MostrarErrores(resultado.Errores);
+                return;
+            }
 
-        ProductosPendientes.Clear();
-        if (ErrorConsulta == "No se pudo actualizar la configuración pendiente de los productos.") ErrorConsulta = null;
-        foreach (var pendiente in resultado.Valor) ProductosPendientes.Add(pendiente);
-        NotificarPendientesVisibles();
+            ProductosPendientes.Clear();
+            if (ErrorConsulta == "No se pudo actualizar la configuración pendiente de los productos.") ErrorConsulta = null;
+            foreach (var pendiente in resultado.Valor) ProductosPendientes.Add(pendiente);
+            NotificarPendientesVisibles();
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     private async Task CargarAhorroYPendientesAsync(CancellationToken ct)
     {
+        var vida = TokenVida;
+        var version = _sesion.Version;
         await CargarProductosAhorroAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         await CargarPendientesAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
     }
 
     private async Task CargarCreditoYPendientesAsync(CancellationToken ct)
     {
+        var vida = TokenVida;
+        var version = _sesion.Version;
         await CargarProductosCreditoAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         await CargarPendientesAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
     }
 
     private async Task CargarAporteYPendientesAsync(CancellationToken ct)
     {
+        var vida = TokenVida;
+        var version = _sesion.Version;
         await CargarProductosAporteAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         await CargarPendientesAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
     }
 
     [RelayCommand]

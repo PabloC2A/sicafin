@@ -101,9 +101,9 @@ public sealed partial class ConfiguracionCatalogosViewModel
         {
             var proximaEjecucion = ProximaEjecucionProceso?.Date.Add(_horaProximaEjecucionProceso);
             var r = EsEdicionProceso
-                ? await _mediador.Send(new ActualizarProcesoProgramado(_procesoIdEdicion,
+                ? await EnviarAsync(new ActualizarProcesoProgramado(_procesoIdEdicion,
                     ExpresionCronProceso.Trim(), proximaEjecucion, ProcesoActivo, sesion.UsuarioId), ligada.Token)
-                : await _mediador.Send(new CrearProcesoProgramado(NombreProceso.Trim(),
+                : await EnviarAsync(new CrearProcesoProgramado(NombreProceso.Trim(),
                     ExpresionCronProceso.Trim(), DescripcionProceso?.Trim(), sesion.UsuarioId), ligada.Token);
             if (!Vigente()) return;
             if (!r.EsExitoso)
@@ -176,7 +176,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             && ReferenceEquals(modal, _navigationStore.CurrentModalViewModel);
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new DefinirParametroProceso(_procesoParametroId,
+            var r = await EnviarAsync(new DefinirParametroProceso(_procesoParametroId,
                 NombreParametroProceso.Trim(), ValorParametroProceso.Trim(), DescripcionParametroProceso?.Trim(),
                 sesion.UsuarioId), ligada.Token);
             if (!Vigente()) return;
@@ -214,7 +214,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new QuitarParametroProceso(procesoId, nombre, usuario), ct);
+            var r = await EnviarAsync(new QuitarParametroProceso(procesoId, nombre, usuario), ct);
             if (!sesion.SigueVigente(Permisos.CatalogosGestionar)) return;
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
             _navigationStore.MostrarExito("Parámetro eliminado.");

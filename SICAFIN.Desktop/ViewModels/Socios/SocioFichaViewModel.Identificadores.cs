@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -91,10 +91,10 @@ public sealed partial class SocioFichaViewModel
                     DlgIdDescripcion, DlgIdEmision, DlgIdVencimiento)
                 : new AgregarIdentificador(
                 Detalle.Id, TipoDocumentoComando(DlgIdTipo), DlgIdNumero.Trim(), UsuarioActual(),
-                Descripcion: string.IsNullOrWhiteSpace(DlgIdDescripcion) ? null : DlgIdDescripcion.Trim(),
+                Descripcion: TextoSocioUi.Opcional(DlgIdDescripcion),
                 FechaEmision: DlgIdEmision,
                 FechaVencimiento: DlgIdVencimiento);
-            var r = await _mediador.Send(comando, ct);
+            var r = await EnviarAsync(comando, ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -116,7 +116,7 @@ public sealed partial class SocioFichaViewModel
         }
 
         var id = Detalle.Id;
-        _navigationStore.ConfirmarDesactivar("Desactivar identificador", "El identificador quedará inactivo en la ficha del socio.", new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(
+        _navigationStore.ConfirmarDesactivar("Desactivar identificador", "El identificador quedará inactivo en la ficha del socio.", CrearConfirmacionSocio(async ct => await EjecutarCambioEstadoAsync(
                 new DesactivarIdentificador(id, identificadorId, UsuarioActual()),
                 "Identificador desactivado.", ct)));
     }

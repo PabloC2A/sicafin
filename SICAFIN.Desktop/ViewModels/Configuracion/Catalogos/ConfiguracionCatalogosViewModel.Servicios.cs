@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Catalogos.Comandos;
@@ -13,10 +13,15 @@ public sealed partial class ConfiguracionCatalogosViewModel
         OnPropertyChanged(nameof(MascaraPropiedadServicio));
 
     [RelayCommand]
-    private async Task CargarServiciosExternosAsync(CancellationToken ct) =>
-        await CargaAdministracion.CargarAsync(ServiciosExternos,
-            token => _mediador.Send(new ListarServiciosExternos(), token), _navigationStore,
-            mensaje => ErrorConsulta = mensaje, ct);
+    private async Task CargarServiciosExternosAsync(CancellationToken ct)
+    {
+        await EjecutarOperacionAsync(async () =>
+        {
+            await CargaAdministracion.CargarAsync(ServiciosExternos,
+                token => EnviarAsync(new ListarServiciosExternos(), token), _navigationStore,
+                mensaje => ErrorConsulta = mensaje, ct);
+        }, _navigationStore.MostrarErrorInesperado);
+    }
 
     [RelayCommand]
     private void AbrirServicio()
@@ -62,9 +67,9 @@ public sealed partial class ConfiguracionCatalogosViewModel
         await EjecutarOperacionAsync(async () =>
         {
             var r = EsEdicionServicio
-                ? await _mediador.Send(new ActualizarServicioExterno(_servicioIdEdicion, EndpointServicio.Trim(),
+                ? await EnviarAsync(new ActualizarServicioExterno(_servicioIdEdicion, EndpointServicio.Trim(),
                     ParametrosServicio?.Trim(), ServicioHabilitado, _sesion.UsuarioId), ct)
-                : await _mediador.Send(new CrearServicioExterno(NombreServicio.Trim(), TipoServicio,
+                : await EnviarAsync(new CrearServicioExterno(NombreServicio.Trim(), TipoServicio,
                     EndpointServicio.Trim(), ParametrosServicio?.Trim(), _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
             _navigationStore.CloseModal();
@@ -99,7 +104,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new DefinirPropiedadServicio(_servicioPropiedadId,
+            var r = await EnviarAsync(new DefinirPropiedadServicio(_servicioPropiedadId,
                 ClavePropiedadServicio.Trim(), ValorPropiedadServicio.Trim(), PropiedadServicioSecreta,
                 _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
@@ -110,7 +115,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Guardando propiedad del servicio...");
     }
 
-    private void LimpiarPropiedadServicioSensible()
+    internal void LimpiarPropiedadServicioSensible()
     {
         ValorPropiedadServicio = string.Empty;
         ClavePropiedadServicio = string.Empty;
@@ -127,7 +132,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         if (servicio is null) return;
         _navigationStore.ShowConfirmation("Quitar propiedad",
             $"¿Desea quitar la propiedad '{propiedad.Clave}' de {servicio.Nombre}?", "Quitar",
-            new AsyncRelayCommand(ct => EjecutarQuitarPropiedadAsync(servicio.Id, propiedad.Clave, ct)), isDanger: true);
+            SICAFIN.Desktop.Presentation.Lifecycle.ConfirmacionVigente.Crear(_sesion, ct => EjecutarQuitarPropiedadAsync(servicio.Id, propiedad.Clave, ct), () => !Ocupado, TokenVida), isDanger: true);
     }
 
     private async Task EjecutarQuitarPropiedadAsync(Guid servicioId, string clave, CancellationToken ct)
@@ -135,7 +140,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new QuitarPropiedadServicio(servicioId, clave, _sesion.UsuarioId), ct);
+            var r = await EnviarAsync(new QuitarPropiedadServicio(servicioId, clave, _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
             _navigationStore.MostrarExito("Propiedad eliminada.");
             await CargarServiciosExternosAsync(ct);

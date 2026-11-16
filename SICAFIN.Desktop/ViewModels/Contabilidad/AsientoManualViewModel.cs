@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -27,6 +27,16 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 public sealed partial class AsientoManualViewModel : ViewModelBase
 {
     private bool _registrado;
+    private long _revisionContexto;
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida; var version = _sesion.Version; var revision = _revisionContexto;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionContexto;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+        => SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, CapturarContexto(), TokenVida, ct);
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -142,11 +152,12 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
         if (CargandoCuentas) return;
         using var vida = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
         var token = vida.Token;
+        var revision = ++_revisionContexto;
         CargandoCuentas = true;
         AyudaCuentas = "Consultando nombres de cuentas…";
         try
         {
-            var r = await _mediador.Send(new ListarPlanCuentas(SoloActivas: false), token);
+            var r = await EnviarAsync(new ListarPlanCuentas(SoloActivas: false), token);
             token.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
@@ -166,7 +177,13 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
             AyudaCuentas = "No se pudieron consultar los nombres. Puede reintentar con Actualizar nombres.";
             _navigationStore.MostrarErrorInesperado(ex);
         }
-        finally { CargandoCuentas = false; }
+        finally { if (revision == _revisionContexto) CargandoCuentas = false; }
+    }
+
+    protected override void AlDesactivar()
+    {
+        _revisionContexto++;
+        CargandoCuentas = false;
     }
 
     private void ActualizarNombre(JournalEntryLine linea) => linea.AccountName =
@@ -293,7 +310,7 @@ public sealed partial class AsientoManualViewModel : ViewModelBase
                 return;
             }
 
-            var r = await _mediador.Send(new RegistrarAsientoManual(
+            var r = await EnviarAsync(new RegistrarAsientoManual(
                 TipoAsiento, DateOnly.FromDateTime(fecha.Value.Date), Detalle.Trim(),
                 string.IsNullOrWhiteSpace(Beneficiario) ? null : Beneficiario.Trim(),
                 usuarioId, partidas), ct);

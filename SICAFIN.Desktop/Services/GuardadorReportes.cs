@@ -1,7 +1,5 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -10,9 +8,8 @@ using System.Threading.Tasks;
 namespace SICAFIN.Desktop.Services;
 
 /// <summary>
-/// Guarda reportes generados (PDF/Excel) en Descargas y los abre con la
-/// aplicación predeterminada. Centraliza lo que cada pantalla hacía a mano
-/// en AppData (carpeta oculta donde el usuario no los encontraba).
+/// Valida y persiste reportes PDF/Excel sin sobrescribir archivos existentes.
+/// La elección del destino y la apertura pertenecen a ExportadorReportes.
 /// </summary>
 public static class GuardadorReportes
 {
@@ -31,8 +28,9 @@ public static class GuardadorReportes
         return $"{prefijoSeguro}-{DateTime.Now:yyyyMMdd-HHmmssfff}-{sufijo}{extensionNormalizada}";
     }
 
-    public static async Task<string> GuardarYAbrirAsync(byte[] contenido, string nombreArchivo, CancellationToken ct)
+    internal static async Task<string> GuardarAsync(byte[] contenido, string nombreArchivo, Func<string> carpetaDestino, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(contenido);
         ArgumentException.ThrowIfNullOrWhiteSpace(nombreArchivo);
         if (contenido.Length == 0)
@@ -49,11 +47,8 @@ public static class GuardadorReportes
         string extension = NormalizarExtension(Path.GetExtension(nombreArchivo));
         ValidarFirma(contenido, extension);
 
-        var descargas = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-        if (!Directory.Exists(descargas))
-            descargas = Path.GetTempPath();
-
+        var descargas = carpetaDestino();
+        ct.ThrowIfCancellationRequested();
         var ruta = Path.GetFullPath(Path.Combine(descargas, nombreArchivo));
         var rutaTemporal = Path.Combine(descargas, $".{nombreArchivo}.{Guid.NewGuid():N}.tmp");
         try
@@ -66,6 +61,7 @@ public static class GuardadorReportes
                 await archivo.FlushAsync(ct);
             }
 
+            ct.ThrowIfCancellationRequested();
             File.Move(rutaTemporal, ruta, overwrite: false);
         }
         finally
@@ -74,16 +70,6 @@ public static class GuardadorReportes
             {
                 File.Delete(rutaTemporal);
             }
-        }
-
-        try
-        {
-            Process.Start(new ProcessStartInfo(ruta) { UseShellExecute = true });
-        }
-        catch (Win32Exception)
-        {
-            // Sin visor asociado a la extensión: el archivo igual quedó en Descargas
-            // y la pantalla informa la ruta. Cualquier otro fallo sí se propaga.
         }
 
         return ruta;

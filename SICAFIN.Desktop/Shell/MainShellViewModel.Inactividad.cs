@@ -1,3 +1,4 @@
+﻿using SICAFIN.Desktop.Presentation.Lifecycle;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
@@ -134,14 +135,16 @@ public sealed partial class MainShellViewModel
     [RelayCommand(CanExecute = nameof(PuedeDesbloquearSesion))]
     private async Task DesbloquearSesionAsync(CancellationToken ct)
     {
-        if (!PuedeDesbloquearSesion) return;
+        if (!PuedeDesbloquearSesion || _disposed) return;
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, _vidaSesion.Token);
+        var sesionOriginal = new SesionDeOperacion(_sesion, ligada.Token);
 
         DesbloqueandoSesion = true;
         ErrorDesbloqueo = string.Empty;
         try
         {
-            var resultado = await _mediator.Send(
-                new AutenticarUsuario(_sesion.Codigo, ClaveDesbloqueo), ct);
+            var resultado = await EnviarSesionAsync(
+                new AutenticarUsuario(_sesion.Codigo, ClaveDesbloqueo), ligada.Token);
             LimpiarCredencialesBloqueo();
 
             if (!resultado.EsExitoso)
@@ -168,13 +171,14 @@ public sealed partial class MainShellViewModel
             _ultimaActividad = Stopwatch.GetTimestamp();
             OnPropertyChanged(nameof(UsuarioBloqueado));
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
             LimpiarCredencialesBloqueo();
         }
         catch (Exception ex)
         {
             LimpiarCredencialesBloqueo();
+            if (!sesionOriginal.SigueAutenticada()) return;
             var referencia = navigationStore.RegistrarErrorInesperado(ex, "Desbloqueo de sesión");
             ErrorDesbloqueo = $"No se pudo desbloquear la sesión. Informe la referencia {referencia}.";
         }

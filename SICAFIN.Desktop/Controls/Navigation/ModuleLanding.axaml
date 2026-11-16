@@ -1,5 +1,6 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:nav="using:SICAFIN.Desktop.ViewModels.Navigation"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Controls.Navigation.ModuleLanding"
@@ -11,18 +12,7 @@
         <Style Selector="views|ModuleLanding:narrow UniformGrid"><Setter Property="Columns" Value="1" /></Style>
     </UserControl.Styles>
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <StackPanel Spacing="4">
-            <TextBlock Classes="caption-text">
-                <Run Text="Inicio" /><Run Text=" › " /><Run Text="{Binding Titulo}" />
-            </TextBlock>
-            <TextBlock Text="{Binding Titulo}" TextWrapping="Wrap"
-                       FontSize="{DynamicResource PageTitleFontSize}"
-                       FontWeight="Bold"
-                       Foreground="{DynamicResource PrimaryColor}" />
-            <TextBlock Text="{Binding Subtitulo}" TextWrapping="Wrap"
-                       FontSize="{DynamicResource DenseTextFontSize}"
-                       Foreground="{DynamicResource TextSecondaryColor}" />
-        </StackPanel>
+        <layout:PageHeader Title="{Binding Titulo}" Subtitle="{Binding Subtitulo}" Breadcrumb="{Binding Breadcrumb}" ShowPrimaryAction="False" />
 
         <ItemsControl ItemsSource="{Binding Grupos}">
             <ItemsControl.ItemTemplate>

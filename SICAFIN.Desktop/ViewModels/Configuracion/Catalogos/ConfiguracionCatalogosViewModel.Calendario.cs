@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,8 +16,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
         await EjecutarOperacionAsync(async () =>
         {
 
-            await CargaAdministracion.CargarAsync(Feriados, token => _mediador.Send(new ListarFeriados(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
-            var calendario = await _mediador.Send(new ObtenerCalendario(), ct);
+            await CargaAdministracion.CargarAsync(Feriados, token => EnviarAsync(new ListarFeriados(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct, paginador: PaginadorFeriados);
+            var calendario = await EnviarAsync(new ObtenerCalendario(), ct);
             if (calendario.EsExitoso)
             {
                 CalendarioLunes = calendario.Valor.Lunes;
@@ -77,7 +77,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ActualizarCalendario(
+            var r = await EnviarAsync(new ActualizarCalendario(
                 CalendarioLunes, CalendarioMartes, CalendarioMiercoles, CalendarioJueves,
                 CalendarioViernes, CalendarioSabado, CalendarioDomingo, TrasladaVencimiento,
                 _sesion.UsuarioId), ct);
@@ -154,7 +154,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         {
             var d = DateOnly.FromDateTime(desde.Value.Date);
             var h = DateOnly.FromDateTime(hasta.Value.Date);
-            var r = await _mediador.Send(new CrearFeriado(NombreFeriado.Trim(), d, h, _sesion.UsuarioId, null, null), ct);
+            var r = await EnviarAsync(new CrearFeriado(NombreFeriado.Trim(), d, h, _sesion.UsuarioId, null, null), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -170,14 +170,14 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private void DesactivarFeriado(Guid id)
     {
-        _navigationStore.ConfirmarDesactivar("Desactivar feriado", "El día volverá a considerarse laborable.", new AsyncRelayCommand(async ct => await EjecutarDesactivarFeriadoAsync(id, ct)));
+        _navigationStore.ConfirmarDesactivar("Desactivar feriado", "El día volverá a considerarse laborable.", SICAFIN.Desktop.Presentation.Lifecycle.ConfirmacionVigente.Crear(_sesion, ct => EjecutarDesactivarFeriadoAsync(id, ct), () => !Ocupado, TokenVida));
     }
 
     private async Task EjecutarDesactivarFeriadoAsync(Guid id, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new DesactivarFeriado(id, _sesion.UsuarioId), ct);
+            var r = await EnviarAsync(new DesactivarFeriado(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -197,14 +197,14 @@ public sealed partial class ConfiguracionCatalogosViewModel
             "Reactivar feriado",
             "El día volverá a considerarse no laborable.",
             "Reactivar",
-            new AsyncRelayCommand(async ct => await EjecutarReactivarFeriadoAsync(id, ct)));
+            SICAFIN.Desktop.Presentation.Lifecycle.ConfirmacionVigente.Crear(_sesion, ct => EjecutarReactivarFeriadoAsync(id, ct), () => !Ocupado, TokenVida));
     }
 
     private async Task EjecutarReactivarFeriadoAsync(Guid id, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ReactivarFeriado(id, _sesion.UsuarioId), ct);
+            var r = await EnviarAsync(new ReactivarFeriado(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);

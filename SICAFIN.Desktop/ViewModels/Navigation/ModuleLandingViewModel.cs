@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.Input;
@@ -35,10 +35,13 @@ public abstract partial class ModuleLandingViewModel : ViewModelBase
     public ObservableCollection<LandingGroup> Grupos { get; } = [];
 
     public IEnumerable<LandingLink> Enlaces => Grupos.SelectMany(g => g.Links);
-    public string Breadcrumb => Titulo == "Administración" ? "Inicio › Administración" : "Inicio › Administración › " + Titulo;
+    public string Breadcrumb => Titulo is "Organización" or "Sistema" or "Productos" ? "Inicio › Administración › " + Titulo : "Inicio › " + Titulo;
 
     [RelayCommand]
-    private void NavegarRuta(string text) => Store.SolicitarNavegacion(text == "Inicio" ? Rutas.Inicio : Rutas.Administracion);
+    private void NavegarRuta(string text)
+    {
+        if (!TokenVida.IsCancellationRequested) Store.SolicitarNavegacion(text == "Inicio" ? Rutas.Inicio : Rutas.Administracion);
+    }
 
     protected ModuleLandingViewModel(NavigationStore navigationStore, SesionActual? sesion = null)
     {
@@ -58,6 +61,7 @@ public abstract partial class ModuleLandingViewModel : ViewModelBase
     [RelayCommand]
     private void Navegar(string routeKey)
     {
+        if (TokenVida.IsCancellationRequested) return;
         if (_sesion is not null && !PermisosPorRuta.PuedeNavegar(routeKey, _sesion.Tiene)) return;
         Store.SolicitarNavegacion(routeKey);
     }

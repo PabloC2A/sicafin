@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using System.Threading;
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -75,6 +75,7 @@ public sealed partial class LoginViewModel : ViewModelBase
     private async Task LoginAsync(CancellationToken ct)
     {
         if (IsBusy) return;
+        if (TokenVida.IsCancellationRequested) return;
         IsPasswordVisible = false;
 
         if (string.IsNullOrWhiteSpace(CodigoCajero) || string.IsNullOrWhiteSpace(Password))
@@ -97,11 +98,16 @@ public sealed partial class LoginViewModel : ViewModelBase
             return;
         }
 
+        var vida = TokenVida;
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, vida);
+        var version = _sesion.Version;
+        bool Vigente() => !ligada.IsCancellationRequested && version == _sesion.Version;
         await EjecutarOperacionAsync(async () =>
         {
             ErrorMessage = string.Empty;
 
-            var r = await _mediador.Send(new AutenticarUsuario(CodigoCajero.Trim(), Password), ct);
+            var r = await _mediador.Send(new AutenticarUsuario(CodigoCajero.Trim(), Password), ligada.Token);
+            if (!Vigente()) return;
             if (!r.EsExitoso)
             {
                 LimpiarPassword();
@@ -112,13 +118,22 @@ public sealed partial class LoginViewModel : ViewModelBase
 
             LimpiarPassword();
             _sesion.Iniciar(r.Valor);
+            version = _sesion.Version;
 
             LoginSucceeded?.Invoke(r.Valor);
         }, ex =>
         {
+            if (!Vigente()) return;
             LimpiarPassword();
             ErrorMessage = ErroresInesperados.Registrar(_logger, ex, "Inicio de sesión");
         }, tragarCancelacion: false);
+        if (TokenVida == vida) LimpiarPassword();
+    }
+
+    protected override void AlDesactivar()
+    {
+        LimpiarPassword();
+        ErrorMessage = string.Empty;
     }
 
     private void LimpiarPassword()

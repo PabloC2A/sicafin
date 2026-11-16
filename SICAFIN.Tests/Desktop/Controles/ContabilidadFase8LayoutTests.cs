@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MediatR;
@@ -34,7 +34,7 @@ public sealed class ContabilidadFase8LayoutTests
             var row = Assert.Single(rows.GetVisualDescendants().OfType<Grid>(), g => g.ColumnDefinitions.Count == 4);
             for (var i = 0; i < 4; i++) Assert.InRange(Math.Abs(header.ColumnDefinitions[i].ActualWidth - row.ColumnDefinitions[i].ActualWidth), 0, 1);
             Assert.InRange(view.Bounds.Width, 1, window.ClientSize.Width + 1);
-            Assert.Contains(rows.GetVisualDescendants().OfType<Button>(), b => b.IsEnabled && b.Content as string == "Eliminar cierre");
+            Assert.Contains(rows.GetVisualDescendants().OfType<Button>(), b => b.IsEnabled && b.Classes.Contains("row-action") && !string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(b)));
         }
         finally { window.Close(); vm.Desactivar(); }
     });

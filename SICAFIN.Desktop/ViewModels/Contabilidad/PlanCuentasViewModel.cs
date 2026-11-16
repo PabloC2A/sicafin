@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -25,6 +25,22 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// </summary>
 public sealed partial class PlanCuentasViewModel : ViewModelBase
 {
+    private long _revisionContexto;
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida; var version = _sesion.Version; var revision = _revisionContexto;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionContexto;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+        => SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, CapturarContexto(), TokenVida, ct);
+
+    private IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var vigente = CapturarContexto(); var cuenta = CuentaSeleccionada?.Codigo;
+        return ConfirmacionVigente.Crear(_sesion, ejecutar, () => vigente() && !IsBusy && cuenta == CuentaSeleccionada?.Codigo, TokenVida);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -136,7 +152,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
     private bool ValidarMapeoMedio()
     {
         bool valido = ValidarSeleccion(NuevoMapeoMedioId, nameof(NuevoMapeoMedioId), TextosValidacion.ElijaFormaPago);
-        
+
         valido &= ValidarRequerido(NuevoMapeoCuenta, nameof(NuevoMapeoCuenta), "cuenta");
         return valido;
     }
@@ -161,7 +177,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         if (!PuedeEditarCuentas) return;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CrearCuentaContable(
+            var r = await EnviarAsync(new CrearCuentaContable(
                 NuevaCuentaCodigo.Trim(), NuevaCuentaNombre.Trim(),
                 NuevaCuentaPosteable, UsuarioActual(), NuevaCuentaPermiteAsientoManual), ct);
             if (!r.EsExitoso)
@@ -185,7 +201,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         _navigationStore.ConfirmarDesactivar(
             title: "Desactivar cuenta",
             message: $"¿Confirma desactivar la cuenta {cod}? Su historial se conservará; debe estar libre de asignaciones contables.",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesactivarCuentaAsync(cod, token)),
+            confirmCommand: CrearConfirmacionVigente(async token => await EjecutarDesactivarCuentaAsync(cod, token)),
             details:
             [
                 ("Cuenta:", cod),
@@ -200,7 +216,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new DesactivarCuentaContable(codigo, UsuarioActual()), ct);
+            var r = await EnviarAsync(new DesactivarCuentaContable(codigo, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -224,7 +240,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
         if (!PuedeEditarMedios) return;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CrearMapeoMedioPago(
+            var r = await EnviarAsync(new CrearMapeoMedioPago(
                 NuevoMapeoMedioId, NuevoMapeoCuenta.Trim(), UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
@@ -240,6 +256,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
 
     private async Task CargarTodoAsync(CancellationToken ct)
     {
+        _revisionContexto++;
         await EjecutarOperacionAsync(async () =>
         {
             await CargarCuentasAsync(ct);
@@ -249,14 +266,14 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
     }
 
     private Task<bool> CargarCuentasAsync(CancellationToken ct) => CargarCatalogoAsync(
-        Cuentas, () => _mediador.Send(new ListarPlanCuentas(false), ct),
+        Cuentas, () => EnviarAsync(new ListarPlanCuentas(false), ct),
         error => ErrorCuentas = error, "No se pudieron consultar las cuentas contables.", ct);
 
     private async Task CargarMapeosMediosAsync(CancellationToken ct)
     {
-        await CargarCatalogoAsync(MapeosMedios, () => _mediador.Send(new ListarMapeosMediosPago(), ct),
+        await CargarCatalogoAsync(MapeosMedios, () => EnviarAsync(new ListarMapeosMediosPago(), ct),
             error => ErrorMapeosMedios = error, "No se pudieron consultar las cuentas asignadas a medios de pago.", ct);
-        var cargado = await CargarCatalogoAsync(MediosPago, () => _mediador.Send(new ListarMediosPago(SoloActivos: true), ct),
+        var cargado = await CargarCatalogoAsync(MediosPago, () => EnviarAsync(new ListarMediosPago(SoloActivos: true), ct),
             error => ErrorMediosPago = error, "No se pudieron consultar los medios de pago.", ct);
         if (cargado && !MediosPago.Any(m => m.Id == NuevoMapeoMedioId))
             NuevoMapeoMedioId = MediosPago.FirstOrDefault()?.Id ?? Guid.Empty;
@@ -281,7 +298,7 @@ public sealed partial class PlanCuentasViewModel : ViewModelBase
             foreach (var item in resultado.Valor) destino.Add(item);
             return true;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
             asignarError(mensaje + " Intente actualizar nuevamente.");

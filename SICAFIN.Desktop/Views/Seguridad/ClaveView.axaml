@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
@@ -39,7 +39,7 @@
                                              MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaClave}"/>
                     </StackPanel>
                 </StackPanel>
-                <Border Classes="form-error-alert" IsVisible="{Binding ErrorCambio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <Border AutomationProperties.LiveSetting="Polite" Classes="form-error-alert" IsVisible="{Binding ErrorCambio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <TextBlock Text="{Binding ErrorCambio}" Classes="form-error-alert-text" TextWrapping="Wrap"/>
                 </Border>
                 <StackPanel Spacing="8" IsVisible="{Binding IsBusy}">

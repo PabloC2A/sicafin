@@ -69,6 +69,7 @@ internal static class DependencyInjectionConfigurator
         services.AddSingleton<IProcesosProgramados>(sp => new ProcesosProgramadosEnScopes(sp.GetRequiredService<IServiceScopeFactory>()));
         services.AddSingleton(sp => new PlanificadorProcesos(sp.GetRequiredService<IProcesosProgramados>(), sp.GetRequiredService<SesionActual>(), sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PlanificadorProcesos>>(), rutaDb));
         services.AddSingleton<IServicioApariencia, ServicioApariencia>();
+        services.AddSingleton<IExportadorReportes, ExportadorReportes>();
         // La sesión es la identidad del pipeline MediatR (RBAC + auditoría); reemplaza
         // al UsuarioNoAutenticado por defecto de la infraestructura.
         services.AddSingleton<IUsuarioActual>(sp => sp.GetRequiredService<SesionActual>());

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -22,6 +22,16 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Cajas;
 
 public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
 {
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var modal = _navigationStore.CurrentModalViewModel;
+        var vigilarModal = modal is null || modal is EquipoRegistroViewModel d && ReferenceEquals(d.Padre, this);
+        return SolicitudVigente.EnviarAsync(
+            _mediador, solicitud, _sesion,
+            () => !vigilarModal || ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -62,7 +72,8 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         _sesion = sesion;
         _navigationStore = navigationStore;
         _dialogos = dialogos ?? new DialogService(mediador, navigationStore);
-        Cajas.CollectionChanged += (_, _) => NotificarFiltro();        IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
+        Cajas.CollectionChanged += (_, _) => NotificarFiltro();
+        IniciarCarga(CargarTodoAsync, _navigationStore.MostrarErrorInesperado);
     }
 
     partial void OnSearchTextChanged(string value) => NotificarFiltro();
@@ -87,16 +98,19 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
 
     private async Task CargarTodoAsync(CancellationToken ct)
     {
+        var vida = TokenVida;
+        var version = _sesion.Version;
         ErrorConsulta = null;
         await CargarCajasAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         try { await CargarSucursalesAsync(ct); }
-        catch (OperationCanceledException) { throw; }
+        catch (OperationCanceledException) { }
         catch (Exception ex) { ErrorConsulta = "No se pudieron actualizar las sucursales. Intente de nuevo."; _navigationStore.MostrarErrorInesperado(ex); }
     }
 
     private async Task CargarSucursalesAsync(CancellationToken ct)
     {
-        var r = await _mediador.Send(new ListarSucursales(), ct);
+        var r = await EnviarAsync(new ListarSucursales(), ct);
         if (!r.EsExitoso)
         {
             ErrorConsulta = "No se pudieron actualizar las sucursales. Intente de nuevo.";
@@ -120,15 +134,23 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
     [RelayCommand]
     private async Task CargarCajasAsync(CancellationToken ct)
     {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var pagina = PaginadorCajas.CurrentPage;
+        var seleccion = CajaSeleccionada?.Id;
         Error = null;
+        ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarCajas(), ct);
+            var r = await EnviarAsync(new ListarCajas(), ct);
             if (!r.EsExitoso) { ErrorConsulta = "No se pudieron actualizar los equipos. Intente de nuevo."; Error = MensajesError.Unir(r.Errores); return; }
             Cajas.Clear();
             foreach (var c in r.Valor) Cajas.Add(c);
+            CajaSeleccionada = Cajas.FirstOrDefault(c => c.Id == seleccion);
             Aviso = Cajas.Count == 0 ? "No hay equipos registrados." : null;
         }, ex => { ErrorConsulta = "No se pudieron actualizar los equipos. Intente de nuevo."; Error = _navigationStore.RegistrarErrorInesperado(ex); });
+        if (!vida.IsCancellationRequested && !ct.IsCancellationRequested && version == _sesion.Version)
+            PaginadorCajas.GoToPageCommand.Execute(Math.Min(pagina, PaginadorCajas.TotalPaginas));
     }
 
     [RelayCommand]
@@ -145,7 +167,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         if (SucursalId == Guid.Empty) { Error = "Elija la sucursal del equipo."; return; }
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CrearCaja(
+            var r = await EnviarAsync(new CrearCaja(
                 NombreNuevaCaja.Trim(),
                 SucursalId,
                 _sesion.UsuarioId,
@@ -169,7 +191,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         _navigationStore.ConfirmarDesactivar(
             "Desactivar equipo",
             $"¿Desactivar el equipo {nombre}? Ya no podrá usarse en ventanilla.",
-            new AsyncRelayCommand(async token => await EjecutarDesactivarCajaAsync(id, token)),
+            ConfirmacionVigente.Crear(_sesion, token => EjecutarDesactivarCajaAsync(id, token), () => !Ocupado, TokenVida),
             details: [("Equipo:", nombre)]);
         await Task.CompletedTask;
     }
@@ -180,7 +202,7 @@ public sealed partial class ConfiguracionCajasViewModel : ViewModelBase
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new DesactivarCaja(id, _sesion.UsuarioId), ct);
+            var r = await EnviarAsync(new DesactivarCaja(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { Error = MensajesError.Unir(r.Errores); return; }
             Aviso = "Equipo desactivado correctamente.";
             CajaSeleccionada = null;

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -71,7 +71,8 @@ public sealed partial class SocioFichaViewModel
             return;
         }
 
-        await CargarCatalogoCargosAsync(ct);
+        var vigente = CapturarContextoFicha();
+        if (!await CargarCatalogoCargosAsync(ct) || !vigente()) return;
         DlgCargoId = Guid.Empty;
         DlgCargoVencimiento = null;
         _dialogos.MostrarDialogoSocio(
@@ -95,7 +96,7 @@ public sealed partial class SocioFichaViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new AplicarCargo(
+            var r = await EnviarAsync(new AplicarCargo(
                 Detalle.Id, DlgCargoId, UsuarioActual(), DlgCargoVencimiento), ct);
             if (!r.EsExitoso)
             {
@@ -176,7 +177,7 @@ public sealed partial class SocioFichaViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new PagarCargo(
+            var r = await EnviarAsync(new PagarCargo(
                 DlgCobroCargoId, DlgCobroMonto.Value, medio.Id, UsuarioActual(),
                 TurnoCaja.TurnoIdParaEfectivo(TurnoCobro, medio.EsEfectivo),
                 medio.EsEfectivo || string.IsNullOrWhiteSpace(DlgCobroReferencia) ? null : DlgCobroReferencia.Trim(),
@@ -250,7 +251,7 @@ public sealed partial class SocioFichaViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ExonerarCargo(
+            var r = await EnviarAsync(new ExonerarCargo(
                 DlgCobroCargoId, DlgCobroMonto.Value, DlgCobroMotivo.Trim(), medio.Id, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
@@ -305,7 +306,7 @@ public sealed partial class SocioFichaViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new AnularCargo(
+            var r = await EnviarAsync(new AnularCargo(
                 DlgCobroCargoId, DlgCobroMotivo.Trim(), UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
@@ -326,8 +327,10 @@ public sealed partial class SocioFichaViewModel
         TurnoCobro = null;
         try
         {
-            if (await TurnoCaja.CargarMediosAsync(_mediador, MediosPagoCobro, ct))
+            var medios = await EnviarAsync(new ListarMediosPago(SoloActivos: true), ct);
+            if (medios.EsExitoso)
             {
+                foreach (var medio in medios.Valor) MediosPagoCobro.Add(medio);
                 DlgCobroMedioId = TurnoCaja.IdEfectivoPorDefecto(MediosPagoCobro);
             }
             else
@@ -337,7 +340,7 @@ public sealed partial class SocioFichaViewModel
             }
             return !consultarTurno || await ActualizarTurnoCobroAsync(ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return false; }
+        catch (OperationCanceledException) { return false; }
         catch (Exception ex)
         {
             _navigationStore.MostrarErrorInesperado(ex, "No se pudieron cargar las formas de cobro");
@@ -350,7 +353,7 @@ public sealed partial class SocioFichaViewModel
         TurnoCobro = null;
         try
         {
-            var resultado = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
+            var resultado = await EnviarAsync(new ObtenerTurnoDelOperador(), ct);
             if (!resultado.EsExitoso)
             {
                 _navigationStore.MostrarErrores(resultado.Errores);
@@ -359,7 +362,7 @@ public sealed partial class SocioFichaViewModel
             TurnoCobro = resultado.Valor;
             return true;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return false; }
+        catch (OperationCanceledException) { return false; }
         catch (Exception ex)
         {
             _navigationStore.MostrarErrorInesperado(ex, "No se pudo consultar el turno de cobro");
@@ -367,16 +370,16 @@ public sealed partial class SocioFichaViewModel
         }
     }
 
-    private async Task CargarCatalogoCargosAsync(CancellationToken ct)
+    private async Task<bool> CargarCatalogoCargosAsync(CancellationToken ct)
     {
         if (CargosCatalogo.Count > 0)
         {
-            return;
+            return true;
         }
 
         try
         {
-            var r = await _mediador.Send(new ListarCargos(SoloActivos: true), ct);
+            var r = await EnviarAsync(new ListarCargos(SoloActivos: true), ct);
             if (r.EsExitoso)
             {
                 CargosCatalogo.Clear();
@@ -385,11 +388,14 @@ public sealed partial class SocioFichaViewModel
                     CargosCatalogo.Add(c);
                 }
             }
+            if (!r.EsExitoso) _navigationStore.MostrarErrores(r.Errores);
+            return r.EsExitoso;
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) { return false; }
         catch (Exception ex)
         {
             _navigationStore.MostrarErrorInesperado(ex, "No se pudo cargar el catálogo de cargos");
+            return false;
         }
     }
 }

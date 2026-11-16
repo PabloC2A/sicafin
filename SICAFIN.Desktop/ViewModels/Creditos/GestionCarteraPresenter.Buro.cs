@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Creditos.Comandos;
@@ -10,6 +10,7 @@ public sealed partial class GestionCarteraPresenter
     [RelayCommand(CanExecute = nameof(PuedeRegistrarBuro))]
     private async Task RegistrarBuroAsync(CancellationToken ct)
     {
+        if (!PuedeRegistrarBuro()) return;
         if (Credito is null)
         {
             Navigation.MostrarError("Consulte un crédito primero.");
@@ -24,7 +25,7 @@ public sealed partial class GestionCarteraPresenter
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await Mediador.Send(new RegistrarVerificacionBuro(
+            var r = await EnviarAsync(new RegistrarVerificacionBuro(
                 Credito.Id, BuroFuente.Trim(), BuroScore, BuroRespuesta, BuroScoreMinimo, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
@@ -34,7 +35,7 @@ public sealed partial class GestionCarteraPresenter
 
             Navigation.MostrarExito("Verificación de buró registrada.");
             BuroRespuesta = null;
-            await CargarGestionAsync(ct);
+            await CargarGestionVigenteAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Registrando verificación de buró...");
     }
 

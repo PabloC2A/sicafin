@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using System.Threading;
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -14,6 +14,16 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 
 public sealed partial class EditorProductoCreditoViewModel : ViewModelBase
 {
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var modal = _navigationStore.CurrentModalViewModel;
+        var vigilarModal = modal is null || modal is ProductoDialogViewModel d && ReferenceEquals(d.Padre.EditorCredito, this);
+        return SolicitudVigente.EnviarAsync(
+            _mediador, solicitud, _sesion,
+            () => !vigilarModal || ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -68,6 +78,8 @@ public sealed partial class EditorProductoCreditoViewModel : ViewModelBase
 
     public void PrepararNuevo()
     {
+        Desactivar();
+        Activar();
         LimpiarErrores();
         EsEdicionCredito = false;
         _creditoIdEdicion = Guid.Empty;
@@ -86,6 +98,8 @@ public sealed partial class EditorProductoCreditoViewModel : ViewModelBase
 
     public void PrepararEdicion(ProductoCreditoDto item)
     {
+        Desactivar();
+        Activar();
         LimpiarErrores();
         EsEdicionCredito = true;
         _creditoIdEdicion = item.Id;
@@ -226,7 +240,7 @@ public sealed partial class EditorProductoCreditoViewModel : ViewModelBase
                     NuevoCreditoTasaMora ?? 0,
                     baseMoraValor);
 
-                var r = await _mediador.Send(comando, ct);
+                var r = await EnviarAsync(comando, ct);
                 if (!r.EsExitoso)
                 {
                     _navigationStore.MostrarErrores(r.Errores);
@@ -250,7 +264,7 @@ public sealed partial class EditorProductoCreditoViewModel : ViewModelBase
                     baseMoraValor,
                     NuevoCreditoDevengaInteres);
 
-                var r = await _mediador.Send(comando, ct);
+                var r = await EnviarAsync(comando, ct);
                 if (!r.EsExitoso)
                 {
                     _navigationStore.MostrarErrores(r.Errores);

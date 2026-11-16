@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,7 +21,7 @@ public sealed partial class CreditoCarteraViewModel
     {
         base.OnPropertyChanged(e);
         if (e.PropertyName is nameof(IsBusy) or nameof(HayErrorCredito))
-        { Garantes?.NotificarDisponibilidad(); Reestructura?.NotificarDisponibilidad(); OnPropertyChanged(nameof(PuedeUsarAcciones)); }
+        { Garantes?.NotificarDisponibilidad(); Reestructura?.NotificarDisponibilidad(); GestionCredito?.NotificarDisponibilidad(); OnPropertyChanged(nameof(PuedeUsarAcciones)); }
         if (e.PropertyName is nameof(IsBusy) or nameof(HayErrorCartera) or nameof(TotalItems))
             OnPropertyChanged(nameof(MostrarSinResultados));
     }

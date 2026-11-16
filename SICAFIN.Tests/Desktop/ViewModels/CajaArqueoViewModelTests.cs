@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Caja.Comandos;
 using SICAFIN.Application.Caja.Consultas;
@@ -25,7 +25,7 @@ public sealed class CajaArqueoViewModelTests
     {
         mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<TurnoCajaDto?>.Exitoso(turno));
-        return new CajaArqueoViewModel(mediador, new SesionActual(), navigationStore);
+        return new CajaArqueoViewModel(mediador, CajaCalidadFase10Datos.Sesion(), navigationStore);
     }
 
     [Fact]

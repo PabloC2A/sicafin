@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using System.Threading;
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -14,6 +14,16 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 
 public sealed partial class EditorProductoAporteViewModel : ViewModelBase
 {
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var modal = _navigationStore.CurrentModalViewModel;
+        var vigilarModal = modal is null || modal is ProductoDialogViewModel d && ReferenceEquals(d.Padre.EditorAporte, this);
+        return SolicitudVigente.EnviarAsync(
+            _mediador, solicitud, _sesion,
+            () => !vigilarModal || ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -50,6 +60,8 @@ public sealed partial class EditorProductoAporteViewModel : ViewModelBase
 
     public void PrepararNuevo()
     {
+        Desactivar();
+        Activar();
         LimpiarErrores();
         EsEdicionAporte = false;
         _aporteIdEdicion = Guid.Empty;
@@ -62,6 +74,8 @@ public sealed partial class EditorProductoAporteViewModel : ViewModelBase
 
     public void PrepararEdicion(ProductoAporteDto item)
     {
+        Desactivar();
+        Activar();
         LimpiarErrores();
         EsEdicionAporte = true;
         _aporteIdEdicion = item.Id;
@@ -136,7 +150,7 @@ public sealed partial class EditorProductoAporteViewModel : ViewModelBase
             if (EsEdicionAporte)
             {
                 var comando = new ActualizarValorAporte(_aporteIdEdicion, nominalValor, _sesion.UsuarioId);
-                var r = await _mediador.Send(comando, ct);
+                var r = await EnviarAsync(comando, ct);
                 if (!r.EsExitoso)
                 {
                     _navigationStore.MostrarErrores(r.Errores);
@@ -154,7 +168,7 @@ public sealed partial class EditorProductoAporteViewModel : ViewModelBase
                     minimoValor,
                     NuevoAporteDescripcion?.Trim());
 
-                var r = await _mediador.Send(comando, ct);
+                var r = await EnviarAsync(comando, ct);
                 if (!r.EsExitoso)
                 {
                     _navigationStore.MostrarErrores(r.Errores);

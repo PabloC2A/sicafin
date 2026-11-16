@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -64,11 +64,11 @@ public sealed partial class AhorroMantenimientoViewModel
             details: [("Libreta:", cuenta.NumeroCuenta), ("Actividad actual:", cuenta.Actividad), ("Saldo actual:", $"$ {cuenta.Saldo:N2}")]);
     }
 
-    private AsyncRelayCommand CrearAccionMantenimiento<T>(IRequest<Resultado<T>> comando, Guid? cuentaId,
+    private IAsyncRelayCommand CrearAccionMantenimiento<T>(IRequest<Resultado<T>> comando, Guid? cuentaId,
         string permiso, Func<T, string> mensaje, Action? alCompletar = null, Guid? turnoRevisado = null)
     {
         bool registrada = false;
-        return new AsyncRelayCommand(async ct =>
+        return CrearConfirmacionVigente(async ct =>
         {
             if (registrada || IsBusy || TokenVida.IsCancellationRequested || !_sesion.Tiene(permiso) ||
                 (cuentaId.HasValue && (Cuenta?.Id != cuentaId || HayErrorConsulta))) return;
@@ -77,13 +77,13 @@ public sealed partial class AhorroMantenimientoViewModel
             {
                 if (turnoRevisado.HasValue)
                 {
-                    await CargarTurnoAsync(_mediador, ct);
+                    await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
                     if (TurnoActivo is not { Estado: "Abierto" } || TurnoActivo.Id != turnoRevisado)
                     {
                         _navigationStore.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente la entrega."); return;
                     }
                 }
-                var r = await _mediador.Send(comando, ct);
+                var r = await EnviarAsync(comando, ct);
                 if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
                 registrada = true;
                 _navigationStore.CloseModal(); _navigationStore.MostrarExito(mensaje(r.Valor)); alCompletar?.Invoke();
@@ -96,7 +96,7 @@ public sealed partial class AhorroMantenimientoViewModel
     private async Task ConsultarCuentaAsync(string numero, CancellationToken ct)
     {
         ErrorConsulta = null;
-        var r = await _mediador.Send(new ObtenerCuentaAhorro(numero), ct);
+        var r = await EnviarAsync(new ObtenerCuentaAhorro(numero), ct);
         ct.ThrowIfCancellationRequested();
         if (!r.EsExitoso)
         {

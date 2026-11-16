@@ -16,6 +16,7 @@ using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 
 namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 
@@ -25,6 +26,30 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// </summary>
 public sealed partial class AhorroOperacionViewModel : MediosPagoBase
 {
+    private long _revisionCarga;
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var revision = _revisionCarga;
+        var entidad = Cuenta?.Id;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionCarga && entidad == Cuenta?.Id;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = CapturarContexto();
+        var modal = _navigationStore.CurrentModalViewModel;
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion,
+            () => contexto() && ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
+    private IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var contexto = CapturarContexto();
+        return ConfirmacionVigente.Crear(_sesion, ejecutar, () => contexto() && !IsBusy, TokenVida);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -207,30 +232,36 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
     [RelayCommand]
     private void BuscarSocio()
     {
-        _dialogos.MostrarSelectorSocio(socio => IniciarCarga(async ct =>
+        var vigente = CapturarContexto();
+        _dialogos.MostrarSelectorSocio(socio => { if (!vigente()) return; IniciarCarga(async ct =>
         {
             Cuenta = null;
             NuevaOperacion();
             NumeroCuentaBusqueda = string.Empty;
-            var resultado = await _mediador.Send(new ListarCuentasAhorro(socio.Id), ct);
+            var resultado = await EnviarAsync(new ListarCuentasAhorro(socio.Id), ct);
             if (ct.IsCancellationRequested) return;
             if (!resultado.EsExitoso) { _navigationStore.MostrarErrores(resultado.Errores); return; }
             var cuentas = resultado.Valor.Where(c => c.EstaActiva).ToArray();
             if (cuentas.Length == 0) { _navigationStore.MostrarError("El socio no tiene libretas de ahorro activas."); return; }
-            void Elegir(CuentaAhorroDto cuenta) => IniciarCarga(async token =>
+            var seleccionVigente = CapturarContexto();
+            void Elegir(CuentaAhorroDto cuenta)
+            {
+                if (!seleccionVigente()) return;
+                IniciarCarga(async token =>
             {
                 Cuenta = null;
                 NuevaOperacion();
                 NumeroCuentaBusqueda = cuenta.NumeroCuenta;
                 await CargarAsync(cuenta.NumeroCuenta, token);
             }, _navigationStore.MostrarErrorInesperado);
+            }
             if (cuentas.Length == 1)
             {
                 NumeroCuentaBusqueda = cuentas[0].NumeroCuenta;
                 await CargarAsync(cuentas[0].NumeroCuenta, ct);
             }
             else _dialogos.MostrarSelectorLibreta(cuentas, EsDeposito, Elegir);
-        }, _navigationStore.MostrarErrorInesperado));
+        }, _navigationStore.MostrarErrorInesperado); });
     }
 
     [RelayCommand]
@@ -312,7 +343,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             title: Titulo,
             message: $"¿{(EsDeposito ? "Depositar" : "Retirar")} $ {montoValor:N2} {(EsDeposito ? "en" : "de")} la cuenta?",
             confirmText: EsDeposito ? "Sí, depositar" : "Sí, retirar",
-            confirmCommand: new AsyncRelayCommand(async token =>
+            confirmCommand: CrearConfirmacionVigente(async token =>
             {
                 if (registrada || IsBusy || MostrarRecibo || HayErrorConsulta || Cuenta?.Id != cuenta.Id
                     || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar)) return;
@@ -346,11 +377,12 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
 
     private async Task CargarAsync(string numeroCuenta, CancellationToken ct)
     {
+        _revisionCarga++;
         ErrorConsulta = null;
         MediosPago.Clear(); MedioPagoId = Guid.Empty; TurnoActivo = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ObtenerCuentaAhorro(numeroCuenta), ct);
+            var r = await EnviarAsync(new ObtenerCuentaAhorro(numeroCuenta), ct);
             ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
@@ -361,10 +393,10 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
 
             Cuenta = r.Valor;
 
-            await CargarMediosPagoAsync(_mediador, ct);
+            await CargarMediosPagoAsync(token => EnviarAsync(new SICAFIN.Application.Catalogos.Consultas.ListarMediosPago(SoloActivos: true), token), ct);
             if (MediosPago.Count == 0) ErrorConsulta = "No hay medios de pago disponibles. Consulte nuevamente antes de operar.";
 
-            await CargarTurnoAsync(_mediador, ct);
+            await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
             OnPropertyChanged(nameof(NecesitaTurno));
         }, ex => { ErrorConsulta = "No se pudo completar la consulta. Actualice antes de operar."; _navigationStore.MostrarErrorInesperado(ex); });
     }
@@ -381,7 +413,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             var movimientosAnteriores = cuenta.Movimientos.Select(m => m.Id).ToHashSet();
             if (medio.EsEfectivo)
             {
-                await CargarTurnoAsync(_mediador, ct);
+                await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
                 if (TurnoActivo?.Id != turnoRevisado || TurnoActivo is not { Estado: "Abierto" })
                 {
                     _navigationStore.MostrarError("El turno cambió o ya no está abierto. Consulte la cuenta y revise nuevamente la operación.");
@@ -390,29 +422,14 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             }
             var turnoId = medio.EsEfectivo ? turnoRevisado : null;
 
-            if (esDeposito)
+            IRequest<SICAFIN.Domain.Common.Resultado<Guid>> comando = esDeposito
+                ? new DepositarAhorro(cuentaId, monto, medio.Id, usuarioId, turnoId, referencia, banco)
+                : new RetirarAhorro(cuentaId, monto, medio.Id, usuarioId, turnoId, referencia, banco);
+            var resultado = await EnviarAsync(comando, ct);
+            if (!resultado.EsExitoso)
             {
-                var r = await _mediador.Send(new DepositarAhorro(
-                    cuentaId, monto, medio.Id, usuarioId, turnoId,
-                    referencia, banco), ct);
-                if (!r.EsExitoso)
-                {
-                    _navigationStore.MostrarErrores(r.Errores);
-                    return;
-                }
-
-            }
-            else
-            {
-                var r = await _mediador.Send(new RetirarAhorro(
-                    cuentaId, monto, medio.Id, usuarioId, turnoId,
-                    referencia, banco), ct);
-                if (!r.EsExitoso)
-                {
-                    _navigationStore.MostrarErrores(r.Errores);
-                    return;
-                }
-
+                _navigationStore.MostrarErrores(resultado.Errores);
+                return;
             }
 
             // La operación ya fue confirmada: nunca volver al formulario como si hubiera fallado.
@@ -422,7 +439,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             MostrarRecibo = true;
             try
             {
-                var det = await _mediador.Send(new ObtenerCuentaAhorro(cuenta.NumeroCuenta), ct);
+                var det = await EnviarAsync(new ObtenerCuentaAhorro(cuenta.NumeroCuenta), ct);
                 if (det.EsExitoso)
                 {
                     // Los comandos devuelven el id de la cuenta, no el id del movimiento.
@@ -442,7 +459,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
                     }
                 }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+            catch (OperationCanceledException) { return; }
             catch (Exception ex)
             {
                 _navigationStore.RegistrarErrorInesperado(ex, "Consulta del comprobante de ahorro");

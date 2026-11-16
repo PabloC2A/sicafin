@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -29,6 +29,26 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
     private readonly NavigationStore _navigationStore;
 
     private bool _catalogosCargados;
+    private bool _aperturaRegistrada;
+    private long _revisionCarga;
+    private Func<bool> CapturarContexto(bool incluirSeleccion = true)
+    {
+        var vida = TokenVida; var version = _sesion.Version; var revision = _revisionCarga; var caja = CajaId; var cajero = CajeroId;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionCarga
+            && (!incluirSeleccion || (caja == CajaId && cajero == CajeroId));
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+        => SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, CapturarContexto(solicitud is AbrirTurno), TokenVida, ct);
+
+    private IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var vigente = CapturarContexto();
+        return ConfirmacionVigente.Crear(_sesion, ejecutar, () => vigente() && PuedeEditar && !_aperturaRegistrada, TokenVida);
+    }
+
+    private bool TienePermisoOperacion => _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar);
+
     [ObservableProperty] private string _errorCarga = string.Empty;
     public bool HayErrorCarga => !string.IsNullOrWhiteSpace(ErrorCarga);
     public bool FaltanCatalogos => _catalogosCargados && !IsBusy && !HayErrorCarga && (Cajas.Count == 0 || Cajeros.Count == 0);
@@ -90,29 +110,29 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         AbrirCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeAbrir() => PuedeEditar && _catalogosCargados && !HasErrors;
+    private bool PuedeAbrir() => TienePermisoOperacion && !_aperturaRegistrada && PuedeEditar && _catalogosCargados && !HasErrors;
 
     private bool ValidarCaja()
     {
-        return ValidarSeleccion(CajaId, nameof(CajaId), "Elija un equipo de caja para abrir el turno.");
+        return ValidarSeleccion(Cajas.Select(c => c.Id), CajaId, nameof(CajaId), "Elija un equipo de caja para abrir el turno.");
     }
 
     private bool ValidarCajero()
     {
-        return ValidarSeleccion(CajeroId, nameof(CajeroId), "Elija el cajero responsable del turno.");
+        return ValidarSeleccion(Cajeros.Select(c => c.Id), CajeroId, nameof(CajeroId), "Elija el cajero responsable del turno.");
     }
 
     private bool ValidarFondo()
     {
         bool valido = ValidarMontoNoNegativo(FondoInicial, nameof(FondoInicial), "fondo inicial");
-        
+
         return valido;
     }
 
     [RelayCommand(CanExecute = nameof(PuedeAbrir))]
     private async Task AbrirAsync(CancellationToken ct)
     {
-        if (!PuedeEditar || !_catalogosCargados) return;
+        if (!TienePermisoOperacion || _aperturaRegistrada || !PuedeEditar || !_catalogosCargados) return;
         LimpiarErrores();
 
         bool valido = ValidarCaja();
@@ -131,13 +151,14 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         }
 
         decimal fondoValor = fondo.Value;
+        var cajaId = CajaId; var cajeroId = CajeroId;
         var caja = CajaResumen;
         var cajero = CajeroResumen;
         _navigationStore.ShowConfirmation(
             title: "Confirmar apertura de turno",
             message: $"¿Abrir el turno de {cajero} con un fondo inicial de $ {fondoValor:N2}?",
             confirmText: "Abrir turno",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAperturaAsync(fondoValor, token)),
+            confirmCommand: CrearConfirmacionVigente(async token => await EjecutarAperturaAsync(cajaId, cajeroId, fondoValor, token)),
             isDanger: false,
             details:
             [
@@ -148,19 +169,21 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         await Task.CompletedTask;
     }
 
-    private async Task EjecutarAperturaAsync(decimal fondoValor, CancellationToken ct)
+    private async Task EjecutarAperturaAsync(Guid cajaId, Guid cajeroId, decimal fondoValor, CancellationToken ct)
     {
+        if (!TienePermisoOperacion || _aperturaRegistrada || !PuedeEditar || CajaId != cajaId || CajeroId != cajeroId) return;
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new AbrirTurno(CajaId, CajeroId, fondoValor, usuarioId), ct);
+            var r = await EnviarAsync(new AbrirTurno(cajaId, cajeroId, fondoValor, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
             }
 
+            _aperturaRegistrada = true; AbrirCommand.NotifyCanExecuteChanged();
             _navigationStore.MostrarExito($"Turno abierto correctamente con fondo de $ {fondoValor:N2}.");
             _navigationStore.IrATurno();
         }, _navigationStore.MostrarErrorInesperado);
@@ -191,11 +214,12 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
 
     private async Task CargarAsync(CancellationToken ct)
     {
+        _revisionCarga++;
         await EjecutarOperacionAsync(async () =>
         {
 
             ErrorCarga = string.Empty;
-            var rCajas = await _mediador.Send(new ListarCajas(true), ct);
+            var rCajas = await EnviarAsync(new ListarCajas(true), ct);
             if (rCajas.EsExitoso)
             {
                 Cajas.Clear();
@@ -217,7 +241,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
                 _navigationStore.MostrarErrores(rCajas.Errores);
             }
 
-            var rPersonal = await _mediador.Send(new ListarPersonal(true), ct);
+            var rPersonal = await EnviarAsync(new ListarPersonal(true), ct);
             if (rPersonal.EsExitoso)
             {
                 Cajeros.Clear();

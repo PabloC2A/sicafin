@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 
 namespace SICAFIN.Desktop.Services;
 
@@ -54,20 +54,12 @@ public sealed class GuideProgressService
     private void Save()
     {
         if (path is null) return;
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(temporary, JsonSerializer.Serialize(guides));
-            File.Move(temporary, path, true);
+            ArchivoPreferencias.Guardar(path, guides);
             Warning = null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         { Warning = "No se pudo guardar el avance en este equipo. Se conservará durante esta sesión."; }
-        finally
-        {
-            try { if (File.Exists(temporary)) File.Delete(temporary); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        }
     }
 }

@@ -1,4 +1,4 @@
-using System.Windows.Input;
+﻿using System.Windows.Input;
 using SICAFIN.Desktop.Controls.Dialogs;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 
@@ -31,6 +31,16 @@ public sealed partial class ProductoDialogViewModel : DialogContenedorBase<Produ
         : base(padre, titulo, subtitulo, modo, confirmarCommand, cancelarCommand, textoAceptar)
     {
     }
+
+    private SICAFIN.Desktop.Presentation.Lifecycle.ViewModelBase Editor => Modo switch
+    {
+        ModoDialogoProducto.Credito => Padre.EditorCredito,
+        ModoDialogoProducto.Ahorro => Padre.EditorAhorro,
+        _ => Padre.EditorAporte
+    };
+
+    protected override void AlActivar() => Editor.Activar();
+    protected override void AlDesactivar() => Editor.Desactivar();
 
     public bool UseDrawer => EsAhorro;
 

@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using System.Threading;
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -22,8 +22,13 @@ namespace SICAFIN.Desktop.ViewModels.Reportes;
 /// </summary>
 public sealed partial class ReportesViewModel : ViewModelBase
 {
+    private readonly SesionActual _sesion;
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+        => SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, () => true, TokenVida, ct);
+
     private readonly IMediator _mediador;
     private readonly IServicioReportes _reportes;
+    private readonly IExportadorReportes _exportador;
     private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
@@ -38,16 +43,18 @@ public sealed partial class ReportesViewModel : ViewModelBase
     [ObservableProperty]
     private int _mes;
 
-    public ReportesViewModel(IMediator mediador, IServicioReportes reportes, NavigationStore navigationStore, IFechaOperativa fecha)
+    public ReportesViewModel(IMediator mediador, IServicioReportes reportes, NavigationStore navigationStore, IFechaOperativa fecha, SesionActual? sesion = null, IExportadorReportes? exportador = null)
     {
         BusyMessage = "Generando reporte...";
         Hasta = fecha.Ahora.Date;
         Desde = new DateTime(Hasta.Value.Year, Hasta.Value.Month, 1);
         Anio = fecha.Hoy.Year;
         Mes = fecha.Hoy.Month;
+        _sesion = sesion ?? new SesionActual();
         _navigationStore = navigationStore;
         _mediador = mediador;
         _reportes = reportes;
+        _exportador = exportador ?? new ExportadorReportes();
     }
 
     [ObservableProperty]
@@ -99,84 +106,35 @@ public sealed partial class ReportesViewModel : ViewModelBase
         return true;
     }
 
-    [RelayCommand]
-    private async Task GenerarLibroPdfAsync(CancellationToken ct)
-    {
-        if (!RangoLibroValido(out var d, out var h))
-            return;
+    [RelayCommand] private Task GenerarLibroPdfAsync(CancellationToken ct) => GenerarLibroAsync(false, ct);
+    [RelayCommand] private Task GenerarLibroExcelAsync(CancellationToken ct) => GenerarLibroAsync(true, ct);
+    [RelayCommand] private Task GenerarBalancePdfAsync(CancellationToken ct) => GenerarBalanceAsync(false, ct);
+    [RelayCommand] private Task GenerarBalanceExcelAsync(CancellationToken ct) => GenerarBalanceAsync(true, ct);
 
-        await GenerarAsync($"Libro diario {d:yyyy-MM-dd} a {h:yyyy-MM-dd}",
-            GuardadorReportes.NombreUnico("libro", "pdf"),
-            async token =>
-            {
-                var r = await _mediador.Send(new ConsultarLibroDiario(d, h), token);
-                if (!r.EsExitoso)
-                    return Resultado<byte[]>.Fallido(r.Errores);
-                if (r.Valor.Count == 0)
-                    return DomainError.BusinessRule("Sin movimientos en el período.");
-                return _reportes.LibroDiarioPdf([.. r.Valor], $"Libro diario {d:yyyy-MM-dd} a {h:yyyy-MM-dd}");
-            }, ct);
+    private async Task GenerarLibroAsync(bool excel, CancellationToken ct)
+    {
+        if (IsBusy || TokenVida.IsCancellationRequested || !RangoLibroValido(out var d, out var h)) return;
+        var titulo = $"Libro diario {d:yyyy-MM-dd} a {h:yyyy-MM-dd}";
+        await GenerarAsync(titulo, GuardadorReportes.NombreUnico("libro", excel ? "xlsx" : "pdf"), async token =>
+        {
+            var r = await EnviarAsync(new ConsultarLibroDiario(d, h), token);
+            if (!r.EsExitoso) return Resultado<byte[]>.Fallido(r.Errores);
+            if (r.Valor.Count == 0) return DomainError.BusinessRule("Sin movimientos en el período.");
+            return excel ? _reportes.LibroExcel([.. r.Valor]) : _reportes.LibroDiarioPdf([.. r.Valor], titulo);
+        }, ct);
     }
 
-    [RelayCommand]
-    private async Task GenerarLibroExcelAsync(CancellationToken ct)
+    private async Task GenerarBalanceAsync(bool excel, CancellationToken ct)
     {
-        if (!RangoLibroValido(out var d, out var h))
-            return;
-
-        await GenerarAsync($"Libro diario {d:yyyy-MM-dd} a {h:yyyy-MM-dd}",
-            GuardadorReportes.NombreUnico("libro", "xlsx"),
-            async token =>
-            {
-                var r = await _mediador.Send(new ConsultarLibroDiario(d, h), token);
-                if (!r.EsExitoso)
-                    return Resultado<byte[]>.Fallido(r.Errores);
-                if (r.Valor.Count == 0)
-                    return DomainError.BusinessRule("Sin movimientos en el período.");
-                return _reportes.LibroExcel([.. r.Valor]);
-            }, ct);
-    }
-
-    [RelayCommand]
-    private async Task GenerarBalancePdfAsync(CancellationToken ct)
-    {
-        if (!PeriodoBalanceValido())
-            return;
-
-        var anio = Anio;
-        var mes = Mes;
-        await GenerarAsync($"Balance {anio}-{mes:D2}",
-            GuardadorReportes.NombreUnico($"balance-{anio}{mes:D2}", "pdf"),
-            async token =>
-            {
-                var r = await _mediador.Send(new ConsultarBalanceComprobacion(anio, mes), token);
-                if (!r.EsExitoso)
-                    return Resultado<byte[]>.Fallido(r.Errores);
-                if (r.Valor.Count == 0)
-                    return DomainError.BusinessRule("Sin saldos en el período.");
-                return _reportes.BalancePdf([.. r.Valor], $"Balance de comprobación {anio}-{mes:D2}");
-            }, ct);
-    }
-
-    [RelayCommand]
-    private async Task GenerarBalanceExcelAsync(CancellationToken ct)
-    {
-        if (!PeriodoBalanceValido())
-            return;
-
-        var anio = Anio;
-        var mes = Mes;
-        await GenerarAsync($"Balance {anio}-{mes:D2}",
-            GuardadorReportes.NombreUnico($"balance-{anio}{mes:D2}", "xlsx"),
-            async token =>
-            {
-                var r = await _mediador.Send(new ConsultarBalanceComprobacion(anio, mes), token);
-                if (!r.EsExitoso)
-                    return Resultado<byte[]>.Fallido(r.Errores);
-                if (r.Valor.Count == 0)
-                    return DomainError.BusinessRule("Sin saldos en el período.");
-                return _reportes.BalanceExcel([.. r.Valor]);
-            }, ct);
+        if (IsBusy || TokenVida.IsCancellationRequested || !PeriodoBalanceValido()) return;
+        var anio = Anio; var mes = Mes;
+        await GenerarAsync($"Balance {anio}-{mes:D2}", GuardadorReportes.NombreUnico($"balance-{anio}{mes:D2}", excel ? "xlsx" : "pdf"), async token =>
+        {
+            var r = await EnviarAsync(new ConsultarBalanceComprobacion(anio, mes), token);
+            if (!r.EsExitoso) return Resultado<byte[]>.Fallido(r.Errores);
+            if (r.Valor.Count == 0) return DomainError.BusinessRule("Sin saldos en el período.");
+            return excel ? _reportes.BalanceExcel([.. r.Valor]) : _reportes.BalancePdf([.. r.Valor], $"Balance de comprobación {anio}-{mes:D2}");
+        }, ct);
     }
 
     [RelayCommand]
@@ -186,7 +144,7 @@ public sealed partial class ReportesViewModel : ViewModelBase
             GuardadorReportes.NombreUnico("cartera-vencida", "pdf"),
             async token =>
             {
-                var r = await _mediador.Send(new ListarCarteraVencida(), token);
+                var r = await EnviarAsync(new ListarCarteraVencida(), token);
                 if (!r.EsExitoso)
                     return Resultado<byte[]>.Fallido(r.Errores);
                 return _reportes.CarteraVencidaPdf([.. r.Valor], "Reporte de Cartera Vencida al Corte");
@@ -199,11 +157,18 @@ public sealed partial class ReportesViewModel : ViewModelBase
         Func<CancellationToken, Task<Resultado<byte[]>>> generar,
         CancellationToken ct)
     {
+        if (IsBusy || TokenVida.IsCancellationRequested) return;
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        var version = _sesion.Version;
+        bool Vigente() => !ligada.IsCancellationRequested && version == _sesion.Version;
+        ct = ligada.Token;
         ErrorGeneracion = null;
         await EjecutarOperacionAsync(async () =>
         {
             BusyMessage = $"Generando {titulo}...";
             var contenido = await generar(ct);
+            ct.ThrowIfCancellationRequested();
+            if (!Vigente()) return;
             if (!contenido.EsExitoso)
             {
                 ErrorGeneracion = "No se pudo generar el reporte. Revise el aviso para conocer el detalle.";
@@ -211,10 +176,12 @@ public sealed partial class ReportesViewModel : ViewModelBase
                 return;
             }
 
-            var ruta = await GuardadorReportes.GuardarYAbrirAsync(contenido.Valor, nombreArchivo, ct);
+            var ruta = await _exportador.GuardarYAbrirAsync(contenido.Valor, nombreArchivo, ct);
+            if (!Vigente()) return;
             _navigationStore.MostrarExito($"{titulo} exportado en:\n{ruta}", "Reporte Generado");
         }, ex =>
         {
+            if (!Vigente()) return;
             ErrorGeneracion = "No se pudo generar o abrir el reporte. Intente nuevamente.";
             _navigationStore.MostrarErrorInesperado(ex, "Error al generar reporte");
         });

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -6,6 +6,7 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Catalogos.Consultas;
@@ -24,6 +25,28 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// </summary>
 public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
 {
+    private long _revisionCarga;
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var revision = _revisionCarga;
+        var credito = Credito?.Id;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionCarga && credito == Credito?.Id;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = CapturarContexto();
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, contexto, TokenVida, ct);
+    }
+
+    private IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var contexto = CapturarContexto();
+        return ConfirmacionVigente.Crear(_sesion, ejecutar, () => contexto() && !IsBusy, TokenVida);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -435,10 +458,11 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
 
     private async Task CargarAsync(Guid creditoId, CancellationToken ct)
     {
+        _revisionCarga++;
         ErrorCarga = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
+            var r = await EnviarAsync(new ObtenerCredito(creditoId), ct);
             ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
@@ -452,10 +476,10 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
             MontoCobro = Credito.ProximaCuota?.SaldoPendiente;
 
             MediosPago.Clear(); MedioPagoId = Guid.Empty;
-            await CargarMediosPagoAsync(_mediador, ct);
+            await CargarMediosPagoAsync(token => EnviarAsync(new SICAFIN.Application.Catalogos.Consultas.ListarMediosPago(SoloActivos: true), token), ct);
             if (MediosPago.Count == 0) ErrorCarga = "No hay medios de pago disponibles. Actualice antes de operar.";
 
-            await CargarTurnoAsync(_mediador, ct);
+            await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
             OnPropertyChanged(nameof(NecesitaTurno));
         }, ex => { ErrorCarga = "No se pudo completar la consulta del crédito."; _navigationStore.MostrarErrorInesperado(ex); });
     }
@@ -466,7 +490,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         MontoRecibido = monto; OnPropertyChanged(nameof(MontoRecibido)); SobrepagoRecibo = 0m; OnPropertyChanged(nameof(SobrepagoRecibo));
         try
         {
-            var det = await _mediador.Send(new ObtenerCredito(previo.Id), ct);
+            var det = await EnviarAsync(new ObtenerCredito(previo.Id), ct);
             if (det.EsExitoso)
             {
                 var secuencia = previo.Transacciones.Select(t => t.Secuencia).DefaultIfEmpty().Max();
@@ -480,6 +504,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
                 }
             }
         }
+        catch (OperationCanceledException) { return; }
         catch (Exception ex) when (!ct.IsCancellationRequested) { _navigationStore.RegistrarErrorInesperado(ex, "Consulta del recibo de crédito"); }
         _requiereRecarga = true;
         ErrorCarga = "El cobro se registró, pero no se pudo consultar su comprobante. Consulte la ficha antes de realizar otro pago.";

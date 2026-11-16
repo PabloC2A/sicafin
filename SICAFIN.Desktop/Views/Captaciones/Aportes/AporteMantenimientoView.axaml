@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Aportes"
@@ -50,17 +50,10 @@
                 <layout:AdaptiveFieldsGrid MaxColumns="1">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Medio de pago de la devolución *" Classes="form-label" />
-                        <ComboBox x:Name="campoMedioLiquidacion" AutomationProperties.Name="Medio de pago de la devolución" ItemsSource="{Binding MediosPago}"
+                        <forms:MedioPagoSelector x:Name="campoMedioLiquidacion" AutomationProperties.Name="Medio de pago de la devolución" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoLiquidacionId}"
-                                  SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Elija la forma de pago">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="medio:MedioPagoDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
+                                  PlaceholderText="Elija la forma de pago" />
                         <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Revisar liquidación y cierre"
@@ -105,17 +98,10 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="Cómo se paga la ganancia *" Classes="form-label" />
-                        <ComboBox x:Name="campoMedioDividendo" AutomationProperties.Name="Cómo se paga la ganancia" ItemsSource="{Binding MediosPago}"
+                        <forms:MedioPagoSelector x:Name="campoMedioDividendo" AutomationProperties.Name="Cómo se paga la ganancia" ItemsSource="{Binding MediosPago}"
                                   SelectedValue="{Binding MedioPagoDividendoId}"
-                                  SelectedValueBinding="{Binding Id}"
                                   HorizontalAlignment="Stretch"
-                                  PlaceholderText="Elija la forma de pago">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="medio:MedioPagoDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
+                                  PlaceholderText="Elija la forma de pago" />
                     </StackPanel>
                 </Grid>
                 <Border Classes="error-banner" IsVisible="{Binding HayErrorExcedentes}"><TextBlock Text="{Binding ErrorExcedentes}" TextWrapping="Wrap" /></Border>

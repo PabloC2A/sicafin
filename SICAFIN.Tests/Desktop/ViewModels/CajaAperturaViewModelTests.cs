@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Caja.Comandos;
 using SICAFIN.Application.Caja.Consultas;
@@ -24,7 +24,7 @@ public sealed class CajaAperturaViewModelTests
         mediator.Send(Arg.Any<ListarPersonal>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<PersonalDto>>.Exitoso([Cajero()]));
         using var nav = new NavigationStore();
-        var vm = new CajaAperturaViewModel(mediator, new SesionActual(), nav);
+        var vm = new CajaAperturaViewModel(mediator, CajaCalidadFase10Datos.Sesion(), nav);
         await vm.CargaActual;
         vm.CajaId = Guid.NewGuid();
         vm.FondoInicial = 100m;
@@ -49,7 +49,7 @@ public sealed class CajaAperturaViewModelTests
             .Returns(Resultado<IReadOnlyList<CajaDto>>.Exitoso([Caja()]));
         mediador.Send(Arg.Any<ListarPersonal>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<PersonalDto>>.Exitoso([Cajero()]));
-        return new CajaAperturaViewModel(mediador, new SesionActual(), navigationStore);
+        return new CajaAperturaViewModel(mediador, CajaCalidadFase10Datos.Sesion(), navigationStore);
     }
 
     private static async Task EsperarCatalogosAsync(CajaAperturaViewModel vm)

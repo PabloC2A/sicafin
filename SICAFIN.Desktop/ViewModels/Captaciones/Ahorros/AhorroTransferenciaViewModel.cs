@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -18,6 +18,32 @@ public sealed record AhorroTransferenciaParams(string NumeroCuentaOrigen);
 
 public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
 {
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = CapturarContexto();
+        var origen = CuentaOrigen?.Id;
+        var destino = CuentaDestino?.Id;
+        var consultaOrigen = _consultaOrigen;
+        var consultaDestino = _consultaDestino;
+        bool MismaTransferencia() => solicitud is not TransferirEntreCuentasAhorro || (origen == CuentaOrigen?.Id && destino == CuentaDestino?.Id && consultaOrigen == _consultaOrigen && consultaDestino == _consultaDestino);
+        var modal = _navigationStore.CurrentModalViewModel;
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion,
+            () => contexto() && MismaTransferencia() && ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
+    private IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var contexto = CapturarContexto();
+        return ConfirmacionVigente.Crear(_sesion, ejecutar, () => contexto() && !IsBusy, TokenVida);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -131,7 +157,7 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
             title: "Transferir entre libretas",
             message: $"Se transferirán $ {monto:N2} de {origen.NumeroCuenta} a {destino.NumeroCuenta}. Esta operación mueve ambos lados en forma conjunta y no utiliza caja.",
             confirmText: "Confirmar transferencia",
-            confirmCommand: new AsyncRelayCommand(async token =>
+            confirmCommand: CrearConfirmacionVigente(async token =>
             {
                 if (registrada || IsBusy || MostrarRecibo || CuentaOrigen?.Id != origen.Id || CuentaDestino?.Id != destino.Id
                     || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar)) return;
@@ -178,7 +204,7 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
         if (esOrigen) CuentaOrigen = null; else CuentaDestino = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var resultado = await _mediador.Send(new ObtenerCuentaAhorro(numero), ct);
+            var resultado = await EnviarAsync(new ObtenerCuentaAhorro(numero), ct);
             ct.ThrowIfCancellationRequested();
             if (!Vigente()) return;
             if (!resultado.EsExitoso)
@@ -211,10 +237,11 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
         Action alRegistrar,
         CancellationToken ct)
     {
+        var vigente = CapturarContexto();
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
-            var resultado = await _mediador.Send(new TransferirEntreCuentasAhorro(
+            var resultado = await EnviarAsync(new TransferirEntreCuentasAhorro(
                 origen.Id, destino.Id, monto, _sesion.UsuarioId, concepto), ct);
             if (!resultado.EsExitoso)
             {
@@ -230,7 +257,9 @@ public sealed partial class AhorroTransferenciaViewModel : ViewModelBase
             MostrarRecibo = true;
             OnPropertyChanged(nameof(CodigoOperacion));
             await CargarCuentaAsync(esOrigen: true, origen.NumeroCuenta, ct);
+            if (!vigente()) return;
             await CargarCuentaAsync(esOrigen: false, destino.NumeroCuenta, ct);
+            if (!vigente()) return;
             MostrarRecibo = true;
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Transfiriendo fondos...");
     }

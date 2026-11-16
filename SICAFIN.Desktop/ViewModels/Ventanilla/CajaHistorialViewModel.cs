@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,6 +7,7 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Desktop.Navigation.Routes;
@@ -27,6 +28,14 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+
+    private long _revisionCarga;
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var vida = TokenVida; var version = _sesion.Version; var revision = _revisionCarga;
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion,
+            () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionCarga, vida, ct);
+    }
 
     private Guid? _turnoDestinoId;
     public void SeleccionarDesdeAviso(Guid turnoId)
@@ -163,7 +172,7 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
         {
 
             ErrorEquipos = string.Empty;
-            var rCajas = await _mediador.Send(new ListarCajas(false), ct);
+            var rCajas = await EnviarAsync(new ListarCajas(false), ct);
             if (rCajas.EsExitoso)
             {
                 Cajas.Clear();
@@ -188,11 +197,12 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
 
     private async Task CargarTurnosAsync(CancellationToken ct)
     {
+        _revisionCarga++;
         await EjecutarOperacionAsync(async () =>
         {
             ErrorCarga = string.Empty;
             var cajaSolicitada = CajaFiltroId;
-            var r = await _mediador.Send(new ListarTurnos(cajaSolicitada, null), ct);
+            var r = await EnviarAsync(new ListarTurnos(cajaSolicitada, null), ct);
             if (!r.EsExitoso)
             {
                 ErrorCarga = "No se pudo actualizar el historial. Los datos anteriores se conservan; vuelve a consultar.";

@@ -1,4 +1,7 @@
-﻿using System.ComponentModel;
+﻿using System;
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Desktop.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MediatR;
 using SICAFIN.Application.Caja.Consultas;
@@ -16,6 +19,33 @@ public abstract partial class ConsultaTurnoViewModelBase : ViewModelBase
 {
     private const string MensajeError = "No se pudo actualizar el turno. Vuelve a consultar antes de operar.";
     private bool _consultaCargada;
+    private long _revisionConsulta;
+    protected IMediator Mediador { get; }
+    protected SesionActual Sesion { get; }
+    protected NavigationStore Navegacion { get; }
+
+    protected ConsultaTurnoViewModelBase(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+    {
+        Mediador = mediador; Sesion = sesion; Navegacion = navigationStore;
+    }
+
+    protected Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida; var version = Sesion.Version; var revision = _revisionConsulta; var turno = TurnoAbierto;
+        return () => !vida.IsCancellationRequested && version == Sesion.Version && revision == _revisionConsulta && ReferenceEquals(turno, TurnoAbierto);
+    }
+
+    protected Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+        => SolicitudVigente.EnviarAsync(Mediador, solicitud, Sesion, CapturarContexto(), TokenVida, ct);
+
+    protected IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var vigente = CapturarContexto();
+        return ConfirmacionVigente.Crear(Sesion, ejecutar, () => vigente() && PuedeEditar, TokenVida);
+    }
+
+    protected bool TienePermisoOperacion => Sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar);
+
 
     [ObservableProperty] private string _errorCarga = string.Empty;
     [ObservableProperty] private TurnoCajaDto? _turnoAbierto;
@@ -44,15 +74,17 @@ public abstract partial class ConsultaTurnoViewModelBase : ViewModelBase
 
     protected abstract void AlCambiarTurno(TurnoCajaDto? value);
 
-    protected Task CargarTurnoActualAsync(IMediator mediador, NavigationStore navegacion, CancellationToken ct)
-        => EjecutarOperacionAsync(async () =>
+    protected Task CargarTurnoActualAsync(CancellationToken ct)
+    {
+        _revisionConsulta++;
+        return EjecutarOperacionAsync(async () =>
         {
             ErrorCarga = string.Empty;
-            var resultado = await mediador.Send(new ObtenerTurnoDelOperador(), ct);
+            var resultado = await EnviarAsync(new ObtenerTurnoDelOperador(), ct);
             if (!resultado.EsExitoso)
             {
                 ErrorCarga = MensajeError;
-                navegacion.MostrarErrores(resultado.Errores);
+                Navegacion.MostrarErrores(resultado.Errores);
                 return;
             }
             _consultaCargada = true;
@@ -61,6 +93,7 @@ public abstract partial class ConsultaTurnoViewModelBase : ViewModelBase
         }, ex =>
         {
             ErrorCarga = MensajeError;
-            navegacion.MostrarErrorInesperado(ex);
+            Navegacion.MostrarErrorInesperado(ex);
         }, mensaje: "Consultando el turno y su saldo...");
+    }
 }

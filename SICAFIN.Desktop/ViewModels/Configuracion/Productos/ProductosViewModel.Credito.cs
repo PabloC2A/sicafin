@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,7 +19,7 @@ public sealed partial class ProductosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            if (!await CargaAdministracion.CargarAsync(ProductosCredito, token => _mediador.Send(new ListarProductosCredito(SoloActivos: false), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct))
+            if (!await CargaAdministracion.CargarAsync(ProductosCredito, token => EnviarAsync(new ListarProductosCredito(SoloActivos: false), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct, paginador: PaginadorCredito))
             {
                 return;
             }
@@ -49,25 +49,7 @@ public sealed partial class ProductosViewModel
     public void ConfigurarContabilidadCredito(ProductoCreditoDto item) => AbrirRolesCredito(item);
 
     [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
-    public void DesactivarProductoCredito(Guid id)
-    {
-        _navigationStore.ConfirmarDesactivar("Desactivar producto", "La línea de crédito quedará inactiva y no podrá usarse en nuevas solicitudes.", new AsyncRelayCommand(async ct => await EjecutarDesactivarCreditoAsync(id, ct)));
-    }
-
-    private async Task EjecutarDesactivarCreditoAsync(Guid id, CancellationToken ct)
-    {
-        await EjecutarOperacionAsync(async () =>
-        {
-            var r = await _mediador.Send(new DesactivarProductoCredito(id, _sesion.UsuarioId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.CloseModal();
-            _navigationStore.MostrarExito("Producto de crédito desactivado.");
-            await CargarCreditoYPendientesAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Desactivando producto de crédito...");
-    }
+    public void DesactivarProductoCredito(Guid id) => ConfirmarDesactivacionProducto(
+        usuario => new DesactivarProductoCredito(id, usuario), CargarCreditoYPendientesAsync,
+        "La línea de crédito quedará inactiva y no podrá usarse en nuevas solicitudes.", "Producto de crédito desactivado.");
 }

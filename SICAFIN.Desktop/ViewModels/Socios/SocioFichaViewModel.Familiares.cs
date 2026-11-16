@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Common;
+using SICAFIN.Desktop.Presentation.Formatting;
 
 namespace SICAFIN.Desktop.ViewModels.Socios;
 
@@ -67,10 +68,7 @@ public sealed partial class SocioFichaViewModel
         }
 
         _familiarEditado = null;
-        DlgFamNombres = familiar.Nombres; DlgFamApellidos = familiar.Apellidos;
-        DlgFamParentesco = familiar.Parentesco switch { "Conyuge" => "Cónyuge", "Hijo" => "Hijo/a", "Hermano" => "Hermano/a", "ReferenciaPersonal" => "Referencia", "Otro" => "Otro familiar", _ => familiar.Parentesco };
-        DlgFamTelefono = familiar.Telefono; DlgFamFechaNac = familiar.FechaNacimiento;
-        DlgFamGenero = familiar.Genero; DlgFamEsDependiente = familiar.EsDependiente; DlgFamOcupacion = familiar.Ocupacion;
+        CargarFormularioFamiliar(familiar);
         _dialogos.MostrarDialogoSocio(this, "Ver familiar", "Solo lectura.", ModoDialogoSocio.VerFamiliar, CancelarDialogoCommand, CancelarDialogoCommand, "Cerrar");
     }
 
@@ -79,13 +77,18 @@ public sealed partial class SocioFichaViewModel
     {
         if (!PuedeEditarDatos) return;
         _familiarEditado = familiar.Id;
-        DlgFamNombres = familiar.Nombres; DlgFamApellidos = familiar.Apellidos;
-        DlgFamParentesco = familiar.Parentesco switch { "Conyuge" => "Cónyuge", "Hijo" => "Hijo/a", "Hermano" => "Hermano/a", "ReferenciaPersonal" => "Referencia", "Otro" => "Otro familiar", _ => familiar.Parentesco };
-        DlgFamTelefono = familiar.Telefono; DlgFamFechaNac = familiar.FechaNacimiento;
-        DlgFamGenero = familiar.Genero; DlgFamEsDependiente = familiar.EsDependiente; DlgFamOcupacion = familiar.Ocupacion;
+        CargarFormularioFamiliar(familiar);
         _dialogos.MostrarDialogoSocio(this, "Editar familiar", "Actualice los datos del familiar o referencia.", ModoDialogoSocio.Familiar, ConfirmarFamiliarCommand, CancelarDialogoCommand);
     }
-    private string ParentescoComando => DlgFamParentesco switch { "Cónyuge" => "Conyuge", "Hijo/a" => "Hijo", "Hermano/a" => "Hermano", "Referencia" => "ReferenciaPersonal", "Otro familiar" => "Otro", _ => DlgFamParentesco };
+    private void CargarFormularioFamiliar(FamiliarDto familiar)
+    {
+        DlgFamNombres = familiar.Nombres; DlgFamApellidos = familiar.Apellidos;
+        DlgFamParentesco = ParentescoSocioUi.Nombre(familiar.Parentesco);
+        DlgFamTelefono = familiar.Telefono; DlgFamFechaNac = familiar.FechaNacimiento;
+        DlgFamGenero = familiar.Genero; DlgFamEsDependiente = familiar.EsDependiente; DlgFamOcupacion = familiar.Ocupacion;
+    }
+
+    private string ParentescoComando => ParentescoSocioUi.Codigo(DlgFamParentesco);
 
     [RelayCommand]
     private async Task ConfirmarFamiliarAsync(CancellationToken ct)
@@ -108,7 +111,7 @@ public sealed partial class SocioFichaViewModel
                     DlgFamApellidos, DlgFamTelefono, DlgFamFechaNac, DlgFamGenero, DlgFamEsDependiente, DlgFamOcupacion)
                 : new AgregarFamiliar(Detalle.Id, DlgFamNombres.Trim(), ParentescoComando, UsuarioActual(),
                     DlgFamApellidos, DlgFamTelefono, DlgFamFechaNac, DlgFamGenero, DlgFamEsDependiente, DlgFamOcupacion);
-            var r = await _mediador.Send(comando, ct);
+            var r = await EnviarAsync(comando, ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -134,7 +137,7 @@ public sealed partial class SocioFichaViewModel
             "Quitar familiar",
             "Se quitará al familiar de la ficha del socio.",
             "Quitar",
-            new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(
+            CrearConfirmacionSocio(async ct => await EjecutarCambioEstadoAsync(
                 new EliminarFamiliar(id, familiarId, UsuarioActual()),
                 "Familiar eliminado.", ct)),
             isDanger: true);

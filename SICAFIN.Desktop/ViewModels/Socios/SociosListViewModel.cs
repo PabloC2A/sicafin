@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -27,7 +27,11 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// </summary>
 public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
 {
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct) =>
+        SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, () => true, TokenVida, ct);
+
     private readonly IMediator _mediador;
+    private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
@@ -117,7 +121,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         // Solo se solicitan los totales: no depende de las filas de la página visible.
         async Task<int?> ContarAsync(string? estado)
         {
-            var consulta = await _mediador.Send(new ListarClientes(Estado: estado, TamanoPagina: 1), ct);
+            var consulta = await EnviarAsync(new ListarClientes(Estado: estado, TamanoPagina: 1), ct);
             return consulta is { EsExitoso: true } ? consulta.Valor.Total : null;
         }
 
@@ -139,7 +143,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     }
 
     public bool MostrarVacio => !IsBusy && _consultaCargada && !_consultaFallida && TotalRegistros == 0;
-    public bool MostrarResultados => !IsBusy && _consultaCargada && Socios.Count > 0;
+    public bool MostrarResultados => !IsBusy && _consultaCargada && !_consultaFallida && Socios.Count > 0;
     public bool ConsultaFallida => !IsBusy && _consultaFallida;
     public bool HayFiltros => HayFiltrosAplicados || !string.IsNullOrWhiteSpace(Busqueda) || EstadoFiltro != "Todos";
     public bool HayFiltrosAplicados => !string.IsNullOrWhiteSpace(_busquedaAplicada) || _estadoAplicado != "Todos";
@@ -191,21 +195,22 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         if (_restableciendoFiltros) return;
         _filtroAutomaticoCts?.Cancel();
         _filtroAutomaticoCts?.Dispose();
-        var cts = new CancellationTokenSource();
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(TokenVida);
         _filtroAutomaticoCts = cts;
         _ = AplicarFiltroAutomaticoAsync(demoraMilisegundos, cts);
     }
 
     private async Task AplicarFiltroAutomaticoAsync(int demoraMilisegundos, CancellationTokenSource cts)
     {
+        var token = cts.Token;
         try
         {
             if (demoraMilisegundos > 0)
-                await Task.Delay(demoraMilisegundos, cts.Token);
+                await Task.Delay(demoraMilisegundos, token);
             while (IsBusy)
-                await Task.Delay(50, cts.Token);
+                await Task.Delay(50, token);
             if (!cts.IsCancellationRequested)
-                await CargarSociosAsync(1, cts.Token, aplicarFiltros: true);
+                await CargarSociosAsync(1, token, aplicarFiltros: true);
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
@@ -213,7 +218,18 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         }
     }
 
-    private bool PuedeVerFicha() => Seleccionado is not null && !IsBusy && !_abriendoFicha;
+    protected override void AlDesactivar()
+    {
+        _filtroAutomaticoCts?.Cancel();
+    }
+
+    protected override void AlActivar()
+    {
+        _abriendoFicha = false;
+        VerFichaCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool PuedeVerFicha() => Seleccionado is not null && !IsBusy && !_abriendoFicha && !_consultaFallida && !TokenVida.IsCancellationRequested;
 
     ICommand IPaginable.PreviousPageCommand => PreviousPageCommand;
     ICommand IPaginable.NextPageCommand => NextPageCommand;
@@ -233,6 +249,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     {
         BusyMessage = "Cargando lista de socios...";
         _mediador = mediador;
+        _sesion = sesion;
         _navigationStore = navigationStore;
         IniciarCarga(BuscarAsync, _navigationStore.MostrarErrorInesperado);
     }
@@ -382,10 +399,11 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         await EjecutarOperacionAsync(async () =>
         {
             string? filtroEstado = estado == "Todos" ? null : estado;
-            var r = await _mediador.Send(new ListarClientes(busqueda, filtroEstado, pagina, TamanoPagina), ct);
+            var r = await EnviarAsync(new ListarClientes(busqueda, filtroEstado, pagina, TamanoPagina), ct);
             if (!r.EsExitoso)
             {
-                _consultaFallida = true;
+                Seleccionado = null;
+            _consultaFallida = true;
                 NotificarEstadoConsulta();
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
@@ -417,7 +435,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
                     PublicarResumen(resumen);
                     ResumenNoDisponible = resumen is null;
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                catch (OperationCanceledException)
                 {
                     throw;
                 }
@@ -430,6 +448,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
             }
         }, ex =>
         {
+            Seleccionado = null;
             _consultaFallida = true;
             NotificarEstadoConsulta();
             _navigationStore.MostrarErrorInesperado(ex);

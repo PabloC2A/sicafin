@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -25,6 +25,16 @@ public sealed record OpcionGrupoImpuesto(Guid? Id, string Nombre);
 /// <summary>Configuraciones independientes del editor general; cada guardado envía un único comando.</summary>
 public sealed partial class ConfiguracionProductoViewModel : ViewModelBase, IDrawerDialog
 {
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var modal = _navigation.CurrentModalViewModel;
+        var vigilarModal = ReferenceEquals(modal, this);
+        return SolicitudVigente.EnviarAsync(
+            _mediador, solicitud, _sesion,
+            () => !vigilarModal || ReferenceEquals(modal, _navigation.CurrentModalViewModel), TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigation;
@@ -85,17 +95,17 @@ public sealed partial class ConfiguracionProductoViewModel : ViewModelBase, IDra
         {
             if (EsCredito)
             {
-                var actual = await _mediador.Send(new ObtenerCanastaProductoCredito(_productoId), ct);
+                var actual = await EnviarAsync(new ObtenerCanastaProductoCredito(_productoId), ct);
                 if (!actual.EsExitoso) { ErrorConfiguracion = MensajesError.Unir(actual.Errores); return; }
                 CanastaActual = actual.Valor;
-                var opciones = await _mediador.Send(new ListarCanastasMora(), ct);
+                var opciones = await EnviarAsync(new ListarCanastasMora(), ct);
                 if (!opciones.EsExitoso) { ErrorConfiguracion = MensajesError.Unir(opciones.Errores); return; }
                 Canastas.Clear(); foreach (var item in opciones.Valor) Canastas.Add(item);
                 CanastaSeleccionada = CanastaActual;
             }
             else
             {
-                var opciones = await _mediador.Send(new ListarGruposImpuestos(), ct);
+                var opciones = await EnviarAsync(new ListarGruposImpuestos(), ct);
                 if (!opciones.EsExitoso) { ErrorConfiguracion = MensajesError.Unir(opciones.Errores); return; }
                 Grupos.Clear();
                 Grupos.Add(new(null, "Usar grupo de renta predeterminado"));
@@ -125,8 +135,8 @@ public sealed partial class ConfiguracionProductoViewModel : ViewModelBase, IDra
         await EjecutarOperacionAsync(async () =>
         {
             var resultado = EsCredito
-                ? await _mediador.Send(new MapearProductoCanasta(_productoId, CanastaSeleccionada!.Id, _sesion.UsuarioId), ct)
-                : await _mediador.Send(new ActualizarRetencionProductoAhorro(_productoId, RetieneImpuesto,
+                ? await EnviarAsync(new MapearProductoCanasta(_productoId, CanastaSeleccionada!.Id, _sesion.UsuarioId), ct)
+                : await EnviarAsync(new ActualizarRetencionProductoAhorro(_productoId, RetieneImpuesto,
                     RetieneImpuesto ? GrupoSeleccionado?.Id : null, _sesion.UsuarioId), ct);
             if (!resultado.EsExitoso)
             {

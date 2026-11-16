@@ -1,4 +1,4 @@
-using System.Windows.Input;
+﻿using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Desktop.ViewModels.Dialogs;
@@ -24,6 +24,6 @@ public sealed partial class PersonalDialogViewModel : DialogContenedorBase<Perso
     {
         ConfirmarFechasCommand = new RelayCommand(() => confirmarCommand.Execute(null),
             () => !FechaIngresoInvalida && confirmarCommand.CanExecute(null));
-        confirmarCommand.CanExecuteChanged += (_, _) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
+        ObservarConfirmacion(ConfirmarFechasCommand);
     }
 }

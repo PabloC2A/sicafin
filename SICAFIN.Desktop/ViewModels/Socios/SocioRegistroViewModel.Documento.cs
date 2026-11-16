@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using SICAFIN.Application.Clientes.Consultas;
 namespace SICAFIN.Desktop.ViewModels.Socios;
 public sealed partial class SocioRegistroViewModel
@@ -51,7 +51,7 @@ public sealed partial class SocioRegistroViewModel
         VerificandoDocumento = true; EstadoDocumento = "Verificando documento…";
         try
         {
-            var r = await _mediador.Send(new VerificarDocumentoDisponible(TipoDocumento, NumeroDocumento.Trim()), token);
+            var r = await EnviarAsync(new VerificarDocumentoDisponible(TipoDocumento, NumeroDocumento.Trim()), token);
             if (token.IsCancellationRequested || version != _versionDocumento) return false;
             if (!r.EsExitoso)
             {

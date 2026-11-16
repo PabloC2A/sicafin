@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -21,11 +21,22 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 /// <summary>Administra las definiciones de cargos que heredarán las cuentas nuevas de un producto.</summary>
 public sealed partial class CargosProductoAhorroViewModel : ViewModelBase, IDrawerDialog
 {
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var modal = _navigationStore.CurrentModalViewModel;
+        var vigilarModal = ReferenceEquals(modal, this);
+        return SolicitudVigente.EnviarAsync(
+            _mediador, solicitud, _sesion,
+            () => !vigilarModal || ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
     private readonly Func<CancellationToken, Task> _alCambiar;
     private readonly Guid _productoId;
+    private readonly CancellationToken _vidaPadre;
     private readonly HashSet<Guid> _idsAsociados;
 
     public bool UseDrawer => true;
@@ -52,12 +63,13 @@ public sealed partial class CargosProductoAhorroViewModel : ViewModelBase, IDraw
         SesionActual sesion,
         NavigationStore navigationStore,
         ProductoAhorroDto producto,
-        Func<CancellationToken, Task> alCambiar)
+        Func<CancellationToken, Task> alCambiar, CancellationToken vidaPadre = default)
     {
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
         _alCambiar = alCambiar;
+        _vidaPadre = vidaPadre;
         _productoId = producto.Id;
         _idsAsociados = producto.CargoIds?.ToHashSet() ?? [];
         NombreProducto = producto.Nombre;
@@ -74,7 +86,7 @@ public sealed partial class CargosProductoAhorroViewModel : ViewModelBase, IDraw
         if (CargoSeleccionado is not { } cargo) return;
         await EjecutarOperacionAsync(async () =>
         {
-            var resultado = await _mediador.Send(new AsociarCargoAProductoAhorro(_productoId, cargo.Id, _sesion.UsuarioId), ct);
+            var resultado = await EnviarAsync(new AsociarCargoAProductoAhorro(_productoId, cargo.Id, _sesion.UsuarioId), ct);
             if (!resultado.EsExitoso)
             {
                 _navigationStore.MostrarErrores(resultado.Errores);
@@ -96,7 +108,11 @@ public sealed partial class CargosProductoAhorroViewModel : ViewModelBase, IDraw
             "Quitar cargo del producto",
             $"{cargo.Nombre} dejará de copiarse a las cuentas nuevas. Las cuentas existentes conservan lo pactado.",
             "Quitar",
-            new AsyncRelayCommand(ct => EjecutarQuitarCargoAsync(cargo, ct)),
+            ConfirmacionVigente.Crear(_sesion, async ct =>
+            {
+                _navigationStore.ShowModal(this);
+                await EjecutarQuitarCargoAsync(cargo, ct);
+            }, () => !Ocupado, _vidaPadre),
             isDanger: true);
     }
 
@@ -104,14 +120,13 @@ public sealed partial class CargosProductoAhorroViewModel : ViewModelBase, IDraw
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var resultado = await _mediador.Send(new QuitarCargoDeProductoAhorro(_productoId, cargo.Id, _sesion.UsuarioId), ct);
+            var resultado = await EnviarAsync(new QuitarCargoDeProductoAhorro(_productoId, cargo.Id, _sesion.UsuarioId), ct);
             if (!resultado.EsExitoso)
             {
                 _navigationStore.MostrarErrores(resultado.Errores);
                 return;
             }
 
-            _navigationStore.CloseModal();
             _idsAsociados.Remove(cargo.Id);
             ReconstruirListas(_catalogo);
             _navigationStore.MostrarExito("Cargo retirado del producto.");
@@ -128,7 +143,7 @@ public sealed partial class CargosProductoAhorroViewModel : ViewModelBase, IDraw
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var resultado = await _mediador.Send(new ListarCargos(), ct);
+            var resultado = await EnviarAsync(new ListarCargos(), ct);
             if (!resultado.EsExitoso)
             {
                 ErrorCarga = "No se pudieron cargar los cargos. Cierre y vuelva a abrir esta pantalla.";

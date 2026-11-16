@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Personal"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
@@ -37,7 +37,7 @@
             </layout:FilterBar.Filters>
         </layout:FilterBar>
 
-        <controls:StandardTable x:Name="GuideTable" ContentMinWidth="1100">
+        <controls:StandardTable x:Name="GuideTable" IsVisible="{Binding !HayErrorConsulta}" ContentMinWidth="1100">
             <controls:StandardTable.Header>
                 <Grid ColumnDefinitions="*,130,120,*,110,110,90" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="NOMBRES Y APELLIDOS" Classes="entity-list-header" />

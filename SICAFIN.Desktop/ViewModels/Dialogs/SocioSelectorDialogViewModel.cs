@@ -81,7 +81,10 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
     [RelayCommand]
     private async Task CargarAsync(CancellationToken ct)
     {
-        if (IsBusy) return;
+        if (IsBusy || TokenVida.IsCancellationRequested) return;
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        ct = ligada.Token;
+        SelectedSocio = null;
 
         await EjecutarOperacionAsync(async () =>
         {
@@ -90,6 +93,7 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
             // ListarClientes limita cada consulta a 100. El selector filtra localmente,
             // por lo que necesita completar todas las páginas antes de publicar la lista.
             var primera = await _mediador.Send(new ListarClientes(Pagina: 1, TamanoPagina: 100), ct);
+            ct.ThrowIfCancellationRequested();
             if (!primera.EsExitoso)
             {
                 ErrorMessage = MensajesError.Unir(primera.Errores);
@@ -100,6 +104,7 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
             for (var pagina = 2; pagina <= primera.Valor.TotalPaginas; pagina++)
             {
                 var siguiente = await _mediador.Send(new ListarClientes(Pagina: pagina, TamanoPagina: 100), ct);
+                ct.ThrowIfCancellationRequested();
                 if (!siguiente.EsExitoso)
                 {
                     ErrorMessage = MensajesError.Unir(siguiente.Errores);
@@ -126,16 +131,16 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
             }
 
             UpdatePagination();
-        }, ex => ErrorMessage = _navigationStore.RegistrarErrorInesperado(ex), tragarCancelacion: false);
+        }, ex => ErrorMessage = _navigationStore.RegistrarErrorInesperado(ex), tragarCancelacion: true);
     }
 
-    private bool PuedeSeleccionar(ClienteDto? socio) => !IsBusy && (socio ?? SelectedSocio) is not null;
+    private bool PuedeSeleccionar(ClienteDto? socio) => !IsBusy && !TokenVida.IsCancellationRequested && string.IsNullOrWhiteSpace(ErrorMessage) && (socio ?? SelectedSocio) is not null;
 
     [RelayCommand(CanExecute = nameof(PuedeSeleccionar))]
     private void Seleccionar(ClienteDto? socio)
     {
         var elegido = socio ?? SelectedSocio;
-        if (IsBusy || elegido is null) return;
+        if (!PuedeSeleccionar(socio) || elegido is null) return;
 
         _navigationStore.CloseModal();
         _onSelected(elegido);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -68,22 +68,22 @@ public sealed partial class GarantesCarteraPresenter
             [("Crédito:", credito.NumeroCredito), ("Garante:", fila.Nombres), ("Identificación:", fila.Cedula), ("Cobertura:", $"$ {fila.Cobertura:N2}")]);
         return Task.CompletedTask;
     }
-    private AsyncRelayCommand CrearAccionGarante(IRequest<Resultado<Guid>> comando, Guid creditoId, string permiso,
+    private IAsyncRelayCommand CrearAccionGarante(IRequest<Resultado<Guid>> comando, Guid creditoId, string permiso,
         string exito, Action? alCompletar = null, Guid? turnoRevisado = null)
     {
         bool registrado = false;
-        return new AsyncRelayCommand(async ct =>
+        return CrearConfirmacionVigente(async ct =>
         {
             if (registrado || !PuedeUsarCredito || Credito?.Id != creditoId || !Sesion.Tiene(permiso)) return;
             await EjecutarOperacionAsync(async () =>
             {
                 if (turnoRevisado.HasValue)
                 {
-                    var turno = await Mediador.Send(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), ct);
+                    var turno = await EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), ct);
                     if (!turno.EsExitoso || turno.Valor is not { Estado: "Abierto" } || turno.Valor.Id != turnoRevisado)
                     { Navigation.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente el cobro."); return; }
                 }
-                var r = await Mediador.Send(comando, ct);
+                var r = await EnviarAsync(comando, ct);
                 if (!r.EsExitoso) { Navigation.MostrarErrores(r.Errores); return; }
                 registrado = true; Navigation.CloseModal(); Navigation.MostrarExito(exito); alCompletar?.Invoke();
                 await RecargarCreditoAsync(creditoId, ct);

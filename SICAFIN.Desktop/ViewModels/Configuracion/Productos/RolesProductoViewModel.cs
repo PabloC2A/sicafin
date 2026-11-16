@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -64,6 +64,16 @@ public sealed record GrupoClaseCuenta(string Titulo, IReadOnlyList<RolCuentaFila
 /// <summary>Editor contable común para productos de ahorro, crédito y aporte.</summary>
 public sealed partial class RolesProductoViewModel : ViewModelBase, IDrawerDialog
 {
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var modal = _navigationStore.CurrentModalViewModel;
+        var vigilarModal = ReferenceEquals(modal, this);
+        return SolicitudVigente.EnviarAsync(
+            _mediador, solicitud, _sesion,
+            () => !vigilarModal || ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -192,9 +202,9 @@ public sealed partial class RolesProductoViewModel : ViewModelBase, IDrawerDialo
         {
             var resultado = _tipo switch
             {
-                TipoProductoContable.Ahorro => await _mediador.Send(new HabilitarProductoAhorro(_productoId, _sesion.UsuarioId), ct),
-                TipoProductoContable.Credito => await _mediador.Send(new HabilitarProductoCredito(_productoId, _sesion.UsuarioId), ct),
-                _ => await _mediador.Send(new HabilitarProductoAporte(_productoId, _sesion.UsuarioId), ct),
+                TipoProductoContable.Ahorro => await EnviarAsync(new HabilitarProductoAhorro(_productoId, _sesion.UsuarioId), ct),
+                TipoProductoContable.Credito => await EnviarAsync(new HabilitarProductoCredito(_productoId, _sesion.UsuarioId), ct),
+                _ => await EnviarAsync(new HabilitarProductoAporte(_productoId, _sesion.UsuarioId), ct),
             };
             if (!resultado.EsExitoso)
             {
@@ -226,7 +236,7 @@ public sealed partial class RolesProductoViewModel : ViewModelBase, IDrawerDialo
         await EjecutarOperacionAsync(async () =>
         {
             var cuentas = pendientes.Select(f => new CuentaRolContable(f.Rol.Codigo, f.Cuenta!.Codigo)).ToArray();
-            var resultado = await _mediador.Send(
+            var resultado = await EnviarAsync(
                 new GuardarMapeosContablesProducto(_productoId, _tipo.ToString(), cuentas, _sesion.UsuarioId), ct);
             if (!resultado.EsExitoso)
             {
@@ -284,12 +294,12 @@ public sealed partial class RolesProductoViewModel : ViewModelBase, IDrawerDialo
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var cuentas = await _mediador.Send(new ListarPlanCuentas(false), ct);
+            var cuentas = await EnviarAsync(new ListarPlanCuentas(false), ct);
             if (!cuentas.EsExitoso) { _navigationStore.MostrarErrores(cuentas.Errores); return; }
             Cuentas.Clear();
             foreach (var cuenta in cuentas.Valor) Cuentas.Add(cuenta);
 
-            var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
+            var medios = await EnviarAsync(new ListarMediosPago(SoloActivos: true), ct);
             if (!medios.EsExitoso) { _navigationStore.MostrarErrores(medios.Errores); return; }
             MediosPago.Clear();
             foreach (var medio in medios.Valor) MediosPago.Add(medio);
@@ -306,19 +316,19 @@ public sealed partial class RolesProductoViewModel : ViewModelBase, IDrawerDialo
         NotificarPermisosEdicion();
         if (_tipo == TipoProductoContable.Ahorro)
         {
-            var r = await _mediador.Send(new ListarMapeosRolProducto(_productoId), ct);
+            var r = await EnviarAsync(new ListarMapeosRolProducto(_productoId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return false; }
             foreach (var m in r.Valor) AgregarFila(m.Id, m.Rol, m.MedioPagoId, m.CuentaCodigo);
         }
         else if (_tipo == TipoProductoContable.Credito)
         {
-            var r = await _mediador.Send(new ListarMapeosRolCredito(_productoId), ct);
+            var r = await EnviarAsync(new ListarMapeosRolCredito(_productoId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return false; }
             foreach (var m in r.Valor) AgregarFila(m.Id, m.Rol, m.MedioPagoId, m.CuentaCodigo);
         }
         else
         {
-            var r = await _mediador.Send(new ListarMapeosRolAporte(_productoId), ct);
+            var r = await EnviarAsync(new ListarMapeosRolAporte(_productoId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return false; }
             foreach (var m in r.Valor) AgregarFila(m.Id, m.Rol, m.MedioPagoId, m.CuentaCodigo);
         }
@@ -364,15 +374,15 @@ public sealed partial class RolesProductoViewModel : ViewModelBase, IDrawerDialo
     {
         if (_tipo == TipoProductoContable.Ahorro)
             return existenteId is { } id
-                ? await _mediador.Send(new ActualizarMapeoRolProducto(id, cuenta, _sesion.UsuarioId), ct)
-                : await _mediador.Send(new CrearMapeoRolProducto(_productoId, Enum.Parse<RolContableAhorro>(rol), cuenta, medioId, _sesion.UsuarioId), ct);
+                ? await EnviarAsync(new ActualizarMapeoRolProducto(id, cuenta, _sesion.UsuarioId), ct)
+                : await EnviarAsync(new CrearMapeoRolProducto(_productoId, Enum.Parse<RolContableAhorro>(rol), cuenta, medioId, _sesion.UsuarioId), ct);
         if (_tipo == TipoProductoContable.Credito)
             return existenteId is { } id
-                ? await _mediador.Send(new ActualizarMapeoRolCredito(id, cuenta, _sesion.UsuarioId), ct)
-                : await _mediador.Send(new CrearMapeoRolCredito(_productoId, Enum.Parse<RolContableCredito>(rol), cuenta, medioId, _sesion.UsuarioId), ct);
+                ? await EnviarAsync(new ActualizarMapeoRolCredito(id, cuenta, _sesion.UsuarioId), ct)
+                : await EnviarAsync(new CrearMapeoRolCredito(_productoId, Enum.Parse<RolContableCredito>(rol), cuenta, medioId, _sesion.UsuarioId), ct);
         return existenteId is { } aporteId
-            ? await _mediador.Send(new ActualizarMapeoRolAporte(aporteId, cuenta, _sesion.UsuarioId), ct)
-            : await _mediador.Send(new CrearMapeoRolAporte(_productoId, Enum.Parse<RolContableAporte>(rol), cuenta, medioId, _sesion.UsuarioId), ct);
+            ? await EnviarAsync(new ActualizarMapeoRolAporte(aporteId, cuenta, _sesion.UsuarioId), ct)
+            : await EnviarAsync(new CrearMapeoRolAporte(_productoId, Enum.Parse<RolContableAporte>(rol), cuenta, medioId, _sesion.UsuarioId), ct);
     }
 
     private void CrearOpcionesRoles(bool permiteSobregiro, bool sigueInactividad)

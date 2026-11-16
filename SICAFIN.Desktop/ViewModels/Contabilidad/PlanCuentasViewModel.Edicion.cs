@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -29,13 +29,14 @@ public sealed partial class PlanCuentasViewModel
     {
         if (!PuedeGuardarEdicionCuenta()) return;
         if (CuentaSeleccionada is null) return;
+        var codigo = CuentaSeleccionada.Codigo;
         await EjecutarOperacionAsync(async () =>
         {
-            var resultado = await _mediador.Send(new ActualizarCuentaContable(
-                CuentaSeleccionada.Codigo, UsuarioActual(), EdicionNombre.Trim(),
+            var resultado = await EnviarAsync(new ActualizarCuentaContable(
+                codigo, UsuarioActual(), EdicionNombre.Trim(),
                 EdicionDescripcion?.Trim(), EdicionPermiteAsientoManual), ct);
             if (!resultado.EsExitoso) { _navigationStore.MostrarErrores(resultado.Errores); return; }
-            _navigationStore.MostrarExito($"Cuenta {CuentaSeleccionada.Codigo} actualizada.");
+            _navigationStore.MostrarExito($"Cuenta {codigo} actualizada.");
             await CargarCuentasAsync(ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Actualizando cuenta contable...");
     }
@@ -46,7 +47,7 @@ public sealed partial class PlanCuentasViewModel
         if (!PuedeEditarCuentas) return;
         await EjecutarOperacionAsync(async () =>
         {
-            var resultado = await _mediador.Send(new ReactivarCuentaContable(codigo, UsuarioActual()), ct);
+            var resultado = await EnviarAsync(new ReactivarCuentaContable(codigo, UsuarioActual()), ct);
             if (!resultado.EsExitoso) { _navigationStore.MostrarErrores(resultado.Errores); return; }
             _navigationStore.MostrarExito($"Cuenta {codigo} reactivada.");
             await CargarCuentasAsync(ct);

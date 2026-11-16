@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using System.Threading;
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -35,15 +35,20 @@ public abstract partial class TurnoCajaBase : ViewModelBase
     /// <summary>Id del turno para operaciones en efectivo; null si no aplica.</summary>
     protected Guid? TurnoIdParaEfectivo(bool esEfectivo) => TurnoCaja.TurnoIdParaEfectivo(TurnoActivo, esEfectivo);
 
-    protected async Task CargarTurnoAsync(IMediator mediador, CancellationToken ct)
+    protected Task CargarTurnoAsync(IMediator mediador, CancellationToken ct) =>
+        CargarTurnoAsync(token => mediador.Send(new ObtenerTurnoDelOperador(), token), ct);
+
+    protected async Task CargarTurnoAsync(Func<CancellationToken, Task<SICAFIN.Domain.Common.Resultado<TurnoCajaDto?>>> consulta, CancellationToken ct)
     {
         TurnoActivo = null;
         ErrorConsultaTurno = false;
         SICAFIN.Domain.Common.Resultado<TurnoCajaDto?> resultado;
         try
         {
-            resultado = await mediador.Send(new ObtenerTurnoDelOperador(), ct);
+            resultado = await consulta(ct);
+            ct.ThrowIfCancellationRequested();
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
             ErrorConsultaTurno = true;

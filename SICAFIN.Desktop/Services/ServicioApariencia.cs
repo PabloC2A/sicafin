@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text.Json;
 using Avalonia.Styling;
@@ -22,6 +22,7 @@ public interface IServicioApariencia
 /// <summary>Preferencia local de este equipo; no modifica la sesión ni los datos financieros.</summary>
 public sealed partial class ServicioApariencia : IServicioApariencia, IDisposable
 {
+    private bool disposed;
     private DispatcherTimer? systemWatcher;
     private IPlatformSettings? platformSettings;
     private readonly string path;
@@ -53,6 +54,7 @@ public sealed partial class ServicioApariencia : IServicioApariencia, IDisposabl
 
     public void Aplicar()
     {
+        if (disposed) return;
         if (Avalonia.Application.Current is not { } app) return;
         if (platformSettings is null && app.PlatformSettings is { } settings)
         {
@@ -88,7 +90,7 @@ public sealed partial class ServicioApariencia : IServicioApariencia, IDisposabl
 
     private void UpdateSystemTheme()
     {
-        if (Modo != ModoApariencia.System || Avalonia.Application.Current is not { } app) return;
+        if (disposed || Modo != ModoApariencia.System || Avalonia.Application.Current is not { } app) return;
         var theme = ObtenerTemaSistema();
         if (app.RequestedThemeVariant != theme) app.RequestedThemeVariant = theme;
     }
@@ -117,6 +119,8 @@ public sealed partial class ServicioApariencia : IServicioApariencia, IDisposabl
 
     public void Dispose()
     {
+        if (disposed) return;
+        disposed = true;
         if (systemWatcher is not null)
         {
             systemWatcher.Stop();
@@ -131,15 +135,13 @@ public sealed partial class ServicioApariencia : IServicioApariencia, IDisposabl
     }
     public string? EstablecerModo(ModoApariencia modo)
     {
+        ObjectDisposedException.ThrowIf(disposed, this);
         if (!Enum.IsDefined(modo)) throw new ArgumentOutOfRangeException(nameof(modo));
         Modo = modo;
         Aplicar();
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-            var temporary = path + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(new Preference(modo.ToString())));
-            File.Move(temporary, path, overwrite: true);
+            ArchivoPreferencias.Guardar(path, new Preference(modo.ToString()));
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

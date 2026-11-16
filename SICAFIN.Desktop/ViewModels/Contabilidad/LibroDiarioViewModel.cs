@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -9,6 +9,7 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Contabilidad.Comandos;
 using SICAFIN.Application.Contabilidad.Consultas;
@@ -25,9 +26,26 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 /// </summary>
 public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiarioDto>
 {
+    private long _revisionContexto;
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida; var version = _sesion.Version; var revision = _revisionContexto;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionContexto;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+        => SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, CapturarContexto(), TokenVida, ct);
+
+    private IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var vigente = CapturarContexto(); var asiento = Seleccionada?.AsientoId;
+        return ConfirmacionVigente.Crear(_sesion, ejecutar, () => vigente() && !IsBusy && asiento == Seleccionada?.AsientoId, TokenVida);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly IServicioReportes _reportes;
+    private readonly IExportadorReportes _exportador;
     private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
@@ -162,7 +180,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         return valido;
     }
 
-    public LibroDiarioViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IFechaOperativa fecha)
+    public LibroDiarioViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes, NavigationStore navigationStore, IFechaOperativa fecha, IExportadorReportes? exportador = null)
     {
         BusyMessage = "Consultando libro diario...";
         Hasta = fecha.Ahora.Date;
@@ -171,6 +189,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         _sesion = sesion;
         _navigationStore = navigationStore;
         _reportes = reportes;
+        _exportador = exportador ?? new ExportadorReportes();
         IniciarCarga(ConsultarAsync, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -190,6 +209,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
     [RelayCommand(CanExecute = nameof(PuedeConsultar))]
     private async Task ConsultarAsync(CancellationToken ct)
     {
+        _revisionContexto++;
         if (!ValidarRango())
         {
             ConsultarCommand.NotifyCanExecuteChanged();
@@ -207,7 +227,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         {
             var d = DateOnly.FromDateTime(desde.Value.Date);
             var h = DateOnly.FromDateTime(hasta.Value.Date);
-            if (!await CargaColecciones.CargarAsync(Diario, token => _mediador.Send(new ConsultarLibroDiario(d, h), token), _navigationStore, ct))
+            if (!await CargaColecciones.CargarAsync(Diario, token => EnviarAsync(new ConsultarLibroDiario(d, h), token), _navigationStore, ct))
             {
                 _consultaFallida = true;
                 NotificarEstadoConsulta();
@@ -258,7 +278,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
             title: "Anulación de registro",
             message: $"¿Anular el registro N° {numero}? Se creará un asiento contrario por el registro completo.",
             confirmText: "Anular",
-            confirmCommand: new AsyncRelayCommand(async token =>
+            confirmCommand: CrearConfirmacionVigente(async token =>
             {
                 if (registrado || !PuedeOperarDiario || usuario != _sesion.UsuarioId || !Diario.Any(l => l.AsientoId == id)) return;
                 await EjecutarReversoAsync(id, motivo, () => registrado = true, token);
@@ -279,6 +299,11 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
     [RelayCommand(CanExecute = nameof(PuedeExportar))]
     private async Task ExportarPdfAsync(CancellationToken ct)
     {
+        if (IsBusy || TokenVida.IsCancellationRequested) return;
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        ct = ligada.Token;
+        var contexto = CapturarContexto();
+        bool Vigente() => !ct.IsCancellationRequested && contexto();
         if (!PuedeExportar())
         {
             _navigationStore.MostrarError("Nada por exportar. Consulte primero un rango con movimientos.");
@@ -289,10 +314,11 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         {
             var pdf = _reportes.LibroDiarioPdf(
                 [.. Diario], $"Libro diario {_desdeConsultado:yyyy-MM-dd} a {_hastaConsultado:yyyy-MM-dd}");
-            var ruta = await GuardadorReportes.GuardarYAbrirAsync(
+            var ruta = await _exportador.GuardarYAbrirAsync(
                 pdf, GuardadorReportes.NombreUnico("libro", "pdf"), ct);
+            if (!Vigente()) return;
             _navigationStore.MostrarExito($"Movimientos exportados en:\n{ruta}", "Reporte generado");
-        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al exportar PDF"), mensaje: "Generando movimientos en PDF...", tragarCancelacion: false);
+        }, ex => { if (Vigente()) _navigationStore.MostrarErrorInesperado(ex, "Error al exportar PDF"); }, mensaje: "Generando movimientos en PDF...");
     }
 
     private async Task EjecutarReversoAsync(Guid asientoId, string motivo, Action alRegistrar, CancellationToken ct)
@@ -302,7 +328,7 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new ReversarAsiento(asientoId, motivo, usuarioId), ct);
+            var r = await EnviarAsync(new ReversarAsiento(asientoId, motivo, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);

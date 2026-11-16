@@ -1,3 +1,4 @@
+﻿using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -19,6 +20,18 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Catalogos;
 
 public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
 {
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var modal = _navigationStore.CurrentModalViewModel;
+        var vigilarModal = modal is null || modal is CatalogoDialogViewModel d && ReferenceEquals(d.Padre, this);
+        return SolicitudVigente.EnviarAsync(
+            _mediador, solicitud, _sesion,
+            () => !vigilarModal || ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
+    protected override void AlDesactivar() => LimpiarPropiedadServicioSensible();
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -282,26 +295,33 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
     partial void OnSearchTextChanged(string value)
     {
         FiltrarTablero();
-        NotificarFiltro();
+        NotificarFiltro(true);
     }
 
-    private void NotificarFiltro()
+    private void NotificarFiltro(bool reiniciarPagina = false)
     {
+        if (reiniciarPagina)
+        {
+            PaginadorMedios.GoToPageCommand.Execute(1);
+            PaginadorCargos.GoToPageCommand.Execute(1);
+            PaginadorFeriados.GoToPageCommand.Execute(1);
+            PaginadorProcesos.GoToPageCommand.Execute(1);
+        }
         OnPropertyChanged(nameof(MediosPagoVisibles));
         OnPropertyChanged(nameof(CargosVisibles));
         OnPropertyChanged(nameof(FeriadosVisibles));
         OnPropertyChanged(nameof(ProcesosVisibles));
-        PaginadorMedios.RefrescarFuente(MediosPagoVisibles);
-        PaginadorCargos.RefrescarFuente(CargosVisibles);
-        PaginadorFeriados.RefrescarFuente(FeriadosVisibles);
-        PaginadorProcesos.RefrescarFuente(ProcesosVisibles);
+        PaginadorMedios.EstablecerFuente(MediosPagoVisibles);
+        PaginadorCargos.EstablecerFuente(CargosVisibles);
+        PaginadorFeriados.EstablecerFuente(FeriadosVisibles);
+        PaginadorProcesos.EstablecerFuente(ProcesosVisibles);
     }
 
     [RelayCommand]
     private void AplicarFiltro()
     {
         FiltrarTablero();
-        NotificarFiltro();
+        NotificarFiltro(true);
     }
 
     [RelayCommand]
@@ -325,13 +345,22 @@ public sealed partial class ConfiguracionCatalogosViewModel : ViewModelBase
 
     private async Task InicializarTodosAsync(CancellationToken ct)
     {
+        var vida = TokenVida;
+        var version = _sesion.Version;
         ErrorConsulta = null;
         await CargarMediosCargosAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         await CargarFeriadosAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         await CargarCanastasMoraAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         await CargarProcesosAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         await CargarCatalogosFinancierosAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         await CargarServiciosExternosAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
         await CargarConfiguracionesGeneralesAsync(ct);
+        if (vida.IsCancellationRequested || version != _sesion.Version || ct.IsCancellationRequested) return;
     }
 }

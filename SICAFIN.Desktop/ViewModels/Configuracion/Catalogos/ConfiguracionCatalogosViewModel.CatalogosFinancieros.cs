@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Catalogos.Comandos;
@@ -15,13 +15,13 @@ public sealed partial class ConfiguracionCatalogosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            await CargaAdministracion.CargarAsync(Monedas, token => _mediador.Send(new ListarMonedas(), token),
+            await CargaAdministracion.CargarAsync(Monedas, token => EnviarAsync(new ListarMonedas(), token),
                 _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
-            await CargaAdministracion.CargarAsync(Fondos, token => _mediador.Send(new ListarFondos(), token),
+            await CargaAdministracion.CargarAsync(Fondos, token => EnviarAsync(new ListarFondos(), token),
                 _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
-            await CargaAdministracion.CargarAsync(GruposImpuestos, token => _mediador.Send(new ListarGruposImpuestos(), token),
+            await CargaAdministracion.CargarAsync(GruposImpuestos, token => EnviarAsync(new ListarGruposImpuestos(), token),
                 _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
-            var cuentas = await _mediador.Send(new ListarPlanCuentas(), ct);
+            var cuentas = await EnviarAsync(new ListarPlanCuentas(), ct);
             CuentasImpuesto.Clear();
             if (!cuentas.EsExitoso)
             {
@@ -60,7 +60,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CrearMoneda(CodigoMoneda.Trim(), NombreMoneda.Trim(),
+            var r = await EnviarAsync(new CrearMoneda(CodigoMoneda.Trim(), NombreMoneda.Trim(),
                 decimal.ToInt32(DecimalesMoneda!.Value), MultiploMoneda!.Value, _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
             _navigationStore.CloseModal();
@@ -89,7 +89,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CrearFondo(NombreFondo.Trim(), DescripcionFondo?.Trim(), _sesion.UsuarioId), ct);
+            var r = await EnviarAsync(new CrearFondo(NombreFondo.Trim(), DescripcionFondo?.Trim(), _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito("Fondo creado correctamente.");
@@ -118,7 +118,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CrearGrupoImpuesto(NombreGrupoImpuesto.Trim(),
+            var r = await EnviarAsync(new CrearGrupoImpuesto(NombreGrupoImpuesto.Trim(),
                 DescripcionGrupoImpuesto?.Trim(), _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
             _navigationStore.CloseModal();
@@ -195,10 +195,10 @@ public sealed partial class ConfiguracionCatalogosViewModel
         await EjecutarOperacionAsync(async () =>
         {
             var r = EsCambioTarifa
-                ? await _mediador.Send(new CambiarTarifaImpuesto(grupoId, nombre, porcentaje,
+                ? await EnviarAsync(new CambiarTarifaImpuesto(grupoId, nombre, porcentaje,
                     DateOnly.FromDateTime(desde), _sesion.UsuarioId,
                     CuentaDebeTarifa?.Codigo, CuentaHaberTarifa?.Codigo), ct)
-                : await _mediador.Send(new AgregarTramoImpuesto(grupoId, nombre, porcentaje,
+                : await EnviarAsync(new AgregarTramoImpuesto(grupoId, nombre, porcentaje,
                     DateOnly.FromDateTime(desde), hasta.HasValue ? DateOnly.FromDateTime(hasta.Value) : null,
                     CuentaDebeTarifa!.Codigo, CuentaHaberTarifa!.Codigo, _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }

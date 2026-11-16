@@ -1,5 +1,7 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Windows.Input;
+using System;
+using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 
 namespace SICAFIN.Desktop.ViewModels.Dialogs;
@@ -25,6 +27,33 @@ public abstract partial class DialogContenedorBase<TPadre> : ViewModelBase
         ConfirmarCommand = confirmarCommand;
         CancelarCommand = cancelarCommand;
         TextoAceptar = textoAceptar;
+    }
+
+    private IRelayCommand? _confirmacionValidada;
+    private bool _observandoConfirmacion;
+
+    /// <summary>Propaga CanExecute sin retener el diálogo después de cerrarlo.</summary>
+    protected void ObservarConfirmacion(IRelayCommand destino)
+    {
+        _confirmacionValidada = destino;
+        IniciarObservacionConfirmacion();
+    }
+
+    private void AlCambiarConfirmacion(object? sender, EventArgs e) => _confirmacionValidada?.NotifyCanExecuteChanged();
+
+    private void IniciarObservacionConfirmacion()
+    {
+        if (_observandoConfirmacion || _confirmacionValidada is null) return;
+        ConfirmarCommand.CanExecuteChanged += AlCambiarConfirmacion;
+        _observandoConfirmacion = true;
+    }
+
+    protected override void AlActivar() => IniciarObservacionConfirmacion();
+
+    protected override void AlDesactivar()
+    {
+        ConfirmarCommand.CanExecuteChanged -= AlCambiarConfirmacion;
+        _observandoConfirmacion = false;
     }
 
     public TPadre Padre { get; }

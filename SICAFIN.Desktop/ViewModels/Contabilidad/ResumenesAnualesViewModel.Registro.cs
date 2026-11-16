@@ -44,7 +44,7 @@ public sealed partial class ResumenesAnualesViewModel
         var saved = false;
         await EjecutarOperacionAsync(async () =>
         {
-            var result = await _mediador.Send(new RegistrarResumenAnual(Anio, CuentaRegistro.Trim(),
+            var result = await EnviarAsync(new RegistrarResumenAnual(Anio, CuentaRegistro.Trim(),
                 OficinaRegistro.Trim(), MonedaRegistro.Trim().ToUpperInvariant(), DebeRegistro, HaberRegistro, sesion.UsuarioId), linked.Token);
             if (!sesion.SigueVigente(Permisos.ContabilidadRegistrar)) return;
             if (!result.EsExitoso) { ErrorRegistro = MensajesError.Unir(result.Errores); return; }

@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
@@ -19,6 +19,9 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// </summary>
 public sealed partial class SocioEditarViewModel : ViewModelBase
 {
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct) =>
+        SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, () => true, TokenVida, ct);
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -123,6 +126,10 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
 
     public void Cargar(Guid socioId)
     {
+        Desactivar();
+        Activar();
+        SocioId = null;
+        LimpiarErrores();
         IniciarCarga(ct => CargarParaEdicionAsync(socioId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
@@ -141,23 +148,25 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
             return;
         }
 
+        var id = SocioId.Value;
+        var numero = NumeroSocio;
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new ActualizarCliente(
-                ClienteId: SocioId.Value,
+            var r = await EnviarAsync(new ActualizarCliente(
+                ClienteId: id,
                 UsuarioId: usuarioId,
                 Nombres: Nombres.Trim(),
                 Apellidos: Apellidos.Trim(),
-                Calle: string.IsNullOrWhiteSpace(Calle) ? null : Calle.Trim(),
-                Ciudad: string.IsNullOrWhiteSpace(Ciudad) ? null : Ciudad.Trim(),
-                Provincia: string.IsNullOrWhiteSpace(Provincia) ? null : Provincia.Trim(),
+                Calle: TextoSocioUi.Opcional(Calle),
+                Ciudad: TextoSocioUi.Opcional(Ciudad),
+                Provincia: TextoSocioUi.Opcional(Provincia),
                 FechaNacimiento: FechaNacimiento,
                 Genero: Genero,
-                Telefono: string.IsNullOrWhiteSpace(Telefono) ? null : Telefono.Trim(),
-                Email: string.IsNullOrWhiteSpace(Email) ? null : Email.Trim(),
-                Celular: string.IsNullOrWhiteSpace(Celular) ? null : Celular.Trim(),
-                Observaciones: string.IsNullOrWhiteSpace(Observaciones) ? null : Observaciones.Trim()), ct);
+                Telefono: TextoSocioUi.Opcional(Telefono),
+                Email: TextoSocioUi.Opcional(Email),
+                Celular: TextoSocioUi.Opcional(Celular),
+                Observaciones: TextoSocioUi.Opcional(Observaciones)), ct);
 
             if (!r.EsExitoso)
             {
@@ -165,8 +174,8 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.MostrarExito($"Socio {NumeroSocio} actualizado correctamente.");
-            _navigationStore.IrAFichaSocio(SocioId.Value);
+            _navigationStore.MostrarExito($"Socio {numero} actualizado correctamente.");
+            _navigationStore.IrAFichaSocio(id);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -188,7 +197,7 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
         ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ConsultarCliente(socioId), ct);
+            var r = await EnviarAsync(new ConsultarCliente(socioId), ct);
             if (!r.EsExitoso)
             {
                 ErrorConsulta = "No se pudieron cargar los datos para editar. Vuelva a la ficha e intente de nuevo.";

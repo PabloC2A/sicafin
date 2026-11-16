@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
@@ -21,6 +21,7 @@ public sealed partial class ClaveViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
+    private readonly ObservadorSesion _observadorSesion;
 
     [ObservableProperty]
     private string _claveActual = string.Empty;
@@ -76,6 +77,7 @@ public sealed partial class ClaveViewModel : ViewModelBase
         _mediador = mediador;
         _sesion = sesion;
         _navigationStore = navigationStore;
+        _observadorSesion = new ObservadorSesion(sesion, LimpiarClaves);
     }
 
     partial void OnClaveActualChanged(string value)
@@ -154,9 +156,13 @@ public sealed partial class ClaveViewModel : ViewModelBase
             return;
         }
 
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        var sesion = new SesionDeOperacion(_sesion, ligada.Token);
+        var usuario = _sesion.Id;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CambiarClave(_sesion.Id, ClaveActual, ClaveNueva), ct);
+            var r = await _mediador.Send(new CambiarClave(usuario, ClaveActual, ClaveNueva), ligada.Token);
+            if (!sesion.SigueAutenticada()) return;
             if (!r.EsExitoso)
             {
                 ErrorCambio = MensajesError.Unir(r.Errores);
@@ -168,8 +174,24 @@ public sealed partial class ClaveViewModel : ViewModelBase
             ClaveActual = ClaveNueva = Confirmacion = string.Empty;
         }, ex =>
         {
+            if (!sesion.SigueAutenticada()) return;
             ErrorCambio = "No se pudo actualizar la contraseña. Intenta de nuevo.";
             _navigationStore.MostrarErrorInesperado(ex);
         });
+    }
+
+    protected override void AlDesactivar()
+    {
+        _observadorSesion.Detener();
+        LimpiarClaves();
+    }
+
+    protected override void AlActivar() => _observadorSesion.Iniciar();
+
+    private void LimpiarClaves()
+    {
+        ClaveActual = ClaveNueva = Confirmacion = string.Empty;
+        ErrorCambio = string.Empty;
+        LimpiarErrores();
     }
 }

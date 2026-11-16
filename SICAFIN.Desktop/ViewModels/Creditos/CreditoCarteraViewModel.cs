@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,6 +7,7 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Caja.Dtos;
@@ -28,8 +29,26 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// </summary>
 public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCarteraDto>, IContextoAccionesCartera
 {
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var revision = _revisionCarga;
+        var seleccion = _revisionCredito;
+        var credito = Credito?.Id;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionCarga && seleccion == _revisionCredito && credito == Credito?.Id;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = CapturarContexto();
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, contexto, TokenVida, ct);
+    }
+
+    private readonly SesionActual _sesion;
     private readonly IMediator _mediador;
     private readonly IServicioReportes _reportes;
+    private readonly IExportadorReportes _exportador;
     private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
@@ -127,12 +146,14 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     }
 
     public CreditoCarteraViewModel(IMediator mediador, SesionActual sesion, IServicioReportes reportes,
-        NavigationStore navigationStore, IDialogService? dialogos = null)
+        NavigationStore navigationStore, IDialogService? dialogos = null, IExportadorReportes? exportador = null)
     {
         BusyMessage = "Cargando cartera...";
+        _sesion = sesion;
         _mediador = mediador;
         _navigationStore = navigationStore;
         _reportes = reportes;
+        _exportador = exportador ?? new ExportadorReportes();
         Reestructura = new(mediador, sesion, navigationStore, this);
         Garantes = new(mediador, sesion, navigationStore, this,
             dialogos ?? new DialogService(mediador, navigationStore));
@@ -150,6 +171,7 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
 
     partial void OnCreditoChanged(CreditoDto? value)
     {
+        _revisionCredito++;
         Reestructura.NotificarCreditoActualizado();
         Garantes.NotificarCreditoActualizado();
         GestionCredito.NotificarCreditoActualizado();
@@ -160,6 +182,7 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     private Guid? _solicitudAvisoId;
     private Guid? _creditoSolicitado;
     private long _revisionCarga;
+    private long _revisionCredito;
 
     public void Inicializar(CreditoParams? parametros)
     {
@@ -227,6 +250,11 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
     [RelayCommand]
     private async Task ExportarCarteraPdfAsync(CancellationToken ct)
     {
+        if (IsBusy || TokenVida.IsCancellationRequested) return;
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        ct = ligada.Token;
+        var contexto = CapturarContexto();
+        bool Vigente() => !ct.IsCancellationRequested && contexto();
         await EjecutarOperacionAsync(async () =>
         {
             if (CarteraVencida.Count == 0)
@@ -234,11 +262,13 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
                 await CargarCarteraVencidaAsync(ct);
             }
 
+            if (!Vigente()) return;
             var pdf = _reportes.CarteraVencidaPdf([.. CarteraVencida], "Reporte de Cartera Vencida al Corte");
-            var ruta = await GuardadorReportes.GuardarYAbrirAsync(
+            var ruta = await _exportador.GuardarYAbrirAsync(
                 pdf, GuardadorReportes.NombreUnico("cartera-vencida", "pdf"), ct);
+            if (!Vigente()) return;
             _navigationStore.MostrarExito($"Reporte de cartera vencida exportado en:\n{ruta}", "Reporte Generado");
-        }, ex => _navigationStore.MostrarErrorInesperado(ex, "Error al generar reporte"), mensaje: "Generando reporte de créditos atrasados...", tragarCancelacion: false);
+        }, ex => { if (Vigente()) _navigationStore.MostrarErrorInesperado(ex, "Error al generar reporte"); }, mensaje: "Generando reporte de créditos atrasados...");
     }
 
     private async Task CargarAsync(Guid? creditoId, CancellationToken ct)
@@ -250,14 +280,14 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
         {
 
             MediosPago.Clear();
-            await TurnoCaja.CargarMediosAsync(_mediador, MediosPago, ct);
+            await TurnoCaja.CargarMediosAsync(token => EnviarAsync(new ListarMediosPago(SoloActivos: true), token), MediosPago, ct);
 
             TurnoActivo = null;
-            TurnoActivo = await TurnoCaja.CargarTurnoAsync(_mediador, ct);
+            TurnoActivo = await TurnoCaja.CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
 
             if (creditoId.HasValue)
             {
-                var r = await _mediador.Send(new ObtenerCredito(creditoId.Value), ct);
+                var r = await EnviarAsync(new ObtenerCredito(creditoId.Value), ct);
                 ct.ThrowIfCancellationRequested();
                 if (revision != _revisionCarga) return;
                 if (r.EsExitoso) Credito = r.Valor;
@@ -266,34 +296,38 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
 
             if (revision != _revisionCarga) return;
             await CargarCarteraVencidaAsync(ct);
-            await Reestructura.CargarSolicitudesAsync(ct);
-            await GestionCredito.CargarGestionAsync(ct);
+            await Reestructura.CargarSolicitudesVigenteAsync(ct);
+            await GestionCredito.CargarGestionVigenteAsync(ct);
         }, ex => { ErrorCredito = "No se pudo completar la consulta del crédito."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
     private async Task CargarCarteraVencidaAsync(CancellationToken ct)
     {
         ErrorCartera = null;
-        if (!await CargaColecciones.CargarAsync(CarteraVencida, token => _mediador.Send(new ListarCarteraVencida(), token), _navigationStore, ct))
+        var resultado = await EnviarAsync(new ListarCarteraVencida(), ct);
+        if (!resultado.EsExitoso)
         {
             ErrorCartera = "No se pudo consultar la cartera. Los datos previos se conservan si existen.";
+            _navigationStore.MostrarErrores(resultado.Errores);
             return;
         }
 
         var titulares = new Dictionary<Guid, string>();
-        for (var i = 0; i < CarteraVencida.Count; i++)
+        var filas = new List<FilaCarteraDto>();
+        foreach (var fila in resultado.Valor)
         {
-            var fila = CarteraVencida[i];
             if (!titulares.TryGetValue(fila.ClienteId, out var titular))
             {
-                var socio = await _mediador.Send(new ConsultarCliente(fila.ClienteId), ct);
+                var socio = await EnviarAsync(new ConsultarCliente(fila.ClienteId), ct);
                 titular = socio is { EsExitoso: true } ? socio.Valor.NombreCompleto : fila.Titular;
                 titulares[fila.ClienteId] = titular;
             }
-            CarteraVencida[i] = fila with { Titular = titular };
+            filas.Add(fila with { Titular = titular });
         }
 
         var seleccion = RangoFiltro;
+        CarteraVencida.Clear();
+        foreach (var fila in filas) CarteraVencida.Add(fila);
         RangosFiltro.Clear();
         RangosFiltro.Add("Todos");
         foreach (var rango in CarteraVencida.Select(f => f.Rango).Distinct().OrderBy(r => r))

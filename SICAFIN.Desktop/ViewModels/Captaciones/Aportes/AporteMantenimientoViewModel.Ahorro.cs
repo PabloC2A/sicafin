@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -73,28 +73,35 @@ public sealed partial class AporteMantenimientoViewModel
     private async Task CargarCuentasAhorroDelSocioAsync(FilaExcedenteDto aporte, CancellationToken ct)
     {
         var version = ++_consultaAhorro;
-        bool Vigente() => version == _consultaAhorro && CuentaExcedenteSeleccionada?.CuentaId == aporte.CuentaId;
+        var contexto = CapturarContexto(false);
+        bool Vigente() => contexto() && version == _consultaAhorro && CuentaExcedenteSeleccionada?.CuentaId == aporte.CuentaId;
         CuentasAhorroParaDividendo.Clear(); CuentaAhorroDividendoSeleccionada = null; ErrorCuentasAhorro = null; CargandoCuentasAhorro = true;
         try
         {
-            var r = await _mediador.Send(new ListarCuentasAhorro(aporte.ClienteId), ct); ct.ThrowIfCancellationRequested();
+            var r = await EnviarAsync(new ListarCuentasAhorro(aporte.ClienteId), ct); ct.ThrowIfCancellationRequested();
             if (!Vigente()) return;
             if (!r.EsExitoso) { ErrorCuentasAhorro = "No se pudieron consultar las libretas. Vuelva a preparar el pago para intentar nuevamente."; _navigationStore.MostrarErrores(r.Errores); return; }
             foreach (var cuenta in r.Valor.Where(c => c.ClienteId == aporte.ClienteId && c.EstaActiva && c.FechaVencimiento is null && !c.BloqueoDeCreditos)) CuentasAhorroParaDividendo.Add(cuenta);
             // El destino siempre se elige explícitamente; no se asigna la primera libreta.
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex) when (!ct.IsCancellationRequested) { if (Vigente()) { ErrorCuentasAhorro = "No se pudieron consultar las libretas. Vuelva a preparar el pago."; _navigationStore.MostrarErrorInesperado(ex); } }
-        finally { if (Vigente()) { CargandoCuentasAhorro = false; NotificarSelectorAhorro(); } }
+        finally
+        {
+            // La sesión puede haber cambiado sin iniciar otra consulta: retire solo el indicador de esta carga.
+            if (version == _consultaAhorro) CargandoCuentasAhorro = false;
+        }
     }
     private async Task RecargarAhorroAcreditadoAsync(string numero, CancellationToken ct)
     {
         UltimoAhorroAcreditado = null;
         try
         {
-            var r = await _mediador.Send(new ObtenerCuentaAhorro(numero), ct); ct.ThrowIfCancellationRequested();
+            var r = await EnviarAsync(new ObtenerCuentaAhorro(numero), ct); ct.ThrowIfCancellationRequested();
             if (r.EsExitoso) UltimoAhorroAcreditado = r.Valor;
             else _navigationStore.MostrarAdvertencia("El dividendo se acreditó. No se pudo consultar el saldo actualizado de la libreta; consúltela antes de operar nuevamente.");
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex) when (!ct.IsCancellationRequested) { _navigationStore.RegistrarErrorInesperado(ex, "Consulta del ahorro acreditado"); _navigationStore.MostrarAdvertencia("El dividendo se acreditó. Consulte la libreta para comprobar su saldo actualizado."); }
     }
 }

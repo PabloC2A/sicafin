@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -101,12 +101,12 @@ public sealed partial class SocioFichaViewModel
                     Calle: DlgDirCalle, Recinto: DlgDirRecinto, Pais: DlgDirPais, CodigoPostal: DlgDirPostal, Observacion: DlgDirObservacion)
                 : new AgregarDireccion(
                 Detalle.Id, DlgDirTipo, DlgDirCiudad.Trim(), DlgDirProvincia.Trim(), UsuarioActual(),
-                Calle: string.IsNullOrWhiteSpace(DlgDirCalle) ? null : DlgDirCalle.Trim(),
-                Recinto: string.IsNullOrWhiteSpace(DlgDirRecinto) ? null : DlgDirRecinto.Trim(),
-                Pais: string.IsNullOrWhiteSpace(DlgDirPais) ? null : DlgDirPais.Trim(),
-                CodigoPostal: string.IsNullOrWhiteSpace(DlgDirPostal) ? null : DlgDirPostal.Trim(),
-                Observacion: string.IsNullOrWhiteSpace(DlgDirObservacion) ? null : DlgDirObservacion.Trim());
-            var r = await _mediador.Send(comando, ct);
+                Calle: TextoSocioUi.Opcional(DlgDirCalle),
+                Recinto: TextoSocioUi.Opcional(DlgDirRecinto),
+                Pais: TextoSocioUi.Opcional(DlgDirPais),
+                CodigoPostal: TextoSocioUi.Opcional(DlgDirPostal),
+                Observacion: TextoSocioUi.Opcional(DlgDirObservacion));
+            var r = await EnviarAsync(comando, ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -128,7 +128,7 @@ public sealed partial class SocioFichaViewModel
         }
 
         var id = Detalle.Id;
-        _navigationStore.ConfirmarDesactivar("Desactivar dirección", "La dirección quedará inactiva en la ficha del socio.", new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(
+        _navigationStore.ConfirmarDesactivar("Desactivar dirección", "La dirección quedará inactiva en la ficha del socio.", CrearConfirmacionSocio(async ct => await EjecutarCambioEstadoAsync(
                 new DesactivarDireccion(id, direccionId, UsuarioActual()),
                 "Dirección desactivada.", ct)));
     }

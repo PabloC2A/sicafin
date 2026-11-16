@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,7 +19,7 @@ public sealed partial class ProductosViewModel
     {
         await EjecutarOperacionAsync(async () =>
         {
-            if (!await CargaAdministracion.CargarAsync(ProductosAhorro, token => _mediador.Send(new ListarProductosAhorro(SoloActivos: false), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct))
+            if (!await CargaAdministracion.CargarAsync(ProductosAhorro, token => EnviarAsync(new ListarProductosAhorro(SoloActivos: false), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct, paginador: PaginadorAhorro))
             {
                 return;
             }
@@ -53,7 +53,7 @@ public sealed partial class ProductosViewModel
     {
         if (item is null) return;
         _navigationStore.ShowModal(new CargosProductoAhorroViewModel(
-            _mediador, _sesion, _navigationStore, item, CargarAhorroYPendientesAsync));
+            _mediador, _sesion, _navigationStore, item, CargarAhorroYPendientesAsync, TokenVida));
     }
 
     // Compatibilidad con accesos existentes: toda la edición usa el formulario completo.
@@ -61,25 +61,7 @@ public sealed partial class ProductosViewModel
     public void EditarTasaAhorro(ProductoAhorroDto item) => EditarProductoAhorro(item);
 
     [RelayCommand(CanExecute = nameof(PuedeGestionarCargos))]
-    public void DesactivarProductoAhorro(Guid id)
-    {
-        _navigationStore.ConfirmarDesactivar("Desactivar producto", "El producto de ahorro quedará inactivo y no podrá usarse en nuevas aperturas.", new AsyncRelayCommand(async ct => await EjecutarDesactivarAhorroAsync(id, ct)));
-    }
-
-    private async Task EjecutarDesactivarAhorroAsync(Guid id, CancellationToken ct)
-    {
-        await EjecutarOperacionAsync(async () =>
-        {
-            var r = await _mediador.Send(new DesactivarProductoAhorro(id, _sesion.UsuarioId), ct);
-            if (!r.EsExitoso)
-            {
-                _navigationStore.MostrarErrores(r.Errores);
-                return;
-            }
-
-            _navigationStore.CloseModal();
-            _navigationStore.MostrarExito("Producto de ahorro desactivado.");
-            await CargarAhorroYPendientesAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Desactivando producto de ahorro...");
-    }
+    public void DesactivarProductoAhorro(Guid id) => ConfirmarDesactivacionProducto(
+        usuario => new DesactivarProductoAhorro(id, usuario), CargarAhorroYPendientesAsync,
+        "El producto de ahorro quedará inactivo y no podrá usarse en nuevas aperturas.", "Producto de ahorro desactivado.");
 }

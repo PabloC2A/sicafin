@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -19,6 +19,7 @@ using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Messages;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 
 namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
@@ -29,6 +30,23 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// </summary>
 public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
 {
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var socio = Socio?.Id;
+        var producto = ProductoId;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && socio == Socio?.Id && producto == ProductoId;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = solicitud is ListarProductosAhorro ? (Func<bool>)(() => true) : CapturarContexto();
+        var modal = _navigationStore.CurrentModalViewModel;
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion,
+            () => contexto() && ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -229,30 +247,32 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
         }
 
         bool valido = ValidarMontoNoNegativo(DepositoInicial, nameof(DepositoInicial), "depósito inicial");
-        
+
         return valido;
     }
 
     private bool ValidarMontoDpf()
     {
         bool valido = ValidarMontoPositivo(DepositoInicial, nameof(DepositoInicial), "depósito inicial del plazo fijo");
-        
+
         return valido;
     }
 
     private bool ValidarPlazoDpf()
     {
         bool valido = ValidarEnteroPositivo(PlazoDias, nameof(PlazoDias), "plazo en días");
-        
+
         return valido;
     }
 
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
+        var vigente = CapturarContexto();
         _dialogos.MostrarSelectorSocio(
             socio =>
             {
+                if (!vigente()) return;
                 if (!socio.EstaActivo)
                 {
                     _navigationStore.MostrarError($"El socio está en estado '{socio.Estado}'. Solo se admiten socios activos.");
@@ -285,7 +305,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
             var usuarioId = _sesion.UsuarioId;
             if (EnviarAAprobacion)
             {
-                var solicitud = await _mediador.Send(new SolicitarCuentaAhorro(
+                var solicitud = await EnviarAsync(new SolicitarCuentaAhorro(
                     socio.Id, ProductoId, usuarioId), ct);
                 if (!solicitud.EsExitoso)
                 {
@@ -320,7 +340,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
                 }
             }
 
-            var r = await _mediador.Send(new AbrirCuentaAhorro(
+            var r = await EnviarAsync(new AbrirCuentaAhorro(
                 socio.Id, ProductoId, usuarioId,
                 DepositoInicial is > 0 ? DepositoInicial : null,
                 medioEfectivo,
@@ -373,7 +393,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
             return;
         }
 
-        var r = await _mediador.Send(new ConstituirDpf(
+        var r = await EnviarAsync(new ConstituirDpf(
             Socio!.Id, ProductoId, DepositoInicial.Value, PlazoDias.Value,
             medioEfectivo, TurnoActivo?.Id, usuarioId), ct);
         if (!r.EsExitoso)
@@ -395,7 +415,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     {
         try
         {
-            var cuentas = await _mediador.Send(new ListarCuentasAhorro(socioId), ct);
+            var cuentas = await EnviarAsync(new ListarCuentasAhorro(socioId), ct);
             var nueva = cuentas.EsExitoso ? cuentas.Valor.FirstOrDefault(c => c.Id == cuentaId) : null;
             if (nueva is not null)
             {
@@ -403,7 +423,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
                 return;
             }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (OperationCanceledException) { return; }
         catch (Exception ex) { _navigationStore.RegistrarErrorInesperado(ex, "Consulta de cuenta recién creada"); }
         _navigationStore.MostrarAdvertencia("La cuenta se creó, pero no se pudo consultar su ficha. Busque las cuentas del socio antes de volver a abrir otra.");
         _navigationStore.IrAAhorros();
@@ -420,7 +440,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
             _navigationStore.MostrarError("Consulte un turno de caja abierto antes de recibir el depósito inicial.");
             return null;
         }
-        var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
+        var medios = await EnviarAsync(new ListarMediosPago(SoloActivos: true), ct);
         if (!medios.EsExitoso)
         {
             _navigationStore.MostrarErrores(medios.Errores);
@@ -442,7 +462,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
         await EjecutarOperacionAsync(async () =>
         {
             ErrorCatalogos = null;
-            var r = await _mediador.Send(new ListarProductosAhorro(SoloActivos: true), ct);
+            var r = await EnviarAsync(new ListarProductosAhorro(SoloActivos: true), ct);
             if (r.EsExitoso)
             {
                 Productos.Clear();
@@ -475,9 +495,9 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     {
         try
         {
-            await CargarTurnoAsync(_mediador, ct);
+            await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
             _navigationStore.MostrarErrorInesperado(ex, "No se pudo consultar el turno de caja");

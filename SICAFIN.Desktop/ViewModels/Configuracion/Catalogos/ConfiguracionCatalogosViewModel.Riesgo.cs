@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
@@ -70,7 +70,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         if (!ValidarCanasta()) return;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CrearCanastaMora(CodigoCanasta.Trim(), NombreCanasta.Trim(),
+            var r = await EnviarAsync(new CrearCanastaMora(CodigoCanasta.Trim(), NombreCanasta.Trim(),
                 decimal.ToInt32(OrdenCanasta!.Value), DescripcionCanasta?.Trim(), _sesion.UsuarioId), ct);
             if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
             _navigationStore.CloseModal();
@@ -119,8 +119,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
         await EjecutarOperacionAsync(async () =>
         {
             var r = EsEdicionProvision
-                ? await _mediador.Send(new ActualizarProvisionRango(_rangoIdEdicion, ProvisionRango!.Value, _sesion.UsuarioId), ct)
-                : await _mediador.Send(new CrearRangoMora(CodigoRango.Trim(), NombreRango.Trim(),
+                ? await EnviarAsync(new ActualizarProvisionRango(_rangoIdEdicion, ProvisionRango!.Value, _sesion.UsuarioId), ct)
+                : await EnviarAsync(new CrearRangoMora(CodigoRango.Trim(), NombreRango.Trim(),
                     DiasDesdeRango.HasValue ? decimal.ToInt32(DiasDesdeRango.Value) : null,
                     DiasHastaRango.HasValue ? decimal.ToInt32(DiasHastaRango.Value) : null,
                     ProvisionRango!.Value, CanastaRangoSeleccionada!.Id, _sesion.UsuarioId), ct);
@@ -139,8 +139,8 @@ public sealed partial class ConfiguracionCatalogosViewModel
         await EjecutarOperacionAsync(async () =>
         {
 
-            await CargaAdministracion.CargarAsync(CanastasMora, token => _mediador.Send(new ListarCanastasMora(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
-            await CargaAdministracion.CargarAsync(RangosMora, token => _mediador.Send(new ListarRangosMora(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
+            await CargaAdministracion.CargarAsync(CanastasMora, token => EnviarAsync(new ListarCanastasMora(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
+            await CargaAdministracion.CargarAsync(RangosMora, token => EnviarAsync(new ListarRangosMora(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Cargando tramos de atraso...");
     }
 }

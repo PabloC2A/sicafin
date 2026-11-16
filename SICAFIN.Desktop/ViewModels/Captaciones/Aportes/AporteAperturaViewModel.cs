@@ -23,6 +23,29 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 /// </summary>
 public sealed partial class AporteAperturaViewModel : ViewModelBase
 {
+    private Func<bool> CapturarContexto(bool incluirSeleccion = true)
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var socio = Socio?.Id;
+        var producto = ProductoId;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && (!incluirSeleccion || (socio == Socio?.Id && producto == ProductoId));
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = CapturarContexto(solicitud is not ListarProductosAporte);
+        var modal = _navigationStore.CurrentModalViewModel;
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion,
+            () => contexto() && ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
+    private IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var contexto = CapturarContexto();
+        return ConfirmacionVigente.Crear(_sesion, ejecutar, () => contexto() && !IsBusy, TokenVida);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -97,8 +120,9 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
+        var vigente = CapturarContexto();
         _dialogos.MostrarSelectorSocio(
-            socio => Socio = socio,
+            socio => { if (vigente()) Socio = socio; },
             Socio?.NumeroDocumento ?? string.Empty);
     }
 
@@ -130,7 +154,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
             title: "Confirmar apertura de aportes",
             message: $"¿Abrir una cuenta de aportes para {socioNombre} con el producto {producto}?",
             confirmText: "Abrir cuenta",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAperturaAsync(socioId, productoId, token)),
+            confirmCommand: CrearConfirmacionVigente(async token => await EjecutarAperturaAsync(socioId, productoId, token)),
             isDanger: false,
             details:
             [
@@ -149,7 +173,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new AbrirCuentaAporte(socioId, productoId, usuarioId), ct);
+            var r = await EnviarAsync(new AbrirCuentaAporte(socioId, productoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -175,7 +199,7 @@ public sealed partial class AporteAperturaViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             ErrorCatalogos = null; Productos.Clear();
-            var r = await _mediador.Send(new ListarProductosAporte(SoloActivos: true), ct); ct.ThrowIfCancellationRequested();
+            var r = await EnviarAsync(new ListarProductosAporte(SoloActivos: true), ct); ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso) { ErrorCatalogos = "No se pudieron cargar los productos. Actualice el catálogo antes de abrir la cuenta."; _navigationStore.MostrarErrores(r.Errores); return; }
             if (r.EsExitoso)
             {

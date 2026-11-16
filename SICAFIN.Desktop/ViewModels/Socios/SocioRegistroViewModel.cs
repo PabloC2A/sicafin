@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -23,6 +23,9 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 /// </summary>
 public sealed partial class SocioRegistroViewModel : ViewModelBase
 {
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct) =>
+        SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, () => true, TokenVida, ct);
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -246,18 +249,19 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new RegistrarCliente(
+            var ahorroPreparado = PrepararCuentaAhorro ? ProductoAhorro?.Id : null;
+            var r = await EnviarAsync(new RegistrarCliente(
                 NumeroDocumento.Trim(), TipoDocumento, Nombres.Trim(), Apellidos.Trim(),
                 SucursalId, usuarioId,
-                Calle: string.IsNullOrWhiteSpace(Calle) ? null : Calle.Trim(),
-                Ciudad: string.IsNullOrWhiteSpace(Ciudad) ? null : Ciudad.Trim(),
-                Provincia: string.IsNullOrWhiteSpace(Provincia) ? null : Provincia.Trim(),
+                Calle: TextoSocioUi.Opcional(Calle),
+                Ciudad: TextoSocioUi.Opcional(Ciudad),
+                Provincia: TextoSocioUi.Opcional(Provincia),
                 FechaNacimiento: FechaNacimiento,
                 Genero: Genero,
-                Telefono: string.IsNullOrWhiteSpace(Telefono) ? null : Telefono.Trim(),
-                Email: string.IsNullOrWhiteSpace(Email) ? null : Email.Trim(),
-                Celular: string.IsNullOrWhiteSpace(Celular) ? null : Celular.Trim(),
-                Observaciones: string.IsNullOrWhiteSpace(Observaciones) ? null : Observaciones.Trim()), ct);
+                Telefono: TextoSocioUi.Opcional(Telefono),
+                Email: TextoSocioUi.Opcional(Email),
+                Celular: TextoSocioUi.Opcional(Celular),
+                Observaciones: TextoSocioUi.Opcional(Observaciones)), ct);
 
             if (!r.EsExitoso)
             {
@@ -265,8 +269,8 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
                 return;
             }
 
-            if (PrepararCuentaAhorro && ProductoAhorro is not null)
-                _navigationStore.PrepararAhorroRegistro(_sesion.UsuarioId, r.Valor, ProductoAhorro.Id);
+            if (ahorroPreparado.HasValue)
+                _navigationStore.PrepararAhorroRegistro(usuarioId, r.Valor, ahorroPreparado.Value);
 
             _navigationStore.MostrarExito("Socio registrado exitosamente con estado Pendiente.");
             _navigationStore.IrAFichaSocio(r.Valor);
@@ -289,7 +293,7 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
         ErrorConsulta = null;
         try
         {
-            var sucs = await _mediador.Send(new ListarSucursales(), ct);
+            var sucs = await EnviarAsync(new ListarSucursales(), ct);
             if (sucs.EsExitoso)
             {
                 Sucursales.Clear();

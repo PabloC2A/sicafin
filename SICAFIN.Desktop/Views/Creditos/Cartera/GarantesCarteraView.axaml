@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:cred="using:SICAFIN.Application.Creditos.Dtos"
@@ -10,17 +10,7 @@
              x:Class="SICAFIN.Desktop.Views.Creditos.Cartera.GarantesCarteraView"
              x:DataType="vm:GarantesCarteraPresenter">
     <UserControl.Styles>
-        <Style Selector="TextBox:not(.numeric-editor), ComboBox, NumericUpDown, CalendarDatePicker">
-            <Setter Property="Height" Value="48" />
-            <Setter Property="MinHeight" Value="48" />
-        </Style>
-        <Style Selector="TextBox:not(.numeric-editor)">
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Button.primary-button, Button.secondary-button, Button.caution-button, Button.danger-button">
-            <Setter Property="MinHeight" Value="48" />
-            <Setter Property="Height" Value="48" />
-        </Style>
+        <StyleInclude Source="avares://SICAFIN.Desktop/Themes/CarteraForms.axaml" />
     </UserControl.Styles>
     <StackPanel Spacing="12" Margin="0,8,0,0">
         <Border Classes="data-card" Padding="18" IsVisible="{Binding PuedeGestionarGarantes}">
@@ -80,9 +70,7 @@
                 </StackPanel>
                 <forms:AmountInput x:Name="montoEjecucionInput" Label="Monto a cobrar" Symbol="$" Amount="{Binding MontoEjecucionGarante, Mode=TwoWay}" />
                 <StackPanel Spacing="6"><TextBlock Text="Medio de pago" Classes="form-label" />
-                    <ComboBox AutomationProperties.Name="Medio de pago del garante" HorizontalAlignment="Stretch" ItemsSource="{Binding MediosCobro}" SelectedItem="{Binding MedioCobroGarante}">
-                        <ComboBox.ItemTemplate><DataTemplate x:DataType="medio:MedioPagoDto"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
-                    </ComboBox><TextBlock Text="{Binding ContextoCobro}" Classes="field-help" TextWrapping="Wrap" />
+                    <forms:MedioPagoSelector AutomationProperties.Name="Medio de pago del garante" HorizontalAlignment="Stretch" ItemsSource="{Binding MediosCobro}" SelectedItem="{Binding MedioCobroGarante}" /><TextBlock Text="{Binding ContextoCobro}" Classes="field-help" TextWrapping="Wrap" />
                 </StackPanel>
                 <Button AutomationProperties.Name="Revisar cobro al respaldo" Classes="danger-button" Command="{Binding EjecutarGaranteCommand}" VerticalAlignment="Bottom" HorizontalAlignment="Left" Content="Revisar cobro" />
             </layout:AdaptiveFieldsGrid>

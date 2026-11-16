@@ -27,9 +27,10 @@ public sealed class SesionDeOperacion
 
     public string UsuarioId => _original?.Codigo ?? string.Empty;
 
-    public bool SigueVigente(string permiso) => _original is not null
+    public bool SigueAutenticada() => _original is not null
         && _version == _sesion.Version
         && ReferenceEquals(_sesion.Sesion, _original)
-        && !_vida.IsCancellationRequested
-        && _sesion.Tiene(permiso);
+        && !_vida.IsCancellationRequested;
+
+    public bool SigueVigente(string permiso) => SigueAutenticada() && _sesion.Tiene(permiso);
 }

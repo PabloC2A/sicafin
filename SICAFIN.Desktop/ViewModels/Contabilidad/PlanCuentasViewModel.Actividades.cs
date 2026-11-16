@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -64,9 +64,9 @@ public sealed partial class PlanCuentasViewModel
         await EjecutarOperacionAsync(async () =>
         {
             var resultado = existente is null
-                ? await _mediador.Send(new CrearMapeoActividadFinanciera(
+                ? await EnviarAsync(new CrearMapeoActividadFinanciera(
                     Enum.Parse<ActividadFinanciera>(ActividadSeleccionada.Codigo), CuentaActividadSeleccionada.Codigo, UsuarioActual()), ct)
-                : await _mediador.Send(new ActualizarMapeoActividadFinanciera(
+                : await EnviarAsync(new ActualizarMapeoActividadFinanciera(
                     existente.Id, CuentaActividadSeleccionada.Codigo, UsuarioActual()), ct);
             if (!resultado.EsExitoso) { _navigationStore.MostrarErrores(resultado.Errores); return; }
             _navigationStore.MostrarExito(existente is null ? "Actividad financiera configurada." : "Cuenta de la actividad actualizada.");
@@ -82,7 +82,7 @@ public sealed partial class PlanCuentasViewModel
             "Quitar cuenta de la actividad",
             $"Las operaciones que dependan de {NombreActividad(mapeo.Actividad)} quedarán bloqueadas hasta configurar otra cuenta.",
             "Quitar asignación",
-            new AsyncRelayCommand(ct => EjecutarEliminarActividadAsync(mapeo, ct)),
+            CrearConfirmacionVigente(ct => EjecutarEliminarActividadAsync(mapeo, ct)),
             true,
             [("Actividad:", NombreActividad(mapeo.Actividad)), ("Cuenta:", mapeo.CuentaCodigo)]);
     }
@@ -93,7 +93,7 @@ public sealed partial class PlanCuentasViewModel
         _navigationStore.CloseModal();
         await EjecutarOperacionAsync(async () =>
         {
-            var resultado = await _mediador.Send(new EliminarMapeoActividadFinanciera(mapeo.Id, UsuarioActual()), ct);
+            var resultado = await EnviarAsync(new EliminarMapeoActividadFinanciera(mapeo.Id, UsuarioActual()), ct);
             if (!resultado.EsExitoso) { _navigationStore.MostrarErrores(resultado.Errores); return; }
             _navigationStore.MostrarExito("Asignación eliminada.");
             await CargarActividadesAsync(ct);
@@ -102,7 +102,7 @@ public sealed partial class PlanCuentasViewModel
 
     private async Task CargarActividadesAsync(CancellationToken ct)
     {
-        await CargarCatalogoAsync(MapeosActividades, () => _mediador.Send(new ListarMapeosActividadFinanciera(), ct),
+        await CargarCatalogoAsync(MapeosActividades, () => EnviarAsync(new ListarMapeosActividadFinanciera(), ct),
             error => ErrorActividades = error, "No se pudieron consultar las actividades financieras.", ct);
         OnPropertyChanged(nameof(MostrarSinActividades));
     }

@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Catalogos.Consultas;
@@ -19,23 +19,38 @@ namespace SICAFIN.Desktop.ViewModels;
 /// </summary>
 public static class TurnoCaja
 {
-    public static async Task<TurnoCajaDto?> CargarTurnoAsync(IMediator mediador, CancellationToken ct)
+    public static Task<TurnoCajaDto?> CargarTurnoAsync(IMediator mediador, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(mediador);
+        return CargarTurnoAsync(token => mediador.Send(new ObtenerTurnoDelOperador(), token), ct);
+    }
 
-        var t = await mediador.Send(new ObtenerTurnoDelOperador(), ct);
+    public static async Task<TurnoCajaDto?> CargarTurnoAsync(
+        Func<CancellationToken, Task<SICAFIN.Domain.Common.Resultado<TurnoCajaDto?>>> consulta, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(consulta);
+        var t = await consulta(ct);
+        ct.ThrowIfCancellationRequested();
         return t.EsExitoso ? t.Valor : null;
     }
 
-    public static async Task<bool> CargarMediosAsync(
+    public static Task<bool> CargarMediosAsync(
         IMediator mediador,
         ObservableCollection<MedioPagoDto> destino,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(mediador);
-        ArgumentNullException.ThrowIfNull(destino);
+        return CargarMediosAsync(token => mediador.Send(new ListarMediosPago(SoloActivos: true), token), destino, ct);
+    }
 
-        var m = await mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
+    public static async Task<bool> CargarMediosAsync(
+        Func<CancellationToken, Task<SICAFIN.Domain.Common.Resultado<IReadOnlyList<MedioPagoDto>>>> consulta,
+        ObservableCollection<MedioPagoDto> destino, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(consulta);
+        ArgumentNullException.ThrowIfNull(destino);
+        var m = await consulta(ct);
+        ct.ThrowIfCancellationRequested();
         if (!m.EsExitoso)
         {
             return false;

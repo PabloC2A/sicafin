@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -23,6 +23,21 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 
 public sealed partial class CierresContablesViewModel : ViewModelBase
 {
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida; var version = _sesion.Version; var revision = _revision; var agencia = SucursalId;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revision && agencia == SucursalId;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+        => SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, CapturarContexto(), TokenVida, ct);
+
+    private IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var vigente = CapturarContexto();
+        return ConfirmacionVigente.Crear(_sesion, ejecutar, () => vigente() && !IsBusy, TokenVida);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigation;
@@ -91,7 +106,7 @@ public sealed partial class CierresContablesViewModel : ViewModelBase
         ErrorSucursales = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var resultado = await _mediador.Send(new ListarSucursales(), token);
+            var resultado = await EnviarAsync(new ListarSucursales(), token);
             token.ThrowIfCancellationRequested();
             if (!resultado.EsExitoso)
             {
@@ -120,7 +135,7 @@ public sealed partial class CierresContablesViewModel : ViewModelBase
         ErrorConsulta = null; _agenciaConsultada = Guid.Empty; NotificarEstado();
         await EjecutarOperacionAsync(async () =>
         {
-            var resultado = await _mediador.Send(new ListarCierresContables(agencia), token);
+            var resultado = await EnviarAsync(new ListarCierresContables(agencia), token);
             if (!Vigente()) return;
             if (!resultado.EsExitoso)
             {
@@ -149,13 +164,13 @@ public sealed partial class CierresContablesViewModel : ViewModelBase
         var usuario = _sesion.UsuarioId; var registrado = false;
         _navigation.ShowConfirmation("Eliminar último cierre contable",
             "Se quitará el último bloqueo por fecha de esta agencia. El cierre anterior, si existe, seguirá vigente. Esta acción no reabre el período mensual ni revierte el cierre operativo diario.",
-            "Eliminar cierre", new AsyncRelayCommand(async token =>
+            "Eliminar cierre", CrearConfirmacionVigente(async token =>
             {
                 if (registrado || usuario != _sesion.UsuarioId || !PuedeEliminar(cierre)) return;
                 _navigation.CloseModal();
                 await EjecutarOperacionAsync(async () =>
                 {
-                    var resultado = await _mediador.Send(new EliminarCierreContable(cierre.Id, usuario), token);
+                    var resultado = await EnviarAsync(new EliminarCierreContable(cierre.Id, usuario), token);
                     if (!resultado.EsExitoso) { _navigation.MostrarErrores(resultado.Errores); return; }
                     registrado = true;
                     _navigation.MostrarExito($"Cierre del {cierre.FechaCierre:dd/MM/yyyy} eliminado.");

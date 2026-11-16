@@ -1,4 +1,4 @@
-using System.Windows.Input;
+﻿using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Desktop.ViewModels.Dialogs;
@@ -45,10 +45,11 @@ public sealed partial class SocioDialogViewModel : DialogContenedorBase<SocioFic
         string textoAceptar = "Guardar")
         : base(padre, titulo, subtitulo, modo, confirmarCommand, cancelarCommand, textoAceptar)
     {
+        var vigente = padre.CapturarContextoFicha();
         ConfirmarFechasCommand = new RelayCommand(
-            () => confirmarCommand.Execute(null),
-            () => !FechaFamiliarInvalida && !FechaEmisionInvalida && !FechaVencimientoInvalida && !FechaCargoInvalida && confirmarCommand.CanExecute(null));
-        confirmarCommand.CanExecuteChanged += (_, _) => ConfirmarFechasCommand.NotifyCanExecuteChanged();
+            () => { if (vigente() && !TokenVida.IsCancellationRequested) confirmarCommand.Execute(null); },
+            () => vigente() && !TokenVida.IsCancellationRequested && !FechaFamiliarInvalida && !FechaEmisionInvalida && !FechaVencimientoInvalida && !FechaCargoInvalida && confirmarCommand.CanExecute(null));
+        ObservarConfirmacion(ConfirmarFechasCommand);
     }
 
     partial void OnFechaFamiliarInvalidaChanged(bool value) => ConfirmarFechasCommand.NotifyCanExecuteChanged();

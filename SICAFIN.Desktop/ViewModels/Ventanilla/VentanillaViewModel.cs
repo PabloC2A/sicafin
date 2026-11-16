@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -23,9 +23,6 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// </summary>
 public sealed partial class VentanillaViewModel : ConsultaTurnoViewModelBase
 {
-    private readonly IMediator _mediador;
-    private readonly SesionActual _sesion;
-    private readonly NavigationStore _navigationStore;
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
@@ -98,12 +95,10 @@ public sealed partial class VentanillaViewModel : ConsultaTurnoViewModelBase
     };
 
     public VentanillaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+        : base(mediador, sesion, navigationStore)
     {
         BusyMessage = "Cargando ventanilla...";
-        _mediador = mediador;
-        _sesion = sesion;
-        _navigationStore = navigationStore;
-        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
+        IniciarCarga(CargarAsync, Navegacion.MostrarErrorInesperado);
     }
 
     protected override void AlCambiarTurno(TurnoCajaDto? value)
@@ -138,19 +133,19 @@ public sealed partial class VentanillaViewModel : ConsultaTurnoViewModelBase
     [RelayCommand]
     private void IrApertura()
     {
-        _navigationStore.SolicitarNavegacion(Rutas.AperturaTurno);
+        Navegacion.SolicitarNavegacion(Rutas.AperturaTurno);
     }
 
     [RelayCommand]
     private void IrArqueo()
     {
-        _navigationStore.SolicitarNavegacion(Rutas.ArqueoCaja);
+        Navegacion.SolicitarNavegacion(Rutas.ArqueoCaja);
     }
 
     [RelayCommand]
     private void IrHistorial()
     {
-        _navigationStore.SolicitarNavegacion(Rutas.HistorialTurnos);
+        Navegacion.SolicitarNavegacion(Rutas.HistorialTurnos);
     }
 
     partial void OnTipoMovimientoChanged(string value)
@@ -179,7 +174,7 @@ public sealed partial class VentanillaViewModel : ConsultaTurnoViewModelBase
         RegistrarMovimientoCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeRegistrarMovimiento() => !IsBusy && !HasErrors;
+    private bool PuedeRegistrarMovimiento() => TienePermisoOperacion && PuedeEditar && !HasErrors;
 
     [RelayCommand]
     private void LimpiarMovimiento()
@@ -216,9 +211,10 @@ public sealed partial class VentanillaViewModel : ConsultaTurnoViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeRegistrarMovimiento))]
     private async Task RegistrarMovimientoAsync(CancellationToken ct)
     {
+        if (!TienePermisoOperacion || !PuedeEditar) return;
         if (TurnoAbierto is null)
         {
-            _navigationStore.MostrarError("No hay turno abierto. Abra la ventanilla primero.");
+            Navegacion.MostrarError("No hay turno abierto. Abra la ventanilla primero.");
             return;
         }
 
@@ -230,28 +226,29 @@ public sealed partial class VentanillaViewModel : ConsultaTurnoViewModelBase
             return;
         }
 
+        var turnoId = TurnoAbierto.Id; var tipo = TipoMovimiento; var monto = MontoMovimiento!.Value;
+        var descripcion = string.IsNullOrWhiteSpace(DescripcionMovimiento) ? null : DescripcionMovimiento.Trim();
         await EjecutarOperacionAsync(async () =>
         {
-            var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new RegistrarMovimientoTurno(
-                TurnoAbierto.Id, TipoMovimiento, MontoMovimiento ?? 0m, usuarioId,
-                string.IsNullOrWhiteSpace(DescripcionMovimiento) ? null : DescripcionMovimiento.Trim()), ct);
+            var usuarioId = Sesion.UsuarioId;
+            var r = await EnviarAsync(new RegistrarMovimientoTurno(
+                turnoId, tipo, monto, usuarioId, descripcion), ct);
             if (!r.EsExitoso)
             {
-                _navigationStore.MostrarErrores(r.Errores);
+                Navegacion.MostrarErrores(r.Errores);
                 return;
             }
 
-            _navigationStore.MostrarExito($"Movimiento de {TipoMovimiento} por $ {MontoMovimiento:N2} registrado.");
+            Navegacion.MostrarExito($"Movimiento de {tipo} por $ {monto:N2} registrado.");
             TipoMovimiento = "Entrada";
             MontoMovimiento = null;
             DescripcionMovimiento = null;
             LimpiarErrores();
             PasoMovimiento = 0;
             await CargarAsync(ct);
-        }, _navigationStore.MostrarErrorInesperado, mensaje: "Registrando movimiento...");
+        }, Navegacion.MostrarErrorInesperado, mensaje: "Registrando movimiento...");
     }
 
     private Task CargarAsync(CancellationToken ct)
-        => CargarTurnoActualAsync(_mediador, _navigationStore, ct);
+        => CargarTurnoActualAsync(ct);
 }

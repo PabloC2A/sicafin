@@ -2,6 +2,8 @@
 using System;
 using System.Threading;
 using MediatR;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Validation;
@@ -38,18 +40,28 @@ public abstract class AccionCarteraPresenter : ValidatedObject
         OnPropertyChanged(nameof(PuedeUsarCredito));
     }
 
+    protected Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+        => SolicitudVigente.EnviarAsync(Mediador, solicitud, Sesion, Contexto.CapturarVigencia(), Contexto.Vida, ct);
+
+    protected IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var vigente = Contexto.CapturarVigencia();
+        return ConfirmacionVigente.Crear(Sesion, ejecutar, () => vigente() && !Contexto.IsBusy, Contexto.Vida);
+    }
+
     protected string UsuarioActual() => Sesion.UsuarioId;
     protected async Task<bool> RecargarCreditoAsync(Guid creditoId, CancellationToken ct)
     {
         try
         {
-            var r = await Mediador.Send(new SICAFIN.Application.Creditos.Consultas.ObtenerCredito(creditoId), ct);
+            var r = await EnviarAsync(new SICAFIN.Application.Creditos.Consultas.ObtenerCredito(creditoId), ct);
             ct.ThrowIfCancellationRequested();
             if (Credito?.Id != creditoId) return false;
             if (r.EsExitoso) { Contexto.ActualizarCredito(r.Valor); return true; }
             Contexto.MarcarErrorCredito("La operación se registró, pero no se pudo actualizar el crédito. Actualice antes de operar nuevamente.");
             Navigation.MostrarErrores(r.Errores);
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             Contexto.MarcarErrorCredito("No se pudo actualizar el crédito. Actualice antes de operar nuevamente."); Navigation.MostrarErrorInesperado(ex);

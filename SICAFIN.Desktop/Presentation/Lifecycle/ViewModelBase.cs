@@ -42,17 +42,26 @@ public abstract partial class ViewModelBase : SICAFIN.Desktop.Presentation.Valid
     /// </summary>
     public void Activar()
     {
-        if (!_vida.IsCancellationRequested)
+        if (_vida.IsCancellationRequested)
         {
-            return;
+            _vida.Dispose();
+            _vida = new CancellationTokenSource();
         }
-
-        _vida.Dispose();
-        _vida = new CancellationTokenSource();
+        AlActivar();
     }
 
+    /// <summary>Las suscripciones de una pantalla se activan de forma idempotente al mostrarse.</summary>
+    protected virtual void AlActivar() { }
+
     /// <summary>Idempotente. Cancela las cargas en curso de la pantalla.</summary>
-    public void Desactivar() => _vida.Cancel();
+    public void Desactivar()
+    {
+        _vida.Cancel();
+        AlDesactivar();
+    }
+
+    /// <summary>Permite retirar datos de la pantalla sin sustituir su cancelación de vida.</summary>
+    protected virtual void AlDesactivar() { }
 
     /// <summary>Carga inicial vigente; permite confirmar destinos antes de leer un aviso.</summary>
     public Task CargaActual { get; private set; } = Task.CompletedTask;

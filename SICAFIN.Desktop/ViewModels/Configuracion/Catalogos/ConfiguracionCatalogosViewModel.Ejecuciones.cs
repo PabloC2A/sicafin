@@ -67,7 +67,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         ErrorProcesos = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var tablero = await _mediador.Send(new TableroProcesos(), token);
+            var tablero = await EnviarAsync(new TableroProcesos(), token);
             if (!Vigente()) return;
             if (!tablero.EsExitoso)
             {
@@ -79,7 +79,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             }
             _filasTablero = tablero.Valor.OrderBy(p => p.Nombre).ToArray();
             FiltrarTablero(true);
-            var detalle = await _mediador.Send(new ListarProcesosProgramados(), token);
+            var detalle = await EnviarAsync(new ListarProcesosProgramados(), token);
             if (!Vigente()) return;
             if (!detalle.EsExitoso)
             {
@@ -122,7 +122,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         ErrorHistorial = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarEjecucionesProceso(id, 50), ligada.Token);
+            var r = await EnviarAsync(new ListarEjecucionesProceso(id, 50), ligada.Token);
             if (revision != _revisionHistorial || !sesion.SigueVigente(Permisos.CatalogosGestionar)) return;
             Historial.EstablecerFuente(r.EsExitoso ? r.Valor.OrderByDescending(e => e.Inicio) : []);
             if (!r.EsExitoso) ErrorHistorial = MensajesError.Unir(r.Errores);
@@ -166,7 +166,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
         {
             await EjecutarOperacionAsync(async () =>
             {
-                var r = await _mediador.Send(new ProcesarCierreDiarioSistema(usuario), ct);
+                var r = await EnviarAsync(new ProcesarCierreDiarioSistema(usuario), ct);
                 if (!sesion.SigueVigente(Permisos.ContabilidadRegistrar)) return;
                 if (!r.EsExitoso)
                 {
@@ -224,7 +224,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
                 {
                     await EjecutarOperacionAsync(async () =>
                     {
-                        var r = await _mediador.Send(new GenerarDevengoMensual(anio, mes, usuario), ligada.Token);
+                        var r = await EnviarAsync(new GenerarDevengoMensual(anio, mes, usuario), ligada.Token);
                         if (!sesion.SigueVigente(Permisos.ContabilidadRegistrar) || ligada.IsCancellationRequested) return;
                         if (!r.EsExitoso) { ErrorDevengo = MensajesError.Unir(r.Errores); return; }
                         ResultadoDevengo = $"Último devengo completado · Período {mes:00}/{anio}: {r.Valor} registros de devengo nuevos. Los existentes no se duplican.";

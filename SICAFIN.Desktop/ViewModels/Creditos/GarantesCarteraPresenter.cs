@@ -112,7 +112,11 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
     private bool PuedeAgregarGarante() => PuedeGestionarGarantes;
 
     [RelayCommand]
-    private void ElegirSocioGarante() => _dialogos.MostrarSelectorSocio(socio => SocioGarante = socio);
+    private void ElegirSocioGarante()
+    {
+        var vigente = Contexto.CapturarVigencia();
+        _dialogos.MostrarSelectorSocio(socio => { if (vigente()) SocioGarante = socio; });
+    }
 
     private bool ValidarAltaGarante()
     {

@@ -1,4 +1,5 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -49,10 +50,17 @@ public abstract partial class MediosPagoBase : TurnoCajaBase
         return ValidarReferenciaNoEfectivo(Referencia, medio is not null && !medio.EsEfectivo, nameof(Referencia));
     }
 
-    protected async Task CargarMediosPagoAsync(IMediator mediador, CancellationToken ct)
+    protected Task CargarMediosPagoAsync(IMediator mediador, CancellationToken ct) =>
+        CargarMediosPagoAsync(token => mediador.Send(new ListarMediosPago(SoloActivos: true), token), ct);
+
+    protected async Task CargarMediosPagoAsync(Func<CancellationToken, Task<SICAFIN.Domain.Common.Resultado<IReadOnlyList<MedioPagoDto>>>> consulta, CancellationToken ct)
     {
-        if (await TurnoCaja.CargarMediosAsync(mediador, MediosPago, ct))
+        var resultado = await consulta(ct);
+        ct.ThrowIfCancellationRequested();
+        if (resultado.EsExitoso)
         {
+            MediosPago.Clear();
+            foreach (var medio in resultado.Valor) MediosPago.Add(medio);
             MedioPagoId = TurnoCaja.IdEfectivoPorDefecto(MediosPago);
             OnPropertyChanged(nameof(MedioPagoNombre));
         }

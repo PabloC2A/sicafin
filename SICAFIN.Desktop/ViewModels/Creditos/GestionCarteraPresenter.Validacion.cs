@@ -39,6 +39,12 @@ public sealed partial class GestionCarteraPresenter
         AplicarCargoCreditoCommand.NotifyCanExecuteChanged();
     }
 
+    partial void OnCargoCreditoMomentoChanged(string value)
+    {
+        RevalidarSiTieneError(nameof(CargoCreditoCuota), ValidarCargoCredito);
+        AplicarCargoCreditoCommand.NotifyCanExecuteChanged();
+    }
+
     partial void OnCargoCreditoCuotaChanged(int value)
     {
         RevalidarSiTieneError(nameof(CargoCreditoCuota), ValidarCargoCredito);
@@ -88,26 +94,26 @@ public sealed partial class GestionCarteraPresenter
     }
 
     private bool PuedeRegistrarPausa() =>
-        !PausaDesdeInvalida && !PausaHastaInvalida
+        PuedeGestionarCredito && !PausaDesdeInvalida && !PausaHastaInvalida
         && ObtenerError(nameof(PausaDesde)) is null
         && ObtenerError(nameof(PausaHasta)) is null
         && ObtenerError(nameof(MotivoPausa)) is null;
 
     private bool PuedeAplicarCargoCredito() =>
-        ObtenerError(nameof(CargoCreditoCatalogoId)) is null
+        PuedeGestionarCredito && ObtenerError(nameof(CargoCreditoCatalogoId)) is null
         && ObtenerError(nameof(CargoCreditoMonto)) is null
         && ObtenerError(nameof(CargoCreditoCuota)) is null;
 
     private bool PuedeRegistrarBuro() =>
-        ObtenerError(nameof(BuroFuente)) is null
+        PuedeUsarCredito && Sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosSolicitar) && ObtenerError(nameof(BuroFuente)) is null
         && ObtenerError(nameof(BuroScore)) is null;
 
     private bool PuedeReasignarOficial() =>
-        ObtenerError(nameof(NuevoOficialId)) is null
+        PuedeGestionarCredito && ObtenerError(nameof(NuevoOficialId)) is null
         && ObtenerError(nameof(MotivoReasignacion)) is null;
 
     private bool PuedeReasignarCartera() =>
-        ObtenerError(nameof(CarteraOrigenId)) is null
+        PuedeGestionarCredito && ObtenerError(nameof(CarteraOrigenId)) is null
         && ObtenerError(nameof(CarteraDestinoId)) is null
         && ObtenerError(nameof(MotivoReasignacionCartera)) is null;
 
@@ -163,7 +169,7 @@ public sealed partial class GestionCarteraPresenter
     private bool ValidarReasignacionOficial()
     {
         bool valido = ValidarSeleccion(NuevoOficialId, nameof(NuevoOficialId), "Elija el nuevo oficial.");
-        
+
         valido &= ValidarRequerido(MotivoReasignacion, nameof(MotivoReasignacion), "motivo de la reasignación");
         return valido;
     }
@@ -171,9 +177,9 @@ public sealed partial class GestionCarteraPresenter
     private bool ValidarTraspaso()
     {
         bool valido = ValidarSeleccion(CarteraOrigenId, nameof(CarteraOrigenId), "Elija el oficial origen.");
-        
+
         bool destinoOk = ValidarSeleccion(CarteraDestinoId, nameof(CarteraDestinoId), "Elija el oficial destino.");
-        
+
         valido &= destinoOk;
         valido &= ValidarRequerido(MotivoReasignacionCartera, nameof(MotivoReasignacionCartera), "motivo del traspaso");
         return valido;

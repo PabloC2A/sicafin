@@ -8,6 +8,8 @@ using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 
 namespace SICAFIN.Desktop.ViewModels.Socios;
 
@@ -15,6 +17,7 @@ namespace SICAFIN.Desktop.ViewModels.Socios;
 public sealed partial class HistorialSocioPresenter : ObservableObject, IPaginable
 {
     private readonly IMediator _mediador;
+    private readonly SesionActual? _sesion;
     private readonly NavigationStore _navigationStore;
     private readonly Func<Guid?> _socioActual;
     private readonly Func<CancellationToken> _tokenVida;
@@ -67,9 +70,10 @@ public sealed partial class HistorialSocioPresenter : ObservableObject, IPaginab
     private bool PuedeIrAPagina(int pagina) => !_cargandoHistorial && !_verTodoHistorial && pagina >= 1 && pagina <= TotalPages;
 
     public HistorialSocioPresenter(IMediator mediador, NavigationStore navegacion,
-        Func<Guid?> socioActual, Func<CancellationToken> tokenVida)
+        Func<Guid?> socioActual, Func<CancellationToken> tokenVida, SesionActual? sesion = null)
     {
         _mediador = mediador;
+        _sesion = sesion;
         _navigationStore = navegacion;
         _socioActual = socioActual;
         _tokenVida = tokenVida;
@@ -180,7 +184,8 @@ public sealed partial class HistorialSocioPresenter : ObservableObject, IPaginab
             var consulta = new ConsultarActividadSocio(socio,
                 HistorialDesde?.Date.ToUniversalTime(), HistorialHasta?.Date.AddDays(1).ToUniversalTime(),
                 _paginaHistorial, _verTodoHistorial ? null : 8);
-            var resultado = await _mediador.Send(consulta, token);
+            var resultado = _sesion is null ? await _mediador.Send(consulta, token)
+                : await SolicitudVigente.EnviarAsync(_mediador, consulta, _sesion, () => _socioActual() == socio, _tokenVida(), token);
             if (token.IsCancellationRequested || revision != _revisionConsulta || _socioActual() != socio) return;
             ActividadSocio.Clear();
             if (!resultado.EsExitoso)

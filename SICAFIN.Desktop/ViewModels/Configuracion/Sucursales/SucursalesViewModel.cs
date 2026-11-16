@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -22,6 +22,16 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Sucursales;
 /// </summary>
 public sealed partial class SucursalesViewModel : ViewModelBase
 {
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var modal = _navigationStore.CurrentModalViewModel;
+        var vigilarModal = modal is null || modal is SucursalDialogViewModel d && ReferenceEquals(d.Padre, this);
+        return SolicitudVigente.EnviarAsync(
+            _mediador, solicitud, _sesion,
+            () => !vigilarModal || ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -147,7 +157,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CrearSucursal(
+            var r = await EnviarAsync(new CrearSucursal(
                 NuevaNombre.Trim(), NuevaCodigo.Trim(), UsuarioActual(),
                 string.IsNullOrWhiteSpace(NuevaCalle) ? null : NuevaCalle.Trim(),
                 null,
@@ -183,7 +193,7 @@ public sealed partial class SucursalesViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new SubordinarSucursal(
+            var r = await EnviarAsync(new SubordinarSucursal(
                 SubordinarSucursalId,
                 SubordinarPadreId is null || SubordinarPadreId == Guid.Empty ? null : SubordinarPadreId,
                 UsuarioActual()), ct);
@@ -203,10 +213,13 @@ public sealed partial class SucursalesViewModel : ViewModelBase
 
     private async Task CargarAsync(CancellationToken ct)
     {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var pagina = PaginadorSucursales.CurrentPage;
         ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarSucursales(), ct);
+            var r = await EnviarAsync(new ListarSucursales(), ct);
             if (r.EsExitoso)
             {
                 Sucursales.Clear();
@@ -223,6 +236,8 @@ public sealed partial class SucursalesViewModel : ViewModelBase
                 _navigationStore.MostrarErrores(r.Errores);
             }
         }, ex => { ErrorConsulta = "No se pudieron actualizar las sucursales. Intente de nuevo."; _navigationStore.MostrarErrorInesperado(ex); });
+        if (!vida.IsCancellationRequested && !ct.IsCancellationRequested && version == _sesion.Version)
+            PaginadorSucursales.GoToPageCommand.Execute(Math.Min(pagina, PaginadorSucursales.TotalPaginas));
     }
 }
 

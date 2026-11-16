@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Sucursales"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
+             xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
              xmlns:validation="using:SICAFIN.Desktop.Presentation.Validation"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Sucursales.SucursalDialogView"
              x:DataType="vm:SucursalDialogViewModel">
@@ -38,23 +39,23 @@
                                   HorizontalAlignment="Stretch"
                                   PlaceholderText="Oficina principal (sin superior)" />
                     </StackPanel>
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="6">
+                    <layout:AdaptiveFieldsGrid MaxColumns="2" MinColumnWidth="220" CollapseWidth="600" ColumnSpacing="12" RowSpacing="12">
+                        <StackPanel Spacing="6">
                             <TextBlock Text="Calle" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Calle" Text="{Binding Padre.NuevaCalle}" PlaceholderText="Opcional…"
                                      MaxLength="{x:Static validation:LimitesEntradaAdministrativaUi.Calle}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="6">
+                        <StackPanel Spacing="6">
                             <TextBlock Text="Ciudad" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Ciudad" Text="{Binding Padre.NuevaCiudad}" PlaceholderText="Opcional…"
                                      MaxLength="{x:Static validation:LimitesEntradaAdministrativaUi.Ciudad}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="6">
+                        <StackPanel Spacing="6">
                             <TextBlock Text="Provincia" Classes="form-label" />
                             <TextBox AutomationProperties.Name="Provincia" Text="{Binding Padre.NuevaProvincia}" PlaceholderText="Opcional…"
                                      MaxLength="{x:Static validation:LimitesEntradaAdministrativaUi.Provincia}" />
                         </StackPanel>
-                    </Grid>
+                    </layout:AdaptiveFieldsGrid>
                 </StackPanel>
 
                 <!-- Cambiar jerarquía -->

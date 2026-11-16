@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Captaciones.Ahorros"
              xmlns:layout="using:SICAFIN.Desktop.Controls.Layout"
@@ -132,10 +132,8 @@
                     <layout:AdaptiveFieldsGrid IsVisible="{Binding MostrarMedioPagoCierre}">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Medio de pago de la entrega *" Classes="form-label" />
-                            <ComboBox AutomationProperties.Name="Medio de pago para entregar el saldo" ItemsSource="{Binding MediosPago}"
-                                      SelectedValue="{Binding MedioPagoId}" SelectedValueBinding="{Binding Id}" PlaceholderText="Elija la forma de pago">
-                                <ComboBox.ItemTemplate><DataTemplate x:DataType="medio:MedioPagoDto"><TextBlock Text="{Binding Nombre}" /></DataTemplate></ComboBox.ItemTemplate>
-                            </ComboBox>
+                            <forms:MedioPagoSelector AutomationProperties.Name="Medio de pago para entregar el saldo" ItemsSource="{Binding MediosPago}"
+                                      SelectedValue="{Binding MedioPagoId}" PlaceholderText="Elija la forma de pago" />
                             <TextBlock Text="{Binding TurnoTexto}" Classes="field-help" />
                         </StackPanel>
                         <StackPanel Spacing="6" IsVisible="{Binding RequiereBancoYReferencia}">

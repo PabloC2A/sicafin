@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -16,6 +16,7 @@ using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Messages;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Domain.Aportes;
 
@@ -32,6 +33,24 @@ public sealed record AporteCuentaParams(string NumeroCuenta, Guid SocioId);
 /// </summary>
 public sealed partial class AporteFichaViewModel : FichaCuentaBase
 {
+    private long _revisionCarga;
+    private Func<bool> CapturarContexto(bool incluirSeleccion = true)
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var revision = _revisionCarga;
+        var cuenta = Cuenta?.Id;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionCarga && (!incluirSeleccion || cuenta == Cuenta?.Id);
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = CapturarContexto();
+        var modal = _navigationStore.CurrentModalViewModel;
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion,
+            () => contexto() && ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -121,6 +140,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
     [RelayCommand(CanExecute = nameof(PuedeBuscar))]
     private async Task BuscarAsync(CancellationToken ct)
     {
+        _revisionCarga++;
         if (!ValidarBusqueda())
         {
             BuscarCommand.NotifyCanExecuteChanged();
@@ -131,7 +151,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
         await EjecutarOperacionAsync(async () =>
         {
             var numero = BusquedaNumeroCuenta.Trim();
-            var consultada = await _mediador.Send(new ObtenerCuentaAporte(numero), ct);
+            var consultada = await EnviarAsync(new ObtenerCuentaAporte(numero), ct);
             ct.ThrowIfCancellationRequested();
             if (consultada.EsExitoso)
             {
@@ -147,14 +167,16 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
+        var vigente = CapturarContexto();
         _dialogos.MostrarSelectorSocio(
-            socio => IniciarCarga(ct => CargarCuentasDeSocioAsync(socio.Id, ct), _navigationStore.MostrarErrorInesperado),
+            socio => { if (vigente()) IniciarCarga(ct => CargarCuentasDeSocioAsync(socio.Id, ct), _navigationStore.MostrarErrorInesperado); },
             SocioTitular?.NumeroDocumento ?? string.Empty);
     }
 
     [RelayCommand]
     private async Task SeleccionarCuentaAsync(CuentaAporteDto cuenta, CancellationToken ct)
     {
+        _revisionCarga++;
         if (cuenta.NumeroCuenta.Equals(Cuenta?.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
         {
             _navigationStore.MostrarInformacion($"Ya está viendo la cuenta {cuenta.NumeroCuenta}.", "Sin cambios");
@@ -196,10 +218,11 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
 
     private async Task CargarCuentasDeSocioAsync(Guid socioId, CancellationToken ct)
     {
+        _revisionCarga++;
         ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarCuentasAporte(socioId), ct);
+            var r = await EnviarAsync(new ListarCuentasAporte(socioId), ct);
             ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso)
             {
@@ -227,7 +250,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
 
     private async Task RefrescarCuentaAsync(CuentaAporteDto previa, CancellationToken ct)
     {
-        var r = await _mediador.Send(new ListarCuentasAporte(previa.ClienteId), ct); ct.ThrowIfCancellationRequested();
+        var r = await EnviarAsync(new ListarCuentasAporte(previa.ClienteId), ct); ct.ThrowIfCancellationRequested();
         if (!r.EsExitoso) { ErrorConsulta = "No se pudo actualizar la cuenta. La información previa se conserva."; _navigationStore.MostrarErrores(r.Errores); return; }
         var actual = r.Valor.FirstOrDefault(c => c.Id == previa.Id);
         if (actual is null) { ErrorConsulta = "La cuenta ya no está disponible. No se seleccionó otra cuenta."; return; }
@@ -246,7 +269,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
 
         try
         {
-            var rSocio = await _mediador.Send(new ConsultarCliente(dto.ClienteId), ct);
+            var rSocio = await EnviarAsync(new ConsultarCliente(dto.ClienteId), ct);
             if (rSocio.EsExitoso)
             {
                 SocioTitular = rSocio.Valor;
@@ -254,7 +277,7 @@ public sealed partial class AporteFichaViewModel : FichaCuentaBase
 
             if (ProductosAporte.Count == 0)
             {
-                var rProd = await _mediador.Send(new ListarProductosAporte(SoloActivos: false), ct);
+                var rProd = await EnviarAsync(new ListarProductosAporte(SoloActivos: false), ct);
                 if (rProd.EsExitoso)
                 {
                     foreach (var p in rProd.Valor)

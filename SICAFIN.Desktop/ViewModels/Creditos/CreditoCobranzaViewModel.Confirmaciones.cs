@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
@@ -20,22 +20,22 @@ public sealed partial class CreditoCobranzaViewModel
     partial void OnUltimoCobroChanged(SICAFIN.Application.Creditos.Dtos.TransaccionDto? value)
     { OnPropertyChanged(nameof(DatosReciboDisponibles)); OnPropertyChanged(nameof(MostrarCabeceraCredito)); OnPropertyChanged(nameof(CodigoRecibo)); }
 
-    private AsyncRelayCommand CrearConfirmacionCobranza(IRequest<Resultado<Guid>> comando, Guid creditoId, string permiso,
+    private IAsyncRelayCommand CrearConfirmacionCobranza(IRequest<Resultado<Guid>> comando, Guid creditoId, string permiso,
         Func<CancellationToken, Task> alGuardar, Guid? turnoRevisado = null)
     {
         bool registrada = false;
-        return new AsyncRelayCommand(async ct =>
+        return CrearConfirmacionVigente(async ct =>
         {
             if (registrada || !PuedeUsarCredito || TokenVida.IsCancellationRequested || Credito?.Id != creditoId || !_sesion.Tiene(permiso)) return;
             await EjecutarOperacionAsync(async () =>
             {
                 if (turnoRevisado.HasValue)
                 {
-                    await CargarTurnoAsync(_mediador, ct);
+                    await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
                     if (TurnoActivo is not { Estado: "Abierto" } || TurnoActivo.Id != turnoRevisado)
                     { _navigationStore.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente la operación."); return; }
                 }
-                var r = await _mediador.Send(comando, ct);
+                var r = await EnviarAsync(comando, ct);
                 if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
                 registrada = true; _requiereRecarga = true; _navigationStore.CloseModal();
                 await alGuardar(ct);

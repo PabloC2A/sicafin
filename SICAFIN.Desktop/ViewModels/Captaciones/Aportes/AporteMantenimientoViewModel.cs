@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -18,6 +18,7 @@ using SICAFIN.Application.Common;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Seguridad;
 
@@ -25,6 +26,32 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 
 public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
 {
+    private long _revisionCarga;
+    private Func<bool> CapturarContexto(bool incluirSeleccion = true)
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var revision = _revisionCarga;
+        var cuenta = Cuenta?.Id;
+        var aporte = CuentaExcedenteSeleccionada?.CuentaId;
+        var ahorro = CuentaAhorroDividendoSeleccionada?.Id;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionCarga && (!incluirSeleccion || cuenta == Cuenta?.Id) && (!incluirSeleccion || (aporte == CuentaExcedenteSeleccionada?.CuentaId && ahorro == CuentaAhorroDividendoSeleccionada?.Id));
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = CapturarContexto();
+        var modal = _navigationStore.CurrentModalViewModel;
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion,
+            () => contexto() && ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
+    private IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var contexto = CapturarContexto();
+        return ConfirmacionVigente.Crear(_sesion, ejecutar, () => contexto() && !IsBusy, TokenVida);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -69,23 +96,27 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
     private bool ValidarMedioLiquidacion() => ValidarSeleccion(MediosPago.Select(m => m.Id), MedioPagoLiquidacionId, nameof(MedioPagoLiquidacionId), "Elija cómo devolver el dinero.");
     private bool ValidarMedioDividendo() => ValidarSeleccion(MediosPago.Select(m => m.Id), MedioPagoDividendoId, nameof(MedioPagoDividendoId), "Elija cómo se paga en ventanilla.");
     private bool ValidarMontoExcedentes() => ValidarMontoPositivo(MontoTotalExcedentes, nameof(MontoTotalExcedentes), "monto total a distribuir");
-    public void Inicializar(AporteCuentaParams? parametros) { _parametros = parametros; IniciarCarga(ActualizarAsync, _navigationStore.MostrarErrorInesperado); }
+    public void Inicializar(AporteCuentaParams? parametros) { _parametros = parametros; IniciarCarga(ct => ActualizarCoreAsync(true, ct), _navigationStore.MostrarErrorInesperado); }
     [RelayCommand] private void Volver() => _navigationStore.IrAAportes(Cuenta?.ClienteId);
-    [RelayCommand] private async Task ActualizarAsync(CancellationToken ct)
+    [RelayCommand] private Task ActualizarAsync(CancellationToken ct) => ActualizarCoreAsync(false, ct);
+    private async Task ActualizarCoreAsync(bool inicial, CancellationToken ct)
     {
-        if (IsBusy) return;
+        if (IsBusy && !inicial) return;
+        _revisionCarga++;
         await EjecutarOperacionAsync(async () =>
         {
             ErrorMedios = null; MediosPago.Clear(); MedioPagoDividendoId = Guid.Empty; MedioPagoLiquidacionId = Guid.Empty;
             try
             {
-                var medios = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct); ct.ThrowIfCancellationRequested();
+                var medios = await EnviarAsync(new ListarMediosPago(SoloActivos: true), ct); ct.ThrowIfCancellationRequested();
                 if (!medios.EsExitoso) { ErrorMedios = "No se pudieron cargar los medios de pago. Actualice antes de pagar en ventanilla o liquidar."; _navigationStore.MostrarErrores(medios.Errores); }
                 else { foreach (var medio in medios.Valor) MediosPago.Add(medio); MedioPagoDividendoId = MedioPagoLiquidacionId = MediosPago.FirstOrDefault(m => m.EsEfectivo)?.Id ?? MediosPago.FirstOrDefault()?.Id ?? Guid.Empty; }
             }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex) when (!ct.IsCancellationRequested) { ErrorMedios = "No se pudieron cargar los medios de pago."; _navigationStore.MostrarErrorInesperado(ex); }
             // Una falla de caja no impide acreditar un dividendo directamente en ahorro.
-            try { await CargarTurnoAsync(_mediador, ct); }
+            try { await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct); }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex) when (!ct.IsCancellationRequested) { _navigationStore.MostrarErrorInesperado(ex); }
             await RecargarCuentaAsync(ct); await CargarExcedentesAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
@@ -136,12 +167,12 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
         if (!medio.EsEfectivo || TurnoActivo is { Estado: "Abierto" }) return true;
         _navigationStore.MostrarError("La entrega en efectivo exige turno de caja abierto."); return false;
     }
-    private AsyncRelayCommand CrearAccion<T>(IRequest<Resultado<T>> comando, string permiso, Func<T, string> exito,
+    private IAsyncRelayCommand CrearAccion<T>(IRequest<Resultado<T>> comando, string permiso, Func<T, string> exito,
         Func<bool>? vigente = null, Guid? turnoRevisado = null, Action? alCompletar = null,
         Func<CancellationToken, Task>? actualizarDestino = null)
     {
         bool registrada = false;
-        return new AsyncRelayCommand(async ct =>
+        return CrearConfirmacionVigente(async ct =>
         {
             if (registrada || IsBusy || TokenVida.IsCancellationRequested || !_sesion.Tiene(permiso) || vigente?.Invoke() == false) return;
             await EjecutarOperacionAsync(async () =>
@@ -157,18 +188,18 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
                 {
                     var revisado = CuentasConExcedente.FirstOrDefault(f => f.CuentaId == origenId);
                     aporteRevisado = revisado;
-                    var actuales = await _mediador.Send(new ListarCuentasConExcedente(), ct);
+                    var actuales = await EnviarAsync(new ListarCuentasConExcedente(), ct);
                     var actual = actuales.EsExitoso ? actuales.Valor.FirstOrDefault(f => f.CuentaId == origenId) : null;
                     if (revisado is null || actual is null || actual.ExcedentePorPagar != revisado.ExcedentePorPagar)
                     { ErrorExcedentes = "El dividendo cambió o no pudo comprobarse. Actualice y revise nuevamente el pago."; return; }
                 }
                 if (turnoRevisado.HasValue)
                 {
-                    await CargarTurnoAsync(_mediador, ct);
+                    await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
                     if (TurnoActivo is not { Estado: "Abierto" } || TurnoActivo.Id != turnoRevisado)
                     { _navigationStore.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente la operación."); return; }
                 }
-                var r = await _mediador.Send(comando, ct);
+                var r = await EnviarAsync(comando, ct);
                 if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
                 registrada = true; _navigationStore.CloseModal(); _navigationStore.MostrarExito(exito(r.Valor));
                 if (aporteRevisado is not null)
@@ -188,11 +219,12 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
         ErrorCuenta = null;
         try
         {
-            var r = await _mediador.Send(new ListarCuentasAporte(_parametros.SocioId), ct); ct.ThrowIfCancellationRequested();
+            var r = await EnviarAsync(new ListarCuentasAporte(_parametros.SocioId), ct); ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso) { ErrorCuenta = "No se pudo actualizar la cuenta de aportes. Consulte nuevamente antes de liquidar."; _navigationStore.MostrarErrores(r.Errores); return; }
             Cuenta = r.Valor.FirstOrDefault(c => c.NumeroCuenta.Equals(_parametros.NumeroCuenta, StringComparison.OrdinalIgnoreCase));
             if (Cuenta is null) ErrorCuenta = "La cuenta solicitada no está disponible. No se seleccionó otra cuenta.";
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex) when (!ct.IsCancellationRequested) { ErrorCuenta = "No se pudo actualizar la cuenta de aportes."; _navigationStore.MostrarErrorInesperado(ex); }
     }
     private async Task CargarExcedentesAsync(CancellationToken ct)
@@ -200,31 +232,40 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
         ErrorExcedentes = null;
         try
         {
-            var r = await _mediador.Send(new ListarCuentasConExcedente(), ct); ct.ThrowIfCancellationRequested();
+            var r = await EnviarAsync(new ListarCuentasConExcedente(), ct); ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso) { ErrorExcedentes = "No se pudieron consultar las ganancias. Actualice antes de pagarlas."; _navigationStore.MostrarErrores(r.Errores); return; }
+            var titulares = new Dictionary<Guid, string>();
+            var filas = new List<FilaExcedenteDto>();
+            foreach (var fila in r.Valor)
+            {
+                if (!titulares.TryGetValue(fila.ClienteId, out var titular))
+                {
+                    var socio = await EnviarAsync(new ConsultarCliente(fila.ClienteId), ct);
+                    titular = socio is { EsExitoso: true } ? socio.Valor.NombreCompleto : fila.Titular;
+                    titulares[fila.ClienteId] = titular;
+                }
+                filas.Add(fila with { Titular = titular });
+            }
             CuentaExcedenteSeleccionada = null;
             _actualizandoExcedentes = true;
             try
             {
-                var titulares = new Dictionary<Guid, string>();
-                var filas = new List<FilaExcedenteDto>();
-                foreach (var fila in r.Valor)
-                {
-                    if (!titulares.TryGetValue(fila.ClienteId, out var titular))
-                    {
-                        var socio = await _mediador.Send(new ConsultarCliente(fila.ClienteId), ct);
-                        titular = socio is { EsExitoso: true } ? socio.Valor.NombreCompleto : fila.Titular;
-                        titulares[fila.ClienteId] = titular;
-                    }
-                    filas.Add(fila with { Titular = titular });
-                }
                 CuentasConExcedente.Clear(); foreach (var fila in filas) CuentasConExcedente.Add(fila);
             }
             finally { _actualizandoExcedentes = false; Paginador.EstablecerFuente(CuentasConExcedente); }
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex) when (!ct.IsCancellationRequested) { ErrorExcedentes = "No se pudieron consultar las ganancias."; _navigationStore.MostrarErrorInesperado(ex); }
         finally { OnPropertyChanged(nameof(AvisoExcedentes)); OnPropertyChanged(nameof(MostrarSinExcedentes)); }
     }
+    protected override void AlDesactivar()
+    {
+        _consultaAhorro++;
+        CargandoCuentasAhorro = false;
+        CuentaExcedenteSeleccionada = null;
+        UltimoAhorroAcreditado = null;
+    }
+
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);

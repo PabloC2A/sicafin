@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -216,10 +216,12 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     public void CargarDesdeContexto(SocioFichaContext contexto)
     {
         MostrarDatosSensibles = false;
+        IniciarContextoFicha(contexto.SocioId, TokenVida);
+        var vigente = CapturarContextoFicha();
         IniciarCarga(async ct =>
         {
             await CargarDetalleAsync(contexto.SocioId, ct);
-            if (!ct.IsCancellationRequested && Detalle?.Id == contexto.SocioId)
+            if (vigente() && Detalle?.Id == contexto.SocioId)
                 SelectedTabIndex = Math.Clamp(contexto.TabIndex, 0, 6);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -227,6 +229,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     public void Cargar(Guid socioId)
     {
         MostrarDatosSensibles = false;
+        IniciarContextoFicha(socioId, TokenVida);
         IniciarCarga(ct => CargarDetalleAsync(socioId, ct), _navigationStore.MostrarErrorInesperado);
     }
 
@@ -243,7 +246,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var termino = BusquedaSocio.Trim();
-            var r = await _mediador.Send(new ListarClientes(Busqueda: termino, Estado: null, Pagina: 1, TamanoPagina: 10), ct);
+            var r = await EnviarAsync(new ListarClientes(Busqueda: termino, Estado: null, Pagina: 1, TamanoPagina: 10), ct);
             if (!r.EsExitoso)
             {
                 ErrorConsulta = "No se pudo buscar al socio. Intente consultar de nuevo.";
@@ -284,7 +287,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             title: "Confirmar aprobación del socio",
             message: $"¿Aprobar a {nombre} y habilitar su estado activo?",
             confirmText: "Aprobar socio",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAprobacionSocioAsync(id, numero, token)),
+            confirmCommand: CrearConfirmacionSocio(async token => await EjecutarAprobacionSocioAsync(id, numero, token)),
             isDanger: false,
             details: [("N.º de socio:", numero), ("Nombre:", nombre)]);
         await Task.CompletedTask;
@@ -296,7 +299,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
-            var r = await _mediador.Send(new AprobarCliente(id, usuarioId), ct);
+            var r = await EnviarAsync(new AprobarCliente(id, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -331,7 +334,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             title: "Confirmar rechazo del socio",
             message: $"¿Rechazar el registro {numero}? El motivo quedará en su historial.",
             confirmText: "Rechazar socio",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarRechazoSocioAsync(id, numero, motivo, token)),
+            confirmCommand: CrearConfirmacionSocio(async token => await EjecutarRechazoSocioAsync(id, numero, motivo, token)),
             isDanger: true,
             details: [("N.º de socio:", numero), ("Motivo:", motivo)]);
         await Task.CompletedTask;
@@ -343,7 +346,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = UsuarioActual();
-            var r = await _mediador.Send(new RechazarCliente(id, usuarioId, motivo), ct);
+            var r = await EnviarAsync(new RechazarCliente(id, usuarioId, motivo), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -376,11 +379,22 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 
     private async Task CargarDetalleAsync(Guid socioId, CancellationToken ct)
     {
+        if (_contextoFicha is null || _socioContexto != socioId) IniciarContextoFicha(socioId, ct);
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenFicha);
+        ct = ligada.Token;
+        var vigente = CapturarContextoFicha();
+        if (Detalle is not null && Detalle.Id != socioId)
+        {
+            Detalle = null;
+            Cargos.Clear(); CuentasAhorro.Clear(); CuentasAporte.Clear(); CreditosSocio.Clear();
+            _historial?.ReiniciarParaSocio();
+            MostrarDatosSensibles = false;
+        }
         ErrorConsulta = null;
         var detalleCargado = false;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ConsultarCliente(socioId), ct);
+            var r = await EnviarAsync(new ConsultarCliente(socioId), ct);
             if (!r.EsExitoso)
             {
                 ErrorConsulta = "No se pudo actualizar la ficha. Intente consultar de nuevo.";
@@ -402,19 +416,25 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 
         // La identidad ya puede mostrarse y el bloqueo global desaparece. Los datos
         // relacionados se completan después sin congelar toda la ficha.
-        if (!detalleCargado || ct.IsCancellationRequested) return;
-        if (Detalle?.OficialId is not null) await CargarPersonalesAsync(ct);
-        if (ct.IsCancellationRequested) return;
-        await CargarCargosAsync(socioId, ct);
-        await CargarCuentasAsync(socioId, ct);
-        if (SelectedTabIndex == 6) await Historial.CargarHistorialAsync();
+        try
+        {
+            if (!detalleCargado || !vigente()) return;
+            if (Detalle?.OficialId is not null) await CargarPersonalesAsync(ct);
+            if (!vigente()) return;
+            await CargarCargosAsync(socioId, ct);
+            if (!vigente()) return;
+            await CargarCuentasAsync(socioId, ct);
+            if (!vigente()) return;
+            if (SelectedTabIndex == 6) await Historial.CargarHistorialAsync();
+        }
+        catch (OperationCanceledException) { }
     }
 
     private async Task CargarCargosAsync(Guid socioId, CancellationToken ct)
     {
         ErrorCargos = null;
         await CargaAdministracion.CargarAsync(Cargos,
-            token => _mediador.Send(new ListarCargosCliente(socioId), token), _navigationStore,
+            token => EnviarAsync(new ListarCargosCliente(socioId), token), _navigationStore,
             mensaje => ErrorCargos = "No se pudieron actualizar los cargos del socio. Consulte de nuevo.", ct);
     }
 
@@ -423,13 +443,13 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         ErrorCuentas = null;
         ErrorCreditos = null;
         await CargaAdministracion.CargarAsync(CuentasAhorro,
-            token => _mediador.Send(new ListarCuentasAhorro(socioId), token), _navigationStore,
+            token => EnviarAsync(new ListarCuentasAhorro(socioId), token), _navigationStore,
             mensaje => ErrorCuentas = "No se pudieron actualizar todas las cuentas del socio. Consulte de nuevo.", ct);
         await CargaAdministracion.CargarAsync(CuentasAporte,
-            token => _mediador.Send(new ListarCuentasAporte(socioId), token), _navigationStore,
+            token => EnviarAsync(new ListarCuentasAporte(socioId), token), _navigationStore,
             mensaje => ErrorCuentas = "No se pudieron actualizar todas las cuentas del socio. Consulte de nuevo.", ct);
         await CargaAdministracion.CargarAsync(CreditosSocio,
-            token => _mediador.Send(new ListarCreditos(socioId), token), _navigationStore,
+            token => EnviarAsync(new ListarCreditos(socioId), token), _navigationStore,
             mensaje => ErrorCreditos = "No se pudieron consultar los créditos. Consulte de nuevo; la lista anterior se conserva si existe.", ct);
         if (CreditosSocio.Count > 0) await CargarNombresProductosAsync(ct);
     }
@@ -438,7 +458,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     {
         try
         {
-            var productos = await _mediador.Send(new SICAFIN.Application.Productos.Consultas.ListarProductosCredito(SoloActivos: false), ct);
+            var productos = await EnviarAsync(new SICAFIN.Application.Productos.Consultas.ListarProductosCredito(SoloActivos: false), ct);
             if (!productos.EsExitoso) return;
             _nombresProductos.Clear();
             foreach (var producto in productos.Valor) _nombresProductos[producto.Id] = producto.Nombre;
@@ -472,8 +492,13 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             return;
         }
         var deposito = accion == "depositar";
-        void Abrir(CuentaAhorroDto cuenta) => _navigationStore.SolicitarNavegacion(deposito ? Rutas.DepositoAhorro : Rutas.RetiroAhorro,
-            new SICAFIN.Desktop.ViewModels.Captaciones.Ahorros.AhorroOperacionParams(cuenta.NumeroCuenta, deposito));
+        var vigente = CapturarContextoFicha();
+        void Abrir(CuentaAhorroDto cuenta)
+        {
+            if (!vigente()) return;
+            _navigationStore.SolicitarNavegacion(deposito ? Rutas.DepositoAhorro : Rutas.RetiroAhorro,
+                new SICAFIN.Desktop.ViewModels.Captaciones.Ahorros.AhorroOperacionParams(cuenta.NumeroCuenta, deposito));
+        }
         if (cuentas.Length == 1) Abrir(cuentas[0]);
         else _dialogos.MostrarSelectorLibreta(cuentas, deposito, Abrir);
     }
@@ -573,7 +598,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         var usuario = UsuarioActual();
         _navigationStore.ShowConfirmation(
             titulo, mensaje, textoConfirmar,
-            new AsyncRelayCommand(async ct => await EjecutarCambioEstadoAsync(
+            CrearConfirmacionSocio(async ct => await EjecutarCambioEstadoAsync(
                 fabrica(id, usuario), mensajeExito, ct)),
             isDanger: esPeligroso,
             details: [("N.º de socio:", Detalle.NumeroCliente), ("Socio:", Detalle.NombreCompleto)]);
@@ -584,7 +609,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(comando, ct);
+            var r = await EnviarAsync(comando, ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -610,7 +635,8 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             return;
         }
 
-        await CargarPersonalesAsync(ct);
+        var vigente = CapturarContextoFicha();
+        if (!await CargarPersonalesAsync(ct) || !vigente()) return;
         DlgOficialId = Detalle.OficialId;
         _dialogos.MostrarDialogoSocio(
             this, "Asignar oficial", "Encargado del socio.",
@@ -630,7 +656,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             var oficialId = DlgOficialId is { } seleccionado && seleccionado != Guid.Empty
                 ? seleccionado
                 : (Guid?)null;
-            var r = await _mediador.Send(new AsignarOficialCliente(
+            var r = await EnviarAsync(new AsignarOficialCliente(
                 Detalle.Id, oficialId, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
@@ -644,16 +670,16 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
         }, _navigationStore.MostrarErrorInesperado);
     }
 
-    private async Task CargarPersonalesAsync(CancellationToken ct)
+    private async Task<bool> CargarPersonalesAsync(CancellationToken ct)
     {
         if (Personales.Count > 0)
         {
-            return;
+            return true;
         }
 
         try
         {
-            var r = await _mediador.Send(new ListarPersonal(SoloActivos: true, SoloOficiales: true), ct);
+            var r = await EnviarAsync(new ListarPersonal(SoloActivos: true, SoloOficiales: true), ct);
             if (r is { EsExitoso: true })
             {
                 Personales.Clear();
@@ -667,11 +693,14 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
             }
 
             OnPropertyChanged(nameof(NombreOficial));
+            if (r is { EsExitoso: false }) _navigationStore.MostrarErrores(r.Errores);
+            return r is { EsExitoso: true };
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) { return false; }
         catch (Exception ex)
         {
             _navigationStore.MostrarErrorInesperado(ex, "No se pudo cargar el personal");
+            return false;
         }
     }
 }

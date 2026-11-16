@@ -21,6 +21,15 @@ namespace SICAFIN.Desktop.ViewModels.Contabilidad;
 
 public sealed partial class ResumenesAnualesViewModel : ViewModelBase
 {
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida; var version = _sesion.Version; var revision = _revision; var anio = Anio;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revision && anio == Anio;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+        => SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, CapturarContexto(), TokenVida, ct);
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigation;
@@ -78,7 +87,7 @@ public sealed partial class ResumenesAnualesViewModel : ViewModelBase
         var sesion = new SesionDeOperacion(_sesion, token);
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarResumenesAnuales(anio), token);
+            var r = await EnviarAsync(new ListarResumenesAnuales(anio), token);
             if (revision != _revision || !sesion.SigueVigente(Permisos.ContabilidadConsultar)) return;
             if (!r.EsExitoso) { ErrorConsulta = MensajesError.Unir(r.Errores); return; }
             _filas = r.Valor.OrderBy(f => f.OficinaCodigo).ThenBy(f => f.CuentaCodigo).ThenBy(f => f.MonedaCodigo).ToArray();

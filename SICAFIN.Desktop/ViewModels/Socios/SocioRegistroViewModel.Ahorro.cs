@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -45,7 +45,7 @@ public sealed partial class SocioRegistroViewModel
         ErrorProductosAhorro = null;
         try
         {
-            var r = await _mediador.Send(new ListarProductosAhorro(SoloActivos: true), ct);
+            var r = await EnviarAsync(new ListarProductosAhorro(SoloActivos: true), ct);
             ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso) { ErrorProductosAhorro = "No se pudieron consultar los productos. Pulse Reintentar o desmarque la opción."; return; }
             ProductosAhorro.Clear();

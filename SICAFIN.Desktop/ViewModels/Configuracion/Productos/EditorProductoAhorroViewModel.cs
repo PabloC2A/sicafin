@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
@@ -15,6 +15,16 @@ namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 
 public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
 {
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var modal = _navigationStore.CurrentModalViewModel;
+        var vigilarModal = modal is null || modal is ProductoDialogViewModel d && ReferenceEquals(d.Padre.EditorAhorro, this);
+        return SolicitudVigente.EnviarAsync(
+            _mediador, solicitud, _sesion,
+            () => !vigilarModal || ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -72,6 +82,8 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
 
     public void PrepararNuevo()
     {
+        Desactivar();
+        Activar();
         LimpiarErrores();
         EsEdicionAhorro = false;
         _ahorroIdEdicion = Guid.Empty;
@@ -95,6 +107,8 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
 
     public void PrepararEdicion(ProductoAhorroDto item)
     {
+        Desactivar();
+        Activar();
         LimpiarErrores();
         EsEdicionAhorro = true;
         _ahorroIdEdicion = item.Id;
@@ -250,8 +264,8 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
                     && TerminosSinCambios()
                     && NuevoAhorroRetieneImpuesto == _retieneImpuestoOriginal;
                 var r = soloCambioTasa
-                    ? await _mediador.Send(new ActualizarTasaAhorro(_ahorroIdEdicion, tasaValor, _sesion.UsuarioId), ct)
-                    : await _mediador.Send(new ActualizarProductoAhorro(
+                    ? await EnviarAsync(new ActualizarTasaAhorro(_ahorroIdEdicion, tasaValor, _sesion.UsuarioId), ct)
+                    : await EnviarAsync(new ActualizarProductoAhorro(
                         ProductoId: _ahorroIdEdicion,
                         UsuarioId: _sesion.UsuarioId,
                         Nombre: nombre,
@@ -287,7 +301,7 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
                     Terminos: CrearTerminos(),
                     Inactividad: CrearInactividad());
 
-                var r = await _mediador.Send(comando, ct);
+                var r = await EnviarAsync(comando, ct);
                 if (!r.EsExitoso)
                 {
                     _navigationStore.MostrarErrores(r.Errores);

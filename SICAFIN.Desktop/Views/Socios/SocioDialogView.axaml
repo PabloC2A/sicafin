@@ -158,16 +158,8 @@
                                        Amount="{Binding Padre.DlgCobroMonto, Mode=TwoWay}" />
                     <StackPanel Spacing="6">
                         <TextBlock Text="Forma de pago *" Classes="form-label" />
-                        <ComboBox AutomationProperties.Name="Forma de pago" ItemsSource="{Binding Padre.MediosPagoCobro}"
-                                  SelectedValue="{Binding Padre.DlgCobroMedioId}"
-                                  SelectedValueBinding="{Binding Id}"
-                                  HorizontalAlignment="Stretch">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="catalog:MedioPagoDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
+                        <forms:MedioPagoSelector AutomationProperties.Name="Forma de pago" ItemsSource="{Binding Padre.MediosPagoCobro}"
+                                                 SelectedValue="{Binding Padre.DlgCobroMedioId}" />
                     </StackPanel>
                     <StackPanel Spacing="6" IsVisible="{Binding Padre.CobroRequiereBancoYReferencia}">
                         <TextBlock Text="Referencia / comprobante *" Classes="form-label" />
@@ -184,16 +176,8 @@
                                        Amount="{Binding Padre.DlgCobroMonto, Mode=TwoWay}" />
                     <StackPanel Spacing="6">
                         <TextBlock Text="Forma de pago asociada *" Classes="form-label" />
-                        <ComboBox AutomationProperties.Name="Forma de pago asociada" ItemsSource="{Binding Padre.MediosPagoCobro}"
-                                  SelectedValue="{Binding Padre.DlgCobroMedioId}"
-                                  SelectedValueBinding="{Binding Id}"
-                                  HorizontalAlignment="Stretch">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="catalog:MedioPagoDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
+                        <forms:MedioPagoSelector AutomationProperties.Name="Forma de pago asociada" ItemsSource="{Binding Padre.MediosPagoCobro}"
+                                                 SelectedValue="{Binding Padre.DlgCobroMedioId}" />
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Motivo (auditoría) *" Classes="form-label" />

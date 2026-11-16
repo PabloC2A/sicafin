@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
@@ -11,6 +11,7 @@ public sealed partial class GestionCarteraPresenter
     [RelayCommand(CanExecute = nameof(PuedeReasignarOficial))]
     private async Task ReasignarOficialAsync(CancellationToken ct)
     {
+        if (!PuedeReasignarOficial()) return;
         if (Credito is null)
         {
             Navigation.MostrarError("Consulte un crédito primero.");
@@ -25,7 +26,7 @@ public sealed partial class GestionCarteraPresenter
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await Mediador.Send(new ReasignarOficial(
+            var r = await EnviarAsync(new ReasignarOficial(
                 Credito.Id, NuevoOficialId, MotivoReasignacion.Trim(), UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
@@ -35,13 +36,14 @@ public sealed partial class GestionCarteraPresenter
 
             Navigation.MostrarExito("Oficial del crédito reasignado.");
             MotivoReasignacion = string.Empty;
-            await CargarGestionAsync(ct);
+            await CargarGestionVigenteAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Reasignando oficial...");
     }
 
     [RelayCommand(CanExecute = nameof(PuedeReasignarCartera))]
     private async Task ReasignarCarteraAsync(CancellationToken ct)
     {
+        if (!PuedeReasignarCartera()) return;
         if (!ValidarTraspaso())
         {
             ReasignarCarteraCommand.NotifyCanExecuteChanged();
@@ -62,18 +64,19 @@ public sealed partial class GestionCarteraPresenter
             title: "Traspasar cartera",
             message: "¿Confirma mover todos los créditos activos del oficial origen al destino?",
             confirmText: "Traspasar",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarReasignacionCarteraAsync(origenValor, destinoValor, motivo, token)),
+            confirmCommand: CrearConfirmacionVigente(async token => await EjecutarReasignacionCarteraAsync(origenValor, destinoValor, motivo, token)),
             isDanger: true);
         await Task.CompletedTask;
     }
 
     private async Task EjecutarReasignacionCarteraAsync(Guid origen, Guid destino, string motivo, CancellationToken ct)
     {
+        if (!PuedeGestionarCredito) return;
         Navigation.CloseModal();
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await Mediador.Send(new ReasignarCartera(origen, destino, motivo, UsuarioActual()), ct);
+            var r = await EnviarAsync(new ReasignarCartera(origen, destino, motivo, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
                 Navigation.MostrarErrores(r.Errores);

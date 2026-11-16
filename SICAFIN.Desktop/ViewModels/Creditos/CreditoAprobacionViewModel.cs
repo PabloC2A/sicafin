@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -6,6 +6,7 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Catalogos.Consultas;
@@ -24,6 +25,28 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// </summary>
 public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
 {
+    private long _revisionCarga;
+    private Func<bool> CapturarContexto()
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var revision = _revisionCarga;
+        var credito = Credito?.Id;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionCarga && credito == Credito?.Id;
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = CapturarContexto();
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, contexto, TokenVida, ct);
+    }
+
+    private IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var contexto = CapturarContexto();
+        return ConfirmacionVigente.Crear(_sesion, ejecutar, () => contexto() && !IsBusy, TokenVida);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -112,7 +135,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
             title: "Confirmar aprobación",
             message: $"¿Aprobar la operación {numero} por $ {monto:N2} y generar su plan de pagos?",
             confirmText: "Aprobar crédito",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAprobacionAsync(creditoId, numero, token)),
+            confirmCommand: CrearConfirmacionVigente(async token => await EjecutarAprobacionAsync(creditoId, numero, token)),
             isDanger: false,
             details:
             [
@@ -131,7 +154,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new AprobarCredito(creditoId, usuarioId), ct);
+            var r = await EnviarAsync(new AprobarCredito(creditoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -173,7 +196,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
             title: "Confirmar rechazo",
             message: $"¿Rechazar la solicitud {numero}? Esta decisión quedará registrada con su motivo.",
             confirmText: "Rechazar solicitud",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarRechazoAsync(creditoId, numero, motivo, token)),
+            confirmCommand: CrearConfirmacionVigente(async token => await EjecutarRechazoAsync(creditoId, numero, motivo, token)),
             isDanger: true,
             details:
             [
@@ -190,7 +213,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
         await EjecutarOperacionAsync(async () =>
         {
             var usuarioId = _sesion.UsuarioId;
-            var r = await _mediador.Send(new RechazarCredito(creditoId, motivo, usuarioId), ct);
+            var r = await EnviarAsync(new RechazarCredito(creditoId, motivo, usuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -240,7 +263,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
             title: "Entrega del crédito",
             message: $"¿Confirma desembolsar $ {monto:N2} de la operación {numero} y activar la cartera?",
             confirmText: "Entregar",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarDesembolsoAsync(creditoId, numero, medio, turnoRevisado, token)),
+            confirmCommand: CrearConfirmacionVigente(async token => await EjecutarDesembolsoAsync(creditoId, numero, medio, turnoRevisado, token)),
             isDanger: false,
             details:
             [
@@ -266,10 +289,11 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
 
     private async Task CargarAsync(Guid creditoId, CancellationToken ct)
     {
+        _revisionCarga++;
         ErrorCarga = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ObtenerCredito(creditoId), ct);
+            var r = await EnviarAsync(new ObtenerCredito(creditoId), ct);
             if (!r.EsExitoso)
             {
                 ErrorCarga = "No se pudo consultar el crédito. Intente nuevamente desde su ficha; los datos previos se conservan si existen.";
@@ -281,7 +305,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
             Credito = r.Valor; _transicionRegistrada = false;
 
             MediosPago.Clear(); MedioPagoDesembolsoId = Guid.Empty;
-            var m = await _mediador.Send(new ListarMediosPago(SoloActivos: true), ct);
+            var m = await EnviarAsync(new ListarMediosPago(SoloActivos: true), ct);
             if (m.EsExitoso)
             {
                 MediosPago.Clear();
@@ -294,7 +318,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
                     ?? MediosPago.FirstOrDefault()?.Id ?? Guid.Empty;
             }
 
-            await CargarTurnoAsync(_mediador, ct);
+            await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
         }, ex => { ErrorCarga = "No se pudo completar la consulta del crédito."; _navigationStore.MostrarErrorInesperado(ex); });
     }
 
@@ -308,13 +332,13 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
             var usuarioId = _sesion.UsuarioId;
             if (medio.EsEfectivo)
             {
-                await CargarTurnoAsync(_mediador, ct);
+                await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
                 if (TurnoActivo is not { Estado: "Abierto" } || TurnoActivo.Id != turnoRevisado)
                 { _navigationStore.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente el desembolso."); return; }
             }
             var turnoId = medio.EsEfectivo ? turnoRevisado : null;
 
-            var r = await _mediador.Send(new DesembolsarCredito(creditoId, medio.Id, usuarioId, turnoId), ct);
+            var r = await EnviarAsync(new DesembolsarCredito(creditoId, medio.Id, usuarioId, turnoId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);

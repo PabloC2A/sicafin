@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Clientes.Dtos;
@@ -27,12 +27,12 @@ public sealed partial class CreditoCobranzaViewModel
             {
                 SocioCobro = null;
                 CreditosParaCobro.Clear();
-                var titular = await _mediador.Send(new ConsultarCliente(credito.ClienteId), ct);
+                var titular = await EnviarAsync(new ConsultarCliente(credito.ClienteId), ct);
                 ct.ThrowIfCancellationRequested();
                 if (titular is { EsExitoso: true }) SocioCobro = titular.Valor;
             }
             if (CreditosParaCobro.Count > 0) return;
-            var result = await _mediador.Send(new ListarCreditos(credito.ClienteId), ct);
+            var result = await EnviarAsync(new ListarCreditos(credito.ClienteId), ct);
             ct.ThrowIfCancellationRequested();
             if (result is { EsExitoso: true })
             {
@@ -54,12 +54,14 @@ public sealed partial class CreditoCobranzaViewModel
     [RelayCommand]
     private void ElegirSocio()
     {
-        _dialogos?.MostrarSelectorSocio(CargarPorSocio, SocioCobro?.NumeroDocumento);
+        var vigente = CapturarContexto();
+        _dialogos?.MostrarSelectorSocio(socio => { if (vigente()) CargarPorSocio(socio); }, SocioCobro?.NumeroDocumento);
     }
 
     public void CargarPorSocio(ClienteDto socio)
     {
         if (IsBusy || TokenVida.IsCancellationRequested) return;
+        _revisionCarga++;
         IniciarCarga(ct => EjecutarOperacionAsync(async () =>
         {
             SocioCobro = socio;
@@ -73,7 +75,7 @@ public sealed partial class CreditoCobranzaViewModel
             ErrorCarga = null;
             SinCreditosDelSocio = false;
             CreditosParaCobro.Clear();
-            var resultado = await _mediador.Send(new ListarCreditos(socio.Id), ct);
+            var resultado = await EnviarAsync(new ListarCreditos(socio.Id), ct);
             ct.ThrowIfCancellationRequested();
             if (!resultado.EsExitoso)
             {

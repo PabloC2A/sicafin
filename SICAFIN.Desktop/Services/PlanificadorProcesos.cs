@@ -21,6 +21,7 @@ public sealed class PlanificadorProcesos(
     ILogger<PlanificadorProcesos> logger,
     string database) : IDisposable
 {
+    private readonly CancellationTokenSource _vida = new();
     private DispatcherTimer? _timer;
     private CancellationTokenSource? _stop;
     private int _revisando;
@@ -85,7 +86,8 @@ public sealed class PlanificadorProcesos(
 
         try
         {
-            await RevisarCoreAsync(now, ct);
+            using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, _vida.Token);
+            await RevisarCoreAsync(now, ligada.Token);
         }
         finally
         {
@@ -99,6 +101,7 @@ public sealed class PlanificadorProcesos(
         var actor = sesion.UsuarioId;
         ct.ThrowIfCancellationRequested();
         var list = await procesos.ListarActivosAsync(ct);
+        ct.ThrowIfCancellationRequested();
         if (!list.EsExitoso) return;
 
         foreach (var process in list.Valor.OrderBy(p => p.Nombre, StringComparer.Ordinal))
@@ -173,7 +176,9 @@ public sealed class PlanificadorProcesos(
     public void Dispose()
     {
         if (_disposed) return;
-        Detener();
         _disposed = true;
+        _vida.Cancel();
+        Detener();
+        _vida.Dispose();
     }
 }

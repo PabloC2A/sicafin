@@ -1,5 +1,6 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
+             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
              xmlns:cont="using:SICAFIN.Application.Contabilidad.Dtos"
@@ -175,17 +176,11 @@
                                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Medio de pago *" Classes="form-label" />
-                                        <ComboBox x:Name="campoMedio" AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
+                                        <forms:MedioPagoSelector x:Name="campoMedio" AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}"
                                                   SelectedValue="{Binding NuevoMapeoMedioId}"
-                                                  SelectedValueBinding="{Binding Id}"
+
                                                   HorizontalAlignment="Stretch"
-                                                  PlaceholderText="Elija la forma de pago">
-                                            <ComboBox.ItemTemplate>
-                                                <DataTemplate x:DataType="catalog:MedioPagoDto">
-                                                    <TextBlock ToolTip.Tip="{Binding Nombre}" Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}" />
-                                                </DataTemplate>
-                                            </ComboBox.ItemTemplate>
-                                        </ComboBox>
+                                                  PlaceholderText="Elija la forma de pago" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="6">
                                         <TextBlock TextWrapping="Wrap" Text="Cuenta contable *" Classes="form-label" />

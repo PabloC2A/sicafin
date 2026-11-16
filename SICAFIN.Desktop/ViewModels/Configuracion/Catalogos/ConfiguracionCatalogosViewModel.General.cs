@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
@@ -21,19 +21,22 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private async Task CargarConfiguracionesGeneralesAsync(CancellationToken ct)
     {
-        var resultado = await _mediador.Send(new ListarConfiguraciones(), ct);
-        if (!resultado.EsExitoso)
+        await EjecutarOperacionAsync(async () =>
         {
-            ConfiguracionesGenerales.Clear();
-            ErrorConsulta = "No se pudieron actualizar los parámetros generales. Intente de nuevo.";
-            _navigationStore.MostrarErrores(resultado.Errores);
-            return;
-        }
+            var resultado = await EnviarAsync(new ListarConfiguraciones(), ct);
+            if (!resultado.EsExitoso)
+            {
+                ConfiguracionesGenerales.Clear();
+                ErrorConsulta = "No se pudieron actualizar los parámetros generales. Intente de nuevo.";
+                _navigationStore.MostrarErrores(resultado.Errores);
+                return;
+            }
 
-        ConfiguracionesGenerales.Clear();
-        foreach (var configuracion in resultado.Valor ?? [])
-            ConfiguracionesGenerales.Add(new(configuracion, NombreAmigable(configuracion.Clave),
-                string.IsNullOrWhiteSpace(configuracion.Valor) ? "Pendiente de configurar" : configuracion.Valor));
+            ConfiguracionesGenerales.Clear();
+            foreach (var configuracion in resultado.Valor ?? [])
+                ConfiguracionesGenerales.Add(new(configuracion, NombreAmigable(configuracion.Clave),
+                    string.IsNullOrWhiteSpace(configuracion.Valor) ? "Pendiente de configurar" : configuracion.Valor));
+        }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
@@ -77,7 +80,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var resultado = await _mediador.Send(new ActualizarConfiguracion(ClaveConfiguracion, valor,
+            var resultado = await EnviarAsync(new ActualizarConfiguracion(ClaveConfiguracion, valor,
                 _sesion.UsuarioId, DescripcionConfiguracion?.Trim()), ct);
             if (!resultado.EsExitoso) { _navigationStore.MostrarErrores(resultado.Errores); return; }
             _navigationStore.CloseModal();

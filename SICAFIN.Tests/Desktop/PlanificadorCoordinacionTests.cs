@@ -17,13 +17,14 @@ public sealed class PlanificadorCoordinacionTests
         var primera = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var segunda = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var pendiente = new TaskCompletionSource<Resultado<IReadOnlyList<ProcesoProgramadoDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pendienteNueva = new TaskCompletionSource<Resultado<IReadOnlyList<ProcesoProgramadoDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var llamadas = 0;
         procesos.ListarActivosAsync(Arg.Any<CancellationToken>()).Returns(call =>
         {
             var token = call.Arg<CancellationToken>();
             if (++llamadas == 1) { primera.SetResult(token); return pendiente.Task; }
             segunda.TrySetResult(token);
-            return Task.FromResult(Resultado<IReadOnlyList<ProcesoProgramadoDto>>.Exitoso([]));
+            return pendienteNueva.Task;
         });
         using var planificador = Crear(procesos, AhorroFase5Datos.Sesion());
         planificador.Iniciar();
@@ -38,6 +39,8 @@ public sealed class PlanificadorCoordinacionTests
         Assert.NotEqual(tokenAnterior, tokenNuevo);
         planificador.Detener();
         Assert.True(tokenNuevo.IsCancellationRequested);
+        pendienteNueva.SetCanceled(tokenNuevo);
+        await Task.Yield();
     });
 
     private static PlanificadorProcesos Crear(IProcesosProgramados procesos, SesionActual sesion)

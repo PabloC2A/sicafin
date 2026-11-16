@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
              xmlns:seg="using:SICAFIN.Application.Seguridad.Dtos"
@@ -47,7 +47,7 @@
                         </Button>
                     </WrapPanel>
                 </StackPanel>
-                <controls:StandardTable x:Name="GuideTable" ContentMinWidth="1040">
+                <controls:StandardTable x:Name="GuideTable" ContentMinWidth="1040" IsVisible="{Binding !HayErrorConsulta}">
                     <controls:StandardTable.Header>
                         <Grid ColumnDefinitions="130,*,170,160,140" ColumnSpacing="12">
                             <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="entity-list-header" />

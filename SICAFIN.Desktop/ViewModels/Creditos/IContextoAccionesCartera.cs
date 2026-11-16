@@ -11,6 +11,8 @@ namespace SICAFIN.Desktop.ViewModels.Creditos;
 /// <summary>Datos compartidos y operaciones del crédito que conserva la pantalla de cartera.</summary>
 public interface IContextoAccionesCartera
 {
+    CancellationToken Vida { get; }
+    Func<bool> CapturarVigencia();
     CreditoDto? Credito { get; }
     bool IsBusy { get; }
     bool HayErrorCredito { get; }

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -19,6 +19,7 @@ using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Messages;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Domain.Ahorros;
 
@@ -30,6 +31,30 @@ namespace SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 /// </summary>
 public sealed partial class AhorroFichaViewModel : FichaCuentaBase
 {
+    private long _revisionCarga;
+    private Func<bool> CapturarContexto(bool incluirCuenta = true)
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var revision = _revisionCarga;
+        var entidad = Cuenta?.Id;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && revision == _revisionCarga && (!incluirCuenta || entidad == Cuenta?.Id);
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = CapturarContexto();
+        var modal = _navigationStore.CurrentModalViewModel;
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion,
+            () => contexto() && ReferenceEquals(modal, _navigationStore.CurrentModalViewModel), TokenVida, ct);
+    }
+
+    private IAsyncRelayCommand CrearConfirmacionVigente(Func<CancellationToken, Task> ejecutar)
+    {
+        var contexto = CapturarContexto();
+        return ConfirmacionVigente.Crear(_sesion, ejecutar, () => contexto() && !IsBusy, TokenVida);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -130,6 +155,8 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     [RelayCommand(CanExecute = nameof(PuedeBuscar))]
     private async Task BuscarAsync(CancellationToken ct)
     {
+        _revisionCarga++;
+        var consultaVigente = CapturarContexto(false);
         if (!ValidarBusqueda())
         {
             BuscarCommand.NotifyCanExecuteChanged();
@@ -139,7 +166,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ObtenerCuentaAhorro(BusquedaNumeroCuenta.Trim()), ct);
+            var r = await EnviarAsync(new ObtenerCuentaAhorro(BusquedaNumeroCuenta.Trim()), ct);
             if (!r.EsExitoso)
             {
                 ErrorConsulta = "No se pudo consultar la libreta. Revise el número e intente nuevamente; la ficha previa se conserva si existe.";
@@ -148,6 +175,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             }
 
             await CargarDatosCompletosAsync(r.Valor, ct);
+            if (!consultaVigente()) return;
             await CargarListaSocioAsync(r.Valor.ClienteId, ct);
         }, ex => { ErrorConsulta = "No se pudo consultar la libreta. Intente nuevamente."; _navigationStore.MostrarErrorInesperado(ex); });
     }
@@ -155,14 +183,16 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     [RelayCommand]
     private void AbrirSelectorSocio()
     {
+        var vigente = CapturarContexto();
         _dialogos.MostrarSelectorSocio(
-            socio => IniciarCarga(ct => CargarCuentasDeSocioAsync(socio.Id, ct), _navigationStore.MostrarErrorInesperado),
+            socio => { if (!vigente()) return; IniciarCarga(ct => CargarCuentasDeSocioAsync(socio.Id, ct), _navigationStore.MostrarErrorInesperado); },
             SocioTitular?.NumeroDocumento ?? string.Empty);
     }
 
     [RelayCommand]
     private async Task SeleccionarCuentaAsync(CuentaAhorroDto cuenta, CancellationToken ct)
     {
+        _revisionCarga++;
         if (cuenta.NumeroCuenta.Equals(Cuenta?.NumeroCuenta, StringComparison.OrdinalIgnoreCase))
         {
             _navigationStore.MostrarInformacion($"Ya está viendo la libreta {cuenta.NumeroCuenta}.", "Sin cambios");
@@ -236,7 +266,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             "Cerrar plazo fijo",
             $"Suma los intereses pendientes con su retención tributaria, entrega el total en efectivo y cierra la cuenta. Vence el {vencimiento}. Para otro medio de pago use Mantenimiento.",
             "Cerrar",
-            new AsyncRelayCommand(async ct =>
+            CrearConfirmacionVigente(async ct =>
             {
                 if (liquidado || Cuenta?.Id != cuentaId || !PuedeLiquidarDpf) return;
                 await EjecutarLiquidarDpfAsync(cuentaId, () => liquidado = true, ct);
@@ -252,14 +282,14 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         {
             var usuarioId = _sesion.UsuarioId;
 
-            var turno = await _mediador.Send(new ObtenerTurnoDelOperador(), ct);
+            var turno = await EnviarAsync(new ObtenerTurnoDelOperador(), ct);
             if (!turno.EsExitoso || turno.Valor is not { Estado: "Abierto" })
             {
                 _navigationStore.MostrarError("La entrega en efectivo exige el turno abierto del operador. Para otro medio use Mantenimiento."); return;
             }
             var turnoId = turno.Valor.Id;
 
-            var medios = await _mediador.Send(
+            var medios = await EnviarAsync(
                 new SICAFIN.Application.Catalogos.Consultas.ListarMediosPago(SoloActivos: true), ct);
             var medioId = medios.EsExitoso
                 ? medios.Valor.FirstOrDefault(m => m.EsEfectivo)?.Id ?? Guid.Empty
@@ -270,7 +300,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
                 return;
             }
 
-            var r = await _mediador.Send(new SICAFIN.Application.Ahorros.Comandos.LiquidarDpf(
+            var r = await EnviarAsync(new SICAFIN.Application.Ahorros.Comandos.LiquidarDpf(
                 cuentaId, medioId, turnoId, usuarioId), ct);
             if (!r.EsExitoso)
             {
@@ -291,7 +321,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
         ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarCuentasAhorro(socioId), ct);
+            var r = await EnviarAsync(new ListarCuentasAhorro(socioId), ct);
             if (!r.EsExitoso)
             {
                 ErrorConsulta = "No se pudieron consultar las cuentas del socio. Intente nuevamente; la ficha previa se conserva si existe.";
@@ -321,7 +351,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
     {
         try
         {
-            var r = await _mediador.Send(new ListarCuentasAhorro(socioId), ct);
+            var r = await EnviarAsync(new ListarCuentasAhorro(socioId), ct);
             CuentasDelSocio.Clear();
             if (r.EsExitoso)
             {
@@ -357,7 +387,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
 
         try
         {
-            var rSocio = await _mediador.Send(new ConsultarCliente(dto.ClienteId), ct);
+            var rSocio = await EnviarAsync(new ConsultarCliente(dto.ClienteId), ct);
             if (rSocio.EsExitoso)
             {
                 SocioTitular = rSocio.Valor;
@@ -365,7 +395,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
 
             if (ProductosAhorro.Count == 0)
             {
-                var rProd = await _mediador.Send(new ListarProductosAhorro(SoloActivos: false), ct);
+                var rProd = await EnviarAsync(new ListarProductosAhorro(SoloActivos: false), ct);
                 if (rProd.EsExitoso)
                 {
                     foreach (var p in rProd.Valor)

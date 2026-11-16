@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,6 +13,7 @@ public sealed partial class GestionCarteraPresenter
     [RelayCommand(CanExecute = nameof(PuedeAplicarCargoCredito))]
     private async Task AplicarCargoCreditoAsync(CancellationToken ct)
     {
+        if (!PuedeAplicarCargoCredito()) return;
         if (Credito is null)
         {
             Navigation.MostrarError("Consulte un crédito primero.");
@@ -54,7 +55,7 @@ public sealed partial class GestionCarteraPresenter
         decimal montoValor = monto.Value;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await Mediador.Send(new AplicarCargoCredito(
+            var r = await EnviarAsync(new AplicarCargoCredito(
                 Credito.Id, catalogo.Id, catalogo.Nombre, tipo, momento,
                 montoValor, UsuarioActual(),
                 momento == MomentoCargoCredito.Cuota ? CargoCreditoCuota : null), ct);
@@ -66,13 +67,14 @@ public sealed partial class GestionCarteraPresenter
 
             Navigation.MostrarExito($"Cargo '{catalogo.Nombre}' aplicado al crédito.");
             CargoCreditoMonto = null;
-            await CargarGestionAsync(ct);
+            await CargarGestionVigenteAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Aplicando cargo al crédito...");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCredito))]
     private async Task AnularCargoCreditoAsync(int indice, CancellationToken ct)
     {
+        if (!PuedeGestionarCredito) return;
         if (Credito is null)
         {
             return;
@@ -83,18 +85,19 @@ public sealed partial class GestionCarteraPresenter
             title: "Anular cargo del crédito",
             message: "¿Confirma anular el cargo? Solo cargos pendientes.",
             confirmText: "Anular",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarAnularCargoCreditoAsync(creditoId, indice, token)),
+            confirmCommand: CrearConfirmacionVigente(async token => await EjecutarAnularCargoCreditoAsync(creditoId, indice, token)),
             isDanger: true);
         await Task.CompletedTask;
     }
 
     private async Task EjecutarAnularCargoCreditoAsync(Guid creditoId, int indice, CancellationToken ct)
     {
+        if (!PuedeGestionarCredito) return;
         Navigation.CloseModal();
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await Mediador.Send(new AnularCargoCredito(creditoId, indice, UsuarioActual()), ct);
+            var r = await EnviarAsync(new AnularCargoCredito(creditoId, indice, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
                 Navigation.MostrarErrores(r.Errores);
@@ -102,13 +105,14 @@ public sealed partial class GestionCarteraPresenter
             }
 
             Navigation.MostrarExito("Cargo del crédito anulado.");
-            await CargarGestionAsync(ct);
+            await CargarGestionVigenteAsync(ct);
         }, Navigation.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGestionarCredito))]
     private async Task ExonerarCargoCreditoAsync(int indice, CancellationToken ct)
     {
+        if (!PuedeGestionarCredito) return;
         if (Credito is null)
         {
             return;
@@ -119,18 +123,19 @@ public sealed partial class GestionCarteraPresenter
             title: "Exonerar cargo del crédito",
             message: "¿Confirma exonerar el cargo? Solo cargos pendientes.",
             confirmText: "Exonerar",
-            confirmCommand: new AsyncRelayCommand(async token => await EjecutarExonerarCargoCreditoAsync(creditoId, indice, token)),
+            confirmCommand: CrearConfirmacionVigente(async token => await EjecutarExonerarCargoCreditoAsync(creditoId, indice, token)),
             isDanger: false);
         await Task.CompletedTask;
     }
 
     private async Task EjecutarExonerarCargoCreditoAsync(Guid creditoId, int indice, CancellationToken ct)
     {
+        if (!PuedeGestionarCredito) return;
         Navigation.CloseModal();
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await Mediador.Send(new ExonerarCargoCredito(creditoId, indice, UsuarioActual()), ct);
+            var r = await EnviarAsync(new ExonerarCargoCredito(creditoId, indice, UsuarioActual()), ct);
             if (!r.EsExitoso)
             {
                 Navigation.MostrarErrores(r.Errores);
@@ -138,7 +143,7 @@ public sealed partial class GestionCarteraPresenter
             }
 
             Navigation.MostrarExito("Cargo del crédito exonerado.");
-            await CargarGestionAsync(ct);
+            await CargarGestionVigenteAsync(ct);
         }, Navigation.MostrarErrorInesperado);
     }
 

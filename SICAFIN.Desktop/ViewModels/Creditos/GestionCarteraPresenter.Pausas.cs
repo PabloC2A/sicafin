@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Creditos.Comandos;
@@ -10,6 +10,7 @@ public sealed partial class GestionCarteraPresenter
     [RelayCommand(CanExecute = nameof(PuedeRegistrarPausa))]
     private async Task RegistrarPausaAsync(CancellationToken ct)
     {
+        if (!PuedeRegistrarPausa()) return;
         if (Credito is null)
         {
             Navigation.MostrarError("Consulte un crédito primero.");
@@ -31,7 +32,7 @@ public sealed partial class GestionCarteraPresenter
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await Mediador.Send(new RegistrarPausaMora(
+            var r = await EnviarAsync(new RegistrarPausaMora(
                 Credito.Id, pausaDesde.Value, pausaHasta.Value,
                 MotivoPausa.Trim(), UsuarioActual()), ct);
             if (!r.EsExitoso)
@@ -42,7 +43,7 @@ public sealed partial class GestionCarteraPresenter
 
             Navigation.MostrarExito("Atraso pausado. El proceso diario no sumará días en ese rango.");
             MotivoPausa = string.Empty;
-            await CargarGestionAsync(ct);
+            await CargarGestionVigenteAsync(ct);
         }, Navigation.MostrarErrorInesperado, mensaje: "Pausando el atraso...");
     }
 

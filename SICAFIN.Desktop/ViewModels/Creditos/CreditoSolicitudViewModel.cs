@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,13 +7,13 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Application.Productos.Consultas;
 using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
-using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Presentation.Messages;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Dialogs;
@@ -28,6 +28,21 @@ public sealed record GarantiaSolicitudItem(string Descripcion, decimal Valor);
 /// </summary>
 public sealed partial class CreditoSolicitudViewModel : ViewModelBase
 {
+    private Func<bool> CapturarContexto(bool incluirSeleccion = true)
+    {
+        var vida = TokenVida;
+        var version = _sesion.Version;
+        var socio = SocioSolicitante?.Id;
+        var producto = ProductoId;
+        return () => !vida.IsCancellationRequested && version == _sesion.Version && (!incluirSeleccion || (socio == SocioSolicitante?.Id && producto == ProductoId));
+    }
+
+    private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
+    {
+        var contexto = CapturarContexto(solicitud is not SICAFIN.Application.Productos.Consultas.ListarProductosCredito);
+        return SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, contexto, TokenVida, ct);
+    }
+
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
     private readonly NavigationStore _navigationStore;
@@ -210,9 +225,11 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirSelectorSolicitante()
     {
+        var vigente = CapturarContexto();
         _dialogos.MostrarSelectorSocio(
             socio =>
             {
+                if (!vigente()) return;
                 if (!socio.EstaActivo)
                 {
                     _navigationStore.MostrarError($"El socio '{socio.NombreCompleto}' se encuentra en estado '{socio.Estado}'. Solo se admiten socios activos o aprobados.");
@@ -227,9 +244,11 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     [RelayCommand]
     private void AbrirSelectorGarante()
     {
+        var vigente = CapturarContexto();
         _dialogos.MostrarSelectorSocio(
             garante =>
             {
+                if (!vigente()) return;
                 if (garante.Id == SocioSolicitante?.Id)
                 {
                     _navigationStore.MostrarError("El solicitante no puede ser su propio garante solidario.");
@@ -414,7 +433,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
         {
             // Solicitud + garantes + garantías en UN solo comando (una transacción):
             // un garante inválido rechaza la solicitud completa en vez de dejarla a medias.
-            var r = await _mediador.Send(new SolicitarCredito(
+            var r = await EnviarAsync(new SolicitarCredito(
                 socio.Id, producto.Id, MontoSolicitado, PlazoMeses, _sesion.UsuarioId,
                 [.. Garantes.Select(g => new GaranteSolicitado(g.SocioId, g.Monto))],
                 [.. Garantias.Select(g => new GarantiaSolicitada(g.Descripcion, g.Valor))]), ct);
@@ -443,7 +462,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
         ErrorConsulta = null;
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new ListarProductosCredito(SoloActivos: true), ct);
+            var r = await EnviarAsync(new ListarProductosCredito(SoloActivos: true), ct);
             ct.ThrowIfCancellationRequested();
             if (r.EsExitoso)
             {

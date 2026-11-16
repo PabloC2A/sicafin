@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,9 +18,9 @@ public sealed partial class ConfiguracionCatalogosViewModel
         await EjecutarOperacionAsync(async () =>
         {
 
-            await CargaAdministracion.CargarAsync(MediosPago, token => _mediador.Send(new ListarMediosPago(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
-            await CargaAdministracion.CargarAsync(Cargos, token => _mediador.Send(new ListarCargos(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct);
-            var cuentas = await _mediador.Send(new ListarPlanCuentas(), ct);
+            await CargaAdministracion.CargarAsync(MediosPago, token => EnviarAsync(new ListarMediosPago(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct, paginador: PaginadorMedios);
+            await CargaAdministracion.CargarAsync(Cargos, token => EnviarAsync(new ListarCargos(), token), _navigationStore, mensaje => ErrorConsulta = mensaje, ct, paginador: PaginadorCargos);
+            var cuentas = await EnviarAsync(new ListarPlanCuentas(), ct);
             if (!cuentas.EsExitoso)
             {
                 _navigationStore.MostrarErrores(cuentas.Errores);
@@ -149,7 +149,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new CrearMedioPago(NombreMedioPago.Trim(), EsEfectivo, _sesion.UsuarioId, 0, DescripcionMedioPago?.Trim()), ct);
+            var r = await EnviarAsync(new CrearMedioPago(NombreMedioPago.Trim(), EsEfectivo, _sesion.UsuarioId, 0, DescripcionMedioPago?.Trim()), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -165,14 +165,14 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private void DesactivarMedioPago(Guid id)
     {
-        _navigationStore.ConfirmarDesactivar("Desactivar forma de pago", "El medio quedará inactivo y no podrá usarse en operaciones.", new AsyncRelayCommand(async ct => await EjecutarDesactivarMedioAsync(id, ct)));
+        _navigationStore.ConfirmarDesactivar("Desactivar forma de pago", "El medio quedará inactivo y no podrá usarse en operaciones.", SICAFIN.Desktop.Presentation.Lifecycle.ConfirmacionVigente.Crear(_sesion, ct => EjecutarDesactivarMedioAsync(id, ct), () => !Ocupado, TokenVida));
     }
 
     private async Task EjecutarDesactivarMedioAsync(Guid id, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new DesactivarMedioPago(id, _sesion.UsuarioId), ct);
+            var r = await EnviarAsync(new DesactivarMedioPago(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -257,7 +257,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
 
             if (EsEdicionCargo)
             {
-                var r = await _mediador.Send(new ActualizarCargo(
+                var r = await EnviarAsync(new ActualizarCargo(
                     _cargoIdEdicion, montoValor, _sesion.UsuarioId,
                     string.IsNullOrWhiteSpace(DescripcionCargo) ? null : DescripcionCargo.Trim(),
                     UsarCuentaIngresoCargo ? CuentaIngresoCargoSeleccionada?.Codigo : string.Empty,
@@ -272,7 +272,7 @@ public sealed partial class ConfiguracionCatalogosViewModel
             }
             else
             {
-                var r = await _mediador.Send(new CrearCargo(
+                var r = await EnviarAsync(new CrearCargo(
                     NombreCargo.Trim(), montoValor, AplicaCargoA, MomentoCargo,
                     _sesion.UsuarioId, EsMultaCargo,
                     string.IsNullOrWhiteSpace(DescripcionCargo) ? null : DescripcionCargo.Trim(),
@@ -297,14 +297,14 @@ public sealed partial class ConfiguracionCatalogosViewModel
     [RelayCommand]
     private void DesactivarCargo(Guid id)
     {
-        _navigationStore.ConfirmarDesactivar("Desactivar cargo", "El cargo quedará inactivo y no podrá aplicarse.", new AsyncRelayCommand(async ct => await EjecutarDesactivarCargoAsync(id, ct)));
+        _navigationStore.ConfirmarDesactivar("Desactivar cargo", "El cargo quedará inactivo y no podrá aplicarse.", SICAFIN.Desktop.Presentation.Lifecycle.ConfirmacionVigente.Crear(_sesion, ct => EjecutarDesactivarCargoAsync(id, ct), () => !Ocupado, TokenVida));
     }
 
     private async Task EjecutarDesactivarCargoAsync(Guid id, CancellationToken ct)
     {
         await EjecutarOperacionAsync(async () =>
         {
-            var r = await _mediador.Send(new DesactivarCargo(id, _sesion.UsuarioId), ct);
+            var r = await EnviarAsync(new DesactivarCargo(id, _sesion.UsuarioId), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);

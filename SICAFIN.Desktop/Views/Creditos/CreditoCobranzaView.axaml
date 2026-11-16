@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos" xmlns:credito="using:SICAFIN.Application.Creditos.Dtos" xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos" xmlns:layout="using:SICAFIN.Desktop.Controls.Layout" xmlns:forms="using:SICAFIN.Desktop.Controls.Forms" x:Class="SICAFIN.Desktop.Views.Creditos.CreditoCobranzaView" x:DataType="vm:CreditoCobranzaViewModel">
+﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SICAFIN.Desktop.ViewModels.Creditos" xmlns:credito="using:SICAFIN.Application.Creditos.Dtos" xmlns:medio="using:SICAFIN.Application.Catalogos.Dtos" xmlns:layout="using:SICAFIN.Desktop.Controls.Layout" xmlns:forms="using:SICAFIN.Desktop.Controls.Forms" x:Class="SICAFIN.Desktop.Views.Creditos.CreditoCobranzaView" x:DataType="vm:CreditoCobranzaViewModel">
     <StackPanel Spacing="16" Margin="0,0,0,24">
         <layout:PageHeader Title="Cobro de cuota" Breadcrumb="Inicio › Créditos › Cobro" Subtitle="Revise la cuota pendiente, capture el pago y confirme su registro." PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver al crédito" PrimaryActionCommand="{Binding VolverCommand}"/>
         <Border Classes="card" IsVisible="{Binding HayErrorCarga}">
@@ -126,13 +126,7 @@
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock TextWrapping="Wrap" Text="Medio de pago *" Classes="form-label"/>
-                        <ComboBox x:Name="campoMedio" AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}" SelectedValue="{Binding MedioPagoId}" SelectedValueBinding="{Binding Id}" HorizontalAlignment="Stretch" PlaceholderText="Elija la forma de pago">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="medio:MedioPagoDto">
-                                    <TextBlock Text="{Binding Nombre}" FontSize="{DynamicResource DenseTextFontSize}"/>
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
+                        <forms:MedioPagoSelector x:Name="campoMedio" AutomationProperties.Name="Medio de pago" ItemsSource="{Binding MediosPago}" SelectedValue="{Binding MedioPagoId}" HorizontalAlignment="Stretch" PlaceholderText="Elija la forma de pago" />
                         <TextBlock TextWrapping="Wrap" Text="{Binding TurnoTexto}" Classes="caption-text"/>
                         <TextBlock TextWrapping="Wrap" Text="Fecha valor asignada por el sistema al registrar." Classes="caption-text"/>
                     </StackPanel>
@@ -192,9 +186,7 @@
                         <forms:AmountInput Label="Monto a reembolsar" IsRequired="True" Symbol="$" Amount="{Binding MontoReembolso, Mode=TwoWay}"/>
                         <StackPanel Spacing="6">
                             <TextBlock Text="Medio de pago *" Classes="form-label"/>
-                            <ComboBox AutomationProperties.Name="Medio de pago del reembolso" ItemsSource="{Binding MediosPago}" SelectedValue="{Binding MedioPagoId}" SelectedValueBinding="{Binding Id}" PlaceholderText="Elija la forma de pago">
-                                <ComboBox.ItemTemplate><DataTemplate x:DataType="medio:MedioPagoDto"><TextBlock Text="{Binding Nombre}"/></DataTemplate></ComboBox.ItemTemplate>
-                            </ComboBox>
+                            <forms:MedioPagoSelector AutomationProperties.Name="Medio de pago del reembolso" ItemsSource="{Binding MediosPago}" SelectedValue="{Binding MedioPagoId}" PlaceholderText="Elija la forma de pago" />
                             <TextBlock Text="{Binding TurnoTexto}" Classes="caption-text" TextWrapping="Wrap"/>
                         </StackPanel>
                     </layout:AdaptiveFieldsGrid>

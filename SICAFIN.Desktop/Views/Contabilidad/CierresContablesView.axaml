@@ -1,4 +1,5 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Contabilidad"
              xmlns:dto="using:SICAFIN.Application.Contabilidad.Dtos"
@@ -52,19 +53,19 @@
                 </Border>
                 <primitives:EmptyState IsVisible="{Binding MostrarVacio}" Title="Sin cierres contables" Message="Esta agencia no tiene cierres contables registrados." ShowAction="False" />
                 <controls:StandardTable x:Name="TablaCierres" ContentMinWidth="840" IsVisible="{Binding MostrarResultados}">
-                    <controls:StandardTable.Header><Grid ColumnDefinitions="120,170,*,150" ColumnSpacing="12">
+                    <controls:StandardTable.Header><Grid ColumnDefinitions="120,170,*,72" ColumnSpacing="12">
                         <TextBlock Text="FECHA DE CIERRE" Classes="micro-header" />
                         <TextBlock Grid.Column="1" Text="CERRADO POR" Classes="micro-header" />
                         <TextBlock Grid.Column="2" Text="COMENTARIO" Classes="micro-header" />
-                        <TextBlock Grid.Column="3" Text="ACCIÓN" Classes="micro-header" />
+                        <TextBlock Grid.Column="3" Text="ACCIÓN" Classes="micro-header" HorizontalAlignment="Right" />
                     </Grid></controls:StandardTable.Header>
                     <controls:StandardTable.Rows><ItemsControl ItemsSource="{Binding Paginador.Elementos}"><ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="dto:CierreContableDto"><Border Classes="data-row"><Grid ColumnDefinitions="120,170,*,150" ColumnSpacing="12">
+                        <DataTemplate x:DataType="dto:CierreContableDto"><Border Classes="data-row"><Grid ColumnDefinitions="120,170,*,72" ColumnSpacing="12">
                             <TextBlock Text="{Binding FechaCierre, StringFormat={}{0:dd/MM/yyyy}}" Classes="entity-mono" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Text="{Binding CerradoPor}" ToolTip.Tip="{Binding CerradoPor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="2" Text="{Binding Comentario}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                            <Button Grid.Column="3" Classes="danger-button" Content="Eliminar cierre" AutomationProperties.Name="{Binding FechaCierre, StringFormat='Revisar eliminación del cierre del {0:dd/MM/yyyy}'}"
-                                    Command="{Binding $parent[UserControl].((vm:CierresContablesViewModel)DataContext).EliminarCommand}" CommandParameter="{Binding}" />
+                            <Button Grid.Column="3" Classes="row-action" HorizontalAlignment="Right" ToolTip.Tip="Revisar eliminación del último cierre" AutomationProperties.Name="{Binding FechaCierre, StringFormat='Revisar eliminación del cierre del {0:dd/MM/yyyy}'}"
+                                    Command="{Binding $parent[UserControl].((vm:CierresContablesViewModel)DataContext).EliminarCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="{StaticResource ActionIconDelete}" Width="18" Height="18" /></Button>
                         </Grid></Border></DataTemplate>
                     </ItemsControl.ItemTemplate></ItemsControl></controls:StandardTable.Rows>
                     <controls:StandardTable.Footer><controls:PaginationControl DataContext="{Binding Paginador}" /></controls:StandardTable.Footer>
