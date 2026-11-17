@@ -33,6 +33,9 @@ public static class Permisos
     public const string ContabilidadCerrar = "contabilidad.cerrar";
     public const string ContabilidadConsultar = "contabilidad.consultar";
 
+    public const string InicioInstitucional = "inicio.institucional";
+    public const string InicioMayoresAhorros = "inicio.mayores-ahorros";
+
     public const string ReportesVer = "reportes.ver";
 
     public const string AdminUsuarios = "admin.usuarios";
@@ -47,7 +50,7 @@ public static class Permisos
         AhorrosOperar, AhorrosConsultar, AhorrosAprobar, AhorrosCorregir, AhorrosBloquear,
         CreditosSolicitar, CreditosAprobar, CreditosDesembolsar, CreditosConsultar,
         ContabilidadRegistrar, ContabilidadCerrar, ContabilidadConsultar,
-        ReportesVer,
+        ReportesVer, InicioInstitucional, InicioMayoresAhorros,
         AdminUsuarios, AdminRoles,
         CatalogosConsultar, CatalogosGestionar
     ];

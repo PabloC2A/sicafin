@@ -30,7 +30,8 @@ public sealed class CreditosLandingViewModel : ModuleLandingViewModel
             new LandingLink("Consulta de créditos", "Ficha, tabla y movimientos", MaterialIconKind.FileDocumentOutline, "Creditos"),
             new LandingLink("Solicitud de crédito", "Datos del socio y su respaldo", MaterialIconKind.CreditCardPlusOutline, "SolicitudCredito"),
             new LandingLink("Cobro en ventanilla", "Cobro y devolución de cuotas", MaterialIconKind.CashCheck, "CobroCredito"),
-            new LandingLink("Aprobación y entrega", "Revisión y entrega del crédito", MaterialIconKind.CheckDecagramOutline, "AprobacionCredito"),
+            new LandingLink("Aprobar crédito", "Revisión de la solicitud", MaterialIconKind.CheckDecagramOutline, Rutas.AprobacionCredito),
+            new LandingLink("Desembolsar", "Entrega de un crédito aprobado", MaterialIconKind.CashCheck, Rutas.DesembolsoCredito),
             new LandingLink("Créditos y cobros", "Atrasos, arreglos de pago y respaldos", MaterialIconKind.Finance, "CarteraCredito"));
     }
 }
@@ -102,18 +103,6 @@ public sealed class AdminLandingViewModel : ModuleLandingViewModel
             new LandingLink("Sistema", "Roles y configuración", MaterialIconKind.CogOutline, "Sistema"),
             new LandingLink("Productos", "Créditos, ahorros y aportes", MaterialIconKind.PackageVariantClosed, "Productos"),
         ];
-        if (sesion is not null)
-        {
-            links = links.Where(link => link.RouteKey switch
-            {
-                Rutas.Organizacion => PermisosPorRuta.PuedeNavegar(Rutas.Sucursales, sesion.Tiene)
-                    || PermisosPorRuta.PuedeNavegar(Rutas.Personal, sesion.Tiene)
-                    || PermisosPorRuta.PuedeNavegar(Rutas.TerminalesCaja, sesion.Tiene),
-                Rutas.Sistema => PermisosPorRuta.PuedeNavegar(Rutas.RolesPermisos, sesion.Tiene)
-                    || PermisosPorRuta.PuedeNavegar(Rutas.ConfiguracionGeneral, sesion.Tiene),
-                _ => PermisosPorRuta.PuedeNavegar(link.RouteKey, sesion.Tiene),
-            }).ToArray();
-        }
         AgregarGrupo("Secciones", links);
     }
 }

@@ -1,121 +1,168 @@
-﻿using SICAFIN.Application.Caja.Consultas;
-using SICAFIN.Application.Caja.Dtos;
+using CommunityToolkit.Mvvm.Input;
+using MediatR;
+using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Inicio;
+using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Desktop.ViewModels.Inicio;
 
 public sealed partial class InicioViewModel
 {
-    private async Task CargarAsync(CancellationToken ct)
+    private Task CargarAsync(CancellationToken ct) => CargarBloquesAsync(BloquesVisibles, ct);
+
+    [RelayCommand]
+    private Task ReintentarBloqueAsync(BloqueInicio bloque, CancellationToken ct)
     {
+        if (IsBusy || !Visible(bloque)) return Task.CompletedTask;
+        return CargarBloquesAsync(bloque == BloqueInicio.Turno && VerProyeccion
+            ? [bloque, BloqueInicio.Proyeccion] : [bloque], ct);
+    }
+
+    private async Task CargarBloquesAsync(IReadOnlyList<BloqueInicio> bloques, CancellationToken ct)
+    {
+        if (bloques.Count == 0 || TokenVida.IsCancellationRequested) return;
         var revision = ++_revisionConsulta;
+        var version = _sesion.Version;
         using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
-        ct = ligada.Token;
-        if (DesdeInvalida || HastaInvalida)
+        bool Vigente() => !ligada.IsCancellationRequested && revision == _revisionConsulta && version == _sesion.Version;
+
+        if (VerPeriodo && (DesdeInvalida || HastaInvalida))
         {
             ErrorConsulta = "Corrija las fechas antes de actualizar.";
             return;
         }
-        ErrorConsulta = null;
+
+        ActualizarErrores();
         await EjecutarOperacionAsync(async () =>
         {
-            await CargarResumenFinancieroAsync(revision, ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            var turnos = await EnviarAsync(new ObtenerTurnoDelOperador(), ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            if (turnos.EsExitoso) TurnoActivo = turnos.Valor;
-            else ErrorConsulta = "No se pudo actualizar el turno de caja. Los datos mostrados pueden corresponder a la consulta anterior.";
-            await CargarProyeccionCajaAsync(turnos.EsExitoso ? turnos.Valor : null, revision, turnos.EsExitoso, ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-
-            var mora = await EnviarAsync(new ListarCarteraVencida(), ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            if (mora.EsExitoso) _filasMora = mora.Valor;
-            else ErrorConsulta = "No se pudo actualizar la mora. Los datos mostrados pueden corresponder a la consulta anterior.";
-            CreditosEnMora = _filasMora.Count;
-
-            // El backend limita cada página a 100. Publicar solo cuando el padrón
-            // completo esté disponible evita mostrar totales parciales como definitivos.
-            var socios = await EnviarAsync(new ListarClientes(TamanoPagina: 100), ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            if (socios.EsExitoso)
+            foreach (var bloque in bloques)
             {
-                var acumulados = new List<ClienteDto>(socios.Valor.Items);
-                var completo = true;
-                for (var pagina = 2; pagina <= socios.Valor.TotalPaginas; pagina++)
-                {
-                    var siguiente = await EnviarAsync(new ListarClientes(Pagina: pagina, TamanoPagina: 100), ct);
-                    if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-                    if (!siguiente.EsExitoso)
-                    {
-                        completo = false;
-                        break;
-                    }
-                    acumulados.AddRange(siguiente.Valor.Items);
-                }
-                if (completo) _todosSocios = acumulados;
-                else ErrorConsulta = "No se pudo actualizar el padrón completo de socios. Intente actualizar de nuevo.";
+                if (!Vigente()) return;
+                if (!Visible(bloque)) continue;
+                await CargarBloqueAsync(bloque, Vigente, ligada.Token);
             }
-            else ErrorConsulta = "No se pudo actualizar el padrón de socios. Intente actualizar de nuevo.";
-
-            (SegmentosSocios, TotalSociosTablero, BarrasMora, MaxMora, TotalMoraTablero) =
-                TableroInicioCalculado.CalcularComposicion(_todosSocios, _filasMora);
-            var movimientos = await EnviarAsync(new ListarMovimientosCaja(_hoy.AddDays(-364), _hoy), ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            if (movimientos.EsExitoso) _movimientosCaja = movimientos.Valor;
-            else ErrorConsulta = "No se pudo actualizar el flujo de caja. Intente actualizar de nuevo.";
-            TieneFlujo = movimientos.EsExitoso;
-            AplicarPeriodo();
-        }, ex => { if (revision != _revisionConsulta || ct.IsCancellationRequested) return; ErrorConsulta = "No se pudo actualizar todo el tablero. Intente de nuevo; los datos anteriores pueden seguir visibles."; _navigationStore.MostrarErrorInesperado(ex); }, sigueVigente: () => revision == _revisionConsulta && !ct.IsCancellationRequested);
+            if (Vigente()) ActualizarIndicadores();
+        }, ex =>
+        {
+            if (Vigente()) _navigationStore.MostrarErrorInesperado(ex);
+        }, sigueVigente: Vigente);
     }
 
-    private async Task CargarResumenFinancieroAsync(int revision, CancellationToken ct)
+    private async Task CargarBloqueAsync(BloqueInicio bloque, Func<bool> vigente, CancellationToken ct)
     {
+        async Task<IReadOnlyList<DomainError>> Consultar<T>(IRequest<Resultado<T>> solicitud, Action<T> publicar)
+        {
+            var respuesta = await EnviarAsync(solicitud, ct);
+            if (!vigente()) throw new OperationCanceledException();
+            if (respuesta.EsExitoso) publicar(respuesta.Valor);
+            return respuesta.Errores;
+        }
+
+        Task<IReadOnlyList<DomainError>> ConsultarProyeccionAsync()
+        {
+            if (TurnoActivo is not { EstaAbierto: true } turno)
+            {
+                Complementarios.ProyeccionNoDisponible(_cargados.Contains(BloqueInicio.Turno)
+                    ? "Abra un turno y actualice Inicio para calcular la estimación."
+                    : "El saldo del turno no está disponible.");
+                return Task.FromResult<IReadOnlyList<DomainError>>([]);
+            }
+
+            return Consultar(new ObtenerHistorialProyeccionInicio(turno.Id),
+                historial => Complementarios.PublicarProyeccion(
+                    ProyeccionCajaCalculada.Calcular(turno, historial, _hoy), turno.SaldoSistema));
+        }
+
         try
         {
-            var resumen = await EnviarAsync(new ObtenerResumenInicio(), ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            if (resumen is { EsExitoso: true }) Complementarios.Publicar(resumen.Valor);
-            else Complementarios.NoDisponible(resumen?.Errores.Any(e => e.Codigo == "FORBIDDEN") == true
-                ? "Se requiere permiso para ver reportes financieros."
-                : "No se pudo actualizar el resumen financiero. Intente actualizar de nuevo.");
+            IReadOnlyList<DomainError> errores = bloque switch
+            {
+                BloqueInicio.Turno => await Consultar(new ObtenerTurnoDelOperador(), t => TurnoActivo = t),
+                BloqueInicio.Proyeccion => await ConsultarProyeccionAsync(),
+                BloqueInicio.Socios => await CargarSociosAsync(vigente, ct),
+                BloqueInicio.Mora => await Consultar(new ListarCarteraVencida(), f => _filasMora = f),
+                BloqueInicio.Resumen => await Consultar(new ObtenerResumenInicio(), Complementarios.Publicar),
+                BloqueInicio.Flujo => await Consultar(new ListarMovimientosCaja(_hoy.AddDays(-364), _hoy), m =>
+                {
+                    _movimientosCaja = m;
+                    TieneFlujo = true;
+                }),
+                BloqueInicio.Ranking => await Consultar(new ListarMayoresAhorrosInicio(), Complementarios.PublicarMayoresAhorros),
+                _ => throw new ArgumentOutOfRangeException(nameof(bloque))
+            };
+            if (!vigente()) return;
+            if (errores.Count == 0)
+            {
+                _cargados.Add(bloque);
+                _errores.Remove(bloque);
+            }
+            else
+            {
+                RegistrarFallo(bloque, errores.Any(e => e.Codigo == "FORBIDDEN"));
+            }
         }
-        catch (OperationCanceledException) { throw; }
+        catch (OperationCanceledException) when (!vigente()) { return; }
         catch (Exception)
         {
-            if (!ct.IsCancellationRequested && revision == _revisionConsulta)
-                Complementarios.NoDisponible("No se pudo actualizar el resumen financiero. Intente actualizar de nuevo.");
+            if (!vigente()) return;
+            RegistrarFallo(bloque, denegado: false);
         }
+        ActualizarErrores();
     }
 
-    private async Task CargarProyeccionCajaAsync(TurnoCajaDto? actual, int revision, bool turnoDisponible, CancellationToken ct)
+    private async Task<IReadOnlyList<DomainError>> CargarSociosAsync(Func<bool> vigente, CancellationToken ct)
     {
-        if (actual is null || !actual.EstaAbierto)
+        var acumulados = new List<ClienteDto>();
+        for (var pagina = 1; ; pagina++)
         {
-            Complementarios.ProyeccionNoDisponible(turnoDisponible
-                ? "Abra un turno y actualice Inicio. La estimación usa únicamente el historial de esa caja."
-                : "No se pudo consultar el saldo actual de caja. Intente actualizar de nuevo.");
+            var respuesta = await EnviarAsync(new ListarClientes(Pagina: pagina, TamanoPagina: 100), ct);
+            if (!vigente()) throw new OperationCanceledException();
+            if (!respuesta.EsExitoso) return respuesta.Errores;
+            acumulados.AddRange(respuesta.Valor.Items);
+            if (pagina >= respuesta.Valor.TotalPaginas) break;
+        }
+        _todosSocios = acumulados;
+        return [];
+    }
+
+    private void RegistrarFallo(BloqueInicio bloque, bool denegado)
+    {
+        _cargados.Remove(bloque);
+        // Una falla transitoria no reemplaza un padrón completo por datos parciales.
+        if (denegado || bloque is not (BloqueInicio.Socios or BloqueInicio.Flujo)) LimpiarBloque(bloque);
+        if (bloque == BloqueInicio.Flujo) TieneFlujo = false;
+        if (bloque == BloqueInicio.Turno) LimpiarBloque(BloqueInicio.Proyeccion);
+        if (denegado)
+        {
+            _denegados.Add(bloque);
+            _errores.Remove(bloque);
+            if (bloque == BloqueInicio.Turno) _errores.Remove(BloqueInicio.Proyeccion);
+            ActualizarBloques();
             return;
         }
-        try
+
+        var seccion = bloque switch
         {
-            var historial = await EnviarAsync(new ListarTurnos(actual.CajaId), ct);
-            if (ct.IsCancellationRequested || revision != _revisionConsulta) return;
-            if (historial is { EsExitoso: true })
-                Complementarios.PublicarProyeccion(ProyeccionCajaCalculada.Calcular(actual, historial.Valor, _hoy), actual.SaldoSistema);
-            else Complementarios.ProyeccionNoDisponible("No se pudo consultar el historial de esta caja. Intente actualizar de nuevo.", actual.SaldoSistema);
-        }
-        catch (OperationCanceledException) { throw; }
-        catch (Exception)
-        {
-            if (!ct.IsCancellationRequested && revision == _revisionConsulta)
-                Complementarios.ProyeccionNoDisponible("No se pudo actualizar la proyección de caja. Intente actualizar de nuevo.", actual.SaldoSistema);
-        }
+            BloqueInicio.Turno => "el turno de caja",
+            BloqueInicio.Proyeccion => "la proyección de caja",
+            BloqueInicio.Socios => "el padrón de socios",
+            BloqueInicio.Mora => "la cartera vencida",
+            BloqueInicio.Resumen => "el resumen institucional",
+            BloqueInicio.Flujo => "el flujo de caja",
+            BloqueInicio.Ranking => "el ranking de ahorros",
+            _ => throw new ArgumentOutOfRangeException(nameof(bloque))
+        };
+        _errores[bloque] = $"No se pudo actualizar {seccion}.";
     }
 
-
-
+    private void ActualizarIndicadores()
+    {
+        CreditosEnMora = _filasMora.Count;
+        (SegmentosSocios, TotalSociosTablero, BarrasMora, MaxMora, TotalMoraTablero) =
+            TableroInicioCalculado.CalcularComposicion(_todosSocios, _filasMora);
+        AplicarPeriodo();
+    }
 }

@@ -14,12 +14,17 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class InicioFinancieroViewModelTests
 {
+    internal static SICAFIN.Desktop.Services.SesionActual SesionCompleta()
+        => CreditoFase7Datos.Sesion([.. SICAFIN.Domain.Seguridad.Permisos.Todos()]);
+
     internal static ResumenInicioDto Foto(decimal saldo = 150m) => new(new(2026, 11, 13), saldo, 3, 80m, 20m,
         [new("Activo", 1, 0), new("Aprobado", 1, 0)], [new("Al día", 1, 80m)],
         [new("Crédito para emprendimiento y mejora de vivienda", 1, 80m)],
-        [new(2026, 11, 100m)],
-        [new(Guid.NewGuid(), "Socio con nombres y apellidos muy extensos para comprobar el ajuste de columnas", 100m),
-         new(Guid.NewGuid(), "Ana", 50m)]);
+        [new(2026, 11, 100m)]);
+
+    internal static IReadOnlyList<MayorAhorroInicioDto> Ranking() =>
+        [new("Socio con nombres y apellidos muy extensos para comprobar el ajuste de columnas", 100m),
+         new("Ana", 50m)];
 
     internal static IMediator Mediador()
     {
@@ -29,20 +34,31 @@ public sealed class InicioFinancieroViewModelTests
         m.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso([]));
         m.Send(Arg.Any<ListarMovimientosCaja>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<MovimientoCajaDto>>.Exitoso([]));
         m.Send(Arg.Any<ObtenerResumenInicio>(), Arg.Any<CancellationToken>()).Returns(Resultado<ResumenInicioDto>.Exitoso(Foto()));
+        m.Send(Arg.Any<ListarMayoresAhorrosInicio>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<MayorAhorroInicioDto>>.Exitoso(Ranking()));
         return m;
     }
 
     [Fact]
-    public async Task DenegacionTrasRecargarLimpiaImportesYGraficos_ConservandoElTableroOperativo()
+    public async Task DenegacionTrasRecargarLimpiaImportesYGraficos_ConservandoRankingAutorizado()
     {
         var m = Mediador(); using var nav = new NavigationStore();
-        var vm = new InicioViewModel(m, nav, FechaFija.Defecto); await vm.CargaActual;
+        var vm = new InicioViewModel(m, nav, FechaFija.Defecto, InicioFinancieroViewModelTests.SesionCompleta()); await vm.CargaActual;
         Assert.Equal("$150.00", vm.Complementarios.AhorroTotal);
         m.Send(Arg.Any<ObtenerResumenInicio>(), Arg.Any<CancellationToken>()).Returns(Resultado<ResumenInicioDto>.Fallido(DomainError.Forbidden("Sin permiso")));
         await vm.RecargarCommand.ExecuteAsync(null);
         Assert.Equal("—", vm.Complementarios.AhorroTotal); Assert.Empty(vm.Complementarios.Desembolsos);
-        Assert.Empty(vm.Complementarios.MayoresAhorros); Assert.False(vm.Complementarios.HayComposicionCartera);
-        Assert.Contains("permiso", vm.Complementarios.EstadoConsulta); Assert.True(vm.TieneFlujo); Assert.Null(vm.ErrorConsulta);
+        Assert.True(vm.Complementarios.MostrarMayoresAhorros);
+        Assert.NotEmpty(vm.Complementarios.MayoresAhorros);
+        Assert.False(vm.Complementarios.HayComposicionCartera);
+        Assert.True(vm.TieneFlujo);
+        Assert.Null(vm.ErrorConsulta);
+
+        m.Send(Arg.Any<ListarMayoresAhorrosInicio>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<MayorAhorroInicioDto>>.Fallido(DomainError.Forbidden("Sin permiso")));
+        await vm.RecargarCommand.ExecuteAsync(null);
+        Assert.False(vm.Complementarios.MostrarMayoresAhorros);
+        Assert.Empty(vm.Complementarios.MayoresAhorros);
         vm.Desactivar();
     }
 
@@ -54,7 +70,7 @@ public sealed class InicioFinancieroViewModelTests
         var m = Mediador(); var pendiente = new TaskCompletionSource<Resultado<ResumenInicioDto>>(); var llamadas = 0;
         m.Send(Arg.Any<ObtenerResumenInicio>(), Arg.Any<CancellationToken>()).Returns(_ => ++llamadas == 1
             ? pendiente.Task : Task.FromResult(Resultado<ResumenInicioDto>.Exitoso(Foto(200m))));
-        using var nav = new NavigationStore(); var vm = new InicioViewModel(m, nav, FechaFija.Defecto);
+        using var nav = new NavigationStore(); var vm = new InicioViewModel(m, nav, FechaFija.Defecto, InicioFinancieroViewModelTests.SesionCompleta());
         if (salir) vm.Desactivar(); else await vm.RecargarCommand.ExecuteAsync(null);
         pendiente.SetResult(Resultado<ResumenInicioDto>.Exitoso(Foto(999m))); await vm.CargaActual;
         Assert.Equal(salir ? "—" : "$200.00", vm.Complementarios.AhorroTotal);

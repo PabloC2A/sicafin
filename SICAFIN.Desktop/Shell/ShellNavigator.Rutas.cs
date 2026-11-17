@@ -59,6 +59,7 @@ public sealed partial class ShellNavigator
         _routeFactories[Rutas.NuevoCredito] = CrearCreditoSolicitudViewModel;
         _routeFactories[Rutas.CobroCredito] = CrearCreditoCobranzaViewModel;
         _routeFactories[Rutas.AprobacionCredito] = CrearCreditoAprobacionViewModel;
+        _routeFactories[Rutas.DesembolsoCredito] = CrearCreditoAprobacionViewModel;
         _routeFactories[Rutas.CarteraCredito] = CrearCreditoCarteraViewModel;
         _routeFactories[Rutas.Restructuracion] = CrearCreditoCarteraViewModel;
         _routeFactories[Rutas.CobranzaRecuperacion] = CrearCreditoCarteraViewModel;
@@ -148,6 +149,7 @@ public sealed partial class ShellNavigator
         [Rutas.NuevoCredito] = Modulos.Creditos,
         [Rutas.CobroCredito] = Modulos.Creditos,
         [Rutas.AprobacionCredito] = Modulos.Creditos,
+        [Rutas.DesembolsoCredito] = Modulos.Creditos,
         [Rutas.CarteraCredito] = Modulos.Creditos,
         [Rutas.Restructuracion] = Modulos.Creditos,
         [Rutas.CobranzaRecuperacion] = Modulos.Creditos,

@@ -43,6 +43,7 @@ public sealed partial class BusquedaGlobalViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
     private readonly SesionActual? _sesion;
+    private readonly ObservadorSesion? _observadorSesion;
     private CancellationTokenSource? _busquedaCts;
     private int _revisionBusqueda;
 
@@ -82,7 +83,8 @@ public sealed partial class BusquedaGlobalViewModel : ViewModelBase
     public ObservableCollection<ResultadoBusqueda> Resultados { get; } = [];
     public IEnumerable<GrupoBusqueda> GruposResultados => Resultados
         .GroupBy(r => r.Grupo).Select(g => new GrupoBusqueda(g.Key == "Socio" ? "Socios encontrados" : "Pantallas y acciones", g.ToArray()));
-    public IReadOnlyList<ResultadoBusqueda> AccesosRapidos { get; }
+    [ObservableProperty]
+    private IReadOnlyList<ResultadoBusqueda> _accesosRapidos = [];
 
 
     [ObservableProperty]
@@ -100,8 +102,8 @@ public sealed partial class BusquedaGlobalViewModel : ViewModelBase
         _mediador = mediador;
         _navigationStore = navigationStore;
         _sesion = sesion;
-        AccesosRapidos = Pantallas.Where(p => PuedeAbrir(p.RouteKey) &&
-            p.RouteKey is Rutas.Socios or Rutas.SolicitudCredito or Rutas.CobroCredito or Rutas.TurnoCaja).ToArray();
+        _observadorSesion = sesion is null ? null : new ObservadorSesion(sesion, CambiarSesion);
+        ActualizarAccesos();
         Resultados.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(GruposResultados));
@@ -160,10 +162,12 @@ public sealed partial class BusquedaGlobalViewModel : ViewModelBase
     [RelayCommand]
     private async Task BuscarAsync(string texto, CancellationToken ct)
     {
-        if (texto.Trim().Length < 2) return;
+        if (texto.Trim().Length < 2 || TokenVida.IsCancellationRequested) return;
         var revision = ++_revisionBusqueda;
+        var versionSesion = _sesion?.Version;
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
         var token = linked.Token;
+        bool Vigente() => !token.IsCancellationRequested && revision == _revisionBusqueda && versionSesion == _sesion?.Version;
         ErrorBusqueda = string.Empty;
         var terminoNormalizado = Normalizar(texto);
         var resultados = Pantallas
@@ -176,7 +180,7 @@ public sealed partial class BusquedaGlobalViewModel : ViewModelBase
                 if (PuedeAbrir(Rutas.FichaSocio))
                 {
                     var socios = await _mediador.Send(new ListarClientes(Busqueda: texto, TamanoPagina: 8), token);
-                    if (token.IsCancellationRequested || revision != _revisionBusqueda) return;
+                    if (!Vigente()) return;
                     if (socios.EsExitoso)
                     {
                         foreach (var socio in socios.Valor.Items)
@@ -187,25 +191,58 @@ public sealed partial class BusquedaGlobalViewModel : ViewModelBase
                     else ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo. Los accesos a pantallas siguen disponibles.";
                 }
             }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+            catch (OperationCanceledException) when (!Vigente()) { return; }
             catch (Exception ex)
             {
-                if (revision != _revisionBusqueda || token.IsCancellationRequested) return;
+                if (!Vigente()) return;
                 _navigationStore.RegistrarErrorInesperado(ex, "Búsqueda global");
                 ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo. Los accesos a pantallas siguen disponibles.";
             }
-            if (token.IsCancellationRequested || revision != _revisionBusqueda) return;
+            if (!Vigente()) return;
             Resultados.Clear();
             foreach (var resultado in resultados.Take(15)) Resultados.Add(resultado);
             OnPropertyChanged(nameof(SinResultados));
         }, _ =>
         {
-            if (revision == _revisionBusqueda && !token.IsCancellationRequested)
+            if (Vigente())
                 ErrorBusqueda = "No se pudieron consultar los socios. Intenta buscar de nuevo.";
-        }, sigueVigente: () => revision == _revisionBusqueda);
+        }, sigueVigente: Vigente);
     }
 
-    private bool PuedeAbrir(string ruta) => _sesion is null || PermisosPorRuta.PuedeNavegar(ruta, _sesion.Tiene);
+    protected override void AlActivar()
+    {
+        _observadorSesion?.Iniciar();
+        ActualizarAccesos();
+    }
+
+    protected override void AlDesactivar()
+    {
+        _observadorSesion?.Detener();
+        LimpiarBusqueda();
+        AccesosRapidos = [];
+    }
+
+    private void CambiarSesion()
+    {
+        LimpiarBusqueda();
+        ActualizarAccesos();
+    }
+
+    private void LimpiarBusqueda()
+    {
+        ++_revisionBusqueda;
+        _busquedaCts?.Cancel();
+        EsperandoBusqueda = false;
+        Resultados.Clear();
+        ErrorBusqueda = string.Empty;
+        FinalizarOperacionCancelada();
+    }
+
+    private void ActualizarAccesos() => AccesosRapidos = Pantallas.Where(p => PuedeAbrir(p.RouteKey) &&
+        p.RouteKey is Rutas.Socios or Rutas.SolicitudCredito or Rutas.CobroCredito or Rutas.TurnoCaja).ToArray();
+
+    private bool PuedeAbrir(string ruta) => !TokenVida.IsCancellationRequested && (_sesion is null ||
+        (_sesion.Autenticado && PermisosPorRuta.PuedeNavegar(ruta, _sesion.Tiene)));
 
     private static bool Coincide(ResultadoBusqueda pantalla, string terminoNormalizado)
         => Normalizar($"{pantalla.Titulo} {pantalla.Detalle} {pantalla.PalabrasClave}")

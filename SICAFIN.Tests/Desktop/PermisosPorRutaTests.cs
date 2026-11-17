@@ -15,6 +15,7 @@ public sealed class PermisosPorRutaTests
     [InlineData("CierresContables", Permisos.ContabilidadConsultar)]
     [InlineData("PeriodoContable", Permisos.ContabilidadCerrar)]
     [InlineData("AprobacionCredito", Permisos.CreditosAprobar)]
+    [InlineData("DesembolsoCredito", Permisos.CreditosDesembolsar)]
     [InlineData("TurnoCaja", Permisos.AhorrosOperar)]
     public void RutasSensibles_ExigenSuPermiso(string ruta, string permiso)
     {
@@ -26,11 +27,21 @@ public sealed class PermisosPorRutaTests
     [Theory]
     [InlineData("Inicio")]
     [InlineData("CambiarClave")]
-    [InlineData("MenuSocios")]
     public void RutasSinPermiso_SoloExigenSesion(string ruta)
     {
         Assert.Null(PermisosPorRuta.Requerido(ruta));
         Assert.True(PermisosPorRuta.PuedeNavegar(ruta, _ => false));
+    }
+
+    [Theory]
+    [InlineData("MenuSocios", Permisos.ClientesCrear)]
+    [InlineData("Contabilidad", Permisos.ContabilidadRegistrar)]
+    [InlineData("Administracion", Permisos.AdminRoles)]
+    [InlineData("MenuPrestamos", Permisos.CreditosDesembolsar)]
+    public void Portada_SoloSeAbreSiTieneUnDestinoVisible(string ruta, string permiso)
+    {
+        Assert.False(PermisosPorRuta.PuedeNavegar(ruta, _ => false));
+        Assert.True(PermisosPorRuta.PuedeNavegar(ruta, p => p == permiso));
     }
 
     [Fact]

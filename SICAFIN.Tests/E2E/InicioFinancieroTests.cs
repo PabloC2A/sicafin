@@ -43,7 +43,21 @@ public sealed class InicioFinancieroTests : E2EJourneyTest
         Exitoso(await Send(mundo, new PagarCuota(credito, 20m, medio, mundo.Usuario, turno)), "Pago");
         var resumen = await Send(mundo, new ObtenerResumenInicio()); Exitoso(resumen, "Resumen con operaciones");
         Assert.Equal(150m, resumen.Valor.AhorroTotal); Assert.Equal(2, resumen.Valor.CuentasActivas);
-        Assert.Equal(150m, Assert.Single(resumen.Valor.MayoresAhorros).Saldo);
+        var ranking = await Send(mundo, new ListarMayoresAhorrosInicio());
+        Exitoso(ranking, "Ranking nominal autorizado");
+        Assert.Equal(150m, Assert.Single(ranking.Valor).Saldo);
+        var soloAgregados = mundo.Sesion with { Permisos = [Permisos.InicioInstitucional] };
+        var agregado = await Send(mundo, new ObtenerResumenInicio(), soloAgregados);
+        Exitoso(agregado, "Resumen sin ranking");
+        var contenido = System.Text.Json.JsonSerializer.Serialize(agregado.Valor);
+        Assert.DoesNotContain("E2E", contenido, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(socio.ToString(), contenido, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains((await Send(mundo, new ListarMayoresAhorrosInicio(), soloAgregados)).Errores,
+            e => e.Codigo == "FORBIDDEN");
+        var soloReportes = mundo.Sesion with { Permisos = [Permisos.ReportesVer] };
+        Assert.Contains((await Send(mundo, new ObtenerResumenInicio(), soloReportes)).Errores, e => e.Codigo == "FORBIDDEN");
+        Assert.Contains((await Send(mundo, new ListarMovimientosCaja(hoy, hoy), soloReportes)).Errores, e => e.Codigo == "FORBIDDEN");
+        Exitoso(await Send(mundo, new ListarMovimientosCaja(hoy, hoy), soloAgregados), "Flujo institucional");
         // Un mes de interés de 100 al 12 % anual = 1; los otros 19 del pago amortizan capital.
         Assert.Equal(81m, resumen.Valor.CapitalPendiente); Assert.Equal(19m, resumen.Valor.CapitalPagadoCronograma);
         Assert.Equal(2, resumen.Valor.EstadosCredito.Sum(e => e.Cantidad));
@@ -52,7 +66,7 @@ public sealed class InicioFinancieroTests : E2EJourneyTest
         Assert.Equal(100m, Assert.Single(resumen.Valor.Desembolsos).Monto);
         using var scope = mundo.Boot.Services.CreateScope(); var services = scope.ServiceProvider;
         services.GetRequiredService<SesionActual>().Iniciar(mundo.Sesion);
-        using var nav = new NavigationStore(); var vm = new InicioViewModel(services.GetRequiredService<IMediator>(), nav, services.GetRequiredService<IFechaOperativa>());
+        using var nav = new NavigationStore(); var vm = new InicioViewModel(services.GetRequiredService<IMediator>(), nav, services.GetRequiredService<IFechaOperativa>(), services.GetRequiredService<SesionActual>());
         await vm.CargaActual;
         Assert.Equal("$150.00", vm.Complementarios.AhorroTotal); Assert.Equal("$81.00", vm.Complementarios.CarteraTotal);
         Assert.Equal("19.0 %", vm.Complementarios.PorcentajeRecuperacion); Assert.Equal(12, vm.Complementarios.Desembolsos.Length);

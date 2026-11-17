@@ -1,14 +1,18 @@
+﻿using System.ComponentModel;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
+using SICAFIN.Desktop.Shell;
 
 namespace SICAFIN.Desktop.Controls.Layout;
 
 public sealed partial class Header : UserControl
 {
+    private static readonly string[] BotonesMenu =
+        ["MenuInstitucion", "MenuContabilidad", "MenuReportes", "MenuAdministracion", "MenuMiCuenta"];
+
     public Header()
     {
         InitializeComponent();
@@ -19,32 +23,66 @@ public sealed partial class Header : UserControl
         AvaloniaXamlLoader.Load(this);
     }
 
+    private MainShellViewModel? _shell;
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        Dispatcher.UIThread.Post(PropagarDataContext, DispatcherPriority.Loaded);
+        VincularMenu();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_shell is not null) _shell.PropertyChanged -= CambiarAccesos;
+        _shell = null;
+        base.OnDetachedFromVisualTree(e);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == DataContextProperty)
-            Dispatcher.UIThread.Post(PropagarDataContext, DispatcherPriority.Loaded);
+        if (change.Property == DataContextProperty && this.IsAttachedToVisualTree()) VincularMenu();
     }
 
-    /// <summary>
-    /// Los items del MenuFlyout no heredan el DataContext del botón anfitrión;
-    /// se propaga para que resuelvan sus comandos.
-    /// </summary>
-    private void PropagarDataContext()
+    private void VincularMenu()
     {
-        foreach (var boton in this.GetVisualDescendants().OfType<Button>())
-        {
-            if (boton.Flyout is not MenuFlyout flyout)
-                continue;
+        if (_shell is not null) _shell.PropertyChanged -= CambiarAccesos;
+        _shell = DataContext as MainShellViewModel;
+        if (_shell is not null) _shell.PropertyChanged += CambiarAccesos;
+        ActualizarMenu();
+    }
 
-            foreach (var item in flyout.Items.OfType<Control>())
-                item.DataContext = DataContext;
+    private void CambiarAccesos(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainShellViewModel.VersionMenu)) ActualizarMenu();
+    }
+
+    private void ActualizarMenu()
+    {
+        foreach (var nombre in BotonesMenu)
+        {
+            if (this.FindControl<Button>(nombre) is not { Flyout: MenuFlyout flyout } boton) continue;
+            var visible = false;
+            foreach (var item in flyout.Items.OfType<MenuItem>())
+                visible |= ActualizarOpcion(item);
+            boton.IsVisible = visible && (boton.Tag is not string ruta || _shell?.PuedeNavegarA(ruta) == true);
         }
+    }
+
+    private bool ActualizarOpcion(MenuItem item)
+    {
+        item.DataContext = DataContext;
+        var hijos = item.Items.OfType<MenuItem>().ToArray();
+        if (hijos.Length == 0)
+        {
+            item.IsVisible = item.CommandParameter is not string ruta || _shell?.PuedeNavegarA(ruta) == true;
+            return item.IsVisible;
+        }
+
+        var visible = false;
+        foreach (var hijo in hijos)
+            visible |= ActualizarOpcion(hijo);
+        item.IsVisible = visible;
+        return visible;
     }
 }

@@ -24,7 +24,7 @@
         <primitives:EmptyState IsVisible="{Binding MostrarSinTurno}"
                                IconKind="Calculator"
                                Title="Sin turno abierto"
-                               Message="No hay turno que arquear. Abra la ventanilla primero."
+                               Message="Su usuario no tiene un turno abierto asignado para arquear. Los turnos de otros cajeros deben contarlos y cerrarlos sus operadores."
                                ShowAction="False" />
 
         <StackPanel Spacing="16" IsVisible="{Binding HayTurnoAbierto}" IsEnabled="{Binding PuedeEditar}">

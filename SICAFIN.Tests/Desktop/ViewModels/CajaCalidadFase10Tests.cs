@@ -26,6 +26,7 @@ internal static class CajaCalidadFase10Datos
     public static TurnoCajaDto Turno() => new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), new(2026, 11, 15, 8, 0, 0), "denis.ruiz", 500m, 650m, "Abierto", null, null, null, null, []) { OperadorUsuario = "valeria.rios" };
     public static void Catalogos(IMediator m)
     {
+        m.Send(Arg.Any<ListarTurnos>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<TurnoCajaDto>>.Exitoso([]));
         m.Send(Arg.Any<ListarCajas>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CajaDto>>.Exitoso([new(Guid.NewGuid(), "Caja central", null, Guid.NewGuid(), true, null, null)]));
         m.Send(Arg.Any<ListarPersonal>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<PersonalDto>>.Exitoso([new(Guid.NewGuid(), "Valeria", "Ríos", "Valeria Ríos", "1710034065", "0991234567", null, Guid.NewGuid(), false, "Cajera", null, Guid.NewGuid(), true)]));
     }

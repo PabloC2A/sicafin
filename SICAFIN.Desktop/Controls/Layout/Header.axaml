@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="using:SICAFIN.Desktop.Shell"
@@ -76,7 +76,7 @@
                                 Spacing="4"
                                 VerticalAlignment="Center">
 
-<Button AutomationProperties.Name="Institución" Classes="toolbar-link" Classes.activo="{Binding EsModuloInstitucion}" ToolTip.Tip="Institución"><Button.Flyout><MenuFlyout Placement="BottomEdgeAlignedLeft"><MenuItem Header="Socios"><MenuItem
+<Button x:Name="MenuInstitucion" AutomationProperties.Name="Institución" Classes="toolbar-link" Classes.activo="{Binding EsModuloInstitucion}" ToolTip.Tip="Institución"><Button.Flyout><MenuFlyout Placement="BottomEdgeAlignedLeft"><MenuItem Header="Socios"><MenuItem
                                       Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.Socios}"><MenuItem.Header><primitives:IconLabel Icon="AccountMultipleOutline" Text="Lista de socios" Gap="10"/></MenuItem.Header>
                             </MenuItem>
                             <MenuItem
@@ -94,7 +94,9 @@
                                       Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.CobroCredito}"><MenuItem.Header><primitives:IconLabel Icon="CashCheck" Text="Cobro de cuota" Gap="10"/></MenuItem.Header>
                             </MenuItem>
                             <MenuItem
-                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.AprobacionCredito}"><MenuItem.Header><primitives:IconLabel Icon="CheckDecagramOutline" Text="Aprobación y entrega" Gap="10"/></MenuItem.Header>
+                                      Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.AprobacionCredito}"><MenuItem.Header><primitives:IconLabel Icon="CheckDecagramOutline" Text="Aprobar crédito" Gap="10"/></MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.DesembolsoCredito}"><MenuItem.Header><primitives:IconLabel Icon="CashCheck" Text="Desembolsar" Gap="10"/></MenuItem.Header>
                             </MenuItem>
                             <MenuItem
                                       Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.CarteraCredito}"><MenuItem.Header><primitives:IconLabel Icon="BriefcaseOutline" Text="Créditos y cobros" Gap="10"/></MenuItem.Header>
@@ -127,7 +129,7 @@
                             <MenuItem
                                       Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.HistorialTurnos}"><MenuItem.Header><primitives:IconLabel Icon="History" Text="Historial de turnos" Gap="10"/></MenuItem.Header>
                             </MenuItem></MenuItem></MenuFlyout></Button.Flyout><primitives:IconLabel Icon="BankOutline" Text="Institución" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False"/></Button>
-<Button AutomationProperties.Name="Contabilidad" Classes="toolbar-link tab-contabilidad" Classes.activo="{Binding EsModuloContabilidad}"
+<Button x:Name="MenuContabilidad" AutomationProperties.Name="Contabilidad" Classes="toolbar-link tab-contabilidad" Classes.activo="{Binding EsModuloContabilidad}"
                         ToolTip.Tip="Contabilidad">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom">
@@ -155,7 +157,7 @@
                     </Button.Flyout>
                     <primitives:IconLabel Icon="Calculator" Text="Contabilidad" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
-<Button AutomationProperties.Name="Reportes" Classes="toolbar-link tab-reportes" Classes.activo="{Binding EsModuloReportes}"
+<Button x:Name="MenuReportes" AutomationProperties.Name="Reportes" Tag="{x:Static routes:Rutas.Reportes}" Classes="toolbar-link tab-reportes" Classes.activo="{Binding EsModuloReportes}"
                         ToolTip.Tip="Reportes">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom">
@@ -175,7 +177,7 @@
                     </Button.Flyout>
                     <primitives:IconLabel Icon="FileChartOutline" Text="Reportes" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
-<Button AutomationProperties.Name="Administración" Classes="toolbar-link tab-admin" Classes.activo="{Binding EsModuloAdmin}"
+<Button x:Name="MenuAdministracion" AutomationProperties.Name="Administración" Classes="toolbar-link tab-admin" Classes.activo="{Binding EsModuloAdmin}"
                         ToolTip.Tip="Administración">
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom"><MenuItem Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.UsuariosSistema}"><MenuItem.Header><primitives:IconLabel Icon="AccountGroupOutline" Text="Usuarios" Gap="10"/></MenuItem.Header></MenuItem><MenuItem Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.Organizacion}"><MenuItem.Header><primitives:IconLabel Icon="OfficeBuildingOutline" Text="Organización" Gap="10"/></MenuItem.Header></MenuItem><MenuItem Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.Sistema}"><MenuItem.Header><primitives:IconLabel Icon="CogOutline" Text="Sistema" Gap="10"/></MenuItem.Header></MenuItem><MenuItem Command="{Binding NavigateToCommand}" CommandParameter="{x:Static routes:Rutas.Productos}"><MenuItem.Header><primitives:IconLabel Icon="PackageVariantClosed" Text="Productos" Gap="10"/></MenuItem.Header></MenuItem></MenuFlyout>
@@ -214,7 +216,7 @@
                                                  PrimerPlanoIcono="{DynamicResource OnPrimaryColor}"
                                                  VerticalAlignment="Center" />
 
-                <Button AutomationProperties.Name="Mi cuenta" Classes="toolbar-icon" Background="Transparent"
+                <Button x:Name="MenuMiCuenta" AutomationProperties.Name="Mi cuenta" Classes="toolbar-icon" Background="Transparent"
                         BorderThickness="0"
                         Padding="4"
                         Cursor="Hand"

@@ -16,6 +16,8 @@ internal sealed class CerrarTurnoHandler(
         var turno = await turnos.ObtenerPorIdAsync(comando.TurnoId, ct);
         if (turno is null)
             return DomainError.NotFound("Turno", comando.TurnoId);
+        if (!turno.PerteneceA(comando.UsuarioId))
+            return DomainError.Forbidden("El turno debe cerrarlo su operador asignado, después de contar su efectivo.");
 
         try
         {

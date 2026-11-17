@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Inicio;
+using SICAFIN.Domain.Seguridad;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Inicio;
@@ -33,6 +35,16 @@ public sealed class ProyeccionCajaPersistenciaTests : E2EJourneyTest
             }
             await db.SaveChangesAsync(); return true;
         });
+        var operador = mundo.Sesion with { Permisos = [Permisos.AhorrosOperar] };
+        var resumen = await Send(mundo, new ObtenerHistorialProyeccionInicio(id), operador);
+        Exitoso(resumen, "Historial propio");
+        Assert.Equal(DiasHistoria.Select(d => hoy.AddDays(-d)), resumen.Valor.Select(d => d.Fecha));
+        Assert.All(resumen.Valor, d => Assert.Equal(100m, d.Neto));
+        Assert.Contains((await Send(mundo, new ObtenerHistorialProyeccionInicio(id),
+            operador with { Codigo = "otro-operador" })).Errores, e => e.Codigo == "FORBIDDEN");
+        Assert.Contains((await Send(mundo, new ObtenerHistorialProyeccionInicio(id),
+            operador with { Permisos = [Permisos.ReportesVer] })).Errores, e => e.Codigo == "FORBIDDEN");
+
         var asientosAntes = await Db(mundo, db => db.AsientosContables.CountAsync());
         using var scope = mundo.Boot.Services.CreateScope(); var services = scope.ServiceProvider;
         services.GetRequiredService<SesionActual>().Iniciar(mundo.Sesion);
@@ -40,7 +52,7 @@ public sealed class ProyeccionCajaPersistenciaTests : E2EJourneyTest
         var historial = await m.Send(new ListarTurnos(actual.CajaId)); Exitoso(historial, "Historial de la caja");
         var movimiento = historial.Valor.SelectMany(t => t.Movimientos).First(x => x.Tipo == "Entrada");
         Assert.NotEqual(DateOnly.FromDateTime(movimiento.Fecha), movimiento.FechaValor);
-        using var nav = new NavigationStore(); var vm = new InicioViewModel(m, nav, services.GetRequiredService<IFechaOperativa>());
+        using var nav = new NavigationStore(); var vm = new InicioViewModel(m, nav, services.GetRequiredService<IFechaOperativa>(), services.GetRequiredService<SesionActual>());
         await vm.CargaActual; Assert.Equal("$1,070.00", vm.Complementarios.SaldoProyectado);
         await vm.RecargarCommand.ExecuteAsync(null); Assert.Equal("$1,070.00", vm.Complementarios.SaldoProyectado);
         var persistido = await services.GetRequiredService<SicafinDbContext>().TurnosCaja.AsNoTracking().SingleAsync(t => t.Id == id);

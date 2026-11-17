@@ -59,7 +59,7 @@ public sealed class MainShellViewModelTests
         // OJO: los VMs reales se construyen ANTES de configurar Returns:
         // sus ctores disparan cargas fire-and-forget que llaman al mediador,
         // y esa llamada "roba" el contexto de ultima-llamada de NSubstitute.
-        var home = new InicioViewModel(mediador, navigationStore, FechaFija.Defecto);
+        var home = new InicioViewModel(mediador, navigationStore, FechaFija.Defecto, sesion);
         var socios = new SociosListViewModel(mediador, sesion, navigationStore);
         var f = factory ?? Substitute.For<IViewModelFactory>();
         f.Crear<InicioViewModel>().Returns(home);
@@ -258,7 +258,7 @@ public sealed class MainShellViewModelTests
     }
 
     [Fact]
-    public void SinSesion_RolVacioYSoloRutasSinPermiso()
+    public void SinSesion_RolVacioYSinEntradasDeNavegacion()
     {
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
@@ -267,7 +267,7 @@ public sealed class MainShellViewModelTests
         var rutas = shell.SidebarViewModel.FlatItems.OfType<NavigationItem>().Select(i => i.RouteKey).ToList();
 
         Assert.Equal("Usuario", shell.SidebarViewModel.UserRole);
-        Assert.Equal(["Inicio"], rutas);
+        Assert.Empty(rutas);
     }
     [Fact]
     public async Task MarcarTodas_FalloParcial_ConservaLosAvisosPendientes()

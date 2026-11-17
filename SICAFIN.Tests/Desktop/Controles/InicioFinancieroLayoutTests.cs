@@ -17,7 +17,7 @@ public sealed class InicioFinancieroLayoutTests
     public Task MayoresAhorrosAlineadosConNombresLargosYResumenVisible(int ancho, bool oscuro) => HeadlessAvalonia.EjecutarAsync(async () =>
     {
         using var nav = new NavigationStore();
-        var vm = new InicioViewModel(InicioFinancieroViewModelTests.Mediador(), nav, FechaFija.Defecto); await vm.CargaActual;
+        var vm = new InicioViewModel(InicioFinancieroViewModelTests.Mediador(), nav, FechaFija.Defecto, InicioFinancieroViewModelTests.SesionCompleta()); await vm.CargaActual;
         vm.Complementarios.PublicarProyeccion(new(-1234567.89m, -176366.84m, 25,
             new(2026, 10, 14), new(2026, 11, 12), new(2026, 11, 20)), 1000m);
         var view = new InicioView { DataContext = vm };

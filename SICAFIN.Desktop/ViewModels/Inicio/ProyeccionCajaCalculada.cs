@@ -1,4 +1,5 @@
 using SICAFIN.Application.Caja.Dtos;
+using SICAFIN.Application.Inicio;
 
 namespace SICAFIN.Desktop.ViewModels.Inicio;
 
@@ -6,22 +7,18 @@ namespace SICAFIN.Desktop.ViewModels.Inicio;
 internal sealed record ProyeccionCajaCalculada(decimal? Saldo, decimal PromedioNetoDiario,
     int DiasConOperaciones, DateOnly Desde, DateOnly Hasta, DateOnly FechaEstimada)
 {
-    public const int DiasHistorial = 30;
+    public const int DiasHistorial = ObtenerHistorialProyeccionInicio.DiasHistorial;
     public const int DiasHorizonte = 7;
     public const int MinimoDiasConOperaciones = 3;
 
-    public static ProyeccionCajaCalculada Calcular(TurnoCajaDto actual, IReadOnlyList<TurnoCajaDto> turnos, DateOnly hoy)
+    public static ProyeccionCajaCalculada Calcular(TurnoCajaDto actual, IReadOnlyList<FlujoDiarioInicioDto> historial, DateOnly hoy)
     {
         var desde = hoy.AddDays(-DiasHistorial);
         var hasta = hoy.AddDays(-1);
-        var movimientos = turnos.Where(t => t.CajaId == actual.CajaId).DistinctBy(t => t.Id)
-            .SelectMany(t => t.Movimientos)
-            .Where(m => m.Tipo is "Entrada" or "Salida")
-            .Where(m => m.FechaValor >= desde && m.FechaValor <= hasta)
-            .ToArray();
-        var dias = movimientos.Select(m => m.FechaValor).Distinct().Count();
-        // El denominador incluye los días sin operaciones. El fondo inicial no es un ingreso operativo.
-        var promedio = movimientos.Sum(m => m.Tipo == "Salida" ? -m.Monto : m.Monto) / DiasHistorial;
+        var movimientos = historial.Where(d => d.Fecha >= desde && d.Fecha <= hasta).ToArray();
+        var dias = movimientos.Length;
+        // El denominador incluye los días sin operaciones.
+        var promedio = movimientos.Sum(d => d.Neto) / DiasHistorial;
         return new(actual.EstaAbierto && dias >= MinimoDiasConOperaciones
                 ? decimal.Round(actual.SaldoSistema + promedio * DiasHorizonte, 2, MidpointRounding.AwayFromZero) : null,
             promedio, dias, desde, hasta, hoy.AddDays(DiasHorizonte));

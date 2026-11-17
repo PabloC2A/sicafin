@@ -31,6 +31,8 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
     private bool _catalogosCargados;
     private bool _aperturaRegistrada;
     private long _revisionCarga;
+    private IReadOnlyList<TurnoCajaDto> _turnosAbiertos = [];
+    private bool _turnosConsultados;
     private Func<bool> CapturarContexto(bool incluirSeleccion = true)
     {
         var vida = TokenVida; var version = _sesion.Version; var revision = _revisionCarga; var caja = CajaId; var cajero = CajeroId;
@@ -79,6 +81,29 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
     public string CajaResumen => Cajas.FirstOrDefault(c => c.Id == CajaId)?.Nombre ?? "Sin seleccionar";
     public string CajeroResumen => Cajeros.FirstOrDefault(c => c.Id == CajeroId)?.NombreCompleto ?? "Sin seleccionar";
     public string FondoResumen => FondoInicial is null ? "Sin ingresar" : $"$ {FondoInicial.Value:N2}";
+    public bool CajaOcupada => _turnosAbiertos.Any(t => t.CajaId == CajaId);
+    public bool TieneTurnoPropio => _turnosAbiertos.Any(t => string.Equals(t.OperadorUsuario, _sesion.Codigo, StringComparison.OrdinalIgnoreCase));
+    private bool OperadorSeleccionadoOcupado => Cajeros.FirstOrDefault(p => p.Id == CajeroId) is { } personal
+        && _turnosAbiertos.Any(t => t.PersonalId == personal.Id || ((personal.UsuarioId is null || personal.UsuarioId == _sesion.Id) &&
+            string.Equals(t.OperadorUsuario, _sesion.Codigo, StringComparison.OrdinalIgnoreCase)));
+    public string EstadoCajaSeleccionada => !_turnosConsultados
+        ? "La disponibilidad de caja aún no está confirmada. Use Recargar antes de abrir."
+        : _turnosAbiertos.FirstOrDefault(t => t.CajaId == CajaId) is { } turno
+        ? $"Esta caja está ocupada por {turno.OperadorUsuario} desde {turno.AperturaEn:dd/MM/yyyy HH:mm}. Ese operador debe realizar el arqueo y cierre. Abrir el turno como administrador no transfiere su efectivo."
+        : TieneTurnoPropio && OperadorSeleccionadoOcupado ? "Su usuario ya tiene un turno abierto. Vuelva a Ventanilla para usarlo o cerrarlo."
+        : OperadorSeleccionadoOcupado ? "El cajero seleccionado ya tiene un turno abierto. Debe usarlo o cerrarlo antes de abrir otro."
+        : "La caja está disponible. Revise a qué usuario se asignará el turno antes de confirmar.";
+    public string AsignacionTurno => Cajeros.FirstOrDefault(p => p.Id == CajeroId) is { } personal
+        ? personal.UsuarioId is null || personal.UsuarioId == _sesion.Id
+            ? $"Operará el usuario {_sesion.Codigo}."
+            : $"Operará el usuario vinculado a {personal.NombreCompleto}. Usted ({_sesion.Codigo}) solo registra la apertura; para depósitos y retiros debe ingresar el operador asignado."
+        : "Seleccione el cajero responsable para identificar quién operará el turno.";
+    private void ActualizarEstadoTurnos()
+    {
+        OnPropertyChanged(nameof(CajaOcupada)); OnPropertyChanged(nameof(TieneTurnoPropio));
+        OnPropertyChanged(nameof(EstadoCajaSeleccionada)); OnPropertyChanged(nameof(AsignacionTurno));
+        AbrirCommand.NotifyCanExecuteChanged();
+    }
 
     public CajaAperturaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
     {
@@ -91,6 +116,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
 
     partial void OnCajaIdChanged(Guid value)
     {
+        ActualizarEstadoTurnos();
         OnPropertyChanged(nameof(CajaResumen));
         RevalidarSiTieneError(nameof(CajaId), ValidarCaja);
         AbrirCommand.NotifyCanExecuteChanged();
@@ -98,6 +124,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
 
     partial void OnCajeroIdChanged(Guid value)
     {
+        ActualizarEstadoTurnos();
         OnPropertyChanged(nameof(CajeroResumen));
         RevalidarSiTieneError(nameof(CajeroId), ValidarCajero);
         AbrirCommand.NotifyCanExecuteChanged();
@@ -110,7 +137,8 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         AbrirCommand.NotifyCanExecuteChanged();
     }
 
-    private bool PuedeAbrir() => TienePermisoOperacion && !_aperturaRegistrada && PuedeEditar && _catalogosCargados && !HasErrors;
+    private bool PuedeAbrir() => TienePermisoOperacion && !_aperturaRegistrada && PuedeEditar && _catalogosCargados
+        && _turnosConsultados && !CajaOcupada && !OperadorSeleccionadoOcupado && !HasErrors;
 
     private bool ValidarCaja()
     {
@@ -132,7 +160,8 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(PuedeAbrir))]
     private async Task AbrirAsync(CancellationToken ct)
     {
-        if (!TienePermisoOperacion || _aperturaRegistrada || !PuedeEditar || !_catalogosCargados) return;
+        if (!TienePermisoOperacion || _aperturaRegistrada || !PuedeEditar || !_catalogosCargados
+            || !_turnosConsultados || CajaOcupada || OperadorSeleccionadoOcupado) return;
         LimpiarErrores();
 
         bool valido = ValidarCaja();
@@ -164,6 +193,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
             [
                 ("Equipo de caja:", caja),
                 ("Cajero responsable:", cajero),
+                ("Asignación:", AsignacionTurno),
                 ("Fondo inicial:", $"$ {fondoValor:N2}"),
             ]);
         await Task.CompletedTask;
@@ -180,11 +210,12 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
+                await CargarAsync(ct);
                 return;
             }
 
             _aperturaRegistrada = true; AbrirCommand.NotifyCanExecuteChanged();
-            _navigationStore.MostrarExito($"Turno abierto correctamente con fondo de $ {fondoValor:N2}.");
+            _navigationStore.MostrarExito($"Turno abierto correctamente con fondo de $ {fondoValor:N2}. {AsignacionTurno}");
             _navigationStore.IrATurno();
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -219,6 +250,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
         {
 
             ErrorCarga = string.Empty;
+            _turnosConsultados = false;
             var rCajas = await EnviarAsync(new ListarCajas(true), ct);
             if (rCajas.EsExitoso)
             {
@@ -252,7 +284,7 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
 
                 if (CajeroId == Guid.Empty && Cajeros.Count > 0)
                 {
-                    CajeroId = Cajeros[0].Id;
+                    CajeroId = (Cajeros.FirstOrDefault(p => p.UsuarioId == _sesion.Id) ?? Cajeros[0]).Id;
                 }
                 OnPropertyChanged(nameof(CajeroResumen));
             }
@@ -262,6 +294,19 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
                 _navigationStore.MostrarErrores(rPersonal.Errores);
             }
             _catalogosCargados = true;
+            if (string.IsNullOrWhiteSpace(ErrorCarga))
+            {
+                var turnos = await EnviarAsync(new ListarTurnos(SoloAbiertos: true), ct);
+                if (turnos.EsExitoso)
+                {
+                    _turnosAbiertos = turnos.Valor.Where(t => t.EstaAbierto).ToArray();
+                    _turnosConsultados = true;
+                    if (CajaOcupada && Cajas.FirstOrDefault(c => _turnosAbiertos.All(t => t.CajaId != c.Id)) is { } libre)
+                        CajaId = libre.Id;
+                }
+                else ErrorCarga = "No se pudo comprobar qué cajas están ocupadas. Recargue antes de abrir un turno.";
+            }
+            ActualizarEstadoTurnos();
         }, ex =>
         {
             ErrorCarga = "No se pudieron cargar los datos de apertura. Usa Recargar para reintentar.";

@@ -32,6 +32,7 @@
         <layout:PageHeader Title="Socios"
                            Subtitle="Busca por nombre o documento y abre la ficha completa del socio."
                            Breadcrumb="Inicio › Socios › Padrón"
+                           ShowPrimaryAction="{Binding PuedeRegistrarSocio}"
                            PrimaryActionText="Registrar socio"
                            PrimaryActionCommand="{Binding NuevoSocioCommand}"
                            SecondaryActionText="Actualizar"

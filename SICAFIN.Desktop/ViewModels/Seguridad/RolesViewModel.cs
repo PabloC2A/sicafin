@@ -31,6 +31,7 @@ public sealed partial class PermisoOpcion : ObservableObject
         SeguridadPermisos.CreditosDesembolsar,
         SeguridadPermisos.ContabilidadRegistrar,
         SeguridadPermisos.ContabilidadCerrar,
+        SeguridadPermisos.InicioMayoresAhorros,
         SeguridadPermisos.AdminUsuarios,
         SeguridadPermisos.AdminRoles,
         SeguridadPermisos.CatalogosGestionar,
@@ -50,6 +51,8 @@ public sealed partial class PermisoOpcion : ObservableObject
         "corregir" => "Corregir movimientos", "bloquear" => "Bloquear cuentas",
         "registrar" => "Registrar asientos",
         "ver" => "Ver reportes", "usuarios" => "Gestionar usuarios", "roles" => "Gestionar roles",
+        "institucional" => "Ver indicadores institucionales y flujo global",
+        "mayores-ahorros" => "Ver nombres y saldos del ranking de ahorros",
         "gestionar" => "Gestionar catálogos", _ => nombre
     };
 
@@ -200,6 +203,7 @@ public sealed partial class RolesViewModel : ViewModelBase
         "caja" => "Caja",
         "contabilidad" => "Contabilidad",
         "reportes" => "Reportes",
+        "inicio" => "Inicio",
         "admin" => "Administración",
         "catalogos" => "Catálogos",
         _ => prefijo,

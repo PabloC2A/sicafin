@@ -163,7 +163,9 @@ public sealed partial class MainShellViewModel
             if (cambioAcceso)
             {
                 SidebarViewModel.ActualizarSesion(nueva.Nombres, nueva.Rol,
-                    ruta => PermisosPorRuta.PuedeNavegar(ruta, _sesion.Tiene));
+                    PuedeNavegarA);
+                navigationStore.CloseModal();
+                VersionMenu++;
                 _navigator.ActualizarIdentidad(nueva.Nombres, nueva.Rol);
                 NavegarA(Rutas.Inicio);
             }

@@ -22,7 +22,7 @@ public static class SeedRoles
             Permisos.CreditosSolicitar, Permisos.CreditosAprobar,
             Permisos.CreditosDesembolsar, Permisos.CreditosConsultar,
             Permisos.ContabilidadRegistrar, Permisos.ContabilidadConsultar,
-            Permisos.ReportesVer,
+            Permisos.ReportesVer, Permisos.InicioInstitucional,
             Permisos.CatalogosConsultar, Permisos.CatalogosGestionar
         ]),
         ("Contador", "Operación financiera y contable sin aprobar créditos ni cerrar",
@@ -31,7 +31,7 @@ public static class SeedRoles
             Permisos.AhorrosOperar, Permisos.AhorrosConsultar,
             Permisos.CreditosSolicitar, Permisos.CreditosConsultar,
             Permisos.ContabilidadRegistrar, Permisos.ContabilidadConsultar,
-            Permisos.ReportesVer,
+            Permisos.ReportesVer, Permisos.InicioInstitucional,
             Permisos.CatalogosConsultar
         ]),
         ("Cajero", "Ventanilla: clientes, depósitos, retiros y cobros",

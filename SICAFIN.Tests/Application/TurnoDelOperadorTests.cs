@@ -20,6 +20,20 @@ namespace SICAFIN.Tests.Application;
 public sealed class TurnoDelOperadorTests
 {
     [Fact]
+    public async Task CerrarTurnoAjeno_NoModificaEstadoNiSaldo()
+    {
+        var turno = TurnoDe(OtroCajero);
+        var turnos = Substitute.For<ITurnoCajaRepositorio>();
+        turnos.ObtenerPorIdAsync(turno.Id, Arg.Any<CancellationToken>()).Returns(turno);
+        var uow = Substitute.For<IUnitOfWork>();
+        var r = await new CerrarTurnoHandler(turnos, uow, Substitute.For<IFechaOperativa>())
+            .Handle(new CerrarTurno(turno.Id, 100m, Cajero), CancellationToken.None);
+        Assert.Contains(r.Errores, e => e.Codigo == "FORBIDDEN");
+        Assert.True(turno.EstaAbierto);
+        Assert.Equal(100m, turno.SaldoSistema);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+    [Fact]
     public async Task TurnoAbiertoPorSupervisor_ExponeOperadorAsignadoEnConsulta()
     {
         var turno = TurnoCaja.Abrir(Guid.NewGuid(), Guid.NewGuid(), 100m, "supervisor", operadorUsuario: Cajero);

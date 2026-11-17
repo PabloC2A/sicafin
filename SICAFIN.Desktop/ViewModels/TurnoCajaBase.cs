@@ -30,7 +30,7 @@ public abstract partial class TurnoCajaBase : ViewModelBase
         : TextosComunes.TurnoAbierto;
 
     /// <summary>Texto cuando no hay turno; cada pantalla puede precisarlo.</summary>
-    protected virtual string TextoSinTurno => "Sin turno abierto (solo pagos sin efectivo)";
+    protected virtual string TextoSinTurno => "Sin turno abierto asignado a su usuario (solo pagos sin efectivo).";
 
     /// <summary>Id del turno para operaciones en efectivo; null si no aplica.</summary>
     protected Guid? TurnoIdParaEfectivo(bool esEfectivo) => TurnoCaja.TurnoIdParaEfectivo(TurnoActivo, esEfectivo);

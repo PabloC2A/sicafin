@@ -26,7 +26,7 @@ public sealed partial class SesionActual : ObservableObject, IUsuarioActual
     public Guid Id => Sesion?.UsuarioId ?? Guid.Empty;
 
     public bool Tiene(string permiso)
-        => Sesion?.Permisos.Contains(permiso) == true;
+        => Sesion?.Permisos.Contains(permiso, StringComparer.OrdinalIgnoreCase) == true;
 
     public void Iniciar(SesionDto sesion)
     {

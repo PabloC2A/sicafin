@@ -40,12 +40,7 @@ public sealed partial class SidebarViewModel : ObservableViewModel
         UserName = userName;
         UserRole = string.IsNullOrEmpty(userRole) ? "Usuario" : userRole;
         UserInitial = string.IsNullOrEmpty(userName) ? "?" : userName[..1].ToUpperInvariant();
-        PuedeConfigurar = new[]
-        {
-            Rutas.UsuariosSistema, Rutas.RolesPermisos, Rutas.Personal,
-            Rutas.Productos, Rutas.Sucursales, Rutas.TerminalesCaja,
-            Rutas.ConfiguracionGeneral,
-        }.Any(puedeNavegar);
+        PuedeConfigurar = puedeNavegar(Rutas.Administracion);
         _solicitudNavegacion++;
         AccesosRapidos.Clear();
         FlatItems.Clear();

@@ -40,7 +40,7 @@ public abstract partial class ModuleLandingViewModel : ViewModelBase
     [RelayCommand]
     private void NavegarRuta(string text)
     {
-        if (!TokenVida.IsCancellationRequested) Store.SolicitarNavegacion(text == "Inicio" ? Rutas.Inicio : Rutas.Administracion);
+        Navegar(text == "Inicio" ? Rutas.Inicio : Rutas.Administracion);
     }
 
     protected ModuleLandingViewModel(NavigationStore navigationStore, SesionActual? sesion = null)

@@ -32,7 +32,7 @@
         </Border>
         <primitives:EmptyState IsVisible="{Binding MostrarSinTurno}"
                                IconKind="CashRegister"
-                               Title="Ventanilla cerrada"
+                               Title="Sin turno asignado a su usuario"
                                Message="Abra un turno con fondo inicial para comenzar operaciones."
                                ActionText="Abrir turno"
                                ActionCommand="{Binding IrAperturaCommand}"

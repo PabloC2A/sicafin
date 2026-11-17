@@ -362,6 +362,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     [RelayCommand]
     private void Editar()
     {
+        if (!PuedeEditarDatos || TokenVida.IsCancellationRequested) return;
         if (Detalle is null)
         {
             _navigationStore.MostrarError("Consulte primero la ficha de un socio.");

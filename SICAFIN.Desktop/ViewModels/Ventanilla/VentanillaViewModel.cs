@@ -51,7 +51,7 @@ public sealed partial class VentanillaViewModel : ConsultaTurnoViewModelBase
     public ObservableCollection<string> TiposMovimiento { get; } = ["Entrada", "Salida", "Ajuste"];
 
     public string EstadoTexto => TurnoAbierto is null
-        ? "Ventanilla cerrada — abra un turno para operar"
+        ? "Su usuario no tiene un turno asignado. Revise la disponibilidad de las cajas antes de abrir uno."
         : $"Turno abierto desde {TurnoAbierto.AperturaEn:dd/MM/yyyy HH:mm} · Saldo $ {TurnoAbierto.SaldoSistema:N2}";
 
     /// <summary>

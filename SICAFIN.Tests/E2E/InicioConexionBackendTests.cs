@@ -28,7 +28,7 @@ public sealed class InicioConexionBackendTests : E2EJourneyTest
         db.ChangeTracker.Clear();
         using var nav = new NavigationStore();
         var vm = new InicioViewModel(servicios.GetRequiredService<IMediator>(), nav,
-            servicios.GetRequiredService<IFechaOperativa>());
+            servicios.GetRequiredService<IFechaOperativa>(), servicios.GetRequiredService<SesionActual>());
         await vm.CargaActual;
         Assert.Null(vm.ErrorConsulta);
         Assert.Equal("205", vm.TotalSociosTablero);

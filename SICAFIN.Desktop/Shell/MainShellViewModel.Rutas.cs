@@ -26,6 +26,11 @@ public sealed partial class MainShellViewModel
     [NotifyPropertyChangedFor(nameof(EsModuloAdmin))]
     private string? _moduloActual;
 
+    [ObservableProperty] private int _versionMenu;
+
+    public bool PuedeNavegarA(string ruta)
+        => _sesion.Autenticado && PermisosPorRuta.PuedeNavegar(ruta, _sesion.Tiene);
+
     public bool EsModuloInstitucion => EsModuloSocios || EsModuloCreditos || EsModuloCaptaciones || EsModuloCaja;
 
     public bool EsModuloSocios => ModuloActual == Modulos.Socios;

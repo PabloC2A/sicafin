@@ -15,6 +15,7 @@ using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Shell;
 using SICAFIN.Desktop.Presentation.Pagination;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Domain.Clientes;
@@ -32,6 +33,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
 
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
+    private readonly ObservadorSesion _observadorSesion;
     private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
@@ -221,10 +223,12 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     protected override void AlDesactivar()
     {
         _filtroAutomaticoCts?.Cancel();
+        _observadorSesion.Detener();
     }
 
     protected override void AlActivar()
     {
+        _observadorSesion.Iniciar();
         _abriendoFicha = false;
         VerFichaCommand.NotifyCanExecuteChanged();
     }
@@ -250,6 +254,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         BusyMessage = "Cargando lista de socios...";
         _mediador = mediador;
         _sesion = sesion;
+        _observadorSesion = new ObservadorSesion(sesion, () => OnPropertyChanged(nameof(PuedeRegistrarSocio)));
         _navigationStore = navigationStore;
         IniciarCarga(BuscarAsync, _navigationStore.MostrarErrorInesperado);
     }
@@ -341,10 +346,13 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         _navigationStore.IrAFichaSocio(Seleccionado.Id);
     }
 
+    public bool PuedeRegistrarSocio => PermisosPorRuta.PuedeNavegar(Rutas.RegistrarSocio, _sesion.Tiene);
+
     [RelayCommand]
     private void NuevoSocio()
     {
-        _navigationStore.SolicitarNavegacion(Rutas.RegistrarSocio);
+        if (!TokenVida.IsCancellationRequested && PuedeRegistrarSocio)
+            _navigationStore.SolicitarNavegacion(Rutas.RegistrarSocio);
     }
 
     [RelayCommand]

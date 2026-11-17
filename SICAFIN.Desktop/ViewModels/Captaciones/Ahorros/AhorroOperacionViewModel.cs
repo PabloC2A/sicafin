@@ -314,7 +314,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
         var medio = MediosPago.First(m => m.Id == MedioPagoId);
         if (medio.EsEfectivo && TurnoActivo is null)
         {
-            _navigationStore.MostrarError("Regla de Ventanilla: todo movimiento de efectivo exige turno de caja abierto.");
+            _navigationStore.MostrarError($"El usuario '{_sesion.Codigo}' no tiene un turno abierto asignado. En Caja revise qué operador ocupa cada equipo. Un turno abierto para otro cajero no permite operar efectivo con esta sesión.");
             return;
         }
 

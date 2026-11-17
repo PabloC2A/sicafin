@@ -64,7 +64,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         _userName = sesion.Sesion?.Nombres ?? string.Empty;
         _userRole = sesion.Rol;
         SidebarViewModel = new SidebarViewModel(
-            _userName, _userRole, ruta => PermisosPorRuta.PuedeNavegar(ruta, sesion.Tiene));
+            _userName, _userRole, PuedeNavegarA);
         SidebarViewModel.ItemSelected += OnSidebarItemSelected;
         SidebarViewModel.LogoutRequested += Logout;
         SidebarViewModel.PropertyChanged += OnSidebarPropertyChanged;
@@ -234,12 +234,19 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         {
             case "Search": AbrirBusquedaCommand.Execute(null); return true;
             case "Help": AbrirTecladoCommand.Execute(null); return true;
-            case "Socios": NavigateToCommand.Execute(Rutas.Socios); return true;
-            case "Caja": NavigateToCommand.Execute(Rutas.TurnoCaja); return true;
-            case "Cobro": NavigateToCommand.Execute(Rutas.CobroCredito); return true;
+            case "Socios": return EjecutarAtajoRuta(Rutas.Socios);
+            case "Caja": return EjecutarAtajoRuta(Rutas.TurnoCaja);
+            case "Cobro": return EjecutarAtajoRuta(Rutas.CobroCredito);
             default: return false;
         }
     }
+    private bool EjecutarAtajoRuta(string ruta)
+    {
+        if (!PuedeNavegarA(ruta)) return false;
+        NavigateToCommand.Execute(ruta);
+        return true;
+    }
+
     [RelayCommand]
     private void AbrirApariencia() => navigationStore.ShowModal(
         new ViewModels.Dialogs.AparienciaDialogViewModel(navigationStore, _apariencia ?? new ServicioApariencia()));

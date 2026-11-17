@@ -39,6 +39,7 @@ public static class Rutas
     public const string NuevoCredito = nameof(NuevoCredito);
     public const string CobroCredito = nameof(CobroCredito);
     public const string AprobacionCredito = nameof(AprobacionCredito);
+    public const string DesembolsoCredito = nameof(DesembolsoCredito);
     public const string CarteraCredito = nameof(CarteraCredito);
     public const string Restructuracion = nameof(Restructuracion);
     public const string CobranzaRecuperacion = nameof(CobranzaRecuperacion);

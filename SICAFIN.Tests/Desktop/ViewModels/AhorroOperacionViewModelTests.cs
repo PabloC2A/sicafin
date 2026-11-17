@@ -106,9 +106,9 @@ public sealed class AhorroOperacionViewModelTests
 
         await vm.ConfirmarCommand.ExecuteAsync(null);
 
-        Assert.Equal(
-            "Regla de Ventanilla: todo movimiento de efectivo exige turno de caja abierto.",
-            navigationStore.MensajeNotificacion);
+        Assert.Contains("no tiene un turno abierto asignado", navigationStore.MensajeNotificacion);
+        Assert.Contains("otro cajero", navigationStore.MensajeNotificacion);
+        await mediador.DidNotReceive().Send(Arg.Any<SICAFIN.Application.Ahorros.Comandos.DepositarAhorro>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

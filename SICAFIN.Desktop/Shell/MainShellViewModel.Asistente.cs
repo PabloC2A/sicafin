@@ -7,7 +7,7 @@ public sealed partial class MainShellViewModel
 {
     public SICAFIN.Desktop.Services.GuideProgressService GuideProgress { get; }
 
-    public bool PuedeAbrirGuia(string ruta) => PermisosPorRuta.PuedeNavegar(ruta, _sesion.Tiene);
+    public bool PuedeAbrirGuia(string ruta) => PuedeNavegarA(ruta);
 
     [ObservableProperty] private bool _asistenteAbierto;
     [RelayCommand] private void AbrirAsistente() => AsistenteAbierto = true;

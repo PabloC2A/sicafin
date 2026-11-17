@@ -15,24 +15,42 @@ namespace SICAFIN.Desktop.Shell;
 /// </summary>
 public static class PermisosPorRuta
 {
+    private static readonly string[] Captaciones =
+    [
+        Rutas.Ahorros, Rutas.AperturaAhorro, Rutas.SolicitudesAhorro, Rutas.TransferenciaAhorro,
+        Rutas.DepositoAhorro, Rutas.RetiroAhorro, Rutas.MantenimientoAhorro, Rutas.Aportes,
+        Rutas.AperturaAporte, Rutas.CompraCertificados, Rutas.CierreAporte,
+        Rutas.DepositoPlazoFijo, Rutas.PagosPlazoFijo
+    ];
+    private static readonly string[] Caja = [Rutas.TurnoCaja, Rutas.ArqueoCaja, Rutas.HistorialTurnos];
+    private static readonly string[] Administracion = [Rutas.UsuariosSistema, Rutas.Organizacion, Rutas.Sistema, Rutas.Productos];
+
+    private static readonly Dictionary<string, string[]> Portadas = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [Rutas.MenuSocios] = [Rutas.Socios, Rutas.RegistrarSocio, Rutas.FichaSocio],
+        [Rutas.MenuPrestamos] = [Rutas.Creditos, Rutas.SolicitudCredito, Rutas.CobroCredito,
+            Rutas.AprobacionCredito, Rutas.DesembolsoCredito, Rutas.CarteraCredito],
+        [Rutas.MenuAhorros] = Captaciones,
+        [Rutas.MenuAportes] = Captaciones,
+        [Rutas.MenuDPF] = Captaciones,
+        [Rutas.MenuVentanilla] = Caja,
+        [Rutas.Caja] = Caja,
+        [Rutas.MenuProductos] = [Rutas.ProductosCredito, Rutas.ProductosAhorro, Rutas.ProductosAporte],
+        [Rutas.MenuPuntosCaja] = Administracion,
+        [Rutas.MenuCatalogos] = Administracion,
+        [Rutas.Administracion] = Administracion,
+        [Rutas.Contabilidad] = [Rutas.LibroDiario, Rutas.AsientoManual, Rutas.Balance, Rutas.PlanCuentas,
+            Rutas.ResumenesAnuales, Rutas.CierresContables, Rutas.PeriodoContable],
+        [Rutas.Organizacion] = [Rutas.Sucursales, Rutas.Personal, Rutas.TerminalesCaja],
+        [Rutas.Sistema] = [Rutas.RolesPermisos, Rutas.ConfiguracionGeneral, Rutas.Respaldos],
+    };
+
+    internal static bool EsPortada(string ruta) => Portadas.ContainsKey(ruta);
+
     private static readonly HashSet<string> SoloSesion = new(StringComparer.OrdinalIgnoreCase)
     {
         Rutas.Inicio,
         Rutas.CambiarClave,
-        Rutas.MenuSocios,
-        Rutas.MenuPrestamos,
-        Rutas.MenuAhorros,
-        Rutas.MenuAportes,
-        Rutas.MenuDPF,
-        Rutas.MenuVentanilla,
-        Rutas.MenuProductos,
-        Rutas.MenuPuntosCaja,
-        Rutas.MenuCatalogos,
-        Rutas.Caja,
-        Rutas.Contabilidad,
-        Rutas.Administracion,
-        Rutas.Organizacion,
-        Rutas.Sistema,
     };
 
     private static readonly Dictionary<string, string> Requeridos = new(StringComparer.OrdinalIgnoreCase)
@@ -76,6 +94,7 @@ public static class PermisosPorRuta
         [Rutas.SolicitudCredito] = Permisos.CreditosSolicitar,
         [Rutas.NuevoCredito] = Permisos.CreditosSolicitar,
         [Rutas.AprobacionCredito] = Permisos.CreditosAprobar,
+        [Rutas.DesembolsoCredito] = Permisos.CreditosDesembolsar,
         [Rutas.CobroCredito] = Permisos.AhorrosOperar,
 
         // Ventanilla / caja
@@ -125,6 +144,8 @@ public static class PermisosPorRuta
         ArgumentNullException.ThrowIfNull(tienePermiso);
         if (string.IsNullOrWhiteSpace(ruta)) return false;
         if (Requerido(ruta) is { } permiso) return tienePermiso(permiso);
+        if (Portadas.TryGetValue(ruta, out var destinos))
+            return Array.Exists(destinos, destino => PuedeNavegar(destino, tienePermiso));
         return SoloSesion.Contains(ruta);
     }
 }

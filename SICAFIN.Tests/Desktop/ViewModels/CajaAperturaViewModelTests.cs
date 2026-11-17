@@ -16,6 +16,51 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 public sealed class CajaAperturaViewModelTests
 {
     [Fact]
+    public async Task CajaOcupada_InformaOperadorYNoOfreceOtraApertura()
+    {
+        var m = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var caja = Caja(); var cajero = Cajero();
+        m.Send(Arg.Any<ListarCajas>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CajaDto>>.Exitoso([caja]));
+        m.Send(Arg.Any<ListarPersonal>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<PersonalDto>>.Exitoso([cajero]));
+        var turno = CajaCalidadFase10Datos.Turno() with { CajaId = caja.Id, OperadorUsuario = "mariana.ponce" };
+        m.Send(Arg.Any<ListarTurnos>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<TurnoCajaDto>>.Exitoso([turno]));
+        var vm = new CajaAperturaViewModel(m, CajaCalidadFase10Datos.Sesion(), nav);
+        try
+        {
+            await vm.CargaActual;
+            vm.FondoInicial = 100m;
+            Assert.True(vm.CajaOcupada);
+            Assert.Contains("mariana.ponce", vm.EstadoCajaSeleccionada);
+            Assert.False(vm.AbrirCommand.CanExecute(null));
+            await vm.AbrirCommand.ExecuteAsync(null);
+            Assert.False(nav.IsModalOpen);
+            await m.DidNotReceive().Send(Arg.Any<AbrirTurno>(), Arg.Any<CancellationToken>());
+            m.Send(Arg.Any<ListarTurnos>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<TurnoCajaDto>>.Exitoso([]));
+            vm.RecargarCommand.Execute(null);
+            await vm.CargaActual;
+            Assert.False(vm.CajaOcupada);
+            Assert.True(vm.AbrirCommand.CanExecute(null));
+        }
+        finally { vm.Desactivar(); }
+    }
+
+    [Fact]
+    public async Task ComprobarTurnosFalla_NoAsumeQueLaCajaEstaLibre()
+    {
+        var m = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var vm = CrearApertura(m, nav);
+        await vm.CargaActual;
+        m.Send(Arg.Any<ListarTurnos>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<TurnoCajaDto>>.Fallido(DomainError.BusinessRule("No disponible")));
+        vm.RecargarCommand.Execute(null);
+        await vm.CargaActual;
+        Assert.True(vm.HayErrorCarga);
+        Assert.False(vm.AbrirCommand.CanExecute(null));
+        vm.Desactivar();
+    }
+    [Fact]
     public async Task CatalogoFallido_NoPermiteAbrirAunqueSeAsignenCampos()
     {
         var mediator = Substitute.For<IMediator>();
@@ -45,6 +90,8 @@ public sealed class CajaAperturaViewModelTests
 
     private static CajaAperturaViewModel CrearApertura(IMediator mediador, NavigationStore navigationStore)
     {
+        mediador.Send(Arg.Any<ListarTurnos>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<TurnoCajaDto>>.Exitoso([]));
         mediador.Send(Arg.Any<ListarCajas>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<CajaDto>>.Exitoso([Caja()]));
         mediador.Send(Arg.Any<ListarPersonal>(), Arg.Any<CancellationToken>())

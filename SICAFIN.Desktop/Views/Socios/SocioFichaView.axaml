@@ -64,11 +64,11 @@
                         <material:MaterialIcon Kind="Menu" Width="26" Height="26" Foreground="{DynamicResource OnPrimaryColor}" />
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                <MenuItem Command="{Binding EditarCommand}"><MenuItem.Header><primitives:IconLabel Icon="{StaticResource ActionIconEdit}" Text="Edición" Gap="10"/></MenuItem.Header></MenuItem>
-                                <MenuItem IsEnabled="{Binding PuedeAbrirProductos}"><MenuItem.Header><primitives:IconLabel Icon="CreditCardOutline" Text="Aplicaciones" Gap="10"/></MenuItem.Header>
-                                    <MenuItem Header="Nueva solicitud de crédito" Command="{Binding NuevoProductoCommand}" CommandParameter="credito" />
-                                    <MenuItem Header="Nueva cuenta de ahorro" Command="{Binding NuevoProductoCommand}" CommandParameter="ahorro" />
-                                    <MenuItem Header="Nueva cuenta de aportes" Command="{Binding NuevoProductoCommand}" CommandParameter="aporte" />
+                                <MenuItem Command="{Binding EditarCommand}" IsVisible="{Binding PuedeEditarDatos}"><MenuItem.Header><primitives:IconLabel Icon="{StaticResource ActionIconEdit}" Text="Edición" Gap="10"/></MenuItem.Header></MenuItem>
+                                <MenuItem IsVisible="{Binding VerAplicaciones}" IsEnabled="{Binding PuedeAbrirProductos}"><MenuItem.Header><primitives:IconLabel Icon="CreditCardOutline" Text="Aplicaciones" Gap="10"/></MenuItem.Header>
+                                    <MenuItem IsVisible="{Binding VerSolicitudCredito}" Header="Nueva solicitud de crédito" Command="{Binding NuevoProductoCommand}" CommandParameter="credito" />
+                                    <MenuItem IsVisible="{Binding VerAperturaAhorro}" Header="Nueva cuenta de ahorro" Command="{Binding NuevoProductoCommand}" CommandParameter="ahorro" />
+                                    <MenuItem IsVisible="{Binding VerAperturaAporte}" Header="Nueva cuenta de aportes" Command="{Binding NuevoProductoCommand}" CommandParameter="aporte" />
                                 </MenuItem>
                                 <MenuItem><MenuItem.Header><primitives:IconLabel Icon="FormatListChecks" Text="Acciones" Gap="10"/></MenuItem.Header>
                                     <MenuItem Header="Aprobar socio" Command="{Binding AprobarCommand}" IsVisible="{Binding PuedeAprobar}" />

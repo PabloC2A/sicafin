@@ -12,11 +12,7 @@ internal sealed class ResumenInicioConsulta(SicafinDbContext db) : IResumenInici
         // Una misma foto para todos los indicadores; solo columnas necesarias, sin rastrear agregados.
         await using var foto = db.Database.CurrentTransaction is null
             ? await db.Database.BeginTransactionAsync(ct) : null;
-        var ahorros = await db.CuentasAhorro.AsNoTracking()
-            .Where(c => c.Estado == EstadoCuentaAhorro.Activa)
-            .Join(db.Clientes, c => c.ClienteId, s => s.Id,
-                (c, s) => new { c.ClienteId, c.Saldo, Nombre = s.Nombres + " " + s.Apellidos })
-            .ToListAsync(ct);
+        var ahorros = await CuentasActivas().Select(c => c.Saldo).ToListAsync(ct);
         var creditos = await db.Creditos.AsNoTracking()
             .Select(c => new { c.Id, c.Estado, c.ProductoCreditoId }).ToListAsync(ct);
         var cuotas = await db.Creditos.AsNoTracking()
@@ -37,7 +33,7 @@ internal sealed class ResumenInicioConsulta(SicafinDbContext db) : IResumenInici
             EnMora = g.Any(q => q.Vencimiento < hoy && q.Capital + q.Interes - q.CapitalPagado - q.InteresPagado > 0)
         });
         var activos = creditos.Where(c => c.Estado == EstadoCredito.Activo).ToArray();
-        var resultado = new ResumenInicioDto(hoy, ahorros.Sum(a => a.Saldo), ahorros.Count,
+        var resultado = new ResumenInicioDto(hoy, ahorros.Sum(), ahorros.Count,
             activos.Sum(c => porCredito.TryGetValue(c.Id, out var q) ? q.Pendiente : 0),
             cuotas.Sum(q => q.CapitalPagado),
             creditos.GroupBy(c => c.Estado).OrderBy(g => g.Key)
@@ -50,11 +46,23 @@ internal sealed class ResumenInicioConsulta(SicafinDbContext db) : IResumenInici
                     g.Sum(c => porCredito.TryGetValue(c.Id, out var q) ? q.Pendiente : 0)))
                 .OrderByDescending(g => g.Monto).ThenBy(g => g.Etiqueta).ToArray(),
             desembolsos.GroupBy(t => new { t.Fecha.Year, t.Fecha.Month }).OrderBy(g => g.Key.Year).ThenBy(g => g.Key.Month)
-                .Select(g => new DesembolsoMesInicioDto(g.Key.Year, g.Key.Month, g.Sum(t => t.Monto))).ToArray(),
-            ahorros.GroupBy(a => a.ClienteId).Select(g => new MayorAhorroInicioDto(g.Key, g.First().Nombre.Trim(), g.Sum(a => a.Saldo)))
-                .Where(s => s.Saldo > 0).OrderByDescending(s => s.Saldo).ThenBy(s => s.Nombre).ThenBy(s => s.ClienteId)
-                .Take(5).ToArray());
+                .Select(g => new DesembolsoMesInicioDto(g.Key.Year, g.Key.Month, g.Sum(t => t.Monto))).ToArray());
         if (foto is not null) await foto.CommitAsync(ct);
         return resultado;
     }
+
+    public async Task<IReadOnlyList<MayorAhorroInicioDto>> ListarMayoresAhorrosAsync(CancellationToken ct)
+    {
+        var cuentas = await CuentasActivas()
+            .Join(db.Clientes, c => c.ClienteId, s => s.Id,
+                (c, s) => new { c.ClienteId, c.Saldo, Nombre = s.Nombres + " " + s.Apellidos })
+            .ToListAsync(ct);
+        return cuentas.GroupBy(c => c.ClienteId)
+            .Select(g => new { ClienteId = g.Key, Nombre = g.First().Nombre.Trim(), Saldo = g.Sum(c => c.Saldo) })
+            .Where(s => s.Saldo > 0).OrderByDescending(s => s.Saldo).ThenBy(s => s.Nombre).ThenBy(s => s.ClienteId)
+            .Take(5).Select(s => new MayorAhorroInicioDto(s.Nombre, s.Saldo)).ToArray();
+    }
+
+    private IQueryable<SICAFIN.Domain.Ahorros.CuentaAhorro> CuentasActivas()
+        => db.CuentasAhorro.AsNoTracking().Where(c => c.Estado == EstadoCuentaAhorro.Activa);
 }

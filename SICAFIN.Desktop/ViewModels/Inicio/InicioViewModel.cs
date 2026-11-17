@@ -183,6 +183,7 @@ public sealed partial class InicioViewModel : ViewModelBase
     private bool _tieneFlujo;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayAlertas))]
     private AlertaOperativa[] _alertas = [];
 
     [ObservableProperty]
@@ -234,16 +235,18 @@ public sealed partial class InicioViewModel : ViewModelBase
         ? "No hay créditos con cuotas atrasadas."
         : $"{CreditosEnMora} {(CreditosEnMora == 1 ? "crédito" : "créditos")} con atraso · {CarteraRiesgo} de deuda total.";
     public string ResumenAltas => $"{AltasPeriodo} altas en el período seleccionado.";
-    public string ResumenTurno => TurnoActivo is null ? "El turno de caja está cerrado." : $"Turno de caja del operador {TurnoActivo.OperadorUsuario}, abierto por {TurnoActivo.AbiertoPor}.";
+    public string ResumenTurno => TurnoActivo is null ? "Su usuario no tiene un turno abierto asignado. Otras cajas pueden estar ocupadas por sus operadores." : $"Turno de caja del operador {TurnoActivo.OperadorUsuario}, abierto por {TurnoActivo.AbiertoPor}.";
     public string ResumenAlertas => Alertas.Length == 1 ? "1 aviso operativo" : $"{Alertas.Length} avisos operativos";
     public string Recomendacion => CreditosEnMora > 0
         ? "Revise los créditos atrasados y dé seguimiento a su cobranza."
         : "Mantenga actualizada la información de socios y caja.";
 
-    public InicioViewModel(IMediator mediador, NavigationStore navigationStore, IFechaOperativa fecha, SesionActual? sesion = null)
+    public InicioViewModel(IMediator mediador, NavigationStore navigationStore, IFechaOperativa fecha, SesionActual sesion)
     {
         BusyMessage = "Cargando inicio...";
-        _sesion = sesion ?? new SesionActual();
+        _sesion = sesion;
+        _observadorSesion = new ObservadorSesion(sesion, CambiarSesion);
+        ActualizarBloques();
         _navigationStore = navigationStore;
         _mediador = mediador;
         _hoy = fecha.Hoy;
@@ -277,19 +280,19 @@ public sealed partial class InicioViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void IrVentanilla() => _navigationStore.IrATurno();
+    private void IrVentanilla() => Navegar(Rutas.TurnoCaja);
 
     [RelayCommand]
-    private void IrCobro() => _navigationStore.SolicitarNavegacion(Rutas.CobroCredito);
+    private void IrCobro() => Navegar(Rutas.CobroCredito);
 
     [RelayCommand]
-    private void IrSolicitud() => _navigationStore.SolicitarNavegacion(Rutas.SolicitudCredito);
+    private void IrSolicitud() => Navegar(Rutas.SolicitudCredito);
 
     [RelayCommand]
-    private void IrCartera() => _navigationStore.SolicitarNavegacion(Rutas.CarteraCredito);
+    private void IrCartera() => Navegar(Rutas.CarteraCredito);
 
     [RelayCommand]
-    private void IrPadron() => _navigationStore.SolicitarNavegacion(Rutas.PadronClientes);
+    private void IrPadron() => Navegar(Rutas.PadronClientes);
 
     [RelayCommand]
     private async Task RecargarAsync(CancellationToken ct)

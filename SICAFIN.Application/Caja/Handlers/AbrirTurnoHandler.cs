@@ -12,7 +12,8 @@ internal sealed class AbrirTurnoHandler(
     ITurnoCajaRepositorio turnos,
     IFechaOperativa fecha,
     IUnitOfWork unitOfWork,
-    SICAFIN.Domain.Seguridad.IUsuarioRepositorio usuarios)
+    SICAFIN.Domain.Seguridad.IUsuarioRepositorio usuarios,
+    SICAFIN.Domain.Seguridad.IRolRepositorio roles)
     : IManejadorComando<AbrirTurno, Guid>
 {
     public async Task<Resultado<Guid>> Handle(AbrirTurno comando, CancellationToken ct)
@@ -34,7 +35,7 @@ internal sealed class AbrirTurnoHandler(
         // Invariante de ventanilla: una caja, un solo turno abierto.
         var abierto = await turnos.ObtenerAbiertoPorCajaAsync(caja.Id, ct);
         if (abierto is not null)
-            return DomainError.BusinessRule("La caja ya tiene un turno abierto.");
+            return DomainError.BusinessRule($"La caja '{caja.Nombre}' ya tiene un turno abierto del operador '{abierto.OperadorUsuario}'. El turno debe cerrarlo su operador antes de abrir otro.");
 
         // El operador es el cajero asignado (por su usuario enlazado), no
         // quien abre: así un supervisor puede abrir sin bloquear al cajero.
@@ -50,8 +51,17 @@ internal sealed class AbrirTurnoHandler(
             var cuenta = await usuarios.ObtenerPorIdAsync(cajero.UsuarioId.Value, ct);
             if (cuenta is null)
                 return DomainError.NotFound("Usuario", cajero.UsuarioId.Value);
+            if (!cuenta.PuedeAcceder)
+                return DomainError.BusinessRule("El usuario vinculado al cajero no puede acceder al sistema. Revise su estado antes de abrir el turno.");
+            var rol = await roles.ObtenerPorIdAsync(cuenta.RolId, ct);
+            if (rol is null || !rol.TienePermiso(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar))
+                return DomainError.BusinessRule("El usuario vinculado al cajero no tiene permiso para operar efectivo. Revise su rol antes de abrir el turno.");
             operadorCodigo = cuenta.Codigo;
         }
+
+        var abiertos = await turnos.ListarAsync(soloAbiertos: true, ct: ct);
+        if (abiertos.Any(t => t.PerteneceA(operadorCodigo)))
+            return DomainError.BusinessRule($"El operador '{operadorCodigo}' ya tiene un turno abierto. Use su turno actual o ciérrelo antes de abrir otro.");
 
         try
         {

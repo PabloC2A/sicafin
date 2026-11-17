@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using Material.Icons;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Domain.Clientes;
 
 namespace SICAFIN.Desktop.ViewModels.Inicio;
@@ -10,7 +11,7 @@ public sealed partial class InicioViewModel
     {
         var alertas = new List<AlertaOperativa>();
         var pendientes = _todosSocios.Count(s => s.Estado == nameof(EstadoCliente.Pendiente));
-        if (pendientes > 0)
+        if (VerSocios && pendientes > 0 && PuedeNavegar(Rutas.PadronClientes))
         {
             alertas.Add(new AlertaOperativa(
                 $"{pendientes.ToString("N0", CultureInfo.InvariantCulture)} solicitudes pendientes",
@@ -24,7 +25,7 @@ public sealed partial class InicioViewModel
             .GroupBy(f => f.Rango)
             .OrderByDescending(g => g.Sum(f => f.TotalAdeudado))
             .FirstOrDefault();
-        if (tramoCritico is not null)
+        if (VerMora && tramoCritico is not null && PuedeNavegar(Rutas.CarteraCredito))
         {
             var total = tramoCritico.Sum(f => f.TotalAdeudado);
             alertas.Add(new AlertaOperativa(
@@ -35,7 +36,7 @@ public sealed partial class InicioViewModel
                 IrCarteraCommand));
         }
 
-        if (TurnoActivo is null)
+        if (VerTurno && _cargados.Contains(BloqueInicio.Turno) && TurnoActivo is null && PuedeNavegar(Rutas.TurnoCaja))
         {
             alertas.Add(new AlertaOperativa(
                 "Turno de caja cerrado",
@@ -79,6 +80,8 @@ public sealed partial class InicioViewModel
         MostrarFlujo = TieneFlujo && tablero.HayCoberturaFlujo;
         NotaCoberturaFlujo = tablero.NotaCoberturaFlujo;
         OnPropertyChanged(nameof(SociosMoraCantidad));
+        OnPropertyChanged(nameof(ProporcionSociosEnMora));
+        OnPropertyChanged(nameof(VerRankingCargado));
         OnPropertyChanged(nameof(ResumenMora));
         OnPropertyChanged(nameof(ResumenAltas));
         if (TieneFlujo)

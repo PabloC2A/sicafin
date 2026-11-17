@@ -19,6 +19,7 @@ using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Shell;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Domain.Creditos;
 
@@ -53,6 +54,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
 
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
+    private readonly ObservadorSesion _observadorSesion;
     private readonly IServicioReportes _reportes;
     private readonly IExportadorReportes _exportador;
     private readonly NavigationStore _navigationStore;
@@ -109,6 +111,8 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         _ => "active",
     };
 
+    public bool PuedeSolicitarCredito => PermisosPorRuta.PuedeNavegar(Rutas.SolicitudCredito, _sesion.Tiene);
+
     public bool PuedeCobrar => PuedeEditar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar) && Credito?.PuedeCobrarse == true;
     public bool PuedeAprobar => PuedeEditar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar) && Credito?.PuedeAprobarse == true;
     public bool PuedeDesembolsar => PuedeEditar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosDesembolsar) && Credito?.PuedeDesembolsarse == true;
@@ -124,12 +128,26 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         BusyMessage = "Consultando crédito...";
         _mediador = mediador;
         _sesion = sesion;
+        _observadorSesion = new ObservadorSesion(sesion, AlCambiarPermisos);
         _navigationStore = navigationStore;
         _dialogos = dialogos;
         _reportes = reportes;
         _exportador = exportador ?? new ExportadorReportes();
         Cuotas.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayCuotas));
         Transacciones.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HayTransacciones));
+    }
+
+    protected override void AlActivar() => _observadorSesion.Iniciar();
+
+    protected override void AlDesactivar() => _observadorSesion.Detener();
+
+    private void AlCambiarPermisos()
+    {
+        OnPropertyChanged(nameof(PuedeSolicitarCredito));
+        OnPropertyChanged(nameof(PuedeCobrar));
+        OnPropertyChanged(nameof(PuedeAprobar));
+        OnPropertyChanged(nameof(PuedeDesembolsar));
+        OnPropertyChanged(nameof(PuedeReestructurar));
     }
 
     partial void OnCreditoChanged(CreditoDto? value)
@@ -264,6 +282,8 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     [RelayCommand]
     private void IrSolicitud()
     {
+        if (TokenVida.IsCancellationRequested || !PuedeSolicitarCredito) return;
+
         _navigationStore.SolicitarNavegacion(Rutas.SolicitudCredito);
     }
 
@@ -281,13 +301,15 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     [RelayCommand]
     private void IrAprobacion()
     {
-        if (Credito is null)
-        {
-            _navigationStore.SolicitarNavegacion(Rutas.AprobacionCredito);
-            return;
-        }
+        if (TokenVida.IsCancellationRequested || !PuedeAprobar || Credito is not { } credito) return;
+        _navigationStore.SolicitarNavegacion(Rutas.AprobacionCredito, new CreditoParams(credito.Id));
+    }
 
-        _navigationStore.SolicitarNavegacion(Rutas.AprobacionCredito, new CreditoParams(Credito.Id));
+    [RelayCommand]
+    private void IrDesembolso()
+    {
+        if (TokenVida.IsCancellationRequested || !PuedeDesembolsar || Credito is not { } credito) return;
+        _navigationStore.SolicitarNavegacion(Rutas.DesembolsoCredito, new CreditoParams(credito.Id));
     }
 
     [RelayCommand]

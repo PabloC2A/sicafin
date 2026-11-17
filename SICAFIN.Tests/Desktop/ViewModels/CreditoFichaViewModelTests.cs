@@ -1,3 +1,6 @@
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Clientes.Consultas;
@@ -7,15 +10,83 @@ using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Application.Productos.Consultas;
 using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Application.Reporting;
+using SICAFIN.Desktop.Controls.Layout;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Creditos;
+using SICAFIN.Desktop.Views.Creditos;
 using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Seguridad;
+using SICAFIN.Tests.Soporte;
 
 namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class CreditoFichaViewModelTests
 {
+    [Fact]
+    public void NuevaSolicitud_SeOcultaYNoNavegaSinPermiso_TrasCambiarSesion()
+        => HeadlessAvalonia.Ejecutar(() =>
+        {
+            var sesion = CreditoFase7Datos.Sesion(Permisos.CreditosConsultar);
+            var soloConsulta = sesion.Sesion!;
+            using var nav = new NavigationStore();
+            var rutas = new List<string>();
+            nav.NavegacionSolicitada += (ruta, _) => rutas.Add(ruta);
+            var vm = new CreditoFichaViewModel(Substitute.For<IMediator>(), sesion,
+                Substitute.For<IServicioReportes>(), nav, Substitute.For<IDialogService>());
+            var vista = new CreditoFichaView { DataContext = vm };
+            var ventana = new Window { Content = vista, Width = 900, Height = 700 };
+            vm.Activar();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var encabezado = vista.GetVisualDescendants().OfType<PageHeader>().Single();
+                var boton = encabezado.FindControl<Button>("PrimaryButton")!;
+
+                Assert.False(boton.IsEffectivelyVisible);
+                vm.IrSolicitudCommand.Execute(null);
+                Assert.Empty(rutas);
+
+                sesion.Iniciar(soloConsulta with { Permisos = [Permisos.CreditosConsultar, Permisos.CreditosSolicitar] });
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(boton.IsEffectivelyVisible);
+                vm.IrSolicitudCommand.Execute(null);
+                Assert.Equal(Rutas.SolicitudCredito, Assert.Single(rutas));
+
+                sesion.Iniciar(soloConsulta);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(boton.IsEffectivelyVisible);
+                vm.IrSolicitudCommand.Execute(null);
+                Assert.Single(rutas);
+            }
+            finally
+            {
+                ventana.Close();
+                vm.Desactivar();
+            }
+        });
+
+    [Fact]
+    public void Desembolso_SolicitaSuRutaConPermisoDeDesembolsarAunqueNoPuedaAprobar()
+    {
+        using var nav = new NavigationStore();
+        var sesion = CreditoFase7Datos.Sesion(Permisos.CreditosConsultar, Permisos.CreditosDesembolsar);
+        var vm = new CreditoFichaViewModel(Substitute.For<IMediator>(), sesion,
+            Substitute.For<IServicioReportes>(), nav, Substitute.For<IDialogService>())
+        {
+            Credito = Credito("Aprobado")
+        };
+        var rutas = new List<(string Ruta, object? Parametro)>();
+        nav.NavegacionSolicitada += (ruta, parametro) => rutas.Add((ruta, parametro));
+        vm.IrAprobacionCommand.Execute(null);
+        vm.IrDesembolsoCommand.Execute(null);
+        var destino = Assert.Single(rutas);
+        Assert.Equal(Rutas.DesembolsoCredito, destino.Ruta);
+        Assert.Equal(vm.Credito.Id, Assert.IsType<CreditoParams>(destino.Parametro).CreditoId);
+    }
+
     private static CreditoDto Credito(string estado = "Activo") => new(
         Id: Guid.NewGuid(), NumeroCredito: "CRE-01-000123", ClienteId: Guid.NewGuid(),
         ProductoCreditoId: Guid.NewGuid(), MontoSolicitado: 5000m, MontoAprobado: 5000m,

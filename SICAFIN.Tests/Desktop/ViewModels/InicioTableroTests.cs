@@ -111,7 +111,7 @@ public sealed class InicioTableroTests
             .Returns(movimientosFalla
                 ? Resultado<IReadOnlyList<MovimientoCajaDto>>.Fallido(new DomainError("PERMISO", "Sin permiso."))
                 : Resultado<IReadOnlyList<MovimientoCajaDto>>.Exitoso(movimientos ?? []));
-        return new InicioViewModel(mediador, store, fecha);
+        return new InicioViewModel(mediador, store, fecha, InicioFinancieroViewModelTests.SesionCompleta());
     }
 
     private static MovimientoCajaDto Movimiento(DateOnly fecha, decimal egresos, decimal ingresos) => new(
@@ -165,7 +165,7 @@ public sealed class InicioTableroTests
         mediador.Send(Arg.Any<ListarMovimientosCaja>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<MovimientoCajaDto>>.Exitoso([]));
         using var navigationStore = new NavigationStore();
-        var vm = new InicioViewModel(mediador, navigationStore, fecha);
+        var vm = new InicioViewModel(mediador, navigationStore, fecha, InicioFinancieroViewModelTests.SesionCompleta());
         await vm.RecargarCommand.ExecuteAsync(null);
 
         Assert.Equal(2, vm.SegmentosSocios.Length);

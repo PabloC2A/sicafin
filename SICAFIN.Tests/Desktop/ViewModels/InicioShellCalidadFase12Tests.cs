@@ -44,7 +44,7 @@ public sealed class InicioShellCalidadFase12Tests
     [InlineData(false)] [InlineData(true)]
     public async Task Inicio_ResumenDeOtraSesionNoPublicaDatosNiError(bool excepcion)
     {
-        var m = InicioFinancieroViewModelTests.Mediador(); using var nav = new NavigationStore(); var s = ContabilidadFase8Datos.Sesion();
+        var m = InicioFinancieroViewModelTests.Mediador(); using var nav = new NavigationStore(); var s = InicioFinancieroViewModelTests.SesionCompleta();
         var pendiente = new TaskCompletionSource<Resultado<ResumenInicioDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
         m.Send(Arg.Any<ObtenerResumenInicio>(), Arg.Any<CancellationToken>()).Returns(pendiente.Task);
         var vm = new InicioViewModel(m, nav, FechaFija.Defecto, s); s.Iniciar(s.Sesion! with { });
@@ -57,7 +57,7 @@ public sealed class InicioShellCalidadFase12Tests
     [InlineData(false)] [InlineData(true)]
     public async Task Inicio_PadronDeOtraSesionNoPublicaTotalesNiError(bool excepcion)
     {
-        var m = InicioFinancieroViewModelTests.Mediador(); using var nav = new NavigationStore(); var s = ContabilidadFase8Datos.Sesion();
+        var m = InicioFinancieroViewModelTests.Mediador(); using var nav = new NavigationStore(); var s = InicioFinancieroViewModelTests.SesionCompleta();
         var pendiente = new TaskCompletionSource<Resultado<ListaPaginada<ClienteDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
         m.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(pendiente.Task);
         var vm = new InicioViewModel(m, nav, FechaFija.Defecto, s); s.Iniciar(s.Sesion! with { });

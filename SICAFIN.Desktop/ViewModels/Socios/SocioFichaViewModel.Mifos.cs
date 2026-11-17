@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Shell;
 namespace SICAFIN.Desktop.ViewModels.Socios;
 public sealed partial class SocioFichaViewModel
 {
@@ -14,7 +15,11 @@ public sealed partial class SocioFichaViewModel
     private bool CreditoVisible(SICAFIN.Application.Creditos.Dtos.CreditoDto c) => MostrarCuentasCerradas || c.Estado is not ("Pagado" or "Rechazado");
     partial void OnMostrarCuentasCerradasChanged(bool value) => NotificarListasFicha();
     public string FechaIngresoIdentidad => Detalle?.FechaIngreso.ToString("dd/MM/yyyy", CultureInfo.CurrentCulture) ?? "—";
-    public bool PuedeAbrirProductos => Detalle?.EstaActivo == true;
+    public bool VerSolicitudCredito => PermisosPorRuta.PuedeNavegar(Rutas.SolicitudCredito, _sesion.Tiene);
+    public bool VerAperturaAhorro => PermisosPorRuta.PuedeNavegar(Rutas.AperturaAhorro, _sesion.Tiene);
+    public bool VerAperturaAporte => PermisosPorRuta.PuedeNavegar(Rutas.AperturaAporte, _sesion.Tiene);
+    public bool VerAplicaciones => VerSolicitudCredito || VerAperturaAhorro || VerAperturaAporte;
+    public bool PuedeAbrirProductos => VerAplicaciones && Detalle?.EstaActivo == true;
     public string ResumenTotalCreditos => Ocupado ? "…" : !string.IsNullOrWhiteSpace(ErrorCreditos) ? "No disponible" : CreditosSocio.Count.ToString(CultureInfo.CurrentCulture);
     public string ResumenCargosPendientes => !string.IsNullOrWhiteSpace(ErrorCargos) ? "No se pudieron consultar los cargos." : Cargos.Any(c => c.EstaPendiente) ? $"{Cargos.Count(c => c.EstaPendiente)} cargos pendientes · $ {Cargos.Where(c => c.EstaPendiente).Sum(c => c.SaldoPendiente).ToString("N2", CultureInfo.CurrentCulture)}" : "No se han encontrado cargos pendientes.";
     [ObservableProperty] private int _filtroCuentas;
@@ -44,8 +49,8 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand] private void NuevoProducto(string? tipo)
     {
         if (!PuedeAbrirProductos || Detalle is null) return;
-        if (tipo == "ahorro") _navigationStore.SolicitarNavegacion(Rutas.AperturaAhorro, new AhorroRegistroContext(Detalle, Guid.Empty));
-        else if (tipo == "credito") _navigationStore.SolicitarNavegacion(Rutas.SolicitudCredito, Detalle);
-        else if (tipo == "aporte") _navigationStore.SolicitarNavegacion(Rutas.AperturaAporte, Detalle);
+        if (tipo == "ahorro" && VerAperturaAhorro) _navigationStore.SolicitarNavegacion(Rutas.AperturaAhorro, new AhorroRegistroContext(Detalle, Guid.Empty));
+        else if (tipo == "credito" && VerSolicitudCredito) _navigationStore.SolicitarNavegacion(Rutas.SolicitudCredito, Detalle);
+        else if (tipo == "aporte" && VerAperturaAporte) _navigationStore.SolicitarNavegacion(Rutas.AperturaAporte, Detalle);
     }
 }

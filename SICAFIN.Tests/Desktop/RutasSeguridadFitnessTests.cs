@@ -64,7 +64,7 @@ public sealed class RutasSeguridadFitnessTests
     [Fact]
     public void TodaRutaOperativa_ExigePermisoExplicito()
     {
-        var operativas = TodasLasRutas().Where(r => !SoloSesion.Contains(r)).ToList();
+        var operativas = TodasLasRutas().Where(r => !SoloSesion.Contains(r) && !PermisosPorRuta.EsPortada(r)).ToList();
 
         Assert.NotEmpty(operativas);
         Assert.All(operativas, ruta =>

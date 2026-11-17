@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
@@ -22,7 +22,7 @@ public sealed class IntegracionFase10Tests
     [Fact]
     public async Task InicioDescartaTurnoDeConsultaAnteriorYNoBloqueaLaConsultaNueva()
     {
-        var m = Substitute.For<IMediator>(); using var nav = new NavigationStore();
+        var m = InicioFinancieroViewModelTests.Mediador(); using var nav = new NavigationStore();
         var pendiente = new TaskCompletionSource<Resultado<SICAFIN.Application.Caja.Dtos.TurnoCajaDto?>>(); var consultas = 0;
         m.Send(Arg.Any<SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
             .Returns(_ => ++consultas == 1 ? pendiente.Task : Task.FromResult(Resultado<SICAFIN.Application.Caja.Dtos.TurnoCajaDto?>.Exitoso(null)));
@@ -31,7 +31,7 @@ public sealed class IntegracionFase10Tests
             .Returns(Resultado<SICAFIN.Application.Clientes.Dtos.ListaPaginada<SICAFIN.Application.Clientes.Dtos.ClienteDto>>.Exitoso(new([], 0, 1, 100, 0)));
         m.Send(Arg.Any<SICAFIN.Application.Caja.Consultas.ListarMovimientosCaja>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<SICAFIN.Application.Caja.Dtos.MovimientoCajaDto>>.Exitoso([]));
-        var vm = new SICAFIN.Desktop.ViewModels.Inicio.InicioViewModel(m, nav, FechaFija.Defecto);
+        var vm = new SICAFIN.Desktop.ViewModels.Inicio.InicioViewModel(m, nav, FechaFija.Defecto, InicioFinancieroViewModelTests.SesionCompleta());
         await vm.RecargarCommand.ExecuteAsync(null); Assert.False(vm.Ocupado);
         pendiente.SetResult(Resultado<SICAFIN.Application.Caja.Dtos.TurnoCajaDto?>.Exitoso(new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow, "anterior", 100, 100, "Abierto", null, null, null, null, [])));
         await vm.CargaActual; Assert.Null(vm.TurnoActivo); Assert.False(vm.HayErrorConsulta);

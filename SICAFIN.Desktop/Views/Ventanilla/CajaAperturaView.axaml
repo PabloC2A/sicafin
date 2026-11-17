@@ -31,6 +31,13 @@
             <StackPanel Spacing="14" IsEnabled="{Binding PuedeEditar}">
                 <TextBlock Text="Datos de apertura" Classes="card-heading" />
                 <TextBlock Text="Los campos con * son obligatorios. Confirma el equipo y el responsable antes de abrir." Classes="field-help" />
+                <Border Background="{DynamicResource SecondarySurfaceColor}" CornerRadius="10" Padding="14">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{Binding EstadoCajaSeleccionada}" TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite"/>
+                        <TextBlock Text="{Binding AsignacionTurno}" Classes="field-help" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
                 <layout:AdaptiveFieldsGrid>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Equipo de caja *" Classes="form-label" />

@@ -19,6 +19,8 @@ public sealed partial class DatosComplementariosInicio : ObservableObject
     [ObservableProperty] private string _detalleProyeccion = "Abra un turno y actualice Inicio para calcular la estimación.";
     [ObservableProperty] private string _saldoBaseProyeccion = "Sin turno abierto";
     [ObservableProperty] private string _estadoConsulta = "Cargando resumen financiero…";
+    [ObservableProperty] private bool _mostrarMayoresAhorros;
+    [ObservableProperty] private string _mensajeMayoresAhorros = string.Empty;
     [ObservableProperty] private string _mensajeVacio = "Cargando información…";
     [ObservableProperty] private string _capitalRecuperado = "—";
     [ObservableProperty] private string _capitalPendiente = "—";
@@ -58,7 +60,6 @@ public sealed partial class DatosComplementariosInicio : ObservableObject
         CapitalPorProducto = foto.CapitalPorProducto.Where(e => e.Monto > 0).Select(e =>
             new DatoGrafico(e.Etiqueta, (double)e.Monto, Dinero(e.Monto), "#1B4965") { Detalle = $"{e.Cantidad} créditos" }).ToArray();
         MaxCapitalProducto = Math.Max(1, CapitalPorProducto.Select(e => e.Valor).DefaultIfEmpty().Max());
-        Reemplazar(MayoresAhorros, foto.MayoresAhorros.Select((s, i) => new SocioMayorAhorroInicio(i + 1, s.Nombre, Dinero(s.Saldo))));
         CapitalRecuperado = Dinero(foto.CapitalPagadoCronograma);
         CapitalPendiente = Dinero(foto.CapitalPendiente);
         var capitalTotal = foto.CapitalPagadoCronograma + foto.CapitalPendiente;
@@ -82,9 +83,22 @@ public sealed partial class DatosComplementariosInicio : ObservableObject
         AhorroTotal = CarteraTotal = TotalCreditos = PorcentajeRecuperacion = CapitalRecuperado = CapitalPendiente = "—";
         DetalleAhorro = DetalleCartera = "Información no disponible";
         EstadoConsulta = MensajeVacio = mensaje;
-        ComposicionCartera.Clear(); RecuperacionCartera.Clear(); MayoresAhorros.Clear();
+        ComposicionCartera.Clear(); RecuperacionCartera.Clear();
         CalidadCapital.Clear(); CapitalPorProducto = []; Desembolsos = [];
         MaxDesembolsos = MaxCapitalProducto = 1;
+    }
+
+    internal void PublicarMayoresAhorros(IReadOnlyList<MayorAhorroInicioDto> socios)
+    {
+        Reemplazar(MayoresAhorros, socios.Select((s, i) => new SocioMayorAhorroInicio(i + 1, s.Nombre, Dinero(s.Saldo))));
+        MensajeMayoresAhorros = "No hay saldos para este indicador.";
+        MostrarMayoresAhorros = true;
+    }
+
+    internal void RetirarMayoresAhorros()
+    {
+        MayoresAhorros.Clear();
+        MostrarMayoresAhorros = false;
     }
 
     internal void PublicarProyeccion(ProyeccionCajaCalculada resultado, decimal saldoActual)
