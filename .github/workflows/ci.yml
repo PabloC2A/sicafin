@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           # Una sola fuente de verdad del SDK: la misma que usa el desarrollo local.
           global-json-file: global.json
@@ -60,7 +60,7 @@ jobs:
           --blame-hang-timeout 3m --blame-hang-dump-type none
       - name: Guardar resultados y cobertura
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: resultados-pruebas
           path: TestResults/
