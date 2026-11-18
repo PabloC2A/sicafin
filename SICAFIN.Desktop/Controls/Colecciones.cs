@@ -12,11 +12,19 @@ internal static class Colecciones
             return false;
         }
 
-        foreach (var _ in items)
+        if (items is ICollection coleccion)
         {
-            return true;
+            return coleccion.Count > 0;
         }
 
-        return false;
+        var enumerador = items.GetEnumerator();
+        try
+        {
+            return enumerador.MoveNext();
+        }
+        finally
+        {
+            (enumerador as IDisposable)?.Dispose();
+        }
     }
 }

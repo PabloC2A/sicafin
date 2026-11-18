@@ -32,10 +32,20 @@ public sealed class ExportadorReportes : IExportadorReportes
         return ruta;
     }
 
-    private static string ObtenerCarpeta()
+    private static string ObtenerCarpeta() => ResolverCarpetaDestino(
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"),
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+
+    internal static string ResolverCarpetaDestino(string descargas, string localAppData)
     {
-        var descargas = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-        return Directory.Exists(descargas) ? descargas : Path.GetTempPath();
+        if (Directory.Exists(descargas))
+        {
+            return descargas;
+        }
+
+        var reportes = Path.Combine(localAppData, "Sicafin", "Reportes");
+        Directory.CreateDirectory(reportes);
+        return reportes;
     }
 
     private static Task<bool> AbrirAsync(string ruta)

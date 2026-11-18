@@ -117,14 +117,17 @@ public sealed partial class InicioViewModel
     private async Task<IReadOnlyList<DomainError>> CargarSociosAsync(Func<bool> vigente, CancellationToken ct)
     {
         var acumulados = new List<ClienteDto>();
-        for (var pagina = 1; ; pagina++)
+        var pagina = 1;
+        int totalPaginas;
+        do
         {
             var respuesta = await EnviarAsync(new ListarClientes(Pagina: pagina, TamanoPagina: 100), ct);
             if (!vigente()) throw new OperationCanceledException();
             if (!respuesta.EsExitoso) return respuesta.Errores;
             acumulados.AddRange(respuesta.Valor.Items);
-            if (pagina >= respuesta.Valor.TotalPaginas) break;
-        }
+            totalPaginas = respuesta.Valor.TotalPaginas;
+            pagina++;
+        } while (pagina <= totalPaginas);
         _todosSocios = acumulados;
         return [];
     }

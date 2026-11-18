@@ -1,8 +1,10 @@
 namespace SICAFIN.Domain.Common;
 
-public abstract class ValueObject
+public abstract class ValueObject : IEquatable<ValueObject>
 {
     protected abstract IEnumerable<object?> ObtenerPropiedades();
+
+    public bool Equals(ValueObject? other) => Equals((object?)other);
 
     public override bool Equals(object? obj)
     {

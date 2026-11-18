@@ -1,6 +1,6 @@
 namespace SICAFIN.Domain.Common;
 
-public abstract class EntidadBase
+public abstract class EntidadBase : IEquatable<EntidadBase>
 {
     public Guid Id { get; protected set; } = Guid.CreateVersion7();
 
@@ -21,6 +21,8 @@ public abstract class EntidadBase
     public void RegistrarCreacion() => CreadoEn = DateTime.UtcNow;
 
     public void RegistrarModificacion() => ModificadoEn = DateTime.UtcNow;
+
+    public bool Equals(EntidadBase? other) => Equals((object?)other);
 
     public override bool Equals(object? obj)
     {

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Serilog;
 
@@ -41,8 +42,6 @@ public sealed class BootstrapResult : IDisposable
 
         Disposed = true; // Marca inmediata: el intento de liberación queda marcado como iniciado e idempotente
 
-        Exception? primeraExcepcion = null;
-
         // 1. Contenedor de servicios: libera los servicios desechables que el contenedor raíz posee,
         //    manteniendo disponible el logger mientras se liberan los servicios del contenedor.
         try
@@ -51,7 +50,8 @@ public sealed class BootstrapResult : IDisposable
         }
         catch (Exception ex)
         {
-            primeraExcepcion = ex;
+            try { Logger.Warning(ex, "Error al liberar el contenedor de servicios durante Dispose."); }
+            catch { Trace.TraceWarning($"[BootstrapResult] Error al liberar Services: {ex.Message}"); }
         }
 
         // 2. Logger: flush determinista de buffers y cierre seguro de descriptores de archivo.
@@ -61,7 +61,7 @@ public sealed class BootstrapResult : IDisposable
         }
         catch (Exception ex)
         {
-            primeraExcepcion ??= ex;
+            Trace.TraceWarning($"[BootstrapResult] Error al liberar Logger: {ex.Message}");
         }
 
         // 3. Configuration: liberación de proveedores de configuración.
@@ -71,12 +71,7 @@ public sealed class BootstrapResult : IDisposable
         }
         catch (Exception ex)
         {
-            primeraExcepcion ??= ex;
-        }
-
-        if (primeraExcepcion is not null)
-        {
-            throw primeraExcepcion;
+            Trace.TraceWarning($"[BootstrapResult] Error al liberar Configuration: {ex.Message}");
         }
     }
 }
