@@ -156,7 +156,7 @@ public sealed class FitnessFunctionsTests
     [Fact]
     public void Dominio_NoDebeDependerDe_OtrasCapas()
     {
-        TestResult resultado = Types.InAssembly(typeof(Cliente).Assembly)
+        NetArchTest.Rules.TestResult resultado = Types.InAssembly(typeof(Cliente).Assembly)
             .ShouldNot()
             .HaveDependencyOnAny("SICAFIN.Application", "SICAFIN.Infrastructure", "SICAFIN.Desktop")
             .GetResult();
@@ -166,9 +166,33 @@ public sealed class FitnessFunctionsTests
     }
 
     [Fact]
+    public void Aplicacion_NoDebeDependerDe_InfraestructuraNiDesktop()
+    {
+        NetArchTest.Rules.TestResult resultado = Types.InAssembly(typeof(AutenticarUsuario).Assembly)
+            .ShouldNot()
+            .HaveDependencyOnAny("SICAFIN.Infrastructure", "SICAFIN.Desktop")
+            .GetResult();
+
+        Assert.True(resultado.IsSuccessful,
+            string.Join(Environment.NewLine, resultado.FailingTypeNames ?? []));
+    }
+
+    [Fact]
+    public void Infraestructura_NoDebeDependerDe_Desktop()
+    {
+        NetArchTest.Rules.TestResult resultado = Types.InAssembly(typeof(SICAFIN.Infrastructure.Persistence.SicafinDbContext).Assembly)
+            .ShouldNot()
+            .HaveDependencyOn("SICAFIN.Desktop")
+            .GetResult();
+
+        Assert.True(resultado.IsSuccessful,
+            string.Join(Environment.NewLine, resultado.FailingTypeNames ?? []));
+    }
+
+    [Fact]
     public void ComandosYConsultas_DebenSer_SealedRecords()
     {
-        TestResult resultado = Types.InAssembly(typeof(AutenticarUsuario).Assembly)
+        NetArchTest.Rules.TestResult resultado = Types.InAssembly(typeof(AutenticarUsuario).Assembly)
             .That()
             .ImplementInterface(typeof(MediatR.IRequest<>))
             .And()

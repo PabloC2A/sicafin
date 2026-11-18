@@ -437,4 +437,63 @@ public sealed class PipelineBehaviorsTests
                 a.Error.Contains("El asiento contable no está cuadrado")),
             Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task MediatREndToEnd_PipelineCompletoConAutorizacion_BloqueaNoAutorizadoYAudita()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+
+        var auditoriaMock = Substitute.For<IAuditoriaRepositorio>();
+        var fechaOperativaMock = Substitute.For<IFechaOperativa>();
+        fechaOperativaMock.Hoy.Returns(new DateOnly(2026, 6, 1));
+
+        services.AddSingleton(auditoriaMock);
+        services.AddSingleton(fechaOperativaMock);
+        services.AddSingleton<IUsuarioActual>(new AutorizacionBehaviorTests.UsuarioPrueba("cajero1", SICAFIN.Domain.Seguridad.Permisos.ClientesConsultar));
+
+        var clientesMock = Substitute.For<SICAFIN.Domain.Clientes.IClienteRepositorio>();
+        var sucursalesMock = Substitute.For<SICAFIN.Domain.Clientes.ISucursalRepositorio>();
+        var secuenciasMock = Substitute.For<SICAFIN.Domain.Clientes.ISecuenciaNumeroCliente>();
+        var uowMock = Substitute.For<IUnitOfWork>();
+
+        services.AddSingleton(clientesMock);
+        services.AddSingleton(sucursalesMock);
+        services.AddSingleton(secuenciasMock);
+        services.AddSingleton(uowMock);
+
+        services.AddValidatorsFromAssemblyContaining<IUnitOfWork>(includeInternalTypes: true);
+        services.AddMediatR(cfg =>
+        {
+            cfg.RegisterServicesFromAssemblyContaining<IUnitOfWork>();
+            cfg.AddOpenBehavior(typeof(AuditLoggingBehavior<,>));
+            cfg.AddOpenBehavior(typeof(AutorizacionBehavior<,>));
+            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+        });
+
+        using var sp = services.BuildServiceProvider();
+        var mediator = sp.GetRequiredService<IMediator>();
+
+        var comando = new SICAFIN.Application.Clientes.Comandos.RegistrarCliente(
+            NumeroDocumento: "1234567890",
+            TipoDocumento: "Cedula",
+            Nombres: "Prueba",
+            Apellidos: "Autorizacion",
+            SucursalId: Guid.NewGuid(),
+            UsuarioId: "cajero1");
+
+        var resultado = await mediator.Send(comando);
+
+        Assert.False(resultado.EsExitoso);
+        Assert.Equal("FORBIDDEN", resultado.Errores[0].Codigo);
+        await sucursalesMock.DidNotReceive().ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await auditoriaMock.Received(1).AgregarAsync(
+            Arg.Is<AuditoriaComando>(a =>
+                a.UsuarioId == "cajero1" &&
+                a.Accion == nameof(SICAFIN.Application.Clientes.Comandos.RegistrarCliente) &&
+                !a.Exitoso &&
+                a.Error != null &&
+                a.Error.Contains("No tiene el permiso")),
+            Arg.Any<CancellationToken>());
+    }
 }

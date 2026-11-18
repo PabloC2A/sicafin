@@ -19,12 +19,14 @@ namespace SICAFIN.Tests.Desktop.Controles;
 
 public sealed class InicioPerfilesFase3Tests
 {
-    public static IEnumerable<object[]> Perfiles()
+    public static TheoryData<string, int, bool> Perfiles()
     {
+        var datos = new TheoryData<string, int, bool>();
         foreach (var perfil in new[] { "caja", "consulta", "gestion", "minimo" })
         foreach (var ancho in new[] { 720, 1280 })
         foreach (var oscuro in new[] { false, true })
-            yield return [perfil, ancho, oscuro];
+            datos.Add(perfil, ancho, oscuro);
+        return datos;
     }
 
     [Theory]

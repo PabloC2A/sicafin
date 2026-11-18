@@ -80,7 +80,8 @@ public sealed class BloqueosYRetencionesDeCuentaAhorroTests
         cuenta.AplicarRetencion(0.01m, Dia.AddDays(5), "SISTEMA");
 
         Assert.NotNull(interes);
-        Assert.True(cuenta.Saldo > 998m);
+        Assert.Equal(1.64m, interes.Monto);
+        Assert.Equal(999.63m, cuenta.Saldo);
     }
 
     [Fact]

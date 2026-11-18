@@ -113,4 +113,27 @@ public sealed class DevengoInteresTests
 
         Assert.Equal(SICAFIN.Domain.Ahorros.EstadoCuentaAhorro.Cerrada, cuenta.Estado);
     }
+
+    [Fact]
+    public void Devengar_DepositoDeshecho_NoGeneraInteresEnDiasIntermedios()
+    {
+        var cuenta = Cuenta(tasa: 12m);
+        var dep = cuenta.Depositar(1000m, Apertura, "CAJERO1");
+        cuenta.Deshacer(dep.Id, Apertura.AddDays(2), "CAJERO1", "Error de digitación");
+
+        Assert.Equal(0m, cuenta.Devengar(Apertura.AddDays(5)));
+        Assert.Equal(0m, cuenta.InteresCausado);
+    }
+
+    [Fact]
+    public void Devengar_BajoElSaldoMinimoParaInteres_NoDevenga()
+    {
+        var terminos = SICAFIN.Domain.Productos.TerminosAhorro.Crear(saldoMinimoParaInteres: 500m);
+        var cuenta = CuentaAhorro.Abrir("AHO-01-000099", Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(),
+            12m, Apertura, terminos: terminos, usuarioId: "CAJERO1");
+        cuenta.Depositar(499.99m, Apertura, "CAJERO1");
+
+        Assert.Equal(0m, cuenta.Devengar(Apertura.AddDays(30)));
+        Assert.Equal(0m, cuenta.InteresCausado);
+    }
 }

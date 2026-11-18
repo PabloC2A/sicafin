@@ -192,6 +192,9 @@ public sealed class CompositionRootTests
                 using var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dir,
                     services => services.AddSingleton(mediator), rutaDbOverride: Path.Combine(dir, "transferencia.db"));
                 using var scope = bootstrap.Services.CreateScope();
+                scope.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(new SICAFIN.Application.Seguridad.Dtos.SesionDto(
+                    Guid.NewGuid(), "test", "Usuario", Guid.NewGuid(), "Cajero",
+                    [SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar], DateTime.UtcNow));
                 var store = scope.ServiceProvider.GetRequiredService<NavigationStore>();
                 var factory = scope.ServiceProvider.GetRequiredService<IViewModelFactory>();
                 var navegador = new ShellNavigator(store, new SidebarViewModel("test", "Usuario", _ => true),

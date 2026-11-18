@@ -1165,7 +1165,7 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
             vm.SearchText = "Proceso UI prueba";
             Dispatcher.UIThread.RunJobs();
             var editar = vista.GetVisualDescendants().OfType<Button>().Single(b =>
-                AutomationProperties.GetName(b) == "Editar proceso"
+                AutomationProperties.GetName(b) == $"Editar programación de {proceso.Nombre}"
                 && b.DataContext is SICAFIN.Application.Catalogos.Dtos.ProcesoProgramadoDto p && p.Id == proceso.Id);
             await Click(editar);
             Dispatcher.UIThread.RunJobs();

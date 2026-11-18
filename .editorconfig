@@ -34,3 +34,4 @@ generated_code = true
 [SICAFIN.Tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.xUnit1051.severity = none

@@ -42,13 +42,16 @@ public sealed class GenerarDevengoMensualHandlerTests
         var uow = Substitute.For<IUnitOfWork>();
         var handler = new GenerarDevengoMensualHandler(creditos, productos, devengos, uow);
 
+        var esperado = credito.CalcularDevengoMes(anio, mes);
+        Assert.True(esperado > 0);
+
         var resultado = await handler.Handle(new GenerarDevengoMensual(anio, mes, "CONTADOR1"), CancellationToken.None);
 
         Assert.True(resultado.EsExitoso);
         Assert.Equal(1, resultado.Valor);
         await devengos.Received(1).AgregarAsync(
             Arg.Is<DevengoInteresMensual>(d =>
-                d.CreditoId == credito.Id && d.Anio == anio && d.Mes == mes && d.Monto > 0),
+                d.CreditoId == credito.Id && d.Anio == anio && d.Mes == mes && d.Monto == esperado && d.CreadoPor == "CONTADOR1"),
             Arg.Any<CancellationToken>());
 
         // Segunda corrida del mismo mes: idempotente, no duplica.
@@ -58,6 +61,7 @@ public sealed class GenerarDevengoMensualHandlerTests
 
         Assert.True(segunda.EsExitoso);
         Assert.Equal(0, segunda.Valor);
+        await uow.Received(2).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -83,5 +87,45 @@ public sealed class GenerarDevengoMensualHandlerTests
         Assert.Equal(0, resultado.Valor);
         await devengos.DidNotReceive().AgregarAsync(
             Arg.Any<DevengoInteresMensual>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task LoteMixto_SoloDevengaCreditosConVencimientoEnElMesYProductoHabilitado()
+    {
+        var cConDevengo = CreditoActivo();
+        var (anio, mes) = (cConDevengo.Cuotas[0].Vencimiento.Year, cConDevengo.Cuotas[0].Vencimiento.Month);
+        var montoEsperado = cConDevengo.CalcularDevengoMes(anio, mes);
+
+        var cSinDevengo = Credito.Solicitar("CRE-01-000032", Guid.CreateVersion7(), Guid.CreateVersion7(),
+            Guid.CreateVersion7(), null, 12m, 6m, 100m, 5000m, 12, false, 1200m, 12, new DateOnly(2026, 1, 5));
+        cSinDevengo.Aprobar("GERENTE1", new DateOnly(2026, 1, 6));
+        cSinDevengo.Desembolsar("CAJERO1", new DateOnly(2026, 1, 6));
+
+        var cMesDistinto = Credito.Solicitar("CRE-01-000033", Guid.CreateVersion7(), cConDevengo.ProductoCreditoId,
+            Guid.CreateVersion7(), null, 12m, 6m, 100m, 5000m, 12, false, 1200m, 12, new DateOnly(2026, 3, 5));
+        cMesDistinto.Aprobar("GERENTE1", new DateOnly(2026, 3, 6));
+        cMesDistinto.Desembolsar("CAJERO1", new DateOnly(2026, 3, 6));
+
+        var creditos = Substitute.For<ICreditoRepositorio>();
+        creditos.ListarActivosAsync(Arg.Any<CancellationToken>())
+            .Returns([cConDevengo, cSinDevengo, cMesDistinto]);
+
+        var prodDevengo = ProductoCredito.Crear("Devengo", 12m, 100m, 5000m, 12, devengaInteres: true);
+        var prodNormal = ProductoCredito.Crear("Normal", 12m, 100m, 5000m, 12, devengaInteres: false);
+        var productos = Substitute.For<IProductoCreditoRepositorio>();
+        productos.ObtenerPorIdAsync(cConDevengo.ProductoCreditoId, Arg.Any<CancellationToken>()).Returns(prodDevengo);
+        productos.ObtenerPorIdAsync(cSinDevengo.ProductoCreditoId, Arg.Any<CancellationToken>()).Returns(prodNormal);
+
+        var devengos = Substitute.For<IDevengoInteresRepositorio>();
+        var uow = Substitute.For<IUnitOfWork>();
+        var handler = new GenerarDevengoMensualHandler(creditos, productos, devengos, uow);
+
+        var resultado = await handler.Handle(new GenerarDevengoMensual(anio, mes, "CONTADOR1"), CancellationToken.None);
+
+        Assert.True(resultado.EsExitoso);
+        Assert.Equal(1, resultado.Valor);
+        await devengos.Received(1).AgregarAsync(
+            Arg.Is<DevengoInteresMensual>(d => d.CreditoId == cConDevengo.Id && d.Monto == montoEsperado),
+            Arg.Any<CancellationToken>());
     }
 }

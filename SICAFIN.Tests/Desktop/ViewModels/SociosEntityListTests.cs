@@ -292,7 +292,11 @@ public sealed class SociosEntityListTests
         var socio = Cliente("María Fernanda del Carmen", "Benalcázar Villavicencio", "CLI-01-000100") with { Celular = "0994440100", Ciudad = "Samborondón" };
         m.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(call => ResultadoPaginado(call.Arg<ListarClientes>(), socio, 1,
             new Dictionary<string, int> { ["Activo"] = 1 }));
-        using var nav = new NavigationStore(); var vm = new SociosListViewModel(m, new SesionActual(), nav); await vm.CargaActual;
+        var sesion = new SesionActual();
+        sesion.Iniciar(new SICAFIN.Application.Seguridad.Dtos.SesionDto(
+            Guid.NewGuid(), "test", "Usuario", Guid.NewGuid(), "Oficial",
+            [SICAFIN.Domain.Seguridad.Permisos.ClientesCrear], DateTime.UtcNow));
+        using var nav = new NavigationStore(); var vm = new SociosListViewModel(m, sesion, nav); await vm.CargaActual;
         var view = new SociosListView { DataContext = vm };
         var w = new Window { Width = ancho, Height = 1000, Content = new ScrollViewer { Content = view } };
         try

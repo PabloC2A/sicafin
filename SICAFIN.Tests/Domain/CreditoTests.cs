@@ -756,7 +756,9 @@ public sealed class CreditoTests
         Assert.Contains(c.Cuotas, q => q.Numero == 1 && q.Estado == EstadoCuota.Pendiente);
         Assert.Contains(c.Cuotas, q => q.Numero == 2 && q.Estado == EstadoCuota.Pendiente);
         // Las nuevas continúan después del máximo conservado.
-        Assert.True(c.Cuotas.Count > 12);
+        Assert.Equal(18, c.Cuotas.Count);
+        Assert.Equal(10, c.CuotasRetiradas.Count);
+        Assert.Equal(1000m, c.Cuotas.Sum(q => q.Capital));
     }
 
     [Fact]
@@ -994,5 +996,52 @@ public sealed class CreditoTests
         // La última entrada ya es la reversión: no hay pago que revertir.
         Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
             credito.ReversarUltimoPago("Otra", "GERENTE1", new DateOnly(2026, 2, 6)));
+    }
+
+    [Fact]
+    public void ReversarUltimoPago_DeUnCreditoPagado_RestauraGarantesActivos()
+    {
+        var credito = CreditoActivo(conGarante: true);
+        var fecha = new DateOnly(2026, 2, 6);
+        var total = credito.TotalAdeudado(fecha);
+
+        credito.AplicarPago(total, fecha, Guid.CreateVersion7(), "CAJERO1");
+        Assert.Equal(EstadoCredito.Pagado, credito.Estado);
+        Assert.Equal(EstadoGarante.Liberado, credito.Garantes[0].Estado);
+
+        credito.ReversarUltimoPago("Pago aplicado al crédito equivocado", "GERENTE1", fecha);
+
+        Assert.Equal(EstadoCredito.Activo, credito.Estado);
+        Assert.Equal(EstadoGarante.Activo, credito.Garantes[0].Estado);
+        var ejecucion = credito.EjecutarGarante(0, 100m, "CAJERO1", fecha);
+        Assert.Equal(100m, ejecucion.Monto);
+    }
+
+    [Fact]
+    public void ReversarUltimoPago_ConCargoDeDesembolsoYCargoDeCuota_DeshaceElUltimoCobradoYPermiteVolverAPagar()
+    {
+        var c = CrearCredito(monto: 200m, plazo: 2);
+        c.AplicarCargo(Guid.CreateVersion7(), "Apertura", TipoCargoCredito.Apertura, MomentoCargoCredito.Desembolso, 20m);
+        c.Aprobar("gerente", F0);
+        c.Desembolsar("cajero", F0);
+        c.AplicarCargo(Guid.CreateVersion7(), "Seguro Cuota 1", TipoCargoCredito.SeguroDesgravamen, MomentoCargoCredito.Cuota, 15m, cuotaNumero: 1);
+
+        var pago1 = c.Cuotas[0].Total + 15m;
+        c.AplicarPagoConCargos(pago1, F0, MedioId, "cajero");
+        Assert.Equal(EstadoCuota.Pagada, c.Cuotas[0].Estado);
+        Assert.Equal(EstadoCargoCredito.Pagado, c.Cargos[1].Estado);
+        Assert.Equal(EstadoCargoCredito.Pendiente, c.Cargos[0].Estado);
+
+        var pago2 = c.Cuotas[1].Total + 20m;
+        c.AplicarPagoConCargos(pago2, F0, MedioId, "cajero");
+        Assert.Equal(EstadoCredito.Pagado, c.Estado);
+
+        c.ReversarUltimoPago("Error en segundo pago", "cajero", F0);
+        Assert.Equal(EstadoCargoCredito.Pagado, c.Cargos[1].Estado);
+        Assert.Equal(20m, c.Cargos[0].Saldo);
+
+        c.AplicarPagoConCargos(pago2, F0, MedioId, "cajero", permiteExcedente: false);
+        Assert.Equal(0m, c.SaldoAFavor);
+        Assert.Equal(EstadoCredito.Pagado, c.Estado);
     }
 }

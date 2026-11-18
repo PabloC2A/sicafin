@@ -41,9 +41,10 @@ public sealed class DesembolsarCreditoTests
         uow.GuardarCambiosAsync(Arg.Any<CancellationToken>()).Returns(1);
         var fecha = Substitute.For<IFechaOperativa>();
         fecha.Hoy.Returns(new DateOnly(2026, 1, 7));
+        var asientos = ContabilidadPruebas.Asientos();
         var handler = new DesembolsarCreditoHandler(
             creditos, medios, turnos,
-            ContabilidadPruebas.Asientos(),
+            asientos,
             ContabilidadPruebas.Plan(),
             ContabilidadPruebas.Periodos(),
             ContabilidadPruebas.RolesDeCreditoCompletos(),
@@ -55,6 +56,13 @@ public sealed class DesembolsarCreditoTests
         Assert.True(resultado.EsExitoso, string.Join(" | ", resultado.Errores.Select(e => e.Mensaje)));
         Assert.Equal(EstadoCredito.Activo, credito.Estado);
         Assert.Equal(3800m, turno.SaldoSistema);
+        await asientos.Received(1).AgregarAsync(
+            Arg.Is<SICAFIN.Domain.Contabilidad.AsientoContable>(a =>
+                a.Origen == "CREDITO_DESEMBOLSO"
+                && a.EstaBalanceado
+                && a.TotalDebe == 1200m
+                && a.TotalHaber == 1200m),
+            Arg.Any<CancellationToken>());
         await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 

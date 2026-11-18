@@ -345,7 +345,7 @@ public sealed class LibroMovimientosAhorroTests
         var previo = 0m;
         foreach (var renglon in cuenta.Movimientos)
         {
-            var credito = renglon.Tipo is TipoMovimientoAhorro.Deposito or TipoMovimientoAhorro.Interes;
+            var credito = renglon.Tipo.EsCredito();
             Assert.Equal(previo + (credito ? renglon.Monto : -renglon.Monto), renglon.SaldoPosterior);
             Assert.InRange(renglon.MontoSobregiro, 0m, renglon.Monto);
             previo = renglon.SaldoPosterior;

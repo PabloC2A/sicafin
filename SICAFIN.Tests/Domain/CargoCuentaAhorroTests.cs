@@ -114,6 +114,25 @@ public sealed class CargoCuentaAhorroTests
         Assert.Contains($"1 a {Cargo.MaximoIntervaloSemanal}", ex.Message);
     }
 
+    [Theory]
+    [InlineData(MomentoCargo.Mensual, 0, 15, 1)]
+    [InlineData(MomentoCargo.Mensual, 13, 15, 1)]
+    [InlineData(MomentoCargo.Mensual, 2, 30, 1)]
+    [InlineData(MomentoCargo.Mensual, 1, 0, 1)]
+    [InlineData(MomentoCargo.Mensual, 1, 15, 0)]
+    [InlineData(MomentoCargo.Mensual, 1, 15, 13)]
+    [InlineData(MomentoCargo.Mensual, 1, 15, int.MaxValue)]
+    [InlineData(MomentoCargo.Anual, 0, 15, null)]
+    [InlineData(MomentoCargo.Anual, 2, 30, null)]
+    public void MensualYAnual_ConCalendarioSobrescritoInvalido_LanzaDomainException(
+        MomentoCargo momento, int mes, int dia, int? intervalo)
+    {
+        var cargo = Catalogo(momento, 3m, mes: 1, dia: 15, intervalo: momento == MomentoCargo.Mensual ? 1 : null);
+
+        Assert.Throws<DomainException>(() =>
+            CargoCuentaAhorro.Asignar(Cuenta, cargo, Apertura, Apertura, mesCobro: mes, diaCobro: dia, intervalo: intervalo));
+    }
+
     // ---- Vencimientos de los recurrentes ---------------------------------------------------------
 
     [Theory]

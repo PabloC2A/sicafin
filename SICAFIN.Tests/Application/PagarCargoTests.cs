@@ -32,7 +32,8 @@ public sealed class PagarCargoTests
         string? cuentaIngreso = "5.4.90.05.05",
         bool conFondoOrigen = true,
         IClienteRepositorio? clientes = null,
-        ICierreContableRepositorio? cierres = null)
+        ICierreContableRepositorio? cierres = null,
+        IAsientoRepositorio? asientos = null)
     {
         var fecha = Substitute.For<IFechaOperativa>();
         fecha.Hoy.Returns(new DateOnly(2026, 1, 7));
@@ -42,7 +43,7 @@ public sealed class PagarCargoTests
                 cuentaIngresoCodigo: cuentaIngreso));
         return new PagarCargoHandler(
             cargos, catalogo, medios, turnos,
-            ContabilidadPruebas.Asientos(),
+            asientos ?? ContabilidadPruebas.Asientos(),
             ContabilidadPruebas.Plan(),
             ContabilidadPruebas.Periodos(),
             conFondoOrigen
@@ -85,7 +86,8 @@ public sealed class PagarCargoTests
         turnos.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(turno);
         var uow = Substitute.For<IUnitOfWork>();
         uow.GuardarCambiosAsync(Arg.Any<CancellationToken>()).Returns(1);
-        var handler = Handler(cargos, medios, turnos, uow);
+        var asientos = ContabilidadPruebas.Asientos();
+        var handler = Handler(cargos, medios, turnos, uow, asientos: asientos);
 
         var resultado = await handler.Handle(
             new PagarCargo(cargo.Id, 5m, Guid.CreateVersion7(), UsuarioId, turno.Id), CancellationToken.None);
@@ -93,6 +95,13 @@ public sealed class PagarCargoTests
         Assert.True(resultado.EsExitoso, string.Join(" | ", resultado.Errores.Select(e => e.Mensaje)));
         Assert.Equal(EstadoCargoCliente.Pagado, cargo.Estado);
         Assert.Equal(105m, turno.SaldoSistema);
+        await asientos.Received(1).AgregarAsync(
+            Arg.Is<SICAFIN.Domain.Contabilidad.AsientoContable>(a =>
+                a.Origen == "CARGO_CLIENTE_PAGO"
+                && a.EstaBalanceado
+                && a.TotalDebe == 5m
+                && a.TotalHaber == 5m),
+            Arg.Any<CancellationToken>());
         await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
 

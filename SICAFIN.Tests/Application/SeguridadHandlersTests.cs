@@ -153,4 +153,21 @@ public class SeguridadHandlersTests
         Assert.True(d.EsExitoso);
         Assert.False(usuario.Bloqueado);
     }
+
+    [Fact]
+    public async Task CambiarClave_OtroUsuarioSinPermisoAdmin_RetornaForbidden()
+    {
+        var objetivo = Usuario.Crear("admin1", "Administrador", "HASH", "SALT", RolId);
+        var (usuarios, _, cifrador, uow) = Mocks(objetivo, RolCajero(), claveOk: true);
+        var atacante = new AutorizacionBehaviorTests.UsuarioPrueba("cajero1", Permisos.ClientesConsultar);
+        var handler = new CambiarClaveHandler(usuarios, cifrador, uow, atacante);
+
+        var resultado = await handler.Handle(
+            new CambiarClave(objetivo.Id, "actual", "NuevaClave123!"),
+            CancellationToken.None);
+
+        Assert.False(resultado.EsExitoso);
+        Assert.Equal("FORBIDDEN", resultado.Errores[0].Codigo);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
 }

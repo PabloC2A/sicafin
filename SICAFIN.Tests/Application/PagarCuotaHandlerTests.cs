@@ -84,4 +84,65 @@ public sealed class PagarCuotaHandlerTests
             Arg.Any<CancellationToken>());
         await uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Pagar_ConSobrepagoEnCulturaConComa_AsientaSobrepagoYGeneraJsonAuditoriaValido()
+    {
+        var culturaAnterior = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("es-EC");
+
+            var credito = CreditoActivo();
+            var totalAdeudado = credito.TotalAdeudado(Hoy);
+            var sobrepago = 25.50m;
+            var montoTotal = totalAdeudado + sobrepago;
+            var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 5000m, UsuarioId);
+
+            var creditos = Substitute.For<ICreditoRepositorio>();
+            creditos.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(credito);
+            var medios = Substitute.For<IMedioPagoRepositorio>();
+            medios.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+                .Returns(MedioPago.Crear("Efectivo", esEfectivo: true, orden: 1));
+            var turnos = Substitute.For<ITurnoCajaRepositorio>();
+            turnos.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(turno);
+
+            var agregados = new List<AsientoContable>();
+            var asientos = ContabilidadPruebas.Asientos();
+            asientos.AgregarAsync(Arg.Do<AsientoContable>(agregados.Add), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+
+            var auditoria = Substitute.For<SICAFIN.Domain.Auditoria.IAuditoriaRepositorio>();
+            SICAFIN.Domain.Auditoria.AuditoriaComando? registroAuditoria = null;
+            auditoria.AgregarAsync(Arg.Do<SICAFIN.Domain.Auditoria.AuditoriaComando>(a => registroAuditoria = a), Arg.Any<CancellationToken>())
+                .Returns(Task.CompletedTask);
+
+            var uow = Substitute.For<IUnitOfWork>();
+            uow.GuardarCambiosAsync(Arg.Any<CancellationToken>()).Returns(1);
+            var fecha = Substitute.For<IFechaOperativa>();
+            fecha.Hoy.Returns(Hoy);
+
+            var handler = new PagarCuotaHandler(
+                creditos, medios, turnos, asientos,
+                ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
+                ContabilidadPruebas.RolesDeCreditoCompletos(), uow, fecha,
+                auditoria: auditoria);
+
+            var resultado = await handler.Handle(
+                new PagarCuota(credito.Id, montoTotal, Guid.CreateVersion7(), UsuarioId, turno.Id, PermitirExcedente: true),
+                CancellationToken.None);
+
+            Assert.True(resultado.EsExitoso, string.Join(" | ", resultado.Errores.Select(e => e.Mensaje)));
+            Assert.Equal(2, agregados.Count);
+            Assert.Contains(agregados, a => a.Origen == "CREDITO_PAGO" && a.EstaBalanceado && a.TotalDebe == totalAdeudado);
+            Assert.Contains(agregados, a => a.Origen == "CREDITO_SOBREPAGO" && a.EstaBalanceado && a.TotalDebe == sobrepago);
+            Assert.Equal(agregados[0].GrupoTransaccionId, agregados[1].GrupoTransaccionId);
+            Assert.NotNull(registroAuditoria?.Trama);
+            using var doc = System.Text.Json.JsonDocument.Parse(registroAuditoria.Trama);
+            Assert.Equal(sobrepago, doc.RootElement.GetProperty("favor").GetDecimal());
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culturaAnterior;
+        }
+    }
 }

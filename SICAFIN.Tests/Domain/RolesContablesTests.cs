@@ -57,7 +57,7 @@ public sealed class RolesContablesTests
     [Fact]
     public void ElOraculoDeRoles_CubreTodosLosRolesDelEnum()
     {
-        var delOraculo = RolesDeAhorro.Select(fila => (RolContableAhorro)fila[0]).Order();
+        var delOraculo = RolesDeAhorro.Select(fila => fila.Data.Item1).Order();
 
         Assert.Equal(Enum.GetValues<RolContableAhorro>().Order(), delOraculo);
     }
@@ -77,14 +77,14 @@ public sealed class RolesContablesTests
     {
         Assert.Equal(id, (int)actividad);
         Assert.Equal(tipo, Assert.Single(actividad.TiposPermitidos()));
-        Assert.DoesNotContain(ActividadesFinancieras, fila => (int)fila[1] == id);
+        Assert.DoesNotContain(ActividadesFinancieras, fila => fila.Data.Item2 == id);
     }
 
     [Fact]
     public void ElOraculoDeActividades_CubreTodasLasActividadesDelEnum()
     {
         var delOraculo = ActividadesFinancieras.Concat(ActividadesPropias)
-            .Select(fila => (ActividadFinanciera)fila[0]).Order();
+            .Select(fila => fila.Data.Item1).Order();
 
         Assert.Equal(Enum.GetValues<ActividadFinanciera>().Order(), delOraculo);
     }

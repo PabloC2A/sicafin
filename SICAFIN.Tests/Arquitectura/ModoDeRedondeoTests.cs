@@ -9,7 +9,7 @@ namespace SICAFIN.Tests.Arquitectura;
 /// </summary>
 public sealed class ModoDeRedondeoTests
 {
-    private static readonly string[] ProyectosDeNegocio = ["SICAFIN.Domain", "SICAFIN.Application", "SICAFIN.Infrastructure"];
+    private static readonly string[] ProyectosDeNegocio = ["SICAFIN.Domain", "SICAFIN.Application", "SICAFIN.Infrastructure", "SICAFIN.Desktop"];
 
     [Fact]
     public void ElCodigoDeNegocio_NoEligeUnModoDeRedondeoPropio()

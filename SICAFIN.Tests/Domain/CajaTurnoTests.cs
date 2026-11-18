@@ -158,7 +158,11 @@ public sealed class CajaTurnoTests
         Assert.False(caja.Activa);
 
         caja.Desactivar(); // idempotente, no duplica evento
+        Assert.Single(caja.Eventos.OfType<SICAFIN.Domain.Caja.Eventos.CajaDesactivada>());
+
         caja.Reactivar();
+        caja.Reactivar(); // idempotente, no duplica evento
         Assert.True(caja.Activa);
+        Assert.Single(caja.Eventos.OfType<SICAFIN.Domain.Caja.Eventos.CajaReactivada>());
     }
 }

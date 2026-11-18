@@ -123,7 +123,7 @@ public sealed class E2EJourneys33Tests : E2EJourneyTest
         FijarFecha(mundo, Dia.AddDays(2));
         var detenido = await Rejected(mundo.Boot,
             () => Send(mundo, new ProcesarCierreDiarioSistema(u)),
-            "«E2E Libreta Cierre»", "EjecucionesProceso", "ProcesosProgramados");
+            "«E2E Libreta Cierre»", "EjecucionesProceso", "ProcesosProgramados", "Notificaciones");
         var mensaje = detenido.Errores[0].Mensaje;
         Assert.Contains("intereses causados por pagar", mensaje);
         Assert.Contains("El cierre quedó detenido en este paso", mensaje);

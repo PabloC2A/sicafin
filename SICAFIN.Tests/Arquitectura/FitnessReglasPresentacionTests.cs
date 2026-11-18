@@ -26,13 +26,13 @@ public sealed partial class FitnessReglasPresentacionTests
             .Select(x => $"{x.Archivo}:{x.Linea}: {x.Texto.Trim()}")
             .ToList();
 
-    [GeneratedRegex(@"\.Estado\s*(==|!=)\s*""")]
+    [GeneratedRegex(@"(\.|\b)Estado\s*(==|!=|\bis(\s+not)?\s*\(?)\s*""")]
     private static partial Regex ComparacionEstadoConLiteral();
 
-    [GeneratedRegex(@"\bEstado\s+switch\b")]
+    [GeneratedRegex(@"\b[Ee]stado\s+switch\b")]
     private static partial Regex SwitchSobreEstado();
 
-    [GeneratedRegex(@"^\s*""[^""]*""(\s+or\s+""[^""]*"")*\s*=>")]
+    [GeneratedRegex(@"(^|[{,])\s*""[^""]*""(\s+or\s+""[^""]*"")*\s*=>")]
     private static partial Regex BrazoConLiteral();
 
     [GeneratedRegex(@"\bDateTime\.(Now|Today|UtcNow)\b")]
@@ -58,10 +58,12 @@ public sealed partial class FitnessReglasPresentacionTests
                 if (!SwitchSobreEstado().IsMatch(lineas[i]))
                     continue;
 
-                for (int j = i + 1; j < lineas.Length && !lineas[j].TrimStart().StartsWith("};", StringComparison.Ordinal); j++)
+                for (int j = i; j < lineas.Length; j++)
                 {
                     if (BrazoConLiteral().IsMatch(lineas[j]))
                         violaciones.Add($"{archivo}:{j + 1}: {lineas[j].Trim()}");
+                    if (lineas[j].Contains("};", StringComparison.Ordinal))
+                        break;
                 }
             }
         }

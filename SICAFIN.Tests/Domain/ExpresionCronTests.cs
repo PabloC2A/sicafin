@@ -17,6 +17,9 @@ public sealed class ExpresionCronTests
     [InlineData("10 */5 * * * *", "2026-11-14T10:05:10", true)]
     [InlineData("10 */5 * * * *", "2026-11-14T10:05:11", false)]
     [InlineData("0 12 29 2 *", "2028-02-29T12:00:00", true)]
+    [InlineData("0 10 */2 * 1", "2026-11-16T10:00:00", true)]
+    [InlineData("0 10 */2 * 1", "2026-11-15T10:00:00", true)]
+    [InlineData("0 10 */2 * 1", "2026-11-14T10:00:00", false)]
     public void EvaluaCalendarioReal(string cron, string date, bool expected)
         => Assert.Equal(expected, new ExpresionCron(cron).Coincide(DateTime.Parse(date, System.Globalization.CultureInfo.InvariantCulture)));
     [Theory]

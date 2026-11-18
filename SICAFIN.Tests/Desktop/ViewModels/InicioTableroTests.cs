@@ -475,7 +475,7 @@ public sealed class InicioTableroTests
         Assert.Contains("2 créditos", vm.ResumenMora);
         Assert.Contains("$120.00", vm.ResumenMora);
         Assert.Equal("$120.00 en créditos con atraso", vm.CreditosMoraSub);
-        Assert.Equal("El turno de caja está cerrado.", vm.ResumenTurno);
+        Assert.Equal("Su usuario no tiene un turno abierto asignado. Otras cajas pueden estar ocupadas por sus operadores.", vm.ResumenTurno);
     }
 
     [Fact]
