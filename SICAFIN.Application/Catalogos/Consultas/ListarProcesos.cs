@@ -4,6 +4,7 @@ using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Application.Catalogos.Consultas;
 
+[AccesoAutenticado]
 public sealed record ListarProcesosProgramados(bool SoloActivos = false) : IConsulta<IReadOnlyList<Dtos.ProcesoProgramadoDto>>;
 
 [RequierePermiso(Permisos.CatalogosGestionar)]

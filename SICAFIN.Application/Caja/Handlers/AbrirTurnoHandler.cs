@@ -24,7 +24,7 @@ internal sealed class AbrirTurnoHandler(
         if (!caja.Activa)
             return DomainError.BusinessRule("La caja no está activa.");
         if (!caja.EstaVigenteEn(fecha.Hoy))
-            return DomainError.BusinessRule($"La caja no está vigente el {fecha.Hoy:dd-MM-yyyy}.");
+            return DomainError.BusinessRule(FormattableString.Invariant($"La caja no está vigente el {fecha.Hoy:dd-MM-yyyy}."));
 
         var cajero = await personal.ObtenerPorIdAsync(comando.PersonalId, ct);
         if (cajero is null)

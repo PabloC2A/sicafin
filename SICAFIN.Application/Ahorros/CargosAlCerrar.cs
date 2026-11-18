@@ -19,7 +19,7 @@ internal static class CargosAlCerrar
         if (porCobrar.Count == 0)
             return (vigentes, null);
 
-        var detalle = string.Join(", ", porCobrar.Select(c => $"{c.Nombre} (${c.MontoPendiente:N2})"));
+        var detalle = string.Join(", ", porCobrar.Select(c => FormattableString.Invariant($"{c.Nombre} (${c.MontoPendiente:N2})")));
         return (vigentes, DomainError.BusinessRule(
             $"La cuenta {cuenta.NumeroCuenta} tiene cargos por cobrar: {detalle}. " +
             "Cóbrelos o exonérelos antes de cerrarla."));

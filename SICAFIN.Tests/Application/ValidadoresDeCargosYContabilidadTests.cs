@@ -272,4 +272,33 @@ public sealed class ValidadoresDeCargosYContabilidadTests
         Falla(validador, new ReactivarCuentaContable("", "admin"), "código");
         Falla(validador, new ReactivarCuentaContable("2.1.01.35.05", ""), "usuario");
     }
+
+    [Fact]
+    public void NuevosValidadores_CapitalizacionProcesoMapeosYVinculoPersonal_ValidanObligatorios()
+    {
+        var cap = new CapitalizarInteresConRetencionValidator();
+        Pasa(cap, new CapitalizarInteresConRetencion(Id, "admin"));
+        Falla(cap, new CapitalizarInteresConRetencion(Guid.Empty, "admin"), "cuenta");
+        Falla(cap, new CapitalizarInteresConRetencion(Id, ""), "usuario");
+
+        var proc = new EjecutarProcesoProgramadoValidator();
+        Pasa(proc, new EjecutarProcesoProgramado(Id, "admin"));
+        Falla(proc, new EjecutarProcesoProgramado(Guid.Empty, "admin"), "proceso");
+        Falla(proc, new EjecutarProcesoProgramado(Id, ""), "usuario");
+
+        var map = new GuardarMapeosContablesProductoValidator();
+        CuentaRolContable[] cuentas = [new("Control", "2.1.01.35.05")];
+        Pasa(map, new GuardarMapeosContablesProducto(Id, "Ahorro", cuentas, "admin"));
+        Falla(map, new GuardarMapeosContablesProducto(Guid.Empty, "Ahorro", cuentas, "admin"), "producto");
+        Falla(map, new GuardarMapeosContablesProducto(Id, "Invalido", cuentas, "admin"), "tipo");
+        Falla(map, new GuardarMapeosContablesProducto(Id, "Ahorro", [], "admin"), "al menos una cuenta");
+        Falla(map, new GuardarMapeosContablesProducto(Id, "Ahorro", [new("", "2.1.01")], "admin"), "rol");
+        Falla(map, new GuardarMapeosContablesProducto(Id, "Ahorro", [new("Control", "")], "admin"), "código");
+
+        var vinc = new SICAFIN.Application.Personal.Validadores.VincularUsuarioPersonalValidator();
+        Pasa(vinc, new SICAFIN.Application.Personal.Comandos.VincularUsuarioPersonal(Id, Id, "admin"));
+        Falla(vinc, new SICAFIN.Application.Personal.Comandos.VincularUsuarioPersonal(Guid.Empty, Id, "admin"), "empleado");
+        Falla(vinc, new SICAFIN.Application.Personal.Comandos.VincularUsuarioPersonal(Id, Guid.Empty, "admin"), "vincular");
+        Falla(vinc, new SICAFIN.Application.Personal.Comandos.VincularUsuarioPersonal(Id, Id, ""), "usuario");
+    }
 }

@@ -34,7 +34,7 @@ internal sealed class ActivacionDeCuentaAhorro(
     /// </summary>
     public static DomainError? ValidarDepositoMinimo(TerminosAhorro terminos, decimal? deposito) =>
         terminos.SaldoMinimoApertura > 0 && (deposito is null || deposito < terminos.SaldoMinimoApertura)
-            ? DomainError.BusinessRule($"El depósito inicial mínimo es $ {terminos.SaldoMinimoApertura:N2}.")
+            ? DomainError.BusinessRule(FormattableString.Invariant($"El depósito inicial mínimo es $ {terminos.SaldoMinimoApertura:N2}."))
             : null;
 
     public async Task<Resultado<int?>> ActivarAsync(

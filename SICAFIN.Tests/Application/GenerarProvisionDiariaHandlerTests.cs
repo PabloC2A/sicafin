@@ -168,4 +168,34 @@ public sealed class GenerarProvisionDiariaHandlerTests
         Assert.Equal(EstadoEjecucion.Fallo, ejecucionRegistrada.Estado);
         Assert.Contains("gasto por provisión de cartera", ejecucionRegistrada.Error);
     }
+
+    [Fact]
+    public async Task ProvisionDiaria_FechaBloqueadaPorCierreContable_RechazaSinAsentar()
+    {
+        var credito = CreditoActivo("CRE-01-000104");
+        var creditos = Substitute.For<ICreditoRepositorio>();
+        creditos.ListarActivosAsync(Arg.Any<CancellationToken>()).Returns([credito]);
+        creditos.ListarConProvisionNoActivaAsync(Arg.Any<CancellationToken>()).Returns([]);
+
+        var rangos = Substitute.For<IRangoMoraRepositorio>();
+        rangos.ListarAsync(Arg.Any<CancellationToken>()).Returns(Rangos());
+        var uow = Substitute.For<IUnitOfWork>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(Hoy);
+        var cierres = Substitute.For<ICierreContableRepositorio>();
+        cierres.UltimoCierreAsync(credito.SucursalId, Arg.Any<CancellationToken>())
+            .Returns(CierreContable.Crear(credito.SucursalId, Hoy, "CONTADOR1"));
+
+        var handler = new GenerarProvisionDiariaHandler(
+            creditos, Substitute.For<IEtiquetaMoraRepositorio>(), rangos,
+            Substitute.For<IProvisionCarteraRepositorio>(), ContabilidadPruebas.Asientos(),
+            ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.RolesDeCreditoCompletos(), cierres, uow, fecha);
+
+        var r = await handler.Handle(new GenerarProvisionDiaria("SISTEMA"), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Contains("bloqueada por el cierre contable", r.Errores[0].Mensaje);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
 }

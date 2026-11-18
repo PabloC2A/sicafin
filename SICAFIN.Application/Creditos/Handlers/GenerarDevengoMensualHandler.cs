@@ -40,6 +40,7 @@ internal sealed class GenerarDevengoMensualHandler(
             }
             catch (DomainException ex)
             {
+                unitOfWork.DescartarCambios();
                 return DomainError.BusinessRule(ex.Message);
             }
         }

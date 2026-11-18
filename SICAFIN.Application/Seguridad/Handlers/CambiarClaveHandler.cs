@@ -10,17 +10,19 @@ internal sealed class CambiarClaveHandler(
     IUsuarioRepositorio usuarios,
     ICifradorClaves cifrador,
     IUnitOfWork unitOfWork,
-    IUsuarioActual? usuarioActual = null)
+    IUsuarioActual usuarioActual)
     : IManejadorComando<CambiarClave, Guid>
 {
     public async Task<Resultado<Guid>> Handle(CambiarClave comando, CancellationToken ct)
     {
+        if (!usuarioActual.Autenticado)
+            return DomainError.Forbidden("Debe iniciar sesión para cambiar su contraseña.");
+
         var usuario = await usuarios.ObtenerPorIdAsync(comando.UsuarioId, ct);
         if (usuario is null)
             return DomainError.NotFound("Usuario", comando.UsuarioId);
 
-        if (usuarioActual is { Autenticado: true }
-            && !string.Equals(usuarioActual.Codigo, usuario.Codigo, StringComparison.OrdinalIgnoreCase)
+        if (!string.Equals(usuarioActual.Codigo, usuario.Codigo, StringComparison.OrdinalIgnoreCase)
             && !usuarioActual.Tiene(Permisos.AdminUsuarios))
             return DomainError.Forbidden("No puede cambiar la contraseña de otro usuario.");
 
@@ -31,7 +33,7 @@ internal sealed class CambiarClaveHandler(
         {
             var (hash, salt) = cifrador.CrearHash(comando.ClaveNuevaPlana);
             usuario.CambiarClave(hash, salt);
-            usuario.EstablecerModificadoPor(usuarioActual is { Autenticado: true } ? usuarioActual.Codigo : usuario.Codigo);
+            usuario.EstablecerModificadoPor(usuarioActual.Codigo);
             usuarios.Actualizar(usuario);
             await unitOfWork.GuardarCambiosAsync(ct);
             return usuario.Id;

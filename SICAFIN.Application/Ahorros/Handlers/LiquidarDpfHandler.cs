@@ -39,7 +39,7 @@ internal sealed class LiquidarDpfHandler(
         var hoy = fecha.Hoy;
         if (!cuenta.EstaVencida(hoy))
             return DomainError.BusinessRule(
-                $"El depósito vence el {cuenta.FechaVencimiento:dd/MM/yyyy}; aún no se puede liquidar.");
+                FormattableString.Invariant($"El depósito vence el {cuenta.FechaVencimiento:dd/MM/yyyy}; aún no se puede liquidar."));
 
         // Un cargo vencido sin cobrar se cobra o se exonera antes: la cuenta liquidada ya no entra al cobro de vencidos.
         var (vigentes, rechazo) = await CargosAlCerrar.RevisarAsync(cargosCuenta, cuenta, hoy, ct);

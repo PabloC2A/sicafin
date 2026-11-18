@@ -144,14 +144,14 @@ internal sealed class CalificarMoraDiariaHandler(
         if (configuraciones is not null)
         {
             var cfg = await configuraciones.ObtenerPorClaveAsync("DIAS_GRACIA_MORA", ct);
-            _ = int.TryParse(cfg?.Valor, out gracia);
+            _ = int.TryParse(cfg?.Valor, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out gracia);
         }
 
         var tolerancia = 0;
         if (procesos is not null)
         {
             var proceso = await procesos.ObtenerPorNombreAsync("MORA-DIARIA", ct);
-            _ = int.TryParse(proceso?.ValorParametro("TOLERANCIA"), out tolerancia);
+            _ = int.TryParse(proceso?.ValorParametro("TOLERANCIA"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out tolerancia);
         }
 
         return Math.Max(0, gracia + tolerancia);

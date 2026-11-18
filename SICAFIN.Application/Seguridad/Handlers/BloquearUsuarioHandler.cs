@@ -16,6 +16,9 @@ internal sealed class BloquearUsuarioHandler(
         if (usuario is null)
             return DomainError.NotFound("Usuario", comando.UsuarioId);
 
+        if (usuario.Codigo.Equals(comando.EjecutadoPor.Trim(), StringComparison.OrdinalIgnoreCase))
+            return DomainError.BusinessRule("Un usuario no puede bloquearse a sí mismo.");
+
         usuario.Bloquear(string.IsNullOrWhiteSpace(comando.Motivo) ? "Bloqueo manual" : comando.Motivo.Trim());
         usuario.EstablecerModificadoPor(comando.EjecutadoPor.Trim());
         usuarios.Actualizar(usuario);

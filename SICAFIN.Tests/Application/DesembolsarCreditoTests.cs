@@ -97,4 +97,36 @@ public sealed class DesembolsarCreditoTests
         await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
         await asientos.DidNotReceive().AgregarAsync(Arg.Any<AsientoContable>(), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Desembolsar_FechaBloqueadaPorCierreContable_RechazaYNoGuarda()
+    {
+        var credito = CreditoAprobado();
+        var fechaDesembolso = new DateOnly(2026, 1, 7);
+        var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 5000m, UsuarioId);
+        var creditos = Substitute.For<ICreditoRepositorio>();
+        creditos.ObtenerPorIdAsync(credito.Id, Arg.Any<CancellationToken>()).Returns(credito);
+        var medios = Substitute.For<IMedioPagoRepositorio>();
+        medios.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(MedioPago.Crear("Efectivo", esEfectivo: true, orden: 1));
+        var turnos = Substitute.For<ITurnoCajaRepositorio>();
+        turnos.ObtenerPorIdAsync(turno.Id, Arg.Any<CancellationToken>()).Returns(turno);
+        var uow = Substitute.For<IUnitOfWork>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(fechaDesembolso);
+        var cierres = Substitute.For<ICierreContableRepositorio>();
+        cierres.UltimoCierreAsync(credito.SucursalId, Arg.Any<CancellationToken>())
+            .Returns(CierreContable.Crear(credito.SucursalId, fechaDesembolso, "CONTADOR1"));
+
+        var handler = new DesembolsarCreditoHandler(
+            creditos, medios, turnos, ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(),
+            ContabilidadPruebas.Periodos(), ContabilidadPruebas.RolesDeCreditoCompletos(), uow, fecha, cierres);
+
+        var resultado = await handler.Handle(
+            new DesembolsarCredito(credito.Id, Guid.CreateVersion7(), UsuarioId, turno.Id), CancellationToken.None);
+
+        Assert.False(resultado.EsExitoso);
+        Assert.Contains("bloqueada por el cierre contable", resultado.Errores[0].Mensaje);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
 }

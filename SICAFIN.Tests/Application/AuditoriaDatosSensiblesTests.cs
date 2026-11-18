@@ -38,11 +38,13 @@ public sealed class AuditoriaDatosSensiblesTests
         var cambio = await Auditar(new CambiarClave(Guid.NewGuid(), secreto, secreto), Guid.NewGuid());
         var propiedad = await Auditar(new DefinirPropiedadServicio(Guid.NewGuid(), "TOKEN", secreto, true, "admin"), Guid.NewGuid());
         var servicio = await Auditar(new CrearServicioExterno("Servicio", "Otro", "https://host.invalid", secreto, "admin"), Guid.NewGuid());
-        foreach (var registro in new[] { login, alta, cambio, propiedad, servicio })
+        var servicioAct = await Auditar(new ActualizarServicioExterno(Guid.NewGuid(), "https://secret-endpoint.invalid", secreto, true, "admin"), Guid.NewGuid());
+        foreach (var registro in new[] { login, alta, cambio, propiedad, servicio, servicioAct })
         {
             Assert.NotNull(registro.Trama);
             Assert.DoesNotContain(secreto, registro.Trama);
         }
+        Assert.DoesNotContain("secret-endpoint.invalid", servicioAct.Trama);
         Assert.Contains("operador", login.Trama);
         Assert.Contains("TOKEN", propiedad.Trama);
     }

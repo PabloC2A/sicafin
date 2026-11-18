@@ -29,6 +29,9 @@ public sealed class EjecutarInteresMensualPorDiasTests
         var uow = Substitute.For<IUnitOfWork>();
         uow.GuardarCambiosAsync(Arg.Any<CancellationToken>()).Returns(1);
         var asientos = ContabilidadPruebas.Asientos();
+        var guardados = new List<AsientoContable>();
+        asientos.AgregarAsync(Arg.Do<AsientoContable>(guardados.Add), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
 
         var handler = new EjecutarInteresMensualHandler(cuentas,
             Substitute.For<IGrupoImpuestoRepositorio>(),
@@ -41,6 +44,14 @@ public sealed class EjecutarInteresMensualPorDiasTests
         var r = await handler.Handle(new EjecutarInteresMensual("SISTEMA"), CancellationToken.None);
 
         Assert.True(r.EsExitoso, string.Join(" | ", r.Errores.Select(e => e.Mensaje)));
+        Assert.NotEmpty(guardados);
+        Assert.All(guardados, a => Assert.True(a.EstaBalanceado));
+        if (corrida == new DateOnly(2026, 10, 3))
+        {
+            Assert.Contains(guardados, a => a.Origen == "AHORRO_DEVENGO" && a.TotalDebe == 2.63m);
+            Assert.Contains(guardados, a => a.Origen == "AHORRO_INTERES" && a.TotalDebe == 2.63m);
+            Assert.Contains(guardados, a => a.Origen == "AHORRO_DEVENGO" && a.TotalDebe == 0.66m);
+        }
         return (cuenta, asientos);
     }
 

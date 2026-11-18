@@ -58,7 +58,7 @@ internal sealed class ConstituirDpfHandler(
                 $"El plazo debe ser {producto.PlazoMeses * 30} días (producto a {producto.PlazoMeses} meses).");
         if (comando.Monto < producto.SaldoMinimoApertura)
             return DomainError.BusinessRule(
-                $"El monto mínimo de apertura es {producto.SaldoMinimoApertura:N2}.");
+                FormattableString.Invariant($"El monto mínimo de apertura es {producto.SaldoMinimoApertura:N2}."));
 
         var sucursal = await sucursales.ObtenerPorIdAsync(cliente.SucursalId, ct);
         if (sucursal is null)

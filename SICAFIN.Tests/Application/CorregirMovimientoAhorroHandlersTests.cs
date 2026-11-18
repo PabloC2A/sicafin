@@ -149,4 +149,55 @@ public sealed class CorregirMovimientoAhorroHandlersTests
         Assert.Contains(r.AsientosGuardados, a => a.Origen == "AHORRO_RETIRO" && a.EstaBalanceado && a.TotalDebe == 150m);
         await r.Uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Deshacer_RetiroEnEfectivo_RestauraSaldoCuentaYTernoConAsientoBalanceado()
+    {
+        var efectivo = MedioPago.Crear("Efectivo", esEfectivo: true, orden: 1);
+        var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 500m, Cajero);
+        var cuenta = CuentaAhorro.Abrir("AHO-01-000203", Guid.CreateVersion7(), Guid.CreateVersion7(),
+            Guid.CreateVersion7(), 3m, Hoy, usuarioId: Cajero);
+        cuenta.Depositar(300m, Hoy, Cajero, turno.Id, efectivo.Id);
+        var retiro = cuenta.Retirar(120m, Hoy, Cajero, turno.Id, efectivo.Id);
+        turno.RegistrarMovimiento(TipoMovimientoCaja.Salida, 120m, Cajero, "Retiro", fechaValor: Hoy);
+        var r = Repositorios(cuenta, turno);
+
+        var handler = new DeshacerMovimientoAhorroHandler(
+            r.Cuentas, r.Turnos, r.Asientos, ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.RolesDeAhorroCompletos(), r.CatalogoCargos, r.CargosCuenta, r.Cierres, r.Uow, r.Fecha);
+
+        var res = await handler.Handle(new DeshacerMovimientoAhorro(cuenta.Id, retiro.Id, "Digitación errada", Cajero), CancellationToken.None);
+
+        Assert.True(res.EsExitoso, string.Join(" | ", res.Errores.Select(e => e.Mensaje)));
+        Assert.Equal(300m, cuenta.Saldo);
+        Assert.Equal(500m, turno.SaldoSistema);
+        Assert.Contains(r.AsientosGuardados, a => a.Origen == "AHORRO_REVERSO_RETIRO" && a.EstaBalanceado && a.TotalDebe == 120m);
+        await r.Uow.Received(1).GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Ajustar_DepositoExitoso_YFalloEnSegundoPaso_DescartaCambios()
+    {
+        var (cuenta, turno, efectivo) = EscenarioConDeposito(200m);
+        var depId = cuenta.Movimientos[0].Id;
+        var r = Repositorios(cuenta, turno);
+        var medios = Substitute.For<IMedioPagoRepositorio>();
+        medios.ObtenerPorIdAsync(efectivo.Id, Arg.Any<CancellationToken>()).Returns(efectivo);
+        var handler = new AjustarMovimientoAhorroHandler(
+            r.Cuentas, medios, r.Turnos, r.Asientos, ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
+            ContabilidadPruebas.RolesDeAhorroCompletos(), r.CatalogoCargos, r.CargosCuenta, r.Cierres, r.Uow, r.Fecha);
+
+        var ok = await handler.Handle(new AjustarMovimientoAhorro(cuenta.Id, depId, 350m, "Corrección de papeleta", Cajero), CancellationToken.None);
+        Assert.True(ok.EsExitoso, string.Join(" | ", ok.Errores.Select(e => e.Mensaje)));
+        Assert.Equal(350m, cuenta.Saldo);
+        Assert.Equal(850m, turno.SaldoSistema);
+        Assert.Contains(r.AsientosGuardados, a => a.Origen == "AHORRO_REVERSO_DEPOSITO" && a.EstaBalanceado && a.TotalDebe == 200m);
+        Assert.Contains(r.AsientosGuardados, a => a.Origen == "AHORRO_DEPOSITO" && a.EstaBalanceado && a.TotalDebe == 350m);
+
+        // Si el segundo paso excede el saldo disponible, se descartan los cambios del reverso previo.
+        var retiro = cuenta.Retirar(100m, Hoy, Cajero, turno.Id, efectivo.Id);
+        var fallo = await handler.Handle(new AjustarMovimientoAhorro(cuenta.Id, retiro.Id, 900m, "Excede saldo", Cajero), CancellationToken.None);
+        Assert.False(fallo.EsExitoso);
+        r.Uow.Received(1).DescartarCambios();
+    }
 }

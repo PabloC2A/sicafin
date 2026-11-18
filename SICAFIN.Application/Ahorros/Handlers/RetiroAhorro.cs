@@ -98,9 +98,8 @@ internal static class ComisionesDeRetiro
 
         var total = comisiones.Sum(x => x.Monto);
         if (total > 0 && cuenta.SaldoDisponible < monto + total)
-            return DomainError.BusinessRule(
-                $"El saldo disponible (${Math.Max(cuenta.SaldoDisponible, 0m):N2}) no cubre {operacion} de " +
-                $"${monto:N2} más las comisiones de retiro (${total:N2}).");
+            return DomainError.BusinessRule(FormattableString.Invariant(
+                $"El saldo disponible (${Math.Max(cuenta.SaldoDisponible, 0m):N2}) no cubre {operacion} de ${monto:N2} más las comisiones de retiro (${total:N2})."));
 
         return comisiones;
     }

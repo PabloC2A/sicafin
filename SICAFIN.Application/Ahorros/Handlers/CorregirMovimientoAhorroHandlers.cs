@@ -172,7 +172,10 @@ internal sealed class AjustarMovimientoAhorroHandler(
                     cuenta, comando.NuevoMonto, medio, turno.Valor, original.Referencia, original.Banco, usuario,
                     turnos, asientos, planCuentas, periodos, roles, cierres, fecha.Hoy, ct);
                 if (!deposito.EsExitoso)
+                {
+                    unitOfWork.DescartarCambios();
                     return Resultado<Guid>.Fallido(deposito.Errores);
+                }
                 nuevo = cuenta.Movimientos[^1].Id;
             }
             else
@@ -180,7 +183,10 @@ internal sealed class AjustarMovimientoAhorroHandler(
                 var retiro = await RetiroAhorro.AplicarAsync(contexto, cuenta, comando.NuevoMonto, medio, turno.Valor,
                     original.Referencia, original.Banco, usuario, fecha.Hoy, ct);
                 if (!retiro.EsExitoso)
+                {
+                    unitOfWork.DescartarCambios();
                     return Resultado<Guid>.Fallido(retiro.Errores);
+                }
                 nuevo = retiro.Valor.Id;
             }
 
@@ -189,6 +195,7 @@ internal sealed class AjustarMovimientoAhorroHandler(
         }
         catch (DomainException ex)
         {
+            unitOfWork.DescartarCambios();
             return DomainError.BusinessRule(ex.Message);
         }
     }

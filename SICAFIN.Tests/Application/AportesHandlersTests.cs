@@ -219,4 +219,37 @@ public sealed class AportesHandlersTests
         Assert.Contains(guardados, a => a.Origen == ContabilizadorDeAportes.OrigenExcedentePagado && a.EstaBalanceado && a.TotalDebe == 12.50m);
         Assert.Contains(guardados, a => a.Origen == ContabilizadorDeAportes.OrigenDevolucion && a.EstaBalanceado && a.TotalDebe == 50m);
     }
+
+    [Fact]
+    public async Task PagarDividendo_FechaBloqueadaPorCierreContable_RechazaYNoGuarda()
+    {
+        var cuenta = CuentaAporte.Abrir("APO-01-000021", Guid.CreateVersion7(), Guid.CreateVersion7(),
+            Guid.CreateVersion7(), 25m, Hoy);
+        cuenta.Comprar(2, Cajero, fechaValor: Hoy);
+        cuenta.AcreditarDividendo(12.50m, "CONTADOR1", 2025, fechaValor: Hoy);
+
+        var efectivo = MedioPago.Crear("Efectivo", esEfectivo: true, orden: 1);
+        var turno = TurnoCaja.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), 500m, Cajero);
+        var cuentas = Substitute.For<ICuentaAporteRepositorio>();
+        cuentas.ObtenerPorIdAsync(cuenta.Id, Arg.Any<CancellationToken>()).Returns(cuenta);
+        var medios = Substitute.For<IMedioPagoRepositorio>();
+        medios.ObtenerPorIdAsync(efectivo.Id, Arg.Any<CancellationToken>()).Returns(efectivo);
+        var turnos = Substitute.For<ITurnoCajaRepositorio>();
+        turnos.ObtenerPorIdAsync(turno.Id, Arg.Any<CancellationToken>()).Returns(turno);
+        var cierres = Substitute.For<ICierreContableRepositorio>();
+        cierres.UltimoCierreAsync(cuenta.SucursalId, Arg.Any<CancellationToken>())
+            .Returns(CierreContable.Crear(cuenta.SucursalId, Hoy, "CONTADOR1"));
+        var uow = Substitute.For<IUnitOfWork>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(Hoy);
+
+        var pagar = new PagarDividendoHandler(
+            cuentas, medios, turnos, ContabilidadPruebas.Asientos(), ContabilidadPruebas.Plan(), ContabilidadPruebas.Periodos(),
+            RolesAporte(), ActividadesAporte(), cierres, uow, fecha);
+        var res = await pagar.Handle(new PagarDividendo(cuenta.Id, efectivo.Id, Cajero, turno.Id), CancellationToken.None);
+
+        Assert.False(res.EsExitoso);
+        Assert.Contains("bloqueada por el cierre contable", res.Errores[0].Mensaje);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
 }

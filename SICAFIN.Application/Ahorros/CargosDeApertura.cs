@@ -44,10 +44,8 @@ internal static class CargosDeApertura
         var activacion = asignados.Where(a => a.Cargo.Momento == MomentoCargo.ActivacionCuenta).ToList();
         var totalActivacion = activacion.Sum(a => a.Cargo.MontoPendiente);
         if (totalActivacion > cuenta.SaldoDisponible)
-            return DomainError.BusinessRule(
-                $"El depósito inicial (${Math.Max(cuenta.SaldoDisponible, 0m):N2} disponible) no cubre los cargos de " +
-                $"activación del producto " +
-                $"(${totalActivacion:N2}): {string.Join(", ", activacion.Select(a => a.Cargo.Nombre))}.");
+            return DomainError.BusinessRule(FormattableString.Invariant(
+                $"El depósito inicial (${Math.Max(cuenta.SaldoDisponible, 0m):N2} disponible) no cubre los cargos de activación del producto (${totalActivacion:N2}): {string.Join(", ", activacion.Select(a => a.Cargo.Nombre))}."));
 
         foreach (var (cargo, _) in asignados)
             await contexto.CargosCuenta.AgregarAsync(cargo, ct);

@@ -21,6 +21,10 @@ internal sealed class AplicarCargoCreditoHandler(
         var cargo = await cargos.ObtenerPorIdAsync(comando.CargoId, ct);
         if (cargo is null)
             return DomainError.NotFound("Cargo", comando.CargoId);
+        if (!cargo.Activo)
+            return DomainError.BusinessRule("El cargo del catálogo está inactivo.");
+        if (cargo.AplicaA != AplicaCargoA.Credito)
+            return DomainError.BusinessRule("El cargo seleccionado no aplica para créditos.");
 
         try
         {

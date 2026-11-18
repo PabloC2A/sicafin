@@ -139,4 +139,15 @@ public sealed class AutorizacionBehaviorTests
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             behavior.Handle(new ComandoProtegido("x"), _ => Task.FromResult("ok"), CancellationToken.None));
     }
+
+    [Fact]
+    public async Task CambiarClave_SinSesionEnPipeline_RechazaAntesDeEjecutarHandler()
+    {
+        var cmd = new SICAFIN.Application.Seguridad.Comandos.CambiarClave(Guid.CreateVersion7(), "actual", "Nueva123!");
+        var (r, llamo) = await EjecutarAsync(cmd, new UsuarioNoAutenticado(), Guid.Empty);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("FORBIDDEN", r.Errores[0].Codigo);
+        Assert.False(llamo);
+    }
 }

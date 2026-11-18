@@ -1,4 +1,6 @@
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Autorizacion;
+using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Application.Creditos.Consultas;
 
@@ -14,5 +16,6 @@ public sealed record SolicitudReestructuraDto(
     string SolicitadoPor,
     DateOnly FechaSolicitud);
 
+[RequierePermiso(Permisos.CreditosConsultar)]
 public sealed record ListarSolicitudesReestructura(Guid CreditoId)
     : IConsulta<IReadOnlyList<SolicitudReestructuraDto>>;

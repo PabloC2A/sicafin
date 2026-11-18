@@ -110,7 +110,7 @@ public class SeguridadHandlersTests
     {
         var usuario = UsuarioActivo();
         var (usuarios, _, cifrador, uow) = Mocks(usuario, null, claveOk: false);
-        var handler = new CambiarClaveHandler(usuarios, cifrador, uow);
+        var handler = new CambiarClaveHandler(usuarios, cifrador, uow, new AutorizacionBehaviorTests.UsuarioPrueba(usuario.Codigo));
 
         var resultado = await handler.Handle(
             new CambiarClave(usuario.Id, "equivocada", "nueva123"), CancellationToken.None);
@@ -169,5 +169,45 @@ public class SeguridadHandlersTests
         Assert.False(resultado.EsExitoso);
         Assert.Equal("FORBIDDEN", resultado.Errores[0].Codigo);
         await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task BloquearUsuario_PropioUsuario_RechazaConReglaDeNegocio()
+    {
+        var usuario = UsuarioActivo();
+        var (usuarios, _, _, uow) = Mocks(usuario, RolCajero());
+        var handler = new BloquearUsuarioHandler(usuarios, uow);
+
+        var r = await handler.Handle(new BloquearUsuario(usuario.Id, usuario.Codigo, "Auto"), CancellationToken.None);
+
+        Assert.False(r.EsExitoso);
+        Assert.Equal("BUSINESS_RULE", r.Errores[0].Codigo);
+        Assert.False(usuario.Bloqueado);
+        await uow.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CambiarClave_SinSesionYConAdminYSelf_RespetaPoliticas()
+    {
+        var objetivo = UsuarioActivo();
+        var (usuarios, _, cifrador, uow) = Mocks(objetivo, RolCajero(), claveOk: true);
+        cifrador.CrearHash("NuevaClave123!").Returns(("H2", "S2"));
+
+        var sinSesion = new CambiarClaveHandler(usuarios, cifrador, uow, new SICAFIN.Application.Common.Autorizacion.UsuarioNoAutenticado());
+        var rNoAuth = await sinSesion.Handle(new CambiarClave(objetivo.Id, "clave123", "NuevaClave123!"), CancellationToken.None);
+        Assert.False(rNoAuth.EsExitoso);
+        Assert.Equal("FORBIDDEN", rNoAuth.Errores[0].Codigo);
+
+        var admin = new AutorizacionBehaviorTests.UsuarioPrueba("admin", Permisos.AdminUsuarios);
+        var conAdmin = new CambiarClaveHandler(usuarios, cifrador, uow, admin);
+        var rAdmin = await conAdmin.Handle(new CambiarClave(objetivo.Id, "clave123", "NuevaClave123!"), CancellationToken.None);
+        Assert.True(rAdmin.EsExitoso);
+        Assert.Equal("admin", objetivo.ModificadoPor);
+
+        cifrador.CrearHash("NuevaClave456!").Returns(("H3", "S3"));
+        var self = new CambiarClaveHandler(usuarios, cifrador, uow, new AutorizacionBehaviorTests.UsuarioPrueba(objetivo.Codigo));
+        var rSelf = await self.Handle(new CambiarClave(objetivo.Id, "clave123", "NuevaClave456!"), CancellationToken.None);
+        Assert.True(rSelf.EsExitoso);
+        Assert.Equal("H3", objetivo.HashClave);
     }
 }

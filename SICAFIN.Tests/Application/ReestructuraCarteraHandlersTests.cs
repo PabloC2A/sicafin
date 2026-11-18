@@ -159,4 +159,47 @@ public sealed class ReestructuraCarteraHandlersTests
         Assert.Contains(dev.Partidas, p => p.CuentaCodigo == "2.5.90.90.20" && p.Debe == excedente);
         Assert.Contains(dev.Partidas, p => p.CuentaCodigo == "1.1.01.05.05" && p.Haber == excedente);
     }
+
+    [Fact]
+    public async Task RechazarReestructuraReasignarOficialYBuro_CubrenCaminosPrincipales()
+    {
+        var credito = CreditoConGaranteActivo();
+        var solicitudes = Substitute.For<ISolicitudReestructuraRepositorio>();
+        var uow = Substitute.For<IUnitOfWork>();
+        uow.GuardarCambiosAsync(Arg.Any<CancellationToken>()).Returns(1);
+        var rechazar = new RechazarReestructuraHandler(solicitudes, uow);
+
+        var notFound = await rechazar.Handle(new RechazarReestructura(Guid.CreateVersion7(), "No aplica", "GERENTE1"), CancellationToken.None);
+        Assert.False(notFound.EsExitoso);
+        Assert.Equal("NOT_FOUND", notFound.Errores[0].Codigo);
+
+        var sol = SolicitudReestructura.Solicitar(credito.Id, TipoReestructura.ExtensionPlazo, 2, 0, null, "Alivio", "OFICIAL1", Hoy);
+        solicitudes.ObtenerPorIdAsync(sol.Id, Arg.Any<CancellationToken>()).Returns(sol);
+        var rRechazo = await rechazar.Handle(new RechazarReestructura(sol.Id, "Capacidad insuficiente", "GERENTE1"), CancellationToken.None);
+        Assert.True(rRechazo.EsExitoso);
+        Assert.Equal(EstadoSolicitudReestructura.Rechazada, sol.Estado);
+
+        var creditos = Substitute.For<ICreditoRepositorio>();
+        creditos.ObtenerPorIdAsync(credito.Id, Arg.Any<CancellationToken>()).Returns(credito);
+        var historial = Substitute.For<IHistorialOficialRepositorio>();
+        var fecha = Substitute.For<IFechaOperativa>();
+        fecha.Hoy.Returns(Hoy);
+        var nuevoOficial = Guid.CreateVersion7();
+
+        var reasignar = new ReasignarOficialHandler(creditos, historial, uow, fecha);
+        var rReasig = await reasignar.Handle(new ReasignarOficial(credito.Id, nuevoOficial, "Rotación", "GERENTE1"), CancellationToken.None);
+        Assert.True(rReasig.EsExitoso);
+        Assert.Equal(nuevoOficial, credito.OficialId);
+        await historial.Received(1).AgregarAsync(
+            Arg.Is<HistorialOficialCredito>(h => h.CreditoId == credito.Id && h.OficialNuevoId == nuevoOficial),
+            Arg.Any<CancellationToken>());
+
+        var buroRepo = Substitute.For<IVerificacionBuroRepositorio>();
+        var buro = new RegistrarVerificacionBuroHandler(creditos, buroRepo, uow, fecha);
+        var rBuro = await buro.Handle(new RegistrarVerificacionBuro(credito.Id, "Equifax", 740, "{\"score\":740}", 650, "GERENTE1"), CancellationToken.None);
+        Assert.True(rBuro.EsExitoso);
+        await buroRepo.Received(1).AgregarAsync(
+            Arg.Is<VerificacionBuro>(v => v.CreditoId == credito.Id && v.Score == 740),
+            Arg.Any<CancellationToken>());
+    }
 }

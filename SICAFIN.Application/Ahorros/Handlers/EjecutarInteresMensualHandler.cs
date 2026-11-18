@@ -42,11 +42,10 @@ internal sealed class EjecutarInteresMensualHandler(
             var resultado = await EjecutarAsync(c, ct);
             if (!resultado.EsExitoso)
             {
+                // El lote no se aplica a medias: se descartan las cuentas y asientos ya tocados.
+                uow.DescartarCambios();
                 if (bitacora is not null)
                 {
-                    // El lote no se aplica a medias: se descartan las cuentas y asientos ya tocados
-                    // antes de guardar el fallo en bitácora.
-                    uow.DescartarCambios();
                     Catalogos.BitacoraProceso.CerrarFallo(bitacora, c.UsuarioId.Trim(),
                         string.Join(" ", resultado.Errores.Select(e => e.Mensaje)));
                     procesos!.Actualizar(bitacora.Proceso);
