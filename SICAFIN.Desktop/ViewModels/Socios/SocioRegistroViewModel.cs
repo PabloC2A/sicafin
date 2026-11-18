@@ -183,25 +183,33 @@ public sealed partial class SocioRegistroViewModel : ViewModelBase
 
     private bool ValidarPaso(int paso)
     {
-        return paso switch
+        switch (paso)
         {
-            0 => ValidarNumeroDocumento() & ValidarNombres() & ValidarApellidos() & !FechaNacimientoInvalida,
-            1 => ValidarSucursal() & ValidarAhorro(),
-            _ => true,
-        };
+            case 0:
+                var documentoValido = ValidarNumeroDocumento();
+                var nombresValidos = ValidarNombres();
+                var apellidosValidos = ValidarApellidos();
+                return documentoValido && nombresValidos && apellidosValidos && !FechaNacimientoInvalida;
+            case 1:
+                var sucursalValida = ValidarSucursal();
+                var ahorroValido = ValidarAhorro();
+                return sucursalValida && ahorroValido;
+            default:
+                return true;
+        }
     }
 
     private bool ValidarFormulario()
     {
         LimpiarErrores();
 
-        bool valido = ValidarNumeroDocumento() & !FechaNacimientoInvalida;
-        valido &= ValidarNombres();
-        valido &= ValidarApellidos();
-        valido &= ValidarSucursal();
-        valido &= ValidarAhorro();
+        var documentoValido = ValidarNumeroDocumento();
+        var nombresValidos = ValidarNombres();
+        var apellidosValidos = ValidarApellidos();
+        var sucursalValida = ValidarSucursal();
+        var ahorroValido = ValidarAhorro();
 
-        return valido;
+        return documentoValido && !FechaNacimientoInvalida && nombresValidos && apellidosValidos && sucursalValida && ahorroValido;
     }
 
     private bool ValidarNumeroDocumento()

@@ -88,11 +88,13 @@ public sealed partial class VentanillaViewModel : ConsultaTurnoViewModelBase
     /// </summary>
     public Func<int, bool> ValidadorPaso => ValidarPaso;
 
-    private bool ValidarPaso(int paso) => paso switch
+    private bool ValidarPaso(int paso)
     {
-        1 => ValidarMonto() & ValidarDescripcion(),
-        _ => true,
-    };
+        if (paso != 1) return true;
+        var montoValido = ValidarMonto();
+        var descripcionValida = ValidarDescripcion();
+        return montoValido && descripcionValida;
+    }
 
     public VentanillaViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
         : base(mediador, sesion, navigationStore)

@@ -119,13 +119,25 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     /// </summary>
     public Func<int, bool> ValidadorPaso => ValidarPaso;
 
-    private bool ValidarPaso(int paso) => paso switch
+    private bool ValidarPaso(int paso)
     {
-        0 => ValidarSocio(),
-        1 => ValidarProducto() & ValidarMonto() & ValidarPlazo(),
-        2 => ValidarGarantes() & ValidarGarantiaPendiente(),
-        _ => true,
-    };
+        switch (paso)
+        {
+            case 0:
+                return ValidarSocio();
+            case 1:
+                var productoValido = ValidarProducto();
+                var montoValido = ValidarMonto();
+                var plazoValido = ValidarPlazo();
+                return productoValido && montoValido && plazoValido;
+            case 2:
+                var garantesValidos = ValidarGarantes();
+                var garantiaPendienteValida = ValidarGarantiaPendiente();
+                return garantesValidos && garantiaPendienteValida;
+            default:
+                return true;
+        }
+    }
 
     /// <summary>Texto inline bajo el selector de socio (sin control bindeado).</summary>
     public string? ErrorSocioSolicitante => ObtenerError(nameof(SocioSolicitante));

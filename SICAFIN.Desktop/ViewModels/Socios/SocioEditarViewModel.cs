@@ -112,10 +112,10 @@ public sealed partial class SocioEditarViewModel : ViewModelBase
     {
         LimpiarErrores();
 
-        bool valido = ValidarNombres() & !FechaNacimientoInvalida;
-        valido &= ValidarApellidos();
+        var nombresValidos = ValidarNombres();
+        var apellidosValidos = ValidarApellidos();
 
-        return valido;
+        return nombresValidos && apellidosValidos && !FechaNacimientoInvalida;
     }
 
     private bool ValidarNombres() =>

@@ -226,7 +226,8 @@ public sealed partial class EditorProductoAhorroViewModel : ViewModelBase
             AsignarError(nameof(NuevoAhorroTasaInteres), null);
         }
 
-        return valido & ValidarTerminosAhorro();
+        var terminosValidos = ValidarTerminosAhorro();
+        return valido && terminosValidos;
     }
 
     [RelayCommand(CanExecute = nameof(PuedeGuardarProductoAhorro))]
