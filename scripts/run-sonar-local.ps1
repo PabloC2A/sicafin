@@ -86,7 +86,7 @@ catch {
     exit 1
 }
 
-$exclusions = "**/Migrations/**,**/bin/**,**/obj/**,**/*.Designer.cs,**/*.g.cs,.claude/**,.agents/**,TestResults/**,tools/**"
+$exclusions = "**/Migrations/**,**/bin/**,**/obj/**,**/*.Designer.cs,**/*.g.cs,.claude/**,.agents/**,TestResults/**,tools/**,**/.env,**/.env.*"
 $coverageExclusions = "**/Migrations/**,**/*.Designer.cs,**/*.g.cs,**/Program.cs,**/App.axaml.cs"
 $cpdExclusions = "**/Migrations/**,**/*.Designer.cs,**/*.g.cs"
 $scmDisabled = if ($EnableScm) { "false" } else { "true" }
