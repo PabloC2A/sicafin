@@ -35,3 +35,5 @@ generated_code = true
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1848.severity = none
 dotnet_diagnostic.xUnit1051.severity = none
+# Códigos jerárquicos contables SEPS ("1.1.01.05") en fixtures de plan contable coinciden con IPv4 en S1313.
+dotnet_diagnostic.S1313.severity = none
