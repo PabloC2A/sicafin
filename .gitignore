@@ -69,3 +69,6 @@ src/
 
 # ---------- Informes locales de remodelacion UI ----------
 /SICAFIN.Desktop/VALIDACION-UI-FASE-*.md
+
+# ---------- Reportes de mutación (Stryker.NET) ----------
+**/StrykerOutput/

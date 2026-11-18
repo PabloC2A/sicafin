@@ -67,3 +67,34 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  mutacion:
+    name: Pruebas de mutación (Stryker.NET)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Restaurar dependencias y herramientas
+        run: |
+          dotnet restore SICAFIN.sln --nologo
+          dotnet tool restore
+      - name: Mutación incremental en Domain y Application
+        shell: pwsh
+        working-directory: SICAFIN.Tests
+        run: |
+          $target = if ("${{ github.event_name }}" -eq "pull_request") { "origin/${{ github.base_ref }}" } else { "HEAD~1" }
+          dotnet stryker --project "SICAFIN.Domain.csproj" --since:$target --output "StrykerOutput/Domain"
+          dotnet stryker --project "SICAFIN.Application.csproj" --since:$target --output "StrykerOutput/Application"
+      - name: Guardar reportes de mutación
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reportes-stryker
+          path: SICAFIN.Tests/StrykerOutput/
+          if-no-files-found: ignore
+          retention-days: 14
+
