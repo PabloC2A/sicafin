@@ -127,9 +127,13 @@ public sealed partial class PersonalViewModel : ViewModelBase
         var version = _sesion.Version;
         var pagina = PaginadorFilas.CurrentPage;
         var revision = ++_revisionCarga;
-        _cargaPersonal?.Cancel();
         using var carga = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
-        _cargaPersonal = carga;
+        var anterior = Interlocked.Exchange(ref _cargaPersonal, carga);
+        if (anterior is not null)
+        {
+            try { await anterior.CancelAsync(); }
+            catch (ObjectDisposedException) { }
+        }
         var token = carga.Token;
         var soloActivos = !MostrarInactivos;
         ErrorConsulta = null;

@@ -189,28 +189,28 @@ public sealed class PlanificadorProcesos(
                 if (File.Exists(record)) continue;
                 using (var claim = new FileStream(record, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
                 {
-                    JsonSerializer.Serialize(claim, new { Estado = "Iniciada", Usuario = actor, Momento = now });
-                    claim.Flush(true);
+                    await JsonSerializer.SerializeAsync(claim, new { Estado = "Iniciada", Usuario = actor, Momento = now }, cancellationToken: ct);
+                    await claim.FlushAsync(ct);
                 }
 
                 try
                 {
                     var result = await procesos.EjecutarAsync(process.Id, actor, ct);
-                    File.WriteAllText(record, JsonSerializer.Serialize(new
+                    await File.WriteAllTextAsync(record, JsonSerializer.Serialize(new
                     {
                         Estado = result.EsExitoso ? "Correcta" : "Fallida",
                         Usuario = actor,
                         Momento = now,
                         Errores = result.Errores.Select(e => e.Mensaje).ToArray()
-                    }));
+                    }), ct);
                     if (!result.EsExitoso) JobFailed(logger, process.Nombre, MensajesError.Unir(result.Errores), null);
                 }
                 catch (Exception ex)
                 {
-                    File.WriteAllText(record, JsonSerializer.Serialize(new
+                    await File.WriteAllTextAsync(record, JsonSerializer.Serialize(new
                     {
                         Estado = "Interrumpida", Usuario = actor, Momento = now, Error = ex.Message
-                    }));
+                    }), CancellationToken.None);
                     throw;
                 }
             }

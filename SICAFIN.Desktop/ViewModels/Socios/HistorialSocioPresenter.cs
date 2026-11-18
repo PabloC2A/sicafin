@@ -139,6 +139,14 @@ public sealed partial class HistorialSocioPresenter : ObservableObject, IPaginab
         NotificarHistorial();
     }
 
+    private async Task CancelarConsultaAnteriorAsync(CancellationTokenSource? nueva = null)
+    {
+        var anterior = Interlocked.Exchange(ref _consultaActual, nueva);
+        if (anterior is null) return;
+        try { await anterior.CancelAsync(); }
+        catch (ObjectDisposedException) { }
+    }
+
     public async Task CargarHistorialAsync()
     {
         var socioActual = _socioActual();
@@ -146,39 +154,38 @@ public sealed partial class HistorialSocioPresenter : ObservableObject, IPaginab
         if (DesdeInvalida || HastaInvalida)
         {
             _revisionConsulta++;
-            _consultaActual?.Cancel();
             _cargandoHistorial = false;
             ErrorHistorial = "Corrija las fechas antes de consultar el historial.";
             NotificarHistorial();
+            await CancelarConsultaAnteriorAsync();
             return;
         }
         if (HistorialDesde is { } desde && HistorialHasta is { } hasta && desde.Date > hasta.Date)
         {
             _revisionConsulta++;
-            _consultaActual?.Cancel();
             _cargandoHistorial = false;
             ErrorHistorial = "La fecha inicial no puede ser posterior a la fecha final.";
             NotificarHistorial();
+            await CancelarConsultaAnteriorAsync();
             return;
         }
         if (HistorialHasta?.Date == DateTime.MaxValue.Date)
         {
             _revisionConsulta++;
-            _consultaActual?.Cancel();
             _cargandoHistorial = false;
             ErrorHistorial = "La fecha final está fuera del rango permitido para esta consulta.";
             NotificarHistorial();
+            await CancelarConsultaAnteriorAsync();
             return;
         }
         var socio = socioActual.Value;
         var revision = ++_revisionConsulta;
-        _consultaActual?.Cancel();
         using var consultaActual = CancellationTokenSource.CreateLinkedTokenSource(_tokenVida());
-        _consultaActual = consultaActual;
         var token = consultaActual.Token;
         _cargandoHistorial = true;
         ErrorHistorial = null;
         NotificarHistorial();
+        await CancelarConsultaAnteriorAsync(consultaActual);
         try
         {
             var consulta = new ConsultarActividadSocio(socio,

@@ -281,10 +281,18 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         OnPropertyChanged(nameof(MostrarVacio));
     }
 
+    private async Task CancelarFiltroAutomaticoAsync()
+    {
+        var anterior = Interlocked.Exchange(ref _filtroAutomaticoCts, null);
+        if (anterior is null) return;
+        try { await anterior.CancelAsync(); }
+        catch (ObjectDisposedException) { }
+    }
+
     [RelayCommand]
     private async Task BuscarAsync(CancellationToken ct)
     {
-        _filtroAutomaticoCts?.Cancel();
+        await CancelarFiltroAutomaticoAsync();
         await CargarSociosAsync(1, ct, aplicarFiltros: true, actualizarResumen: true);
     }
 
@@ -292,7 +300,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     private async Task LimpiarFiltrosAsync(CancellationToken ct)
     {
         if (IsBusy) return;
-        _filtroAutomaticoCts?.Cancel();
+        await CancelarFiltroAutomaticoAsync();
         _restableciendoFiltros = true;
         try
         {
