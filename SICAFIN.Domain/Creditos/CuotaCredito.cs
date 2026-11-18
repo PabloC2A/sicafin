@@ -78,6 +78,12 @@ public sealed class CuotaCredito : ValueObject
             Estado = EstadoCuota.Pendiente;
     }
 
+    internal void RestaurarEstadoMora(DateOnly? fechaUltimoAbono, decimal moraPendienteAnterior)
+    {
+        FechaUltimoAbono = fechaUltimoAbono;
+        MoraPendienteAnterior = Math.Max(0m, moraPendienteAnterior);
+    }
+
     protected override IEnumerable<object?> ObtenerPropiedades()
     {
         yield return Numero;

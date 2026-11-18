@@ -89,4 +89,41 @@ public sealed class CuentaAporteTests
         Assert.Equal(25.50m, pagado);
         Assert.Equal(0m, cuenta.ExcedentePorPagar);
     }
+
+    [Fact]
+    public void Abrir_ValidacionesDeContrato_LanzaDomainException()
+    {
+        var fecha = new DateOnly(2026, 1, 1);
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            CuentaAporte.Abrir("AHO-01-000001", ClienteId, ProductoId, SucursalId, 10m, fecha));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            CuentaAporte.Abrir("APO-01-000001", Guid.Empty, ProductoId, SucursalId, 10m, fecha));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            CuentaAporte.Abrir("APO-01-000001", ClienteId, Guid.Empty, SucursalId, 10m, fecha));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            CuentaAporte.Abrir("APO-01-000001", ClienteId, ProductoId, Guid.Empty, 10m, fecha));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            CuentaAporte.Abrir("APO-01-000001", ClienteId, ProductoId, SucursalId, 0m, fecha));
+    }
+
+    [Fact]
+    public void OperacionesSobreCerradaYExcedentes_ValidanReglas()
+    {
+        var cerrada = Abrir();
+        cerrada.Cerrar("CAJERO1");
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => cerrada.Comprar(1, "CAJERO1"));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => cerrada.AcreditarDividendo(5m, "CAJERO1"));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => cerrada.PagarDividendo("CAJERO1"));
+
+        var conExcedente = Abrir();
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => conExcedente.PagarDividendo("CAJERO1"));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => conExcedente.AcreditarDividendo(0m, "CAJERO1"));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => conExcedente.AcreditarDividendo(5.001m, "CAJERO1"));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => conExcedente.AcreditarDividendo(5m, "   "));
+
+        conExcedente.AcreditarDividendo(5m, "GERENTE1");
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => conExcedente.Cerrar("CAJERO1"));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => conExcedente.PagarDividendo(""));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => conExcedente.Cerrar(""));
+    }
 }

@@ -1044,4 +1044,132 @@ public sealed class CreditoTests
         Assert.Equal(0m, c.SaldoAFavor);
         Assert.Equal(EstadoCredito.Pagado, c.Estado);
     }
+
+    [Fact]
+    public void Solicitar_LimitesExactosYValidaciones_RespetanFronteras()
+    {
+        var okMin = Credito.Solicitar("CRE-01-000001", ClienteId, ProductoId, SucursalId,
+            null, 12m, 20m, 100m, 5000m, 24, false, 100m, 1, F0);
+        var okMax = Credito.Solicitar("CRE-01-000002", ClienteId, ProductoId, SucursalId,
+            null, 12m, 20m, 100m, 5000m, 24, false, 5000m, 24, F0);
+        Assert.Equal(100m, okMin.MontoSolicitado);
+        Assert.Equal(24, okMax.PlazoMeses);
+
+        Assert.Throws<DomainException>(() => Credito.Solicitar("AHO-01-000001", ClienteId, ProductoId, SucursalId,
+            null, 12m, 20m, 100m, 5000m, 24, false, 1000m, 12, F0));
+        Assert.Throws<DomainException>(() => Credito.Solicitar("CRE-01-000001", Guid.Empty, ProductoId, SucursalId,
+            null, 12m, 20m, 100m, 5000m, 24, false, 1000m, 12, F0));
+        Assert.Throws<DomainException>(() => Credito.Solicitar("CRE-01-000001", ClienteId, Guid.Empty, SucursalId,
+            null, 12m, 20m, 100m, 5000m, 24, false, 1000m, 12, F0));
+        Assert.Throws<DomainException>(() => Credito.Solicitar("CRE-01-000001", ClienteId, ProductoId, Guid.Empty,
+            null, 12m, 20m, 100m, 5000m, 24, false, 1000m, 12, F0));
+        Assert.Throws<DomainException>(() => Credito.Solicitar("CRE-01-000001", ClienteId, ProductoId, SucursalId,
+            null, 12m, 20m, 100m, 5000m, 24, false, 5000.01m, 12, F0));
+        Assert.Throws<DomainException>(() => Credito.Solicitar("CRE-01-000001", ClienteId, ProductoId, SucursalId,
+            null, 12m, 20m, 100m, 5000m, 24, false, 1000m, 0, F0));
+        Assert.Throws<DomainException>(() => Credito.Solicitar("CRE-01-000001", ClienteId, ProductoId, SucursalId,
+            null, 12m, 20m, 100m, 5000m, 24, false, 1000m, 25, F0));
+        Assert.Throws<DomainException>(() => Credito.Solicitar("CRE-01-000001", ClienteId, ProductoId, SucursalId,
+            null, 12m, 20m, 0.01m, 5000m, 24, false, 0.05m, 12, F0));
+    }
+
+    [Fact]
+    public void Aprobar_CoberturaExactaEnMinimo_SeAcepta()
+    {
+        var c = Credito.Solicitar("CRE-01-000001", ClienteId, ProductoId, SucursalId,
+            null, 12m, 20m, 1m, 100000m, 360, false, 1000m, 12, F0, 365, coberturaMinimaPorcentaje: 120m);
+        c.AgregarGarantia("Vehículo", 1200m);
+
+        c.Aprobar("gerente", F0);
+
+        Assert.Equal(EstadoCredito.Aprobado, c.Estado);
+    }
+
+    [Fact]
+    public void TotalPrecancelacion_EnDiaDeVencimientoExacto_NoIncluyeInteresNiMora()
+    {
+        var c = CrearCreditoActivo();
+        var venceQ1 = c.Cuotas[0].Vencimiento;
+
+        Assert.Equal(c.SaldoCapital, c.TotalPrecancelacion(venceQ1));
+        Assert.Equal(c.SaldoCapital + c.Cuotas[0].Interes + c.MoraCuota(c.Cuotas[0], venceQ1.AddDays(1)),
+            c.TotalPrecancelacion(venceQ1.AddDays(1)));
+    }
+
+    [Fact]
+    public void AplicarPagoConCargos_SinUsuario_FallaAntesDeMutarCuotas()
+    {
+        var c = CrearCreditoActivo();
+        var saldoInicial = c.SaldoCapital;
+
+        Assert.Throws<DomainException>(() => c.AplicarPagoConCargos(c.Cuotas[0].Total, F0, MedioId, "   "));
+        Assert.Equal(saldoInicial, c.SaldoCapital);
+        Assert.Equal(0m, c.Cuotas[0].CapitalPagado);
+    }
+
+    [Fact]
+    public void ReembolsarFavor_MontoExactoYValidaciones()
+    {
+        var c = CrearCreditoActivo(100m, 1);
+        var deuda = c.TotalAdeudado(F0);
+        c.AplicarPagoConCargos(deuda + 25m, F0, MedioId, "cajero", permiteExcedente: true);
+
+        Assert.Throws<DomainException>(() => c.ReembolsarFavor(0m, F0, "cajero"));
+        Assert.Throws<DomainException>(() => c.ReembolsarFavor(25.01m, F0, "cajero"));
+        Assert.Throws<DomainException>(() => c.ReembolsarFavor(10m, F0, "  "));
+
+        c.ReembolsarFavor(25m, F0, "cajero");
+        Assert.Equal(0m, c.SaldoAFavor);
+    }
+
+    [Fact]
+    public void AplicarReestructura_EnFechaVencimientoExacta_NoConvierteEsaCuotaACargosDeMoraOInteres()
+    {
+        var c = CrearCreditoActivo();
+        var venceQ1 = c.Cuotas[0].Vencimiento;
+        var sol = SolicitudReestructura.Solicitar(c.Id, TipoReestructura.ExtensionPlazo, 3, 0, null, "Motivo", "oficial", venceQ1);
+        sol.Aprobar("gerente", venceQ1);
+
+        c.AplicarReestructura(sol, venceQ1);
+
+        Assert.Empty(c.Cargos);
+    }
+
+    [Fact]
+    public void ReversarUltimoPago_TrasAbonoPrevioAlDiaOMoraPrevia_RestauraFechaUltimoAbonoYMora()
+    {
+        // Caso 1: primer pago al día (<= vencimiento), segundo pago en mora y luego reversión.
+        var c1 = CrearCreditoActivo();
+        var q1 = c1.Cuotas[0];
+        var abonoInicial = q1.Interes + 10m;
+        c1.AplicarPagoConCargos(abonoInicial, q1.Vencimiento, MedioId, "cajero");
+        Assert.Null(q1.FechaUltimoAbono);
+
+        var dia30 = q1.Vencimiento.AddDays(30);
+        var mora30 = c1.MoraCuota(q1, dia30);
+        c1.AplicarPagoConCargos(mora30 + 5m, dia30, MedioId, "cajero");
+        Assert.Equal(dia30, q1.FechaUltimoAbono);
+
+        c1.ReversarUltimoPago("Error en segundo abono", "cajero", dia30);
+        Assert.Null(q1.FechaUltimoAbono);
+        Assert.Equal(0m, q1.MoraPendienteAnterior);
+        Assert.Equal(mora30, c1.MoraCuota(q1, dia30));
+
+        // Caso 2: pago 1 en dia30, pago 2 en dia50, reversión en dia50 debe restaurar FechaUltimoAbono a dia30.
+        var c2 = CrearCreditoActivo();
+        var q2 = c2.Cuotas[0];
+        var m30 = c2.MoraCuota(q2, dia30);
+        c2.AplicarPagoConCargos(m30, dia30, MedioId, "cajero");
+        var dia40 = q2.Vencimiento.AddDays(40);
+        var dia50 = q2.Vencimiento.AddDays(50);
+        var m10EnDia40 = c2.MoraCuota(q2, dia40);
+        var m20EnDia50 = c2.MoraCuota(q2, dia50);
+        c2.AplicarPagoConCargos(m20EnDia50, dia50, MedioId, "cajero");
+
+        c2.ReversarUltimoPago("Error en dia 50", "cajero", dia50);
+        Assert.Equal(dia30, q2.FechaUltimoAbono);
+        Assert.Equal(0m, c2.MoraCuota(q2, dia30));
+        Assert.Equal(m10EnDia40, c2.MoraCuota(q2, dia40));
+        Assert.Equal(m20EnDia50, c2.MoraCuota(q2, dia50));
+    }
 }

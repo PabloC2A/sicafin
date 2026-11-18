@@ -353,9 +353,13 @@ public sealed class Credito : AgregadoRaiz
     {
         if (Estado != EstadoCredito.Solicitado && Estado != EstadoCredito.Aprobado && Estado != EstadoCredito.Activo)
             throw new DomainException("Solo se aplican cargos a créditos vigentes.");
-        if (momento == MomentoCargoCredito.Cuota && cuotaNumero.HasValue
-            && !Cuotas.Any(c => c.Numero == cuotaNumero.Value))
-            throw new DomainException($"La cuota {cuotaNumero.Value} no existe en la tabla.");
+        if (momento == MomentoCargoCredito.Cuota && cuotaNumero.HasValue)
+        {
+            var cuota = Cuotas.FirstOrDefault(c => c.Numero == cuotaNumero.Value)
+                ?? throw new DomainException($"La cuota {cuotaNumero.Value} no existe en la tabla.");
+            if (cuota.Estado != EstadoCuota.Pendiente)
+                throw new DomainException($"La cuota {cuotaNumero.Value} ya está pagada.");
+        }
 
         _cargos.Add(new CargoCredito(cargoId, nombre, tipo, momento, monto, cuotaNumero));
         ModificadoEn = DateTime.UtcNow;
@@ -437,6 +441,8 @@ public sealed class Credito : AgregadoRaiz
             throw new DomainException("El pago debe ser mayor a cero.");
         if (Math.Round(monto, 2) != monto)
             throw new DomainException("El pago admite máximo 2 decimales (USD).");
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            throw new DomainException("El usuario es obligatorio.");
 
         var adeudado = TotalAdeudado(fechaPago);
         if (monto > adeudado && !permiteExcedente)
@@ -688,6 +694,15 @@ public sealed class Credito : AgregadoRaiz
         var rInt = pago.AInteres;
         var rMor = pago.AMora;
         var rCar = pago.ACargo;
+        var secuenciasReversadas = Transacciones
+            .Where(t => t.Tipo == TipoTransaccionCredito.Reversion && t.SecuenciaReversada.HasValue)
+            .Select(t => t.SecuenciaReversada!.Value)
+            .ToHashSet();
+        var ultimaReestructuraSeq = Transacciones
+            .Where(t => t.Tipo == TipoTransaccionCredito.Reestructura)
+            .Select(t => t.Secuencia)
+            .DefaultIfEmpty(0)
+            .Max();
 
         foreach (var cuota in Cuotas.Where(c => c.CapitalPagado + c.InteresPagado + c.MoraPagada > 0)
                                     .OrderByDescending(c => c.Numero))
@@ -698,6 +713,31 @@ public sealed class Credito : AgregadoRaiz
             var dInt = Math.Min(cuota.InteresPagado, rInt);
             var dMor = Math.Min(cuota.MoraPagada, rMor);
             cuota.RevertirAbono(dCap, dInt, dMor);
+            if ((cuota.CapitalPagado > 0 || cuota.InteresPagado > 0 || cuota.MoraPagada > 0)
+                && pago.Fecha > cuota.Vencimiento)
+            {
+                // Si el único abono previo fue al día (o no hubo abonos en mora), limpia la fecha/mora;
+                // si hubo otro abono vencido previo, descuenta la mora causada entre ambos para evitar doble conteo.
+                var fechaAnterior = Transacciones
+                    .Where(t => (t.Tipo == TipoTransaccionCredito.Pago || t.Tipo == TipoTransaccionCredito.EjecucionGarante)
+                        && t.Secuencia > ultimaReestructuraSeq
+                        && t.Secuencia < pago.Secuencia
+                        && !secuenciasReversadas.Contains(t.Secuencia)
+                        && t.Fecha > cuota.Vencimiento)
+                    .Select(t => (DateOnly?)t.Fecha)
+                    .Max();
+                if (fechaAnterior is null)
+                {
+                    cuota.RestaurarEstadoMora(null, 0m);
+                }
+                else
+                {
+                    var diasTramo = Math.Max(0, pago.Fecha.DayNumber - fechaAnterior.Value.DayNumber);
+                    var insolutoCapital = cuota.Capital - cuota.CapitalPagado;
+                    var moraTramo = Redondeo.ADosDecimales(insolutoCapital * TasaMoraAnual / 100m / BaseMoraDias * diasTramo);
+                    cuota.RestaurarEstadoMora(fechaAnterior.Value, cuota.MoraPendienteAnterior - moraTramo);
+                }
+            }
             rCap -= dCap;
             rInt -= dInt;
             rMor -= dMor;
@@ -705,7 +745,8 @@ public sealed class Credito : AgregadoRaiz
 
         // Cargos en orden inverso al pago (LIFO): se deshace lo último cobrado.
         var pagados = Cargos.Where(c => c.MontoPagado > 0)
-            .OrderBy(c => c.Momento == MomentoCargoCredito.Cuota ? 0 : 1)
+            .OrderBy(c => c.Momento == MomentoCargoCredito.Cuota && c.CuotaNumero.HasValue
+                && Cuotas.Any(q => q.Numero == c.CuotaNumero.Value) ? 0 : 1)
             .ThenBy(c => c.CuotaNumero ?? int.MaxValue)
             .ToList();
         for (var k = pagados.Count - 1; k >= 0; k--)

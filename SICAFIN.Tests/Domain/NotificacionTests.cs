@@ -44,5 +44,26 @@ public sealed class NotificacionTests
         Assert.False(n.Leida);
         n.MarcarLeida();
         Assert.True(n.Leida);
+        var primeraLectura = n.LeidaEn;
+        Assert.NotNull(primeraLectura);
+
+        n.MarcarLeida();
+        Assert.Equal(primeraLectura, n.LeidaEn);
+    }
+
+    [Fact]
+    public void Notificacion_Crear_ValidaCamposObligatoriosYNormalizaIdsVacios()
+    {
+        var fecha = new DateOnly(2026, 2, 10);
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            Notificacion.Crear(Guid.Empty, TipoNotificacion.CuotaVencida, "msg", fecha));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() =>
+            Notificacion.Crear(Guid.CreateVersion7(), TipoNotificacion.CuotaVencida, "   ", fecha));
+
+        var n = Notificacion.Crear(Guid.CreateVersion7(), TipoNotificacion.TurnoSinCerrar,
+            " Alerta ", fecha, Guid.Empty, Guid.Empty);
+        Assert.Equal("Alerta", n.Mensaje);
+        Assert.Null(n.UsuarioDestinoId);
+        Assert.Null(n.ReferenciaId);
     }
 }

@@ -136,4 +136,21 @@ public sealed class DevengoInteresTests
         Assert.Equal(0m, cuenta.Devengar(Apertura.AddDays(30)));
         Assert.Equal(0m, cuenta.InteresCausado);
     }
+
+    [Fact]
+    public void Devengar_EnSaldoMinimoExactoYDepositoElMismoDiaDeCorte_DevengaIncluyendoEseDia()
+    {
+        var terminos = SICAFIN.Domain.Productos.TerminosAhorro.Crear(saldoMinimoParaInteres: 500m);
+        var cuenta = CuentaAhorro.Abrir("AHO-01-000100", Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(),
+            12m, Apertura, terminos: terminos, usuarioId: "CAJERO1");
+        var diaDeposito = Apertura.AddDays(10);
+        cuenta.Depositar(500m, diaDeposito, "CAJERO1");
+
+        // En diaDeposito ya alcanza el mínimo exacto (500 == 500) y FechaValor == dia: devenga ese día (500 * 12 / 36500 = 0.16438 -> 0.16).
+        var devengado = cuenta.Devengar(diaDeposito);
+
+        Assert.True(devengado > 0m);
+        Assert.True(cuenta.InteresCausado > 0m);
+        Assert.Equal(0m, cuenta.Devengar(diaDeposito.AddDays(-1)));
+    }
 }

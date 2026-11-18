@@ -114,6 +114,8 @@ public sealed class CuentaAporte : AgregadoRaiz
             throw new DomainException("El dividendo debe ser mayor a cero.");
         if (Math.Round(monto, 2) != monto)
             throw new DomainException("El dividendo admite máximo 2 decimales (USD).");
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            throw new DomainException("El usuario es obligatorio.");
 
         // Movimiento de dinero: 1 × monto (Total == monto).
         _movimientos.Add(new MovimientoAporte(
@@ -128,6 +130,8 @@ public sealed class CuentaAporte : AgregadoRaiz
     public decimal PagarDividendo(string usuarioId, DateOnly? fechaValor = null)
     {
         ExigirActiva();
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            throw new DomainException("El usuario es obligatorio.");
         if (ExcedentePorPagar <= 0)
             throw new DomainException("La cuenta no tiene excedentes por pagar.");
 

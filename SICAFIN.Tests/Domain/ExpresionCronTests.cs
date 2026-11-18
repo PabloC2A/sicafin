@@ -20,12 +20,15 @@ public sealed class ExpresionCronTests
     [InlineData("0 10 */2 * 1", "2026-11-16T10:00:00", true)]
     [InlineData("0 10 */2 * 1", "2026-11-15T10:00:00", true)]
     [InlineData("0 10 */2 * 1", "2026-11-14T10:00:00", false)]
+    [InlineData("*/60 * * * *", "2026-11-14T10:00:00", true)]
+    [InlineData("*/60 * * * *", "2026-11-14T10:01:00", false)]
+    [InlineData("59 23 31 12 0", "2027-12-31T23:59:00", true)]
     public void EvaluaCalendarioReal(string cron, string date, bool expected)
         => Assert.Equal(expected, new ExpresionCron(cron).Coincide(DateTime.Parse(date, System.Globalization.CultureInfo.InvariantCulture)));
     [Theory]
-    [InlineData("")][InlineData("0 23 * *")][InlineData("60 23 * * *")][InlineData("0 24 * * *")]
-    [InlineData("0 0 0 * *")][InlineData("0 0 * 13 *")][InlineData("0 0 * * 8")]
-    [InlineData("*/0 * * * *")][InlineData("0 4-2 * * *")][InlineData("0, * * * *")][InlineData("x * * * *")]
+    [InlineData("")][InlineData("0 23 * *")][InlineData("* * * * * * *")][InlineData("60 23 * * *")][InlineData("0 24 * * *")]
+    [InlineData("0 0 0 * *")][InlineData("0 0 32 * *")][InlineData("0 0 * 0 *")][InlineData("0 0 * 13 *")][InlineData("0 0 * * 8")]
+    [InlineData("*/0 * * * *")][InlineData("*/61 * * * *")][InlineData("0 4-2 * * *")][InlineData("0, * * * *")][InlineData("x * * * *")]
     public void RechazaCronQueNoPuedeEjecutarse(string cron)
         => Assert.Throws<FormatException>(() => new ExpresionCron(cron));
 }

@@ -316,7 +316,7 @@ public sealed class CargoCuentaAhorro : AgregadoRaiz
         ExigirActivo("inactivar");
         if (!Momento.EsRecurrente())
             throw new DomainException("Solo se pueden inactivar los cargos recurrentes (anual, mensual o semanal).");
-        if (FechaVencimiento is { } vence && vence < fecha)
+        if (FechaVencimiento is { } vence && vence <= fecha)
             throw new DomainException(
                 $"El cargo '{Nombre}' venció el {vence:yyyy-MM-dd}; cóbrelo o exonérelo antes de inactivarlo.");
 

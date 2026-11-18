@@ -447,10 +447,10 @@ public sealed class CuentaAhorro : AgregadoRaiz
     private void ExigirRetirable(DateOnly fecha)
     {
         if (EsPlazoFijo && fecha < FechaVencimiento!.Value)
-            throw new DomainException($"El depósito a plazo vence el {FechaVencimiento:dd/MM/yyyy}; no admite retiros anticipados.");
+            throw new DomainException(FormattableString.Invariant($"El depósito a plazo vence el {FechaVencimiento:dd/MM/yyyy}; no admite retiros anticipados."));
         if (BloqueadaHasta is { } bloqueadaHasta && fecha < bloqueadaHasta)
             throw new DomainException(
-                $"La cuenta no admite retiros hasta el {bloqueadaHasta:dd/MM/yyyy} (bloqueo de plazo del producto).");
+                FormattableString.Invariant($"La cuenta no admite retiros hasta el {bloqueadaHasta:dd/MM/yyyy} (bloqueo de plazo del producto)."));
     }
 
     /// <summary>

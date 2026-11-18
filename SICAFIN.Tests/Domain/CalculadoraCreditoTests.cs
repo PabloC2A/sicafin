@@ -69,4 +69,26 @@ public sealed class CalculadoraCreditoTests
             fecha => fecha == feriado, trasladar: false);
         Assert.Equal(feriado, sin[0].Vencimiento);
     }
+
+    [Theory]
+    [InlineData(0, 12, 12)]
+    [InlineData(-100, 12, 12)]
+    [InlineData(1000, -1, 12)]
+    [InlineData(1000, 12, 0)]
+    [InlineData(1000, 12, -3)]
+    public void CuotaMensual_ParametrosInvalidos_Lanza(decimal monto, decimal tasa, int cuotas)
+    {
+        Assert.Throws<DomainException>(() => CalculadoraCredito.CuotaMensual(monto, tasa, cuotas));
+    }
+
+    [Fact]
+    public void TablaFrancesaConVencimientos_MasDe30InhabilesConsecutivos_DetieneTrasladoPorSeguridad()
+    {
+        var baseDate = new DateOnly(2026, 1, 10);
+        var lineas = CalculadoraCredito.TablaFrancesaConVencimientos(
+            300m, 12m, 1, baseDate, _ => true, trasladar: true);
+
+        Assert.Single(lineas);
+        Assert.Equal(baseDate.AddMonths(1).AddDays(30), lineas[0].Vencimiento);
+    }
 }

@@ -16,4 +16,19 @@ public sealed class CierreContableTests
         Assert.True(cierre.Bloquea(new DateOnly(2026, 2, 1)));
         Assert.False(cierre.Bloquea(new DateOnly(2026, 3, 1)));
     }
+
+    [Fact]
+    public void CierreContable_Crear_ValidaObligatoriosYNormalizaComentario()
+    {
+        var fecha = new DateOnly(2026, 2, 28);
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => CierreContable.Crear(Guid.Empty, fecha, "CONTADOR1"));
+        Assert.Throws<SICAFIN.Domain.Common.DomainException>(() => CierreContable.Crear(Guid.CreateVersion7(), fecha, "   "));
+
+        var sinComentario = CierreContable.Crear(Guid.CreateVersion7(), fecha, " CONTADOR1 ", "   ");
+        Assert.Equal("CONTADOR1", sinComentario.CerradoPor);
+        Assert.Null(sinComentario.Comentario);
+
+        var conComentario = CierreContable.Crear(Guid.CreateVersion7(), fecha, "CONTADOR1", " Cierre febrero ");
+        Assert.Equal("Cierre febrero", conComentario.Comentario);
+    }
 }

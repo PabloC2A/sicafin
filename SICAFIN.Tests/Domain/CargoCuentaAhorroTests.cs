@@ -498,4 +498,30 @@ public sealed class CargoCuentaAhorroTests
         Assert.Equal(EstadoCargoCuenta.Activo, comision.Estado);
         Assert.Equal(2, comision.Abonos.Count);
     }
+
+    [Fact]
+    public void Recurrente_EnFechaDeVencimientoExacta_ExigeCobroYNoSePuedeInactivar()
+    {
+        var cargo = Mensual(new DateOnly(2026, 10, 9), dia: 15);
+        var vence = new DateOnly(2026, 10, 15);
+
+        Assert.Throws<DomainException>(() => cargo.ExigirCobrable(3m, vence.AddDays(-1)));
+        cargo.ExigirCobrable(3m, vence);
+
+        var ex = Assert.Throws<DomainException>(() => cargo.Inactivar(vence));
+        Assert.Contains("cóbrelo o exonérelo", ex.Message);
+
+        cargo.Inactivar(vence.AddDays(-1));
+        Assert.Equal(EstadoCargoCuenta.Inactivo, cargo.Estado);
+    }
+
+    [Fact]
+    public void CalcularComisionPorEvento_BaseCeroONegativaConFijo_DevuelveCero()
+    {
+        var comision = Asignar(Catalogo(MomentoCargo.Retiro, 2.5m, calculo: TipoCalculoCargo.Fijo));
+
+        Assert.Equal(0m, comision.CalcularComisionPorEvento(0m));
+        Assert.Equal(0m, comision.CalcularComisionPorEvento(-10m));
+        Assert.Equal(2.5m, comision.CalcularComisionPorEvento(1m));
+    }
 }
