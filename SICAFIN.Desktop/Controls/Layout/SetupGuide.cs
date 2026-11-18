@@ -127,84 +127,121 @@ public sealed partial class SetupGuide : Grid
         card.MaxHeight = Math.Max(0, Bounds.Height - 32);
         content.Children.Clear();
         footer.Children.Clear();
-        MenuFlyout? restartMenu = null;
         target = null;
+
         var title = Text(step < 0 ? "Bienvenido a SICAFIN" : steps[step].Target, 24);
         title.FontWeight = FontWeight.SemiBold;
         title.TextAlignment = TextAlignment.Center;
         content.Children.Add(title);
         content.Spacing = step < 0 ? 24 : 16;
         card.Padding = new Thickness(step < 0 ? 32 : 24);
+
+        MenuFlyout? restartMenu = null;
         if (step < 0)
         {
-            title.HorizontalAlignment = HorizontalAlignment.Center;
-            title.TextAlignment = TextAlignment.Center;
-            title.FontSize = 28;
-            var introduction = Text("Siga las guías para conocer SICAFIN y configurar su institución.");
-            introduction.TextAlignment = TextAlignment.Center;
-            introduction.Margin = new Thickness(0, 8, 0, 8);
-            content.Children.Add(introduction);
-            var vm = DataContext as Shell.MainShellViewModel;
-            var groups = new[]
-            {
-                (Id: "main", Title: "Pantalla principal", Description: "Menús, búsqueda y preferencias", Steps: mainSteps),
-                (Id: "organization", Title: "Organización", Description: "Sucursales y personal", Steps: organizationSteps),
-                (Id: "system", Title: "Sistema", Description: "Usuarios, roles y configuración", Steps: systemSteps),
-                (Id: "accounting", Title: "Contabilidad", Description: "Cuentas, diario, balances y períodos", Steps: accountingSteps),
-                (Id: "products", Title: "Productos", Description: "Créditos, ahorros, aportes y cargos", Steps: productSteps)
-            };
-            var options = new AdaptiveFieldsGrid { MaxColumns = 3, ColumnSpacing = 14, RowSpacing = 14 };
-            var reset = new MenuFlyout();
-            int visited = 0, total = 0;
-            foreach (var group in groups)
-            {
-                var available = group.Steps.Where(s => s.Route is null || vm?.PuedeAbrirGuia(s.Route) == true).ToArray();
-                var saved = Progress?.Get(group.Id);
-                var viewed = available.Count(s => saved?.Visited.Contains(StepKey(s)) == true);
-                total += available.Length; visited += viewed;
-                var completed = available.Length > 0 && viewed == available.Length && saved?.Finished == true;
-                var button = Action(group.Title + (completed ? " ✓" : ""), () => Start(group.Id, available), true);
-                button.Tag = group.Id;
-                button.IsEnabled = available.Length > 0;
-                button.HorizontalAlignment = HorizontalAlignment.Stretch;
-                button.HorizontalContentAlignment = HorizontalAlignment.Center;
-                button.MinHeight = 54;
-                ToolTip.SetTip(button, group.Description + " · " + (available.Length == 0 ? "Sin acceso" : completed ? "Repasar guía" : viewed > 0 ? $"Retomar · {viewed} de {available.Length} pasos vistos" : "Comenzar guía"));
-                options.Children.Add(button);
-                if (saved is not null)
-                {
-                    var entry = new MenuItem { Header = group.Title };
-                    entry.Click += (_, _) => { Progress?.Reset(group.Id); Render(); };
-                    reset.Items.Add(entry);
-                }
-            }
-            content.Children.Add(options);
-            var percentage = total == 0 ? 0 : (int)Math.Round(100d * visited / total);
-            content.Children.Add(Text($"Progreso del recorrido: {percentage}%", 14));
-            content.Children.Add(new ProgressBar { Minimum = 0, Maximum = 100, Value = percentage, Height = 4 });
-            var note = Text("El avance se guarda por usuario en este equipo. Completar una guía no modifica la configuración.", 13);
-            note.TextAlignment = TextAlignment.Center;
-            content.Children.Add(note);
-            if (reset.Items.Count > 0) restartMenu = reset;
+            restartMenu = RenderMenuInicio(title);
         }
-        else
+        else if (!RenderPasoActual())
         {
-            var vm = DataContext as Shell.MainShellViewModel;
-            if (steps[step].Route is { } route && route != guideRoute)
-            {
-                if (vm?.PuedeAbrirGuia(route) != true) { step = -1; Render(); return; }
-                vm.NavigateToCommand.Execute(route);
-                guideRoute = route;
-            }
-            if (guideId is not null) Progress?.Visit(guideId, StepKey(steps[step]));
-            content.Children.Add(Text($"Paso {step + 1} de {steps.Length}", 14));
-            var description = Text(steps[step].Description);
-            description.TextAlignment = TextAlignment.Center;
-            content.Children.Add(description);
+            return;
         }
+
         if (Progress?.Warning is { } warning) content.Children.Add(Text(warning, 14));
-        var actions = new WrapPanel { Orientation = Orientation.Horizontal };
-        actions.HorizontalAlignment = HorizontalAlignment.Center;
+        footer.Children.Add(ConstruirAcciones(restartMenu));
+        ProgramarPosicionamientoYFoco();
+    }
+
+    private MenuFlyout? RenderMenuInicio(TextBlock title)
+    {
+        title.HorizontalAlignment = HorizontalAlignment.Center;
+        title.TextAlignment = TextAlignment.Center;
+        title.FontSize = 28;
+        var introduction = Text("Siga las guías para conocer SICAFIN y configurar su institución.");
+        introduction.TextAlignment = TextAlignment.Center;
+        introduction.Margin = new Thickness(0, 8, 0, 8);
+        content.Children.Add(introduction);
+
+        var vm = DataContext as Shell.MainShellViewModel;
+        var groups = new[]
+        {
+            (Id: "main", Title: "Pantalla principal", Description: "Menús, búsqueda y preferencias", Steps: mainSteps),
+            (Id: "organization", Title: "Organización", Description: "Sucursales y personal", Steps: organizationSteps),
+            (Id: "system", Title: "Sistema", Description: "Usuarios, roles y configuración", Steps: systemSteps),
+            (Id: "accounting", Title: "Contabilidad", Description: "Cuentas, diario, balances y períodos", Steps: accountingSteps),
+            (Id: "products", Title: "Productos", Description: "Créditos, ahorros, aportes y cargos", Steps: productSteps)
+        };
+        var options = new AdaptiveFieldsGrid { MaxColumns = 3, ColumnSpacing = 14, RowSpacing = 14 };
+        var reset = new MenuFlyout();
+        int visited = 0, total = 0;
+
+        foreach (var group in groups)
+        {
+            var available = group.Steps.Where(s => s.Route is null || vm?.PuedeAbrirGuia(s.Route) == true).ToArray();
+            var saved = Progress?.Get(group.Id);
+            var viewed = available.Count(s => saved?.Visited.Contains(StepKey(s)) == true);
+            total += available.Length;
+            visited += viewed;
+            var completed = available.Length > 0 && viewed == available.Length && saved?.Finished == true;
+            options.Children.Add(CrearBotonGrupo(group.Id, group.Title, group.Description, available, viewed, completed));
+            if (saved is not null)
+            {
+                var entry = new MenuItem { Header = group.Title };
+                entry.Click += (_, _) => { Progress?.Reset(group.Id); Render(); };
+                reset.Items.Add(entry);
+            }
+        }
+
+        content.Children.Add(options);
+        var percentage = total == 0 ? 0 : (int)Math.Round(100d * visited / total);
+        content.Children.Add(Text($"Progreso del recorrido: {percentage}%", 14));
+        content.Children.Add(new ProgressBar { Minimum = 0, Maximum = 100, Value = percentage, Height = 4 });
+        var note = Text("El avance se guarda por usuario en este equipo. Completar una guía no modifica la configuración.", 13);
+        note.TextAlignment = TextAlignment.Center;
+        content.Children.Add(note);
+        return reset.Items.Count > 0 ? reset : null;
+    }
+
+    private Button CrearBotonGrupo(string id, string title, string description, GuideStep[] available, int viewed, bool completed)
+    {
+        var button = Action(title + (completed ? " ✓" : ""), () => Start(id, available), true);
+        button.Tag = id;
+        button.IsEnabled = available.Length > 0;
+        button.HorizontalAlignment = HorizontalAlignment.Stretch;
+        button.HorizontalContentAlignment = HorizontalAlignment.Center;
+        button.MinHeight = 54;
+        var estado = available.Length == 0 ? "Sin acceso"
+            : completed ? "Repasar guía"
+            : viewed > 0 ? $"Retomar · {viewed} de {available.Length} pasos vistos"
+            : "Comenzar guía";
+        ToolTip.SetTip(button, $"{description} · {estado}");
+        return button;
+    }
+
+    private bool RenderPasoActual()
+    {
+        var vm = DataContext as Shell.MainShellViewModel;
+        if (steps[step].Route is { } route && route != guideRoute)
+        {
+            if (vm?.PuedeAbrirGuia(route) != true)
+            {
+                step = -1;
+                Render();
+                return false;
+            }
+            vm.NavigateToCommand.Execute(route);
+            guideRoute = route;
+        }
+        if (guideId is not null) Progress?.Visit(guideId, StepKey(steps[step]));
+        content.Children.Add(Text($"Paso {step + 1} de {steps.Length}", 14));
+        var description = Text(steps[step].Description);
+        description.TextAlignment = TextAlignment.Center;
+        content.Children.Add(description);
+        return true;
+    }
+
+    private WrapPanel ConstruirAcciones(MenuFlyout? restartMenu)
+    {
+        var actions = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
         if (restartMenu is not null)
         {
             var resetButton = Action("Reiniciar una guía", () => { });
@@ -215,18 +252,28 @@ public sealed partial class SetupGuide : Grid
         if (step >= 0)
         {
             actions.Children.Add(Action("Atrás", () => { step--; Render(); }));
-            actions.Children.Add(Action(step == steps.Length - 1 ? "Finalizar" : "Siguiente →", () =>
-            {
-                if (step == steps.Length - 1)
-                {
-                    if (guideId is not null) Progress?.Finish(guideId);
-                    step = -1; Render();
-                }
-                else { step++; Render(); }
-            }, true));
+            actions.Children.Add(Action(step == steps.Length - 1 ? "Finalizar" : "Siguiente →", AvanzarOFormalizar, true));
         }
         foreach (var button in actions.Children) button.Margin = new Thickness(0, 0, 8, 8);
-        footer.Children.Add(actions);
+        return actions;
+    }
+
+    private void AvanzarOFormalizar()
+    {
+        if (step == steps.Length - 1)
+        {
+            if (guideId is not null) Progress?.Finish(guideId);
+            step = -1;
+        }
+        else
+        {
+            step++;
+        }
+        Render();
+    }
+
+    private void ProgramarPosicionamientoYFoco()
+    {
         Dispatcher.UIThread.Post(() =>
         {
             ResolveTarget();

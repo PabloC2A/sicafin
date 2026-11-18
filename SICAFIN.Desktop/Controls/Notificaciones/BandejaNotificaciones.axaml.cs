@@ -383,23 +383,35 @@ public sealed partial class BandejaNotificaciones : UserControl
     /// </summary>
     private void ActualizarContenido()
     {
-        if (this.FindControl<Border>("TraySurface") is { } superficie)
+        AjustarGeometriaPopup();
+        var total = ContarNotificaciones();
+        ActualizarEncabezadoYFiltros(total);
+        PoblarElementos();
+        ActualizarEstadoVacio(total);
+    }
+
+    private void AjustarGeometriaPopup()
+    {
+        if (this.FindControl<Border>("TraySurface") is not { } superficie) return;
+        var ventana = TopLevel.GetTopLevel(this);
+        (superficie.Width, superficie.MaxHeight) = GeometriaBandeja.Dimensionar(
+            ventana?.ClientSize.Width ?? 484, ventana?.ClientSize.Height ?? 780);
+        if (ventana is not null && this.FindControl<Button>("BellButton") is { } campana
+            && campana.TranslatePoint(new Point(campana.Bounds.Width, campana.Bounds.Height), ventana) is { } borde
+            && this.FindControl<Popup>("TrayPopup") is { } popup)
         {
-            var ventana = TopLevel.GetTopLevel(this);
-            (superficie.Width, superficie.MaxHeight) = GeometriaBandeja.Dimensionar(
-                ventana?.ClientSize.Width ?? 484, ventana?.ClientSize.Height ?? 780);
-            if (ventana is not null && this.FindControl<Button>("BellButton") is { } campana
-                && campana.TranslatePoint(new Point(campana.Bounds.Width, campana.Bounds.Height), ventana) is { } borde
-                && this.FindControl<Popup>("TrayPopup") is { } popup)
-            {
-                // Alinea el borde derecho al disparador y corrige desbordes dentro de la ventana.
-                popup.HorizontalOffset = GeometriaBandeja.AlinearBordeDerecho(
-                    ventana.ClientSize.Width, superficie.Width, borde.X);
-            }
+            // Alinea el borde derecho al disparador y corrige desbordes dentro de la ventana.
+            popup.HorizontalOffset = GeometriaBandeja.AlinearBordeDerecho(
+                ventana.ClientSize.Width, superficie.Width, borde.X);
         }
+    }
+
+    private void ActualizarEncabezadoYFiltros(int total)
+    {
         var desde = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde")?.SelectedDate;
         var hasta = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta")?.SelectedDate;
-        var rangoInvalido = FechasInvalidas() || desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date;
+        var rangoInvalido = FechasInvalidas() || (desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date);
+
         if (this.FindControl<Button>("LimpiarFiltrosButton") is { } limpiar) limpiar.IsEnabled = HayFiltros();
         if (this.FindControl<Expander>("FechasExpander") is { } fechas) fechas.Header = HayFiltroFechas() ? "Fechas · filtro activo" : "Fechas";
         if (this.FindControl<TextBlock>("FilterErrorText") is { } error) error.IsVisible = rangoInvalido;
@@ -412,109 +424,115 @@ public sealed partial class BandejaNotificaciones : UserControl
             actualizar.IsVisible = ActualizarCommand is not null;
             actualizar.IsEnabled = !EstaCargando;
         }
-        var titulo = this.FindControl<TextBlock>("TitleText");
-        if (titulo is not null)
-        {
-            titulo.Text = Titulo;
-        }
-
-        var marcar = this.FindControl<Button>("MarkAllButton");
-        if (marcar is not null)
+        if (this.FindControl<TextBlock>("TitleText") is { } titulo) titulo.Text = Titulo;
+        if (this.FindControl<Button>("MarkAllButton") is { } marcar)
         {
             ToolTip.SetTip(marcar, TextoMarcarTodasLeidas);
             marcar.IsEnabled = CantidadNoLeidas > 0 && !EstaCargando;
             marcar.Command = MarcarTodasLeidasCommand;
             marcar.IsVisible = MostrarMarcarTodasLeidas && MarcarTodasLeidasCommand is not null;
         }
-
-        var total = ContarNotificaciones();
         if (this.FindControl<TextBlock>("SummaryText") is { } resumen)
-            resumen.Text = EstaCargando ? "Consultando avisos de las sucursales…"
-                : !string.IsNullOrWhiteSpace(MensajeError) ? "La lista no se pudo actualizar"
-                : HayFiltros() ? $"{total} de {CantidadNoLeidas} avisos pendientes" : total == 1 ? "1 aviso pendiente" : $"{total} avisos pendientes";
-        var verTodas = this.FindControl<Button>("VerTodasButton");
-        if (verTodas is not null)
+            resumen.Text = ObtenerTextoResumen(total);
+        if (this.FindControl<Button>("VerTodasButton") is { } verTodas)
         {
             verTodas.IsVisible = total > CompactasVisibles;
             verTodas.Content = _verTodas ? "Ver menos" : $"Ver todas ({total})";
         }
+    }
 
+    private string ObtenerTextoResumen(int total)
+    {
+        if (EstaCargando) return "Consultando avisos de las sucursales…";
+        if (!string.IsNullOrWhiteSpace(MensajeError)) return "La lista no se pudo actualizar";
+        if (HayFiltros()) return $"{total} de {CantidadNoLeidas} avisos pendientes";
+        return total == 1 ? "1 aviso pendiente" : $"{total} avisos pendientes";
+    }
+
+    private void PoblarElementos()
+    {
         var panel = this.FindControl<StackPanel>("ItemsPanel");
-        if (panel is not null)
+        if (panel is null) return;
+
+        panel.Children.Clear();
+        var visibles = ListarVisibles();
+        DateOnly? ultimaFecha = null;
+        foreach (var item in visibles.Take(_verTodas ? visibles.Count : CompactasVisibles))
         {
-            panel.Children.Clear();
-            var visibles = ListarVisibles();
-            DateOnly? ultimaFecha = null;
-            foreach (var item in visibles.Take(_verTodas ? visibles.Count : CompactasVisibles))
+            if (item is null) continue;
+            panel.Children.Add(CrearControlElemento(item, panel, ref ultimaFecha));
+        }
+    }
+
+    private Control CrearControlElemento(object item, StackPanel panel, ref DateOnly? ultimaFecha)
+    {
+        try
+        {
+            if (item is SICAFIN.Application.Notificaciones.NotificacionDto dto)
             {
-                if (item is null)
-                {
-                    continue;
-                }
-
-                Control visual;
-                try
-                {
-                    if (item is SICAFIN.Application.Notificaciones.NotificacionDto dto)
-                    {
-                        if (ultimaFecha != dto.Fecha)
-                        {
-                            var encabezado = new TextBlock { Text = dto.Fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), Margin = new Thickness(4, 8, 0, 4) };
-                            encabezado.Classes.Add("micro-header");
-                            panel.Children.Add(encabezado);
-                            ultimaFecha = dto.Fecha;
-                        }
-                        var tarjeta = new NotificacionCard();
-                        tarjeta.Configurar(dto.Tipo, dto.Mensaje, string.IsNullOrWhiteSpace(dto.SucursalNombre) ? string.Empty : $"Agencia: {dto.SucursalNombre}", MarcarUnaLeidaCommand is not null && !EstaCargando);
-                        tarjeta.AlMarcarLeida = () =>
-                        {
-                            if (MarcarUnaLeidaCommand?.CanExecute(dto) != false)
-                            {
-                                MarcarUnaLeidaCommand?.Execute(dto);
-                            }
-                        };
-                        var accion = dto.Tipo switch
-                        {
-                            "CreditoPorAprobar" => "Revisar solicitud →",
-                            "ProvisionGenerada" => "Ver provisión del crédito →",
-                            "CuotaVencida" => "Ver crédito y cuotas →",
-                            "TurnoSinCerrar" => "Ver turno →",
-                            _ => null
-                        };
-                        if (accion is not null && dto.ReferenciaId is { } referencia && referencia != Guid.Empty
-                            && AbrirNotificacionCommand is not null && !EstaCargando)
-                            tarjeta.ConfigurarDestino(accion, () =>
-                            {
-                                if (AbrirNotificacionCommand?.CanExecute(dto) == true) AbrirNotificacionCommand.Execute(dto);
-                            });
-                        visual = tarjeta;
-                    }
-                    else
-                    {
-                        visual = PlantillaNotificacion?.Build(item) as Control
-                            ?? new TextBlock { Text = item.ToString() };
-                        visual.DataContext ??= item;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Trace.TraceWarning($"[BandejaNotificaciones] Error al renderizar notificación: {ex}");
-                    visual = new TextBlock { Text = item?.ToString() };
-                }
-
-                panel.Children.Add(visual);
+                AgregarEncabezadoFechaSiCambia(panel, dto.Fecha, ref ultimaFecha);
+                return CrearTarjetaNotificacion(dto);
             }
-        }
 
-        var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
-        if (empty is not null)
-        {
-            empty.Title = HayFiltros() ? "Sin coincidencias" : TituloVacio;
-            empty.Message = total == 0 && HayFiltros()
-                ? "No hay avisos con los filtros elegidos. Puede limpiarlos para ver los pendientes."
-                : MensajeVacio;
-            empty.IsVisible = total == 0 && !EstaCargando && string.IsNullOrWhiteSpace(MensajeError);
+            var visual = PlantillaNotificacion?.Build(item) as Control
+                ?? new TextBlock { Text = item.ToString() };
+            visual.DataContext ??= item;
+            return visual;
         }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceWarning($"[BandejaNotificaciones] Error al renderizar notificación: {ex}");
+            return new TextBlock { Text = item.ToString() };
+        }
+    }
+
+    private static void AgregarEncabezadoFechaSiCambia(StackPanel panel, DateOnly fecha, ref DateOnly? ultimaFecha)
+    {
+        if (ultimaFecha == fecha) return;
+        var encabezado = new TextBlock { Text = fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), Margin = new Thickness(4, 8, 0, 4) };
+        encabezado.Classes.Add("micro-header");
+        panel.Children.Add(encabezado);
+        ultimaFecha = fecha;
+    }
+
+    private NotificacionCard CrearTarjetaNotificacion(SICAFIN.Application.Notificaciones.NotificacionDto dto)
+    {
+        var tarjeta = new NotificacionCard();
+        var subtitulo = string.IsNullOrWhiteSpace(dto.SucursalNombre) ? string.Empty : $"Agencia: {dto.SucursalNombre}";
+        tarjeta.Configurar(dto.Tipo, dto.Mensaje, subtitulo, MarcarUnaLeidaCommand is not null && !EstaCargando);
+        tarjeta.AlMarcarLeida = () =>
+        {
+            if (MarcarUnaLeidaCommand?.CanExecute(dto) != false) MarcarUnaLeidaCommand?.Execute(dto);
+        };
+
+        var accion = dto.Tipo switch
+        {
+            "CreditoPorAprobar" => "Revisar solicitud →",
+            "ProvisionGenerada" => "Ver provisión del crédito →",
+            "CuotaVencida" => "Ver crédito y cuotas →",
+            "TurnoSinCerrar" => "Ver turno →",
+            _ => null
+        };
+        if (accion is not null && dto.ReferenciaId is { } referencia && referencia != Guid.Empty
+            && AbrirNotificacionCommand is not null && !EstaCargando)
+        {
+            tarjeta.ConfigurarDestino(accion, () =>
+            {
+                if (AbrirNotificacionCommand?.CanExecute(dto) == true) AbrirNotificacionCommand.Execute(dto);
+            });
+        }
+        return tarjeta;
+    }
+
+    private void ActualizarEstadoVacio(int total)
+    {
+        var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
+        if (empty is null) return;
+        empty.Title = HayFiltros() ? "Sin coincidencias" : TituloVacio;
+        empty.Message = total == 0 && HayFiltros()
+            ? "No hay avisos con los filtros elegidos. Puede limpiarlos para ver los pendientes."
+            : MensajeVacio;
+        empty.IsVisible = total == 0 && !EstaCargando && string.IsNullOrWhiteSpace(MensajeError);
     }
 
     private System.Collections.Generic.List<object?> ListarVisibles()

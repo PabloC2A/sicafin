@@ -43,81 +43,65 @@ public sealed class InmutabilidadFinancieraInterceptor : SaveChangesInterceptor
 
         foreach (var entry in context.ChangeTracker.Entries())
         {
-            // 1. Asientos Contables Publicados
             if (entry.Entity is AsientoContable asiento)
             {
-                var estadoOriginal = LeerEstadoOriginalAsiento(entry);
-                if (entry.State == EntityState.Deleted && estadoOriginal == EstadoAsiento.Publicado)
-                {
-                    throw new InvalidOperationException(
-                        $"Violación de Inmutabilidad Financiera: El asiento contable publicado {asiento.Numero} ('{asiento.Detalle}') no puede ser eliminado.");
-                }
-
-                if (entry.State == EntityState.Modified && estadoOriginal == EstadoAsiento.Publicado)
-                {
-                    var soloModificoReverso = entry.Properties
-                        .Where(p => p.IsModified)
-                        .All(p => p.Metadata.Name is nameof(AsientoContable.EsReversado)
-                            or nameof(AsientoContable.AsientoReversoId)
-                            or nameof(asiento.ModificadoEn)
-                            or nameof(asiento.ModificadoPor));
-
-                    if (!soloModificoReverso)
-                    {
-                        throw new InvalidOperationException(
-                            $"Violación de Inmutabilidad Financiera: El asiento contable publicado {asiento.Numero} ('{asiento.Detalle}') es inmutable y no puede ser modificado; use un asiento de reverso.");
-                    }
-                }
+                ValidarAsientoContable(entry, asiento);
+                continue;
             }
 
-            // 2. Partidas Contables
-            if (entry.Entity is Partida && entry.State is EntityState.Modified or EntityState.Deleted)
+            if (entry.State is EntityState.Modified or EntityState.Deleted)
             {
-                throw new InvalidOperationException(
-                    "Violación de Inmutabilidad Financiera: Las partidas contables no pueden ser modificadas ni eliminadas directamente.");
+                ValidarEntidadInmutable(entry.Entity);
             }
+        }
+    }
 
-            // 3. Movimientos de Ahorro
-            if (entry.Entity is MovimientoAhorro && entry.State is EntityState.Modified or EntityState.Deleted)
-            {
-                throw new InvalidOperationException(
-                    "Violación de Inmutabilidad Financiera: Los movimientos de ahorro confirmados no pueden ser modificados ni eliminados.");
-            }
+    private static void ValidarAsientoContable(EntityEntry entry, AsientoContable asiento)
+    {
+        var estadoOriginal = LeerEstadoOriginalAsiento(entry);
+        if (estadoOriginal != EstadoAsiento.Publicado)
+            return;
 
-            // 4. Transacciones de Crédito
-            if (entry.Entity is TransaccionCredito && entry.State is EntityState.Modified or EntityState.Deleted)
-            {
-                throw new InvalidOperationException(
-                    "Violación de Inmutabilidad Financiera: Las transacciones de crédito confirmadas no pueden ser modificadas ni eliminadas; use una reversión.");
-            }
+        if (entry.State == EntityState.Deleted)
+        {
+            throw new InvalidOperationException(
+                $"Violación de Inmutabilidad Financiera: El asiento contable publicado {asiento.Numero} ('{asiento.Detalle}') no puede ser eliminado.");
+        }
 
-            // 5. Abonos a Cargos (clientes y ahorro)
-            if (entry.Entity is AbonoCargo or AbonoCargoCuenta && entry.State is EntityState.Modified or EntityState.Deleted)
-            {
-                throw new InvalidOperationException(
-                    "Violación de Inmutabilidad Financiera: Los abonos a cargos confirmados no pueden ser modificados ni eliminados.");
-            }
+        if (entry.State != EntityState.Modified)
+            return;
 
-            // 6. Movimientos de Caja
-            if (entry.Entity is MovimientoCaja && entry.State is EntityState.Modified or EntityState.Deleted)
-            {
-                throw new InvalidOperationException(
-                    "Violación de Inmutabilidad Financiera: Los movimientos de caja confirmados no pueden ser modificados ni eliminados.");
-            }
+        var soloModificoReverso = entry.Properties
+            .Where(p => p.IsModified)
+            .All(p => p.Metadata.Name is nameof(AsientoContable.EsReversado)
+                or nameof(AsientoContable.AsientoReversoId)
+                or nameof(asiento.ModificadoEn)
+                or nameof(asiento.ModificadoPor));
 
-            // 7. Movimientos de Aportes
-            if (entry.Entity is MovimientoAporte && entry.State is EntityState.Modified or EntityState.Deleted)
-            {
-                throw new InvalidOperationException(
-                    "Violación de Inmutabilidad Financiera: Los movimientos de aportes confirmados no pueden ser modificados ni eliminados.");
-            }
+        if (!soloModificoReverso)
+        {
+            throw new InvalidOperationException(
+                $"Violación de Inmutabilidad Financiera: El asiento contable publicado {asiento.Numero} ('{asiento.Detalle}') es inmutable y no puede ser modificado; use un asiento de reverso.");
+        }
+    }
 
-            // 8. Bitácora de Auditoría
-            if (entry.Entity is AuditoriaComando && entry.State is EntityState.Modified or EntityState.Deleted)
-            {
-                throw new InvalidOperationException(
-                    "Violación de Inmutabilidad Financiera: Los registros de auditoría son estrictamente inmutables.");
-            }
+    private static void ValidarEntidadInmutable(object entidad)
+    {
+        var mensaje = entidad switch
+        {
+            Partida => "Violación de Inmutabilidad Financiera: Las partidas contables no pueden ser modificadas ni eliminadas directamente.",
+            MovimientoAhorro => "Violación de Inmutabilidad Financiera: Los movimientos de ahorro confirmados no pueden ser modificados ni eliminados.",
+            TransaccionCredito => "Violación de Inmutabilidad Financiera: Las transacciones de crédito confirmadas no pueden ser modificadas ni eliminadas; use una reversión.",
+            AbonoCargo or AbonoCargoCuenta => "Violación de Inmutabilidad Financiera: Los abonos a cargos confirmados no pueden ser modificados ni eliminados.",
+            MovimientoCaja => "Violación de Inmutabilidad Financiera: Los movimientos de caja confirmados no pueden ser modificados ni eliminados.",
+            MovimientoAporte => "Violación de Inmutabilidad Financiera: Los movimientos de aportes confirmados no pueden ser modificados ni eliminados.",
+            AuditoriaComando => "Violación de Inmutabilidad Financiera: Los registros de auditoría son estrictamente inmutables.",
+            _ => null
+        };
+
+        if (mensaje is not null)
+        {
+            throw new InvalidOperationException(mensaje);
         }
     }
 

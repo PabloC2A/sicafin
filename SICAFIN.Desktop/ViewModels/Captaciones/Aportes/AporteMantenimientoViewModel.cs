@@ -177,41 +177,66 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
             if (registrada || IsBusy || TokenVida.IsCancellationRequested || !_sesion.Tiene(permiso) || vigente?.Invoke() == false) return;
             await EjecutarOperacionAsync(async () =>
             {
-                FilaExcedenteDto? aporteRevisado = null;
-                var origenDividendo = comando switch
-                {
-                    PagarDividendo pago => (Guid?)pago.CuentaId,
-                    PagarDividendoACuentaAhorro pago => pago.CuentaAporteId,
-                    _ => null,
-                };
-                if (origenDividendo is { } origenId)
-                {
-                    var revisado = CuentasConExcedente.FirstOrDefault(f => f.CuentaId == origenId);
-                    aporteRevisado = revisado;
-                    var actuales = await EnviarAsync(new ListarCuentasConExcedente(), ct);
-                    var actual = actuales.EsExitoso ? actuales.Valor.FirstOrDefault(f => f.CuentaId == origenId) : null;
-                    if (revisado is null || actual is null || actual.ExcedentePorPagar != revisado.ExcedentePorPagar)
-                    { ErrorExcedentes = "El dividendo cambió o no pudo comprobarse. Actualice y revise nuevamente el pago."; return; }
-                }
-                if (turnoRevisado.HasValue)
-                {
-                    await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
-                    if (TurnoActivo is not { EstaAbierto: true } || TurnoActivo.Id != turnoRevisado)
-                    { _navigationStore.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente la operación."); return; }
-                }
+                var (dividendoValido, aporteRevisado) = await VerificarDividendoVigenteAsync(comando, ct);
+                if (!dividendoValido) return;
+                if (!await VerificarTurnoVigenteAsync(turnoRevisado, ct)) return;
+
                 var r = await EnviarAsync(comando, ct);
                 if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
-                registrada = true; _navigationStore.CloseModal(); _navigationStore.MostrarExito(exito(r.Valor));
-                if (aporteRevisado is not null)
-                {
-                    _parametros = new(aporteRevisado.NumeroCuenta, aporteRevisado.ClienteId);
-                    if (Cuenta?.Id != aporteRevisado.CuentaId) Cuenta = null;
-                }
-                alCompletar?.Invoke(); CuentaExcedenteSeleccionada = null;
+                registrada = true;
+                _navigationStore.CloseModal();
+                _navigationStore.MostrarExito(exito(r.Valor));
+                AplicarPostOperacion(aporteRevisado, alCompletar);
                 if (actualizarDestino is not null) await actualizarDestino(ct);
-                await RecargarCuentaAsync(ct); await CargarExcedentesAsync(ct);
+                await RecargarCuentaAsync(ct);
+                await CargarExcedentesAsync(ct);
             }, _navigationStore.MostrarErrorInesperado);
         });
+    }
+
+    private async Task<(bool Valido, FilaExcedenteDto? AporteRevisado)> VerificarDividendoVigenteAsync(object comando, CancellationToken ct)
+    {
+        var origenDividendo = comando switch
+        {
+            PagarDividendo pago => (Guid?)pago.CuentaId,
+            PagarDividendoACuentaAhorro pago => pago.CuentaAporteId,
+            _ => null,
+        };
+        if (origenDividendo is not { } origenId) return (true, null);
+
+        var revisado = CuentasConExcedente.FirstOrDefault(f => f.CuentaId == origenId);
+        var actuales = await EnviarAsync(new ListarCuentasConExcedente(), ct);
+        var actual = actuales.EsExitoso ? actuales.Valor.FirstOrDefault(f => f.CuentaId == origenId) : null;
+        if (revisado is null || actual is null || actual.ExcedentePorPagar != revisado.ExcedentePorPagar)
+        {
+            ErrorExcedentes = "El dividendo cambió o no pudo comprobarse. Actualice y revise nuevamente el pago.";
+            return (false, null);
+        }
+
+        return (true, revisado);
+    }
+
+    private async Task<bool> VerificarTurnoVigenteAsync(Guid? turnoRevisado, CancellationToken ct)
+    {
+        if (!turnoRevisado.HasValue) return true;
+        await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
+        if (TurnoActivo is not { EstaAbierto: true } || TurnoActivo.Id != turnoRevisado)
+        {
+            _navigationStore.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente la operación.");
+            return false;
+        }
+        return true;
+    }
+
+    private void AplicarPostOperacion(FilaExcedenteDto? aporteRevisado, Action? alCompletar)
+    {
+        if (aporteRevisado is not null)
+        {
+            _parametros = new(aporteRevisado.NumeroCuenta, aporteRevisado.ClienteId);
+            if (Cuenta?.Id != aporteRevisado.CuentaId) Cuenta = null;
+        }
+        alCompletar?.Invoke();
+        CuentaExcedenteSeleccionada = null;
     }
     private async Task RecargarCuentaAsync(CancellationToken ct)
     {
