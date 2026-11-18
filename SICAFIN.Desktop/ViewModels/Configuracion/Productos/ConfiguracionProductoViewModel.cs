@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading;
@@ -21,6 +22,7 @@ using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 namespace SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 
 public sealed record OpcionGrupoImpuesto(Guid? Id, string Nombre);
+public sealed record RangoCanastaVista(string Nombre, string Dias, string Provision);
 
 /// <summary>Configuraciones independientes del editor general; cada guardado envía un único comando.</summary>
 public sealed partial class ConfiguracionProductoViewModel : ViewModelBase, IDrawerDialog
@@ -40,14 +42,17 @@ public sealed partial class ConfiguracionProductoViewModel : ViewModelBase, IDra
     private readonly NavigationStore _navigation;
     private readonly Guid _productoId;
     private Guid? _grupoOriginal;
+    private IReadOnlyList<RangoMoraDto> _rangos = [];
     private readonly Func<CancellationToken, Task> _alGuardar;
-    public bool UseDrawer => true;
+    public bool UseDrawer => false;
     public bool EsCredito { get; }
     public bool EsAhorro => !EsCredito;
     public string Producto { get; }
     public string Titulo => EsCredito ? "Canasta de mora" : "Retención tributaria";
     public string Ayuda => EsCredito
-        ? "Seleccione la clasificación de mora del producto. La canasta se asigna una sola vez."
+        ? TieneCanasta
+            ? "El producto ya tiene una canasta asignada. Aquí puede consultar sus rangos; la asociación se registra una sola vez."
+            : "Seleccione la clasificación de mora del producto. La canasta se asigna una sola vez."
         : "Esta configuración se copia a las cuentas nuevas. Las cuentas existentes conservan su retención y grupo tributario.";
     public ObservableCollection<CanastaMoraDto> Canastas { get; } = [];
     public ObservableCollection<OpcionGrupoImpuesto> Grupos { get; } = [];
@@ -61,6 +66,19 @@ public sealed partial class ConfiguracionProductoViewModel : ViewModelBase, IDra
     public bool TieneCanasta => CanastaActual is not null;
     public bool SinCanastas => Cargado && EsCredito && !TieneCanasta && Canastas.Count == 0;
     public bool PuedeElegirCanasta => Cargado && !TieneCanasta;
+    public bool MostrarGuardar => EsAhorro || !TieneCanasta;
+    public bool MostrarRangos => EsCredito && Cargado && (CanastaActual ?? CanastaSeleccionada) is not null;
+    public bool SinRangos => MostrarRangos && !RangosCanasta.Any();
+    public IEnumerable<RangoCanastaVista> RangosCanasta => _rangos
+        .Where(r => r.CanastaId == (CanastaActual ?? CanastaSeleccionada)?.Id)
+        .OrderBy(r => r.DiasDesde ?? int.MinValue).Select(r => new RangoCanastaVista(r.Nombre,
+            (r.DiasDesde, r.DiasHasta) switch
+            {
+                (int desde, int hasta) => $"{desde}–{hasta} días",
+                (int desde, null) => $"Desde {desde} días",
+                (null, int hasta) => $"Hasta {hasta} días",
+                _ => "Sin límites"
+            }, $"{r.ProvisionPorcentaje:N2} %"));
 
     public ConfiguracionProductoViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigation,
         Guid productoId, string producto, bool esCredito, bool retieneImpuesto, Guid? grupoOriginal,
@@ -77,6 +95,11 @@ public sealed partial class ConfiguracionProductoViewModel : ViewModelBase, IDra
         base.OnPropertyChanged(e);
         if (e.PropertyName == nameof(ErrorConfiguracion)) OnPropertyChanged(nameof(HayError));
         if (e.PropertyName == nameof(CanastaActual)) OnPropertyChanged(nameof(TieneCanasta));
+        if (e.PropertyName is nameof(CanastaActual) or nameof(CanastaSeleccionada) or nameof(Cargado))
+        {
+            OnPropertyChanged(nameof(Ayuda)); OnPropertyChanged(nameof(MostrarGuardar));
+            OnPropertyChanged(nameof(RangosCanasta)); OnPropertyChanged(nameof(MostrarRangos)); OnPropertyChanged(nameof(SinRangos));
+        }
         if (e.PropertyName is nameof(Cargado) or nameof(CanastaActual))
         {
             OnPropertyChanged(nameof(PuedeElegirCanasta)); OnPropertyChanged(nameof(SinCanastas));
@@ -102,6 +125,9 @@ public sealed partial class ConfiguracionProductoViewModel : ViewModelBase, IDra
                 if (!opciones.EsExitoso) { ErrorConfiguracion = MensajesError.Unir(opciones.Errores); return; }
                 Canastas.Clear(); foreach (var item in opciones.Valor) Canastas.Add(item);
                 CanastaSeleccionada = CanastaActual;
+                var rangos = await EnviarAsync(new ListarRangosMora(), ct);
+                if (!rangos.EsExitoso) { ErrorConfiguracion = MensajesError.Unir(rangos.Errores); return; }
+                _rangos = rangos.Valor;
             }
             else
             {

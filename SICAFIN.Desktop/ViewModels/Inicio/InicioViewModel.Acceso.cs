@@ -1,9 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Shell;
-using CommunityToolkit.Mvvm.Input;
-using SICAFIN.Desktop.ViewModels.Navigation;
 
 namespace SICAFIN.Desktop.ViewModels.Inicio;
 
@@ -60,18 +57,10 @@ public sealed partial class InicioViewModel
     protected override void AlActivar() => _observadorSesion.Iniciar();
     protected override void AlDesactivar() => _observadorSesion.Detener();
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HayAccesos), nameof(MostrarInicioVacio))]
-    private IReadOnlyList<LandingLink> _accesosInicio = [];
-    public bool MostrarInicioVacio => !HayBloques && !HayAccesos;
-    public bool HayAccesos => AccesosInicio.Count > 0;
-
-    [RelayCommand]
-    private void AbrirAcceso(string ruta) => Navegar(ruta);
+    public bool MostrarInicioVacio => !HayBloques;
 
     private void ActualizarBloques()
     {
-        AccesosInicio = CatalogoInicio.Accesos.Where(a => PuedeNavegar(a.RouteKey)).ToArray();
         BloquesVisibles = CatalogoInicio.Bloques
             .Where(b => _sesion.Tiene(b.Permiso) && !_denegados.Contains(b.Bloque)
                 && (b.Bloque != BloqueInicio.Proyeccion || !_denegados.Contains(BloqueInicio.Turno)))

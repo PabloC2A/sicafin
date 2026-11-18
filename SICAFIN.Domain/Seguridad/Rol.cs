@@ -18,14 +18,7 @@ public sealed class Rol : EntidadBase
         if (string.IsNullOrWhiteSpace(nombre))
             throw new DomainException("El nombre del rol es obligatorio.");
 
-        var lista = permisos.Select(p => p.Trim()).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (lista.Count == 0)
-            throw new DomainException("El rol debe tener al menos un permiso.");
-
-        var conocidos = Seguridad.Permisos.Todos().ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var desconocido = lista.FirstOrDefault(p => !conocidos.Contains(p));
-        if (desconocido is not null)
-            throw new DomainException($"El permiso '{desconocido}' no existe en el catálogo.");
+        var lista = NormalizarPermisos(permisos);
 
         var rol = new Rol
         {
@@ -39,6 +32,24 @@ public sealed class Rol : EntidadBase
 
     public bool TienePermiso(string permiso) =>
         Activo && Permisos.Contains(permiso, StringComparer.OrdinalIgnoreCase);
+
+    public void ConcederPermisos(IEnumerable<string> permisos)
+    {
+        var nuevos = NormalizarPermisos(permisos).Except(_permisos, StringComparer.OrdinalIgnoreCase).ToArray();
+        if (nuevos.Length == 0) return;
+        _permisos.AddRange(nuevos);
+        ModificadoEn = DateTime.UtcNow;
+    }
+
+    private static List<string> NormalizarPermisos(IEnumerable<string> permisos)
+    {
+        var lista = permisos.Select(p => p.Trim()).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (lista.Count == 0) throw new DomainException("El rol debe tener al menos un permiso.");
+        var conocidos = Seguridad.Permisos.Todos().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var desconocido = lista.FirstOrDefault(p => !conocidos.Contains(p));
+        if (desconocido is not null) throw new DomainException($"El permiso '{desconocido}' no existe en el catálogo.");
+        return lista;
+    }
 
     public void Desactivar()
     {

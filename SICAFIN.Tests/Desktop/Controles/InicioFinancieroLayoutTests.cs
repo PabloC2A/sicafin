@@ -13,6 +13,41 @@ public sealed class InicioFinancieroLayoutTests
 {
     [Theory]
     [InlineData(720, false)]
+    [InlineData(1280, false)]
+    [InlineData(1600, false)]
+    [InlineData(720, true)]
+    [InlineData(1280, true)]
+    [InlineData(1600, true)]
+    public Task Atrasos_ConservaColumnasAlineadasYAnchoLegible_SinAccesosRapidos(int ancho, bool oscuro)
+        => HeadlessAvalonia.EjecutarAsync(async () =>
+    {
+        using var nav = new NavigationStore();
+        var vm = new InicioViewModel(InicioFinancieroViewModelTests.Mediador(), nav, FechaFija.Defecto,
+            CreditoFase7Datos.Sesion(SICAFIN.Domain.Seguridad.Permisos.CreditosConsultar));
+        await vm.CargaActual;
+        vm.BarrasMora = [new("Más de 90 días", 3990.91, "$3,990.91", "#8FA4BC")
+            { Cantidad = 3, Porcentaje = 7.8, TextoPorcentaje = "7.8 %" }];
+        var vista = new InicioView { DataContext = vm };
+        var ventana = new Window { Width = ancho, Height = 900, RequestedThemeVariant = oscuro ? ThemeVariant.Dark : ThemeVariant.Light,
+            Content = new ScrollViewer { Content = vista } };
+        try
+        {
+            ventana.Show(); Dispatcher.UIThread.RunJobs(); ventana.UpdateLayout();
+            Assert.Null(vista.FindControl<ItemsControl>("AccesosInicio"));
+            var panel = vista.FindControl<Border>("MoraPanel")!;
+            Assert.InRange(panel.Bounds.Width, 1, Math.Min(1040, ventana.ClientSize.Width));
+            var cabecera = vista.FindControl<Grid>("MoraCabecera")!;
+            var fila = vista.FindControl<ItemsControl>("MoraFilas")!.GetVisualDescendants().OfType<Grid>()
+                .Single(g => g.ColumnDefinitions.Count == 4);
+            for (var i = 0; i < 4; i++)
+                Assert.InRange(Math.Abs(cabecera.ColumnDefinitions[i].ActualWidth - fila.ColumnDefinitions[i].ActualWidth), 0, 1);
+            Assert.InRange(cabecera.ColumnDefinitions[2].ActualWidth, 120, 180);
+            Assert.Contains(vista.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "$3,990.91");
+        }
+        finally { ventana.Close(); vm.Desactivar(); }
+    });
+    [Theory]
+    [InlineData(720, false)]
     [InlineData(1280, true)]
     public Task MayoresAhorrosAlineadosConNombresLargosYResumenVisible(int ancho, bool oscuro) => HeadlessAvalonia.EjecutarAsync(async () =>
     {

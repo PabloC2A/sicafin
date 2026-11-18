@@ -118,10 +118,12 @@ internal sealed partial class IdentityProvisioningInitializer
         // para mantener el control determinista de persistencia dentro de la transacción activa.
         foreach (var (nombre, descripcion, permisos) in SeedRoles.Roles)
         {
-            if (!_db.Roles.Any(r => r.Nombre == nombre))
+            var existente = _db.Roles.SingleOrDefault(r => r.Nombre == nombre);
+            if (existente is null)
             {
                 _db.Roles.Add(Rol.Crear(nombre, permisos, descripcion));
             }
+            else SeedRoles.ActualizarAdministradorAnterior(existente);
         }
     }
 

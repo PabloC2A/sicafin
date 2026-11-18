@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using SICAFIN.Desktop.ViewModels.Inicio;
 using Avalonia;
 using Avalonia.Controls;
@@ -84,8 +84,8 @@ public sealed partial class InicioView : UserControl
         AjustarTarjetas("KpiGrid", ancho >= 1200 ? 6 : ancho >= 850 ? 3 : ancho >= 500 ? 2 : 1, 12);
         AjustarTarjetas("DetailKpiGrid", ancho >= 1050 ? 4 : ancho >= 500 ? 2 : 1, 12);
         AjustarTarjetas("FlowKpiGrid", ancho >= 1150 || (ancho >= 600 && ancho < 850) ? 3 : ancho >= 400 ? 2 : 1, 10);
-        foreach (var nombre in new[] { "AnalisisGrid", "ComplementosGrid" })
-            AjustarTarjetas(nombre, ancho >= 950 ? 3 : ancho >= 560 ? 2 : 1, 12);
+        AjustarTarjetas("AnalisisGrid", ancho >= 650 ? 2 : 1, 12);
+        AjustarTarjetas("ComplementosGrid", ancho >= 950 ? 3 : ancho >= 560 ? 2 : 1, 12);
         foreach (var nombre in new[] { "PrincipalGrid", "CajaGrid", "FinanzasGrid" })
             AjustarTarjetas(nombre, ancho >= 850 ? 2 : 1, 14);
     }

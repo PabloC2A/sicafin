@@ -2,12 +2,14 @@
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Configuracion.Productos"
              xmlns:dto="using:SICAFIN.Application.Catalogos.Dtos"
              xmlns:dialogs="using:SICAFIN.Desktop.Controls.Dialogs"
+             xmlns:controls="using:SICAFIN.Desktop.Controls"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Desktop.Views.Configuracion.Productos.ConfiguracionProductoView"
              x:DataType="vm:ConfiguracionProductoViewModel">
-    <dialogs:FormDialogShell Classes="drawer-form" Title="{Binding Titulo}" Subtitle="{Binding Producto}"
+    <dialogs:FormDialogShell Title="{Binding Titulo}" Subtitle="{Binding Producto}"
                              IsBusy="{Binding IsBusy}" BusyMessage="{Binding BusyMessage}"
                              AcceptText="Guardar configuración" AcceptCommand="{Binding GuardarCommand}"
+                             ShowAcceptButton="{Binding MostrarGuardar}"
                              CancelText="Cerrar" CancelCommand="{Binding CerrarCommand}">
         <dialogs:FormDialogShell.FormContent>
             <StackPanel Spacing="{DynamicResource SpacingXl}">
@@ -19,6 +21,7 @@
                 <StackPanel Spacing="{DynamicResource SpacingMd}" IsVisible="{Binding EsCredito}">
                     <TextBlock Text="Canasta asociada" Classes="form-label" IsVisible="{Binding TieneCanasta}"/>
                     <TextBlock Text="{Binding CanastaActual.Nombre}" TextWrapping="Wrap" IsVisible="{Binding TieneCanasta}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding CanastaActual.Codigo}" Classes="caption-text" IsVisible="{Binding TieneCanasta}"/>
                     <TextBlock Text="Seleccione una canasta de mora" Classes="form-label" IsVisible="{Binding !TieneCanasta}"/>
                     <ComboBox ItemsSource="{Binding Canastas}" SelectedItem="{Binding CanastaSeleccionada}" IsVisible="{Binding !TieneCanasta}"
                               IsEnabled="{Binding PuedeElegirCanasta}" HorizontalAlignment="Stretch" AutomationProperties.Name="Canasta de mora">
@@ -29,6 +32,33 @@
                     </ComboBox>
                     <TextBlock Text="No hay canastas disponibles. Regístrelas en Catálogos de riesgo y vuelva a actualizar."
                                Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding SinCanastas}"/>
+                    <StackPanel Spacing="12" IsVisible="{Binding MostrarRangos}">
+                        <TextBlock Text="Rangos configurados" Classes="form-label"/>
+                        <controls:StandardTable x:Name="RangosCanastaTabla" ContentMinWidth="0" IsVisible="{Binding !SinRangos}">
+                            <controls:StandardTable.Header>
+                                <Grid ColumnDefinitions="*,140,90" ColumnSpacing="12">
+                                    <TextBlock Text="RANGO" Classes="entity-list-header"/>
+                                    <TextBlock Grid.Column="1" Text="DÍAS DE ATRASO" Classes="entity-list-header"/>
+                                    <TextBlock Grid.Column="2" Text="PROVISIÓN" Classes="entity-list-header" TextAlignment="Right"/>
+                                </Grid>
+                            </controls:StandardTable.Header>
+                            <controls:StandardTable.Rows>
+                                <ItemsControl ItemsSource="{Binding RangosCanasta}">
+                                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:RangoCanastaVista">
+                                        <Border Classes="data-row">
+                                            <Grid ColumnDefinitions="*,140,90" ColumnSpacing="12">
+                                                <TextBlock Text="{Binding Nombre}" TextWrapping="Wrap"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Dias}" TextWrapping="Wrap"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Provision}" TextAlignment="Right"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </controls:StandardTable.Rows>
+                        </controls:StandardTable>
+                        <TextBlock Text="Esta canasta todavía no tiene rangos configurados. Revise Catálogos de riesgo."
+                                   Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding SinRangos}"/>
+                    </StackPanel>
                 </StackPanel>
                 <StackPanel Spacing="{DynamicResource SpacingMd}" IsVisible="{Binding EsAhorro}">
                     <CheckBox Content="Retener impuesto sobre los intereses" IsChecked="{Binding RetieneImpuesto}" AutomationProperties.Name="Retener impuesto"/>

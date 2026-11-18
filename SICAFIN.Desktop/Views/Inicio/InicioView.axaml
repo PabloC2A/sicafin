@@ -8,7 +8,6 @@
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters"
-             xmlns:navigation="using:SICAFIN.Desktop.ViewModels.Navigation"
              xmlns:views="using:SICAFIN.Desktop.Views.Inicio"
              x:Class="SICAFIN.Desktop.Views.Inicio.InicioView"
              x:DataType="vm:InicioViewModel" Focusable="True" AutomationProperties.Name="Inicio">
@@ -52,21 +51,6 @@
             </StackPanel>
         </Border>
 
-        <ItemsControl x:Name="AccesosInicio" ItemsSource="{Binding AccesosInicio}" IsVisible="{Binding HayAccesos}"
-                      AutomationProperties.Name="Accesos de trabajo">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="navigation:LandingLink">
-                    <Button Classes="secondary-button" Margin="0,0,8,8" MinHeight="42"
-                            AutomationProperties.Name="{Binding Titulo}" ToolTip.Tip="{Binding Descripcion}"
-                            Command="{Binding $parent[UserControl].((vm:InicioViewModel)DataContext).AbrirAccesoCommand}"
-                            CommandParameter="{Binding RouteKey}">
-                        <primitives:IconLabel Icon="{Binding Icono}" Text="{Binding Titulo}" />
-                    </Button>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
         <Border IsVisible="{Binding HayBloques}" Classes="toolbar-card" Background="{DynamicResource SurfaceColor}" Padding="16">
             <StackPanel Spacing="8">
                 <layout:AdaptiveFieldsGrid MaxColumns="4" ColumnSpacing="14" RowSpacing="10">
@@ -106,47 +90,10 @@
             <StackPanel Spacing="8"><primitives:SkeletonBlock Alto="20" Ancho="220"/><primitives:SkeletonBlock Alto="200"/></StackPanel>
         </Border>
 
-        <primitives:EmptyState IsVisible="{Binding MostrarInicioVacio}" Title="Sin accesos disponibles"
-                               Message="Su cuenta todavía no tiene opciones asignadas. Consulte al administrador."/>
+        <primitives:EmptyState IsVisible="{Binding MostrarInicioVacio}" Title="Sin indicadores de Inicio asignados"
+                               Message="Su rol no tiene indicadores de Inicio habilitados. Las opciones autorizadas siguen disponibles en el menú."/>
 
         <StackPanel Spacing="18" IsVisible="{Binding !IsBusy}">
-
-            <UniformGrid x:Name="CajaGrid" Columns="2" IsVisible="{Binding VerTurno}">
-                <Border x:Name="TurnoPanel" Classes="data-card" Padding="20" IsVisible="{Binding VerTurno}">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="Mi caja" Classes="card-title"/>
-                        <primitives:StatusBadge Text="{Binding TurnoKpi}" Kind="{Binding TurnoBadgeKind}" HorizontalAlignment="Left"/>
-                        <TextBlock Text="{Binding SaldoTurnoActual}" FontSize="{DynamicResource SectionTitleFontSize}"
-                                   FontWeight="SemiBold" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding ResumenTurno}" Classes="caption-text" TextWrapping="Wrap"/>
-                        <Button Classes="primary-button" Command="{Binding IrVentanillaCommand}" HorizontalAlignment="Left"
-                                AutomationProperties.Name="Abrir ventanilla">
-                            <primitives:IconLabel Icon="CashRegister" Text="Ir a ventanilla"
-                                                  IconBrush="{DynamicResource PrimaryActionForegroundColor}"/>
-                        </Button>
-                    </StackPanel>
-                </Border>
-                <Border Classes="data-card" Padding="18" IsVisible="{Binding VerProyeccion}">
-                    <Grid RowSpacing="10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="Proyección de caja a 7 días" Classes="card-title" TextWrapping="Wrap"/>
-                        <TextBlock Grid.Row="1" Text="Estimación informativa de la caja del turno actual. Independiente del filtro de período." Classes="caption-text" TextWrapping="Wrap"/>
-                        <Border x:Name="ProyeccionContenido" Grid.Row="2" Background="{DynamicResource SecondarySurfaceColor}" CornerRadius="10" Padding="18" MinHeight="140">
-                            <StackPanel Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Classes="caption-text" TextWrapping="Wrap"><Run Text="Saldo actual usado: "/><Run Text="{Binding Complementarios.SaldoBaseProyeccion}"/></TextBlock>
-                                <TextBlock Text="Saldo proyectado" Classes="caption-text"/>
-                                <TextBlock Text="{Binding Complementarios.SaldoProyectado}" Classes="entity-title" TextWrapping="Wrap"
-                                           AutomationProperties.Name="Saldo estimado de caja a siete días" AutomationProperties.LiveSetting="Polite"/>
-                                <TextBlock Text="{Binding Complementarios.DetalleProyeccion}" Classes="caption-text" TextWrapping="Wrap"/>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
-                </Border>
-            </UniformGrid>
 
             <UniformGrid x:Name="KpiGrid" IsVisible="{Binding VerIndicadores}" Columns="6" Grid.IsSharedSizeScope="True">
                 <cards:KpiCard IconKind="AccountGroupOutline" Etiqueta="Socios activos" IsVisible="{Binding VerSocios}" Valor="{Binding SociosActivos}"
@@ -283,24 +230,24 @@
                         <TextBlock Text="{Binding NotaCoberturaFlujo}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding !MostrarFlujo}"/>
                     </StackPanel>
                 </Border>
-                <Border x:Name="MoraPanel" IsVisible="{Binding VerMora}" Classes="data-card" Padding="18">
-                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="10">
+                <Border x:Name="MoraPanel" IsVisible="{Binding VerMora}" Classes="data-card" Padding="18" MaxWidth="1040" HorizontalAlignment="Stretch">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="12">
                         <StackPanel Spacing="3">
                             <TextBlock Text="Atraso de créditos" Classes="section-title"/>
                             <TextBlock Text="Deuda total de créditos con mora por días de atraso." Classes="caption-text" TextWrapping="Wrap"/>
                         </StackPanel>
                         <TextBlock Grid.Row="1" Text="{Binding TotalMoraTablero}" FontSize="{DynamicResource OperationTitleFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}"/>
-                        <Grid Grid.Row="2" ColumnDefinitions="1.05*,0.65*,1.15*,1.15*" ColumnSpacing="8" Margin="0,6,0,0">
+                        <Grid x:Name="MoraCabecera" Grid.Row="2" ColumnDefinitions="1*,72,140,1.2*" ColumnSpacing="12" Margin="0,4,0,0">
                             <TextBlock Text="Rango" Classes="caption-text" FontWeight="SemiBold" TextWrapping="Wrap"/>
                             <TextBlock Grid.Column="1" Text="Créditos" Classes="caption-text" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap"/>
                             <TextBlock x:Name="MoraHeaderMonto" Grid.Column="2" Text="Monto" Classes="caption-text" FontWeight="SemiBold" TextAlignment="Right" TextWrapping="Wrap"/>
                             <TextBlock x:Name="MoraHeaderPorcentaje" Grid.Column="3" Text="% del total" Classes="caption-text" FontWeight="SemiBold" TextAlignment="Right" TextWrapping="Wrap"/>
                         </Grid>
                         <Grid Grid.Row="3">
-                            <ItemsControl ItemsSource="{Binding BarrasMora}" AutomationProperties.Name="Deuda por días de atraso" VerticalAlignment="Center">
+                            <ItemsControl x:Name="MoraFilas" ItemsSource="{Binding BarrasMora}" AutomationProperties.Name="Deuda por días de atraso" VerticalAlignment="Top">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="charts:DatoGrafico">
-                                        <Grid ColumnDefinitions="1.05*,0.65*,1.15*,1.15*" ColumnSpacing="8" Margin="0,5" MinHeight="42">
+                                        <Grid ColumnDefinitions="1*,72,140,1.2*" ColumnSpacing="12" Margin="0,4" MinHeight="40">
                                             <TextBlock Text="{Binding Etiqueta}" Classes="body-text" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                             <TextBlock Grid.Column="1" Text="{Binding Cantidad}" Classes="body-text" TextAlignment="Center" VerticalAlignment="Center"/>
                                             <TextBlock x:Name="MoraMonto" Grid.Column="2" Text="{Binding TextoValor}" Classes="body-text" FontWeight="SemiBold"
@@ -320,6 +267,43 @@
                         </Grid>
                         <TextBlock Grid.Row="4" Text="Incluye cuotas pendientes y cargos del crédito; no equivale únicamente al importe vencido."
                                    Classes="caption-text" TextWrapping="Wrap"/>
+                    </Grid>
+                </Border>
+            </UniformGrid>
+
+            <UniformGrid x:Name="CajaGrid" Columns="2" IsVisible="{Binding VerTurno}">
+                <Border x:Name="TurnoPanel" Classes="data-card" Padding="20" IsVisible="{Binding VerTurno}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Mi caja" Classes="card-title"/>
+                        <primitives:StatusBadge Text="{Binding TurnoKpi}" Kind="{Binding TurnoBadgeKind}" HorizontalAlignment="Left"/>
+                        <TextBlock Text="{Binding SaldoTurnoActual}" FontSize="{DynamicResource SectionTitleFontSize}"
+                                   FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding ResumenTurno}" Classes="caption-text" TextWrapping="Wrap"/>
+                        <Button Classes="primary-button" Command="{Binding IrVentanillaCommand}" HorizontalAlignment="Left"
+                                AutomationProperties.Name="Abrir ventanilla">
+                            <primitives:IconLabel Icon="CashRegister" Text="Ir a ventanilla"
+                                                  IconBrush="{DynamicResource PrimaryActionForegroundColor}"/>
+                        </Button>
+                    </StackPanel>
+                </Border>
+                <Border Classes="data-card" Padding="18" IsVisible="{Binding VerProyeccion}">
+                    <Grid RowSpacing="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Proyección de caja a 7 días" Classes="card-title" TextWrapping="Wrap"/>
+                        <TextBlock Grid.Row="1" Text="Estimación informativa de la caja del turno actual. Independiente del filtro de período." Classes="caption-text" TextWrapping="Wrap"/>
+                        <Border x:Name="ProyeccionContenido" Grid.Row="2" Background="{DynamicResource SecondarySurfaceColor}" CornerRadius="10" Padding="18" MinHeight="140">
+                            <StackPanel Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="caption-text" TextWrapping="Wrap"><Run Text="Saldo actual usado: "/><Run Text="{Binding Complementarios.SaldoBaseProyeccion}"/></TextBlock>
+                                <TextBlock Text="Saldo proyectado" Classes="caption-text"/>
+                                <TextBlock Text="{Binding Complementarios.SaldoProyectado}" Classes="entity-title" TextWrapping="Wrap"
+                                           AutomationProperties.Name="Saldo estimado de caja a siete días" AutomationProperties.LiveSetting="Polite"/>
+                                <TextBlock Text="{Binding Complementarios.DetalleProyeccion}" Classes="caption-text" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
                     </Grid>
                 </Border>
             </UniformGrid>

@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Styling;
@@ -56,7 +56,7 @@ public sealed class InicioPerfilesFase3Tests
             {
                 ventana.Show(); Dispatcher.UIThread.RunJobs(); ventana.UpdateLayout();
                 Assert.InRange(vista.Bounds.Width, 1, ventana.ClientSize.Width + 1);
-                Assert.Equal(perfil != "gestion", vm.HayAccesos);
+                Assert.Null(vista.FindControl<ItemsControl>("AccesosInicio"));
                 var caja = vista.FindControl<UniformGrid>("CajaGrid")!;
                 Assert.Equal(perfil == "caja", caja.IsEffectivelyVisible);
                 var kpis = vista.FindControl<UniformGrid>("KpiGrid")!;
@@ -67,13 +67,10 @@ public sealed class InicioPerfilesFase3Tests
                     Assert.InRange(grid.Columns, 1, Math.Max(1, visibles));
                     Assert.All(grid.Children.Where(c => c.IsVisible), c => Assert.True(c.Bounds.Width > 0));
                 }
-                var accesos = vista.FindControl<ItemsControl>("AccesosInicio")!.GetVisualDescendants().OfType<Button>().ToArray();
-                Assert.Equal(vm.AccesosInicio.Count, accesos.Length);
-                Assert.All(accesos, b => Assert.True(b.Bounds.Height >= 42));
                 if (perfil == "minimo")
                 {
                     Assert.False(vm.HayBloques);
-                    Assert.Equal("Reportes", Assert.Single(vm.AccesosInicio).Titulo);
+                    Assert.True(vm.MostrarInicioVacio);
                 }
             }
             finally { ventana.Close(); vm.Desactivar(); }

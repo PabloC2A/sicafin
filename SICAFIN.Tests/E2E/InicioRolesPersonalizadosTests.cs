@@ -178,9 +178,10 @@ public sealed class InicioRolesPersonalizadosTests : E2EJourneyTest
             {
                 ventana.Show(); Dispatcher.UIThread.RunJobs(); ventana.UpdateLayout();
                 Assert.Equal(caja, vista.FindControl<Control>("CajaGrid")!.IsEffectivelyVisible);
-                Assert.Equal(socios, vm.AccesosInicio.Any(a => a.RouteKey == Rutas.Socios));
-                Assert.Equal(caja, vm.AccesosInicio.Any(a => a.RouteKey == Rutas.TurnoCaja));
-                Assert.Equal(reportes, vm.AccesosInicio.Any(a => a.RouteKey == Rutas.Reportes));
+                Assert.Null(vista.FindControl<ItemsControl>("AccesosInicio"));
+                Assert.Equal(socios, shell.PuedeNavegarA(Rutas.Socios));
+                Assert.Equal(caja, shell.PuedeNavegarA(Rutas.TurnoCaja));
+                Assert.Equal(reportes, shell.PuedeNavegarA(Rutas.Reportes));
                 var botones = header.GetVisualDescendants().OfType<Button>().ToArray();
                 Assert.Equal(reportes, Assert.Single(botones, b => AutomationProperties.GetName(b) == "Reportes").IsEffectivelyVisible);
                 // Gerente conserva catálogos; por ello puede abrir Administración sin gestionar roles.
@@ -194,11 +195,11 @@ public sealed class InicioRolesPersonalizadosTests : E2EJourneyTest
                 Assert.Equal(administracion, shell.PuedeNavegarA(Rutas.RolesPermisos));
                 if (!administracion)
                 {
-                    vm.AbrirAccesoCommand.Execute(Rutas.RolesPermisos);
+                    shell.NavigateToCommand.Execute(Rutas.RolesPermisos);
                     Assert.Same(vm, shell.CurrentViewModel);
                 }
                 Assert.All(shell.SidebarViewModel.FlatItems.OfType<NavigationItem>(), i => Assert.True(shell.PuedeNavegarA(i.RouteKey)));
-                resultado = string.Join('|', vm.BloquesVisibles.Order()) + ";" + string.Join('|', vm.AccesosInicio.Select(a => a.RouteKey))
+                resultado = string.Join('|', vm.BloquesVisibles.Order())
                     + ";" + string.Join('|', opciones.Where(m => m.IsVisible).Select(m => m.Header));
             }
             finally { ventana.Close(); vm.Desactivar(); }

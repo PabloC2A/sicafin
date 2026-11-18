@@ -58,6 +58,15 @@ public sealed partial class FormDialogShell : UserControl
     public static readonly StyledProperty<bool> ShowCancelButtonProperty =
         AvaloniaProperty.Register<FormDialogShell, bool>(nameof(ShowCancelButton), true);
 
+    public static readonly StyledProperty<bool> ShowAcceptButtonProperty =
+        AvaloniaProperty.Register<FormDialogShell, bool>(nameof(ShowAcceptButton), true);
+
+    public bool ShowAcceptButton
+    {
+        get => GetValue(ShowAcceptButtonProperty);
+        set => SetValue(ShowAcceptButtonProperty, value);
+    }
+
     public static readonly StyledProperty<bool> ShowCloseButtonProperty =
         AvaloniaProperty.Register<FormDialogShell, bool>(nameof(ShowCloseButton), true);
 
@@ -159,6 +168,7 @@ public sealed partial class FormDialogShell : UserControl
             || change.Property == ErrorMessageProperty
             || change.Property == IsBusyProperty
             || change.Property == ShowCancelButtonProperty
+            || change.Property == ShowAcceptButtonProperty
             || change.Property == AcceptKindProperty)
         {
             RefreshVisualState();
@@ -238,6 +248,7 @@ public sealed partial class FormDialogShell : UserControl
         var accept = this.FindControl<Button>("AcceptButton");
         if (accept is not null)
         {
+            accept.IsVisible = ShowAcceptButton;
             accept.IsEnabled = !processing;
             var kind = AcceptKind.Trim().ToLowerInvariant() switch
             {

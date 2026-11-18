@@ -10,6 +10,21 @@ namespace SICAFIN.Infrastructure.Seeds;
 /// </summary>
 public static class SeedRoles
 {
+    private static readonly string[] PermisosInicio = [Permisos.InicioInstitucional, Permisos.InicioMayoresAhorros];
+    private static readonly HashSet<string> PermisosAdministradorAnterior = Permisos.Todos()
+        .Except(PermisosInicio, StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Compatibilidad del administrador completo anterior a separar los permisos de Inicio.
+    /// Conserva roles personalizados, administradores restringidos y roles desactivados.</summary>
+    public static bool ActualizarAdministradorAnterior(Rol rol)
+    {
+        if (!rol.Activo || rol.Nombre != "Administrador"
+            || !PermisosAdministradorAnterior.IsSubsetOf(rol.Permisos)
+            || PermisosInicio.All(rol.TienePermiso)) return false;
+        rol.ConcederPermisos(PermisosInicio);
+        rol.EstablecerModificadoPor("sistema-inicio");
+        return true;
+    }
     public static readonly (string Nombre, string Descripcion, string[] Permisos)[] Roles =
     [
         ("Administrador", "Acceso total al sistema", [.. Permisos.Todos()]),
@@ -48,9 +63,10 @@ public static class SeedRoles
     {
         foreach (var (nombre, descripcion, permisos) in Roles)
         {
-            var existe = await context.Roles.AnyAsync(r => r.Nombre == nombre, ct);
-            if (!existe)
+            var existente = await context.Roles.SingleOrDefaultAsync(r => r.Nombre == nombre, ct);
+            if (existente is null)
                 await context.Roles.AddAsync(Rol.Crear(nombre, permisos, descripcion), ct);
+            else ActualizarAdministradorAnterior(existente);
         }
 
         await context.SaveChangesAsync(ct);

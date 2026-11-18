@@ -15,6 +15,25 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 
 public sealed class ConfiguracionProductoViewModelTests
 {
+    [Fact]
+    public async Task FalloAlConsultarRangos_MuestraError_YNoSimulaCanastaVacia()
+    {
+        var m = Substitute.For<IMediator>();
+        var canasta = new CanastaMoraDto(Guid.NewGuid(), "GENERAL", "Cartera General", null, 1);
+        m.Send(Arg.Any<ObtenerCanastaProductoCredito>(), Arg.Any<CancellationToken>()).Returns(Resultado<CanastaMoraDto?>.Exitoso(canasta));
+        m.Send(Arg.Any<ListarCanastasMora>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CanastaMoraDto>>.Exitoso([canasta]));
+        m.Send(Arg.Any<ListarRangosMora>(), Arg.Any<CancellationToken>()).Returns(
+            Resultado<IReadOnlyList<RangoMoraDto>>.Fallido(DomainError.BusinessRule("No se pudieron consultar los rangos.")));
+        using var nav = new NavigationStore();
+        var vm = new ConfiguracionProductoViewModel(m, Sesion(), nav, Guid.NewGuid(), "Consumo Familiar", true, false, null,
+            _ => Task.CompletedTask);
+        await vm.CargaActual;
+        Assert.True(vm.HayError);
+        Assert.False(vm.Cargado);
+        Assert.False(vm.SinRangos);
+        Assert.False(vm.GuardarCommand.CanExecute(null));
+        vm.Desactivar();
+    }
     private static SesionActual Sesion(bool gestionar = true)
     {
         var sesion = new SesionActual();
@@ -80,11 +99,17 @@ public sealed class ConfiguracionProductoViewModelTests
             .Returns(Resultado<CanastaMoraDto?>.Exitoso(basket));
         mediator.Send(Arg.Any<ListarCanastasMora>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<CanastaMoraDto>>.Exitoso([basket]));
+        mediator.Send(Arg.Any<ListarRangosMora>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<RangoMoraDto>>.Exitoso([new(Guid.NewGuid(), "R1", "Atraso medio", 31, 60, 5m, basket.Id), new(Guid.NewGuid(), "R2", "Otra canasta", 1, 30, 1m, Guid.NewGuid())]));
         using var nav = new NavigationStore();
         var vm = new ConfiguracionProductoViewModel(mediator, Sesion(), nav, Guid.NewGuid(), "Crédito", true, false, null,
             _ => Task.CompletedTask);
         await vm.CargaActual;
         Assert.Equal(basket, vm.CanastaActual);
+        Assert.False(vm.UseDrawer);
+        Assert.False(vm.MostrarGuardar);
+        Assert.Equal("Atraso medio", Assert.Single(vm.RangosCanasta).Nombre);
+        Assert.Equal("31–60 días", Assert.Single(vm.RangosCanasta).Dias);
+        Assert.False(vm.SinRangos);
         Assert.False(vm.GuardarCommand.CanExecute(null));
         await vm.GuardarCommand.ExecuteAsync(null);
         await mediator.DidNotReceive().Send(Arg.Any<MapearProductoCanasta>(), Arg.Any<CancellationToken>());
@@ -94,6 +119,7 @@ public sealed class ConfiguracionProductoViewModelTests
     public async Task CanastaGuardada_SiFallaLaRecarga_NoSeEnviaOtraAsignacion()
     {
         var mediator = Substitute.For<IMediator>();
+        mediator.Send(Arg.Any<ListarRangosMora>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<RangoMoraDto>>.Exitoso([]));
         var basket = new CanastaMoraDto(Guid.NewGuid(), "C01", "Canasta", null, 1);
         mediator.Send(Arg.Any<ObtenerCanastaProductoCredito>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<CanastaMoraDto?>.Exitoso(null));
