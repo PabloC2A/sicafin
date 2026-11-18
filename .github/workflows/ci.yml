@@ -7,6 +7,14 @@ on:
     branches: [master]
     types: [opened, synchronize, reopened]
   workflow_dispatch:
+    inputs:
+      mutacion_completa:
+        description: "Ejecutar Stryker sin --since sobre todo Domain y Application"
+        required: false
+        type: boolean
+        default: true
+  schedule:
+    - cron: "0 7 * * 0"
 
 permissions:
   contents: read
@@ -68,9 +76,13 @@ jobs:
           retention-days: 14
 
   mutacion:
-    name: Pruebas de mutación (Stryker.NET)
+    name: Mutación Stryker (${{ matrix.capa }})
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        capa: [domain, application]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -82,18 +94,35 @@ jobs:
         run: |
           dotnet restore SICAFIN.sln --nologo
           dotnet tool restore
-      - name: Mutación incremental en Domain y Application
+      - name: Ejecutar Stryker.NET (${{ matrix.capa }})
         shell: pwsh
-        working-directory: SICAFIN.Tests
         run: |
-          $target = if ("${{ github.event_name }}" -eq "pull_request") { "origin/${{ github.base_ref }}" } else { "HEAD~1" }
-          dotnet stryker --project "SICAFIN.Domain.csproj" --since:$target --output "StrykerOutput/Domain"
-          dotnet stryker --project "SICAFIN.Application.csproj" --since:$target --output "StrykerOutput/Application"
+          $ErrorActionPreference = 'Stop'
+          $completa = ("${{ github.event_name }}" -eq "schedule") -or ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.mutacion_completa }}" -eq "true")
+          if ($completa) {
+            ./scripts/mutacion.ps1 ${{ matrix.capa }} -Completa
+            exit $LASTEXITCODE
+          }
+
+          if ("${{ github.event_name }}" -eq "pull_request") {
+            $target = (git rev-parse "origin/${{ github.base_ref }}").Trim()
+          } else {
+            $before = "${{ github.event.before }}"
+            if ($before -and $before -notmatch '^0+$' -and (git cat-file -t "$before" 2>$null) -eq 'commit') {
+              $target = $before
+            } else {
+              $target = (git rev-parse HEAD~1 2>$null)
+              if (-not $target) { $target = (git rev-parse HEAD).Trim() } else { $target = $target.Trim() }
+            }
+          }
+
+          ./scripts/mutacion.ps1 ${{ matrix.capa }} -Desde $target
+          exit $LASTEXITCODE
       - name: Guardar reportes de mutación
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: reportes-stryker
+          name: reportes-stryker-${{ matrix.capa }}
           path: SICAFIN.Tests/StrykerOutput/
           if-no-files-found: ignore
           retention-days: 14
