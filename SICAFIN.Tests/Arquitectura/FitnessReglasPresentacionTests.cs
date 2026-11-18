@@ -26,16 +26,16 @@ public sealed partial class FitnessReglasPresentacionTests
             .Select(x => $"{x.Archivo}:{x.Linea}: {x.Texto.Trim()}")
             .ToList();
 
-    [GeneratedRegex(@"(\.|\b)Estado\s*(==|!=|\bis(\s+not)?\s*\(?)\s*""")]
+    [GeneratedRegex(@"(\.|\b)Estado\s*(==|!=|\bis(\s+not)?\s*\(?)\s*""|\{\s*[^};]*\bEstado\s*:\s*(not\s+)?""")]
     private static partial Regex ComparacionEstadoConLiteral();
 
-    [GeneratedRegex(@"\b[Ee]stado\s+switch\b")]
+    [GeneratedRegex(@"\b[Ee]stado\s+switch\b|\bswitch\s*\([^)\r\n]*\b[Ee]stado\b")]
     private static partial Regex SwitchSobreEstado();
 
-    [GeneratedRegex(@"(^|[{,])\s*""[^""]*""(\s+or\s+""[^""]*"")*\s*=>")]
+    [GeneratedRegex(@"(^|[{,])\s*""[^""]*""(\s+or\s+""[^""]*"")*\s*=>|\bcase\s+""[^""]*""\s*:")]
     private static partial Regex BrazoConLiteral();
 
-    [GeneratedRegex(@"\bDateTime\.(Now|Today|UtcNow)\b")]
+    [GeneratedRegex(@"\bDateTime(Offset)?\.(Now|Today|UtcNow)\b")]
     private static partial Regex RelojDelSistema();
 
     [GeneratedRegex(@"ListarTurnos\([^)]*(SoloAbiertos:\s*true|,\s*true\s*\))")]

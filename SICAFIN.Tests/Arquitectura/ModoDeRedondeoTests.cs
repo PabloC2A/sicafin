@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using SICAFIN.Tests.Desktop;
 
 namespace SICAFIN.Tests.Arquitectura;
 
@@ -20,6 +19,7 @@ public sealed class ModoDeRedondeoTests
         var infractores = ProyectosDeNegocio
             .SelectMany(p => Directory.GetFiles(Path.Combine(raiz, p), "*.cs", SearchOption.AllDirectories))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                        && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                         && !f.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                         && Path.GetFileName(f) != "Redondeo.cs")
             .SelectMany(f => File.ReadAllLines(f).Select((linea, i) => (Archivo: Path.GetFileName(f), Numero: i + 1, Linea: linea)))

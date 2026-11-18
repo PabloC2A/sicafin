@@ -19,12 +19,10 @@ public sealed class PoliticasAccesoFitnessTests
 
     private static bool EsRequest(Type i) =>
         i == typeof(IComando)
+        || i == typeof(MediatR.IRequest)
         || (i.IsGenericType && (i.GetGenericTypeDefinition() == typeof(IComando<>)
-                                || i.GetGenericTypeDefinition() == typeof(IConsulta<>)));
-
-    private static bool EsComando(Type t) =>
-        t.GetInterfaces().Any(i => i == typeof(IComando)
-            || (i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IComando<>)));
+                                || i.GetGenericTypeDefinition() == typeof(IConsulta<>)
+                                || i.GetGenericTypeDefinition() == typeof(MediatR.IRequest<>)));
 
     private static int CantidadPoliticas(Type t) =>
         (t.IsDefined(typeof(RequierePermisoAttribute), false) ? 1 : 0)
@@ -38,24 +36,15 @@ public sealed class PoliticasAccesoFitnessTests
     }
 
     [Fact]
-    public void TodoComando_DeclaraExactamenteUnaPolitica()
+    public void TodoRequest_DeclaraExactamenteUnaPolitica()
     {
         var sinPolitica = TiposRequest
-            .Where(EsComando)
             .Where(t => CantidadPoliticas(t) != 1)
             .Select(t => t.Name)
             .ToList();
 
         Assert.True(sinPolitica.Count == 0,
-            $"Comandos sin política de acceso (o con más de una): {string.Join(", ", sinPolitica)}");
-    }
-
-    [Fact]
-    public void Consultas_NoDeclaranPoliticasContradictorias()
-    {
-        var multiples = TiposRequest.Where(t => CantidadPoliticas(t) > 1).Select(t => t.Name).ToList();
-
-        Assert.Empty(multiples);
+            $"Comandos o consultas sin política de acceso (o con más de una): {string.Join(", ", sinPolitica)}");
     }
 
     [Fact]

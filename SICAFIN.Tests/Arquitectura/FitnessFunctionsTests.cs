@@ -18,12 +18,18 @@ namespace SICAFIN.Tests.Arquitectura;
 /// </summary>
 public sealed class FitnessFunctionsTests
 {
+    private static string[] FuentesDe(string carpeta) =>
+        Directory.GetFiles(carpeta, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                        && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .ToArray();
+
     [Fact]
     public void T_ARCH_1_ViewModels_NoReferencian_AppServicios()
     {
         string raiz = RepoRoot.Encontrar();
         string carpeta = Path.Combine(raiz, "SICAFIN.Desktop", "ViewModels");
-        var archivos = Directory.GetFiles(carpeta, "*.cs", SearchOption.AllDirectories);
+        var archivos = FuentesDe(carpeta);
 
         var conLocator = archivos
             .Where(f => File.ReadAllText(f).Contains("App.Servicios", StringComparison.Ordinal))
@@ -38,7 +44,7 @@ public sealed class FitnessFunctionsTests
     {
         string raiz = RepoRoot.Encontrar();
         string carpeta = Path.Combine(raiz, "SICAFIN.Desktop", "Shell");
-        var archivos = Directory.GetFiles(carpeta, "*.cs", SearchOption.AllDirectories);
+        var archivos = FuentesDe(carpeta);
 
         var conLocator = archivos
             .Where(f => File.ReadAllText(f).Contains("App.Servicios", StringComparison.Ordinal))
@@ -53,7 +59,7 @@ public sealed class FitnessFunctionsTests
     {
         string raiz = RepoRoot.Encontrar();
         string carpeta = Path.Combine(raiz, "SICAFIN.Desktop", "ViewModels");
-        var archivos = Directory.GetFiles(carpeta, "*.cs", SearchOption.AllDirectories);
+        var archivos = FuentesDe(carpeta);
 
         var conLocator = archivos
             .Where(f =>
@@ -73,7 +79,7 @@ public sealed class FitnessFunctionsTests
     {
         string raiz = RepoRoot.Encontrar();
         string carpeta = Path.Combine(raiz, "SICAFIN.Desktop");
-        var conBuild = Directory.GetFiles(carpeta, "*.cs", SearchOption.AllDirectories)
+        var conBuild = FuentesDe(carpeta)
             .Where(f =>
             {
                 string t = File.ReadAllText(f);
@@ -105,7 +111,7 @@ public sealed class FitnessFunctionsTests
             "Navigation/Services/RootNavigator.cs",
         ];
 
-        var violaciones = Directory.GetFiles(carpeta, "*.cs", SearchOption.AllDirectories)
+        var violaciones = FuentesDe(carpeta)
             .Where(f =>
             {
                 string rel = Path.GetRelativePath(carpeta, f).Replace('\\', '/');
@@ -134,7 +140,7 @@ public sealed class FitnessFunctionsTests
         string raiz = RepoRoot.Encontrar();
         string carpeta = Path.Combine(raiz, "SICAFIN.Desktop");
 
-        var violaciones = Directory.GetFiles(carpeta, "*.cs", SearchOption.AllDirectories)
+        var violaciones = FuentesDe(carpeta)
             .Where(f =>
             {
                 string rel = Path.GetRelativePath(carpeta, f).Replace('\\', '/');
@@ -203,6 +209,20 @@ public sealed class FitnessFunctionsTests
 
         Assert.True(resultado.IsSuccessful,
             string.Join(Environment.NewLine, resultado.FailingTypeNames ?? []));
+
+        var noRecords = typeof(AutenticarUsuario).Assembly.GetTypes()
+            .Where(t => t is { IsClass: true, IsAbstract: false }
+                        && (typeof(MediatR.IRequest).IsAssignableFrom(t)
+                            || t.GetInterfaces().Any(i => i.IsGenericType
+                                                          && i.GetGenericTypeDefinition() == typeof(MediatR.IRequest<>))))
+            .Where(t => !t.IsSealed
+                        || t.GetMethod("<Clone>$", BindingFlags.Public | BindingFlags.Instance) is null
+                        || !typeof(IEquatable<>).MakeGenericType(t).IsAssignableFrom(t))
+            .Select(t => t.FullName)
+            .ToList();
+
+        Assert.True(noRecords.Count == 0,
+            $"Comandos o consultas que no son sealed record: {string.Join(Environment.NewLine, noRecords)}");
     }
 
     [Fact]
@@ -224,5 +244,24 @@ public sealed class FitnessFunctionsTests
         Assert.Equal(
             typeof(IServiceProvider),
             Nullable.GetUnderlyingType(servicios.PropertyType) ?? servicios.PropertyType);
+    }
+
+    [Fact]
+    public void LogicaPresentacion_NoUsaDispatcherNiApplicationDirecto()
+    {
+        string raiz = RepoRoot.Encontrar();
+        string[] carpetas = ["ViewModels", "Shell", "Navigation", "Services"];
+        var prohibido = new Regex(@"\bDispatcher\.UIThread\b|\bnew\s+DispatcherTimer\b|Avalonia\.Application\.Current");
+
+        var violaciones = carpetas
+            .SelectMany(c => FuentesDe(Path.Combine(raiz, "SICAFIN.Desktop", c)))
+            .Where(f => !f.EndsWith(".axaml.cs", StringComparison.OrdinalIgnoreCase)
+                        && Path.GetFileName(f) != "ExportadorReportes.cs")
+            .Where(f => prohibido.IsMatch(File.ReadAllText(f)))
+            .Select(f => Path.GetRelativePath(raiz, f))
+            .ToList();
+
+        Assert.True(violaciones.Count == 0,
+            $"Usos directos de Dispatcher/Application fuera de vistas/AdaptadorUiAvalonia: {string.Join(", ", violaciones)}");
     }
 }
