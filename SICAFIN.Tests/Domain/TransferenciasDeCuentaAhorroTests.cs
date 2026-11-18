@@ -62,7 +62,7 @@ public sealed class TransferenciasDeCuentaAhorroTests
         var origen = Cuenta();
         origen.RetenerFondos(400m, "Garantía", gravamen: false, Dia, "GERENTE1");
 
-        Assert.Contains("fondos retenidos 400,00",
+        Assert.Contains($"fondos retenidos {400m.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)}",
             Mensaje(() => origen.TransferirSalida(601m, Dia, "CAJERO1", Guid.CreateVersion7())));
         origen.TransferirSalida(600m, Dia, "CAJERO1", Guid.CreateVersion7());
     }

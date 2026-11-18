@@ -246,7 +246,7 @@ public sealed class BloqueosYRetencionesDeCuentaAhorroTests
         var mensaje = Mensaje(() => cuenta.Retirar(701m, Dia, "CAJERO1"));
 
         Assert.Contains("Saldo insuficiente", mensaje);
-        Assert.Contains("fondos retenidos 300,00", mensaje);
+        Assert.Contains($"fondos retenidos {300m.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)}", mensaje);
         cuenta.Retirar(700m, Dia, "CAJERO1");
         Assert.Equal(300m, cuenta.Saldo);
     }
@@ -257,7 +257,7 @@ public sealed class BloqueosYRetencionesDeCuentaAhorroTests
         var cuenta = Cuenta();
         cuenta.RetenerFondos(600m, "Primera", gravamen: false, Dia, Usuario);
 
-        Assert.Contains("supera lo disponible (400,00)",
+        Assert.Contains($"supera lo disponible ({400m.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)})",
             Mensaje(() => cuenta.RetenerFondos(401m, "Segunda", gravamen: false, Dia, Usuario)));
         Assert.Equal(600m, cuenta.FondosRetenidos);
     }

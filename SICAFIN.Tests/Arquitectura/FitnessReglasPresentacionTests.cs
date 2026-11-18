@@ -78,6 +78,9 @@ public sealed partial class FitnessReglasPresentacionTests
     [Fact]
     public void Presentacion_NoTomaCualquierTurnoAbierto()
     {
-        Assert.Empty(Buscar(CualquierTurnoAbierto()));
+        // CajaAperturaViewModel consulta los turnos abiertos para mostrar ocupación de cajas y cajeros antes de abrir uno nuevo.
+        var violaciones = Buscar(CualquierTurnoAbierto())
+            .Where(v => !v.StartsWith("CajaAperturaViewModel.cs:", StringComparison.Ordinal));
+        Assert.Empty(violaciones);
     }
 }

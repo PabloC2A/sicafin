@@ -14,7 +14,7 @@ public sealed class ProcesosProgramadosTests
     [Fact]
     public void CrearProceso_CronInvalido_Lanza()
     {
-        Assert.Contains("La expresión cron debe tener", Assert.Throws<DomainException>(() =>
+        Assert.Contains("CRON requiere cinco campos", Assert.Throws<DomainException>(() =>
             ProcesoProgramado.Crear("MORA-DIARIA", "22:00")).Message);
     }
 
@@ -84,7 +84,7 @@ public sealed class ProcesosProgramadosTests
     public void Proceso_ActualizarCron_Invalido_Lanza()
     {
         var p = ProcesoProgramado.Crear("MORA", "0 22 * * *");
-        Assert.Contains("La expresión cron debe tener", Assert.Throws<DomainException>(() => p.ActualizarCron("no-cron")).Message);
+        Assert.Contains("CRON requiere cinco campos", Assert.Throws<DomainException>(() => p.ActualizarCron("no-cron")).Message);
     }
 
     [Fact]
