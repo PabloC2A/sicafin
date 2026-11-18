@@ -55,6 +55,9 @@ public sealed class Caja : AgregadoRaiz
 
     public void Reactivar()
     {
+        if (Activa)
+            return;
+
         Activa = true;
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.CajaReactivada(Id, Nombre));

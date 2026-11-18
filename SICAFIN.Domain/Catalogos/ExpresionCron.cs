@@ -19,7 +19,7 @@ public sealed class ExpresionCron
         var limits = new[] { (0, 59), (0, 23), (1, 31), (1, 12), (0, 7) };
         for (var i = 0; i < 5; i++) _fields[i + 1] = Parse(parts[i + offset], limits[i].Item1, limits[i].Item2);
         if (_fields[5].Remove(7)) _fields[5].Add(0);
-        _anyDay = parts[2 + offset].StartsWith('*'); _anyWeekday = parts[4 + offset].StartsWith('*');
+        _anyDay = parts[2 + offset] == "*"; _anyWeekday = parts[4 + offset] == "*";
     }
     public bool Coincide(DateTime local)
     {

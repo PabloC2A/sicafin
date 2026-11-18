@@ -22,8 +22,8 @@ public sealed record GaranteCarteraFila(GaranteDto Garante, int IndiceReal)
     public string Estado => Garante.Estado;
     public decimal Cobertura => Garante.MontoGarantia;
     public decimal Ejecutado => Garante.MontoEjecutado;
-    public bool Activo => Estado == "Activo";
-    public string EstadoKind => Estado switch { "Activo" => "success", "Retirado" => "cancelled", "Ejecutado" => "warning", _ => "info" };
+    public bool Activo => Estado == nameof(SICAFIN.Domain.Creditos.EstadoGarante.Activo);
+    public string EstadoKind => Estado switch { nameof(SICAFIN.Domain.Creditos.EstadoGarante.Activo) => "success", nameof(SICAFIN.Domain.Creditos.EstadoGarante.Retirado) => "cancelled", nameof(SICAFIN.Domain.Creditos.EstadoGarante.Ejecutado) => "warning", _ => "info" };
 }
 
 public sealed partial class GarantesCarteraPresenter

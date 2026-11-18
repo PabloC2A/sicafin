@@ -550,13 +550,13 @@ public sealed class Credito : AgregadoRaiz
             resto -= capital;
             aCapital += capital;
 
-            cuota.AplicarAbono(capital, interes, mora, fecha, moraExigible);
+            if (capital > 0 || interes > 0 || mora > 0)
+                cuota.AplicarAbono(capital, interes, mora, fecha, moraExigible);
         }
 
-        // Cargos globales (desembolso/vencimiento) al final de la imputación.
+        // Cargos globales (desembolso/vencimiento) o cargos pendientes remanentes al final de la imputación.
         foreach (var cargo in _cargos
-            .Where(c => c.Estado == EstadoCargoCredito.Pendiente
-                && c.Momento != MomentoCargoCredito.Cuota)
+            .Where(c => c.Estado == EstadoCargoCredito.Pendiente)
             .ToList())
         {
             if (resto <= 0) break;
@@ -704,7 +704,10 @@ public sealed class Credito : AgregadoRaiz
         }
 
         // Cargos en orden inverso al pago (LIFO): se deshace lo último cobrado.
-        var pagados = Cargos.Where(c => c.MontoPagado > 0).ToList();
+        var pagados = Cargos.Where(c => c.MontoPagado > 0)
+            .OrderBy(c => c.Momento == MomentoCargoCredito.Cuota ? 0 : 1)
+            .ThenBy(c => c.CuotaNumero ?? int.MaxValue)
+            .ToList();
         for (var k = pagados.Count - 1; k >= 0; k--)
         {
             var cargo = pagados[k];
@@ -725,7 +728,11 @@ public sealed class Credito : AgregadoRaiz
         RegistrarTransaccion(reversion);
 
         if (Estado == EstadoCredito.Pagado)
+        {
             Estado = EstadoCredito.Activo;
+            foreach (var g in _garantes.Where(g => g.Estado == EstadoGarante.Liberado))
+                g.ReactivarPorReversion();
+        }
 
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.PagoCreditoRevertido(Id, NumeroCredito, pago.Monto, motivo.Trim()));

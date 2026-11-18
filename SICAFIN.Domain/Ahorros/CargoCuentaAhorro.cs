@@ -156,8 +156,9 @@ public sealed class CargoCuentaAhorro : AgregadoRaiz
             case MomentoCargo.Anual or MomentoCargo.Mensual:
                 if (mes is null || dia is null)
                     throw new DomainException($"El cargo '{cargo.Nombre}' exige el mes y el día de cobro.");
-                if (momento == MomentoCargo.Mensual && cada is null or < 1)
-                    throw new DomainException($"El cargo '{cargo.Nombre}' exige cada cuántos meses se cobra.");
+                Cargo.ValidarMesDia(mes, dia);
+                if (momento == MomentoCargo.Mensual && cada is null or < 1 or > 12)
+                    throw new DomainException($"El cargo '{cargo.Nombre}' exige cada cuántos meses se cobra (1 a 12).");
                 vence = ProximoVencimiento(momento, mes, dia, cada, null, hoy);
                 break;
 

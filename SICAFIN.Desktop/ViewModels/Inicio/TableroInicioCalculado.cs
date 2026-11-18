@@ -289,12 +289,12 @@ internal sealed class TableroInicioCalculado
         // Colores estables por estado, independientes del orden y cantidad de socios.
         static string ColorEstado(string estado) => estado switch
         {
-            "Activo" => "#2E8B57",
-            "Pendiente" => "#1B4965",
-            "Cerrado" => "#8FA5BC",
-            "Suspendido" => "#D4A017",
-            "Rechazado" => "#B42318",
-            "Retirado" => "#5DC1B9",
+            nameof(SICAFIN.Domain.Clientes.EstadoCliente.Activo) => "#2E8B57",
+            nameof(SICAFIN.Domain.Clientes.EstadoCliente.Pendiente) => "#1B4965",
+            nameof(SICAFIN.Domain.Clientes.EstadoCliente.Cerrado) => "#8FA5BC",
+            nameof(SICAFIN.Domain.Clientes.EstadoCliente.Suspendido) => "#D4A017",
+            nameof(SICAFIN.Domain.Clientes.EstadoCliente.Rechazado) => "#B42318",
+            nameof(SICAFIN.Domain.Clientes.EstadoCliente.Retirado) => "#5DC1B9",
             _ => "#8FA5BC",
         };
         var gruposSocios = socios.GroupBy(s => s.Estado)

@@ -107,19 +107,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
                 return null;
             }
 
-            if (producto.TasaInteresAnual == 0)
-            {
-                return Math.Round(MontoSolicitado / PlazoMeses, 2, MidpointRounding.AwayFromZero);
-            }
-
-            var i = producto.TasaInteresAnual / 12m / 100m;
-            var factor = 1m;
-            for (var n = 0; n < PlazoMeses; n++)
-            {
-                factor *= 1 + i;
-            }
-
-            return Math.Round(MontoSolicitado * (i * factor / (factor - 1)), 2, MidpointRounding.AwayFromZero);
+            return SICAFIN.Domain.Creditos.CalculadoraCredito.CuotaMensual(MontoSolicitado, producto.TasaInteresAnual, PlazoMeses);
         }
     }
 

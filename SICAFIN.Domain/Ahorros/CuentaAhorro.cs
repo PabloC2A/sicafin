@@ -506,7 +506,14 @@ public sealed class CuentaAhorro : AgregadoRaiz
 
         var causadoAnterior = InteresCausado;
         var diario = TasaPactada / (100m * Terminos.DiasDelAnio);
-        var movimientos = _movimientos.OrderBy(m => m.FechaValor).ToList();
+        var reversados = _movimientos
+            .Where(m => m.ReversaMovimientoId is not null)
+            .Select(m => m.ReversaMovimientoId!.Value)
+            .ToHashSet();
+        var movimientos = _movimientos
+            .Where(m => !reversados.Contains(m.Id) && m.ReversaMovimientoId is null)
+            .OrderBy(m => m.FechaValor)
+            .ToList();
         var indice = 0;
         var saldo = 0m;
         var devengado = 0m;
@@ -521,7 +528,7 @@ public sealed class CuentaAhorro : AgregadoRaiz
                 var movimiento = movimientos[indice++];
                 saldo += movimiento.Tipo.EsCredito() ? movimiento.Monto : -movimiento.Monto;
             }
-            if (saldo > 0)
+            if (saldo > 0 && saldo >= Terminos.SaldoMinimoParaInteres)
                 devengado += saldo * diario;
         }
 

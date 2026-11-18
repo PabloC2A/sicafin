@@ -20,7 +20,7 @@ internal sealed record ProyeccionCajaCalculada(decimal? Saldo, decimal PromedioN
         // El denominador incluye los días sin operaciones.
         var promedio = movimientos.Sum(d => d.Neto) / DiasHistorial;
         return new(actual.EstaAbierto && dias >= MinimoDiasConOperaciones
-                ? decimal.Round(actual.SaldoSistema + promedio * DiasHorizonte, 2, MidpointRounding.AwayFromZero) : null,
+                ? SICAFIN.Domain.Common.Redondeo.ADosDecimales(actual.SaldoSistema + promedio * DiasHorizonte) : null,
             promedio, dias, desde, hasta, hoy.AddDays(DiasHorizonte));
     }
 }

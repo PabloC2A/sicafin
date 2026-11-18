@@ -12,7 +12,7 @@ public sealed partial class SocioFichaViewModel
     [ObservableProperty] private bool _mostrarCuentasCerradas;
     public System.Collections.Generic.IEnumerable<SICAFIN.Application.Ahorros.Dtos.CuentaAhorroDto> AhorrosVisibles => CuentasAhorro.Where(c => MostrarCuentasCerradas || c.EstaActiva);
     public System.Collections.Generic.IEnumerable<SICAFIN.Application.Aportes.Dtos.CuentaAporteDto> AportesVisibles => CuentasAporte.Where(c => MostrarCuentasCerradas || c.EstaActiva);
-    private bool CreditoVisible(SICAFIN.Application.Creditos.Dtos.CreditoDto c) => MostrarCuentasCerradas || c.Estado is not ("Pagado" or "Rechazado");
+    private bool CreditoVisible(SICAFIN.Application.Creditos.Dtos.CreditoDto c) => MostrarCuentasCerradas || c.Estado is not (nameof(SICAFIN.Domain.Creditos.EstadoCredito.Pagado) or nameof(SICAFIN.Domain.Creditos.EstadoCredito.Rechazado));
     partial void OnMostrarCuentasCerradasChanged(bool value) => NotificarListasFicha();
     public string FechaIngresoIdentidad => Detalle?.FechaIngreso.ToString("dd/MM/yyyy", CultureInfo.CurrentCulture) ?? "—";
     public bool VerSolicitudCredito => PermisosPorRuta.PuedeNavegar(Rutas.SolicitudCredito, _sesion.Tiene);

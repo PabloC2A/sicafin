@@ -68,6 +68,12 @@ public sealed class GaranteCredito : ValueObject
         Estado = EstadoGarante.Liberado;
     }
 
+    internal void ReactivarPorReversion()
+    {
+        if (Estado == EstadoGarante.Liberado)
+            Estado = EstadoGarante.Activo;
+    }
+
     internal void Retirar()
     {
         if (Estado != EstadoGarante.Activo)

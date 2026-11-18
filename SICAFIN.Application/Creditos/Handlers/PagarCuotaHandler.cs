@@ -78,7 +78,7 @@ internal sealed class PagarCuotaHandler(
                 await auditoria.AgregarAsync(AuditoriaComando.Registrar(
                     comando.UsuarioId.Trim(), "Credito.PagarCuota", "Credito",
                     fecha.Hoy, true, credito.Id.ToString(),
-                    $"{{\"monto\":{comando.Monto},\"capital\":{aCapital},\"interes\":{aInteres},\"mora\":{aMora},\"cargo\":{aCargo},\"favor\":{sobrepago}}}"), ct);
+                    FormattableString.Invariant($"{{\"monto\":{comando.Monto},\"capital\":{aCapital},\"interes\":{aInteres},\"mora\":{aMora},\"cargo\":{aCargo},\"favor\":{sobrepago}}}")), ct);
 
             await unitOfWork.GuardarCambiosAsync(ct);
             return credito.Id;

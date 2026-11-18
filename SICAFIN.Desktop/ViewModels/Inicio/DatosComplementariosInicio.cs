@@ -132,8 +132,11 @@ public sealed partial class DatosComplementariosInicio : ObservableObject
     }
     private static string ColorEstado(string estado) => estado switch
     {
-        "Activo" => "#2E8B57", "Pagado" => "#137C8B", "Rechazado" => "#B42318",
-        "Aprobado" => "#986400", _ => "#1B4965"
+        nameof(SICAFIN.Domain.Creditos.EstadoCredito.Activo) => "#2E8B57",
+        nameof(SICAFIN.Domain.Creditos.EstadoCredito.Pagado) => "#137C8B",
+        nameof(SICAFIN.Domain.Creditos.EstadoCredito.Rechazado) => "#B42318",
+        nameof(SICAFIN.Domain.Creditos.EstadoCredito.Aprobado) => "#986400",
+        _ => "#1B4965"
     };
 }
 

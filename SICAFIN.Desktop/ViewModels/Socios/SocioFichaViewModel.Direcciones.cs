@@ -32,7 +32,7 @@ public sealed partial class SocioFichaViewModel
         }
     }
     private Guid? _direccionEditada;
-    public bool PuedeEditarDatos => Detalle is not null && Detalle.Estado is not ("Cerrado" or "Rechazado" or "Retirado") && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ClientesEditar);
+    public bool PuedeEditarDatos => Detalle is not null && Detalle.Estado is not (nameof(SICAFIN.Domain.Clientes.EstadoCliente.Cerrado) or nameof(SICAFIN.Domain.Clientes.EstadoCliente.Rechazado) or nameof(SICAFIN.Domain.Clientes.EstadoCliente.Retirado)) && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ClientesEditar);
     public bool MostrarDomicilioAnterior => !string.IsNullOrWhiteSpace(Detalle?.Calle) && !Detalle.Direcciones.Any(d => d.EsActiva && d.Tipo == "Domicilio");
 
     [RelayCommand]

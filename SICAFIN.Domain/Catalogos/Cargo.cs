@@ -220,7 +220,7 @@ public sealed class Cargo : EntidadBase
         }
     }
 
-    private static void ValidarMesDia(int? mes, int? dia)
+    internal static void ValidarMesDia(int? mes, int? dia)
     {
         if (mes is not { } m || m is < 1 or > 12 || dia is not { } d || d < 1)
             throw new DomainException("El cargo exige el mes (1 a 12) y el día en que vence.");
