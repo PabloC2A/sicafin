@@ -214,9 +214,9 @@ internal sealed class TableroInicioCalculado
         var inicioParcial = desde < limiteDisponible;
         var finParcial = hasta > _hoy;
         NotaCoberturaFlujo = inicioParcial && finParcial
-            ? $"Período parcial: movimientos disponibles del {limiteDisponible:dd/MM/yyyy} al {_hoy:dd/MM/yyyy}."
-            : inicioParcial ? $"Período parcial: movimientos disponibles desde {limiteDisponible:dd/MM/yyyy}."
-            : finParcial ? $"Período parcial: movimientos disponibles hasta {_hoy:dd/MM/yyyy}."
+            ? FormattableString.Invariant($"Período parcial: movimientos disponibles del {limiteDisponible:dd/MM/yyyy} al {_hoy:dd/MM/yyyy}.")
+            : inicioParcial ? FormattableString.Invariant($"Período parcial: movimientos disponibles desde {limiteDisponible:dd/MM/yyyy}.")
+            : finParcial ? FormattableString.Invariant($"Período parcial: movimientos disponibles hasta {_hoy:dd/MM/yyyy}.")
             : "Movimientos de caja disponibles para los últimos 365 días.";
         desde = desde < limiteDisponible ? limiteDisponible : desde;
         hasta = hasta > _hoy ? _hoy : hasta;

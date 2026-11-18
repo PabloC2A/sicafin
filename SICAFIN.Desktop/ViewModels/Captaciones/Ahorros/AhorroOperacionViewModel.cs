@@ -414,7 +414,7 @@ public sealed partial class AhorroOperacionViewModel : MediosPagoBase
             if (medio.EsEfectivo)
             {
                 await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
-                if (TurnoActivo?.Id != turnoRevisado || TurnoActivo is not { Estado: "Abierto" })
+                if (TurnoActivo?.Id != turnoRevisado || TurnoActivo is not { EstaAbierto: true })
                 {
                     _navigationStore.MostrarError("El turno cambió o ya no está abierto. Consulte la cuenta y revise nuevamente la operación.");
                     return;

@@ -447,9 +447,10 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
                 {
                     throw;
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
                     // Un fallo del resumen no debe impedir consultar el padrón.
+                    System.Diagnostics.Trace.TraceWarning($"[SociosListViewModel] Error al consultar resumen de socios: {ex}");
                     PublicarResumen(null);
                     ResumenNoDisponible = true;
                 }

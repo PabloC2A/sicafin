@@ -40,7 +40,7 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private void AbrirFamiliar()
     {
-        if (Detalle is null)
+        if (!PuedeEditarDatos)
         {
             return;
         }
@@ -93,7 +93,7 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private async Task ConfirmarFamiliarAsync(CancellationToken ct)
     {
-        if (Detalle is null)
+        if (!PuedeEditarDatos || Detalle is not { } detalle)
         {
             return;
         }
@@ -107,9 +107,9 @@ public sealed partial class SocioFichaViewModel
         await EjecutarOperacionAsync(async () =>
         {
             IComando<Guid> comando = _familiarEditado is { } id
-                ? new ActualizarFamiliar(Detalle.Id, id, DlgFamNombres.Trim(), ParentescoComando, UsuarioActual(),
+                ? new ActualizarFamiliar(detalle.Id, id, DlgFamNombres.Trim(), ParentescoComando, UsuarioActual(),
                     DlgFamApellidos, DlgFamTelefono, DlgFamFechaNac, DlgFamGenero, DlgFamEsDependiente, DlgFamOcupacion)
-                : new AgregarFamiliar(Detalle.Id, DlgFamNombres.Trim(), ParentescoComando, UsuarioActual(),
+                : new AgregarFamiliar(detalle.Id, DlgFamNombres.Trim(), ParentescoComando, UsuarioActual(),
                     DlgFamApellidos, DlgFamTelefono, DlgFamFechaNac, DlgFamGenero, DlgFamEsDependiente, DlgFamOcupacion);
             var r = await EnviarAsync(comando, ct);
             if (!r.EsExitoso)
@@ -127,12 +127,12 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private void EliminarFamiliar(Guid familiarId)
     {
-        if (Detalle is null)
+        if (!PuedeEditarDatos)
         {
             return;
         }
 
-        var id = Detalle.Id;
+        var id = Detalle!.Id;
         _navigationStore.ShowConfirmation(
             "Quitar familiar",
             "Se quitará al familiar de la ficha del socio.",

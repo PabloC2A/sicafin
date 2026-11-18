@@ -19,6 +19,8 @@ public sealed partial class SocioFichaViewModel
     public bool MostrarSinSocio => Detalle is null && !Ocupado && !HayErrorConsulta;
     public bool PuedeUsarFicha => Detalle is not null && !Ocupado && !HayErrorConsulta;
     public bool PuedeUsarCargos => PuedeUsarFicha && string.IsNullOrWhiteSpace(ErrorCargos);
+    public bool PuedeCobrarCargo => PuedeUsarCargos && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar);
+    public bool PuedeGestionarEstadoCargo => PuedeUsarCargos && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.ClientesAprobar);
     public bool MostrarSinCuentas => !Ocupado && string.IsNullOrWhiteSpace(ErrorCuentas)
         && string.IsNullOrWhiteSpace(ErrorCreditos) && CuentasAhorro.Count == 0 && CuentasAporte.Count == 0 && CreditosSocio.Count == 0;
     public bool MostrarSinCargos => !Ocupado && string.IsNullOrWhiteSpace(ErrorCargos) && Cargos.Count == 0;
@@ -51,6 +53,9 @@ public sealed partial class SocioFichaViewModel
             OnPropertyChanged(nameof(MostrarSinSocio));
             OnPropertyChanged(nameof(PuedeUsarFicha));
             OnPropertyChanged(nameof(PuedeUsarCargos));
+            OnPropertyChanged(nameof(PuedeEditarDatos));
+            OnPropertyChanged(nameof(PuedeCobrarCargo));
+            OnPropertyChanged(nameof(PuedeGestionarEstadoCargo));
             NotificarListasFicha();
         }
     }

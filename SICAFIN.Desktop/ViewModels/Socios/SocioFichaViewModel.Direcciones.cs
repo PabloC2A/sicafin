@@ -61,15 +61,15 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private void AbrirDireccion()
     {
-        if (Detalle is null)
+        if (!PuedeEditarDatos || Detalle is not { } detalle)
         {
             return;
         }
 
         _direccionEditada = null;
         DlgDirTipo = "Referencia";
-        DlgDirCiudad = Detalle.Ciudad ?? string.Empty;
-        DlgDirProvincia = Detalle.Provincia ?? string.Empty;
+        DlgDirCiudad = detalle.Ciudad ?? string.Empty;
+        DlgDirProvincia = detalle.Provincia ?? string.Empty;
         DlgDirCalle = null;
         DlgDirRecinto = null;
         DlgDirPais = "Ecuador";
@@ -83,7 +83,7 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private async Task ConfirmarDireccionAsync(CancellationToken ct)
     {
-        if (Detalle is null)
+        if (!PuedeEditarDatos || Detalle is not { } detalle)
         {
             return;
         }
@@ -97,10 +97,10 @@ public sealed partial class SocioFichaViewModel
         await EjecutarOperacionAsync(async () =>
         {
             SICAFIN.Application.Common.IComando<Guid> comando = _direccionEditada is { } direccionId
-                ? new ActualizarDireccion(Detalle.Id, direccionId, DlgDirTipo, DlgDirCiudad.Trim(), DlgDirProvincia.Trim(), UsuarioActual(),
+                ? new ActualizarDireccion(detalle.Id, direccionId, DlgDirTipo, DlgDirCiudad.Trim(), DlgDirProvincia.Trim(), UsuarioActual(),
                     Calle: DlgDirCalle, Recinto: DlgDirRecinto, Pais: DlgDirPais, CodigoPostal: DlgDirPostal, Observacion: DlgDirObservacion)
                 : new AgregarDireccion(
-                Detalle.Id, DlgDirTipo, DlgDirCiudad.Trim(), DlgDirProvincia.Trim(), UsuarioActual(),
+                detalle.Id, DlgDirTipo, DlgDirCiudad.Trim(), DlgDirProvincia.Trim(), UsuarioActual(),
                 Calle: TextoSocioUi.Opcional(DlgDirCalle),
                 Recinto: TextoSocioUi.Opcional(DlgDirRecinto),
                 Pais: TextoSocioUi.Opcional(DlgDirPais),
@@ -122,12 +122,12 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private void DesactivarDireccion(Guid direccionId)
     {
-        if (Detalle is null)
+        if (!PuedeEditarDatos)
         {
             return;
         }
 
-        var id = Detalle.Id;
+        var id = Detalle!.Id;
         _navigationStore.ConfirmarDesactivar("Desactivar dirección", "La dirección quedará inactiva en la ficha del socio.", CrearConfirmacionSocio(async ct => await EjecutarCambioEstadoAsync(
                 new DesactivarDireccion(id, direccionId, UsuarioActual()),
                 "Dirección desactivada.", ct)));

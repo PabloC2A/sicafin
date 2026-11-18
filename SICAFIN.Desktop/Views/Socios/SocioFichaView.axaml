@@ -81,10 +81,10 @@
                                 <MenuItem Header="Retirar de ahorro" FontWeight="SemiBold" Command="{Binding OperarAhorroCommand}" CommandParameter="retirar" />
                                 <MenuItem Command="{Binding AbrirAsignarOficialCommand}"><MenuItem.Header><primitives:IconLabel Icon="AccountTieOutline" Text="Asignar oficial" Gap="10"/></MenuItem.Header></MenuItem>
                                 <MenuItem><MenuItem.Header><primitives:IconLabel Icon="DotsHorizontal" Text="Más" Gap="10"/></MenuItem.Header>
-                                    <MenuItem Header="Aplicar cargo" Command="{Binding AbrirAplicarCargoCommand}" />
-                                    <MenuItem Header="Agregar dirección" Command="{Binding AbrirDireccionCommand}" />
-                                    <MenuItem Header="Agregar familiar" Command="{Binding AbrirFamiliarCommand}" />
-                                    <MenuItem Header="Agregar identificador" Command="{Binding AbrirIdentificadorCommand}" />
+                                    <MenuItem Header="Aplicar cargo" Command="{Binding AbrirAplicarCargoCommand}" IsVisible="{Binding PuedeEditarDatos}" />
+                                    <MenuItem Header="Agregar dirección" Command="{Binding AbrirDireccionCommand}" IsVisible="{Binding PuedeEditarDatos}" />
+                                    <MenuItem Header="Agregar familiar" Command="{Binding AbrirFamiliarCommand}" IsVisible="{Binding PuedeEditarDatos}" />
+                                    <MenuItem Header="Agregar identificador" Command="{Binding AbrirIdentificadorCommand}" IsVisible="{Binding PuedeEditarDatos}" />
                                     <MenuItem Header="Mostrar u ocultar datos sensibles" Command="{Binding AlternarDatosSensiblesCommand}" />
                                 </MenuItem>
                             </MenuFlyout>
@@ -347,7 +347,7 @@
                     <TabItem>
                         <TabItem.Header><primitives:IconLabel Icon="MapMarkerOutline" Text="Direcciones" Gap="8" /></TabItem.Header>
                         <StackPanel Spacing="16" Margin="0,12,0,0">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16"><TextBlock Text="Direcciones" Classes="socio-section-title" VerticalAlignment="Center"/><Button Grid.Column="1" AutomationProperties.Name="Agregar dirección" Content="Agregar dirección" Classes="primary-button" Command="{Binding AbrirDireccionCommand}" /></Grid>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16"><TextBlock Text="Direcciones" Classes="socio-section-title" VerticalAlignment="Center"/><Button Grid.Column="1" AutomationProperties.Name="Agregar dirección" Content="Agregar dirección" Classes="primary-button" Command="{Binding AbrirDireccionCommand}" IsVisible="{Binding PuedeEditarDatos}" /></Grid>
                         <primitives:EmptyState Title="Sin direcciones" Message="Agregue una dirección para completar los datos de contacto." IconKind="MapMarkerOutline" ShowAction="False" IsVisible="{Binding SinDirecciones}" />
                         <ItemsControl ItemsSource="{Binding DireccionesFicha}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -385,7 +385,7 @@
                                                 <Button AutomationProperties.Name="Desactivar dirección" Classes="row-action"
                                                         Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).DesactivarDireccionCommand}"
                                                         CommandParameter="{Binding Id}"
-                                                        ToolTip.Tip="Desactivar dirección"><Button.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="EsActiva" /><Binding Path="EsPersistida" /><Binding Path="PermiteDesactivar" /></MultiBinding></Button.IsVisible>
+                                                        ToolTip.Tip="Desactivar dirección"><Button.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="EsActiva" /><Binding Path="EsPersistida" /><Binding Path="PermiteDesactivar" /><Binding Path="$parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeEditarDatos" /></MultiBinding></Button.IsVisible>
                                                     <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                 </Button>
                                             </StackPanel>
@@ -404,7 +404,8 @@
                         <Button Grid.Column="1" AutomationProperties.Name="Agregar familiar" Classes="primary-button"
                                 HorizontalAlignment="Right"
                                 HorizontalContentAlignment="Center"
-                                Command="{Binding AbrirFamiliarCommand}">
+                                Command="{Binding AbrirFamiliarCommand}"
+                                IsVisible="{Binding PuedeEditarDatos}">
                             <primitives:IconLabel Icon="Plus" Text="Agregar familiar" IconSize="16" IconBrush="{DynamicResource PrimaryActionForegroundColor}" HorizontalAlignment="Center" />
                         </Button></Grid>
                         <primitives:EmptyState Title="Sin familiares o referencias" Message="Agregue un familiar o una referencia cuando corresponda." IconKind="AccountGroupOutline" ShowAction="False" IsVisible="{Binding SinFamiliares}" />
@@ -465,7 +466,7 @@
                     <TabItem>
                         <TabItem.Header><primitives:IconLabel Icon="CardAccountDetailsOutline" Text="Identidades" Gap="8" /></TabItem.Header>
                         <StackPanel Spacing="16" Margin="0,12,0,0">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16"><TextBlock Text="Identidades" Classes="socio-section-title" VerticalAlignment="Center"/><Button Grid.Column="1" AutomationProperties.Name="Agregar identificador" Content="Agregar identificador" Classes="primary-button" Command="{Binding AbrirIdentificadorCommand}" /></Grid>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16"><TextBlock Text="Identidades" Classes="socio-section-title" VerticalAlignment="Center"/><Button Grid.Column="1" AutomationProperties.Name="Agregar identificador" Content="Agregar identificador" Classes="primary-button" Command="{Binding AbrirIdentificadorCommand}" IsVisible="{Binding PuedeEditarDatos}" /></Grid>
                         <primitives:EmptyState Title="Sin identificadores" Message="Agregue un documento de identificación del socio." IconKind="CardAccountDetailsOutline" ShowAction="False" IsVisible="{Binding SinIdentificadores}" />
                         <ItemsControl ItemsSource="{Binding Detalle.Identificadores}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -497,7 +498,8 @@
                                                 <Button AutomationProperties.Name="Desactivar identificador" Classes="row-action"
                                                         Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).DesactivarIdentificadorCommand}"
                                                         CommandParameter="{Binding Id}"
-                                                        ToolTip.Tip="Desactivar identificador">
+                                                        ToolTip.Tip="Desactivar identificador"
+                                                        IsVisible="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeEditarDatos}">
                                                     <material:MaterialIcon Kind="{StaticResource ActionIconDeactivate}" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                 </Button>
                                             </StackPanel>
@@ -512,7 +514,7 @@
                     <TabItem>
                         <TabItem.Header><primitives:IconLabel Icon="CashMultiple" Text="Cargos" Gap="8" /></TabItem.Header>
                         <StackPanel Spacing="16" Margin="0,12,0,0">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16"><TextBlock Text="Cargos" Classes="socio-section-title" VerticalAlignment="Center"/><Button Grid.Column="1" AutomationProperties.Name="Aplicar cargo" Content="Aplicar cargo" Classes="primary-button" Command="{Binding AbrirAplicarCargoCommand}" /></Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16"><TextBlock Text="Cargos" Classes="socio-section-title" VerticalAlignment="Center"/><Button Grid.Column="1" AutomationProperties.Name="Aplicar cargo" Content="Aplicar cargo" Classes="primary-button" Command="{Binding AbrirAplicarCargoCommand}" IsVisible="{Binding PuedeEditarDatos}" /></Grid>
                             <Border Classes="info-banner">
                                 <TextBlock Classes="info-banner-text"
                                            Text="Solo los cargos pendientes admiten cobro, exoneración o anulación." />
@@ -547,19 +549,22 @@
                                                             <Button AutomationProperties.Name="Cobrar cargo" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirCobroCargoCommand}"
                                                                     CommandParameter="{Binding Id}"
-                                                                    ToolTip.Tip="Cobrar cargo">
+                                                                    ToolTip.Tip="Cobrar cargo"
+                                                                    IsVisible="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeCobrarCargo}">
                                                                 <material:MaterialIcon Kind="CashRegister" Width="18" Height="18" Foreground="{DynamicResource TextPrimaryColor}" />
                                                             </Button>
                                                             <Button AutomationProperties.Name="Exonerar cargo" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirExonerarCargoCommand}"
                                                                     CommandParameter="{Binding Id}"
-                                                                    ToolTip.Tip="Exonerar cargo">
+                                                                    ToolTip.Tip="Exonerar cargo"
+                                                                    IsVisible="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeGestionarEstadoCargo}">
                                                                 <material:MaterialIcon Kind="FileDocumentRemoveOutline" Width="18" Height="18" Foreground="{DynamicResource TextPrimaryColor}" />
                                                             </Button>
                                                             <Button AutomationProperties.Name="Anular cargo" Classes="row-action"
                                                                     Command="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).AbrirAnularCargoCommand}"
                                                                     CommandParameter="{Binding Id}"
-                                                                    ToolTip.Tip="Anular cargo">
+                                                                    ToolTip.Tip="Anular cargo"
+                                                                    IsVisible="{Binding $parent[UserControl].((vm:SocioFichaViewModel)DataContext).PuedeGestionarEstadoCargo}">
                                                                 <material:MaterialIcon Kind="CloseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource ErrorColor}" />
                                                             </Button>
                                                         </StackPanel>

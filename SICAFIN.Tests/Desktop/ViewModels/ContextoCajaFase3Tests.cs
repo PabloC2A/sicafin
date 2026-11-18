@@ -74,7 +74,7 @@ public sealed class ContextoCajaFase3Tests
     {
         var mediator = Substitute.For<IMediator>();
         using var nav = new NavigationStore();
-        var vm = new SocioFichaViewModel(mediator, new SesionActual(), nav, Substitute.For<IDialogService>());
+        var vm = new SocioFichaViewModel(mediator, SesionCobrador(), nav, Substitute.For<IDialogService>());
         // La ficha ya está consultada; el cobro usa su identidad sin cambiar de socio.
         var cliente = Cliente();
         vm.Detalle = cliente;
@@ -110,6 +110,15 @@ public sealed class ContextoCajaFase3Tests
         null, null, "Activo", null, null, null, null, null, null, null, Guid.NewGuid(), null,
         new DateOnly(2026, 1, 1), null, null, null, null, null, null, null, null, null, [], [], [], [], DateTime.UtcNow);
 
+    private static SesionActual SesionCobrador()
+    {
+        var sesion = new SesionActual();
+        sesion.Iniciar(new SICAFIN.Application.Seguridad.Dtos.SesionDto(
+            Guid.NewGuid(), "cajero", "Cajero Prueba", Guid.NewGuid(), "Cajero",
+            [SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar], DateTime.UtcNow));
+        return sesion;
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -117,7 +126,7 @@ public sealed class ContextoCajaFase3Tests
     {
         var mediator = Substitute.For<IMediator>();
         using var nav = new NavigationStore();
-        var vm = new SocioFichaViewModel(mediator, new SesionActual(), nav, Substitute.For<IDialogService>())
+        var vm = new SocioFichaViewModel(mediator, SesionCobrador(), nav, Substitute.For<IDialogService>())
         {
             Detalle = Cliente(), DlgCobroMonto = 5m, DlgCobroSaldo = 5m, TurnoCobro = Turno()
         };

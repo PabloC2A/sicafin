@@ -47,7 +47,7 @@ public sealed partial class DatosComplementariosInicio : ObservableObject
     public void Publicar(ResumenInicioDto foto)
     {
         AhorroTotal = Dinero(foto.AhorroTotal);
-        DetalleAhorro = $"{foto.CuentasActivas:N0} cuentas activas · USD";
+        DetalleAhorro = FormattableString.Invariant($"{foto.CuentasActivas:N0} cuentas activas · USD");
         CarteraTotal = Dinero(foto.CapitalPendiente);
         DetalleCartera = "Capital pendiente de créditos activos · USD";
         TotalCreditos = foto.EstadosCredito.Sum(e => e.Cantidad).ToString("N0", CultureInfo.InvariantCulture);

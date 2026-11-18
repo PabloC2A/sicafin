@@ -333,7 +333,7 @@ public sealed partial class CreditoAprobacionViewModel : TurnoCajaBase
             if (medio.EsEfectivo)
             {
                 await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
-                if (TurnoActivo is not { Estado: "Abierto" } || TurnoActivo.Id != turnoRevisado)
+                if (TurnoActivo is not { EstaAbierto: true } || TurnoActivo.Id != turnoRevisado)
                 { _navigationStore.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente el desembolso."); return; }
             }
             var turnoId = medio.EsEfectivo ? turnoRevisado : null;

@@ -76,7 +76,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
     private bool _mostrarRecibo;
 
     public string ProximaCuotaTexto => Credito?.ProximaCuota is { } cuota
-        ? $"Cuota {cuota.Numero} · vence {cuota.Vencimiento:dd/MM/yyyy} · pendiente $ {cuota.SaldoPendiente:N2}"
+        ? $"Cuota {cuota.Numero} · vence {cuota.Vencimiento.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)} · pendiente $ {cuota.SaldoPendiente:N2}"
         : "Sin cuotas pendientes";
 
     // Desglose de la próxima cuota para el hero de cobro (solo lectura).

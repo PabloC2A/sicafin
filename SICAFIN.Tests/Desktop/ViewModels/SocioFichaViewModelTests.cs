@@ -61,10 +61,20 @@ public sealed class SocioFichaViewModelTests
         Assert.False(vm.PuedeReactivar);
         Assert.False(vm.PuedeCerrar);
         Assert.False(vm.PuedeRetirar);
+        Assert.False(vm.PuedeEditarDatos);
+        Assert.False(vm.PuedeCobrarCargo);
+        Assert.False(vm.PuedeGestionarEstadoCargo);
         vm.CerrarCommand.Execute(null);
         vm.RetirarCommand.Execute(null);
         vm.SuspenderCommand.Execute(null);
         vm.ReactivarCommand.Execute(null);
+        vm.AbrirDireccionCommand.Execute(null);
+        vm.AbrirFamiliarCommand.Execute(null);
+        vm.AbrirIdentificadorCommand.Execute(null);
+        vm.DesactivarDireccionCommand.Execute(Guid.NewGuid());
+        vm.EliminarFamiliarCommand.Execute(Guid.NewGuid());
+        vm.DesactivarIdentificadorCommand.Execute(Guid.NewGuid());
+        vm.AbrirAnularCargoCommand.Execute(Guid.NewGuid());
         Assert.False(nav.IsModalOpen);
     }
     [Theory]

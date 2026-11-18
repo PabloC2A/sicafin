@@ -283,7 +283,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
             var usuarioId = _sesion.UsuarioId;
 
             var turno = await EnviarAsync(new ObtenerTurnoDelOperador(), ct);
-            if (!turno.EsExitoso || turno.Valor is not { Estado: "Abierto" })
+            if (!turno.EsExitoso || turno.Valor is not { EstaAbierto: true })
             {
                 _navigationStore.MostrarError("La entrega en efectivo exige el turno abierto del operador. Para otro medio use Mantenimiento."); return;
             }

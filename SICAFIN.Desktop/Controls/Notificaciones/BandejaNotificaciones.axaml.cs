@@ -496,8 +496,9 @@ public sealed partial class BandejaNotificaciones : UserControl
                         visual.DataContext ??= item;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    System.Diagnostics.Trace.TraceWarning($"[BandejaNotificaciones] Error al renderizar notificación: {ex}");
                     visual = new TextBlock { Text = item?.ToString() };
                 }
 

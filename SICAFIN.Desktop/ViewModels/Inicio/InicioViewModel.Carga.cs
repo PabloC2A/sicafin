@@ -105,8 +105,9 @@ public sealed partial class InicioViewModel
             }
         }
         catch (OperationCanceledException) when (!vigente()) { return; }
-        catch (Exception)
+        catch (Exception ex)
         {
+            System.Diagnostics.Trace.TraceWarning($"[InicioViewModel] Error al cargar bloque {bloque}: {ex}");
             if (!vigente()) return;
             RegistrarFallo(bloque, denegado: false);
         }

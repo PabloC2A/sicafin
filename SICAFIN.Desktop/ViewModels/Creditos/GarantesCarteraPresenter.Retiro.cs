@@ -34,7 +34,7 @@ public sealed partial class GarantesCarteraPresenter
     [ObservableProperty] private MedioPagoDto? _medioCobroGarante;
     public System.Collections.Generic.IReadOnlyList<MedioPagoDto> MediosCobro => Contexto.MediosPago;
     public string ContextoCobro => MedioCobroGarante?.EsEfectivo == true
-        ? Contexto.TurnoActivo is { Estado: "Abierto" } ? "Turno del operador abierto" : "Sin turno abierto para cobrar efectivo"
+        ? Contexto.TurnoActivo is { EstaAbierto: true } ? "Turno del operador abierto" : "Sin turno abierto para cobrar efectivo"
         : "El medio seleccionado no mueve caja.";
     partial void OnMedioCobroGaranteChanged(MedioPagoDto? value) { OnPropertyChanged(nameof(ContextoCobro)); EjecutarGaranteCommand.NotifyCanExecuteChanged(); }
     public bool PuedeCobrarGarante => PuedeUsarCredito && Credito?.PuedeCobrarse == true && Sesion.Tiene(Permisos.CreditosAprobar);
@@ -80,7 +80,7 @@ public sealed partial class GarantesCarteraPresenter
                 if (turnoRevisado.HasValue)
                 {
                     var turno = await EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), ct);
-                    if (!turno.EsExitoso || turno.Valor is not { Estado: "Abierto" } || turno.Valor.Id != turnoRevisado)
+                    if (!turno.EsExitoso || turno.Valor is not { EstaAbierto: true } || turno.Valor.Id != turnoRevisado)
                     { Navigation.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente el cobro."); return; }
                 }
                 var r = await EnviarAsync(comando, ct);

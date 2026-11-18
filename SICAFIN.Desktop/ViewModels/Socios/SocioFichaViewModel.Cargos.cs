@@ -66,7 +66,7 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private async Task AbrirAplicarCargoAsync(CancellationToken ct)
     {
-        if (Detalle is null)
+        if (!PuedeEditarDatos)
         {
             return;
         }
@@ -83,7 +83,7 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private async Task ConfirmarAplicarCargoAsync(CancellationToken ct)
     {
-        if (Detalle is null)
+        if (!PuedeEditarDatos || Detalle is not { } detalle)
         {
             return;
         }
@@ -97,7 +97,7 @@ public sealed partial class SocioFichaViewModel
         await EjecutarOperacionAsync(async () =>
         {
             var r = await EnviarAsync(new AplicarCargo(
-                Detalle.Id, DlgCargoId, UsuarioActual(), DlgCargoVencimiento), ct);
+                detalle.Id, DlgCargoId, UsuarioActual(), DlgCargoVencimiento), ct);
             if (!r.EsExitoso)
             {
                 _navigationStore.MostrarErrores(r.Errores);
@@ -106,7 +106,7 @@ public sealed partial class SocioFichaViewModel
 
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito("Cargo aplicado correctamente.");
-            await CargarCargosAsync(Detalle.Id, ct);
+            await CargarCargosAsync(detalle.Id, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
@@ -114,6 +114,11 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private async Task AbrirCobroCargoAsync(Guid cargoId, CancellationToken ct)
     {
+        if (!PuedeCobrarCargo)
+        {
+            return;
+        }
+
         var cargo = Cargos.FirstOrDefault(c => c.Id == cargoId);
         if (cargo is null || !cargo.AdmiteAbonos)
         {
@@ -137,7 +142,7 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private async Task ConfirmarCobroCargoAsync(CancellationToken ct)
     {
-        if (Detalle is null || IsBusy)
+        if (!PuedeCobrarCargo || Detalle is not { } detalle)
         {
             return;
         }
@@ -190,7 +195,7 @@ public sealed partial class SocioFichaViewModel
 
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito($"Cargo cobrado por $ {DlgCobroMonto:N2}.");
-            await CargarCargosAsync(Detalle.Id, ct);
+            await CargarCargosAsync(detalle.Id, ct);
             await ActualizarTurnoCobroAsync(ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
@@ -198,6 +203,11 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private async Task AbrirExonerarCargoAsync(Guid cargoId, CancellationToken ct)
     {
+        if (!PuedeGestionarEstadoCargo)
+        {
+            return;
+        }
+
         var cargo = Cargos.FirstOrDefault(c => c.Id == cargoId);
         if (cargo is null || !cargo.AdmiteAbonos)
         {
@@ -219,7 +229,7 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private async Task ConfirmarExonerarCargoAsync(CancellationToken ct)
     {
-        if (Detalle is null)
+        if (!PuedeGestionarEstadoCargo || Detalle is not { } detalle)
         {
             return;
         }
@@ -261,13 +271,18 @@ public sealed partial class SocioFichaViewModel
 
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito($"Cargo exonerado por $ {DlgCobroMonto:N2}.");
-            await CargarCargosAsync(Detalle.Id, ct);
+            await CargarCargosAsync(detalle.Id, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 
     [RelayCommand]
     private void AbrirAnularCargo(Guid cargoId)
     {
+        if (!PuedeGestionarEstadoCargo)
+        {
+            return;
+        }
+
         var cargo = Cargos.FirstOrDefault(c => c.Id == cargoId);
         if (cargo is null || !cargo.EstaPendiente)
         {
@@ -293,7 +308,7 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private async Task ConfirmarAnularCargoAsync(CancellationToken ct)
     {
-        if (Detalle is null)
+        if (!PuedeGestionarEstadoCargo || Detalle is not { } detalle)
         {
             return;
         }
@@ -316,7 +331,7 @@ public sealed partial class SocioFichaViewModel
 
             _navigationStore.CloseModal();
             _navigationStore.MostrarExito("Cargo anulado.");
-            await CargarCargosAsync(Detalle.Id, ct);
+            await CargarCargosAsync(detalle.Id, ct);
         }, _navigationStore.MostrarErrorInesperado);
     }
 

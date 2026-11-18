@@ -164,7 +164,7 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
     }
     private bool RevisarEfectivo(MedioPagoDto medio)
     {
-        if (!medio.EsEfectivo || TurnoActivo is { Estado: "Abierto" }) return true;
+        if (!medio.EsEfectivo || TurnoActivo is { EstaAbierto: true }) return true;
         _navigationStore.MostrarError("La entrega en efectivo exige turno de caja abierto."); return false;
     }
     private IAsyncRelayCommand CrearAccion<T>(IRequest<Resultado<T>> comando, string permiso, Func<T, string> exito,
@@ -196,7 +196,7 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
                 if (turnoRevisado.HasValue)
                 {
                     await CargarTurnoAsync(token => EnviarAsync(new SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador(), token), ct);
-                    if (TurnoActivo is not { Estado: "Abierto" } || TurnoActivo.Id != turnoRevisado)
+                    if (TurnoActivo is not { EstaAbierto: true } || TurnoActivo.Id != turnoRevisado)
                     { _navigationStore.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente la operación."); return; }
                 }
                 var r = await EnviarAsync(comando, ct);

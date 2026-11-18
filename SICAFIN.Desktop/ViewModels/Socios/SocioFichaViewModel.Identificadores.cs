@@ -54,7 +54,7 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private void AbrirIdentificador()
     {
-        if (Detalle is null)
+        if (!PuedeEditarDatos)
         {
             return;
         }
@@ -73,7 +73,7 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private async Task ConfirmarIdentificadorAsync(CancellationToken ct)
     {
-        if (Detalle is null)
+        if (!PuedeEditarDatos || Detalle is not { } detalle)
         {
             return;
         }
@@ -87,10 +87,10 @@ public sealed partial class SocioFichaViewModel
         await EjecutarOperacionAsync(async () =>
         {
             SICAFIN.Application.Common.IComando<Guid> comando = _identificadorEditado is { } identificadorId
-                ? new ActualizarIdentificador(Detalle.Id, identificadorId, TipoDocumentoComando(DlgIdTipo), DlgIdNumero.Trim(), UsuarioActual(),
+                ? new ActualizarIdentificador(detalle.Id, identificadorId, TipoDocumentoComando(DlgIdTipo), DlgIdNumero.Trim(), UsuarioActual(),
                     DlgIdDescripcion, DlgIdEmision, DlgIdVencimiento)
                 : new AgregarIdentificador(
-                Detalle.Id, TipoDocumentoComando(DlgIdTipo), DlgIdNumero.Trim(), UsuarioActual(),
+                detalle.Id, TipoDocumentoComando(DlgIdTipo), DlgIdNumero.Trim(), UsuarioActual(),
                 Descripcion: TextoSocioUi.Opcional(DlgIdDescripcion),
                 FechaEmision: DlgIdEmision,
                 FechaVencimiento: DlgIdVencimiento);
@@ -110,12 +110,12 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand]
     private void DesactivarIdentificador(Guid identificadorId)
     {
-        if (Detalle is null)
+        if (!PuedeEditarDatos)
         {
             return;
         }
 
-        var id = Detalle.Id;
+        var id = Detalle!.Id;
         _navigationStore.ConfirmarDesactivar("Desactivar identificador", "El identificador quedará inactivo en la ficha del socio.", CrearConfirmacionSocio(async ct => await EjecutarCambioEstadoAsync(
                 new DesactivarIdentificador(id, identificadorId, UsuarioActual()),
                 "Identificador desactivado.", ct)));
