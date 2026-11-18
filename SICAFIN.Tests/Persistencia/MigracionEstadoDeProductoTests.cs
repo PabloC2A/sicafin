@@ -46,6 +46,11 @@ public sealed class MigracionEstadoDeProductoTests
                 .ToListAsync();
             Assert.Equal(["Activo|1|0", "Inactivo|0|0"], filas);
             Assert.Empty(await despues.Database.GetPendingMigrationsAsync());
+
+            await despues.GetService<IMigrator>().MigrateAsync(EsquemaAnterior);
+            foreach (var tabla in Tablas)
+                Assert.DoesNotContain("DesactivadoPorUsuario", await BaseMigrableTemporal.ColumnasAsync(despues, tabla));
+            await despues.Database.MigrateAsync();
         });
     }
 }

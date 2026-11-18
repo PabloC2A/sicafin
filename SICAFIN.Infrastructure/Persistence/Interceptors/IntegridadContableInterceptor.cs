@@ -42,9 +42,8 @@ public sealed class IntegridadContableInterceptor : SaveChangesInterceptor
             {
                 if (!asiento.EstaBalanceado)
                 {
-                    throw new InvalidOperationException(
-                        $"Violación de Integridad Contable: El asiento {asiento.Numero} ('{asiento.Detalle}') está publicado pero no balancea antes de persistir. " +
-                        $"Total Debe: {asiento.TotalDebe:N2}, Total Haber: {asiento.TotalHaber:N2}.");
+                    throw new InvalidOperationException(FormattableString.Invariant(
+                        $"Violación de Integridad Contable: El asiento {asiento.Numero} ('{asiento.Detalle}') está publicado pero no balancea antes de persistir. Total Debe: {asiento.TotalDebe:N2}, Total Haber: {asiento.TotalHaber:N2}."));
                 }
 
                 if (!asiento.Partidas.Any(p => p.Debe > 0) || !asiento.Partidas.Any(p => p.Haber > 0))

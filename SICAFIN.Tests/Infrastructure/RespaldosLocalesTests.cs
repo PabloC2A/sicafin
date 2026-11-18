@@ -4,15 +4,34 @@ using NSubstitute;
 using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Infrastructure.Respaldo;
+using SICAFIN.Tests.Soporte;
 
 namespace SICAFIN.Tests.Infrastructure;
 
-public sealed class RespaldosLocalesTests
+public sealed class RespaldosLocalesTests : IDisposable
 {
-    private static (GestorRespaldosLocales Service, string Connection, string File) Create(bool authorized = true)
+    private readonly List<string> _roots = [];
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        foreach (var root in _roots)
+        {
+            try
+            {
+                if (Directory.Exists(root))
+                    Directory.Delete(root, recursive: true);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private (GestorRespaldosLocales Service, string Connection, string File) Create(bool authorized = true)
     {
         SQLitePCL.Batteries_V2.Init();
-        var root = Path.Combine(Path.GetTempPath(), "sicafin-respaldo-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
+        var root = CarpetasPrueba.NuevoCaso("respaldo");
+        _roots.Add(root);
         var file = Path.Combine(root, "sicafin.db");
         var connection = new SqliteConnectionStringBuilder { DataSource = file, Password = "clave-local-del-test", Pooling = false }.ConnectionString;
         using (var db = new SqliteConnection(connection))

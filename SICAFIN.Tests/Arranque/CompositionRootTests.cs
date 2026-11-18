@@ -27,6 +27,7 @@ using SICAFIN.Tests.Soporte;
 
 namespace SICAFIN.Tests.Arranque;
 
+[Collection("BootstrapLifecycle")]
 public sealed class CompositionRootTests
 {
     private static readonly string[] OrdenEsperadoLiberacion = ["Services", "Logger", "Configuration"];
@@ -93,7 +94,7 @@ public sealed class CompositionRootTests
                 Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, services =>
                 {
                     services.AddTransient<ConsumidorPrueba>();
-                }));
+                }, rutaDbOverride: Path.Combine(dirLogs, "sicafin-isolated.db")));
         }
         finally
         {
@@ -158,7 +159,7 @@ public sealed class CompositionRootTests
                 Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, services =>
                 {
                     services.AddTransient<ConsumidorPrueba>();
-                }));
+                }, rutaDbOverride: Path.Combine(dirLogs, "sicafin-isolated.db")));
 
             // Comprueba que no hay doble envoltura: la excepción primaria de DI es directamente InnerException
             Assert.NotNull(ex.InnerException);
@@ -181,20 +182,21 @@ public sealed class CompositionRootTests
         var dir = CrearDirTemporal();
         try
         {
+            var cuenta = new CuentaAhorroDto(Guid.NewGuid(), "AHO-01-000012", Guid.NewGuid(),
+                Guid.NewGuid(), Guid.NewGuid(), 4, 1009, "Activa", new DateOnly(2026, 1, 1),
+                new DateOnly(2026, 1, 1), null, null, [], SaldoDisponible: 1009);
+            var mediator = Substitute.For<IMediator>();
+            mediator.Send(Arg.Any<ObtenerCuentaAhorro>(), Arg.Any<CancellationToken>())
+                .Returns(Resultado<CuentaAhorroDto>.Exitoso(cuenta));
+            using var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dir,
+                services => services.AddSingleton(mediator), rutaDbOverride: Path.Combine(dir, "transferencia.db"));
+            using var scope = bootstrap.Services.CreateScope();
+            scope.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(new SICAFIN.Application.Seguridad.Dtos.SesionDto(
+                Guid.NewGuid(), "test", "Usuario", Guid.NewGuid(), "Cajero",
+                [SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar], DateTime.UtcNow));
+
             await HeadlessAvalonia.EjecutarAsync(async () =>
             {
-                var cuenta = new CuentaAhorroDto(Guid.NewGuid(), "AHO-01-000012", Guid.NewGuid(),
-                    Guid.NewGuid(), Guid.NewGuid(), 4, 1009, "Activa", new DateOnly(2026, 1, 1),
-                    new DateOnly(2026, 1, 1), null, null, [], SaldoDisponible: 1009);
-                var mediator = Substitute.For<IMediator>();
-                mediator.Send(Arg.Any<ObtenerCuentaAhorro>(), Arg.Any<CancellationToken>())
-                    .Returns(Resultado<CuentaAhorroDto>.Exitoso(cuenta));
-                using var bootstrap = Bootstrapper.Iniciar(["--environment", "Development"], dir,
-                    services => services.AddSingleton(mediator), rutaDbOverride: Path.Combine(dir, "transferencia.db"));
-                using var scope = bootstrap.Services.CreateScope();
-                scope.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(new SICAFIN.Application.Seguridad.Dtos.SesionDto(
-                    Guid.NewGuid(), "test", "Usuario", Guid.NewGuid(), "Cajero",
-                    [SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar], DateTime.UtcNow));
                 var store = scope.ServiceProvider.GetRequiredService<NavigationStore>();
                 var factory = scope.ServiceProvider.GetRequiredService<IViewModelFactory>();
                 var navegador = new ShellNavigator(store, new SidebarViewModel("test", "Usuario", _ => true),

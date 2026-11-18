@@ -115,9 +115,16 @@ public sealed class MigracionCicloDeVidaCuentaAhorroTests
             Assert.DoesNotContain("BloqueadaHasta", columnas);
             Assert.Equal(3, await contexto.Database.SqlQueryRaw<int>(
                 "SELECT COUNT(*) AS Value FROM CuentasAhorro").SingleAsync());
+            var rolesDown = await contexto.Roles.AsNoTracking().ToDictionaryAsync(r => r.Nombre);
+            Assert.DoesNotContain("ahorros.aprobar", rolesDown["Administrador"].Permisos);
+            Assert.DoesNotContain("ahorros.aprobar", rolesDown["Gerente"].Permisos);
 
             await contexto.Database.MigrateAsync();
             Assert.Equal(3, await contexto.CuentasAhorro.AsNoTracking().CountAsync());
+            contexto.ChangeTracker.Clear();
+            var rolesUp = await contexto.Roles.AsNoTracking().ToDictionaryAsync(r => r.Nombre);
+            Assert.Contains("ahorros.aprobar", rolesUp["Administrador"].Permisos);
+            Assert.Contains("ahorros.aprobar", rolesUp["Gerente"].Permisos);
         });
     }
 

@@ -1,6 +1,11 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using SICAFIN.Domain.Ahorros;
+using SICAFIN.Domain.Aportes;
+using SICAFIN.Domain.Auditoria;
+using SICAFIN.Domain.Caja;
+using SICAFIN.Domain.Catalogos;
+using SICAFIN.Domain.Clientes;
 using SICAFIN.Domain.Contabilidad;
 using SICAFIN.Domain.Creditos;
 using SICAFIN.Infrastructure.Persistence;
@@ -164,5 +169,70 @@ public sealed class InterceptorsTests : IDisposable
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _context.SaveChangesAsync());
         Assert.Contains("Violación de Inmutabilidad Financiera", ex.Message);
         Assert.Contains("Las transacciones de crédito confirmadas no pueden ser modificadas ni eliminadas", ex.Message);
+    }
+
+    [Fact]
+    public async Task InmutabilidadFinanciera_EliminarAsientoPublicadoAunqueMutenSuEstadoEnMemoria_LanzaPorOriginalValues()
+    {
+        var asiento = AsientoContable.Crear(202, TipoAsiento.Diario, new DateOnly(2026, 1, 1), "Publicado inmutable");
+        asiento.AgregarPartida("1.1.01.05.05", 100m, 0m);
+        asiento.AgregarPartida("2.1.01.35.05", 0m, 100m);
+        asiento.Publicar();
+        await _context.AsientosContables.AddAsync(asiento);
+        await _context.SaveChangesAsync();
+
+        _context.ChangeTracker.Clear();
+        var cargado = await _context.AsientosContables.FirstAsync(a => a.Numero == 202);
+        typeof(AsientoContable).GetProperty(nameof(AsientoContable.Estado))!.SetValue(cargado, EstadoAsiento.Borrador);
+        _context.AsientosContables.Remove(cargado);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _context.SaveChangesAsync());
+        Assert.Contains("Violación de Inmutabilidad Financiera", ex.Message);
+    }
+
+    [Fact]
+    public async Task InmutabilidadFinanciera_ModificarOEliminarCajaAportesAbonosYAuditoria_Rechaza()
+    {
+        var fecha = new DateOnly(2026, 2, 1);
+        var sucursal = Sucursal.Crear("Matriz", "01");
+        var caja = Caja.Crear("Ventanilla 1", sucursal.Id);
+        await _context.Sucursales.AddAsync(sucursal);
+        await _context.Cajas.AddAsync(caja);
+        await _context.SaveChangesAsync();
+
+        var turno = TurnoCaja.Abrir(caja.Id, Guid.CreateVersion7(), 100m, "cajero1", fechaOperativa: fecha);
+        turno.RegistrarMovimiento(TipoMovimientoCaja.Entrada, 50m, "cajero1", "Ingreso");
+        await _context.TurnosCaja.AddAsync(turno);
+
+        var aporte = CuentaAporte.Abrir("APO-01-000001", Guid.CreateVersion7(), Guid.CreateVersion7(), sucursal.Id, 10m, fecha);
+        aporte.Comprar(2, "cajero1", fechaValor: fecha);
+        await _context.CuentasAporte.AddAsync(aporte);
+
+        var cargo = CargoCuentaAhorro.Asignar(Guid.CreateVersion7(),
+            Cargo.Crear("Mantenimiento", 5m, AplicaCargoA.Ahorro, MomentoCargo.Manual), fecha, fecha);
+        cargo.Pagar(5m, fecha, "cajero1");
+        await _context.CargosCuentaAhorro.AddAsync(cargo);
+
+        var aud = AuditoriaComando.Registrar("cajero1", "Prueba", "Test", fecha, true);
+        await _context.AuditoriaComandos.AddAsync(aud);
+        await _context.SaveChangesAsync();
+
+        foreach (var entity in new object[]
+        {
+            _context.ChangeTracker.Entries<MovimientoCaja>().First().Entity,
+            _context.ChangeTracker.Entries<MovimientoAporte>().First().Entity,
+            _context.ChangeTracker.Entries<AbonoCargoCuenta>().First().Entity,
+            _context.ChangeTracker.Entries<AuditoriaComando>().First().Entity
+        })
+        {
+            foreach (var state in new[] { EntityState.Modified, EntityState.Deleted })
+            {
+                var entry = _context.Entry(entity);
+                entry.State = state;
+                var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _context.SaveChangesAsync());
+                Assert.Contains("Violación de Inmutabilidad Financiera", ex.Message);
+                entry.State = EntityState.Unchanged;
+            }
+        }
     }
 }

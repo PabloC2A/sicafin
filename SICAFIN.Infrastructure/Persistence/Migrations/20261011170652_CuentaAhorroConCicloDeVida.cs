@@ -93,6 +93,10 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql(
+                "UPDATE Roles SET Permisos = (SELECT json_group_array(value) FROM json_each(Roles.Permisos) " +
+                "WHERE value <> 'ahorros.aprobar')");
+
             migrationBuilder.DropIndex(
                 name: "IX_CuentasAhorro_Estado",
                 table: "CuentasAhorro");

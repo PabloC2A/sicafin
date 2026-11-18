@@ -15,6 +15,7 @@ using SICAFIN.Tests.Soporte;
 
 namespace SICAFIN.Tests.Arranque;
 
+[Collection("BootstrapLifecycle")]
 public sealed class DatabaseInitializationTests
 {
     [Fact]
@@ -99,7 +100,7 @@ public sealed class DatabaseInitializationTests
             var builder = new SqliteConnectionStringBuilder
             {
                 DataSource = dbPath,
-                Password = SICAFIN.Infrastructure.RutaBaseDatos.ClaveRespaldoDesarrollo,
+                Password = Environment.GetEnvironmentVariable("SICAFIN_DB_KEY") ?? SICAFIN.Infrastructure.RutaBaseDatos.ClaveRespaldoDesarrollo,
                 Mode = SqliteOpenMode.ReadWrite,
                 ForeignKeys = true
             };

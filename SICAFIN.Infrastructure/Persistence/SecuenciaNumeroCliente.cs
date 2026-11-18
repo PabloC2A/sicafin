@@ -15,8 +15,10 @@ public sealed class SecuenciaNumeroCliente(SicafinDbContext context) : ISecuenci
 {
     public async Task<int> SiguienteAsync(Guid sucursalId, CancellationToken ct = default)
     {
-        var fila = await context.SecuenciasCliente
-            .FirstOrDefaultAsync(s => s.SucursalId == sucursalId, ct);
+        var fila = context.SecuenciasCliente.Local
+            .FirstOrDefault(s => s.SucursalId == sucursalId)
+            ?? await context.SecuenciasCliente
+                .FirstOrDefaultAsync(s => s.SucursalId == sucursalId, ct);
 
         if (fila is null)
         {

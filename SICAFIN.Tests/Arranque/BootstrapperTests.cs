@@ -8,6 +8,7 @@ using SICAFIN.Tests.Soporte;
 
 namespace SICAFIN.Tests.Arranque;
 
+[Collection("BootstrapLifecycle")]
 public sealed class BootstrapperTests
 {
     [Fact]

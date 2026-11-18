@@ -183,7 +183,7 @@ public sealed class ServicioReportes : IServicioReportes
             {
                 p.Size(PageSizes.A4);
                 p.Margin(20);
-                p.Header().Text($"Tabla francesa {credito.NumeroCredito} · {credito.MontoAprobado:N2} a {credito.TasaAnual:N2}%").FontSize(13).Bold();
+                p.Header().Text(FormattableString.Invariant($"Tabla francesa {credito.NumeroCredito} · {credito.MontoAprobado:N2} a {credito.TasaAnual:N2}%")).FontSize(13).Bold();
                 p.Content().Table(t =>
                 {
                     t.ColumnsDefinition(d =>

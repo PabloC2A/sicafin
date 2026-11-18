@@ -170,4 +170,19 @@ public sealed class CuentaAhorroCicloDeVidaPersistenciaTests : IDisposable
         Assert.Single(listada.Movimientos);
         Assert.True(listada.Devengar(Hoy.AddDays(30)) > 0);
     }
+
+    [Fact]
+    public async Task SecuenciaCuenta_DosLlamadasEnMismaUnidadDeTrabajoSinGuardar_AvanzaSinDuplicarFila()
+    {
+        await using var ctx = Nuevo();
+        var secuencias = new SecuenciaCuenta(ctx);
+        var sucursal = Guid.CreateVersion7();
+
+        var primero = await secuencias.SiguienteAsync("AHO", sucursal);
+        var segundo = await secuencias.SiguienteAsync("aho", sucursal);
+        await ctx.SaveChangesAsync();
+
+        Assert.Equal(1, primero);
+        Assert.Equal(2, segundo);
+    }
 }

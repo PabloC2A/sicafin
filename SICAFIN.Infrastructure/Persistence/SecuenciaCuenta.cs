@@ -8,8 +8,10 @@ internal sealed class SecuenciaCuenta(SicafinDbContext context) : ISecuenciaCuen
     public async Task<int> SiguienteAsync(string tipo, Guid sucursalId, CancellationToken ct = default)
     {
         var t = (tipo ?? string.Empty).Trim().ToUpperInvariant();
-        var fila = await context.SecuenciasCuenta
-            .FirstOrDefaultAsync(s => s.Tipo == t && s.SucursalId == sucursalId, ct);
+        var fila = context.SecuenciasCuenta.Local
+            .FirstOrDefault(s => s.Tipo == t && s.SucursalId == sucursalId)
+            ?? await context.SecuenciasCuenta
+                .FirstOrDefaultAsync(s => s.Tipo == t && s.SucursalId == sucursalId, ct);
 
         if (fila is null)
         {

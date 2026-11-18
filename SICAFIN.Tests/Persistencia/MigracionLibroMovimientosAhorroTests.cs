@@ -74,6 +74,13 @@ public sealed class MigracionLibroMovimientosAhorroTests
 
             // En binario de punto flotante 0,10 + 0,20 no es exactamente 0,30; en centavos enteros sí cuadra a cero.
             Assert.Equal(SaldosDeLosCentavos, await SaldosPosterioresAsync(despues, CuentaDeCentavos));
+
+            await despues.GetService<IMigrator>().MigrateAsync(EsquemaAnterior);
+            var colsDown = await BaseMigrableTemporal.ColumnasAsync(despues, "MovimientoAhorro");
+            Assert.DoesNotContain("SaldoPosterior", colsDown);
+            Assert.DoesNotContain("MontoSobregiro", colsDown);
+            Assert.DoesNotContain("OperacionId", colsDown);
+            await despues.Database.MigrateAsync();
         });
     }
 

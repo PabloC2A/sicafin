@@ -92,6 +92,20 @@ public sealed class ClientePersistenciaTests : IDisposable
     }
 
     [Fact]
+    public async Task Secuencia_DosLlamadasEnMismaUnidadDeTrabajoSinGuardar_NoColisionan()
+    {
+        var secuencias = new SecuenciaNumeroCliente(_context);
+        var sucursal = Guid.CreateVersion7();
+
+        var primero = await secuencias.SiguienteAsync(sucursal);
+        var segundo = await secuencias.SiguienteAsync(sucursal);
+        await _context.SaveChangesAsync();
+
+        Assert.Equal(1, primero);
+        Assert.Equal(2, segundo);
+    }
+
+    [Fact]
     public async Task RegistrarCliente_PersisteNumeroEHistorial()
     {
         var sucursal = Sucursal.Crear("Matriz", "01");
