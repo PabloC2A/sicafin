@@ -5,26 +5,28 @@ Nada se sube a `master` con el build en rojo, tests en rojo o el Quality Gate en
 
 ## 1. Roslyn (análisis en compilación, sin instalar nada)
 
-Reglas estrictas para los 5 proyectos vía `Directory.Build.props` en la raíz:
+Reglas estrictas vía [`Directory.Build.props`](../../Directory.Build.props) en la raíz:
 
+- `LangVersion=14.0`, `AnalysisLevel=10.0`, `AnalysisMode=Recommended`.
 - `TreatWarningsAsErrors=true` — cualquier warning rompe el build.
-- `AnalysisMode=Recommended` — analizadores .NET/CA activos.
 - `EnforceCodeStyleInBuild=true` — el estilo del `.editorconfig` también rompe el build.
 
-Excepciones documentadas en `.editorconfig`:
+Excepciones documentadas en [`.editorconfig`](../../.editorconfig):
 
 - `**/Migrations/*.cs` = código generado por EF, fuera del análisis.
-- `SICAFIN.Tests` = sin CA1707 (nombres `Metodo_Escenario_Resultado`) ni CA1848.
+- `SICAFIN.Tests` = sin `CA1707` (nombres `Metodo_Escenario_Resultado`), `CA1848`, `xUnit1051` ni `S1313` (códigos jerárquicos SEPS usados en fixtures).
 - Supresiones puntuales con `Justification`: LINQ traducido a SQL (EF) y fábricas `Resultado<T>`.
+- `tools/Sicafin.DevelopmentData` lleva `<SonarQubeExclude>true</SonarQubeExclude>` (utilidad de desarrollo fuera de `SICAFIN.sln`).
 
 Verificación: `dotnet build SICAFIN.sln` → 0 advertencias, 0 errores.
 
-## 2. SonarQube local (métricas y Quality Gate)
+## 2. SonarQube local (Docker, C# 14 / .NET 10 y Quality Gate)
 
 Servidor en Docker (dashboard en `http://localhost:9000`):
 
 ```powershell
 docker run -d --name sonarqube -p 9000:9000 `
+  -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true `
   -v sonarqube_data:/opt/sonarqube/data `
   -v sonarqube_extensions:/opt/sonarqube/extensions `
   -v sonarqube_logs:/opt/sonarqube/logs `
@@ -37,15 +39,22 @@ Scanner .NET (una sola vez por máquina):
 dotnet tool install --global dotnet-sonarscanner
 ```
 
-Token (una sola vez, manual en el dashboard): `http://localhost:9000`
-proyecto `SICAFIN` → generar token → guardarlo **solo como variable de entorno**,
-nunca en código:
+Token (una sola vez en el dashboard): `http://localhost:9000`
+proyecto `SICAFIN` → **My Account → Security** → generar token → guardarlo **solo en sesión o en `.env`** (ignorado por git), nunca en código:
 
 ```powershell
-$env:SONAR_TOKEN = "sqp_xxxxx"
+$env:SONAR_TOKEN = "squ_xxxxx"
 ```
 
-Análisis completo (build + tests con cobertura OpenCover + envío):
+Perfil y ajustes recomendados en SonarQube para **.NET 10 / C# 14** sin falsos positivos:
+
+- **Quality Profile (`C#`)**: perfil `SICAFIN - C# 14 (.NET 10)` heredando de `Sonar way extended` (activa reglas C# 14 como `S8367`, `S8368`, `S8380`, `S8381`), con `S927` desactivada (convención `ct` en MediatR) y `S3776` con umbral `35`.
+- **Exclusiones de reglas puntuales (`sonar.issue.ignore.multicriteria`)**: `S1313` en `**/SICAFIN.Tests/**` (códigos SEPS), `S2365` en `PaginadorLista.cs` (propiedad bindeada en XAML) y `S2701` en tests de convertidores (`InicioTableroTests.cs`, `SociosEntityListTests.cs`).
+- **`sonar.cs.roslyn.ignoreIssues=true`**: evita duplicar en Sonar ~1,200 sugerencias `INFO` locales de Roslyn/IDE (`MVVMTK0042`, `IDE0007`), ya gobernadas en compilación por `Directory.Build.props`.
+- **`coverlet.runsettings`**: excluye `**/Migrations/**`, `**/obj/**`, `**/*.g.cs`, `**/*.Designer.cs`, atributos generados y auto-properties triviales (`SkipAutoProps=true`).
+- **`sonar.exclusions` / `sonar.coverage.exclusions` / `sonar.cpd.exclusions`**: excluyen migraciones, `bin/`, `obj/`, `.claude/`, `.agents/`, `tools/`, `Program.cs` y `App.axaml.cs`.
+
+Análisis completo (build `--no-incremental` en `Release` + 4 etapas de `pruebas.ps1` con cobertura OpenCover + envío + espera de Quality Gate):
 
 ```powershell
 .\scripts\run-sonar-local.ps1
@@ -58,10 +67,10 @@ Resultado: `http://localhost:9000/dashboard?id=SICAFIN`
 
 ```powershell
 dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --nologo -v q
-dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --collect:"XPlat Code Coverage" --results-directory ./TestResults
+dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj --settings coverlet.runsettings --collect:"XPlat Code Coverage" --results-directory ./TestResults
 ```
 
-`coverlet.runsettings` fija el formato OpenCover que consume Sonar.
+[`coverlet.runsettings`](../../coverlet.runsettings) fija el formato OpenCover y las exclusiones de cobertura que consume Sonar.
 `TestResults/` está en `.gitignore`, no se sube.
 
 ## 4. Variables de entorno para QA

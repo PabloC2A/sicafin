@@ -53,6 +53,7 @@ Para cobertura:
 
 ```powershell
 dotnet test SICAFIN.Tests/SICAFIN.Tests.csproj `
+  --settings coverlet.runsettings `
   --collect:"XPlat Code Coverage" `
   --results-directory ./TestResults
 ```
