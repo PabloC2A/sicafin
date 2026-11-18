@@ -27,6 +27,8 @@ public sealed class AparienciaTests
     {
         HeadlessAvalonia.Ejecutar(() =>
         {
+            var app = Avalonia.Application.Current;
+            var temaOriginal = app?.RequestedThemeVariant;
             var directory = Path.Combine(CarpetasPrueba.Raiz, "sicafin-appearance-test-" + Guid.NewGuid().ToString("N"));
             var path = Path.Combine(directory, "appearance.json");
             try
@@ -35,7 +37,11 @@ public sealed class AparienciaTests
                 Assert.Null(service.EstablecerModo(modo));
                 Assert.Equal(modo, new ServicioApariencia(path).Modo);
             }
-            finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+            finally
+            {
+                if (app is not null) app.RequestedThemeVariant = temaOriginal;
+                if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+            }
 
         });
     }
@@ -59,6 +65,8 @@ public sealed class AparienciaTests
     {
         HeadlessAvalonia.Ejecutar(() =>
         {
+            var app = Avalonia.Application.Current;
+            var temaOriginal = app?.RequestedThemeVariant;
             var path = Path.Combine(CarpetasPrueba.Raiz, "sicafin-appearance-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(path); // Un directorio no puede sustituirse por el archivo de preferencias.
             try
@@ -67,7 +75,12 @@ public sealed class AparienciaTests
                 Assert.NotNull(service.EstablecerModo(ModoApariencia.Dark));
                 Assert.Equal(ModoApariencia.Dark, service.Modo);
             }
-            finally { Directory.Delete(path); File.Delete(path + ".tmp"); }
+            finally
+            {
+                if (app is not null) app.RequestedThemeVariant = temaOriginal;
+                Directory.Delete(path);
+                File.Delete(path + ".tmp");
+            }
 
         });
     }

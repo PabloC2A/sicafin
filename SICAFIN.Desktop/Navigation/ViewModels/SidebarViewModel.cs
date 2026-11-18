@@ -4,12 +4,12 @@ using System.Linq;
 using System.Reflection;
 using System;
 using Avalonia;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Routes;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Presentation.Validation;
 
 namespace SICAFIN.Desktop.Navigation.ViewModels;
@@ -184,16 +184,10 @@ public sealed partial class SidebarViewModel : ObservableViewModel
 
         SelectItem(routeKey);
         var solicitud = _solicitudNavegacion;
-        if (Avalonia.Application.Current is not null && Dispatcher.UIThread.CheckAccess())
-        {
-            // Permite pintar la selección antes de construir la pantalla destino.
-            // Los clics rápidos conservan únicamente el último destino solicitado.
-            Dispatcher.UIThread.Post(() =>
+        if (!AdaptadorUiAvalonia.IntentarPostearSegundoPlano(() =>
             {
                 if (solicitud == _solicitudNavegacion) ItemSelected?.Invoke(routeKey);
-            }, DispatcherPriority.Background);
-        }
-        else
+            }))
         {
             ItemSelected?.Invoke(routeKey);
         }

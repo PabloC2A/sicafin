@@ -1,8 +1,11 @@
 ﻿using System;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Headless;
+using Avalonia.Styling;
+using Avalonia.Threading;
 
 namespace SICAFIN.Tests.Soporte;
 
@@ -42,14 +45,99 @@ internal static class HeadlessAvalonia
 {
     private static readonly Lazy<HeadlessUnitTestSession> Sesion = new(
         () => HeadlessUnitTestSession.StartNew(typeof(TestApp), AvaloniaTestIsolationLevel.PerAssembly));
+    private static readonly SemaphoreSlim Compuerta = new(1, 1);
+    private static int _hiloUiId;
 
     public static void Ejecutar(Action accion)
-        => Sesion.Value.Dispatch(accion, CancellationToken.None).GetAwaiter().GetResult();
-
-    public static async System.Threading.Tasks.Task EjecutarAsync(Func<System.Threading.Tasks.Task> accion)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-        await Sesion.Value.Dispatch(async () => { await accion(); return true; }, timeout.Token);
+        if (Environment.CurrentManagedThreadId == Volatile.Read(ref _hiloUiId))
+        {
+            accion();
+            return;
+        }
+
+        Compuerta.Wait();
+        try
+        {
+            // No pasar un CancellationToken cancelable a DispatchCore: si expira durante
+            // PushFrame, Avalonia.Headless llama task.GetAwaiter().GetResult() en el hilo UI.
+            Sesion.Value.Dispatch(() =>
+            {
+                Volatile.Write(ref _hiloUiId, Environment.CurrentManagedThreadId);
+                var temaPrevio = Avalonia.Application.Current?.RequestedThemeVariant;
+                try
+                {
+                    accion();
+                }
+                finally
+                {
+                    LimpiarEstadoUi(temaPrevio);
+                }
+            }, CancellationToken.None).GetAwaiter().GetResult();
+        }
+        finally
+        {
+            Compuerta.Release();
+        }
+    }
+
+    public static async Task EjecutarAsync(Func<Task> accion)
+    {
+        if (Environment.CurrentManagedThreadId == Volatile.Read(ref _hiloUiId))
+        {
+            await accion();
+            return;
+        }
+
+        await Compuerta.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var externo = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _ = Sesion.Value.Dispatch(async () =>
+            {
+                Volatile.Write(ref _hiloUiId, Environment.CurrentManagedThreadId);
+                var temaPrevio = Avalonia.Application.Current?.RequestedThemeVariant;
+                try
+                {
+                    await accion();
+                    return true;
+                }
+                finally
+                {
+                    LimpiarEstadoUi(temaPrevio);
+                }
+            }, CancellationToken.None).ContinueWith(t =>
+            {
+                if (t.IsFaulted)
+                    externo.TrySetException(t.Exception!.InnerExceptions);
+                else if (t.IsCanceled)
+                    externo.TrySetCanceled();
+                else
+                    externo.TrySetResult(true);
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+
+            // Fuerza la continuación fuera del hilo único de UI para no autodeadlockear Dispatch().
+            await externo.Task.ConfigureAwait(false);
+        }
+        finally
+        {
+            Compuerta.Release();
+        }
+    }
+
+    private static void LimpiarEstadoUi(ThemeVariant? temaPrevio)
+    {
+        try
+        {
+            Dispatcher.UIThread.RunJobs(DispatcherPriority.Background);
+        }
+        finally
+        {
+            if (Avalonia.Application.Current is { } app)
+            {
+                app.RequestedThemeVariant = temaPrevio;
+            }
+        }
     }
 }
 

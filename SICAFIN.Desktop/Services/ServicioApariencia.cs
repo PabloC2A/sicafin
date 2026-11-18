@@ -1,12 +1,13 @@
 ﻿using System;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
 using Avalonia.Styling;
 using Avalonia.Platform;
-using Avalonia.Threading;
 using Microsoft.Win32;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 
 namespace SICAFIN.Desktop.Services;
 
@@ -23,8 +24,9 @@ public interface IServicioApariencia
 public sealed partial class ServicioApariencia : IServicioApariencia, IDisposable
 {
     private bool disposed;
-    private DispatcherTimer? systemWatcher;
+    private IDisposable? systemWatcher;
     private IPlatformSettings? platformSettings;
+    private SynchronizationContext? _contextoUi;
     private readonly string path;
     private readonly ILogger<ServicioApariencia> logger;
     public ModoApariencia Modo { get; private set; } = ModoApariencia.Light;
@@ -54,45 +56,49 @@ public sealed partial class ServicioApariencia : IServicioApariencia, IDisposabl
 
     public void Aplicar()
     {
-        if (disposed) return;
-        if (Avalonia.Application.Current is not { } app) return;
-        if (platformSettings is null && app.PlatformSettings is { } settings)
+        if (disposed || !AdaptadorUiAvalonia.EstaEnHiloUi) return;
+        if (platformSettings is null && AdaptadorUiAvalonia.ObtenerPlatformSettings(out var contextoUi) is { } settings)
         {
+            _contextoUi = contextoUi;
             platformSettings = settings;
             settings.ColorValuesChanged += OnSystemColorsChanged;
         }
-        app.RequestedThemeVariant = Modo switch
+        else if (_contextoUi is null)
+        {
+            _contextoUi = AdaptadorUiAvalonia.CapturarContextoUiSiActivo();
+        }
+
+        var tema = Modo switch
         {
             ModoApariencia.Dark => ThemeVariant.Dark,
             ModoApariencia.System => ObtenerTemaSistema(),
             _ => ThemeVariant.Light,
         };
+        if (!AdaptadorUiAvalonia.IntentarAplicarTema(tema)) return;
+
         // Windows puede notificar cambios de acento sin actualizar el tema de aplicaciones.
         // Se consulta solo la preferencia local mientras la opción Sistema está activa.
         if (Modo == ModoApariencia.System && OperatingSystem.IsWindows())
         {
-            systemWatcher ??= CreateSystemWatcher();
-            systemWatcher.Start();
+            systemWatcher ??= AdaptadorUiAvalonia.IniciarTemporizador(
+                TimeSpan.FromSeconds(2), OnSystemPreferenceTick);
         }
-        else systemWatcher?.Stop();
-    }
-
-    private DispatcherTimer CreateSystemWatcher()
-    {
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        timer.Tick += OnSystemPreferenceTick;
-        return timer;
+        else
+        {
+            systemWatcher?.Dispose();
+            systemWatcher = null;
+        }
     }
 
     private void OnSystemPreferenceTick(object? sender, EventArgs e) => UpdateSystemTheme();
     private void OnSystemColorsChanged(object? sender, PlatformColorValues e)
-        => Dispatcher.UIThread.Post(UpdateSystemTheme);
+        => AdaptadorUiAvalonia.EjecutarEnContextoOActual(_contextoUi, UpdateSystemTheme);
 
     private void UpdateSystemTheme()
     {
-        if (disposed || Modo != ModoApariencia.System || Avalonia.Application.Current is not { } app) return;
+        if (disposed || Modo != ModoApariencia.System) return;
         var theme = ObtenerTemaSistema();
-        if (app.RequestedThemeVariant != theme) app.RequestedThemeVariant = theme;
+        AdaptadorUiAvalonia.IntentarActualizarTemaSiDistinto(theme);
     }
 
     private ThemeVariant ObtenerTemaSistema()
@@ -121,12 +127,8 @@ public sealed partial class ServicioApariencia : IServicioApariencia, IDisposabl
     {
         if (disposed) return;
         disposed = true;
-        if (systemWatcher is not null)
-        {
-            systemWatcher.Stop();
-            systemWatcher.Tick -= OnSystemPreferenceTick;
-            systemWatcher = null;
-        }
+        systemWatcher?.Dispose();
+        systemWatcher = null;
         if (platformSettings is not null)
         {
             platformSettings.ColorValuesChanged -= OnSystemColorsChanged;

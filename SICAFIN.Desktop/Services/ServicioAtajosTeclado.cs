@@ -86,8 +86,8 @@ public sealed partial class ServicioAtajosTeclado : IServicioAtajosTeclado
     public string? Resolver(KeyEventArgs evento) => Atajos.FirstOrDefault(p => KeyGesture.Parse(p.Value).Matches(evento)).Key;
     private void PublicarIndicaciones()
     {
-        if (Avalonia.Application.Current is not { } app) return;
-        foreach (var item in Atajos) app.Resources["Shortcut." + item.Key] = item.Value;
+        foreach (var item in Atajos)
+            SICAFIN.Desktop.Presentation.Lifecycle.AdaptadorUiAvalonia.AplicarRecurso("Shortcut." + item.Key, item.Value);
     }
     private sealed record Preference(Dictionary<string, string> Bindings, bool EnterAdvances);
 

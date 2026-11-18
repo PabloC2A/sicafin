@@ -1,7 +1,7 @@
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Notificaciones;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 
 namespace SICAFIN.Desktop.Shell;
 
@@ -11,7 +11,7 @@ public sealed partial class MainShellViewModel
     private readonly HashSet<Guid> _avisosLeidosSesion = [];
     private bool _buzonInicializado;
     private int _consultaAvisosEnCurso;
-    private DispatcherTimer? _actualizacionAvisos;
+    private IDisposable? _actualizacionAvisos;
     private CancellationTokenSource? _duracionAvisoNuevo;
 
     [ObservableProperty]
@@ -31,11 +31,9 @@ public sealed partial class MainShellViewModel
 
     private void IniciarActualizacionAvisos()
     {
-        // DispatcherTimer conserva todas las actualizaciones de la colección en el hilo de UI.
-        if (Avalonia.Application.Current is null) return;
-        _actualizacionAvisos = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
-        _actualizacionAvisos.Tick += AlActualizarAvisos;
-        _actualizacionAvisos.Start();
+        _actualizacionAvisos?.Dispose();
+        _actualizacionAvisos = AdaptadorUiAvalonia.IniciarTemporizador(
+            TimeSpan.FromSeconds(60), AlActualizarAvisos);
     }
 
     private void AlActualizarAvisos(object? sender, EventArgs e)
@@ -92,12 +90,8 @@ public sealed partial class MainShellViewModel
 
     private void DetenerActualizacionAvisos()
     {
-        if (_actualizacionAvisos is not null)
-        {
-            _actualizacionAvisos.Stop();
-            _actualizacionAvisos.Tick -= AlActualizarAvisos;
-            _actualizacionAvisos = null;
-        }
+        _actualizacionAvisos?.Dispose();
+        _actualizacionAvisos = null;
         _duracionAvisoNuevo?.Cancel();
         _duracionAvisoNuevo?.Dispose();
         _duracionAvisoNuevo = null;

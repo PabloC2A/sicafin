@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using System.Threading;
 using System.Windows.Input;
 using System;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Material.Icons;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -43,10 +42,12 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
     private TipoNotificacion tipoNotificacion = TipoNotificacion.Error;
     private bool disposed;
     private readonly ILogger<NavigationStore> logger;
+    private readonly SynchronizationContext? _contextoUi;
 
     public NavigationStore(ILogger<NavigationStore>? logger = null)
     {
         this.logger = logger ?? NullLogger<NavigationStore>.Instance;
+        _contextoUi = AdaptadorUiAvalonia.CapturarContextoUiSiActivo();
     }
 
     public ObservableViewModel? CurrentViewModel
@@ -300,10 +301,11 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
             await Task.Delay(NotificationAutoCloseDelay, cancellationToken);
             if (!cancellationToken.IsCancellationRequested)
             {
-                if (Avalonia.Application.Current is null)
-                    LimpiarNotificacion();
-                else
-                    await Dispatcher.UIThread.InvokeAsync(LimpiarNotificacion);
+                AdaptadorUiAvalonia.EjecutarEnContextoOActual(_contextoUi, () =>
+                {
+                    if (!disposed && !cancellationToken.IsCancellationRequested)
+                        LimpiarNotificacion();
+                });
             }
         }
         catch (TaskCanceledException)

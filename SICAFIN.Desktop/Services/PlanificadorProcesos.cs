@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using SICAFIN.Desktop.Presentation.Messages;
 using SICAFIN.Desktop.Presentation.Lifecycle;
@@ -22,8 +21,10 @@ public sealed class PlanificadorProcesos(
     string database) : IDisposable
 {
     private readonly CancellationTokenSource _vida = new();
-    private DispatcherTimer? _timer;
+    private readonly object _cicloLock = new();
+    private PeriodicTimer? _timer;
     private CancellationTokenSource? _stop;
+    private Task? _bucle;
     private int _revisando;
     private bool _disposed;
 
@@ -38,41 +39,84 @@ public sealed class PlanificadorProcesos(
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         Detener();
-        _stop = new CancellationTokenSource();
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _timer.Tick += OnTick;
-        _timer.Start();
+        var stop = new CancellationTokenSource();
+        var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        var token = stop.Token;
+        lock (_cicloLock)
+        {
+            if (_disposed)
+            {
+                timer.Dispose();
+                stop.Dispose();
+                return;
+            }
+            _stop = stop;
+            _timer = timer;
+            _bucle = EjecutarBucleAsync(timer, token);
+        }
     }
 
     public void Detener()
     {
-        if (_timer is not null)
+        CancellationTokenSource? stop;
+        PeriodicTimer? timer;
+        Task? bucle;
+        lock (_cicloLock)
         {
-            _timer.Stop();
-            _timer.Tick -= OnTick;
+            stop = _stop;
+            timer = _timer;
+            bucle = _bucle;
+            _stop = null;
             _timer = null;
+            _bucle = null;
         }
 
-        var stop = _stop;
-        _stop = null;
         stop?.Cancel();
-        stop?.Dispose();
+        timer?.Dispose();
+        if (stop is not null)
+        {
+            if (bucle is null)
+                stop.Dispose();
+            else
+                _ = bucle.ContinueWith(
+                    static (_, estado) => ((CancellationTokenSource)estado!).Dispose(),
+                    stop,
+                    CancellationToken.None,
+                    TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+        }
     }
 
-    private async void OnTick(object? sender, EventArgs e)
+    private async Task EjecutarBucleAsync(PeriodicTimer timer, CancellationToken token)
     {
-        var stop = _stop;
-        if (stop is null || !PuedeEjecutar) return;
-
-        var token = stop.Token;
         try
         {
-            await RevisarAsync(DateTimeOffset.Now, token);
+            while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false))
+            {
+                if (token.IsCancellationRequested || !PuedeEjecutar) continue;
+                try
+                {
+                    await RevisarAsync(DateTimeOffset.Now, token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (ObjectDisposedException) when (token.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    ReviewFailed(logger, ex);
+                }
+            }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception ex)
+        catch (ObjectDisposedException) { }
+        finally
         {
-            ReviewFailed(logger, ex);
+            timer.Dispose();
         }
     }
 

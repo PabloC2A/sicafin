@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
 using SICAFIN.Application.Seguridad.Comandos;
 
@@ -19,7 +18,7 @@ public sealed partial class MainShellViewModel
     private static readonly TimeSpan BloqueoInactividadPredeterminado = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan CierreTrasBloqueoPredeterminado = TimeSpan.FromMinutes(15);
 
-    private DispatcherTimer? _temporizadorInactividad;
+    private IDisposable? _temporizadorInactividad;
     private long _ultimaActividad = Stopwatch.GetTimestamp();
     private long _inicioBloqueo;
     private TimeSpan _umbralAviso = AvisoInactividadPredeterminado;
@@ -68,9 +67,9 @@ public sealed partial class MainShellViewModel
             _umbralAviso = TimeSpan.FromTicks(Math.Max(TimeSpan.FromSeconds(1).Ticks, _umbralBloqueo.Ticks - TimeSpan.FromMinutes(2).Ticks));
 
         _ultimaActividad = Stopwatch.GetTimestamp();
-        _temporizadorInactividad = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _temporizadorInactividad.Tick += AlComprobarInactividad;
-        _temporizadorInactividad.Start();
+        _temporizadorInactividad?.Dispose();
+        _temporizadorInactividad = AdaptadorUiAvalonia.IniciarTemporizador(
+            TimeSpan.FromSeconds(1), AlComprobarInactividad);
     }
 
     private static TimeSpan LeerMinutos(IConfiguration? configuration, string clave, TimeSpan valorPredeterminado)
@@ -194,9 +193,7 @@ public sealed partial class MainShellViewModel
 
     private void DetenerControlInactividad()
     {
-        if (_temporizadorInactividad is null) return;
-        _temporizadorInactividad.Stop();
-        _temporizadorInactividad.Tick -= AlComprobarInactividad;
+        _temporizadorInactividad?.Dispose();
         _temporizadorInactividad = null;
         LimpiarCredencialesBloqueo();
     }

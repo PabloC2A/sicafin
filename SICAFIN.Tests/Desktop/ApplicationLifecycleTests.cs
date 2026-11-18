@@ -22,6 +22,7 @@ namespace SICAFIN.Tests.Desktop;
 /// Fase 8 — Application Lifecycle: Composition Root, scopes de sesión,
 /// navegación, dispose y contrato de ownership de BootstrapResult.
 /// </summary>
+[Collection("BootstrapLifecycle")]
 public sealed class ApplicationLifecycleTests
 {
     [Fact]
@@ -118,13 +119,13 @@ public sealed class ApplicationLifecycleTests
         string dirLogs = CrearDirLogs();
         try
         {
+            using BootstrapResult bootstrap = Bootstrapper.Iniciar(
+                ["--environment", "Development"],
+                dirLogs,
+                rutaDbOverride: Path.Combine(dirLogs, "f8-t3.db"));
+
             HeadlessAvalonia.Ejecutar(() =>
             {
-                using BootstrapResult bootstrap = Bootstrapper.Iniciar(
-                    ["--environment", "Development"],
-                    dirLogs,
-                    rutaDbOverride: Path.Combine(dirLogs, "f8-t3.db"));
-
                 var window = new Window();
                 var navigator = new RootNavigator(window, bootstrap.Services);
 
