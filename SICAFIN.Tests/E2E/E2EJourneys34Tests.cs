@@ -47,7 +47,7 @@ public sealed class E2EJourneys34Tests : E2EJourneyTest
 
         // Lo retenido no se puede retirar; lo disponible sí.
         await Rejected(mundo.Boot, () => Send(mundo, new RetirarAhorro(cuenta.Valor, 701m, efectivo, u, turno)),
-            "fondos retenidos 300,00");
+            $"fondos retenidos {300m.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)}");
         Exitoso(await Send(mundo, new RetirarAhorro(cuenta.Valor, 100m, efectivo, u, turno)), "RetirarAhorro 100");
         await Rejected(mundo.Boot,
             () => Send(mundo, new RetenerFondosCuentaAhorro(cuenta.Valor, 601m, "Otra", u)), "supera lo disponible");

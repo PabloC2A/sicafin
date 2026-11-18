@@ -24,7 +24,7 @@ public sealed class PlanificadorProcesosTests : E2EJourneyTest
         var service = mundo.Boot.Services.GetRequiredService<PlanificadorProcesos>();
         var session = mundo.Boot.Services.GetRequiredService<SesionActual>();
         if (failure) session.Iniciar(mundo.Sesion with { Permisos = [Permisos.ContabilidadRegistrar] });
-        var local = DateTime.Now.Date.AddHours(10); var now = new DateTimeOffset(local, TimeZoneInfo.Local.GetUtcOffset(local));
+        var local = new DateTime(2026, 6, 15, 10, 0, 0, DateTimeKind.Local); var now = new DateTimeOffset(local, TimeZoneInfo.Local.GetUtcOffset(local));
         await service.RevisarAsync(now);
         session.Iniciar(mundo.Sesion);
         await service.RevisarAsync(now.AddSeconds(15));
