@@ -46,7 +46,7 @@ internal sealed class CreditoRepositorio(SicafinDbContext context)
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<Credito>> ListarActivosPorOficialAsync(Guid oficialId, CancellationToken ct = default) =>
-        await Set.AsNoTracking()
+        await Set.AsTracking()
             .Include(c => c.Cuotas.OrderBy(q => q.Numero))
             .Where(c => c.Estado == EstadoCredito.Activo && c.OficialId == oficialId)
             .ToListAsync(ct);

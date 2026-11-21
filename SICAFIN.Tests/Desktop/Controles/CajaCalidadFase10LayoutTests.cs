@@ -1,5 +1,7 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Styling;
+using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MediatR;
@@ -8,6 +10,7 @@ using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Desktop.Controls;
 using SICAFIN.Desktop.Controls.Caja;
+using SICAFIN.Desktop.Controls.Forms;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Views.Ventanilla;
 using SICAFIN.Desktop.ViewModels.Ventanilla;
@@ -18,6 +21,65 @@ namespace SICAFIN.Tests.Desktop.Controles;
 
 public sealed class CajaCalidadFase10LayoutTests
 {
+    [Fact]
+    public Task Movimientos_FocoDeTecladoMuestraDescripcionCompleta()
+        => HeadlessAvalonia.EjecutarAsync(() =>
+        {
+            const string descripcion = "Reposición de efectivo para operaciones en ventanilla con detalle suficiente para ocupar varias líneas";
+            var tabla = new MovimientosCajaTable
+            {
+                Movimientos = [new MovimientoCajaDto("Entrada", 10m, 10m, new(2026, 11, 15), descripcion, "cajero")]
+            };
+            var ventana = new Window { Width = 650, Height = 400, Content = tabla };
+            try
+            {
+                ventana.Show(); Dispatcher.UIThread.RunJobs(); ventana.UpdateLayout();
+                var lista = Assert.Single(tabla.GetVisualDescendants().OfType<ListBox>());
+                var fila = Assert.Single(lista.GetVisualDescendants().OfType<ListBoxItem>());
+                Assert.True(fila.Focus(NavigationMethod.Tab));
+                Dispatcher.UIThread.RunJobs(); ventana.UpdateLayout();
+                Assert.Same(fila, ventana.FocusManager!.GetFocusedElement());
+                var texto = Assert.Single(lista.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("descripcion-movimiento"));
+                Assert.Equal(descripcion, texto.Text);
+                Assert.Equal(TextWrapping.Wrap, texto.TextWrapping);
+                Assert.Equal(TextTrimming.None, texto.TextTrimming);
+            }
+            finally { ventana.Close(); }
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public Task Ventanilla_MuestraElErrorDeMontoEnElEditorYLimpiaAlCorregir()
+        => HeadlessAvalonia.EjecutarAsync(async () =>
+        {
+            var mediador = Substitute.For<IMediator>();
+            mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
+                .Returns(Resultado<TurnoCajaDto?>.Exitoso(CajaCalidadFase10Datos.Turno()));
+            using var navegacion = new NavigationStore();
+            var tablero = new VentanillaViewModel(mediador, CajaCalidadFase10Datos.Sesion(), navegacion);
+            await tablero.CargaActual;
+
+            var vista = new VentanillaView { DataContext = tablero };
+            var ventana = new Window { Content = vista };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var monto = vista.FindControl<AmountInput>("montoInput")!;
+                var editor = monto.FindControl<NumericUpDown>("NumeroInterno")!;
+
+                await tablero.RegistrarMovimientoCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(DataValidationErrors.GetHasErrors(editor));
+
+                monto.SetCurrentValue(AmountInput.AmountProperty, 10m);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(10m, tablero.MontoMovimiento);
+                Assert.False(DataValidationErrors.GetHasErrors(editor));
+            }
+            finally { ventana.Close(); }
+        });
+
     [Theory]
     [InlineData(720, false)]
     [InlineData(1280, false)]

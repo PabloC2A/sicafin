@@ -150,9 +150,12 @@ public sealed partial class BalanceViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var xls = _reportes.BalanceExcel([.. Balance]);
-            var ruta = await _exportador.GuardarYAbrirAsync(
-                xls, GuardadorReportes.NombreUnico($"balance-{AnioConsultado}{MesConsultado:D2}", "xlsx"), ct);
+            var saldos = Balance.ToArray();
+            var nombreArchivo = GuardadorReportes.NombreUnico($"balance-{AnioConsultado}{MesConsultado:D2}", "xlsx");
+            var xls = await GeneracionExcel.EjecutarAsync(() => _reportes.BalanceExcel(saldos), ct);
+            if (!Vigente()) return;
+
+            var ruta = await _exportador.GuardarYAbrirAsync(xls, nombreArchivo, ct);
             if (!Vigente()) return;
             _navigationStore.MostrarExito($"Balance exportado en:\n{ruta}", "Reporte Generado");
         }, ex => { if (Vigente()) _navigationStore.MostrarErrorInesperado(ex, "Error al exportar Excel"); }, mensaje: "Generando balance en Excel...");

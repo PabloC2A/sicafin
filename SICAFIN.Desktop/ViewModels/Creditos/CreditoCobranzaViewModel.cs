@@ -17,6 +17,7 @@ using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Domain.Creditos;
 
 namespace SICAFIN.Desktop.ViewModels.Creditos;
 
@@ -49,6 +50,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
 
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
+    private readonly ObservadorSesion _observadorSesion;
     private readonly NavigationStore _navigationStore;
 
     [ObservableProperty]
@@ -88,7 +90,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
     public decimal CuotaMora => Credito?.ProximaCuota?.MoraPendiente ?? 0m;
     public decimal CuotaCargos => Credito?.ProximaCuota?.CargosPendientes ?? 0m;
     public decimal SobrepagoRecibo { get; private set; }
-    public bool HayUltimoPagoReversible => Credito?.Transacciones is { Count: > 0 } t && t[^1].Tipo is "Pago" or "Sobrepago";
+    public bool HayUltimoPagoReversible => Credito?.PuedeReversarUltimoPago == true;
     public bool HaySaldoAFavor => Credito?.SaldoAFavor > 0m;
 
     public bool HayCuotaPendiente => Credito?.ProximaCuota is not null;
@@ -171,9 +173,14 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         BusyMessage = "Procesando cobro...";
         _mediador = mediador;
         _sesion = sesion;
+        _observadorSesion = new ObservadorSesion(sesion, NotificarAccionesDisponibles);
         _navigationStore = navigationStore;
         _dialogos = dialogos;
     }
+
+    protected override void AlActivar() => _observadorSesion.Iniciar();
+
+    protected override void AlDesactivar() => _observadorSesion.Detener();
 
     partial void OnCreditoChanged(CreditoDto? value)
     {
@@ -234,12 +241,13 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
 
     /// <summary>Solo errores de su sección: el motivo de reversión no bloquea el cobro.</summary>
     private bool PuedeCobrar() =>
-        PuedeUsarCredito && !MostrarRecibo && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar) && ObtenerError(nameof(MontoCobro)) is null
+        PuedeUsarCredito && MostrarFormularioCobro && ObtenerError(nameof(MontoCobro)) is null
         && ObtenerError(nameof(MedioPagoId)) is null
         && ObtenerError(nameof(Referencia)) is null;
 
     /// <summary>Solo errores de su sección: un cobro inválido no bloquea la reversión.</summary>
-    private bool PuedeReversar() => PuedeUsarCredito && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar) && ObtenerError(nameof(MotivoReversion)) is null;
+    private bool PuedeReversar() => PuedeUsarCredito && HayUltimoPagoReversible
+        && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar) && ObtenerError(nameof(MotivoReversion)) is null;
 
     private bool PuedeReembolsarFavor() =>
         PuedeUsarCredito && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar) && ObtenerError(nameof(MontoReembolso)) is null
@@ -277,7 +285,7 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
     [RelayCommand(CanExecute = nameof(PuedeCobrar))]
     private async Task ConfirmarCobroAsync(CancellationToken ct)
     {
-        if (IsBusy || _requiereRecarga || MostrarRecibo || HayErrorCarga || !_sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar)) return;
+        if (IsBusy || _requiereRecarga || MostrarRecibo || HayErrorCarga || !TienePermisoCobro) return;
         if (Credito is null)
         {
             _navigationStore.MostrarError("Consulte un crédito activo primero.");
@@ -346,6 +354,8 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
             return;
         }
 
+        if (Credito.UltimoPagoReversible is not { } pago) return;
+
         if (TurnoActivo is null)
         {
             _navigationStore.MostrarError("Para devolver el pago se necesita un turno de caja abierto.");
@@ -361,16 +371,32 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         var creditoId = Credito.Id;
         var numero = Credito.NumeroCredito;
         var motivo = MotivoReversion.Trim();
+        var esSobrepago = pago.Tipo == nameof(TipoTransaccionCredito.Sobrepago);
+        var tipo = esSobrepago ? "Valor a favor" : "Pago de cuota";
+        var comando = new ReversarPagoCredito(creditoId, motivo, _sesion.UsuarioId, TurnoActivo.Id)
+        {
+            SecuenciaPagoRevisado = pago.Secuencia,
+        };
         _navigationStore.ShowConfirmation(
             title: "Reversión del último pago",
-            message: $"¿Confirma la anulación del último pago realizado en el crédito {numero}? Se restaurarán sus abonos y se creará el movimiento contrario.",
+            message: esSobrepago
+                ? "Se devolverá el valor a favor indicado y se registrará su reverso."
+                : "Se restaurarán los abonos de este pago y se registrará su reverso.",
             confirmText: "Reversar pago",
-            confirmCommand: CrearConfirmacionCobranza(new ReversarPagoCredito(creditoId, motivo, _sesion.UsuarioId, TurnoActivo.Id), creditoId,
-                SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar, _ => { _navigationStore.MostrarExito("Último pago reversado. Sus abonos a las cuotas fueron restaurados."); _navigationStore.IrACreditos(creditoId); return Task.CompletedTask; }, TurnoActivo.Id),
+            confirmCommand: CrearConfirmacionCobranza(comando, creditoId,
+                SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar, _ =>
+                {
+                    _navigationStore.MostrarExito(esSobrepago ? "Valor a favor reversado." : "Pago reversado. Se restauraron sus abonos a las cuotas.");
+                    _navigationStore.IrACreditos(creditoId);
+                    return Task.CompletedTask;
+                }, TurnoActivo.Id),
             isDanger: true,
             details:
             [
                 ("Operación:", numero),
+                ("Movimiento:", $"{tipo} · N.º {pago.Secuencia}"),
+                ("Monto:", $"$ {pago.Monto:N2}"),
+                ("Fecha del movimiento:", $"{pago.Fecha:dd/MM/yyyy}"),
                 ("Motivo:", motivo),
             ]);
         await Task.CompletedTask;
@@ -429,8 +455,11 @@ public sealed partial class CreditoCobranzaViewModel : MediosPagoBase
         }
     }
 
-    [RelayCommand]
-    private void IrATurno() => _navigationStore.IrATurno();
+    [RelayCommand(CanExecute = nameof(PuedeNavegarACaja))]
+    private void IrATurno()
+    {
+        if (PuedeNavegarACaja) _navigationStore.IrATurno();
+    }
 
     [RelayCommand]
     private void NuevoCobro()

@@ -73,7 +73,7 @@ public sealed class InicioShellCalidadFase12Tests
     [InlineData("cartera", false)] [InlineData("cartera", true)]
     public async Task Reporte_DeOtraSesionNoRenderizaNiGuardaNiNotifica(string tipo, bool excepcion)
     {
-        var m = Substitute.For<IMediator>(); var reportes = Substitute.For<IServicioReportes>(); using var nav = new NavigationStore(); var s = ContabilidadFase8Datos.Sesion();
+        var m = Substitute.For<IMediator>(); var reportes = Substitute.For<IServicioReportes>(); using var nav = new NavigationStore(); var s = ReportesViewModelTests.SesionConReportes();
         var libro = new TaskCompletionSource<Resultado<IReadOnlyList<LineaDiarioDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var balance = new TaskCompletionSource<Resultado<IReadOnlyList<BalanceLineaDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var cartera = new TaskCompletionSource<Resultado<IReadOnlyList<FilaCarteraDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -97,7 +97,7 @@ public sealed class InicioShellCalidadFase12Tests
     {
         var m = Substitute.For<IMediator>(); using var nav = new NavigationStore(); var pendiente = new TaskCompletionSource<Resultado<IReadOnlyList<LineaDiarioDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
         m.Send(Arg.Any<ConsultarLibroDiario>(), Arg.Any<CancellationToken>()).Returns(pendiente.Task);
-        var vm = new ReportesViewModel(m, Substitute.For<IServicioReportes>(), nav, FechaFija.Defecto, ContabilidadFase8Datos.Sesion());
+        var vm = new ReportesViewModel(m, Substitute.For<IServicioReportes>(), nav, FechaFija.Defecto, ReportesViewModelTests.SesionConReportes());
         var primera = vm.GenerarLibroPdfCommand.ExecuteAsync(null); await vm.GenerarBalanceExcelCommand.ExecuteAsync(null);
         pendiente.SetResult(Resultado<IReadOnlyList<LineaDiarioDto>>.Fallido(DomainError.Invalid("Sin conexión"))); await primera;
         Assert.DoesNotContain(m.ReceivedCalls(), c => c.GetArguments().FirstOrDefault() is ConsultarBalanceComprobacion);

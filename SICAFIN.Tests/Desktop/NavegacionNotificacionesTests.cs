@@ -114,13 +114,29 @@ public sealed class NavegacionNotificacionesTests
         mediator.Send(Arg.Any<ListarCajas>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CajaDto>>.Exitoso([]));
         var result = await new ResolvedorDestinoNotificacion(mediator, _ => true).ResolverAsync(Aviso("TurnoSinCerrar", turnos[10].Id), default);
         Assert.Equal(Rutas.HistorialTurnos, result.Valor.Ruta);
+
+        var cargaPendiente = new TaskCompletionSource<Resultado<IReadOnlyList<TurnoCajaDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        mediator.Send(Arg.Any<ListarTurnos>(), Arg.Any<CancellationToken>()).Returns(cargaPendiente.Task);
         using var nav = new NavigationStore();
         var vm = new CajaHistorialViewModel(mediator, new SesionActual(), nav);
         vm.SeleccionarDesdeAviso(Assert.IsType<TurnoCajaParams>(result.Valor.Parametro).TurnoId);
+        Assert.Null(vm.TurnoSeleccionado);
+
+        cargaPendiente.SetResult(Resultado<IReadOnlyList<TurnoCajaDto>>.Exitoso(turnos));
         await vm.CargaActual;
         Assert.Equal(turnos[10].Id, vm.TurnoSeleccionado?.Id);
         Assert.Equal(2, vm.CurrentPage);
         Assert.Contains(vm.DisplayedItems, t => t.Id == turnos[10].Id);
+
+        vm.SearchText = "sin coincidencia";
+        await vm.FiltrarCommand.ExecuteAsync(null);
+        Assert.Null(vm.TurnoSeleccionado);
+        Assert.Empty(vm.DisplayedItems);
+
+        vm.SearchText = string.Empty;
+        await vm.RecargarCommand.ExecuteAsync(null);
+        Assert.Null(vm.TurnoSeleccionado);
+        Assert.Equal(1, vm.CurrentPage);
     }
 
     [Fact]

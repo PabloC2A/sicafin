@@ -29,7 +29,7 @@ public sealed class InicioShellCalidadFase12LayoutTests
             var encabezado = Assert.Single(vista.GetVisualDescendants().OfType<PageHeader>());
             Assert.Equal("Socios", encabezado.Title); Assert.Equal("Inicio › Socios", encabezado.Breadcrumb); Assert.False(encabezado.ShowPrimaryAction);
         });
-        var vm = new ReportesViewModel(Substitute.For<IMediator>(), Substitute.For<IServicioReportes>(), nav, FechaFija.Defecto);
+        var vm = new ReportesViewModel(Substitute.For<IMediator>(), Substitute.For<IServicioReportes>(), nav, FechaFija.Defecto, ReportesViewModelTests.SesionConReportes());
         Verificar(new ReportesView { DataContext = vm }, vista =>
         {
             var comandos = new System.Windows.Input.ICommand[] { vm.GenerarLibroPdfCommand, vm.GenerarLibroExcelCommand, vm.GenerarBalancePdfCommand, vm.GenerarBalanceExcelCommand, vm.GenerarCarteraPdfCommand };

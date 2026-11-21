@@ -1,12 +1,20 @@
 using MediatR;
 using NSubstitute;
+using SICAFIN.Application.Caja.Consultas;
+using SICAFIN.Application.Caja.Dtos;
+using SICAFIN.Application.Catalogos.Consultas;
+using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Creditos;
+using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Seguridad;
+using SICAFIN.Tests.Desktop.ViewModels;
 namespace SICAFIN.Tests.Desktop;
 public sealed class CobroSeleccionTests
 {
@@ -22,11 +30,14 @@ public sealed class CobroSeleccionTests
         mediator.Send(new ListarCreditos(socio.Id), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CreditoDto>>.Exitoso([primero, segundo]));
         Action<ClienteDto>? seleccionar = null;
         dialogos.When(d => d.MostrarSelectorSocio(Arg.Any<Action<ClienteDto>>(), Arg.Any<string?>())).Do(c => seleccionar = c.Arg<Action<ClienteDto>>());
-        var vm = new CreditoCobranzaViewModel(mediator, new SesionActual(), nav, dialogos);
+        var sesion = CreditoFase7Datos.Sesion(Permisos.AhorrosOperar, Permisos.CreditosConsultar);
+        var vm = new CreditoCobranzaViewModel(mediator, sesion, nav, dialogos);
         vm.ElegirSocioCommand.Execute(null);
         Assert.NotNull(seleccionar);
+        Assert.True(vm.MostrarAyudaSocio);
         seleccionar(socio);
         await vm.CargaActual;
+        Assert.False(vm.MostrarAyudaSocio);
         Assert.Equal(2, vm.CreditosParaCobro.Count);
         Assert.Null(vm.Credito);
         Assert.False(vm.PuedeRegistrarCobro);
@@ -61,14 +72,83 @@ public sealed class CobroSeleccionTests
     }
 
     [Fact]
+    public async Task SoloPermisoDeVentanilla_NoOfreceCobrarUnCreditoCargado()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var vm = new CreditoCobranzaViewModel(mediador, CreditoFase7Datos.Sesion(Permisos.AhorrosOperar), nav)
+        {
+            Credito = NavegacionNotificacionesTests.Credito(Guid.NewGuid()),
+        };
+
+        Assert.False(vm.MostrarFormularioCobro);
+        Assert.False(vm.ConfirmarCobroCommand.CanExecute(null));
+        await vm.ConfirmarCobroCommand.ExecuteAsync(null);
+        Assert.Null(nav.CurrentModalViewModel);
+    }
+
+    [Fact]
     public void CreditoPagado_NoCargaFormularioDeCobro()
     {
         var mediator = Substitute.For<IMediator>();
         using var nav = new NavigationStore();
-        var vm = new CreditoCobranzaViewModel(mediator, new SesionActual(), nav);
-        vm.ElegirCreditoCommand.Execute(NavegacionNotificacionesTests.Credito(Guid.NewGuid(), "Pagado"));
+        var sesion = CreditoFase7Datos.Sesion(Permisos.AhorrosOperar, Permisos.CreditosConsultar);
+        var vm = new CreditoCobranzaViewModel(mediator, sesion, nav);
+        var pagado = NavegacionNotificacionesTests.Credito(Guid.NewGuid(), "Pagado");
+        Assert.False(vm.ElegirCreditoCommand.CanExecute(pagado));
+        vm.ElegirCreditoCommand.Execute(pagado);
         Assert.Null(vm.Credito);
         Assert.Empty(mediator.ReceivedCalls());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Selector_CreditoPagadoPermiteReembolsoBancarioYExigeTurnoEnEfectivo(bool efectivo)
+    {
+        var mediator = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var sesion = CreditoFase7Datos.Sesion(Permisos.CreditosConsultar, Permisos.CreditosAprobar);
+        var resumen = NavegacionNotificacionesTests.Credito(Guid.NewGuid(), "Pagado") with { SaldoCapital = 0m, SaldoAFavor = 25m };
+        var detalle = resumen with
+        {
+            Transacciones = [new("Reversion", 10m, 0m, 0m, 0m, new(2026, 10, 5), sesion.UsuarioId, null)],
+            UltimoPagoReversible = new("Pago", 10m, 10m, 0m, 0m, new(2026, 10, 4), sesion.UsuarioId, null) { Secuencia = 2 },
+        };
+        var medio = new MedioPagoDto(Guid.NewGuid(), efectivo ? "Efectivo" : "Transferencia", null, efectivo, 1, true);
+        mediator.Send(new ObtenerCredito(resumen.Id), Arg.Any<CancellationToken>()).Returns(Resultado<CreditoDto>.Exitoso(detalle));
+        mediator.Send(Arg.Any<ListarMediosPago>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<MedioPagoDto>>.Exitoso([medio]));
+        mediator.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>()).Returns(Resultado<TurnoCajaDto?>.Exitoso(null));
+        mediator.Send(Arg.Any<ReembolsarFavor>(), Arg.Any<CancellationToken>()).Returns(Resultado<Guid>.Exitoso(resumen.Id));
+        var vm = new CreditoCobranzaViewModel(mediator, sesion, nav);
+
+        Assert.True(vm.ElegirCreditoCommand.CanExecute(resumen));
+        vm.ElegirCreditoCommand.Execute(resumen);
+        await vm.CargaActual;
+
+        Assert.Same(detalle, vm.Credito);
+        Assert.True(vm.MostrarReembolso);
+        Assert.True(vm.MostrarReversion);
+        Assert.False(vm.MostrarFormularioCobro);
+        Assert.False(vm.ConfirmarCobroCommand.CanExecute(null));
+        Assert.False(vm.PuedeNavegarACaja);
+
+        vm.MedioPagoId = medio.Id;
+        await vm.ReembolsarFavorCommand.ExecuteAsync(null);
+        if (efectivo)
+        {
+            Assert.Null(nav.CurrentModalViewModel);
+            Assert.Equal("El reembolso en efectivo necesita un turno de caja abierto.", nav.MensajeNotificacion);
+            await mediator.DidNotReceive().Send(Arg.Any<ReembolsarFavor>(), Arg.Any<CancellationToken>());
+        }
+        else
+        {
+            var dialogo = Assert.IsType<ConfirmationDialogViewModel>(nav.CurrentModalViewModel);
+            dialogo.ConfirmCommand.Execute(null);
+            await mediator.Received(1).Send(new ReembolsarFavor(resumen.Id, 25m, medio.Id, sesion.UsuarioId), Arg.Any<CancellationToken>());
+        }
+
+        await mediator.DidNotReceive().Send(Arg.Any<PagarCuota>(), Arg.Any<CancellationToken>());
     }
     [Fact]
     public async Task DosCreditosActivos_ElegirSegundo_CargaEseIdSinRegistrarPago()
@@ -82,7 +162,8 @@ public sealed class CobroSeleccionTests
         mediator.Send(new ObtenerCredito(segundo.Id), Arg.Any<CancellationToken>()).Returns(Resultado<CreditoDto>.Exitoso(segundo));
         mediator.Send(Arg.Any<SICAFIN.Application.Catalogos.Consultas.ListarMediosPago>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<SICAFIN.Application.Catalogos.Dtos.MedioPagoDto>>.Exitoso([]));
         mediator.Send(Arg.Any<SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>()).Returns(Resultado<SICAFIN.Application.Caja.Dtos.TurnoCajaDto?>.Exitoso(null));
-        var vm = new CreditoCobranzaViewModel(mediator, new SesionActual(), nav);
+        var sesion = CreditoFase7Datos.Sesion(Permisos.AhorrosOperar, Permisos.CreditosConsultar);
+        var vm = new CreditoCobranzaViewModel(mediator, sesion, nav);
         vm.CargarPorSocio(socio); await vm.CargaActual;
         vm.ElegirCreditoCommand.Execute(segundo); await vm.CargaActual;
         Assert.Equal(segundo.Id, vm.Credito?.Id);

@@ -312,8 +312,11 @@ public sealed partial class LibroDiarioViewModel : PagedViewModelBase<LineaDiari
 
         await EjecutarOperacionAsync(async () =>
         {
-            var pdf = _reportes.LibroDiarioPdf(
-                [.. Diario], $"Libro diario {_desdeConsultado:yyyy-MM-dd} a {_hastaConsultado:yyyy-MM-dd}");
+            var lineas = Diario.ToArray();
+            var titulo = $"Libro diario {_desdeConsultado:yyyy-MM-dd} a {_hastaConsultado:yyyy-MM-dd}";
+            var pdf = await Task.Run(() => _reportes.LibroDiarioPdf(lineas, titulo), ct);
+            if (!Vigente()) return;
+
             var ruta = await _exportador.GuardarYAbrirAsync(
                 pdf, GuardadorReportes.NombreUnico("libro", "pdf"), ct);
             if (!Vigente()) return;

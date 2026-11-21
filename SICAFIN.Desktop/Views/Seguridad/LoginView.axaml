@@ -65,7 +65,7 @@
                                 </StackPanel>
                             </StackPanel>
 
-                            <Border Classes="form-error-alert" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.LiveSetting="Assertive">
+                            <Border Classes="form-error-alert" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                                     <material:MaterialIcon Kind="AlertCircleOutline" Width="20" Height="20" Foreground="{DynamicResource ErrorTextColor}" VerticalAlignment="Top"/>
                                     <TextBlock Grid.Column="1" Text="{Binding ErrorMessage}" Classes="form-error-alert-text" TextWrapping="Wrap"/>

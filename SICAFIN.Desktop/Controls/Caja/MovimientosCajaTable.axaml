@@ -3,6 +3,15 @@
  xmlns:dto="using:SICAFIN.Application.Caja.Dtos"
  x:Class="SICAFIN.Desktop.Controls.Caja.MovimientosCajaTable"
              xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
+ <UserControl.Styles>
+  <Style Selector="TextBlock.descripcion-movimiento">
+   <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="ListBoxItem:selected TextBlock.descripcion-movimiento, ListBoxItem:focus-within TextBlock.descripcion-movimiento">
+   <Setter Property="TextTrimming" Value="None" />
+   <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+ </UserControl.Styles>
  <controls:StandardTable ContentMinWidth="900" Footer="{Binding Footer, RelativeSource={RelativeSource AncestorType=local:MovimientosCajaTable}}">
   <controls:StandardTable.Header>
    <Grid ColumnDefinitions="170,110,130,130,*" ColumnSpacing="16">
@@ -14,7 +23,7 @@
    </Grid>
   </controls:StandardTable.Header>
   <controls:StandardTable.Rows>
-   <ListBox Classes="virtualized-table" ItemsSource="{Binding Movimientos, RelativeSource={RelativeSource AncestorType=local:MovimientosCajaTable}}">
+   <ListBox Classes="virtualized-table" AutomationProperties.Name="Movimientos de caja" AutomationProperties.HelpText="Selecciona un movimiento para leer su descripción completa." ItemsSource="{Binding Movimientos, RelativeSource={RelativeSource AncestorType=local:MovimientosCajaTable}}">
     <ListBox.ItemTemplate>
      <DataTemplate x:DataType="dto:MovimientoCajaDto">
       <Border Classes="data-row">
@@ -23,7 +32,7 @@
         <TextBlock Grid.Column="1" Text="{Binding Tipo}" Classes="entity-tipo" VerticalAlignment="Center" />
         <TextBlock Grid.Column="2" Classes="entity-mono" Text="{Binding Monto, StringFormat={}$ {0:N2}}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
         <TextBlock Grid.Column="3" Classes="entity-mono" Text="{Binding Efecto, StringFormat='$ {0:+#,##0.00;-#,##0.00;0.00}'}" TextAlignment="Right" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="4" Text="{Binding Descripcion, Converter={x:Static converters:TextoOpcionalConverter.Instancia}}" ToolTip.Tip="{Binding Descripcion}" Classes="caption-text" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="4" Text="{Binding Descripcion, Converter={x:Static converters:TextoOpcionalConverter.Instancia}}" ToolTip.Tip="{Binding Descripcion}" Classes="caption-text descripcion-movimiento" VerticalAlignment="Center" />
        </Grid>
       </Border>
      </DataTemplate>

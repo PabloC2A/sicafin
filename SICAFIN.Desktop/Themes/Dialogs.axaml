@@ -55,7 +55,6 @@
     </Style>
 
     <Style Selector="Border.form-error-alert">
-        <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
         <Setter Property="Background" Value="{DynamicResource ErrorAlertSurfaceColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ErrorBorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -73,6 +72,7 @@
     </Style>
 
     <Style Selector="TextBlock.form-error-alert-text">
+        <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
         <Setter Property="Foreground" Value="{DynamicResource ErrorTextColor}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>

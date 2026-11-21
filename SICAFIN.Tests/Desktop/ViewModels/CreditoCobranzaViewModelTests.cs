@@ -66,7 +66,12 @@ public sealed class CreditoCobranzaViewModelTests
         TasaAnual: 15.60m, PlazoMeses: 24, Estado: estado,
         FechaSolicitud: new DateOnly(2026, 3, 1), FechaAprobacion: new DateOnly(2026, 3, 5),
         FechaDesembolso: new DateOnly(2026, 3, 6), SaldoCapital: 4200m,
-        Cuotas: [CuotaPendiente()], Garantes: [], Garantias: [], Transacciones: []);
+        Cuotas: [CuotaPendiente()], Garantes: [], Garantias: [], Transacciones: [])
+        {
+            UltimoPagoReversible = estado == "Activo"
+                ? new("Pago", 75m, 50m, 25m, 0m, new(2026, 9, 28), "cajero1", null) { Secuencia = 3 }
+                : null,
+        };
 
     private static MedioPagoDto Efectivo() => new(
         Id: Guid.NewGuid(), Nombre: "Efectivo", Descripcion: null, EsEfectivo: true, Orden: 1, Activo: true);
@@ -209,6 +214,9 @@ public sealed class CreditoCobranzaViewModelTests
 
         await vm.ReversarCommand.ExecuteAsync(null);
 
-        Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        var dialogo = Assert.IsType<ConfirmationDialogViewModel>(navigationStore.CurrentModalViewModel);
+        Assert.True(dialogo.IsDanger);
+        Assert.Contains(dialogo.Details, d => d.Label == "Movimiento:" && d.Value == "Pago de cuota · N.º 3");
+        Assert.Contains(dialogo.Details, d => d.Label == "Monto:" && d.Value == $"$ {75m:N2}");
     }
 }

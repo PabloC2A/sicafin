@@ -187,33 +187,49 @@ public sealed class PlanificadorProcesos(
                 var slot = now.UtcDateTime.ToString(cron.ConSegundos ? "yyyyMMddHHmmss" : "yyyyMMddHHmm", CultureInfo.InvariantCulture);
                 var record = Path.Combine(folder, slot + ".json");
                 if (File.Exists(record)) continue;
-                using (var claim = new FileStream(record, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
-                {
-                    await JsonSerializer.SerializeAsync(claim, new { Estado = "Iniciada", Usuario = actor, Momento = now }, cancellationToken: ct);
-                    await claim.FlushAsync(ct);
-                }
+                await PublicarRegistroAsync(record, new { Estado = "Iniciada", Usuario = actor, Momento = now }, false, ct);
 
+                SICAFIN.Domain.Common.Resultado<bool> result;
                 try
                 {
-                    var result = await procesos.EjecutarAsync(process.Id, actor, ct);
-                    await File.WriteAllTextAsync(record, JsonSerializer.Serialize(new
-                    {
-                        Estado = result.EsExitoso ? "Correcta" : "Fallida",
-                        Usuario = actor,
-                        Momento = now,
-                        Errores = result.Errores.Select(e => e.Mensaje).ToArray()
-                    }), ct);
-                    if (!result.EsExitoso) JobFailed(logger, process.Nombre, MensajesError.Unir(result.Errores), null);
+                    result = await procesos.EjecutarAsync(process.Id, actor, ct);
                 }
                 catch (Exception ex)
                 {
-                    await File.WriteAllTextAsync(record, JsonSerializer.Serialize(new
+                    await PublicarRegistroAsync(record, new
                     {
                         Estado = "Interrumpida", Usuario = actor, Momento = now, Error = ex.Message
-                    }), CancellationToken.None);
+                    }, true, CancellationToken.None);
                     throw;
                 }
+                await PublicarRegistroAsync(record, new
+                {
+                    Estado = result.EsExitoso ? "Correcta" : "Fallida",
+                    Usuario = actor,
+                    Momento = now,
+                    Errores = result.Errores.Select(e => e.Mensaje).ToArray()
+                }, true, CancellationToken.None);
+                if (!result.EsExitoso) JobFailed(logger, process.Nombre, MensajesError.Unir(result.Errores), null);
             }
+        }
+    }
+
+    private static async Task PublicarRegistroAsync<T>(string record, T contenido, bool reemplazar, CancellationToken ct)
+    {
+        var provisional = record + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var archivo = new FileStream(provisional, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                await JsonSerializer.SerializeAsync(archivo, contenido, cancellationToken: ct);
+                await archivo.FlushAsync(ct);
+            }
+            ct.ThrowIfCancellationRequested();
+            File.Move(provisional, record, reemplazar);
+        }
+        finally
+        {
+            if (File.Exists(provisional)) File.Delete(provisional);
         }
     }
 

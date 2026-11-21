@@ -24,7 +24,7 @@
                     <material:MaterialIcon Kind="{StaticResource ActionIconRefresh}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}" />
                 </Button>
             </Grid>
-            <TextBlock Text="Un clic destaca la fila. Doble clic o Enter selecciona al socio." Classes="caption-text" TextWrapping="Wrap" />
+            <TextBlock Text="Un clic destaca la fila. Doble clic o Enter selecciona al socio." IsVisible="{Binding TieneResultados}" Classes="caption-text" TextWrapping="Wrap" />
         </StackPanel>
         <Grid Grid.Row="3" MinHeight="80">
             <ListBox x:Name="SocioResults" AutomationProperties.Name="Resultados de socios" ItemsSource="{Binding DisplayedItems}"
@@ -72,7 +72,7 @@
             </Border>
         </Grid>
         <StackPanel Grid.Row="4" Spacing="16">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" IsVisible="{Binding TieneResultados}">
                 <TextBlock Classes="caption-text" TextWrapping="Wrap" VerticalAlignment="Center">
                     <Run Text="Mostrando " /><Run Text="{Binding ShowingFrom}" /><Run Text="–" /><Run Text="{Binding ShowingTo}" />
                     <Run Text=" de " /><Run Text="{Binding TotalItems}" /><Run Text=" socios" />

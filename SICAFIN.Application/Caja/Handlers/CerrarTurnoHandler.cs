@@ -18,6 +18,8 @@ internal sealed class CerrarTurnoHandler(
             return DomainError.NotFound("Turno", comando.TurnoId);
         if (!turno.PerteneceA(comando.UsuarioId))
             return DomainError.Forbidden("El turno debe cerrarlo su operador asignado, después de contar su efectivo.");
+        if (comando.SaldoSistemaRevisado is { } saldoRevisado && (!turno.EstaAbierto || turno.SaldoSistema != saldoRevisado))
+            return DomainError.Conflict("El turno cambió después de revisar el arqueo. Actualice el turno y revise el conteo.");
 
         try
         {

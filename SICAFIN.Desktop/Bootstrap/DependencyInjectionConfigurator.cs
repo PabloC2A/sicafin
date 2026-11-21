@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
@@ -117,6 +118,54 @@ internal static class DependencyInjectionConfigurator
         }
     }
 
+    // Aprobación, cobranza y cartera comparten el crédito persistido, sin retener el DbContext de la sesión.
+    private sealed class MediadorCredito(IServiceScopeFactory scopes) : IMediator
+    {
+        public Task<T> Send<T>(IRequest<T> request, CancellationToken cancellationToken = default) =>
+            EnAmbito(m => m.Send(request, cancellationToken));
+
+        public Task Send<T>(T request, CancellationToken cancellationToken = default) where T : IRequest =>
+            EnAmbito(m => m.Send(request, cancellationToken));
+
+        public Task<object?> Send(object request, CancellationToken cancellationToken = default) =>
+            EnAmbito(m => m.Send(request, cancellationToken));
+
+        public Task Publish(object notification, CancellationToken cancellationToken = default) =>
+            EnAmbito(m => m.Publish(notification, cancellationToken));
+
+        public Task Publish<T>(T notification, CancellationToken cancellationToken = default) where T : INotification =>
+            EnAmbito(m => m.Publish(notification, cancellationToken));
+
+        public IAsyncEnumerable<T> CreateStream<T>(IStreamRequest<T> request, CancellationToken cancellationToken = default) =>
+            EnAmbito((m, ct) => m.CreateStream(request, ct), cancellationToken);
+
+        public IAsyncEnumerable<object?> CreateStream(object request, CancellationToken cancellationToken = default) =>
+            EnAmbito((m, ct) => m.CreateStream(request, ct), cancellationToken);
+
+        private async Task<T> EnAmbito<T>(Func<IMediator, Task<T>> ejecutar)
+        {
+            using var scope = scopes.CreateScope();
+            return await ejecutar(scope.ServiceProvider.GetRequiredService<IMediator>());
+        }
+
+        private async Task EnAmbito(Func<IMediator, Task> ejecutar)
+        {
+            using var scope = scopes.CreateScope();
+            await ejecutar(scope.ServiceProvider.GetRequiredService<IMediator>());
+        }
+
+        private async IAsyncEnumerable<T> EnAmbito<T>(Func<IMediator, CancellationToken, IAsyncEnumerable<T>> ejecutar,
+            [EnumeratorCancellation] CancellationToken ct)
+        {
+            using var scope = scopes.CreateScope();
+            await foreach (var element in ejecutar(scope.ServiceProvider.GetRequiredService<IMediator>(), ct).WithCancellation(ct))
+                yield return element;
+        }
+    }
+
+    private static T CrearVistaCredito<T>(IServiceProvider sp) where T : class =>
+        ActivatorUtilities.CreateInstance<T>(sp, sp.GetRequiredService<MediadorCredito>());
+
     /// <summary>Registra los ViewModels de pantallas y diálogos.</summary>
     private static void RegistrarPresentacion(IServiceCollection services)
     {
@@ -135,16 +184,19 @@ internal static class DependencyInjectionConfigurator
         services.AddTransient<ViewModels.Navigation.OrganizacionLandingViewModel>();
         services.AddTransient<ViewModels.Navigation.SistemaLandingViewModel>();
 
-        services.AddTransient<ViewModels.Socios.SociosListViewModel>();
+        services.AddTransient(sp => new ViewModels.Socios.SociosListViewModel(
+            sp.GetRequiredService<IMediator>(), sp.GetRequiredService<SesionActual>(),
+            sp.GetRequiredService<Navigation.Services.NavigationStore>(), iniciarCarga: false));
         services.AddTransient<ViewModels.Socios.SocioFichaViewModel>();
         services.AddTransient<ViewModels.Socios.SocioRegistroViewModel>();
         services.AddTransient<ViewModels.Socios.SocioEditarViewModel>();
         services.AddTransient<ViewModels.Personal.PersonalViewModel>();
-        services.AddTransient<ViewModels.Creditos.CreditoFichaViewModel>();
-        services.AddTransient<ViewModels.Creditos.CreditoSolicitudViewModel>();
-        services.AddTransient<ViewModels.Creditos.CreditoCobranzaViewModel>();
-        services.AddTransient<ViewModels.Creditos.CreditoAprobacionViewModel>();
-        services.AddTransient<ViewModels.Creditos.CreditoCarteraViewModel>();
+        services.AddSingleton<MediadorCredito>();
+        services.AddTransient(CrearVistaCredito<ViewModels.Creditos.CreditoFichaViewModel>);
+        services.AddTransient(CrearVistaCredito<ViewModels.Creditos.CreditoSolicitudViewModel>);
+        services.AddTransient(CrearVistaCredito<ViewModels.Creditos.CreditoCobranzaViewModel>);
+        services.AddTransient(CrearVistaCredito<ViewModels.Creditos.CreditoAprobacionViewModel>);
+        services.AddTransient(CrearVistaCredito<ViewModels.Creditos.CreditoCarteraViewModel>);
         services.AddTransient<ViewModels.Captaciones.Ahorros.AhorroFichaViewModel>();
         services.AddTransient<ViewModels.Captaciones.Ahorros.AhorroAperturaViewModel>();
         services.AddTransient<ViewModels.Captaciones.Ahorros.AhorroSolicitudesViewModel>();

@@ -23,7 +23,7 @@ internal static class CreditoFase7Datos
     public static SesionActual Sesion(params string[] permisos)
     {
         var s = new SesionActual(); s.Iniciar(new SesionDto(Guid.NewGuid(), "operador", "Prueba", Guid.NewGuid(), "Prueba",
-            permisos.Length == 0 ? [Permisos.CreditosSolicitar, Permisos.CreditosAprobar, Permisos.CreditosDesembolsar, Permisos.AhorrosOperar] : permisos, DateTime.UtcNow)); return s;
+            permisos.Length == 0 ? [Permisos.CreditosConsultar, Permisos.CreditosSolicitar, Permisos.CreditosAprobar, Permisos.CreditosDesembolsar, Permisos.AhorrosOperar] : permisos, DateTime.UtcNow)); return s;
     }
     public static CreditoDto Credito(string estado = "Solicitado") => new(Guid.NewGuid(), "CRE-01-000001", Guid.NewGuid(), Guid.NewGuid(), 100m, 100m, 0m, 6, estado,
         new(2026, 10, 3), null, null, 100m, [], [], [], []);

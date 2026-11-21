@@ -2,7 +2,9 @@ using System.Diagnostics;
 using System.Text.Json;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using SICAFIN.Application.Caja;
 using SICAFIN.Application.Common.Autorizacion;
+using SICAFIN.Application.Creditos;
 using SICAFIN.Domain.Auditoria;
 using SICAFIN.Domain.Common;
 using SICAFIN.Application.Catalogos.Comandos;
@@ -71,6 +73,11 @@ public sealed class AuditLoggingBehavior<TRequest, TResponse>(
         try
         {
             response = await next(cancellationToken);
+        }
+        catch (Exception ex) when (ex is ConflictoConcurrenciaTurnoException or ConflictoConcurrenciaCreditoException
+            && ResultFactory<TResponse>.EsResultado)
+        {
+            response = ResultFactory<TResponse>.CrearFallido([DomainError.Conflict(ex.Message)]);
         }
         catch (Exception ex)
         {

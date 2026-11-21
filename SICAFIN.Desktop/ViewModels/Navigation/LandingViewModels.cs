@@ -1,4 +1,3 @@
-using System.Linq;
 using Material.Icons;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
@@ -50,11 +49,15 @@ public sealed class CaptacionesLandingViewModel : ModuleLandingViewModel
             new LandingLink("Depositar", "Ingreso de dinero por ventanilla", MaterialIconKind.CashPlus, "DepositoAhorro"),
             new LandingLink("Retirar", "Salida con control de saldo", MaterialIconKind.CashMinus, "RetiroAhorro"),
             new LandingLink("Ajustes", "Intereses, cargos y cierre", MaterialIconKind.PercentOutline, "MantenimientoAhorro"));
+        var compra = new LandingLink("Compra de certificados", "Seleccione y revise la cuenta antes de comprar", MaterialIconKind.CertificateOutline, Rutas.Aportes);
+        LandingLink[] compraDisponible = sesion is null || PermisosPorRuta.PuedeNavegar(Rutas.CompraCertificados, sesion.Tiene) ? [compra] : [];
         AgregarGrupo("Aportaciones",
+        [
             new LandingLink("Cuentas de aporte", "Ficha y movimientos", MaterialIconKind.FileDocumentOutline, "Aportes"),
             new LandingLink("Apertura de cuenta", "Socio y producto de aporte", MaterialIconKind.AccountPlusOutline, "AperturaAporte"),
-            new LandingLink("Compra de certificados", "Compra por ventanilla", MaterialIconKind.CertificateOutline, "CompraCertificados"),
-            new LandingLink("Cierre y ganancias", "Cierre de cuenta y pago de ganancias", MaterialIconKind.Finance, "CierreAporte"));
+            ..compraDisponible,
+            new LandingLink("Cierre y ganancias", "Cierre de cuenta y pago de ganancias", MaterialIconKind.Finance, "CierreAporte")
+        ]);
         AgregarGrupo("Depósito a plazo fijo",
             new LandingLink("Ahorro a plazo fijo", "Plazo, tasa y fecha de retiro", MaterialIconKind.CashPlus, "DepositoPlazoFijo"),
             new LandingLink("Plazos fijos vigentes", "Ver y cerrar al cumplir el plazo", MaterialIconKind.CashMinus, "PagosPlazoFijo"));

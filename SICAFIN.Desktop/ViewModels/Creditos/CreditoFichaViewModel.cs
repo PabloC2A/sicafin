@@ -113,7 +113,12 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
 
     public bool PuedeSolicitarCredito => PermisosPorRuta.PuedeNavegar(Rutas.SolicitudCredito, _sesion.Tiene);
 
-    public bool PuedeCobrar => PuedeEditar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AhorrosOperar) && Credito?.PuedeCobrarse == true;
+    public bool PuedeCobrar => PuedeEditar && PermisosPorRuta.PuedeNavegar(Rutas.CobroCredito, _sesion.Tiene)
+        && Credito?.PuedeCobrarse == true;
+    public bool PuedeAbrirCobranza => PuedeCobrar || (PuedeEditar
+        && Credito is { SaldoAFavor: > 0m } or { PuedeReversarUltimoPago: true }
+        && AjustesCobranzaCredito.PuedeRevisar(Credito, _sesion));
+    public string TextoAccionCobranza => PuedeCobrar ? "Cobrar" : "Revisar pagos y saldo a favor";
     public bool PuedeAprobar => PuedeEditar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosAprobar) && Credito?.PuedeAprobarse == true;
     public bool PuedeDesembolsar => PuedeEditar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosDesembolsar) && Credito?.PuedeDesembolsarse == true;
     public bool PuedeReestructurar => PuedeEditar && _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.CreditosSolicitar) && Credito?.PuedeReestructurarse == true;
@@ -145,6 +150,8 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(PuedeSolicitarCredito));
         OnPropertyChanged(nameof(PuedeCobrar));
+        OnPropertyChanged(nameof(PuedeAbrirCobranza));
+        OnPropertyChanged(nameof(TextoAccionCobranza));
         OnPropertyChanged(nameof(PuedeAprobar));
         OnPropertyChanged(nameof(PuedeDesembolsar));
         OnPropertyChanged(nameof(PuedeReestructurar));
@@ -290,12 +297,13 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     [RelayCommand]
     private void Cobrar()
     {
-        if (Credito is null || !PuedeCobrar)
+        if (TokenVida.IsCancellationRequested || Credito is not { } credito || !PuedeAbrirCobranza)
         {
             return;
         }
 
-        _navigationStore.SolicitarNavegacion(Rutas.CobroCredito, new CreditoParams(Credito.Id));
+        var ruta = PuedeCobrar ? Rutas.CobroCredito : Rutas.AjustesCobranzaCredito;
+        _navigationStore.SolicitarNavegacion(ruta, new CreditoParams(credito.Id));
     }
 
     [RelayCommand]
@@ -332,7 +340,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         ct = ligada.Token;
         var contexto = CapturarContexto();
         bool Vigente() => !ct.IsCancellationRequested && contexto();
-        if (Credito is null)
+        if (Credito is not { } credito)
         {
             _navigationStore.MostrarError("Consulte un crédito primero para generar su tabla de amortización.");
             return;
@@ -340,9 +348,11 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
 
         await EjecutarOperacionAsync(async () =>
         {
-            var pdf = _reportes.TablaAmortizacionPdf(Credito);
+            var pdf = await Task.Run(() => _reportes.TablaAmortizacionPdf(credito), ct);
+            if (!Vigente()) return;
+
             var ruta = await _exportador.GuardarYAbrirAsync(
-                pdf, GuardadorReportes.NombreUnico($"tabla-{Credito.NumeroCredito}", "pdf"), ct);
+                pdf, GuardadorReportes.NombreUnico($"tabla-{credito.NumeroCredito}", "pdf"), ct);
             if (!Vigente()) return;
             _navigationStore.MostrarExito($"Tabla de amortización exportada en:\n{ruta}", "Reporte Generado");
         }, ex => { if (Vigente()) _navigationStore.MostrarErrorInesperado(ex, "Error al exportar PDF"); }, mensaje: "Generando tabla de amortización en PDF...");

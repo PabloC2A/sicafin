@@ -7,6 +7,6 @@ public sealed partial class SocioFichaViewModel
     private void NavegarRuta(string? nivel)
     {
         if (nivel == "Inicio") _navigationStore.SolicitarNavegacion(Rutas.Inicio);
-        else if (nivel == "Socios") _navigationStore.IrASocios();
+        else if (nivel == "Socios") Volver();
     }
 }

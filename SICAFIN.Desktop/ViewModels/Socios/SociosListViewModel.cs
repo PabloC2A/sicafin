@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
@@ -85,12 +86,10 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     private string? _busquedaAplicada;
     private string _estadoAplicado = "Todos";
     private bool _abriendoFicha;
+    private bool _inicializado;
     private CancellationTokenSource? _filtroAutomaticoCts;
     private bool _restableciendoFiltros;
-    private sealed record ResumenPadron(int Total, int Activos, int Pendientes, int Suspendidos,
-        int Rechazados, int Cerrados, int Retirados);
-
-    private ResumenPadron? _resumen;
+    private ResumenSociosDto? _resumen;
 
     [ObservableProperty]
     private bool _resumenNoDisponible;
@@ -106,7 +105,7 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     private static string FormatearResumen(int? cantidad) =>
         cantidad?.ToString("N0", CultureInfo.CurrentCulture) ?? "—";
 
-    private void PublicarResumen(ResumenPadron? resumen)
+    private void PublicarResumen(ResumenSociosDto? resumen)
     {
         _resumen = resumen;
         OnPropertyChanged(nameof(TotalPadron));
@@ -118,30 +117,15 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         OnPropertyChanged(nameof(TotalRetirados));
     }
 
-    private async Task<ResumenPadron?> ConsultarResumenAsync(int? totalSinFiltros, CancellationToken ct)
+    private async Task<ResumenSociosDto?> ConsultarResumenAsync(CancellationToken ct)
     {
-        // Solo se solicitan los totales: no depende de las filas de la página visible.
-        async Task<int?> ContarAsync(string? estado)
-        {
-            var consulta = await EnviarAsync(new ListarClientes(Estado: estado, TamanoPagina: 1), ct);
-            return consulta is { EsExitoso: true } ? consulta.Valor.Total : null;
-        }
+        var consulta = await EnviarAsync(new ObtenerResumenSocios(), ct);
+        if (consulta is not { EsExitoso: true }) return null;
 
-        var total = totalSinFiltros ?? await ContarAsync(null);
-        var activos = await ContarAsync(nameof(EstadoCliente.Activo));
-        var pendientes = await ContarAsync(nameof(EstadoCliente.Pendiente));
-        var suspendidos = await ContarAsync(nameof(EstadoCliente.Suspendido));
-        var rechazados = await ContarAsync(nameof(EstadoCliente.Rechazado));
-        var cerrados = await ContarAsync(nameof(EstadoCliente.Cerrado));
-        var retirados = await ContarAsync(nameof(EstadoCliente.Retirado));
-
-        if (total is null || activos is null || pendientes is null || suspendidos is null ||
-            rechazados is null || cerrados is null || retirados is null ||
-            activos + pendientes + suspendidos + rechazados + cerrados + retirados != total)
-            return null;
-
-        return new ResumenPadron(total.Value, activos.Value, pendientes.Value, suspendidos.Value,
-            rechazados.Value, cerrados.Value, retirados.Value);
+        var resumen = consulta.Valor;
+        var sumaPorEstado = resumen.Activos + resumen.Pendientes + resumen.Suspendidos +
+            resumen.Rechazados + resumen.Cerrados + resumen.Retirados;
+        return sumaPorEstado == resumen.Total ? resumen : null;
     }
 
     public bool MostrarVacio => !IsBusy && _consultaCargada && !_consultaFallida && TotalRegistros == 0;
@@ -250,13 +234,47 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
     }
 
     public SociosListViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore)
+        : this(mediador, sesion, navigationStore, iniciarCarga: true)
+    {
+    }
+
+    internal SociosListViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, bool iniciarCarga)
     {
         BusyMessage = "Cargando lista de socios...";
         _mediador = mediador;
         _sesion = sesion;
         _observadorSesion = new ObservadorSesion(sesion, () => OnPropertyChanged(nameof(PuedeRegistrarSocio)));
         _navigationStore = navigationStore;
-        IniciarCarga(BuscarAsync, _navigationStore.MostrarErrorInesperado);
+        if (iniciarCarga) Inicializar(null);
+    }
+
+    internal void Inicializar(SociosPadronContext? contexto)
+    {
+        if (_inicializado) return;
+        _inicializado = true;
+
+        if (contexto is null || contexto.VersionSesion != _sesion.Version ||
+            !PermisosPorRuta.PuedeNavegar(Rutas.Socios, _sesion.Tiene))
+        {
+            IniciarCarga(BuscarAsync, _navigationStore.MostrarErrorInesperado);
+            return;
+        }
+
+        _restableciendoFiltros = true;
+        try
+        {
+            Busqueda = contexto.Busqueda;
+            EstadoFiltro = contexto.Estado;
+            ColumnaOrden = contexto.ColumnaOrden;
+            OrdenAscendente = contexto.OrdenAscendente;
+        }
+        finally
+        {
+            _restableciendoFiltros = false;
+        }
+
+        IniciarCarga(ct => CargarSociosAsync(contexto.Pagina, ct, aplicarFiltros: true,
+            actualizarResumen: true, seleccionarSocio: contexto.SocioSeleccionadoId), _navigationStore.MostrarErrorInesperado);
     }
 
     partial void OnPaginaActualChanged(int value)
@@ -351,7 +369,9 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         // actual se abandona tras esta navegación, así que una sola apertura basta.
         _abriendoFicha = true;
         VerFichaCommand.NotifyCanExecuteChanged();
-        _navigationStore.IrAFichaSocio(Seleccionado.Id);
+        var padron = new SociosPadronContext(_busquedaAplicada, _estadoAplicado, PaginaActual,
+            ColumnaOrden, OrdenAscendente, Seleccionado.Id, _sesion.Version);
+        _navigationStore.SolicitarNavegacion(Rutas.FichaSocio, new SocioFichaContext(Seleccionado.Id, 0, padron));
     }
 
     public bool PuedeRegistrarSocio => PermisosPorRuta.PuedeNavegar(Rutas.RegistrarSocio, _sesion.Tiene);
@@ -406,7 +426,8 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         Seleccionado = seleccionado;
     }
 
-    private async Task CargarSociosAsync(int pagina, CancellationToken ct, bool aplicarFiltros = false, bool actualizarResumen = false)
+    private async Task CargarSociosAsync(int pagina, CancellationToken ct, bool aplicarFiltros = false,
+        bool actualizarResumen = false, Guid? seleccionarSocio = null)
     {
         if (IsBusy) return;
         // La paginación conserva los filtros que generaron los resultados visibles.
@@ -416,10 +437,15 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
         {
             string? filtroEstado = estado == "Todos" ? null : estado;
             var r = await EnviarAsync(new ListarClientes(busqueda, filtroEstado, pagina, TamanoPagina), ct);
+            if (seleccionarSocio.HasValue && r.EsExitoso && pagina > Math.Max(1, r.Valor.TotalPaginas))
+            {
+                var ultimaPagina = Math.Max(1, r.Valor.TotalPaginas);
+                r = await EnviarAsync(new ListarClientes(busqueda, filtroEstado, ultimaPagina, TamanoPagina), ct);
+            }
             if (!r.EsExitoso)
             {
                 Seleccionado = null;
-            _consultaFallida = true;
+                _consultaFallida = true;
                 NotificarEstadoConsulta();
                 _navigationStore.MostrarErrores(r.Errores);
                 return;
@@ -440,14 +466,15 @@ public sealed partial class SociosListViewModel : ViewModelBase, IPaginable
             TotalRegistros = r.Valor.Total;
             TotalPaginas = r.Valor.TotalPaginas > 0 ? r.Valor.TotalPaginas : 1;
             AplicarOrden();
+            if (seleccionarSocio is Guid socioId)
+                Seleccionado = Socios.FirstOrDefault(s => s.Id == socioId);
             NotificarEstadoConsulta();
 
             if (actualizarResumen)
             {
                 try
                 {
-                    var totalSinFiltros = busqueda is null && estado == "Todos" ? r.Valor.Total : (int?)null;
-                    var resumen = await ConsultarResumenAsync(totalSinFiltros, ct);
+                    var resumen = await ConsultarResumenAsync(ct);
                     PublicarResumen(resumen);
                     ResumenNoDisponible = resumen is null;
                 }

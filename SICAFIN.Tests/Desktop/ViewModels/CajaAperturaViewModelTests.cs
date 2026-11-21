@@ -141,6 +141,28 @@ public sealed class CajaAperturaViewModelTests
     }
 
     [Fact]
+    public async Task Abrir_FondoVacioMuestraErrorYCeroPermiteRevisar()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var navegacion = new NavigationStore();
+        var vm = CrearApertura(mediador, navegacion);
+        await vm.CargaActual;
+
+        await vm.AbrirCommand.ExecuteAsync(null);
+
+        Assert.Equal("Ingrese el fondo inicial de la caja.",
+            Assert.Single(vm.GetErrors(nameof(CajaAperturaViewModel.FondoInicial))));
+        Assert.False(navegacion.IsModalOpen);
+
+        vm.FondoInicial = 0m;
+        Assert.True(vm.AbrirCommand.CanExecute(null));
+        await vm.AbrirCommand.ExecuteAsync(null);
+
+        Assert.IsType<ConfirmationDialogViewModel>(navegacion.CurrentModalViewModel);
+        await mediador.DidNotReceive().Send(Arg.Any<AbrirTurno>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Abrir_FondoNegativo_MuestraErrorInline()
     {
         var mediador = Substitute.For<IMediator>();

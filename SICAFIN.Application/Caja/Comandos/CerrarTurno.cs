@@ -5,4 +5,7 @@ using Permisos = SICAFIN.Domain.Seguridad.Permisos;
 namespace SICAFIN.Application.Caja.Comandos;
 
 [RequierePermiso(Permisos.AhorrosOperar)]
-public sealed record CerrarTurno(Guid TurnoId, decimal SaldoConteo, string UsuarioId) : IComando<Guid>;
+public sealed record CerrarTurno(Guid TurnoId, decimal SaldoConteo, string UsuarioId) : IComando<Guid>
+{
+    public decimal? SaldoSistemaRevisado { get; init; }
+}

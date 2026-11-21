@@ -15,6 +15,8 @@ public sealed partial class CreditoFichaViewModel
         if (e.PropertyName is nameof(Credito) or nameof(IsBusy) or nameof(HayErrorCarga))
         {
             OnPropertyChanged(nameof(PuedeCobrar)); OnPropertyChanged(nameof(PuedeAprobar)); OnPropertyChanged(nameof(PuedeDesembolsar)); OnPropertyChanged(nameof(PuedeReestructurar));
+            OnPropertyChanged(nameof(PuedeAbrirCobranza));
+            OnPropertyChanged(nameof(TextoAccionCobranza));
             OnPropertyChanged(nameof(MostrarSinCredito));
             OnPropertyChanged(nameof(PuedeEditar));
         }

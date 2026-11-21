@@ -10,4 +10,7 @@ namespace SICAFIN.Application.Creditos.Comandos;
 /// </summary>
 [RequierePermiso(Permisos.CreditosAprobar)]
 public sealed record ReversarPagoCredito(Guid CreditoId, string Motivo, string UsuarioId, Guid TurnoId)
-    : IComando<Guid>;
+    : IComando<Guid>
+{
+    public int? SecuenciaPagoRevisado { get; init; }
+}

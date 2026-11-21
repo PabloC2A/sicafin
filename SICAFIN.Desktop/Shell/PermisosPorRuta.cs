@@ -96,6 +96,7 @@ public static class PermisosPorRuta
         [Rutas.AprobacionCredito] = Permisos.CreditosAprobar,
         [Rutas.DesembolsoCredito] = Permisos.CreditosDesembolsar,
         [Rutas.CobroCredito] = Permisos.AhorrosOperar,
+        [Rutas.AjustesCobranzaCredito] = Permisos.CreditosAprobar,
 
         // Ventanilla / caja
         [Rutas.TurnoCaja] = Permisos.AhorrosOperar,
@@ -135,7 +136,7 @@ public static class PermisosPorRuta
         [Rutas.ConfiguracionGeneral] = Permisos.CatalogosGestionar,
     };
 
-    /// <summary>Permiso requerido por la ruta, o null si no tiene permiso granular declarado.</summary>
+    /// <summary>Permiso principal declarado para la ruta. PuedeNavegar evalúa las condiciones de acceso completas.</summary>
     public static string? Requerido(string ruta)
         => Requeridos.TryGetValue(ruta, out var permiso) ? permiso : null;
 
@@ -143,6 +144,15 @@ public static class PermisosPorRuta
     {
         ArgumentNullException.ThrowIfNull(tienePermiso);
         if (string.IsNullOrWhiteSpace(ruta)) return false;
+        if (string.Equals(ruta, Rutas.AjustesCobranzaCredito, StringComparison.OrdinalIgnoreCase))
+            return tienePermiso(Permisos.CreditosAprobar) && tienePermiso(Permisos.CreditosConsultar);
+        if (string.Equals(ruta, Rutas.CobroCredito, StringComparison.OrdinalIgnoreCase))
+            return tienePermiso(Permisos.AhorrosOperar) && tienePermiso(Permisos.CreditosConsultar);
+        if (string.Equals(ruta, Rutas.DepositoAhorro, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(ruta, Rutas.RetiroAhorro, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(ruta, Rutas.TransferenciaAhorro, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(ruta, Rutas.CompraCertificados, StringComparison.OrdinalIgnoreCase))
+            return tienePermiso(Permisos.AhorrosOperar) && tienePermiso(Permisos.AhorrosConsultar);
         if (Requerido(ruta) is { } permiso) return tienePermiso(permiso);
         if (Portadas.TryGetValue(ruta, out var destinos))
             return Array.Exists(destinos, destino => PuedeNavegar(destino, tienePermiso));

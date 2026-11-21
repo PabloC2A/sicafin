@@ -262,8 +262,12 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
                 await CargarCarteraVencidaAsync(ct);
             }
 
+            if (!Vigente() || ErrorCartera is not null) return;
+
+            var filas = CarteraVencida.ToArray();
+            var pdf = await Task.Run(() => _reportes.CarteraVencidaPdf(filas, "Reporte de Cartera Vencida al Corte"), ct);
             if (!Vigente()) return;
-            var pdf = _reportes.CarteraVencidaPdf([.. CarteraVencida], "Reporte de Cartera Vencida al Corte");
+
             var ruta = await _exportador.GuardarYAbrirAsync(
                 pdf, GuardadorReportes.NombreUnico("cartera-vencida", "pdf"), ct);
             if (!Vigente()) return;

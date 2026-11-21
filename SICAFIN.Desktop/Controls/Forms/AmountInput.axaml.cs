@@ -20,7 +20,7 @@ public sealed partial class AmountInput : UserControl
         AvaloniaProperty.Register<AmountInput, string>(nameof(Label), "Monto");
 
     public static readonly StyledProperty<decimal?> AmountProperty =
-        AvaloniaProperty.Register<AmountInput, decimal?>(nameof(Amount));
+        AvaloniaProperty.Register<AmountInput, decimal?>(nameof(Amount), enableDataValidation: true);
 
     public static readonly StyledProperty<decimal> MinimumProperty =
         AvaloniaProperty.Register<AmountInput, decimal>(nameof(Minimum), 0m);

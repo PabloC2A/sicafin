@@ -12,6 +12,7 @@ using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Desktop.ViewModels.Reportes;
 
@@ -23,6 +24,7 @@ namespace SICAFIN.Desktop.ViewModels.Reportes;
 public sealed partial class ReportesViewModel : ViewModelBase
 {
     private readonly SesionActual _sesion;
+    private readonly ObservadorSesion _observadorSesion;
     private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
         => SolicitudVigente.EnviarAsync(_mediador, solicitud, _sesion, () => true, TokenVida, ct);
 
@@ -51,6 +53,7 @@ public sealed partial class ReportesViewModel : ViewModelBase
         Anio = fecha.Hoy.Year;
         Mes = fecha.Hoy.Month;
         _sesion = sesion ?? new SesionActual();
+        _observadorSesion = new ObservadorSesion(_sesion, ActualizarPermisos);
         _navigationStore = navigationStore;
         _mediador = mediador;
         _reportes = reportes;
@@ -62,6 +65,24 @@ public sealed partial class ReportesViewModel : ViewModelBase
     private string? _errorGeneracion;
 
     public bool HayErrorGeneracion => !string.IsNullOrWhiteSpace(ErrorGeneracion);
+    public bool PuedeGenerarContables => _sesion.Tiene(Permisos.ReportesVer) && _sesion.Tiene(Permisos.ContabilidadConsultar);
+    public bool PuedeGenerarCartera => _sesion.Tiene(Permisos.ReportesVer) && _sesion.Tiene(Permisos.CreditosConsultar);
+
+    protected override void AlActivar() => _observadorSesion.Iniciar();
+
+    protected override void AlDesactivar() => _observadorSesion.Detener();
+
+    private void ActualizarPermisos()
+    {
+        ErrorGeneracion = null;
+        OnPropertyChanged(nameof(PuedeGenerarContables));
+        OnPropertyChanged(nameof(PuedeGenerarCartera));
+        GenerarLibroPdfCommand.NotifyCanExecuteChanged();
+        GenerarLibroExcelCommand.NotifyCanExecuteChanged();
+        GenerarBalancePdfCommand.NotifyCanExecuteChanged();
+        GenerarBalanceExcelCommand.NotifyCanExecuteChanged();
+        GenerarCarteraPdfCommand.NotifyCanExecuteChanged();
+    }
 
     [ObservableProperty] private bool _desdeInvalida;
     [ObservableProperty] private bool _hastaInvalida;
@@ -106,40 +127,53 @@ public sealed partial class ReportesViewModel : ViewModelBase
         return true;
     }
 
-    [RelayCommand] private Task GenerarLibroPdfAsync(CancellationToken ct) => GenerarLibroAsync(false, ct);
-    [RelayCommand] private Task GenerarLibroExcelAsync(CancellationToken ct) => GenerarLibroAsync(true, ct);
-    [RelayCommand] private Task GenerarBalancePdfAsync(CancellationToken ct) => GenerarBalanceAsync(false, ct);
-    [RelayCommand] private Task GenerarBalanceExcelAsync(CancellationToken ct) => GenerarBalanceAsync(true, ct);
+    [RelayCommand(CanExecute = nameof(PuedeGenerarContables))]
+    private Task GenerarLibroPdfAsync(CancellationToken ct) => GenerarLibroAsync(false, ct);
+
+    [RelayCommand(CanExecute = nameof(PuedeGenerarContables))]
+    private Task GenerarLibroExcelAsync(CancellationToken ct) => GenerarLibroAsync(true, ct);
+
+    [RelayCommand(CanExecute = nameof(PuedeGenerarContables))]
+    private Task GenerarBalancePdfAsync(CancellationToken ct) => GenerarBalanceAsync(false, ct);
+
+    [RelayCommand(CanExecute = nameof(PuedeGenerarContables))]
+    private Task GenerarBalanceExcelAsync(CancellationToken ct) => GenerarBalanceAsync(true, ct);
 
     private async Task GenerarLibroAsync(bool excel, CancellationToken ct)
     {
-        if (IsBusy || TokenVida.IsCancellationRequested || !RangoLibroValido(out var d, out var h)) return;
+        if (!PuedeGenerarContables || IsBusy || TokenVida.IsCancellationRequested || !RangoLibroValido(out var d, out var h)) return;
         var titulo = $"Libro diario {d:yyyy-MM-dd} a {h:yyyy-MM-dd}";
         await GenerarAsync(titulo, GuardadorReportes.NombreUnico("libro", excel ? "xlsx" : "pdf"), async token =>
         {
             var r = await EnviarAsync(new ConsultarLibroDiario(d, h), token);
             if (!r.EsExitoso) return Resultado<byte[]>.Fallido(r.Errores);
             if (r.Valor.Count == 0) return DomainError.BusinessRule("Sin movimientos en el período.");
-            return excel ? _reportes.LibroExcel([.. r.Valor]) : _reportes.LibroDiarioPdf([.. r.Valor], titulo);
+            return excel
+                ? await GeneracionExcel.EjecutarAsync(() => _reportes.LibroExcel(r.Valor), token)
+                : await Task.Run(() => _reportes.LibroDiarioPdf(r.Valor, titulo), token);
         }, ct);
     }
 
     private async Task GenerarBalanceAsync(bool excel, CancellationToken ct)
     {
-        if (IsBusy || TokenVida.IsCancellationRequested || !PeriodoBalanceValido()) return;
+        if (!PuedeGenerarContables || IsBusy || TokenVida.IsCancellationRequested || !PeriodoBalanceValido()) return;
         var anio = Anio; var mes = Mes;
         await GenerarAsync($"Balance {anio}-{mes:D2}", GuardadorReportes.NombreUnico($"balance-{anio}{mes:D2}", excel ? "xlsx" : "pdf"), async token =>
         {
             var r = await EnviarAsync(new ConsultarBalanceComprobacion(anio, mes), token);
             if (!r.EsExitoso) return Resultado<byte[]>.Fallido(r.Errores);
             if (r.Valor.Count == 0) return DomainError.BusinessRule("Sin saldos en el período.");
-            return excel ? _reportes.BalanceExcel([.. r.Valor]) : _reportes.BalancePdf([.. r.Valor], $"Balance de comprobación {anio}-{mes:D2}");
+            return excel
+                ? await GeneracionExcel.EjecutarAsync(() => _reportes.BalanceExcel(r.Valor), token)
+                : await Task.Run(() => _reportes.BalancePdf(r.Valor, $"Balance de comprobación {anio}-{mes:D2}"), token);
         }, ct);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeGenerarCartera))]
     private async Task GenerarCarteraPdfAsync(CancellationToken ct)
     {
+        if (!PuedeGenerarCartera) return;
+
         await GenerarAsync("Cartera vencida al corte",
             GuardadorReportes.NombreUnico("cartera-vencida", "pdf"),
             async token =>
@@ -147,7 +181,7 @@ public sealed partial class ReportesViewModel : ViewModelBase
                 var r = await EnviarAsync(new ListarCarteraVencida(), token);
                 if (!r.EsExitoso)
                     return Resultado<byte[]>.Fallido(r.Errores);
-                return _reportes.CarteraVencidaPdf([.. r.Valor], "Reporte de Cartera Vencida al Corte");
+                return await Task.Run(() => _reportes.CarteraVencidaPdf(r.Valor, "Reporte de Cartera Vencida al Corte"), token);
             }, ct);
     }
 

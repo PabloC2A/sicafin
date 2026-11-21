@@ -1,6 +1,11 @@
 using MediatR;
+using Microsoft.EntityFrameworkCore;
+using SICAFIN.Application.Caja;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Creditos;
+using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Creditos;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
@@ -8,7 +13,19 @@ internal sealed class UnitOfWork(SicafinDbContext context, IMediator mediator) :
 {
     public async Task<int> GuardarCambiosAsync(CancellationToken cancellationToken = default)
     {
-        var resultado = await context.SaveChangesAsync(cancellationToken);
+        int resultado;
+        try
+        {
+            resultado = await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex) when (ex.Entries.Any(entrada => entrada.Entity is Credito))
+        {
+            throw new ConflictoConcurrenciaCreditoException(ex);
+        }
+        catch (DbUpdateConcurrencyException ex) when (ex.Entries.Any(entrada => entrada.Entity is TurnoCaja))
+        {
+            throw new ConflictoConcurrenciaTurnoException(ex);
+        }
         await PublicarEventosAsync(cancellationToken);
         return resultado;
     }

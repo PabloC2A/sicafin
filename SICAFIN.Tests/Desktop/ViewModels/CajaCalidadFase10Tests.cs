@@ -205,8 +205,34 @@ public sealed class CajaCalidadFase10Tests
         await vm.CerrarCommand.ExecuteAsync(null); var dialogo = Assert.IsType<ConfirmationDialogViewModel>(nav.CurrentModalViewModel);
         vm.ConteoFisico = 650m; dialogo.ConfirmCommand.Execute(null); dialogo.ConfirmCommand.Execute(null);
         await vm.CerrarCommand.ExecuteAsync(null);
-        await m.Received(1).Send(Arg.Is<CerrarTurno>(c => c.TurnoId == turno.Id && c.SaldoConteo == 645m), Arg.Any<CancellationToken>());
+        await m.Received(1).Send(Arg.Is<CerrarTurno>(c => c.TurnoId == turno.Id && c.SaldoConteo == 645m
+            && c.SaldoSistemaRevisado == turno.SaldoSistema), Arg.Any<CancellationToken>());
         Assert.Null(vm.TurnoAbierto); Assert.False(vm.CerrarCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Cierre_ConflictoAlGuardarExigeVolverAConsultar()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var turno = CajaCalidadFase10Datos.Turno();
+        mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<TurnoCajaDto?>.Exitoso(turno));
+        mediador.Send(Arg.Any<CerrarTurno>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<Guid>.Fallido(DomainError.Conflict("El saldo del turno cambió.")));
+        var vm = new CajaArqueoViewModel(mediador, CajaCalidadFase10Datos.Sesion(), nav);
+        await vm.CargaActual;
+        vm.ConteoFisico = 645m;
+
+        await vm.CerrarCommand.ExecuteAsync(null);
+        Assert.IsType<ConfirmationDialogViewModel>(nav.CurrentModalViewModel).ConfirmCommand.Execute(null);
+
+        Assert.True(vm.HayErrorCarga);
+        Assert.False(vm.CerrarCommand.CanExecute(null));
+        Assert.Same(turno, vm.TurnoAbierto);
+        await vm.RecargarCommand.ExecuteAsync(null);
+        Assert.False(vm.HayErrorCarga);
+        Assert.True(vm.CerrarCommand.CanExecute(null));
     }
 
 }

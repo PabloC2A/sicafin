@@ -1,4 +1,5 @@
 using System;
+using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 using SICAFIN.Desktop.ViewModels.Creditos;
@@ -41,9 +42,9 @@ public static class NavigationShortcuts
         store.SolicitarNavegacion(Rutas.FichaSocio, socioId);
     }
 
-    public static void IrASocios(this NavigationStore store)
+    public static void IrASocios(this NavigationStore store, SociosPadronContext? contexto = null)
     {
         ArgumentNullException.ThrowIfNull(store);
-        store.SolicitarNavegacion(Rutas.Socios);
+        store.SolicitarNavegacion(Rutas.Socios, contexto);
     }
 }

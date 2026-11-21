@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using NSubstitute;
+using Avalonia.Threading;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Catalogos.Consultas;
@@ -16,6 +17,7 @@ using SICAFIN.Desktop.ViewModels.Contabilidad;
 using SICAFIN.Desktop.ViewModels.Creditos;
 using SICAFIN.Desktop.ViewModels.Reportes;
 using SICAFIN.Domain.Common;
+using SICAFIN.Tests.Soporte;
 
 namespace SICAFIN.Tests.Desktop.ViewModels;
 
@@ -59,13 +61,47 @@ public sealed class ExportacionesCalidadFase13Tests
         var (m, r) = Dependencias(); using var nav = new NavigationStore();
         var exportador = Substitute.For<IExportadorReportes>();
         exportador.GuardarYAbrirAsync(Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns("C:/reportes/archivo" + extension);
-        var vm = new ReportesViewModel(m, r, nav, FechaFija.Defecto, ContabilidadFase8Datos.Sesion(), exportador);
+        var vm = new ReportesViewModel(m, r, nav, FechaFija.Defecto, ReportesViewModelTests.SesionConReportes(), exportador);
         await Reporte(vm, formato).ExecuteAsync(null);
         await exportador.Received(1).GuardarYAbrirAsync(Contenido, Arg.Is<string>(n => n.EndsWith(extension, StringComparison.Ordinal)), Arg.Any<CancellationToken>());
         Assert.Contains("C:/reportes/archivo" + extension, nav.MensajeNotificacion, StringComparison.Ordinal);
         Assert.Null(vm.ErrorGeneracion);
         Assert.False(vm.IsBusy);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Catalogo_GeneraFueraDelHiloUi_YVuelveParaExportar(bool excel)
+        => HeadlessAvalonia.EjecutarAsync(async () =>
+        {
+            var (m, r) = Dependencias();
+            using var nav = new NavigationStore();
+            bool? generaEnUi = null;
+            byte[] Generar()
+            {
+                generaEnUi = Dispatcher.UIThread.CheckAccess();
+                return Contenido;
+            }
+
+            r.LibroDiarioPdf(default!, default!).ReturnsForAnyArgs(_ => Generar());
+            r.LibroExcel(default!).ReturnsForAnyArgs(_ => Generar());
+            bool? exportaEnUi = null;
+            var exportador = Substitute.For<IExportadorReportes>();
+            exportador.GuardarYAbrirAsync(Contenido, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+            {
+                exportaEnUi = Dispatcher.UIThread.CheckAccess();
+                return "C:/reportes/archivo.pdf";
+            });
+            var vm = new ReportesViewModel(m, r, nav, FechaFija.Defecto, ReportesViewModelTests.SesionConReportes(), exportador);
+
+            var comando = excel ? vm.GenerarLibroExcelCommand : vm.GenerarLibroPdfCommand;
+            await comando.ExecuteAsync(null);
+
+            Assert.False(generaEnUi);
+            Assert.True(exportaEnUi);
+            Assert.Null(vm.ErrorGeneracion);
+        });
 
     private static async Task<(ViewModelBase, IAsyncRelayCommand)> Pantalla(string pantalla, IMediator m, IServicioReportes r, NavigationStore nav, SesionActual sesion, IExportadorReportes exportador)
     {
@@ -93,6 +129,24 @@ public sealed class ExportacionesCalidadFase13Tests
         }
     }
 
+    [Fact]
+    public async Task Cartera_FalloAlConsultar_NoGeneraNiEntregaPdf()
+    {
+        var (mediador, reportes) = Dependencias();
+        mediador.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Fallido(DomainError.Conflict("Consulta temporalmente indisponible.")));
+        using var nav = new NavigationStore();
+        var exportador = Substitute.For<IExportadorReportes>();
+        var vm = new CreditoCarteraViewModel(mediador, ContabilidadFase8Datos.Sesion(), reportes, nav, exportador: exportador);
+        await vm.CargaActual;
+
+        await vm.ExportarCarteraPdfCommand.ExecuteAsync(null);
+
+        Assert.NotNull(vm.ErrorCartera);
+        Assert.Empty(reportes.ReceivedCalls());
+        Assert.Empty(exportador.ReceivedCalls());
+    }
+
     [Theory]
     [InlineData("balance", false)] [InlineData("balance", true)]
     [InlineData("diario", false)] [InlineData("diario", true)]
@@ -101,13 +155,20 @@ public sealed class ExportacionesCalidadFase13Tests
     [InlineData("reportes", false)] [InlineData("reportes", true)]
     public async Task Pantalla_RespuestaOErrorDelGuardadoAnterior_NoNotificaEnNuevaSesion(string pantalla, bool excepcion)
     {
-        var (m, r) = Dependencias(); using var nav = new NavigationStore(); var sesion = ContabilidadFase8Datos.Sesion();
+        var (m, r) = Dependencias(); using var nav = new NavigationStore();
+        var sesion = pantalla == "reportes" ? ReportesViewModelTests.SesionConReportes() : ContabilidadFase8Datos.Sesion();
         var exportador = Substitute.For<IExportadorReportes>();
         var pendiente = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        exportador.GuardarYAbrirAsync(Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(pendiente.Task);
+        var guardadoIniciado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        exportador.GuardarYAbrirAsync(Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            guardadoIniciado.TrySetResult();
+            return pendiente.Task;
+        });
         var (vm, comando) = await Pantalla(pantalla, m, r, nav, sesion, exportador);
         Assert.True(comando.CanExecute(null));
         var operacion = comando.ExecuteAsync(null);
+        await guardadoIniciado.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await exportador.Received(1).GuardarYAbrirAsync(Contenido, Arg.Any<string>(), Arg.Any<CancellationToken>());
         sesion.Iniciar(sesion.Sesion! with { });
         if (excepcion) pendiente.SetException(new IOException("Error técnico anterior")); else pendiente.SetResult("C:/reportes/anterior.pdf");
@@ -123,10 +184,16 @@ public sealed class ExportacionesCalidadFase13Tests
         var (m, r) = Dependencias(); using var nav = new NavigationStore();
         var exportador = Substitute.For<IExportadorReportes>();
         var pendiente = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        CancellationToken token = default;
-        exportador.GuardarYAbrirAsync(Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call => { token = call.Arg<CancellationToken>(); return pendiente.Task; });
-        var (vm, comando) = await Pantalla(pantalla, m, r, nav, ContabilidadFase8Datos.Sesion(), exportador);
+        var guardadoIniciado = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        exportador.GuardarYAbrirAsync(Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            guardadoIniciado.TrySetResult(call.Arg<CancellationToken>());
+            return pendiente.Task;
+        });
+        var sesion = pantalla == "reportes" ? ReportesViewModelTests.SesionConReportes() : ContabilidadFase8Datos.Sesion();
+        var (vm, comando) = await Pantalla(pantalla, m, r, nav, sesion, exportador);
         var operacion = comando.ExecuteAsync(null);
+        var token = await guardadoIniciado.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.True(token.CanBeCanceled);
         vm.Desactivar(); vm.Activar();
         Assert.True(token.IsCancellationRequested);

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Comandos;
 using SICAFIN.Application.Clientes.Comandos;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Creditos;
 using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Seguridad.Dtos;
@@ -12,6 +13,7 @@ using SICAFIN.Desktop.Services;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Contabilidad;
+using SICAFIN.Domain.Creditos;
 using SICAFIN.Domain.Productos;
 using SICAFIN.Domain.Personal;
 using SICAFIN.Domain.Seguridad;
@@ -38,7 +40,7 @@ public sealed class CreditoFlujoIntegralTests
         using var boot = PlanContablePrueba.Con(Bootstrapper.Iniciar(["--environment", "Development"], rutaDbOverride: Path.Combine(dir, "qa.db"),
             claveDbOverride: "QA-credito-integral-local", claveAdminOverride: "QA-admin-local-2026",
             rutaLogsOverride: dir, configureServicesOverride: s => s.AddSingleton<IFechaOperativa, FechaPrueba>()));
-        Guid sucursalId, productoId, cajaId, personalId, efectivoId, turnoAjenoId;
+        Guid sucursalId, productoId, cajaId, personalId, efectivoId, transferenciaId, turnoAjenoId;
         using (var scope = boot.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
@@ -59,6 +61,7 @@ public sealed class CreditoFlujoIntegralTests
             await db.SaveChangesAsync();
             productoId = producto.Id; cajaId = caja.Id; personalId = personal.Id;
             efectivoId = db.MediosPago.First(m => m.EsEfectivo).Id;
+            transferenciaId = db.MediosPago.First(m => m.Nombre == "Transferencia").Id;
         }
 
         async Task<Resultado<T>> Send<T>(IRequest<Resultado<T>> command)
@@ -104,8 +107,26 @@ public sealed class CreditoFlujoIntegralTests
         Assert.False((await Send(new ReversarPagoCredito(id, "Turno ajeno", "qa", turnoAjenoId))).EsExitoso);
         Assert.Equal(1112m, (await Send(new ObtenerCredito(id))).Valor.SaldoCapital);
         Assert.True((await Send(new PagarCuota(id, 6.62m, efectivoId, "qa", turno.Valor))).EsExitoso);
-        Assert.Equal(2, (await Send(new ObtenerCredito(id))).Valor.ProximaCuota!.Numero);
-        Assert.True((await Send(new ReversarPagoCredito(id, "Prueba parcial", "qa", turno.Valor))).EsExitoso);
+        var trasSegundoPago = (await Send(new ObtenerCredito(id))).Valor;
+        Assert.Equal(2, trasSegundoPago.ProximaCuota!.Numero);
+        var reversoObsoleto = await Send(new ReversarPagoCredito(id, "Revisión obsoleta", "qa", turno.Valor)
+        {
+            SecuenciaPagoRevisado = parcial.UltimoPagoReversible!.Secuencia,
+        });
+        Assert.Equal("CONFLICT", Assert.Single(reversoObsoleto.Errores).Codigo);
+        var trasConflicto = (await Send(new ObtenerCredito(id))).Valor;
+        Assert.Equal(trasSegundoPago.Transacciones, trasConflicto.Transacciones);
+        using (var scope = boot.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
+            Assert.DoesNotContain(await db.AsientosContables.ToListAsync(), a => a.Detalle.Contains("Revisión obsoleta"));
+            var caja = await db.TurnosCaja.SingleAsync(t => t.Id == turno.Valor);
+            Assert.Equal(10000m - 1200m + 100m + 6.62m, caja.SaldoSistema);
+        }
+        Assert.True((await Send(new ReversarPagoCredito(id, "Prueba parcial", "qa", turno.Valor)
+        {
+            SecuenciaPagoRevisado = trasSegundoPago.UltimoPagoReversible!.Secuencia,
+        })).EsExitoso);
         Assert.Equal(6.62m, (await Send(new ObtenerCredito(id))).Valor.ProximaCuota!.SaldoPendiente);
         Assert.True((await Send(new PagarCuota(id, 200m, efectivoId, "qa", turno.Valor))).EsExitoso);
         var deuda = (await Send(new ObtenerCredito(id))).Valor.TotalAdeudado!.Value;
@@ -116,13 +137,26 @@ public sealed class CreditoFlujoIntegralTests
         Assert.Equal("Pagado", pagado.Estado); Assert.Equal(0m, pagado.SaldoCapital);
         Assert.Equal(10m, pagado.SaldoAFavor);
         Assert.Equal("Sobrepago", pagado.Transacciones[^1].Tipo);
-        Assert.True((await Send(new ReversarPagoCredito(id, "Devolver valor a favor", "qa", turno.Valor))).EsExitoso);
-        Assert.Equal(0m, (await Send(new ObtenerCredito(id))).Valor.SaldoAFavor);
+        Assert.True(pagado.PuedeReversarUltimoPago);
+        using (var scopeObsoleto = boot.Services.CreateScope())
+        {
+            var mediadorObsoleto = scopeObsoleto.ServiceProvider.GetRequiredService<IMediator>();
+            Assert.Equal(10m, (await mediadorObsoleto.Send(new ObtenerCredito(id))).Valor.SaldoAFavor);
+            Assert.True((await Send(new ReversarPagoCredito(id, "Devolver valor a favor", "qa", turno.Valor))).EsExitoso);
+            var reembolsoObsoleto = await mediadorObsoleto.Send(new ReembolsarFavor(id, 10m, transferenciaId, "qa", null));
+            Assert.Equal("CONFLICT", Assert.Single(reembolsoObsoleto.Errores).Codigo);
+        }
+        var trasReversion = (await Send(new ObtenerCredito(id))).Valor;
+        Assert.Equal(0m, trasReversion.SaldoAFavor);
+        Assert.Equal("Reversion", trasReversion.Transacciones[^1].Tipo);
+        Assert.True(trasReversion.PuedeReversarUltimoPago);
         using (var scope = boot.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
             var asientos = await db.AsientosContables.Include(a => a.Partidas).ToListAsync();
             Assert.All(asientos, a => Assert.Equal(a.TotalDebe, a.TotalHaber));
+            Assert.DoesNotContain(trasReversion.Transacciones, t => t.Tipo == nameof(TipoTransaccionCredito.ReembolsoFavor));
+            Assert.DoesNotContain(asientos, a => a.OrigenId == id && a.Origen == ContabilizadorDeCartera.OrigenDevolucionFavor);
             var reversoFavor = asientos.Single(a => a.Detalle.Contains("Devolver valor a favor"));
             Assert.Equal(10m, reversoFavor.TotalDebe);
             Assert.Contains(reversoFavor.Partidas, p => p.CuentaCodigo == "2.5.90.90.20" && p.Debe == 10m);

@@ -46,13 +46,16 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
 
     private void SeleccionarDestino()
     {
-        if (_turnoDestinoId is not { } id) return;
-        var turno = Turnos.FirstOrDefault(t => t.Id == id);
-        if (turno is null) return;
-        var posicion = Turnos.IndexOf(turno);
+        if (!_consultaCargada || _turnoDestinoId is not { } id) return;
+
+        _turnoDestinoId = null;
+        var filtrados = FilterItems(SearchText).ToList();
+        var posicion = filtrados.FindIndex(t => t.Id == id);
+        if (posicion < 0) return;
+
         CurrentPage = posicion / ItemsPerPage + 1;
         UpdatePagination();
-        TurnoSeleccionado = turno;
+        TurnoSeleccionado = filtrados[posicion];
     }
 
     private bool _consultaCargada;

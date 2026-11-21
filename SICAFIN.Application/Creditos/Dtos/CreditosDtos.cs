@@ -73,6 +73,8 @@ public sealed record CreditoDto(
     public bool PuedeDesembolsarse => Estado == nameof(EstadoCredito.Aprobado);
     public bool PuedeCobrarse => EstaActivo;
     public bool PuedeReestructurarse => EstaActivo;
+    public TransaccionDto? UltimoPagoReversible { get; init; }
+    public bool PuedeReversarUltimoPago => UltimoPagoReversible is not null;
 
     /// <summary>Primera cuota pendiente según el cronograma.</summary>
     public CuotaDto? ProximaCuota => Cuotas.Where(c => c.EstaPendiente).MinBy(c => c.Numero);

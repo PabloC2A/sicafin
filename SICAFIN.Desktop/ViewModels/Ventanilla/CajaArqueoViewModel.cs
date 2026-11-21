@@ -22,6 +22,7 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// </summary>
 public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
 {
+    private const string MensajeTurnoDesactualizado = "El turno o su saldo cambió. Actualice y revise el conteo antes de confirmar el cierre.";
     private bool _cierreRegistrado;
     private Guid? _turnoConteoId;
 
@@ -212,12 +213,14 @@ public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
             var actual = await EnviarAsync(new ObtenerTurnoDelOperador(), ct);
             if (!actual.EsExitoso || actual.Valor is not { EstaAbierto: true } turno || turno.Id != turnoId || turno.SaldoSistema != saldoRevisado)
             {
-                ErrorCarga = "El turno o su saldo cambió. Actualice y revise el conteo antes de confirmar el cierre.";
+                ErrorCarga = MensajeTurnoDesactualizado;
                 return;
             }
-            var r = await EnviarAsync(new CerrarTurno(turnoId, conteo, usuarioId), ct);
+            var r = await EnviarAsync(new CerrarTurno(turnoId, conteo, usuarioId) { SaldoSistemaRevisado = saldoRevisado }, ct);
             if (!r.EsExitoso)
             {
+                if (r.Errores.Any(error => error.Codigo == "CONFLICT"))
+                    ErrorCarga = MensajeTurnoDesactualizado;
                 Navegacion.MostrarErrores(r.Errores);
                 return;
             }

@@ -8,10 +8,14 @@ using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Desktop.Bootstrap;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Navigation.ViewModels;
 using SICAFIN.Desktop.Controls;
 using SICAFIN.Desktop.Presentation.Converters;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.Shell;
 using SICAFIN.Desktop.ViewModels.Socios;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Desktop.Views.Socios;
@@ -61,6 +65,10 @@ public sealed class SociosEntityListTests
             Assert.False(siguiente.IsEnabled);
             vm.SeleccionarCommand.Execute(Assert.Single(vm.DisplayedItems));
             Assert.Equal("CLI-01-000013", seleccionado?.NumeroCliente);
+            vm.SearchText = "socio que no existe en la prueba";
+            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            Assert.True(vm.MostrarVacio);
+            Assert.False(siguiente.IsEffectivelyVisible);
         }
         finally { window.Close(); }
     });
@@ -142,6 +150,8 @@ public sealed class SociosEntityListTests
         var conteos = new Dictionary<string, int> { ["Activo"] = 15, ["Pendiente"] = 1, ["Suspendido"] = 1, ["Retirado"] = 1 };
         mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
             .Returns(call => ResultadoPaginado(call.Arg<ListarClientes>(), socio, 18, conteos));
+        mediador.Send(Arg.Any<ObtenerResumenSocios>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ResumenSociosDto>.Exitoso(new(18, 15, 1, 1, 0, 0, 1)));
         using var nav = new NavigationStore();
         var vm = new SociosListViewModel(mediador, new SesionActual(), nav);
         await vm.CargaActual;
@@ -181,6 +191,8 @@ public sealed class SociosEntityListTests
             ["Rechazado"] = 1, ["Cerrado"] = 1, ["Retirado"] = 1 };
         mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
             .Returns(call => ResultadoPaginado(call.Arg<ListarClientes>(), socio, 305, conteos));
+        mediador.Send(Arg.Any<ObtenerResumenSocios>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ResumenSociosDto>.Exitoso(new(305, 300, 1, 1, 1, 1, 1)));
         using var nav = new NavigationStore();
         var vm = new SociosListViewModel(mediador, new SesionActual(), nav);
         await vm.CargaActual;
@@ -193,12 +205,13 @@ public sealed class SociosEntityListTests
         Assert.Equal("305", vm.TotalPadron);
         Assert.Equal("300", vm.TotalActivos);
         Assert.Single(vm.Socios);
-        await mediador.Received(6).Send(Arg.Is<ListarClientes>(q => q.TamanoPagina == 1), Arg.Any<CancellationToken>());
+        await mediador.Received(1).Send(Arg.Any<ObtenerResumenSocios>(), Arg.Any<CancellationToken>());
+        await mediador.DidNotReceive().Send(Arg.Is<ListarClientes>(q => q.TamanoPagina == 1), Arg.Any<CancellationToken>());
 
         vm.Busqueda = "Ana";
         await vm.BuscarCommand.ExecuteAsync(null);
         Assert.Equal("305", vm.TotalPadron);
-        await mediador.Received(1).Send(Arg.Is<ListarClientes>(q => q.Busqueda == null && q.Estado == null && q.TamanoPagina == 1), Arg.Any<CancellationToken>());
+        await mediador.Received(2).Send(Arg.Any<ObtenerResumenSocios>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -209,6 +222,8 @@ public sealed class SociosEntityListTests
         var conteos = new Dictionary<string, int> { ["Activo"] = 300, ["Pendiente"] = 1 };
         mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
             .Returns(call => ResultadoPaginado(call.Arg<ListarClientes>(), socio, 305, conteos));
+        mediador.Send(Arg.Any<ObtenerResumenSocios>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ResumenSociosDto>.Exitoso(new(305, 300, 1, 0, 0, 0, 0)));
         using var nav = new NavigationStore();
         var vm = new SociosListViewModel(mediador, new SesionActual(), nav);
         await vm.CargaActual;
@@ -224,9 +239,9 @@ public sealed class SociosEntityListTests
         var mediador = Substitute.For<IMediator>();
         var socio = Cliente("Ana", "Aguilar", "CLI-01-000001");
         mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
-            .Returns(call => call.Arg<ListarClientes>().TamanoPagina == 1
-                ? Resultado<ListaPaginada<ClienteDto>>.Fallido(DomainError.Invalid("No disponible"))
-                : Resultado<ListaPaginada<ClienteDto>>.Exitoso(new ListaPaginada<ClienteDto>([socio], 1, 1, 8, 1)));
+            .Returns(Resultado<ListaPaginada<ClienteDto>>.Exitoso(new ListaPaginada<ClienteDto>([socio], 1, 1, 8, 1)));
+        mediador.Send(Arg.Any<ObtenerResumenSocios>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ResumenSociosDto>.Fallido(DomainError.Invalid("No disponible")));
         using var nav = new NavigationStore();
         var vm = new SociosListViewModel(mediador, new SesionActual(), nav);
         await vm.CargaActual;
@@ -235,6 +250,70 @@ public sealed class SociosEntityListTests
         Assert.Equal("—", vm.TotalPadron);
         Assert.True(vm.MostrarResultados);
         Assert.Single(vm.Socios);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, false)]
+    public async Task Ficha_RegresaAlFiltroYPaginaVigentes(bool breadcrumb, bool cambiaSesion, bool yaNoCoincide)
+    {
+        var socio = Cliente("Ana", "Aguilar", "CLI-01-000012");
+        var otro = Cliente("Ana", "Acosta", "CLI-01-000011");
+        var mediador = Substitute.For<IMediator>();
+        SociosFase6Datos.Preparar(mediador, socio);
+        var ocultarSocio = false;
+        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var consulta = call.Arg<ListarClientes>();
+            ClienteDto[] filas = consulta.Pagina == 2 && !ocultarSocio ? [otro, socio] : [otro];
+            return Resultado<ListaPaginada<ClienteDto>>.Exitoso(new(filas, 12, consulta.Pagina, consulta.TamanoPagina, 2));
+        });
+        mediador.Send(Arg.Any<ObtenerResumenSocios>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ResumenSociosDto>.Exitoso(new(12, 12, 0, 0, 0, 0, 0)));
+
+        var sesion = SociosFase6Datos.Sesion();
+        using var navegacion = new NavigationStore();
+        var fabrica = Substitute.For<IViewModelFactory>();
+        fabrica.Crear<SociosListViewModel>().Returns(_ => new SociosListViewModel(mediador, sesion, navegacion, iniciarCarga: false));
+        fabrica.Crear<SocioFichaViewModel>().Returns(_ => new SocioFichaViewModel(mediador, sesion, navegacion, new DialogService(mediador, navegacion)));
+        var panel = new SidebarViewModel(sesion.Codigo, sesion.Rol, ruta => PermisosPorRuta.PuedeNavegar(ruta, sesion.Tiene));
+        var navegador = new ShellNavigator(navegacion, panel, fabrica, sesion.Codigo, sesion.Rol, sesion.Tiene);
+        navegacion.NavegacionSolicitada += (ruta, parametro) => Assert.True(navegador.NavegarA(ruta, parametro, out _));
+
+        Assert.True(navegador.NavegarA(Rutas.PadronClientes, null, out _));
+        var padron = Assert.IsType<SociosListViewModel>(navegacion.CurrentViewModel);
+        await padron.CargaActual;
+        padron.Busqueda = "Ana";
+        padron.EstadoFiltro = "Activo";
+        await padron.BuscarCommand.ExecuteAsync(null);
+        await padron.NextPageCommand.ExecuteAsync(null);
+        padron.OrdenarPorCommand.Execute(nameof(ClienteDto.NumeroCliente));
+        padron.OrdenarPorCommand.Execute(nameof(ClienteDto.NumeroCliente));
+        padron.Seleccionado = socio;
+        padron.VerFichaCommand.Execute(null);
+        var ficha = Assert.IsType<SocioFichaViewModel>(navegacion.CurrentViewModel);
+        await ficha.CargaActual;
+        Assert.Equal(socio.Id, ficha.Detalle?.Id);
+
+        if (cambiaSesion) sesion.Iniciar(sesion.Sesion! with { });
+        ocultarSocio = yaNoCoincide;
+        mediador.ClearReceivedCalls();
+        if (breadcrumb) ficha.NavegarRutaCommand.Execute("Socios");
+        else ficha.VolverCommand.Execute(null);
+
+        var retorno = Assert.IsType<SociosListViewModel>(navegacion.CurrentViewModel);
+        await retorno.CargaActual;
+        var consultaRetorno = Assert.Single(mediador.ReceivedCalls()
+            .Select(c => c.GetArguments().FirstOrDefault()).OfType<ListarClientes>());
+
+        Assert.Equal(cambiaSesion ? null : "Ana", consultaRetorno.Busqueda);
+        Assert.Equal(cambiaSesion ? null : "Activo", consultaRetorno.Estado);
+        Assert.Equal(cambiaSesion ? 1 : 2, consultaRetorno.Pagina);
+        Assert.Equal(cambiaSesion ? null : nameof(ClienteDto.NumeroCliente), retorno.ColumnaOrden);
+        Assert.Equal(cambiaSesion, retorno.OrdenAscendente);
+        Assert.Equal(cambiaSesion || yaNoCoincide ? null : socio.Id, retorno.Seleccionado?.Id);
     }
 
     private static Resultado<ListaPaginada<ClienteDto>> ResultadoPaginado(

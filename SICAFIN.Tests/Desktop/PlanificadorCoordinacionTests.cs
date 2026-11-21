@@ -4,11 +4,42 @@ using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Domain.Common;
 using SICAFIN.Tests.Desktop.ViewModels;
+using SICAFIN.Tests.Soporte;
 
 namespace SICAFIN.Tests.Desktop;
 
 public sealed class PlanificadorCoordinacionTests
 {
+    [Fact]
+    public async Task ResultadoConfirmado_SeGuardaAunqueElTokenSeCanceleAlTerminar()
+    {
+        var carpeta = Path.Combine(CarpetasPrueba.Raiz, "sicafin-planificador-" + Guid.NewGuid().ToString("N"));
+        var procesos = Substitute.For<IProcesosProgramados>();
+        var id = Guid.NewGuid();
+        procesos.ListarActivosAsync(Arg.Any<CancellationToken>()).Returns(
+            Resultado<IReadOnlyList<ProcesoProgramadoDto>>.Exitoso(
+                [new(id, "BALANCE-DIARIO", null, "* * * * *", true, null, null, [])]));
+        using var cancelacion = new CancellationTokenSource();
+        procesos.EjecutarAsync(id, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            cancelacion.Cancel();
+            return Task.FromResult(Resultado<bool>.Exitoso(true));
+        });
+        using var planificador = new PlanificadorProcesos(procesos, AhorroFase5Datos.Sesion(),
+            NullLogger<PlanificadorProcesos>.Instance, Path.Combine(carpeta, "copia.db"));
+        try
+        {
+            var momento = new DateTimeOffset(2026, 11, 14, 10, 0, 0, TimeSpan.Zero);
+            await planificador.RevisarAsync(momento, cancelacion.Token);
+            var registros = Directory.GetFiles(Path.Combine(carpeta, "programacion-copia", id.ToString("N")), "*.json");
+            var registro = Assert.Single(registros);
+            Assert.Contains("Correcta", await File.ReadAllTextAsync(registro));
+            await planificador.RevisarAsync(momento);
+            await procesos.Received(1).EjecutarAsync(id, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        }
+        finally { if (Directory.Exists(carpeta)) Directory.Delete(carpeta, true); }
+    }
+
     [Fact]
     public Task Temporizador_AlDetenerCancelaLaRevisionYAlReiniciarUsaOtraVida()
         => HeadlessAvalonia.EjecutarAsync(async () =>

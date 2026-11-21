@@ -1,5 +1,10 @@
 using SICAFIN.Desktop.Shell;
+using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Domain.Seguridad;
+using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.ViewModels.Navigation;
+using SICAFIN.Desktop.Services;
+using SICAFIN.Application.Seguridad.Dtos;
 
 namespace SICAFIN.Tests.Desktop;
 
@@ -22,6 +27,59 @@ public sealed class PermisosPorRutaTests
         Assert.Equal(permiso, PermisosPorRuta.Requerido(ruta));
         Assert.False(PermisosPorRuta.PuedeNavegar(ruta, _ => false));
         Assert.True(PermisosPorRuta.PuedeNavegar(ruta, p => p == permiso));
+    }
+
+    [Fact]
+    public void AjustesDeCobranza_ExigenConsultaYAprobacion_SinExtenderPermisoDeCobro()
+    {
+        Assert.False(PermisosPorRuta.PuedeNavegar(Rutas.AjustesCobranzaCredito, p => p == Permisos.CreditosAprobar));
+        Assert.False(PermisosPorRuta.PuedeNavegar(Rutas.AjustesCobranzaCredito, p => p == Permisos.CreditosConsultar));
+        Assert.True(PermisosPorRuta.PuedeNavegar(Rutas.AjustesCobranzaCredito, p => p is Permisos.CreditosConsultar or Permisos.CreditosAprobar));
+        Assert.False(PermisosPorRuta.PuedeNavegar(Rutas.CobroCredito, p => p is Permisos.CreditosConsultar or Permisos.CreditosAprobar));
+    }
+
+    [Theory]
+    [InlineData(Rutas.DepositoAhorro)]
+    [InlineData(Rutas.RetiroAhorro)]
+    [InlineData(Rutas.TransferenciaAhorro)]
+    [InlineData(Rutas.CompraCertificados)]
+    public void OperacionesDeCaptaciones_ExigenOperacionYConsulta(string ruta)
+    {
+        Assert.False(PermisosPorRuta.PuedeNavegar(ruta, p => p == Permisos.AhorrosOperar));
+        Assert.False(PermisosPorRuta.PuedeNavegar(ruta, p => p == Permisos.AhorrosConsultar));
+        Assert.True(PermisosPorRuta.PuedeNavegar(ruta, p => p is Permisos.AhorrosOperar or Permisos.AhorrosConsultar));
+    }
+
+    [Fact]
+    public void CobroCredito_ExigeOperacionYConsultaDeCreditos()
+    {
+        Assert.False(PermisosPorRuta.PuedeNavegar(Rutas.CobroCredito, p => p == Permisos.AhorrosOperar));
+        Assert.False(PermisosPorRuta.PuedeNavegar(Rutas.CobroCredito, p => p == Permisos.CreditosConsultar));
+        Assert.True(PermisosPorRuta.PuedeNavegar(Rutas.CobroCredito, p => p is Permisos.AhorrosOperar or Permisos.CreditosConsultar));
+    }
+
+    [Fact]
+    public void CompraDesdePortada_AbreFichaParaSeleccionarCuenta()
+    {
+        var portada = new CaptacionesLandingViewModel(new NavigationStore());
+        var enlace = Assert.Single(portada.Enlaces, link => link.Titulo == "Compra de certificados");
+        Assert.Equal(Rutas.Aportes, enlace.RouteKey);
+        Assert.Contains("revise la cuenta", enlace.Descripcion);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CompraDesdePortada_ExigePermisoParaOperarYConsultar(bool puedeOperar)
+    {
+        var sesion = new SesionActual();
+        string[] permisos = puedeOperar
+            ? [Permisos.AhorrosConsultar, Permisos.AhorrosOperar]
+            : [Permisos.AhorrosConsultar];
+        sesion.Iniciar(new SesionDto(Guid.NewGuid(), "usuario", "Usuario", Guid.NewGuid(), "Rol", permisos, DateTime.UtcNow));
+        using var store = new NavigationStore();
+        var portada = new CaptacionesLandingViewModel(store, sesion);
+        Assert.Equal(puedeOperar, portada.Enlaces.Any(link => link.Titulo == "Compra de certificados"));
     }
 
     [Theory]

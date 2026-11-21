@@ -37,6 +37,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 {
     private readonly IMediator _mediador;
     private readonly SesionActual _sesion;
+    private SociosPadronContext? _padronAnterior;
     private readonly NavigationStore _navigationStore;
     private readonly IDialogService _dialogos;
 
@@ -215,6 +216,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 
     public void CargarDesdeContexto(SocioFichaContext contexto)
     {
+        _padronAnterior = contexto.Padron;
         MostrarDatosSensibles = false;
         IniciarContextoFicha(contexto.SocioId, TokenVida);
         var vigente = CapturarContextoFicha();
@@ -228,6 +230,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
 
     public void Cargar(Guid socioId)
     {
+        _padronAnterior = null;
         MostrarDatosSensibles = false;
         IniciarContextoFicha(socioId, TokenVida);
         IniciarCarga(ct => CargarDetalleAsync(socioId, ct), _navigationStore.MostrarErrorInesperado);
@@ -375,7 +378,8 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     [RelayCommand]
     private void Volver()
     {
-        _navigationStore.IrASocios();
+        var contexto = _padronAnterior?.VersionSesion == _sesion.Version ? _padronAnterior : null;
+        _navigationStore.IrASocios(contexto);
     }
 
     private async Task CargarDetalleAsync(Guid socioId, CancellationToken ct)
@@ -518,7 +522,7 @@ public sealed partial class SocioFichaViewModel : ViewModelBase
     {
         if (creditoId != Guid.Empty)
         {
-            var origen = Detalle is null ? null : new SocioFichaContext(Detalle.Id, SelectedTabIndex);
+            var origen = Detalle is null ? null : new SocioFichaContext(Detalle.Id, SelectedTabIndex, _padronAnterior);
             _navigationStore.SolicitarNavegacion(Rutas.Prestamos,
                 new SICAFIN.Desktop.ViewModels.Creditos.CreditoParams(creditoId, OrigenSocio: origen));
         }

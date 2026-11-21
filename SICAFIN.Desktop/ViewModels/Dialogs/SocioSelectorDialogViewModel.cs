@@ -27,12 +27,14 @@ public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<Cl
     private readonly ObservableCollection<ClienteDto> _socios = [];
 
     public bool MostrarVacio => !IsBusy && string.IsNullOrWhiteSpace(ErrorMessage) && TotalItems == 0;
+    public bool TieneResultados => TotalItems > 0;
     public string TituloVacio => string.IsNullOrWhiteSpace(SearchText) ? "No hay socios en la lista" : "Sin coincidencias en la lista";
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
         if (e.PropertyName == nameof(SearchText)) SelectedSocio = null;
+        if (e.PropertyName == nameof(TotalItems)) OnPropertyChanged(nameof(TieneResultados));
         if (e.PropertyName is nameof(IsBusy) or nameof(SelectedSocio)) SeleccionarCommand.NotifyCanExecuteChanged();
         if (e.PropertyName is nameof(IsBusy) or nameof(TotalItems) or nameof(ErrorMessage) or nameof(SearchText))
         {

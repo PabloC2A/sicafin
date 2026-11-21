@@ -87,6 +87,36 @@ public sealed class CreditoFichaViewModelTests
         Assert.Equal(vm.Credito.Id, Assert.IsType<CreditoParams>(destino.Parametro).CreditoId);
     }
 
+    [Fact]
+    public void CreditoPagado_AbreLosAjustesDesdeFicha_ConConsultaYAprobacion()
+    {
+        using var nav = new NavigationStore();
+        var sesion = CreditoFase7Datos.Sesion(Permisos.CreditosConsultar, Permisos.CreditosAprobar);
+        var vm = new CreditoFichaViewModel(Substitute.For<IMediator>(), sesion,
+            Substitute.For<IServicioReportes>(), nav, Substitute.For<IDialogService>())
+        {
+            Credito = Credito("Pagado") with
+            {
+                UltimoPagoReversible = new("Pago", 25m, 25m, 0m, 0m, new(2026, 10, 3), sesion.UsuarioId, null) { Secuencia = 2 },
+            }
+        };
+        var rutas = new List<(string Ruta, object? Parametro)>();
+        nav.NavegacionSolicitada += (ruta, parametro) => rutas.Add((ruta, parametro));
+
+        Assert.False(vm.PuedeCobrar);
+        Assert.True(vm.PuedeAbrirCobranza);
+        vm.CobrarCommand.Execute(null);
+
+        var destino = Assert.Single(rutas);
+        Assert.Equal(Rutas.AjustesCobranzaCredito, destino.Ruta);
+        Assert.Equal(vm.Credito.Id, Assert.IsType<CreditoParams>(destino.Parametro).CreditoId);
+
+        sesion.Iniciar(sesion.Sesion! with { Permisos = [Permisos.CreditosConsultar] });
+        Assert.False(vm.PuedeAbrirCobranza);
+        vm.CobrarCommand.Execute(null);
+        Assert.Single(rutas);
+    }
+
     private static CreditoDto Credito(string estado = "Activo") => new(
         Id: Guid.NewGuid(), NumeroCredito: "CRE-01-000123", ClienteId: Guid.NewGuid(),
         ProductoCreditoId: Guid.NewGuid(), MontoSolicitado: 5000m, MontoAprobado: 5000m,

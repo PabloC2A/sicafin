@@ -6,6 +6,7 @@ using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Creditos.Dtos;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Desktop.ViewModels.Creditos;
 
@@ -13,10 +14,12 @@ public sealed partial class CreditoCobranzaViewModel
 {
     private readonly IDialogService? _dialogos;
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarAyudaSocio))]
     private ClienteDto? _socioCobro;
     [ObservableProperty]
     private bool _sinCreditosDelSocio;
     public ObservableCollection<CreditoDto> CreditosParaCobro { get; } = [];
+    public bool MostrarAyudaSocio => SocioCobro is null;
     public bool MostrarSelectorCredito => Credito is null;
     public bool PuedeElegirOtroCredito => Credito is not null && CreditosParaCobro.Count > 1;
     private async Task CargarAlternativasAsync(CreditoDto credito, CancellationToken ct)
@@ -88,10 +91,16 @@ public sealed partial class CreditoCobranzaViewModel
         }, _navigationStore.MostrarErrorInesperado, mensaje: "Consultando créditos del socio..."), _navigationStore.MostrarErrorInesperado);
     }
 
-    [RelayCommand]
-    private void ElegirCredito(CreditoDto credito)
+    private bool PuedeElegirCredito(CreditoDto? credito) =>
+        credito is not null && !IsBusy && !TokenVida.IsCancellationRequested
+        && _sesion.Tiene(Permisos.CreditosConsultar)
+        && ((credito.PuedeCobrarse && _sesion.Tiene(Permisos.AhorrosOperar))
+            || AjustesCobranzaCredito.PuedeRevisar(credito, _sesion));
+
+    [RelayCommand(CanExecute = nameof(PuedeElegirCredito))]
+    private void ElegirCredito(CreditoDto? credito)
     {
-        if (credito is null || !credito.PuedeCobrarse || IsBusy || TokenVida.IsCancellationRequested) return;
+        if (credito is null || !PuedeElegirCredito(credito)) return;
         Credito = null;
         MostrarRecibo = false;
         UltimoCobro = null;

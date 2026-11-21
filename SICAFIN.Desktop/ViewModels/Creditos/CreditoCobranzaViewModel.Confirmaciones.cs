@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
-using SICAFIN.Application.Caja.Consultas;
+using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Desktop.ViewModels.Creditos;
@@ -16,7 +16,7 @@ public sealed partial class CreditoCobranzaViewModel
     public bool MostrarCabeceraCredito => Credito is not null && (!MostrarRecibo || DatosReciboDisponibles);
     public decimal MontoRecibido { get; private set; }
     partial void OnMostrarReciboChanged(bool value)
-    { OnPropertyChanged(nameof(MostrarCabeceraCredito)); ConfirmarCobroCommand.NotifyCanExecuteChanged(); }
+    { OnPropertyChanged(nameof(MostrarCabeceraCredito)); NotificarAccionesDisponibles(); }
     partial void OnUltimoCobroChanged(SICAFIN.Application.Creditos.Dtos.TransaccionDto? value)
     { OnPropertyChanged(nameof(DatosReciboDisponibles)); OnPropertyChanged(nameof(MostrarCabeceraCredito)); OnPropertyChanged(nameof(CodigoRecibo)); }
 
@@ -36,7 +36,13 @@ public sealed partial class CreditoCobranzaViewModel
                     { _navigationStore.MostrarError("El turno cambió o ya no está abierto. Actualice y revise nuevamente la operación."); return; }
                 }
                 var r = await EnviarAsync(comando, ct);
-                if (!r.EsExitoso) { _navigationStore.MostrarErrores(r.Errores); return; }
+                if (!r.EsExitoso)
+                {
+                    if ((comando is ReversarPagoCredito or ReembolsarFavor) && r.Errores.Any(e => e.Codigo == "CONFLICT"))
+                        ErrorCarga = "Los datos cambiaron durante la operación. Vuelva al crédito y abra Cobranza para revisarlos.";
+                    _navigationStore.MostrarErrores(r.Errores);
+                    return;
+                }
                 registrada = true; _requiereRecarga = true; _navigationStore.CloseModal();
                 await alGuardar(ct);
             }, ex =>

@@ -38,6 +38,9 @@ internal sealed class ReversarPagoCreditoHandler(
             return DomainError.BusinessRule("El turno de caja pertenece a otro operador.");
 
         var ultimo = credito.UltimoMovimientoReversible();
+        if (comando.SecuenciaPagoRevisado is { } secuencia && ultimo?.Secuencia != secuencia)
+            return DomainError.Conflict("El último pago cambió. Revise los datos actualizados antes de reversar.");
+
         var esSobrepago = ultimo?.Tipo == TipoTransaccionCredito.Sobrepago;
         var esEfectivo = ultimo?.TurnoId is not null;
         if (medios is not null && ultimo?.MedioPagoId is { } medioId)

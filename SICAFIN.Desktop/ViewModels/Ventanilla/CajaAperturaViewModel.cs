@@ -152,9 +152,13 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
 
     private bool ValidarFondo()
     {
-        bool valido = ValidarMontoNoNegativo(FondoInicial, nameof(FondoInicial), "fondo inicial");
+        if (FondoInicial is null)
+        {
+            AsignarError(nameof(FondoInicial), "Ingrese el fondo inicial de la caja.");
+            return false;
+        }
 
-        return valido;
+        return ValidarMontoNoNegativo(FondoInicial, nameof(FondoInicial), "fondo inicial");
     }
 
     [RelayCommand(CanExecute = nameof(PuedeAbrir))]

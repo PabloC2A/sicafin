@@ -60,6 +60,7 @@ public sealed partial class ShellNavigator
     private SociosListViewModel CrearSociosListViewModel()
     {
         var vm = _viewModelFactory.Crear<SociosListViewModel>();
+        vm.Inicializar(_parametroNavegacion as SociosPadronContext);
         return vm;
     }
 

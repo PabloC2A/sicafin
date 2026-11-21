@@ -39,8 +39,8 @@
                                              MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaClave}"/>
                     </StackPanel>
                 </StackPanel>
-                <Border AutomationProperties.LiveSetting="Polite" Classes="form-error-alert" IsVisible="{Binding ErrorCambio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                    <TextBlock Text="{Binding ErrorCambio}" Classes="form-error-alert-text" TextWrapping="Wrap"/>
+                <Border Classes="form-error-alert" IsVisible="{Binding ErrorCambio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding ErrorCambio}" AutomationProperties.LiveSetting="Polite" Classes="form-error-alert-text" TextWrapping="Wrap"/>
                 </Border>
                 <StackPanel Spacing="8" IsVisible="{Binding IsBusy}">
                     <ProgressBar IsIndeterminate="True" Height="3"/>
