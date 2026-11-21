@@ -4,11 +4,16 @@ using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Comandos;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
+using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Autorizacion;
+using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Desktop.ViewModels.Ventanilla;
+using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Common;
+using SICAFIN.Domain.Personal;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Infrastructure.Persistence;
 
@@ -16,6 +21,72 @@ namespace SICAFIN.Tests.E2E;
 
 public sealed class CajaFase3Tests : E2EJourneyTest
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AperturasPreparadasEnDosContextos_SoloPersisteLaPrimera(bool mismaCaja)
+    {
+        var mundo = await MundoLogueadoAsync("caja-apertura-concurrencia");
+        var rol = await Send(mundo, new CrearRol("Operador para concurrencia", null, [Permisos.AhorrosOperar], mundo.Usuario));
+        Exitoso(rol, "crear rol de caja");
+        var operador = await Send(mundo, new RegistrarUsuario("operador.segundo", "Operador de prueba",
+            "Clave-prueba-2026!", rol.Valor, mundo.Usuario));
+        Exitoso(operador, "registrar segundo operador");
+
+        var (cajaA, cajaB, personalA, personalB) = await Db(mundo, async db =>
+        {
+            var sucursalId = await db.Sucursales.Select(s => s.Id).SingleAsync();
+            var primeraCaja = Caja.Crear("Caja primera", sucursalId);
+            var segundaCaja = Caja.Crear("Caja segunda", sucursalId);
+            var primerCajero = Personal.Crear("Ana", "Prueba", "1710034065", "0990000001", sucursalId, false,
+                usuarioId: mundo.Sesion.UsuarioId);
+            var segundoCajero = Personal.Crear("Luis", "Prueba", "1101010104", "0990000002", sucursalId, false,
+                usuarioId: operador.Valor);
+            db.Cajas.AddRange(primeraCaja, segundaCaja);
+            db.Personal.AddRange(primerCajero, segundoCajero);
+            await db.SaveChangesAsync();
+            return (primeraCaja.Id, segundaCaja.Id, primerCajero.Id, segundoCajero.Id);
+        });
+
+        var cajaSeleccionada = mismaCaja ? cajaA : cajaB;
+        var cajeroSeleccionado = mismaCaja ? personalB : personalA;
+        var operadorSeleccionado = mismaCaja ? "operador.segundo" : mundo.Usuario;
+        var fecha = mundo.Boot.Services.GetRequiredService<IFechaOperativa>();
+        var apertura = fecha.Ahora.AddMinutes(-1).ToUniversalTime();
+        var primera = TurnoCaja.Abrir(cajaA, personalA, 100m, mundo.Usuario,
+            aperturaEn: apertura, fechaOperativa: fecha.Hoy);
+        var segunda = TurnoCaja.Abrir(cajaSeleccionada, cajeroSeleccionado, 200m, mundo.Usuario,
+            aperturaEn: apertura, operadorUsuario: operadorSeleccionado, fechaOperativa: fecha.Hoy);
+        using var ambitoA = mundo.Boot.Services.CreateScope();
+        using var ambitoB = mundo.Boot.Services.CreateScope();
+        var repoA = ambitoA.ServiceProvider.GetRequiredService<ITurnoCajaRepositorio>();
+        var repoB = ambitoB.ServiceProvider.GetRequiredService<ITurnoCajaRepositorio>();
+        Assert.Empty(await repoA.ListarAsync(soloAbiertos: true));
+        Assert.Empty(await repoB.ListarAsync(soloAbiertos: true));
+        await repoA.AgregarAsync(primera);
+        await repoB.AgregarAsync(segunda);
+
+        await GuardarAutorizadoAsync(ambitoA.ServiceProvider);
+        var rechazo = await Assert.ThrowsAsync<DomainException>(() => GuardarAutorizadoAsync(ambitoB.ServiceProvider));
+        Assert.Contains(mismaCaja ? "caja ya tiene" : "operador ya tiene", rechazo.Message, StringComparison.Ordinal);
+        var persistido = await Db(mundo, db => db.TurnosCaja.Include(t => t.Movimientos).SingleAsync());
+        Assert.Equal(primera.Id, persistido.Id);
+        Assert.Equal(100m, persistido.SaldoSistema);
+        Assert.Single(persistido.Movimientos);
+
+        Exitoso(await Send(mundo, new CerrarTurno(primera.Id, 100m, mundo.Usuario)), "cerrar primera apertura");
+        Exitoso(await Send(mundo, new AbrirTurno(cajaSeleccionada, cajeroSeleccionado, 200m, mundo.Usuario)), "abrir tras el cierre");
+
+        static Task<int> GuardarAutorizadoAsync(IServiceProvider servicios)
+        {
+            var validador = servicios.GetRequiredService<IValidacionSesionActual>();
+            var captura = Assert.IsType<AutorizacionDeEscritura>(validador.CapturarEscritura(validador.Version));
+            var contexto = servicios.GetRequiredService<ContextoAutorizacionDeEscritura>();
+            var uow = servicios.GetRequiredService<IUnitOfWork>();
+            return contexto.EjecutarAsync(captura, () => uow.GuardarCambiosAsync());
+        }
+    }
+
     [Fact]
     public async Task CierreConSaldoRevisadoObsoleto_ConservaElTurnoAbiertoHastaRevisarDeNuevo()
     {

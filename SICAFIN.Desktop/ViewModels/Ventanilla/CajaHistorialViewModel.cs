@@ -95,6 +95,7 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
     private TurnoCajaDto? _turnoSeleccionado;
 
     public ObservableCollection<CajaDto> Cajas { get; } = [];
+    public IReadOnlyList<EquipoCajaOpcion> OpcionesCajas { get; private set; } = [];
     public ObservableCollection<TurnoCajaDto> Turnos { get; } = [];
     public ObservableCollection<MovimientoCajaDto> Movimientos { get; } = [];
 
@@ -178,11 +179,20 @@ public sealed partial class CajaHistorialViewModel : PagedViewModelBase<TurnoCaj
             var rCajas = await EnviarAsync(new ListarCajas(false), ct);
             if (rCajas.EsExitoso)
             {
+                var cajaAnterior = CajaFiltroId;
                 Cajas.Clear();
                 foreach (var c in rCajas.Valor)
                 {
                     Cajas.Add(c);
                 }
+
+                OpcionesCajas = Cajas.Select(c => new EquipoCajaOpcion(c.Id, c.Nombre)).ToArray();
+                OnPropertyChanged(nameof(OpcionesCajas));
+                var cajaVigente = Cajas.Any(c => c.Id == cajaAnterior) ? cajaAnterior : null;
+                if (CajaFiltroId == cajaVigente)
+                    OnPropertyChanged(nameof(CajaFiltroId));
+                else
+                    CajaFiltroId = cajaVigente;
             }
 
             else

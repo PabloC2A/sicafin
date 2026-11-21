@@ -12,6 +12,34 @@ public sealed class AtajosTecladoTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void ModificadorPrincipal_RespetaPlataformaYPreferenciasExistentes(bool mac)
+    {
+        var path = Path.Combine(CarpetasPrueba.Raiz, Guid.NewGuid() + ".json");
+        try
+        {
+            var servicio = new ServicioAtajosTeclado(path, mac);
+            var esperado = mac ? KeyModifiers.Meta : KeyModifiers.Control;
+            Assert.Equal("Search", servicio.Resolver(new KeyEventArgs { Key = Key.K, KeyModifiers = esperado }));
+            Assert.Null(servicio.Resolver(new KeyEventArgs { Key = Key.K, KeyModifiers = mac ? KeyModifiers.Control : KeyModifiers.Meta }));
+            Assert.Contains(mac ? "Cmd" : "Ctrl", servicio.Mostrar(servicio.Atajos["Search"]), StringComparison.Ordinal);
+            var valores = new Dictionary<string, string>(ServicioAtajosTeclado.Predeterminados) { ["Search"] = mac ? "Cmd+Shift+B" : "Ctrl+Shift+B" };
+            Assert.Null(servicio.Guardar(valores, false));
+            var recargado = new ServicioAtajosTeclado(path, mac);
+            Assert.Equal("Search", recargado.Resolver(new KeyEventArgs { Key = Key.B, KeyModifiers = esperado | KeyModifiers.Shift }));
+            if (mac)
+            {
+                valores["Socios"] = "Ctrl+Shift+B";
+                Assert.NotNull(servicio.Guardar(valores, false));
+                valores["Socios"] = "Cmd+Shift+C";
+                Assert.NotNull(servicio.Guardar(valores, false));
+            }
+        }
+        finally { File.Delete(path); File.Delete(path + ".tmp"); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void Lectura_DistingueArchivoAusenteDeJsonCorrupto(bool corrupto)
     {
         var path = Path.Combine(CarpetasPrueba.Raiz, Guid.NewGuid() + ".json");
@@ -32,6 +60,22 @@ public sealed class AtajosTecladoTests
             else Assert.Empty(registros);
         }
         finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void Mac_InterpretaPreferenciaCtrlExistenteComoCommand()
+    {
+        var path = Path.Combine(CarpetasPrueba.Raiz, Guid.NewGuid() + ".json");
+        try
+        {
+            var anterior = new ServicioAtajosTeclado(path, false);
+            var valores = new Dictionary<string, string>(ServicioAtajosTeclado.Predeterminados) { ["Search"] = "Ctrl+Shift+B" };
+            Assert.Null(anterior.Guardar(valores, false));
+            var mac = new ServicioAtajosTeclado(path, true);
+            Assert.Equal("Search", mac.Resolver(new KeyEventArgs { Key = Key.B, KeyModifiers = KeyModifiers.Meta | KeyModifiers.Shift }));
+            Assert.Contains("Cmd", mac.Mostrar(mac.Atajos["Search"]), StringComparison.Ordinal);
+        }
+        finally { File.Delete(path); File.Delete(path + ".tmp"); }
     }
 
     [Fact]

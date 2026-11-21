@@ -17,7 +17,7 @@ namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 /// </summary>
 public abstract partial class ConsultaTurnoViewModelBase : ViewModelBase
 {
-    private const string MensajeError = "No se pudo actualizar el turno. Vuelve a consultar antes de operar.";
+    protected const string MensajeErrorConsultaTurno = "No se pudo actualizar el turno. Vuelve a consultar antes de operar.";
     private bool _consultaCargada;
     private long _revisionConsulta;
     protected IMediator Mediador { get; }
@@ -83,7 +83,7 @@ public abstract partial class ConsultaTurnoViewModelBase : ViewModelBase
             var resultado = await EnviarAsync(new ObtenerTurnoDelOperador(), ct);
             if (!resultado.EsExitoso)
             {
-                ErrorCarga = MensajeError;
+                ErrorCarga = MensajeErrorConsultaTurno;
                 Navegacion.MostrarErrores(resultado.Errores);
                 return;
             }
@@ -92,7 +92,7 @@ public abstract partial class ConsultaTurnoViewModelBase : ViewModelBase
             OnPropertyChanged(nameof(MostrarSinTurno));
         }, ex =>
         {
-            ErrorCarga = MensajeError;
+            ErrorCarga = MensajeErrorConsultaTurno;
             Navegacion.MostrarErrorInesperado(ex);
         }, mensaje: "Consultando el turno y su saldo...");
     }

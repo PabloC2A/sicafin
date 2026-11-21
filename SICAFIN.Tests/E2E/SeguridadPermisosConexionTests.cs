@@ -11,11 +11,52 @@ using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Personal;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Infrastructure.Respaldo;
+using SICAFIN.Application.Notificaciones;
 
 namespace SICAFIN.Tests.E2E;
 
 public sealed class SeguridadPermisosConexionTests : E2EJourneyTest
 {
+    [Fact]
+    public async Task NotificacionesPrivadas_SoloDestinatarioPuedeVerYMarcarEnLaMismaAgencia()
+    {
+        var mundo = await MundoLogueadoAsync("privacidad-notificaciones");
+        var rol = await Send(mundo, new CrearRol("Avisos QA", null, [Permisos.ClientesConsultar], mundo.Usuario));
+        Exitoso(rol, "crear rol de prueba");
+        var uno = await Send(mundo, new RegistrarUsuario("avisos.uno", "Avisos Uno", "Prueba123!", rol.Valor, mundo.Usuario));
+        var dos = await Send(mundo, new RegistrarUsuario("avisos.dos", "Avisos Dos", "Prueba123!", rol.Valor, mundo.Usuario));
+        Exitoso(uno, "crear primer usuario");
+        Exitoso(dos, "crear segundo usuario");
+        var loginUno = await Send(mundo, new AutenticarUsuario("avisos.uno", "Prueba123!"));
+        var loginDos = await Send(mundo, new AutenticarUsuario("avisos.dos", "Prueba123!"));
+        Exitoso(loginUno, "autenticar primero");
+        Exitoso(loginDos, "autenticar segundo");
+        var (agencia, privado, general) = await Db(mundo, async db =>
+        {
+            var sucursal = await db.Sucursales.Select(s => s.Id).FirstAsync();
+            var fecha = DateOnly.FromDateTime(DateTime.Today);
+            var a = SICAFIN.Domain.Notificaciones.Notificacion.Crear(sucursal, SICAFIN.Domain.Notificaciones.TipoNotificacion.CuotaVencida, "Aviso privado", fecha, uno.Valor);
+            var b = SICAFIN.Domain.Notificaciones.Notificacion.Crear(sucursal, SICAFIN.Domain.Notificaciones.TipoNotificacion.CierrePendiente, "Aviso general", fecha);
+            db.Notificaciones.AddRange(a, b);
+            await db.SaveChangesAsync();
+            return (sucursal, a.Id, b.Id);
+        });
+
+        var listaUno = await Send(mundo, new ListarPendientes(agencia), loginUno.Valor);
+        var listaDos = await Send(mundo, new ListarPendientes(agencia), loginDos.Valor);
+        Exitoso(listaUno, "listar avisos del destinatario");
+        Exitoso(listaDos, "listar avisos del otro usuario");
+        Assert.Contains(listaUno.Valor, n => n.Id == privado);
+        Assert.Contains(listaUno.Valor, n => n.Id == general);
+        Assert.DoesNotContain(listaDos.Valor, n => n.Id == privado);
+        Assert.Contains(listaDos.Valor, n => n.Id == general);
+        var prohibido = await Send(mundo, new MarcarNotificacionLeida(privado, loginDos.Valor.Codigo), loginDos.Valor);
+        Assert.False(prohibido.EsExitoso);
+        Assert.False(await Db(mundo, db => db.Notificaciones.Where(n => n.Id == privado).Select(n => n.Leida).SingleAsync()));
+        Exitoso(await Send(mundo, new MarcarNotificacionLeida(privado, loginUno.Valor.Codigo), loginUno.Valor), "marcar aviso propio");
+        Exitoso(await Send(mundo, new MarcarNotificacionLeida(general, loginDos.Valor.Codigo), loginDos.Valor), "marcar aviso general");
+    }
+
     [Fact]
     public async Task OperadorConTurnoAbierto_NoPuedeDesactivarseNiPerderPermisoHastaCerrar()
     {

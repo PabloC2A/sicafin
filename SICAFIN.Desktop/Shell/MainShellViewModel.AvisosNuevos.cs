@@ -23,7 +23,9 @@ public sealed partial class MainShellViewModel
 
     public bool MostrarAvisoNuevo => AvisosNuevos.Count > 0 && !IsModalOpen && !IsBusy && !HayNotificacionAbierta && !NotificacionesAbiertas;
     public string TituloAvisoNuevo => AvisosNuevos.Count == 1 ? "Nuevo aviso" : $"{AvisosNuevos.Count} avisos nuevos";
-    public string MensajeAvisoNuevo => AvisosNuevos.Count == 1 ? AvisosNuevos[0].Mensaje : "Hay nuevos pendientes en el buzón de notificaciones.";
+    public string MensajeAvisoNuevo => AvisosNuevos.Count == 0
+        ? string.Empty
+        : "Hay nuevos pendientes en el buzón de notificaciones.";
     public string AccionAvisoNuevo => AvisosNuevos.Count == 1 && TieneDestino(AvisosNuevos[0]) ? "Ver operación →" : "Ver avisos →";
 
     private static bool TieneDestino(NotificacionDto aviso) => aviso.ReferenciaId is { } id && id != Guid.Empty

@@ -211,7 +211,13 @@ public sealed partial class CajaArqueoViewModel : ConsultaTurnoViewModelBase
         {
             var usuarioId = Sesion.UsuarioId;
             var actual = await EnviarAsync(new ObtenerTurnoDelOperador(), ct);
-            if (!actual.EsExitoso || actual.Valor is not { EstaAbierto: true } turno || turno.Id != turnoId || turno.SaldoSistema != saldoRevisado)
+            if (!actual.EsExitoso)
+            {
+                ErrorCarga = MensajeErrorConsultaTurno;
+                Navegacion.MostrarErrores(actual.Errores);
+                return;
+            }
+            if (actual.Valor is not { EstaAbierto: true } turno || turno.Id != turnoId || turno.SaldoSistema != saldoRevisado)
             {
                 ErrorCarga = MensajeTurnoDesactualizado;
                 return;

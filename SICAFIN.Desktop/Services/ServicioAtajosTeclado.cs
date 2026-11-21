@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Avalonia.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -11,6 +11,8 @@ public interface IServicioAtajosTeclado
     bool EnterAvanza { get; }
     string? Guardar(IReadOnlyDictionary<string, string> atajos, bool enterAvanza);
     string? Resolver(KeyEventArgs evento);
+    string Mostrar(string texto);
+    string TextoAyuda { get; }
 }
 
 public sealed partial class ServicioAtajosTeclado : IServicioAtajosTeclado
@@ -20,35 +22,40 @@ public sealed partial class ServicioAtajosTeclado : IServicioAtajosTeclado
         ["Search"] = "Ctrl+K", ["Socios"] = "Ctrl+Alt+S", ["Caja"] = "Ctrl+Alt+V",
         ["Cobro"] = "Ctrl+Alt+C", ["Help"] = "F1"
     };
+    private readonly bool esMac;
     private readonly string path;
     private readonly ILogger<ServicioAtajosTeclado> logger;
     public IReadOnlyDictionary<string, string> Atajos { get; private set; } = new Dictionary<string, string>(Predeterminados);
     public bool EnterAvanza { get; private set; }
 
     public ServicioAtajosTeclado(ILogger<ServicioAtajosTeclado>? logger = null) : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sicafin", "keyboard.json"), logger) { }
-    public ServicioAtajosTeclado(string path, ILogger<ServicioAtajosTeclado>? logger = null)
+    public ServicioAtajosTeclado(string path, ILogger<ServicioAtajosTeclado>? logger = null) : this(path, OperatingSystem.IsMacOS(), logger) { }
+    internal ServicioAtajosTeclado(string path, bool esMac, ILogger<ServicioAtajosTeclado>? logger = null)
     {
+        this.esMac = esMac;
         this.path = path;
         this.logger = logger ?? NullLogger<ServicioAtajosTeclado>.Instance;
         try
         {
-            if (File.Exists(path) && JsonSerializer.Deserialize<Preference>(File.ReadAllText(path)) is { } saved && Validar(saved.Bindings) is null)
-            { Atajos = saved.Bindings; EnterAvanza = saved.EnterAdvances; }
+            if (File.Exists(path) && JsonSerializer.Deserialize<Preference>(File.ReadAllText(path)) is { } saved && Validar(saved.Bindings, esMac) is null)
+            { Atajos = saved.Bindings.ToDictionary(p => p.Key, p => Normalizar(p.Value, esMac).ToString()); EnterAvanza = saved.EnterAdvances; }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { LogReadFailure(this.logger, ex); }
         PublicarIndicaciones();
     }
 
-    public static string? Validar(IReadOnlyDictionary<string, string>? atajos)
+    public static string? Validar(IReadOnlyDictionary<string, string>? atajos) => Validar(atajos, OperatingSystem.IsMacOS());
+
+    internal static string? Validar(IReadOnlyDictionary<string, string>? atajos, bool esMac)
     {
         if (atajos is null || atajos.Count != Predeterminados.Count || Predeterminados.Keys.Any(k => !atajos.ContainsKey(k))) return "Faltan acciones de teclado.";
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var text in atajos.Values)
         {
             KeyGesture gesture;
-            try { gesture = KeyGesture.Parse(text); }
+            try { gesture = Normalizar(text, esMac); }
             catch (Exception ex) when (ex is ArgumentException or FormatException) { return "La combinación de teclas no es válida."; }
-            if (!EsPermitido(gesture)) return "Usa Ctrl+Alt, Ctrl+Shift o una tecla F. Tab, Enter, Escape y las teclas de edición se conservan.";
+            if (!EsPermitido(gesture)) return esMac ? "Usa Cmd+Alt, Cmd+Shift o una tecla F. Tab, Enter, Escape y las teclas de edición se conservan." : "Usa Ctrl+Alt, Ctrl+Shift o una tecla F. Tab, Enter, Escape y las teclas de edición se conservan.";
             if (!used.Add(gesture.ToString())) return "Dos acciones tienen el mismo atajo. Elige combinaciones distintas.";
         }
         return null;
@@ -68,8 +75,8 @@ public sealed partial class ServicioAtajosTeclado : IServicioAtajosTeclado
 
     public string? Guardar(IReadOnlyDictionary<string, string> atajos, bool enterAvanza)
     {
-        if (Validar(atajos) is { } error) return error;
-        var normalized = atajos.ToDictionary(p => p.Key, p => KeyGesture.Parse(p.Value).ToString());
+        if (Validar(atajos, esMac) is { } error) return error;
+        var normalized = atajos.ToDictionary(p => p.Key, p => Normalizar(p.Value, esMac).ToString());
         try
         {
             ArchivoPreferencias.Guardar(path, new Preference(normalized, enterAvanza));
@@ -83,11 +90,31 @@ public sealed partial class ServicioAtajosTeclado : IServicioAtajosTeclado
         return null;
     }
 
-    public string? Resolver(KeyEventArgs evento) => Atajos.FirstOrDefault(p => KeyGesture.Parse(p.Value).Matches(evento)).Key;
+    private static KeyGesture Normalizar(string texto, bool esMac)
+    {
+        var gesto = KeyGesture.Parse(texto);
+        var modificadores = gesto.KeyModifiers;
+        if (esMac && (modificadores & KeyModifiers.Meta) != 0 && (modificadores & KeyModifiers.Control) == 0)
+            modificadores = (modificadores & ~KeyModifiers.Meta) | KeyModifiers.Control;
+        return new KeyGesture(gesto.Key, modificadores);
+    }
+
+    private KeyGesture GestoFisico(string texto)
+    {
+        var gesto = Normalizar(texto, esMac);
+        var modificadores = gesto.KeyModifiers;
+        if (esMac && (modificadores & KeyModifiers.Control) != 0 && (modificadores & KeyModifiers.Meta) == 0)
+            modificadores = (modificadores & ~KeyModifiers.Control) | KeyModifiers.Meta;
+        return new KeyGesture(gesto.Key, modificadores);
+    }
+
+    public string Mostrar(string texto) => esMac ? GestoFisico(texto).ToString().Replace("Meta", "Cmd", StringComparison.Ordinal) : GestoFisico(texto).ToString();
+    public string TextoAyuda => esMac ? "Usa Cmd+Alt, Cmd+Shift o una tecla F; se evitan atajos de edición y combinaciones repetidas." : "Usa Ctrl+Alt, Ctrl+Shift o una tecla F; se evitan atajos de edición y combinaciones repetidas.";
+    public string? Resolver(KeyEventArgs evento) => Atajos.FirstOrDefault(p => GestoFisico(p.Value).Matches(evento)).Key;
     private void PublicarIndicaciones()
     {
         foreach (var item in Atajos)
-            SICAFIN.Desktop.Presentation.Lifecycle.AdaptadorUiAvalonia.AplicarRecurso("Shortcut." + item.Key, item.Value);
+            SICAFIN.Desktop.Presentation.Lifecycle.AdaptadorUiAvalonia.AplicarRecurso("Shortcut." + item.Key, Mostrar(item.Value));
     }
     private sealed record Preference(Dictionary<string, string> Bindings, bool EnterAdvances);
 

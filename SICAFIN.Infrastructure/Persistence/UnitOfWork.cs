@@ -93,13 +93,21 @@ internal sealed class UnitOfWork(
 
         foreach (var entrada in context.ChangeTracker.Entries<TurnoCaja>().Where(e => e.State == EntityState.Added && e.Entity.EstaAbierto))
         {
-            var codigo = entrada.Entity.OperadorUsuario.ToLowerInvariant();
+            var turno = entrada.Entity;
+            var codigo = turno.OperadorUsuario.ToLowerInvariant();
             var operador = await context.Usuarios.AsNoTracking()
                 .Where(u => u.Codigo == codigo && u.Activo && !u.Bloqueado)
                 .Select(u => (Guid?)u.RolId)
                 .SingleOrDefaultAsync(ct);
             if (operador is not { } rolId || !await PuedeOperarCajaAsync(rolId, ct))
                 throw new DomainException("La cuenta del operador no tiene acceso vigente para abrir el turno de caja.");
+
+            // Las comprobaciones del comando pueden haber ocurrido antes de otra apertura.
+            var abiertos = context.TurnosCaja.AsNoTracking().Where(t => t.Estado == EstadoTurno.Abierto);
+            if (await abiertos.AnyAsync(t => t.CajaId == turno.CajaId, ct))
+                throw new DomainException("La caja ya tiene un turno abierto. Actualice la pantalla antes de intentar otra apertura.");
+            if (await new TurnoCajaRepositorio(context).TieneTurnoAbiertoAsync(codigo, ct))
+                throw new DomainException("El operador ya tiene un turno abierto. Use su turno actual o ciérrelo antes de abrir otro.");
         }
     }
 

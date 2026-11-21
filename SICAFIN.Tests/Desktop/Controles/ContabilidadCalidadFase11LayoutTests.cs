@@ -1,4 +1,6 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -10,11 +12,73 @@ using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.ViewModels.Contabilidad;
 using SICAFIN.Desktop.Views.Contabilidad;
 using SICAFIN.Tests.Desktop.ViewModels;
+using System.Collections.ObjectModel;
 
 namespace SICAFIN.Tests.Desktop.Controles;
 
 public sealed class ContabilidadCalidadFase11LayoutTests
 {
+    [Fact]
+    public void Partidas_TabYEnterMantienenElFocoAlQuitarOAgregarUnaLinea()
+        => HeadlessAvalonia.Ejecutar(() =>
+        {
+            var primera = new JournalEntryLine();
+            var segunda = new JournalEntryLine();
+            var lineas = new ObservableCollection<JournalEntryLine> { primera, segunda };
+            var tabla = new JournalEntryTable { Lines = lineas };
+            var ventana = new Window { Width = 560, Height = 420, Content = tabla };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                ventana.UpdateLayout();
+                var codigo = tabla.GetVisualDescendants().OfType<TextBox>()
+                    .First(c => ReferenceEquals(c.DataContext, primera) && c.Classes.Contains("entry-code"));
+                Assert.True(codigo.Focus(NavigationMethod.Tab));
+
+                Tab();
+                VerificarFoco("entry-debit", primera);
+                Tab();
+                VerificarFoco("entry-credit", primera);
+                Tab();
+                VerificarFoco("row-action", primera);
+                Pulsar(Key.Enter, PhysicalKey.Enter);
+                Assert.Same(segunda, Assert.Single(lineas));
+                VerificarFoco("entry-code", segunda);
+
+                Tab(); Tab(); Tab(); Tab();
+                var agregar = Assert.IsType<Button>(tabla.FindControl<Button>("AddLineButton"));
+                Assert.Same(agregar, ventana.FocusManager!.GetFocusedElement());
+                Tab(RawInputModifiers.Shift);
+                VerificarFoco("row-action", segunda);
+                Pulsar(Key.Enter, PhysicalKey.Enter);
+                Assert.Empty(lineas);
+                Assert.Same(agregar, ventana.FocusManager!.GetFocusedElement());
+
+                Pulsar(Key.Enter, PhysicalKey.Enter);
+                var nueva = Assert.Single(lineas);
+                VerificarFoco("entry-code", nueva);
+            }
+            finally { ventana.Close(); }
+
+            void Tab(RawInputModifiers modificadores = RawInputModifiers.None) => Pulsar(Key.Tab, PhysicalKey.Tab, modificadores);
+
+            void Pulsar(Key tecla, PhysicalKey fisica, RawInputModifiers modificadores = RawInputModifiers.None)
+            {
+                ventana.KeyPress(tecla, modificadores, fisica, null);
+                ventana.KeyRelease(tecla, modificadores, fisica, null);
+                Dispatcher.UIThread.RunJobs();
+                ventana.UpdateLayout();
+            }
+
+            void VerificarFoco(string clase, JournalEntryLine linea)
+            {
+                var enfocado = Assert.IsAssignableFrom<Control>(ventana.FocusManager!.GetFocusedElement());
+                Assert.Contains(clase, enfocado.Classes);
+                Assert.Same(linea, enfocado.DataContext);
+            }
+        });
+
     [Theory]
     [InlineData(720, false)] [InlineData(1280, false)]
     [InlineData(720, true)] [InlineData(1280, true)]

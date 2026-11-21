@@ -10,13 +10,12 @@ namespace SICAFIN.Desktop.Controls.Notificaciones;
 
 /// <summary>
 /// Fila estilo Mifos: icono por tipo en círculo tenue (paleta SICAFIN),
-/// título en negrita, mensaje a dos líneas, fecha y check individual.
+/// tipo de aviso, mensaje completo, fecha y acción individual de lectura.
 /// Se puebla por código (<see cref="Configurar"/>) porque vive dentro de
 /// popups donde los bindings no resuelven.
 /// </summary>
 public sealed partial class NotificacionCard : UserControl
 {
-    /// <summary>Acción al pulsar el check (la fija la bandeja con su comando).</summary>
     private string _tipo = string.Empty;
     private string _mensaje = string.Empty;
     private string _fecha = string.Empty;
@@ -30,7 +29,7 @@ public sealed partial class NotificacionCard : UserControl
         var boton = this.FindControl<Button>("AbrirButton")!;
         boton.Content = texto;
         boton.IsVisible = alAbrir is not null && !string.IsNullOrWhiteSpace(texto);
-        Avalonia.Automation.AutomationProperties.SetName(boton, texto ?? "Abrir operación");
+        Avalonia.Automation.AutomationProperties.SetName(boton, $"{texto ?? "Abrir operación"}: {Presentacion(_tipo).Texto}");
     }
 
     public NotificacionCard()
@@ -76,7 +75,6 @@ public sealed partial class NotificacionCard : UserControl
         if (mensajeTexto is not null)
         {
             mensajeTexto.Text = mensaje;
-            ToolTip.SetTip(mensajeTexto, mensaje);
         }
 
         var fecha = this.FindControl<TextBlock>("FechaTexto");
@@ -90,6 +88,7 @@ public sealed partial class NotificacionCard : UserControl
         if (marcar is not null)
         {
             marcar.IsVisible = mostrarCheck;
+            Avalonia.Automation.AutomationProperties.SetName(marcar, $"Marcar como leído: {texto}, {fechaTexto}");
         }
     }
 

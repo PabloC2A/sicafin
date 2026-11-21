@@ -15,7 +15,7 @@ public sealed partial class InicioViewModel
     private Task ReintentarBloqueAsync(BloqueInicio bloque, CancellationToken ct)
     {
         if (IsBusy || !Visible(bloque)) return Task.CompletedTask;
-        return CargarBloquesAsync(bloque == BloqueInicio.Turno && VerProyeccion
+        return CargarBloquesAsync(bloque == BloqueInicio.Turno && Visible(BloqueInicio.Proyeccion)
             ? [bloque, BloqueInicio.Proyeccion] : [bloque], ct);
     }
 

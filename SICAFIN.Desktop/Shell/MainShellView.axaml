@@ -30,6 +30,8 @@
                                   VerticalScrollBarVisibility="Auto"
                                   Background="{DynamicResource PageSurfaceColor}">
                         <ContentControl x:Name="PageContent" Margin="24,24,24,32"
+                                        Focusable="True" IsTabStop="False"
+                                        AutomationProperties.Name="Contenido de la pantalla"
                                         Content="{Binding CurrentViewModel}"
                                         HorizontalContentAlignment="Stretch"
                                         VerticalContentAlignment="Stretch" />

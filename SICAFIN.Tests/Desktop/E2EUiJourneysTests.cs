@@ -53,13 +53,18 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
         public DateTime Ahora => new(2026, 10, 3, 12, 0, 0);
     }
 
-    private BootstrapResult Start()
+    private BootstrapResult Start(bool aislarAtajos = false)
     {
         var dir = Path.Combine(CarpetasPrueba.Raiz, "sicafin-e2e-ui-" + Guid.NewGuid().ToString("N"));
         return Own(PlanContablePrueba.Con(Bootstrapper.Iniciar(["--environment", "Development"],
             rutaDbOverride: Path.Combine(dir, "ui.db"), claveDbOverride: "E2E-ui-local",
             claveAdminOverride: Password, rutaLogsOverride: dir,
-            configureServicesOverride: s => s.AddSingleton<IFechaOperativa, Fecha>())), dir);
+            configureServicesOverride: s =>
+            {
+                s.AddSingleton<IFechaOperativa, Fecha>();
+                if (aislarAtajos)
+                    s.AddSingleton<IServicioAtajosTeclado>(_ => new ServicioAtajosTeclado(Path.Combine(dir, "atajos.json")));
+            })), dir);
     }
 
     private static T Control<T>(Visual root, string name) where T : Control =>
@@ -106,6 +111,42 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
         await Click(Control<Button>(view, "Entrar al sistema"));
         return Assert.IsType<MainShellViewModel>(Assert.IsType<MainShellView>(window.Content).DataContext);
     }
+
+    [Fact]
+    public Task Journey_UI_AtajoDeCaja_EnfocaLaPaginaYTabEntraEnSuContenido() => HeadlessAvalonia.EjecutarAsync(async () =>
+    {
+        var boot = Start(aislarAtajos: true);
+        var window = new Window { Width = 1150, Height = 760 };
+        using var root = new RootNavigator(window, boot.Services);
+        try
+        {
+            root.ShowLogin();
+            window.Show();
+            var shell = await Login(window);
+            await Wait(() => !shell.IsBusy);
+            Assert.True(shell.PuedeNavegarA(Rutas.TurnoCaja));
+            var vista = Assert.IsType<MainShellView>(window.Content);
+            var pagina = vista.FindControl<ContentControl>("PageContent")!;
+            var anterior = shell.CurrentViewModel;
+            var origen = vista.GetVisualDescendants().OfType<Button>()
+                .First(b => b.IsEffectivelyVisible && AutomationProperties.GetName(b) == "Inicio");
+            Assert.True(origen.Focus());
+
+            var modificador = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+            var gesto = modificador | RawInputModifiers.Alt;
+            window.KeyPress(Key.V, gesto, PhysicalKey.V, null);
+            window.KeyRelease(Key.V, gesto, PhysicalKey.V, null);
+            await Wait(() => shell.CurrentViewModel is SICAFIN.Desktop.ViewModels.Ventanilla.VentanillaViewModel);
+            Assert.NotSame(anterior, shell.CurrentViewModel);
+            Assert.Same(pagina, window.FocusManager!.GetFocusedElement());
+
+            window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            window.KeyRelease(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            Assert.Contains(window.FocusManager.GetFocusedElement() as Visual, pagina.GetVisualDescendants());
+        }
+        finally { window.Close(); }
+
+    });
 
     [Fact]
     public Task Journey_UI_LoginErrorLoginExitosoYCierreDeSesion() => HeadlessAvalonia.EjecutarAsync(async () =>

@@ -10,7 +10,7 @@
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12"><TextBlock Text="{Binding Titulo}" VerticalAlignment="Center" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Text="{Binding Gesto}" Classes="entity-mono" VerticalAlignment="Center"/><Button AutomationProperties.Name="{Binding Titulo, StringFormat='Editar atajo de {0}'}" Grid.Column="2" Classes="row-action" ToolTip.Tip="Editar atajo de teclado" Command="{Binding $parent[UserControl].((vm:AtajosTecladoDialogViewModel)DataContext).CapturarCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="{StaticResource ActionIconEdit}" Width="18" Height="18" Foreground="{DynamicResource PrimaryColor}"/></Button></Grid>
                     </Border>
                 </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-                <TextBlock Text="Pulsa el lápiz y la combinación deseada. Usa Ctrl+Alt, Ctrl+Shift o una tecla F; se evitan atajos de edición y combinaciones repetidas." Classes="caption-text" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding AyudaAtajos}" Classes="caption-text" TextWrapping="Wrap"/>
                 <TextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryColor}"/>
                 <Button AutomationProperties.Name="Restaurar atajos predeterminados" Content="Restaurar valores predeterminados" Classes="secondary-button" Command="{Binding RestaurarCommand}" HorizontalAlignment="Left"/>
             </StackPanel>

@@ -1,6 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Collections.Specialized;
-using Avalonia.Threading;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Input;
@@ -8,8 +8,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Automation;
+using Avalonia.Threading;
 
 namespace SICAFIN.Desktop.Controls.Notificaciones;
 
@@ -166,11 +169,9 @@ public sealed partial class BandejaNotificaciones : UserControl
         InitializeComponent();
         ActualizarContador();
         ActualizarVisibilidadVacio();
-        this.FindControl<Border>("TraySurface")!.KeyDown += (_, e) =>
-        {
-            if (e.Key == Avalonia.Input.Key.Escape) { EstaAbierta = false; e.Handled = true; }
-        };
-        this.FindControl<Button>("CloseTrayButton")!.Click += (_, _) => EstaAbierta = false;
+        this.FindControl<Border>("TraySurface")!.KeyDown += AlPresionarTeclaEnBandeja;
+        this.FindControl<Button>("BellButton")!.KeyDown += AlPresionarTeclaEnBandeja;
+        this.FindControl<Button>("CloseTrayButton")!.Click += (_, _) => CerrarYEnfocarCampana();
         this.FindControl<ComboBox>("FiltroTipo")!.SelectionChanged += (_, _) =>
         {
             _verTodas = false;
@@ -209,9 +210,16 @@ public sealed partial class BandejaNotificaciones : UserControl
             if (change.Property == NotificacionesProperty) ObservarColeccion();
             ActualizarContenido();
         }
-        else if (change.Property == EstaAbiertaProperty && EstaAbierta)
+        else if (change.Property == EstaAbiertaProperty)
         {
-            ActualizarContenido();
+            if (this.FindControl<TextBlock>("SummaryText") is { } resumen)
+                AutomationProperties.SetLiveSetting(resumen, AutomationLiveSetting.Off);
+            if (EstaAbierta)
+            {
+                ActualizarContenido();
+                if (this.FindControl<TextBlock>("SummaryText") is { } abierto)
+                    AutomationProperties.SetLiveSetting(abierto, AutomationLiveSetting.Polite);
+            }
         }
     }
 
@@ -344,6 +352,21 @@ public sealed partial class BandejaNotificaciones : UserControl
     private void AlPulsarCampana(object? sender, RoutedEventArgs e)
     {
         EstaAbierta = !EstaAbierta;
+        if (EstaAbierta)
+            Dispatcher.UIThread.Post(() => { if (EstaAbierta) this.FindControl<ComboBox>("FiltroTipo")?.Focus(); }, DispatcherPriority.Input);
+    }
+
+    private void CerrarYEnfocarCampana()
+    {
+        EstaAbierta = false;
+        Dispatcher.UIThread.Post(() => this.FindControl<Button>("BellButton")?.Focus(), DispatcherPriority.Input);
+    }
+
+    private void AlPresionarTeclaEnBandeja(object? sender, KeyEventArgs e)
+    {
+        if (!EstaAbierta || e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None) return;
+        CerrarYEnfocarCampana();
+        e.Handled = true;
     }
 
     private void AlCerrarPopup(object? sender, System.EventArgs e)
@@ -365,6 +388,9 @@ public sealed partial class BandejaNotificaciones : UserControl
 
         badge.IsVisible = CantidadNoLeidas > 0;
         text.Text = CantidadNoLeidas > 9 ? "9+" : CantidadNoLeidas.ToString(CultureInfo.InvariantCulture);
+        if (this.FindControl<Button>("BellButton") is { } campana)
+            Avalonia.Automation.AutomationProperties.SetName(campana, CantidadNoLeidas == 1
+                ? "Notificaciones, 1 aviso pendiente" : $"Notificaciones, {CantidadNoLeidas} avisos pendientes");
     }
 
     private void ActualizarVisibilidadVacio()
@@ -384,10 +410,10 @@ public sealed partial class BandejaNotificaciones : UserControl
     private void ActualizarContenido()
     {
         AjustarGeometriaPopup();
-        var total = ContarNotificaciones();
-        ActualizarEncabezadoYFiltros(total);
-        PoblarElementos();
-        ActualizarEstadoVacio(total);
+        var visibles = ListarVisibles();
+        ActualizarEncabezadoYFiltros(visibles.Count);
+        PoblarElementos(visibles);
+        ActualizarEstadoVacio(visibles.Count);
     }
 
     private void AjustarGeometriaPopup()
@@ -438,24 +464,31 @@ public sealed partial class BandejaNotificaciones : UserControl
         {
             verTodas.IsVisible = total > CompactasVisibles;
             verTodas.Content = _verTodas ? "Ver menos" : $"Ver todas ({total})";
+            Avalonia.Automation.AutomationProperties.SetName(verTodas, _verTodas ? "Mostrar menos avisos" : $"Mostrar todos los avisos, {total} pendientes");
         }
     }
 
     private string ObtenerTextoResumen(int total)
     {
         if (EstaCargando) return "Consultando avisos de las sucursales…";
-        if (!string.IsNullOrWhiteSpace(MensajeError)) return "La lista no se pudo actualizar";
+        if (!string.IsNullOrWhiteSpace(MensajeError)) return MensajeError;
+        var desde = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde")?.SelectedDate;
+        var hasta = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta")?.SelectedDate;
+        if (FechasInvalidas() || (desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date))
+            return "Revise las fechas: deben ser válidas y la fecha inicial no puede ser posterior a la final.";
         if (HayFiltros()) return $"{total} de {CantidadNoLeidas} avisos pendientes";
         return total == 1 ? "1 aviso pendiente" : $"{total} avisos pendientes";
     }
 
-    private void PoblarElementos()
+    private void PoblarElementos(List<object?> visibles)
     {
         var panel = this.FindControl<StackPanel>("ItemsPanel");
         if (panel is null) return;
 
+        // Al leer un aviso su tarjeta desaparece. Devuelve el foco a un control estable del popup.
+        if (EstaAbierta && panel.IsKeyboardFocusWithin)
+            this.FindControl<ComboBox>("FiltroTipo")?.Focus();
         panel.Children.Clear();
-        var visibles = ListarVisibles();
         DateOnly? ultimaFecha = null;
         foreach (var item in visibles.Take(_verTodas ? visibles.Count : CompactasVisibles))
         {
@@ -475,14 +508,14 @@ public sealed partial class BandejaNotificaciones : UserControl
             }
 
             var visual = PlantillaNotificacion?.Build(item) as Control
-                ?? new TextBlock { Text = item.ToString() };
+                ?? new TextBlock { Text = "No se pudo mostrar este aviso. Actualice la bandeja.", TextWrapping = TextWrapping.Wrap };
             visual.DataContext ??= item;
             return visual;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            System.Diagnostics.Trace.TraceWarning($"[BandejaNotificaciones] Error al renderizar notificación: {ex}");
-            return new TextBlock { Text = item.ToString() };
+            System.Diagnostics.Trace.TraceWarning("[BandejaNotificaciones] No se pudo presentar un aviso.");
+            return new TextBlock { Text = "No se pudo mostrar este aviso. Actualice la bandeja.", TextWrapping = TextWrapping.Wrap };
         }
     }
 
@@ -535,9 +568,9 @@ public sealed partial class BandejaNotificaciones : UserControl
         empty.IsVisible = total == 0 && !EstaCargando && string.IsNullOrWhiteSpace(MensajeError);
     }
 
-    private System.Collections.Generic.List<object?> ListarVisibles()
+    private List<object?> ListarVisibles()
     {
-        var lista = new System.Collections.Generic.List<object?>();
+        var lista = new List<object?>();
         if (Notificaciones is null)
         {
             return lista;
@@ -563,5 +596,4 @@ public sealed partial class BandejaNotificaciones : UserControl
 
     private bool _verTodas;
 
-    private int ContarNotificaciones() => ListarVisibles().Count;
 }

@@ -15,6 +15,7 @@ namespace SICAFIN.Desktop.Shell;
 public sealed partial class MainShellView : UserControl
 {
     private IInputElement? _previousFocus;
+    private bool _navegacionPorTeclado;
 
     public MainShellView()
     {
@@ -37,8 +38,11 @@ public sealed partial class MainShellView : UserControl
             UpdateModalSize();
     }
 
-    private void OnActividadOperador(object? sender, RoutedEventArgs e) =>
+    private void OnActividadOperador(object? sender, RoutedEventArgs e)
+    {
+        _navegacionPorTeclado = false;
         (DataContext as MainShellViewModel)?.RegistrarActividadOperador();
+    }
 
     private void BloqueoSesionChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
@@ -50,11 +54,21 @@ public sealed partial class MainShellView : UserControl
 
     private void PageContentChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property != ContentControl.ContentProperty) return;
-        // Only a change of screen resets scrolling; modals and refreshes retain position.
+        if (e.Property != ContentControl.ContentProperty || sender is not ContentControl pagina) return;
+        var contenido = pagina.Content;
+        var moverFoco = _navegacionPorTeclado;
         Dispatcher.UIThread.Post(() =>
-            this.FindControl<ScrollViewer>("PageScroll")!.Offset = default,
-            DispatcherPriority.Loaded);
+        {
+            if (!ReferenceEquals(pagina.Content, contenido)) return;
+            this.FindControl<ScrollViewer>("PageScroll")!.Offset = default;
+            if (contenido is null || DataContext is not MainShellViewModel
+                { SesionBloqueada: false, IsModalOpen: false, AsistenteAbierto: false }) return;
+            var actual = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+            if (moverFoco && _navegacionPorTeclado)
+                pagina.Focus(NavigationMethod.Tab);
+            else if (e.OldValue is null && actual is null or TopLevel)
+                pagina.Focus();
+        }, DispatcherPriority.Loaded);
     }
 
     private void ModalChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -125,6 +139,7 @@ public sealed partial class MainShellView : UserControl
 
     private void OnGlobalShortcut(object? sender, KeyEventArgs e)
     {
+        _navegacionPorTeclado = true;
         (DataContext as MainShellViewModel)?.RegistrarActividadOperador();
         if (DataContext is MainShellViewModel { SesionBloqueada: true }) return;
         // El campo de fecha puede conservar el foco al abrir el calendario.

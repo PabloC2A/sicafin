@@ -3,12 +3,13 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
-using SICAFIN.Application.Common;
+using SICAFIN.Application.Ahorros.Comandos;
+using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Productos.Comandos;
 using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Application.Seguridad.Dtos;
-using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Desktop.Controls.Layout;
 using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Routes;
@@ -32,6 +33,16 @@ public sealed class InicioRolesPersonalizadosTests : E2EJourneyTest
     public async Task RolesInicialesPersistidos_AutenticanYComponenInicioConSuMenu()
     {
         var mundo = await MundoLogueadoAsync("roles-iniciales");
+        var socio = await SocioActivoAsync(mundo, "1101010104");
+        var titular = await Send(mundo, new ConsultarCliente(socio));
+        Exitoso(titular, "leer titular del ahorro");
+        var turno = await TurnoAbiertoAsync(mundo, 1000m);
+        var efectivo = await Db(mundo, db => db.MediosPago.Where(m => m.EsEfectivo).Select(m => m.Id).FirstAsync());
+        var producto = await Send(mundo, new CrearProductoAhorro("Ahorro matriz Inicio", "Vista", 0m,
+            mundo.Usuario, RetieneImpuesto: false, NombreCorto: "MIN"));
+        Exitoso(producto, "crear producto de ahorro");
+        Exitoso(await Send(mundo, new AbrirCuentaAhorro(socio, producto.Valor, mundo.Usuario, 125.25m, efectivo, turno)),
+            "registrar saldo sintético del ranking");
         var roles = await Send(mundo, new SICAFIN.Application.Seguridad.Consultas.ListarRoles());
         Exitoso(roles, "leer roles iniciales persistidos");
         foreach (var nombre in new[] { "Administrador", "Gerente", "Contador", "Cajero" })
@@ -44,7 +55,7 @@ public sealed class InicioRolesPersonalizadosTests : E2EJourneyTest
             List<BloqueInicio> bloques = [BloqueInicio.Turno, BloqueInicio.Proyeccion, BloqueInicio.Socios, BloqueInicio.Mora];
             if (nombre != "Cajero") bloques.AddRange([BloqueInicio.Resumen, BloqueInicio.Flujo]);
             if (nombre == "Administrador") bloques.Add(BloqueInicio.Ranking);
-            await RevisarInicio(mundo, login, [.. bloques], true, true, true, nombre == "Administrador");
+            await RevisarInicio(mundo, login, [.. bloques], true, true, true, nombre == "Administrador", titular.Valor.NombreCompleto);
         }
     }
 
@@ -152,21 +163,17 @@ public sealed class InicioRolesPersonalizadosTests : E2EJourneyTest
     }
 
     private static async Task<string> RevisarInicio(Mundo mundo, SesionDto login, BloqueInicio[] bloques,
-        bool socios, bool caja, bool reportes, bool administracion = false)
+        bool socios, bool caja, bool reportes, bool administracion = false, string? titularRanking = null)
     {
         var resultado = string.Empty;
         await HeadlessAvalonia.EjecutarAsync(async () =>
         {
             using var scope = mundo.Boot.Services.CreateScope();
-            using var nav = new NavigationStore();
             var servicios = scope.ServiceProvider;
             var sesion = servicios.GetRequiredService<SesionActual>();
             sesion.Iniciar(login);
-            var mediador = servicios.GetRequiredService<IMediator>();
-            var vm = new InicioViewModel(mediador, nav, servicios.GetRequiredService<IFechaOperativa>(), sesion);
-            var factory = Substitute.For<IViewModelFactory>();
-            factory.Crear<InicioViewModel>().Returns(vm);
-            using var shell = new MainShellViewModel(nav, mediador, sesion, factory, servicios.GetRequiredService<IFechaOperativa>());
+            using var shell = servicios.GetRequiredService<MainShellViewModel>();
+            var vm = Assert.IsType<InicioViewModel>(shell.CurrentViewModel);
             await vm.CargaActual;
             Assert.Null(vm.ErrorConsulta);
             Assert.Empty(vm.ErroresBloques);
@@ -178,6 +185,19 @@ public sealed class InicioRolesPersonalizadosTests : E2EJourneyTest
             {
                 ventana.Show(); Dispatcher.UIThread.RunJobs(); ventana.UpdateLayout();
                 Assert.Equal(caja, vista.FindControl<Control>("CajaGrid")!.IsEffectivelyVisible);
+                if (titularRanking is not null)
+                {
+                    var ranking = vista.FindControl<ItemsControl>("MayoresAhorrosFilas")!;
+                    var puedeVerRanking = bloques.Contains(BloqueInicio.Ranking);
+                    Assert.Equal(puedeVerRanking, ranking.IsEffectivelyVisible);
+                    if (puedeVerRanking)
+                    {
+                        var fila = Assert.Single(vm.Complementarios.MayoresAhorros);
+                        Assert.Equal(titularRanking, fila.Nombre);
+                        Assert.Equal("$125.25", fila.SaldoTexto);
+                    }
+                    else Assert.Empty(vm.Complementarios.MayoresAhorros);
+                }
                 Assert.Null(vista.FindControl<ItemsControl>("AccesosInicio"));
                 Assert.Equal(socios, shell.PuedeNavegarA(Rutas.Socios));
                 Assert.Equal(caja, shell.PuedeNavegarA(Rutas.TurnoCaja));

@@ -3,6 +3,11 @@ using Avalonia.Media;
 using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Converters;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Input;
+using SICAFIN.Desktop.Controls.Notificaciones;
+using SICAFIN.Tests.Desktop.ViewModels;
 
 namespace SICAFIN.Tests.Desktop;
 
@@ -11,6 +16,36 @@ namespace SICAFIN.Tests.Desktop;
 /// </summary>
 public sealed class NotificacionesTests
 {
+    [Fact]
+    public void Bandeja_YTarjeta_ExponenPendientesYMensajeCompleto()
+        => HeadlessAvalonia.Ejecutar(() =>
+        {
+            var bandeja = new BandejaNotificaciones { CantidadNoLeidas = 12 };
+            var campana = bandeja.FindControl<Button>("BellButton")!;
+            Assert.Equal("Notificaciones, 12 avisos pendientes", AutomationProperties.GetName(campana));
+            var resumen = bandeja.FindControl<TextBlock>("SummaryText")!;
+            Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(resumen));
+            var tarjeta = new NotificacionCard();
+            var mensaje = string.Join(" ", Enumerable.Repeat("Detalle de la cuota vencida", 20));
+            tarjeta.Configurar("CuotaVencida", mensaje, "Agencia: Centro");
+            tarjeta.ConfigurarDestino("Ver crédito y cuotas", () => { });
+            Assert.Equal("Cuota vencida", tarjeta.FindControl<TextBlock>("TipoTexto")!.Text);
+            Assert.Equal("Pendiente de lectura", tarjeta.FindControl<TextBlock>("EstadoTexto")!.Text);
+            var texto = tarjeta.FindControl<TextBlock>("MensajeTexto")!;
+            Assert.Equal(mensaje, texto.Text);
+            Assert.Equal(0, texto.MaxLines);
+            Assert.Contains("Cuota vencida", AutomationProperties.GetName(tarjeta.FindControl<Button>("MarcarButton")!));
+            Assert.Contains("Cuota vencida", AutomationProperties.GetName(tarjeta.FindControl<Button>("AbrirButton")!));
+
+            bandeja.EstaAbierta = true;
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(resumen));
+            bandeja.MensajeError = "No se pudo actualizar";
+            Assert.Equal("No se pudo actualizar", resumen.Text);
+            campana.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
+            Assert.False(bandeja.EstaAbierta);
+            Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(resumen));
+        });
+
     [Fact]
     public void MostrarInformacion_PublicaAvisoInformativo()
     {

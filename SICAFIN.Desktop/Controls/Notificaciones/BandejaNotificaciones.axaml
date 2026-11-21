@@ -59,7 +59,8 @@
                     BoxShadow="0 8 24 0 #33000000"
                     Width="440"
                     Padding="20">
-                <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="14">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <StackPanel Spacing="4">
                             <TextBlock x:Name="TitleText" FontSize="{DynamicResource CardTitleFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -103,7 +104,7 @@
                             </StackPanel>
                         </Expander>
                     </StackPanel>
-                    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <Border Grid.Row="2">
                         <StackPanel Spacing="10">
                             <StackPanel x:Name="LoadingPanel" Spacing="6" IsVisible="False">
                                 <ProgressBar IsIndeterminate="True" Height="3" />
@@ -116,11 +117,12 @@
                             <primitives:EmptyState x:Name="EmptyPanel" IconKind="BellOffOutline" ShowAction="False" />
                             <Button x:Name="VerTodasButton" AutomationProperties.Name="Mostrar más avisos" Classes="table-action" HorizontalAlignment="Center" />
                         </StackPanel>
-                    </ScrollViewer>
+                    </Border>
                     <Border Grid.Row="3" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
                         <Button x:Name="MarkAllButton" AutomationProperties.Name="Marcar todas como leídas" Classes="secondary-button" Content="Marcar todas como leídas" HorizontalAlignment="Stretch" />
                     </Border>
                 </Grid>
+                </ScrollViewer>
             </Border>
         </Popup>
     </Grid>

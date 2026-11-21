@@ -102,6 +102,37 @@ public sealed class InicioAccesoFase2Tests
     }
 
     [Fact]
+    public async Task FalloDeTurno_AlReintentarRecuperaSuProyeccion()
+    {
+        using var nav = new NavigationStore();
+        var mediador = InicioFinancieroViewModelTests.Mediador();
+        var turno = new TurnoCajaDto(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            FechaFija.Defecto.Hoy.ToDateTime(TimeOnly.MinValue), "camila.mendoza", 100m, 125m,
+            "Abierto", null, null, null, null, []);
+        mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>()).Returns(
+            Resultado<TurnoCajaDto?>.Fallido(DomainError.Conflict("No se pudo consultar el turno.")),
+            Resultado<TurnoCajaDto?>.Exitoso(turno));
+        mediador.Send(Arg.Any<ObtenerHistorialProyeccionInicio>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<FlujoDiarioInicioDto>>.Exitoso([]));
+        var vm = new InicioViewModel(mediador, nav, FechaFija.Defecto, CreditoFase7Datos.Sesion(Permisos.AhorrosOperar));
+        try
+        {
+            await vm.CargaActual;
+            Assert.Equal(BloqueInicio.Turno, Assert.Single(vm.ErroresBloques).Bloque);
+            Assert.False(vm.VerProyeccion);
+            await mediador.DidNotReceive().Send(Arg.Any<ObtenerHistorialProyeccionInicio>(), Arg.Any<CancellationToken>());
+
+            await vm.ReintentarBloqueCommand.ExecuteAsync(BloqueInicio.Turno);
+
+            Assert.Empty(vm.ErroresBloques);
+            Assert.True(vm.VerProyeccion);
+            Assert.Equal("$125.00", vm.Complementarios.SaldoBaseProyeccion);
+            await mediador.Received(1).Send(new ObtenerHistorialProyeccionInicio(turno.Id), Arg.Any<CancellationToken>());
+        }
+        finally { vm.Desactivar(); }
+    }
+
+    [Fact]
     public Task PadronDeSoloLectura_OcultaYBloqueaRegistrarSocio()
         => HeadlessAvalonia.EjecutarAsync(async () =>
         {

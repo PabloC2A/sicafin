@@ -22,14 +22,13 @@
             </Grid>
             <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                 <TextBlock x:Name="TipoTexto" FontSize="{DynamicResource DenseTextFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryColor}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="EstadoTexto" Text="Pendiente de lectura" Classes="caption-text" />
                 <TextBlock x:Name="FechaTexto" Classes="caption-text" TextWrapping="Wrap"/>
 
                 <TextBlock x:Name="MensajeTexto"
                            FontSize="{DynamicResource DenseTextFontSize}"
                            Foreground="{DynamicResource TextSecondaryColor}"
-                           TextWrapping="Wrap"
-                           MaxLines="4"
-                           TextTrimming="CharacterEllipsis" />
+                           TextWrapping="Wrap" />
                 <Button AutomationProperties.Name="Abrir notificación" x:Name="AbrirButton" Classes="table-action" HorizontalAlignment="Left" IsVisible="False" Margin="0,3,0,0" />
             </StackPanel>
             <Button x:Name="MarcarButton" Grid.Column="2"

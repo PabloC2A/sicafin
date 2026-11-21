@@ -6,10 +6,10 @@ namespace SICAFIN.Infrastructure.Persistence;
 internal sealed class NotificacionRepositorio(SicafinDbContext context) : RepositorioBase<Notificacion>(context), INotificacionRepositorio
 {
 
-    public async Task<IReadOnlyList<Notificacion>> ListarPendientesAsync(Guid sucursalId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<Notificacion>> ListarPendientesAsync(Guid sucursalId, Guid usuarioId, CancellationToken ct = default)
         => await Set
             .AsNoTracking()
-            .Where(n => n.SucursalId == sucursalId && !n.Leida)
+            .Where(n => n.SucursalId == sucursalId && !n.Leida && (n.UsuarioDestinoId == null || n.UsuarioDestinoId == usuarioId))
             .OrderByDescending(n => n.Fecha)
             .ToListAsync(ct);
 

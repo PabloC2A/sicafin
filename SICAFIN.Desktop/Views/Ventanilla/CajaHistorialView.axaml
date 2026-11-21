@@ -21,8 +21,8 @@
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Equipo de caja" Classes="form-label" />
-                        <ComboBox AutomationProperties.Name="Equipo de caja" ItemsSource="{Binding Cajas}" SelectedValue="{Binding CajaFiltroId}" SelectedValueBinding="{Binding Id}" PlaceholderText="Todos los equipos" HorizontalAlignment="Stretch">
-                            <ComboBox.ItemTemplate><DataTemplate x:DataType="caja:CajaDto"><TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                        <ComboBox x:Name="campoCaja" AutomationProperties.Name="Equipo de caja" ItemsSource="{Binding OpcionesCajas}" SelectedValue="{Binding CajaFiltroId}" SelectedValueBinding="{Binding Id}" PlaceholderText="Todos los equipos" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:EquipoCajaOpcion"><TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
@@ -52,7 +52,7 @@
                         </Grid>
                     </controls:StandardTable.Header>
                     <controls:StandardTable.Rows>
-                        <ListBox Classes="virtualized-table" ItemsSource="{Binding DisplayedItems}" SelectedItem="{Binding TurnoSeleccionado}">
+                        <ListBox x:Name="listaTurnos" Classes="virtualized-table" AutomationProperties.Name="Turnos de caja" ItemsSource="{Binding DisplayedItems}" SelectedItem="{Binding TurnoSeleccionado}" ContainerPrepared="NombrarTurno">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="caja:TurnoCajaDto">
                                     <Border Classes="data-row">

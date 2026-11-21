@@ -133,23 +133,27 @@ public sealed partial class JournalEntryTable : UserControl
 
     private void AlNavegarEditor(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Tab || (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt)) != 0) return;
+        if (e.Key != Key.Tab || (e.KeyModifiers & ~KeyModifiers.Shift) != KeyModifiers.None) return;
         var enfocado = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+        var retrocede = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        var agregar = this.FindControl<Button>("AddLineButton");
         var editores = this.GetVisualDescendants().OfType<Control>()
             .Where(c => c.IsEffectivelyVisible && c.IsEffectivelyEnabled &&
                 (c.Classes.Contains("entry-code") || c.Classes.Contains("entry-debit") ||
                  c.Classes.Contains("entry-credit") || c is Button && c.Classes.Contains("row-action")))
             .ToList();
+        if (retrocede && ReferenceEquals(enfocado, agregar))
+        {
+            e.Handled = Enfocar(editores.LastOrDefault(), e.KeyModifiers);
+            return;
+        }
+
         var actual = editores.IndexOf(enfocado!);
         if (actual < 0) return;
-        var siguiente = actual + (e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? -1 : 1);
+        var siguiente = actual + (retrocede ? -1 : 1);
         Control? destino = siguiente >= 0 && siguiente < editores.Count ? editores[siguiente]
-            : siguiente == editores.Count ? this.FindControl<Button>("AddLineButton") : null;
-        if (destino is not null && destino.Focus(NavigationMethod.Tab, e.KeyModifiers))
-        {
-            destino.BringIntoView();
-            e.Handled = true;
-        }
+            : siguiente == editores.Count ? agregar : null;
+        e.Handled = Enfocar(destino, e.KeyModifiers);
     }
 
     private void AddLine()
@@ -163,23 +167,37 @@ public sealed partial class JournalEntryTable : UserControl
         Lines.Add(nueva);
         SubscribeLines(Lines);
         Recalculate();
-        Dispatcher.UIThread.Post(() =>
-        {
-            var codigo = this.GetVisualDescendants().OfType<TextBox>()
-                .FirstOrDefault(c => c.Classes.Contains("entry-code") && ReferenceEquals(c.DataContext, nueva));
-            codigo?.BringIntoView();
-            codigo?.Focus();
-        }, DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(() => Enfocar(CodigoDe(nueva)), DispatcherPriority.Loaded);
     }
 
     private void RemoveLine(JournalEntryLine? line)
     {
-        if (line is not null && Lines?.Contains(line) == true)
+        if (line is null || Lines is not { } lineas) return;
+        var indice = lineas.IndexOf(line);
+        if (indice < 0) return;
+
+        var enfocado = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        if (enfocado is Control control && ReferenceEquals(control.DataContext, line))
         {
-            line.PropertyChanged -= OnLineChanged;
-            Lines.Remove(line);
-            Recalculate();
+            var vecina = indice + 1 < lineas.Count ? lineas[indice + 1] : indice > 0 ? lineas[indice - 1] : null;
+            // Mueve el foco antes de que Avalonia retire el control de la partida eliminada.
+            if (vecina is null || !Enfocar(CodigoDe(vecina)))
+                Enfocar(this.FindControl<Button>("AddLineButton"));
         }
+
+        line.PropertyChanged -= OnLineChanged;
+        lineas.RemoveAt(indice);
+        Recalculate();
+    }
+
+    private TextBox? CodigoDe(JournalEntryLine linea) => this.GetVisualDescendants().OfType<TextBox>()
+        .FirstOrDefault(c => c.Classes.Contains("entry-code") && ReferenceEquals(c.DataContext, linea));
+
+    private static bool Enfocar(Control? destino, KeyModifiers modificadores = KeyModifiers.None)
+    {
+        if (destino is null || !destino.Focus(NavigationMethod.Tab, modificadores)) return false;
+        destino.BringIntoView();
+        return true;
     }
 
     private void SubscribeLines(IList<JournalEntryLine>? lines)

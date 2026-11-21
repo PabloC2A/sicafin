@@ -272,7 +272,13 @@ public abstract class E2EJourneyTest : IDisposable
             var tables = new List<string>();
             using (var command = connection.CreateCommand())
             {
-                command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name";
+                // El índice FTS sin contenido no admite SELECT *. Sus tablas de respaldo, que sí
+                // forman parte del estado persistido que comparamos, siguen incluidas.
+                command.CommandText = """
+                    SELECT name FROM pragma_table_list
+                    WHERE schema = 'main' AND type IN ('table', 'shadow') AND name NOT LIKE 'sqlite_%'
+                    ORDER BY name
+                    """;
                 using var reader = await command.ExecuteReaderAsync();
                 while (await reader.ReadAsync()) tables.Add(reader.GetString(0));
             }

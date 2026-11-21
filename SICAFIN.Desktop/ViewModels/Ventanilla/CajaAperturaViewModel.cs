@@ -19,6 +19,12 @@ using SICAFIN.Desktop.Services;
 
 namespace SICAFIN.Desktop.ViewModels.Ventanilla;
 
+public sealed record CajeroAperturaOpcion(Guid Id, string NombreCompleto)
+{
+    // Avalonia usa ToString() para nombrar en UI Automation la selección cuando la lista está cerrada.
+    public override string ToString() => NombreCompleto;
+}
+
 /// <summary>
 /// Apertura de turno de ventanilla con fondo inicial.
 /// </summary>
@@ -77,7 +83,9 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
     private decimal? _fondoInicial;
 
     public ObservableCollection<CajaDto> Cajas { get; } = [];
+    public IReadOnlyList<EquipoCajaOpcion> OpcionesCajas { get; private set; } = [];
     public ObservableCollection<PersonalDto> Cajeros { get; } = [];
+    public IReadOnlyList<CajeroAperturaOpcion> OpcionesCajeros { get; private set; } = [];
     public string CajaResumen => Cajas.FirstOrDefault(c => c.Id == CajaId)?.Nombre ?? "Sin seleccionar";
     public string CajeroResumen => Cajeros.FirstOrDefault(c => c.Id == CajeroId)?.NombreCompleto ?? "Sin seleccionar";
     public string FondoResumen => FondoInicial is null ? "Sin ingresar" : $"$ {FondoInicial.Value:N2}";
@@ -258,16 +266,21 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
             var rCajas = await EnviarAsync(new ListarCajas(true), ct);
             if (rCajas.EsExitoso)
             {
+                var cajaAnterior = CajaId;
                 Cajas.Clear();
                 foreach (var c in rCajas.Valor)
                 {
                     Cajas.Add(c);
                 }
 
-                if (CajaId == Guid.Empty && Cajas.Count > 0)
-                {
-                    CajaId = Cajas[0].Id;
-                }
+                OpcionesCajas = Cajas.Select(c => new EquipoCajaOpcion(c.Id, c.Nombre)).ToArray();
+                OnPropertyChanged(nameof(OpcionesCajas));
+                var cajaVigente = Cajas.Any(c => c.Id == cajaAnterior)
+                    ? cajaAnterior : Cajas.FirstOrDefault()?.Id ?? Guid.Empty;
+                if (CajaId == cajaVigente)
+                    OnPropertyChanged(nameof(CajaId));
+                else
+                    CajaId = cajaVigente;
                 OnPropertyChanged(nameof(CajaResumen));
             }
 
@@ -280,16 +293,22 @@ public sealed partial class CajaAperturaViewModel : ViewModelBase
             var rPersonal = await EnviarAsync(new ListarPersonal(true), ct);
             if (rPersonal.EsExitoso)
             {
+                var cajeroAnterior = CajeroId;
                 Cajeros.Clear();
                 foreach (var p in rPersonal.Valor)
                 {
                     Cajeros.Add(p);
                 }
 
-                if (CajeroId == Guid.Empty && Cajeros.Count > 0)
-                {
-                    CajeroId = (Cajeros.FirstOrDefault(p => p.UsuarioId == _sesion.Id) ?? Cajeros[0]).Id;
-                }
+                OpcionesCajeros = Cajeros.Select(p => new CajeroAperturaOpcion(p.Id, p.NombreCompleto)).ToArray();
+                OnPropertyChanged(nameof(OpcionesCajeros));
+                var cajeroVigente = Cajeros.Any(p => p.Id == cajeroAnterior)
+                    ? cajeroAnterior
+                    : (Cajeros.FirstOrDefault(p => p.UsuarioId == _sesion.Id) ?? Cajeros.FirstOrDefault())?.Id ?? Guid.Empty;
+                if (CajeroId == cajeroVigente)
+                    OnPropertyChanged(nameof(CajeroId));
+                else
+                    CajeroId = cajeroVigente;
                 OnPropertyChanged(nameof(CajeroResumen));
             }
             else

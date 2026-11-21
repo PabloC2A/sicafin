@@ -211,6 +211,33 @@ public sealed class CajaCalidadFase10Tests
     }
 
     [Fact]
+    public async Task Cierre_ConsultaFallidaNoInformaUnCambioDeTurno()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var turno = CajaCalidadFase10Datos.Turno();
+        mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>()).Returns(
+            Resultado<TurnoCajaDto?>.Exitoso(turno),
+            Resultado<TurnoCajaDto?>.Fallido(DomainError.Invalid("Sin conexión")),
+            Resultado<TurnoCajaDto?>.Exitoso(turno));
+        var vm = new CajaArqueoViewModel(mediador, CajaCalidadFase10Datos.Sesion(), nav);
+        await vm.CargaActual;
+        vm.ConteoFisico = 645m;
+
+        await vm.CerrarCommand.ExecuteAsync(null);
+        Assert.IsType<ConfirmationDialogViewModel>(nav.CurrentModalViewModel).ConfirmCommand.Execute(null);
+
+        Assert.Equal("No se pudo actualizar el turno. Vuelve a consultar antes de operar.", vm.ErrorCarga);
+        Assert.Same(turno, vm.TurnoAbierto);
+        Assert.False(vm.CerrarCommand.CanExecute(null));
+        await mediador.DidNotReceive().Send(Arg.Any<CerrarTurno>(), Arg.Any<CancellationToken>());
+
+        await vm.RecargarCommand.ExecuteAsync(null);
+        Assert.False(vm.HayErrorCarga);
+        Assert.True(vm.CerrarCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task Cierre_ConflictoAlGuardarExigeVolverAConsultar()
     {
         var mediador = Substitute.For<IMediator>();

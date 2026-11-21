@@ -392,6 +392,8 @@ public sealed class MainShellViewModelTests
         Assert.Equal("Matriz", anunciado.SucursalNombre);
         Assert.NotNull(anunciado.SucursalId);
         Assert.True(shell.MostrarAvisoNuevo);
+        Assert.Equal("Hay nuevos pendientes en el buzón de notificaciones.", shell.MensajeAvisoNuevo);
+        Assert.DoesNotContain(nuevo.Mensaje, shell.MensajeAvisoNuevo, StringComparison.Ordinal);
         shell.CerrarAvisoNuevoCommand.Execute(null);
         int cambios = 0;
         shell.Notificaciones.CollectionChanged += (_, _) => cambios++;

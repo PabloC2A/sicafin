@@ -23,7 +23,7 @@
    </Grid>
   </controls:StandardTable.Header>
   <controls:StandardTable.Rows>
-   <ListBox Classes="virtualized-table" AutomationProperties.Name="Movimientos de caja" AutomationProperties.HelpText="Selecciona un movimiento para leer su descripción completa." ItemsSource="{Binding Movimientos, RelativeSource={RelativeSource AncestorType=local:MovimientosCajaTable}}">
+   <ListBox Classes="virtualized-table" AutomationProperties.Name="Movimientos de caja" AutomationProperties.HelpText="Selecciona un movimiento para leer su descripción completa." ItemsSource="{Binding Movimientos, RelativeSource={RelativeSource AncestorType=local:MovimientosCajaTable}}" ContainerPrepared="NombrarMovimiento">
     <ListBox.ItemTemplate>
      <DataTemplate x:DataType="dto:MovimientoCajaDto">
       <Border Classes="data-row">

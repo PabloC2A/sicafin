@@ -21,6 +21,7 @@ public sealed partial class AtajosTecladoDialogViewModel : ViewModelBase
     private readonly IServicioAtajosTeclado servicio;
     private readonly NavigationStore navegacion;
     public ObservableCollection<ElementoAtajoTeclado> Elementos { get; } = [];
+    public string AyudaAtajos => servicio.TextoAyuda;
     [ObservableProperty] private bool _enterAvanza;
     [ObservableProperty] private string _mensaje = string.Empty;
     [ObservableProperty] private ElementoAtajoTeclado? _elementoEnCaptura;
@@ -28,7 +29,7 @@ public sealed partial class AtajosTecladoDialogViewModel : ViewModelBase
     {
         this.navegacion = navegacion; this.servicio = servicio; EnterAvanza = servicio.EnterAvanza;
         foreach (var (action,title) in new[] { ("Search","Búsqueda global"), ("Socios","Consultar socios"), ("Caja","Ventanilla"), ("Cobro","Cobrar cuota"), ("Help","Teclado y atajos") })
-            Elementos.Add(new(action,title,servicio.Atajos[action]));
+            Elementos.Add(new(action,title,servicio.Mostrar(servicio.Atajos[action])));
     }
     [RelayCommand] private void Capturar(ElementoAtajoTeclado elemento) { ElementoEnCaptura = elemento; Mensaje = "Pulsa la combinación para " + elemento.Titulo + ". Escape cancela la captura."; }
     public void CapturarGesto(Key key, KeyModifiers modifiers)
@@ -36,7 +37,7 @@ public sealed partial class AtajosTecladoDialogViewModel : ViewModelBase
         if (ElementoEnCaptura is null) return;
         if (key == Key.Escape) { ElementoEnCaptura = null; Mensaje = string.Empty; return; }
         if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin) return;
-        ElementoEnCaptura.Gesto = new KeyGesture(key, modifiers).ToString(); ElementoEnCaptura = null;
+        ElementoEnCaptura.Gesto = servicio.Mostrar(new KeyGesture(key, modifiers).ToString()); ElementoEnCaptura = null;
         Mensaje = "Combinación capturada. Guarda para aplicar; se comprobarán los conflictos.";
     }
     [RelayCommand] private void Guardar()
@@ -47,7 +48,7 @@ public sealed partial class AtajosTecladoDialogViewModel : ViewModelBase
     }
     [RelayCommand] private void Restaurar()
     {
-        foreach(var elemento in Elementos) elemento.Gesto = ServicioAtajosTeclado.Predeterminados[elemento.Accion];
+        foreach(var elemento in Elementos) elemento.Gesto = servicio.Mostrar(ServicioAtajosTeclado.Predeterminados[elemento.Accion]);
         EnterAvanza = false; ElementoEnCaptura = null; Mensaje = "Valores predeterminados restaurados. Guarda para aplicarlos.";
     }
     [RelayCommand] private void Cerrar() => navegacion.CloseModal();

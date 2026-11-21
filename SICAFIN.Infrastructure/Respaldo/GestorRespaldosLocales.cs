@@ -293,14 +293,19 @@ public sealed class GestorRespaldosLocales(
     {
         using var db = Abrir(template, file, SqliteOpenMode.ReadOnly); Comprobar(db);
         using var command = db.CreateCommand();
-        // Estos índices no restringen ni modifican datos. El arranque aplica la migración del padrón
-        // a una copia anterior que todavía conserve la misma estructura de datos.
+        // Los índices de búsqueda se derivan del padrón. El arranque los crea si la copia
+        // es anterior a su migración y conserva la misma estructura de datos.
         command.CommandText = """
             SELECT type || ':' || name, coalesce(sql,'')
             FROM sqlite_master
             WHERE name NOT LIKE 'sqlite_%'
               AND NOT (type = 'index' AND tbl_name = 'Clientes'
                        AND name IN ('IX_Clientes_Apellidos_Nombres_Id', 'IX_Clientes_FechaIngreso_Estado'))
+              AND NOT (type = 'table' AND name IN (
+                       'ClientesBusquedaClaves', 'ClientesBusqueda', 'ClientesBusqueda_data',
+                       'ClientesBusqueda_idx', 'ClientesBusqueda_config'))
+              AND NOT (type = 'trigger' AND tbl_name = 'Clientes'
+                       AND name IN ('ClientesBusquedaInsertar', 'ClientesBusquedaActualizar', 'ClientesBusquedaEliminar'))
             ORDER BY type,name;
             """;
         using var reader = command.ExecuteReader(); var result = new SortedDictionary<string, string>(StringComparer.Ordinal);
