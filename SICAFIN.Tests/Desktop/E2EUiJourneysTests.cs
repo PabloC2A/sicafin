@@ -21,10 +21,12 @@ using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Shell;
+using SICAFIN.Desktop.ViewModels.Configuracion;
 using SICAFIN.Desktop.ViewModels.Creditos;
 using SICAFIN.Desktop.ViewModels.Seguridad;
 using SICAFIN.Desktop.ViewModels.Socios;
 using SICAFIN.Desktop.Views.Creditos;
+using SICAFIN.Desktop.Views.Configuracion;
 using SICAFIN.Desktop.Views.Dialogs;
 using SICAFIN.Desktop.Views.Seguridad;
 using SICAFIN.Desktop.Views.Socios;
@@ -156,9 +158,9 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
             view.FindControl<PasswordField>("campoNueva")!.SetCurrentValue(PasswordField.TextProperty, "Nueva-clave-E2E-123");
             view.FindControl<PasswordField>("campoConfirmacion")!.SetCurrentValue(PasswordField.TextProperty, "Nueva-clave-E2E-123");
             await Click(Control<Button>(view, "Actualizar contraseña"));
-            Assert.Empty(Assert.IsType<ClaveViewModel>(view.DataContext).ClaveNueva);
-            shell.LogoutCommand.Execute(null);
+            await Wait(() => window.Content is LoginView);
             var login = Assert.IsType<LoginView>(window.Content);
+            Assert.Contains("Clave actualizada", Assert.IsType<LoginViewModel>(login.DataContext).AvisoSesion);
             Dispatcher.UIThread.RunJobs();
             await Wait(() => login.GetVisualDescendants().OfType<Button>()
                 .Any(b => AutomationProperties.GetName(b) == "Entrar al sistema"));
@@ -173,6 +175,83 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
             Assert.Contains(auditorias, a => a.Accion == "CambiarClave");
             Assert.DoesNotContain(auditorias, a => a.Trama != null &&
                 (a.Trama.Contains(Password) || a.Trama.Contains("Nueva-clave-E2E-123")));
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public Task Journey_UI_CuentaRevocadaCierraLaPantallaActiva() => HeadlessAvalonia.EjecutarAsync(async () =>
+    {
+        var boot = Start();
+        var window = new Window { Width = 1200, Height = 900 };
+        using var root = new RootNavigator(window, boot.Services);
+        try
+        {
+            root.ShowLogin();
+            window.Show();
+            var shell = await Login(window);
+            shell.NavigateToCommand.Execute(Rutas.UsuariosSistema);
+            Assert.IsType<UsuariosViewModel>(shell.CurrentViewModel);
+
+            using (var otroAmbito = boot.Services.CreateScope())
+            {
+                var db = otroAmbito.ServiceProvider.GetRequiredService<SicafinDbContext>();
+                var cuenta = await db.Usuarios.SingleAsync(u => u.Codigo == "admin");
+                cuenta.Bloquear();
+                await db.SaveChangesAsync();
+            }
+
+            await Wait(() => window.Content is LoginView);
+            var login = Assert.IsType<LoginView>(window.Content);
+            Assert.Contains("Vuelva a ingresar", Assert.IsType<LoginViewModel>(login.DataContext).AvisoSesion);
+            Assert.False(boot.Services.GetRequiredService<SesionActual>().Autenticado);
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public Task Journey_UI_RecuperacionCancelaYRevalidaCredenciales() => HeadlessAvalonia.EjecutarAsync(async () =>
+    {
+        var boot = Start();
+        var window = new Window { Width = 1200, Height = 900 };
+        using var root = new RootNavigator(window, boot.Services);
+        try
+        {
+            root.ShowLogin();
+            window.Show();
+            var shell = await Login(window);
+            shell.NavigateToCommand.Execute(Rutas.Respaldos);
+            var vm = Assert.IsType<RespaldosViewModel>(shell.CurrentViewModel);
+            await Wait(() => window.GetVisualDescendants().OfType<RespaldosView>().Any());
+            var view = window.GetVisualDescendants().OfType<RespaldosView>().Single();
+            await Click(Control<Button>(view, "Crear respaldo"));
+            vm.SeleccionarCommand.Execute(Assert.Single(vm.Respaldos));
+            var preparar = Control<Button>(view, "Preparar recuperación");
+            await Click(preparar);
+            var cancelar = Control<Button>(view, "Cancelar revisión de recuperación");
+            Assert.Same(cancelar, window.FocusManager!.GetFocusedElement());
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(vm.RevisandoRecuperacion);
+            Assert.False(vm.RecuperacionPendiente);
+
+            await Click(preparar);
+            var clave = view.FindControl<PasswordField>("ClaveRecuperacionInput")!;
+            var confirmar = Control<Button>(view, "Confirmar preparación de recuperación");
+            clave.SetCurrentValue(PasswordField.TextProperty, "clave-incorrecta");
+            await Click(confirmar);
+            Assert.True(vm.RevisandoRecuperacion);
+            Assert.False(vm.RecuperacionPendiente);
+            Assert.Empty(vm.ClaveRecuperacion);
+
+            clave.SetCurrentValue(PasswordField.TextProperty, Password);
+            await Click(confirmar);
+            Assert.False(vm.RevisandoRecuperacion);
+            Assert.True(vm.RecuperacionPendiente);
+            Assert.Empty(vm.ClaveRecuperacion);
+            await Click(Control<Button>(view, "Cancelar recuperación"));
+            Assert.False(vm.RecuperacionPendiente);
         }
         finally { window.Close(); }
     });
@@ -219,8 +298,11 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
             {
                 var mediator = setup.ServiceProvider.GetRequiredService<IMediator>();
                 var rol = await mediator.Send(new SICAFIN.Application.Seguridad.Comandos.CrearRol(
-                    "Gestor UI", "Prueba", [SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios], "admin"));
+                    "Gestor UI", "Prueba", [SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios,
+                        SICAFIN.Domain.Seguridad.Permisos.ClientesConsultar], "admin"));
                 Assert.True(rol.EsExitoso);
+                Assert.True((await mediator.Send(new SICAFIN.Application.Seguridad.Comandos.CrearRol(
+                    "Consulta UI", "Prueba", [SICAFIN.Domain.Seguridad.Permisos.ClientesConsultar], "admin"))).EsExitoso);
                 var usuario = await mediator.Send(new SICAFIN.Application.Seguridad.Comandos.RegistrarUsuario(
                     "gestorui", "Gestor UI", "Prueba123!", rol.Valor, "admin"));
                 Assert.True(usuario.EsExitoso);
@@ -238,6 +320,7 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
             var vm = Assert.IsType<UsuariosViewModel>(shell.CurrentViewModel);
             await vm.CargaActual.WaitAsync(TimeSpan.FromSeconds(15));
             Assert.NotEmpty(vm.Roles);
+            Assert.DoesNotContain(vm.Roles, rol => rol.Nombre == "Administrador");
             Dispatcher.UIThread.RunJobs();
             var vista = shellView.GetVisualDescendants().OfType<UsuariosView>().Single();
             await Click(Control<Button>(vista, "Nuevo usuario"));
@@ -255,6 +338,12 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
             var guardado = await db.Usuarios.AsNoTracking().SingleAsync(u => u.Codigo == "nuevouitest");
             Dispatcher.UIThread.RunJobs();
             var lista = vista.GetVisualDescendants().OfType<ListBox>().Single();
+            lista.SelectedItem = vm.Usuarios.Single(u => u.Codigo == "admin");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.CuentaFueraDeAlcance);
+            Assert.False(vm.PuedeAsignarRol);
+            Assert.False(vm.PuedeBloquearSeleccionado);
+            Assert.False(vm.PuedeDesactivarSeleccionado);
             lista.SelectedItem = vm.Usuarios.Single(u => u.Id == guardado.Id);
             Dispatcher.UIThread.RunJobs();
             var selector = Control<ComboBox>(vista, "Rol a asignar");
@@ -312,6 +401,8 @@ public sealed class E2EUiJourneysTests : E2EJourneyTest
             var view = Assert.IsType<MainShellView>(window.Content);
             var overlay = view.FindControl<Grid>("SessionLockOverlay")!;
             Assert.True(overlay.IsVisible);
+            Assert.Null(shell.CurrentViewModel);
+            Assert.False(boot.Services.GetRequiredService<SesionActual>().Autenticado);
             var focused = window.FocusManager!.GetFocusedElement() as Visual;
             Assert.NotNull(focused);
             Assert.Contains(overlay.GetVisualDescendants(), v => ReferenceEquals(v, focused));

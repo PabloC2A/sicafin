@@ -1,3 +1,4 @@
+using SICAFIN.Application.Clientes.Dtos;
 using System.Threading;
 using System;
 using ConfiguracionCajasViewModel = SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel;
@@ -13,9 +14,9 @@ using SICAFIN.Desktop.ViewModels.Socios;
 namespace SICAFIN.Desktop.Shell;
 
 /// <summary>
-/// F√°bricas de ViewModel por pantalla del ShellNavigator, resueltas v√≠a
-/// IViewModelFactory (scope activo) e inicializadas con el par√°metro de
-/// navegaci√≥n recibido (_parametroNavegacion).
+/// F·bricas de ViewModel por pantalla del ShellNavigator, resueltas vÌa
+/// IViewModelFactory (scope activo) e inicializadas con el par·metro de
+/// navegaciÛn recibido (_parametroNavegacion).
 /// </summary>
 public sealed partial class ShellNavigator
 {
@@ -120,7 +121,7 @@ public sealed partial class ShellNavigator
     private ViewModels.Creditos.CreditoSolicitudViewModel CrearCreditoSolicitudViewModel()
     {
         var vm = _viewModelFactory.Crear<ViewModels.Creditos.CreditoSolicitudViewModel>();
-        if (_parametroNavegacion is SICAFIN.Application.Clientes.Dtos.ClienteDto socio) vm.SocioSolicitante = socio;
+        if (_parametroNavegacion is SocioOperativoDto socio) vm.SocioSolicitante = socio;
         return vm;
     }
 
@@ -168,7 +169,7 @@ public sealed partial class ShellNavigator
     private ViewModels.Captaciones.Aportes.AporteAperturaViewModel CrearAporteAperturaViewModel()
     {
         var vm = _viewModelFactory.Crear<ViewModels.Captaciones.Aportes.AporteAperturaViewModel>();
-        if (_parametroNavegacion is SICAFIN.Application.Clientes.Dtos.ClienteDto socio) vm.Socio = socio;
+        if (_parametroNavegacion is SocioOperativoDto socio) vm.Socio = socio;
         return vm;
     }
 

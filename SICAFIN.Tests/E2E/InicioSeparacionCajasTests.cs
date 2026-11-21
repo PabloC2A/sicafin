@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Inicio;
+using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Domain.Caja;
 using SICAFIN.Domain.Clientes;
 using SICAFIN.Domain.Personal;
@@ -14,6 +15,12 @@ public sealed class InicioSeparacionCajasTests : E2EJourneyTest
     public async Task DosAgencias_ProyeccionSoloDeLaCajaPropia_FlujoInstitucionalConciliaAmbas()
     {
         var mundo = await MundoLogueadoAsync("dos-cajas");
+        var rol = await Send(mundo, new CrearRol("Operador de caja", null, [Permisos.AhorrosOperar], mundo.Usuario));
+        Exitoso(rol, "rol del segundo operador");
+        Exitoso(await Send(mundo, new RegistrarUsuario("diego.salas", "Diego Salas", "Clave-prueba-123!", rol.Valor, mundo.Usuario)),
+            "registrar segundo operador");
+        var otro = await Send(mundo, new AutenticarUsuario("diego.salas", "Clave-prueba-123!"));
+        Exitoso(otro, "autenticar segundo operador");
         var propioId = await TurnoAbiertoAsync(mundo, 1000m);
         var propio = await Send(mundo, new ObtenerTurnoDelOperador());
         Exitoso(propio, "turno propio");
@@ -52,8 +59,7 @@ public sealed class InicioSeparacionCajasTests : E2EJourneyTest
         Exitoso(historial, "historial de caja propia");
         Assert.Equal(3, historial.Valor.Count);
         Assert.All(historial.Valor, d => Assert.Equal(100m, d.Neto));
-        var otro = operador with { Codigo = "diego.salas" };
-        var remotoHistorial = await Send(mundo, new ObtenerHistorialProyeccionInicio(ajenoId), otro);
+        var remotoHistorial = await Send(mundo, new ObtenerHistorialProyeccionInicio(ajenoId), otro.Valor);
         Exitoso(remotoHistorial, "historial de la segunda caja");
         Assert.Equal(3, remotoHistorial.Valor.Count);
         Assert.All(remotoHistorial.Valor, d => Assert.Equal(600m, d.Neto));

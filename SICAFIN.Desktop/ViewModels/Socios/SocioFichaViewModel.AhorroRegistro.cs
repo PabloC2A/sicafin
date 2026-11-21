@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation;
 using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Desktop.ViewModels.Socios;
@@ -13,6 +14,6 @@ public sealed partial class SocioFichaViewModel
     {
         if (!PuedeCompletarAhorro || Detalle is null) return;
         var producto = _navigationStore.ObtenerAhorroRegistro(_sesion.UsuarioId, Detalle.Id);
-        if (producto.HasValue) _navigationStore.SolicitarNavegacion(Rutas.AperturaAhorro, new AhorroRegistroContext(Detalle, producto.Value));
+        if (producto.HasValue) _navigationStore.SolicitarNavegacion(Rutas.AperturaAhorro, new AhorroRegistroContext(Detalle.AOperativo(), producto.Value));
     }
 }

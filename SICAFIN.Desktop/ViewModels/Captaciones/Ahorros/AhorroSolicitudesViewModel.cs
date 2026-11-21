@@ -417,7 +417,7 @@ public sealed partial class AhorroSolicitudesViewModel : TurnoCajaBase
         {
             if (!titulares.TryGetValue(cuenta.ClienteId, out var titular))
             {
-                var cliente = await EnviarAsync(new ConsultarCliente(cuenta.ClienteId), ct);
+                var cliente = await EnviarAsync(new ConsultarSocioOperativo(cuenta.ClienteId), ct);
                 titular = cliente is { EsExitoso: true } ? cliente.Valor.NombreCompleto : "Titular no disponible";
                 titulares[cuenta.ClienteId] = titular;
             }

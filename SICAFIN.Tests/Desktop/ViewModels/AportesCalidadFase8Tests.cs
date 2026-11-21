@@ -1,10 +1,13 @@
-﻿using MediatR;
+using SICAFIN.Desktop.Presentation;
+using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Ahorros.Consultas;
 using SICAFIN.Application.Ahorros.Dtos;
 using SICAFIN.Application.Aportes.Comandos;
 using SICAFIN.Application.Aportes.Consultas;
 using SICAFIN.Application.Aportes.Dtos;
+using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Productos.Consultas;
 using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
@@ -56,7 +59,7 @@ public sealed class AportesCalidadFase8Tests
         var m = Substitute.For<IMediator>(); using var nav = new NavigationStore(); var s = AporteFase6Datos.Sesion();
         m.Send(Arg.Any<ListarProductosAporte>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<ProductoAporteDto>>.Exitoso([]));
         var vm = new AporteAperturaViewModel(m, s, nav, new DialogService(m, nav)); await vm.CargaActual;
-        vm.Socio = SociosFase6Datos.Cliente();
+        vm.Socio = SociosFase6Datos.Cliente().AOperativo();
         var producto = new ProductoAporteDto(Guid.NewGuid(), "Capital social", null, 10m, 1, true);
         vm.Productos.Add(producto); vm.ProductoId = producto.Id;
         await vm.RegistrarCommand.ExecuteAsync(null); var modal = Assert.IsType<ConfirmationDialogViewModel>(nav.CurrentModalViewModel);
@@ -77,7 +80,8 @@ public sealed class AportesCalidadFase8Tests
         m.Send(Arg.Is<ObtenerCuentaAporte>(q => q.NumeroCuenta == actual.NumeroCuenta), Arg.Any<CancellationToken>()).Returns(Resultado<CuentaAporteDto>.Exitoso(actual));
         m.Send(Arg.Any<ListarCuentasAporte>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CuentaAporteDto>>.Exitoso([actual]));
         m.Send(Arg.Any<ListarProductosAporte>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<ProductoAporteDto>>.Exitoso([]));
-        m.Send(Arg.Any<SICAFIN.Application.Clientes.Consultas.ConsultarCliente>(), Arg.Any<CancellationToken>()).Returns(Resultado<SICAFIN.Application.Clientes.Dtos.ClienteDto>.Exitoso(SociosFase6Datos.Cliente() with { Id = actual.ClienteId }));
+        var titular = (SociosFase6Datos.Cliente() with { Id = actual.ClienteId }).AOperativo();
+        m.Send(Arg.Any<ConsultarSocioOperativo>(), Arg.Any<CancellationToken>()).Returns(Resultado<SocioOperativoDto>.Exitoso(titular));
         var vm = new AporteFichaViewModel(m, s, nav, new DialogService(m, nav));
         vm.CargarPorNumero(anterior.NumeroCuenta); var primera = vm.CargaActual;
         vm.CargarPorNumero(actual.NumeroCuenta); await vm.CargaActual;

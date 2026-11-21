@@ -387,7 +387,7 @@ public sealed partial class AhorroFichaViewModel : FichaCuentaBase
 
         try
         {
-            var rSocio = await EnviarAsync(new ConsultarCliente(dto.ClienteId), ct);
+            var rSocio = await EnviarAsync(new ConsultarSocioOperativo(dto.ClienteId), ct);
             if (rSocio.EsExitoso)
             {
                 SocioTitular = rSocio.Valor;

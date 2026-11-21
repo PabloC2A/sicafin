@@ -1,8 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using SICAFIN.Application.Caja.Consultas;
-using SICAFIN.Application.Clientes.Consultas;
-using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Inicio;
 using SICAFIN.Domain.Common;
@@ -82,7 +80,7 @@ public sealed partial class InicioViewModel
             {
                 BloqueInicio.Turno => await Consultar(new ObtenerTurnoDelOperador(), t => TurnoActivo = t),
                 BloqueInicio.Proyeccion => await ConsultarProyeccionAsync(),
-                BloqueInicio.Socios => await CargarSociosAsync(vigente, ct),
+                BloqueInicio.Socios => await Consultar(new ObtenerAltasSociosInicio(), socios => _gruposSocios = socios),
                 BloqueInicio.Mora => await Consultar(new ListarCarteraVencida(), f => _filasMora = f),
                 BloqueInicio.Resumen => await Consultar(new ObtenerResumenInicio(), Complementarios.Publicar),
                 BloqueInicio.Flujo => await Consultar(new ListarMovimientosCaja(_hoy.AddDays(-364), _hoy), m =>
@@ -112,24 +110,6 @@ public sealed partial class InicioViewModel
             RegistrarFallo(bloque, denegado: false);
         }
         ActualizarErrores();
-    }
-
-    private async Task<IReadOnlyList<DomainError>> CargarSociosAsync(Func<bool> vigente, CancellationToken ct)
-    {
-        var acumulados = new List<ClienteDto>();
-        var pagina = 1;
-        int totalPaginas;
-        do
-        {
-            var respuesta = await EnviarAsync(new ListarClientes(Pagina: pagina, TamanoPagina: 100), ct);
-            if (!vigente()) throw new OperationCanceledException();
-            if (!respuesta.EsExitoso) return respuesta.Errores;
-            acumulados.AddRange(respuesta.Valor.Items);
-            totalPaginas = respuesta.Valor.TotalPaginas;
-            pagina++;
-        } while (pagina <= totalPaginas);
-        _todosSocios = acumulados;
-        return [];
     }
 
     private void RegistrarFallo(BloqueInicio bloque, bool denegado)
@@ -166,7 +146,7 @@ public sealed partial class InicioViewModel
     {
         CreditosEnMora = _filasMora.Count;
         (SegmentosSocios, TotalSociosTablero, BarrasMora, MaxMora, TotalMoraTablero) =
-            TableroInicioCalculado.CalcularComposicion(_todosSocios, _filasMora);
+            TableroInicioCalculado.CalcularComposicion(_gruposSocios, _filasMora);
         AplicarPeriodo();
     }
 }

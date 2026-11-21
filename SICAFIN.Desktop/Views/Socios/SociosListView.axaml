@@ -78,7 +78,8 @@
                                        Foreground="{DynamicResource ErrorTextColor}" />
                 <TextBlock Grid.Column="1"
                            Text="No se pudo actualizar el padrón. Los resultados anteriores se mantienen; pulse Enter o Actualizar para reintentar."
-                           Classes="form-error-alert-text" />
+                           Classes="form-error-alert-text" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
             </Grid>
         </Border>
 

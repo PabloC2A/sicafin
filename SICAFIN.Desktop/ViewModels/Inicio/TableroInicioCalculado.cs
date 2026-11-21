@@ -1,7 +1,7 @@
 using System.Globalization;
 using SICAFIN.Application.Caja.Dtos;
-using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
+using SICAFIN.Application.Inicio;
 using SICAFIN.Desktop.Controls.Charts;
 using SICAFIN.Domain.Clientes;
 
@@ -14,7 +14,7 @@ namespace SICAFIN.Desktop.ViewModels.Inicio;
 /// </summary>
 internal sealed class TableroInicioCalculado
 {
-    private readonly IReadOnlyList<ClienteDto> _todosSocios;
+    private readonly IReadOnlyList<GrupoSociosInicioDto> _socios;
     private readonly IReadOnlyList<FilaCarteraDto> _filasMora;
     private readonly IReadOnlyList<MovimientoCajaDto> _movimientosCaja;
     private readonly DateOnly _hoy;
@@ -23,15 +23,15 @@ internal sealed class TableroInicioCalculado
     private readonly DateTime? Hasta;
     private readonly string PresetSeleccionado;
 
-    private TableroInicioCalculado(IReadOnlyList<ClienteDto> socios, IReadOnlyList<FilaCarteraDto> mora,
+    private TableroInicioCalculado(IReadOnlyList<GrupoSociosInicioDto> socios, IReadOnlyList<FilaCarteraDto> mora,
         IReadOnlyList<MovimientoCajaDto> movimientos, DateOnly hoy, bool tieneFlujo,
         string preset, DateTime? desde, DateTime? hasta)
     {
-        _todosSocios = socios; _filasMora = mora; _movimientosCaja = movimientos;
+        _socios = socios; _filasMora = mora; _movimientosCaja = movimientos;
         _hoy = hoy; TieneFlujo = tieneFlujo; PresetSeleccionado = preset; Desde = desde; Hasta = hasta;
     }
 
-    public static TableroInicioCalculado Calcular(IReadOnlyList<ClienteDto> socios, IReadOnlyList<FilaCarteraDto> mora,
+    public static TableroInicioCalculado Calcular(IReadOnlyList<GrupoSociosInicioDto> socios, IReadOnlyList<FilaCarteraDto> mora,
         IReadOnlyList<MovimientoCajaDto> movimientos, DateOnly hoy, bool tieneFlujo,
         string preset, DateTime? desde, DateTime? hasta)
     {
@@ -88,41 +88,40 @@ internal sealed class TableroInicioCalculado
         };
     }
 
-    private DateOnly InicioDatos() => _todosSocios.Count == 0
+    private DateOnly InicioDatos() => _socios.Count == 0
         ? new DateOnly(_hoy.Year, 1, 1)
-        : _todosSocios.Min(s => s.FechaIngreso);
+        : _socios.Min(s => s.FechaIngreso);
 
     private void AplicarPeriodo()
     {
         // La dona (composición actual) y las barras de mora (foto sin fecha en
         // el DTO) no dependen del período; aquí van los 8 KPIs del tablero.
         var (desde, hasta) = RangoEfectivo();
-        var altas = _todosSocios
-            .Where(s => s.FechaIngreso >= desde && s.FechaIngreso <= hasta)
-            .ToList();
-        var longitud = (hasta.ToDateTime(TimeOnly.MinValue) - desde.ToDateTime(TimeOnly.MinValue)).Days + 1;
+        var altas = _socios.Where(s => s.FechaIngreso >= desde && s.FechaIngreso <= hasta).ToArray();
+        var totalAltas = altas.Sum(s => s.Cantidad);
+        var longitud = hasta.DayNumber - desde.DayNumber + 1;
         var altasPrevias = 0;
         if (desde.DayNumber > 0)
         {
             var previoHasta = desde.AddDays(-1);
             var previoDesde = DateOnly.FromDayNumber(Math.Max(0, previoHasta.DayNumber - Math.Max(0, longitud - 1)));
-            altasPrevias = _todosSocios.Count(s => s.FechaIngreso >= previoDesde && s.FechaIngreso <= previoHasta);
+            altasPrevias = _socios.Where(s => s.FechaIngreso >= previoDesde && s.FechaIngreso <= previoHasta).Sum(s => s.Cantidad);
         }
 
-        var activos = _todosSocios.Count(s => s.EstaActivo);
+        var activos = _socios.Where(s => s.Estado == EstadoCliente.Activo).Sum(s => s.Cantidad);
         SociosActivos = activos.ToString("N0", CultureInfo.InvariantCulture);
-        var altasActivas = altas.Count(s => s.EstaActivo);
+        var altasActivas = altas.Where(s => s.Estado == EstadoCliente.Activo).Sum(s => s.Cantidad);
         (SociosActivosTendencia, SociosActivosTendenciaKind) = altasActivas > 0
             ? ($"Altas activas: {altasActivas.ToString("N0", CultureInfo.InvariantCulture)}", "buena")
             : ("Sin altas activas en el período", "neutra");
 
-        AltasPeriodo = altas.Count.ToString("N0", CultureInfo.InvariantCulture);
+        AltasPeriodo = totalAltas.ToString("N0", CultureInfo.InvariantCulture);
         (AltasTendencia, AltasTendenciaKind) = altasPrevias == 0
-            ? altas.Count > 0 ? ("Sin altas en el período anterior", "buena") : ("Sin nuevos socios", "neutra")
-            : Porcentaje(altas.Count - altasPrevias, altasPrevias);
+            ? totalAltas > 0 ? ("Sin altas en el período anterior", "buena") : ("Sin nuevos socios", "neutra")
+            : Porcentaje(totalAltas - altasPrevias, altasPrevias);
 
-        var pendientes = _todosSocios.Count(s => s.Estado == nameof(EstadoCliente.Pendiente));
-        var nuevosPendientes = altas.Count(s => s.Estado == nameof(EstadoCliente.Pendiente));
+        var pendientes = _socios.Where(s => s.Estado == EstadoCliente.Pendiente).Sum(s => s.Cantidad);
+        var nuevosPendientes = altas.Where(s => s.Estado == EstadoCliente.Pendiente).Sum(s => s.Cantidad);
         Pendientes = pendientes.ToString("N0", CultureInfo.InvariantCulture);
         (PendientesTendencia, PendientesTendenciaKind) = nuevosPendientes > 0
             ? ($"+{nuevosPendientes.ToString("N0", CultureInfo.InvariantCulture)} nuevos", "mala")
@@ -147,49 +146,44 @@ internal sealed class TableroInicioCalculado
             : $"Máx. {_filasMora.Max(f => f.DiasMora).ToString("N0", CultureInfo.InvariantCulture)} días";
 
         var sociosMora = _filasMora.Select(f => f.ClienteId).Distinct().Count();
-        SociosEnMora = _todosSocios.Count == 0
+        var totalSocios = _socios.Sum(s => s.Cantidad);
+        SociosEnMora = totalSocios == 0
             ? "0 %"
-            : $"{(100.0 * sociosMora / _todosSocios.Count).ToString("N1", CultureInfo.InvariantCulture)} %";
+            : $"{(100.0 * sociosMora / totalSocios).ToString("N1", CultureInfo.InvariantCulture)} %";
         SociosEnMoraSub = sociosMora == 0
             ? "Sin atrasos"
             : $"{sociosMora.ToString("N0", CultureInfo.InvariantCulture)} socios";
 
-        ConstruirLineaAltas(desde, hasta);
+        ConstruirLineaAltas(desde, hasta, altas);
         ConstruirFlujo(desde, hasta);
     }
 
-    private void ConstruirLineaAltas(DateOnly desde, DateOnly hasta)
+    private void ConstruirLineaAltas(DateOnly desde, DateOnly hasta, IReadOnlyList<GrupoSociosInicioDto> altas)
     {
-        var dias = (hasta.ToDateTime(TimeOnly.MinValue) - desde.ToDateTime(TimeOnly.MinValue)).Days;
-        var cubetas = new List<(string Etiqueta, int Total)>();
-        if (dias <= 92)
+        const int maximoPuntos = 120;
+        var dias = hasta.DayNumber - desde.DayNumber;
+        if (dias < 0) return;
+
+        var semanal = dias <= 92;
+        static int NumeroMes(DateOnly fecha) => fecha.Year * 12 + fecha.Month - 1;
+        var meses = NumeroMes(hasta) - NumeroMes(desde) + 1;
+        var mesesPorPunto = (meses + maximoPuntos - 1) / maximoPuntos;
+        var cantidades = new int[semanal ? dias / 7 + 1 : (meses + mesesPorPunto - 1) / mesesPorPunto];
+        foreach (var grupo in altas)
         {
-            for (var inicio = desde; inicio <= hasta; inicio = inicio.AddDays(7))
-            {
-                var fin = inicio.AddDays(6) > hasta ? hasta : inicio.AddDays(6);
-                var total = _todosSocios.Count(s => s.FechaIngreso >= inicio && s.FechaIngreso <= fin);
-                cubetas.Add(($"{inicio.Day.ToString("00", CultureInfo.InvariantCulture)}/{inicio.Month.ToString("00", CultureInfo.InvariantCulture)}", total));
-            }
-        }
-        else
-        {
-            var cursor = new DateOnly(desde.Year, desde.Month, 1);
-            var ultimo = new DateOnly(hasta.Year, hasta.Month, 1);
-            while (cursor <= ultimo)
-            {
-                var total = _todosSocios.Count(s => s.FechaIngreso >= desde && s.FechaIngreso <= hasta
-                    && s.FechaIngreso.Year == cursor.Year && s.FechaIngreso.Month == cursor.Month);
-                cubetas.Add(($"{cursor.Month.ToString("00", CultureInfo.InvariantCulture)}/{(cursor.Year % 100).ToString("00", CultureInfo.InvariantCulture)}", total));
-                cursor = cursor.AddMonths(1);
-            }
+            var indice = semanal ? (grupo.FechaIngreso.DayNumber - desde.DayNumber) / 7
+                : (NumeroMes(grupo.FechaIngreso) - NumeroMes(desde)) / mesesPorPunto;
+            cantidades[indice] += grupo.Cantidad;
         }
 
-        PuntosAltas = Diezmar(cubetas, cubeta => new DatoGrafico(
-            cubeta.Etiqueta,
-            cubeta.Total,
-            cubeta.Total.ToString("N0", CultureInfo.InvariantCulture),
-            "#1B4965"));
-        MaxAltas = PuntosAltas.Length == 0 ? 1 : Math.Max(1, PuntosAltas.Max(p => p.Valor));
+        var primerMes = new DateOnly(desde.Year, desde.Month, 1);
+        PuntosAltas = cantidades.Select((cantidad, indice) =>
+        {
+            var fecha = semanal ? desde.AddDays(indice * 7) : primerMes.AddMonths(indice * mesesPorPunto);
+            var etiqueta = fecha.ToString(semanal ? "dd/MM" : "MM/yy", CultureInfo.InvariantCulture);
+            return new DatoGrafico(etiqueta, cantidad, cantidad.ToString("N0", CultureInfo.InvariantCulture), "#1B4965");
+        }).ToArray();
+        MaxAltas = Math.Max(1, cantidades.Max());
     }
 
     private void ConstruirFlujo(DateOnly desde, DateOnly hasta)
@@ -284,7 +278,7 @@ internal sealed class TableroInicioCalculado
     }
 
     public static (DatoGrafico[] Segmentos, string TotalSocios, DatoGrafico[] Barras, double MaximoMora, string TotalMora)
-        CalcularComposicion(IReadOnlyList<ClienteDto> socios, IReadOnlyList<FilaCarteraDto> mora)
+        CalcularComposicion(IReadOnlyList<GrupoSociosInicioDto> socios, IReadOnlyList<FilaCarteraDto> mora)
     {
         // Colores estables por estado, independientes del orden y cantidad de socios.
         static string ColorEstado(string estado) => estado switch
@@ -297,18 +291,17 @@ internal sealed class TableroInicioCalculado
             nameof(SICAFIN.Domain.Clientes.EstadoCliente.Retirado) => "#5DC1B9",
             _ => "#8FA5BC",
         };
+        var totalSocios = socios.Sum(s => s.Cantidad);
         var gruposSocios = socios.GroupBy(s => s.Estado)
-            .OrderByDescending(g => g.Count())
-            .ToList();
-        var SegmentosSocios = gruposSocios.Select((g, i) => new DatoGrafico(
-            g.Key,
-            g.Count(),
-            g.Count().ToString("N0", CultureInfo.InvariantCulture),
-            ColorEstado(g.Key))
+            .Select(g => (Estado: g.Key.ToString(), Cantidad: g.Sum(s => s.Cantidad)))
+            .OrderByDescending(g => g.Cantidad);
+        var SegmentosSocios = gruposSocios.Select(g => new DatoGrafico(
+            g.Estado, g.Cantidad, g.Cantidad.ToString("N0", CultureInfo.InvariantCulture),
+            ColorEstado(g.Estado))
         {
-            Detalle = $"{(socios.Count == 0 ? 0 : 100.0 * g.Count() / socios.Count).ToString("N1", CultureInfo.InvariantCulture)} %",
+            Detalle = $"{(100.0 * g.Cantidad / totalSocios).ToString("N1", CultureInfo.InvariantCulture)} %",
         }).ToArray();
-        var TotalSociosTablero = socios.Count.ToString("N0", CultureInfo.InvariantCulture);
+        var TotalSociosTablero = totalSocios.ToString("N0", CultureInfo.InvariantCulture);
 
         // Agrupación analítica por días reales; no reemplaza ni modifica la
         // clasificación de cobranza guardada por el proceso de mora.

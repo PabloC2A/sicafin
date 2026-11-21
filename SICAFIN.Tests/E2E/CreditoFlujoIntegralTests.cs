@@ -71,22 +71,22 @@ public sealed class CreditoFlujoIntegralTests
             var admin = await db.Usuarios.FirstAsync(u => u.Codigo == "admin");
             var rol = await db.Roles.FirstAsync(r => r.Nombre == "Administrador");
             scope.ServiceProvider.GetRequiredService<SesionActual>().Iniciar(new SesionDto(admin.Id,
-                "qa", "Prueba integral", rol.Id, rol.Nombre, Permisos.Todos(), DateTime.UtcNow));
+                "admin", "Prueba integral", rol.Id, rol.Nombre, Permisos.Todos(), DateTime.UtcNow) { RevisionSeguridad = admin.RevisionSeguridad });
             return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(command);
         }
 
-        var socio = await Send(new RegistrarCliente("1710034065", "Cedula", "QA", "Integral", sucursalId, "qa"));
+        var socio = await Send(new RegistrarCliente("1710034065", "Cedula", "QA", "Integral", sucursalId, "admin"));
         Assert.True(socio.EsExitoso);
-        Assert.True((await Send(new AprobarCliente(socio.Valor, "qa"))).EsExitoso);
-        var turno = await Send(new AbrirTurno(cajaId, personalId, 10000m, "qa"));
+        Assert.True((await Send(new AprobarCliente(socio.Valor, "admin"))).EsExitoso);
+        var turno = await Send(new AbrirTurno(cajaId, personalId, 10000m, "admin"));
         Assert.True(turno.EsExitoso);
-        var solicitud = await Send(new SolicitarCredito(socio.Valor, productoId, 1200m, 12, "qa"));
+        var solicitud = await Send(new SolicitarCredito(socio.Valor, productoId, 1200m, 12, "admin"));
         Assert.True(solicitud.EsExitoso);
         var id = solicitud.Valor;
-        Assert.False((await Send(new PagarCuota(id, 100m, efectivoId, "qa", turno.Valor))).EsExitoso);
-        Assert.False((await Send(new DesembolsarCredito(id, efectivoId, "qa", turno.Valor))).EsExitoso);
-        Assert.True((await Send(new AprobarCredito(id, "qa"))).EsExitoso);
-        Assert.False((await Send(new AprobarCredito(id, "qa"))).EsExitoso);
+        Assert.False((await Send(new PagarCuota(id, 100m, efectivoId, "admin", turno.Valor))).EsExitoso);
+        Assert.False((await Send(new DesembolsarCredito(id, efectivoId, "admin", turno.Valor))).EsExitoso);
+        Assert.True((await Send(new AprobarCredito(id, "admin"))).EsExitoso);
+        Assert.False((await Send(new AprobarCredito(id, "admin"))).EsExitoso);
         var aprobado = (await Send(new ObtenerCredito(id))).Valor;
         Assert.Equal("Aprobado", aprobado.Estado); Assert.Equal(12, aprobado.Cuotas.Count);
         using (var scope = boot.Services.CreateScope())
@@ -95,21 +95,21 @@ public sealed class CreditoFlujoIntegralTests
             Assert.Empty(await db.AsientosContables.ToListAsync());
             Assert.Equal(10000m, (await db.TurnosCaja.SingleAsync(t => t.Id == turno.Valor)).SaldoSistema);
         }
-        Assert.False((await Send(new DesembolsarCredito(id, efectivoId, "qa"))).EsExitoso);
-        Assert.True((await Send(new DesembolsarCredito(id, efectivoId, "qa", turno.Valor))).EsExitoso);
-        Assert.False((await Send(new DesembolsarCredito(id, efectivoId, "qa", turno.Valor))).EsExitoso);
-        Assert.True((await Send(new PagarCuota(id, 100m, efectivoId, "qa", turno.Valor))).EsExitoso);
+        Assert.False((await Send(new DesembolsarCredito(id, efectivoId, "admin"))).EsExitoso);
+        Assert.True((await Send(new DesembolsarCredito(id, efectivoId, "admin", turno.Valor))).EsExitoso);
+        Assert.False((await Send(new DesembolsarCredito(id, efectivoId, "admin", turno.Valor))).EsExitoso);
+        Assert.True((await Send(new PagarCuota(id, 100m, efectivoId, "admin", turno.Valor))).EsExitoso);
         var parcial = (await Send(new ObtenerCredito(id))).Valor;
         Assert.Equal(1112m, parcial.SaldoCapital);
         Assert.Equal(6.62m, parcial.ProximaCuota!.SaldoPendiente);
         Assert.Equal(12m, parcial.Transacciones[^1].AInteres);
         Assert.Equal(88m, parcial.Transacciones[^1].ACapital);
-        Assert.False((await Send(new ReversarPagoCredito(id, "Turno ajeno", "qa", turnoAjenoId))).EsExitoso);
+        Assert.False((await Send(new ReversarPagoCredito(id, "Turno ajeno", "admin", turnoAjenoId))).EsExitoso);
         Assert.Equal(1112m, (await Send(new ObtenerCredito(id))).Valor.SaldoCapital);
-        Assert.True((await Send(new PagarCuota(id, 6.62m, efectivoId, "qa", turno.Valor))).EsExitoso);
+        Assert.True((await Send(new PagarCuota(id, 6.62m, efectivoId, "admin", turno.Valor))).EsExitoso);
         var trasSegundoPago = (await Send(new ObtenerCredito(id))).Valor;
         Assert.Equal(2, trasSegundoPago.ProximaCuota!.Numero);
-        var reversoObsoleto = await Send(new ReversarPagoCredito(id, "Revisión obsoleta", "qa", turno.Valor)
+        var reversoObsoleto = await Send(new ReversarPagoCredito(id, "Revisión obsoleta", "admin", turno.Valor)
         {
             SecuenciaPagoRevisado = parcial.UltimoPagoReversible!.Secuencia,
         });
@@ -123,16 +123,16 @@ public sealed class CreditoFlujoIntegralTests
             var caja = await db.TurnosCaja.SingleAsync(t => t.Id == turno.Valor);
             Assert.Equal(10000m - 1200m + 100m + 6.62m, caja.SaldoSistema);
         }
-        Assert.True((await Send(new ReversarPagoCredito(id, "Prueba parcial", "qa", turno.Valor)
+        Assert.True((await Send(new ReversarPagoCredito(id, "Prueba parcial", "admin", turno.Valor)
         {
             SecuenciaPagoRevisado = trasSegundoPago.UltimoPagoReversible!.Secuencia,
         })).EsExitoso);
         Assert.Equal(6.62m, (await Send(new ObtenerCredito(id))).Valor.ProximaCuota!.SaldoPendiente);
-        Assert.True((await Send(new PagarCuota(id, 200m, efectivoId, "qa", turno.Valor))).EsExitoso);
+        Assert.True((await Send(new PagarCuota(id, 200m, efectivoId, "admin", turno.Valor))).EsExitoso);
         var deuda = (await Send(new ObtenerCredito(id))).Valor.TotalAdeudado!.Value;
-        Assert.False((await Send(new PagarCuota(id, deuda + 10m, efectivoId, "qa", turno.Valor))).EsExitoso);
+        Assert.False((await Send(new PagarCuota(id, deuda + 10m, efectivoId, "admin", turno.Valor))).EsExitoso);
         Assert.Equal(deuda, (await Send(new ObtenerCredito(id))).Valor.TotalAdeudado);
-        Assert.True((await Send(new PagarCuota(id, deuda + 10m, efectivoId, "qa", turno.Valor, PermitirExcedente: true))).EsExitoso);
+        Assert.True((await Send(new PagarCuota(id, deuda + 10m, efectivoId, "admin", turno.Valor, PermitirExcedente: true))).EsExitoso);
         var pagado = (await Send(new ObtenerCredito(id))).Valor;
         Assert.Equal("Pagado", pagado.Estado); Assert.Equal(0m, pagado.SaldoCapital);
         Assert.Equal(10m, pagado.SaldoAFavor);
@@ -142,8 +142,8 @@ public sealed class CreditoFlujoIntegralTests
         {
             var mediadorObsoleto = scopeObsoleto.ServiceProvider.GetRequiredService<IMediator>();
             Assert.Equal(10m, (await mediadorObsoleto.Send(new ObtenerCredito(id))).Valor.SaldoAFavor);
-            Assert.True((await Send(new ReversarPagoCredito(id, "Devolver valor a favor", "qa", turno.Valor))).EsExitoso);
-            var reembolsoObsoleto = await mediadorObsoleto.Send(new ReembolsarFavor(id, 10m, transferenciaId, "qa", null));
+            Assert.True((await Send(new ReversarPagoCredito(id, "Devolver valor a favor", "admin", turno.Valor))).EsExitoso);
+            var reembolsoObsoleto = await mediadorObsoleto.Send(new ReembolsarFavor(id, 10m, transferenciaId, "admin", null));
             Assert.Equal("CONFLICT", Assert.Single(reembolsoObsoleto.Errores).Codigo);
         }
         var trasReversion = (await Send(new ObtenerCredito(id))).Valor;
@@ -164,16 +164,16 @@ public sealed class CreditoFlujoIntegralTests
             Assert.Equal(10000m - 1200m + aprobado.Cuotas.Sum(q => q.Total), caja.SaldoSistema);
         }
 
-        var segunda = await Send(new SolicitarCredito(socio.Valor, productoId, 500m, 6, "qa"));
+        var segunda = await Send(new SolicitarCredito(socio.Valor, productoId, 500m, 6, "admin"));
         Assert.True(segunda.EsExitoso);
-        Assert.True((await Send(new AprobarCredito(segunda.Valor, "qa"))).EsExitoso);
+        Assert.True((await Send(new AprobarCredito(segunda.Valor, "admin"))).EsExitoso);
         using (var scope = boot.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<SicafinDbContext>();
-            db.CierresContables.Add(CierreContable.Crear(sucursalId, FechaOperativa, "qa"));
+            db.CierresContables.Add(CierreContable.Crear(sucursalId, FechaOperativa, "admin"));
             await db.SaveChangesAsync();
         }
-        Assert.False((await Send(new DesembolsarCredito(segunda.Valor, efectivoId, "qa", turno.Valor))).EsExitoso);
+        Assert.False((await Send(new DesembolsarCredito(segunda.Valor, efectivoId, "admin", turno.Valor))).EsExitoso);
         Assert.Equal("Aprobado", (await Send(new ObtenerCredito(segunda.Valor))).Valor.Estado);
         using (var scope = boot.Services.CreateScope())
         {

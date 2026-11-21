@@ -18,7 +18,25 @@ internal sealed class AutenticarUsuarioHandler(
         if (string.IsNullOrWhiteSpace(comando.Codigo) || string.IsNullOrWhiteSpace(comando.ClavePlana))
             return DomainError.Invalid("Código y clave son obligatorios.");
 
-        var usuario = await usuarios.ObtenerPorCodigoAsync(comando.Codigo.Trim().ToLowerInvariant(), ct);
+        var codigo = comando.Codigo.Trim().ToLowerInvariant();
+        for (int intento = 1; ; intento++)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                return await AutenticarAsync(codigo, comando.ClavePlana, ct);
+            }
+            catch (ConflictoConcurrenciaUsuarioException) when (intento < Usuario.MaxIntentosFallidos)
+            {
+                // La cuenta cambió durante la verificación. Se vuelve a leer antes de contar el intento o emitir sesión.
+                unitOfWork.DescartarCambios();
+            }
+        }
+    }
+
+    private async Task<Resultado<SesionDto>> AutenticarAsync(string codigo, string clave, CancellationToken ct)
+    {
+        var usuario = await usuarios.ObtenerPorCodigoAsync(codigo, ct);
 
         // Respuesta genérica para no revelar si el código existe.
         if (usuario is null || !usuario.PuedeAcceder)
@@ -27,7 +45,7 @@ internal sealed class AutenticarUsuarioHandler(
         // PBKDF2 es deliberadamente costoso. Ejecutarlo fuera del hilo de la interfaz
         // mantiene animaciones y estado ocupado fluidos sin reducir su seguridad.
         var claveValida = await Task.Run(
-            () => cifrador.Verificar(comando.ClavePlana, usuario.HashClave, usuario.Salt), ct);
+            () => cifrador.Verificar(clave, usuario.HashClave, usuario.Salt), ct);
 
         if (!claveValida)
         {
@@ -54,6 +72,6 @@ internal sealed class AutenticarUsuarioHandler(
             rol.Id,
             rol.Nombre,
             [.. rol.Permisos],
-            DateTime.UtcNow);
+            DateTime.UtcNow) { RevisionSeguridad = usuario.RevisionSeguridad };
     }
 }

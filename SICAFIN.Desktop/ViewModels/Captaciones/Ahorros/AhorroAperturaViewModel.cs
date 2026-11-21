@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -59,7 +59,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
     public bool HayErrorCatalogos => !string.IsNullOrWhiteSpace(ErrorCatalogos);
 
     [ObservableProperty]
-    private ClienteDto? _socio;
+    private SocioOperativoDto? _socio;
 
     [ObservableProperty]
     private Guid _productoId;
@@ -149,7 +149,7 @@ public sealed partial class AhorroAperturaViewModel : TurnoCajaBase
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnSocioChanged(ClienteDto? value)
+    partial void OnSocioChanged(SocioOperativoDto? value)
     {
         RevalidarSiTieneError(nameof(Socio), ValidarSocio);
         RegistrarCommand.NotifyCanExecuteChanged();

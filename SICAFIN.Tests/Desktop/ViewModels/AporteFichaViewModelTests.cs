@@ -7,6 +7,7 @@ using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Productos.Consultas;
 using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 using SICAFIN.Domain.Common;
@@ -24,7 +25,7 @@ public sealed class AporteFichaViewModelTests
             .Returns(Resultado<CuentaAporteDto>.Exitoso(cuenta));
         mediator.Send(Arg.Any<ListarCuentasAporte>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<CuentaAporteDto>>.Exitoso([cuenta]));
-        mediator.Send(Arg.Any<ConsultarCliente>(), Arg.Any<CancellationToken>()).Returns(Resultado<ClienteDto>.Exitoso(socio));
+        mediator.Send(Arg.Any<ConsultarSocioOperativo>(), Arg.Any<CancellationToken>()).Returns(Resultado<SocioOperativoDto>.Exitoso(socio.AOperativo()));
         mediator.Send(Arg.Any<ListarProductosAporte>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<ProductoAporteDto>>.Exitoso([]));
         var vm = CrearFicha(mediator, nav);
         Assert.Empty(vm.CuentasDelSocio);
@@ -84,8 +85,8 @@ public sealed class AporteFichaViewModelTests
         var mediador = Substitute.For<IMediator>();
         mediador.Send(Arg.Any<ListarCuentasAporte>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<CuentaAporteDto>>.Exitoso([cuenta]));
-        mediador.Send(Arg.Any<ConsultarCliente>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<ClienteDto>.Exitoso(Titular()));
+        mediador.Send(Arg.Any<ConsultarSocioOperativo>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<SocioOperativoDto>.Exitoso(Titular().AOperativo()));
         mediador.Send(Arg.Any<ListarProductosAporte>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<ProductoAporteDto>>.Exitoso([]));
         using var navigationStore = new NavigationStore();
@@ -131,6 +132,6 @@ public sealed class AporteFichaViewModelTests
 
         vm.AbrirSelectorSocioCommand.Execute(null);
 
-        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<ClienteDto>>(), Arg.Any<string>());
+        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<SocioOperativoDto>>(), Arg.Any<string>());
     }
 }

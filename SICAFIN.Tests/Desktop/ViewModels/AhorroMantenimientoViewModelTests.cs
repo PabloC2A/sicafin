@@ -36,7 +36,7 @@ public sealed class AhorroMantenimientoViewModelTests
         { Cuenta = Cuenta() };
         var anterior = vm.Cuenta;
         vm.BuscarOtroSocioCommand.Execute(null);
-        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<SICAFIN.Application.Clientes.Dtos.ClienteDto>>(), null);
+        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<SICAFIN.Application.Clientes.Dtos.SocioOperativoDto>>(), null);
         Assert.Same(anterior, vm.Cuenta);
     }
 

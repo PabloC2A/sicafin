@@ -1,10 +1,11 @@
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Application.Clientes.Dtos;
+using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Application.Clientes.Consultas;
 
-[AccesoAutenticado]
+[RequierePermiso(Permisos.ClientesConsultar)]
 public sealed record ListarClientes(
     string? Busqueda = null,
     string? Estado = null,

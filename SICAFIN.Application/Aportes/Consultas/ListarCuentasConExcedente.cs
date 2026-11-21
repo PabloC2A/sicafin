@@ -1,5 +1,6 @@
 using SICAFIN.Application.Common;
 using SICAFIN.Application.Common.Autorizacion;
+using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Application.Aportes.Consultas;
 
@@ -11,5 +12,10 @@ public sealed record FilaExcedenteDto(
     decimal ExcedentePorPagar,
     string Titular = "Titular no disponible");
 
-[AccesoAutenticado]
+[RequierePermiso(Permisos.ContabilidadRegistrar)]
 public sealed record ListarCuentasConExcedente : IConsulta<IReadOnlyList<FilaExcedenteDto>>;
+
+public interface ICuentasConExcedenteConsulta
+{
+    Task<IReadOnlyList<FilaExcedenteDto>> ListarAsync(CancellationToken ct);
+}

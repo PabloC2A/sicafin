@@ -10,7 +10,7 @@ public sealed partial class InicioViewModel
     private void ConstruirAlertas()
     {
         var alertas = new List<AlertaOperativa>();
-        var pendientes = _todosSocios.Count(s => s.Estado == nameof(EstadoCliente.Pendiente));
+        var pendientes = _gruposSocios.Where(s => s.Estado == EstadoCliente.Pendiente).Sum(s => s.Cantidad);
         if (VerSocios && pendientes > 0 && PuedeNavegar(Rutas.PadronClientes))
         {
             alertas.Add(new AlertaOperativa(
@@ -53,7 +53,7 @@ public sealed partial class InicioViewModel
 
     private void AplicarPeriodo()
     {
-        var tablero = TableroInicioCalculado.Calcular(_todosSocios, _filasMora, _movimientosCaja,
+        var tablero = TableroInicioCalculado.Calcular(_gruposSocios, _filasMora, _movimientosCaja,
             _hoy, TieneFlujo, PresetSeleccionado, Desde, Hasta);
         SociosActivos = tablero.SociosActivos;
         SociosActivosTendencia = tablero.SociosActivosTendencia;

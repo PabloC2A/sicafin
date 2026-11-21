@@ -83,7 +83,13 @@ public sealed partial class NavigationStore : ObservableObject, IDisposable
     /// </summary>
     public event Action? CierreSesionSolicitado;
 
-    public void SolicitarCierreSesion() => CierreSesionSolicitado?.Invoke();
+    internal string? MensajeCierreSesion { get; private set; }
+
+    public void SolicitarCierreSesion(string? mensaje = null)
+    {
+        MensajeCierreSesion = mensaje;
+        CierreSesionSolicitado?.Invoke();
+    }
 
     public event Action<string, object?>? NavegacionSolicitada;
 

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation;
 using SICAFIN.Desktop.Shell;
 namespace SICAFIN.Desktop.ViewModels.Socios;
 public sealed partial class SocioFichaViewModel
@@ -49,8 +50,9 @@ public sealed partial class SocioFichaViewModel
     [RelayCommand] private void NuevoProducto(string? tipo)
     {
         if (!PuedeAbrirProductos || Detalle is null) return;
-        if (tipo == "ahorro" && VerAperturaAhorro) _navigationStore.SolicitarNavegacion(Rutas.AperturaAhorro, new AhorroRegistroContext(Detalle, Guid.Empty));
-        else if (tipo == "credito" && VerSolicitudCredito) _navigationStore.SolicitarNavegacion(Rutas.SolicitudCredito, Detalle);
-        else if (tipo == "aporte" && VerAperturaAporte) _navigationStore.SolicitarNavegacion(Rutas.AperturaAporte, Detalle);
+        var socio = Detalle.AOperativo();
+        if (tipo == "ahorro" && VerAperturaAhorro) _navigationStore.SolicitarNavegacion(Rutas.AperturaAhorro, new AhorroRegistroContext(socio, Guid.Empty));
+        else if (tipo == "credito" && VerSolicitudCredito) _navigationStore.SolicitarNavegacion(Rutas.SolicitudCredito, socio);
+        else if (tipo == "aporte" && VerAperturaAporte) _navigationStore.SolicitarNavegacion(Rutas.AperturaAporte, socio);
     }
 }

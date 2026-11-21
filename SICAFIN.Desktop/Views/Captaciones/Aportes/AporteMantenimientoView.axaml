@@ -105,6 +105,8 @@
                     </StackPanel>
                 </Grid>
                 <Border Classes="error-banner" IsVisible="{Binding HayErrorExcedentes}"><TextBlock Text="{Binding ErrorExcedentes}" TextWrapping="Wrap" /></Border>
+                <TextBlock Classes="caption-text" IsVisible="{Binding MostrarPermisoLibretasRequerido}" TextWrapping="Wrap"
+                           Text="Para pagar a una libreta se requiere permiso para consultar ahorros." />
                 <primitives:EmptyState IsVisible="{Binding MostrarSinExcedentes}" Title="Sin ganancias pendientes" Message="No hay dividendos pendientes de pago en las cuentas consultadas." ShowAction="False" />
                 <controls:StandardTable ContentMinWidth="960">
                     <controls:StandardTable.Header>

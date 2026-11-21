@@ -21,7 +21,7 @@ internal static class AporteFase6Datos
     {
         var s = new SesionActual();
         s.Iniciar(new SesionDto(Guid.NewGuid(), "cajero", "Prueba", Guid.NewGuid(), "Prueba",
-            permisos.Length == 0 ? [Permisos.AhorrosOperar, Permisos.ContabilidadRegistrar] : permisos, DateTime.UtcNow)); return s;
+            permisos.Length == 0 ? [Permisos.AhorrosOperar, Permisos.AhorrosConsultar, Permisos.ContabilidadRegistrar] : permisos, DateTime.UtcNow)); return s;
     }
     public static CuentaAporteDto Cuenta() => new(Guid.NewGuid(), "APO-01-000001", Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 10m, 5, 50m, "Activa", new(2026, 10, 3), []);
     public static FilaExcedenteDto Fila() => new(Guid.NewGuid(), "APO-01-000001", Guid.NewGuid(), 5, 12m);
@@ -30,6 +30,23 @@ internal static class AporteFase6Datos
 
 public sealed class AporteFase6ViewModelTests
 {
+    [Fact]
+    public async Task ContabilidadSinPermisoDeAhorros_NoAbreSelectorDeLibretas()
+    {
+        var mediador = Substitute.For<IMediator>();
+        using var nav = new NavigationStore();
+        var vm = new AporteMantenimientoViewModel(mediador, AporteFase6Datos.Sesion(Permisos.ContabilidadRegistrar), nav, FechaFija.Defecto);
+        var fila = AporteFase6Datos.Fila();
+        vm.CuentasConExcedente.Add(fila);
+
+        vm.PrepararPagoEnAhorroCommand.Execute(fila);
+
+        Assert.True(vm.MostrarPermisoLibretasRequerido);
+        Assert.False(vm.PuedePagarDividendoEnAhorro);
+        Assert.Null(vm.CuentaExcedenteSeleccionada);
+        await mediador.DidNotReceive().Send(Arg.Any<ListarCuentasAhorro>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Selector_CambioDeSocio_DescartaRespuestaAnteriorYExigeElegirDestino()
     {

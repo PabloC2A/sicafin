@@ -1,3 +1,4 @@
+using SICAFIN.Desktop.Presentation;
 using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Caja.Consultas;
@@ -28,14 +29,14 @@ public sealed class CobroSeleccionTests
         var primero = NavegacionNotificacionesTests.Credito(Guid.NewGuid()) with { ClienteId = socio.Id, NumeroCredito = "CRE-01-000001" };
         var segundo = primero with { Id = Guid.NewGuid(), NumeroCredito = "CRE-01-000002" };
         mediator.Send(new ListarCreditos(socio.Id), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CreditoDto>>.Exitoso([primero, segundo]));
-        Action<ClienteDto>? seleccionar = null;
-        dialogos.When(d => d.MostrarSelectorSocio(Arg.Any<Action<ClienteDto>>(), Arg.Any<string?>())).Do(c => seleccionar = c.Arg<Action<ClienteDto>>());
+        Action<SocioOperativoDto>? seleccionar = null;
+        dialogos.When(d => d.MostrarSelectorSocio(Arg.Any<Action<SocioOperativoDto>>(), Arg.Any<string?>())).Do(c => seleccionar = c.Arg<Action<SocioOperativoDto>>());
         var sesion = CreditoFase7Datos.Sesion(Permisos.AhorrosOperar, Permisos.CreditosConsultar);
         var vm = new CreditoCobranzaViewModel(mediator, sesion, nav, dialogos);
         vm.ElegirSocioCommand.Execute(null);
         Assert.NotNull(seleccionar);
         Assert.True(vm.MostrarAyudaSocio);
-        seleccionar(socio);
+        seleccionar(socio.AOperativo());
         await vm.CargaActual;
         Assert.False(vm.MostrarAyudaSocio);
         Assert.Equal(2, vm.CreditosParaCobro.Count);
@@ -62,7 +63,7 @@ public sealed class CobroSeleccionTests
         using var nav = new NavigationStore();
         var vm = new CreditoCobranzaViewModel(mediator, new SesionActual(), nav) { Credito = NavegacionNotificacionesTests.Credito(Guid.NewGuid()), MostrarRecibo = true };
         mediator.Send(Arg.Any<ListarCreditos>(), Arg.Any<CancellationToken>()).Returns(exito ? Resultado<IReadOnlyList<CreditoDto>>.Exitoso([]) : Resultado<IReadOnlyList<CreditoDto>>.Fallido(DomainError.Invalid("Prueba")));
-        vm.CargarPorSocio(Cliente());
+        vm.CargarPorSocio(Cliente().AOperativo());
         await vm.CargaActual;
         Assert.Null(vm.Credito);
         Assert.False(vm.MostrarRecibo);
@@ -164,7 +165,7 @@ public sealed class CobroSeleccionTests
         mediator.Send(Arg.Any<SICAFIN.Application.Caja.Consultas.ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>()).Returns(Resultado<SICAFIN.Application.Caja.Dtos.TurnoCajaDto?>.Exitoso(null));
         var sesion = CreditoFase7Datos.Sesion(Permisos.AhorrosOperar, Permisos.CreditosConsultar);
         var vm = new CreditoCobranzaViewModel(mediator, sesion, nav);
-        vm.CargarPorSocio(socio); await vm.CargaActual;
+        vm.CargarPorSocio(socio.AOperativo()); await vm.CargaActual;
         vm.ElegirCreditoCommand.Execute(segundo); await vm.CargaActual;
         Assert.Equal(segundo.Id, vm.Credito?.Id);
         Assert.False(vm.MostrarSelectorCredito);

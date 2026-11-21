@@ -18,11 +18,16 @@ public sealed partial class SocioSelectorDialogView : UserControl
         if (DataContext is SocioSelectorDialogViewModel vm) vm.SearchText = string.Empty;
         this.FindControl<TextBox>("SearchInput")?.Focus();
     }
+    private void PaginaClicked(object? sender, RoutedEventArgs e)
+    {
+        // El botón puede deshabilitarse al alcanzar un extremo de la lista.
+        if (sender is Button { IsFocused: true }) this.FindControl<TextBox>("SearchInput")?.Focus();
+    }
     private void SocioDoubleTapped(object? sender, TappedEventArgs e)
     {
         // El botón conserva su activación propia; no se procesa además como doble clic de fila.
         if (e.Source is Control source && (source is Button || source.GetVisualAncestors().OfType<Button>().Any())) return;
-        if (sender is Control { DataContext: ClienteDto socio } && DataContext is SocioSelectorDialogViewModel vm
+        if (sender is Control { DataContext: SocioOperativoDto socio } && DataContext is SocioSelectorDialogViewModel vm
             && vm.SeleccionarCommand.CanExecute(socio))
         {
             vm.SeleccionarCommand.Execute(socio);
@@ -51,7 +56,7 @@ public sealed partial class SocioSelectorDialogView : UserControl
         if (e.Key != Key.Enter) return;
         if (e.Source is Control source && (source is Button || source.GetVisualAncestors().OfType<Button>().Any())) return;
         var results = this.FindControl<ListBox>("SocioResults");
-        if (e.Source is Control origin && results is { SelectedItem: ClienteDto socio }
+        if (e.Source is Control origin && results is { SelectedItem: SocioOperativoDto socio }
             && (ReferenceEquals(origin, results) || origin.GetVisualAncestors().Contains(results))
             && DataContext is SocioSelectorDialogViewModel vm && vm.SeleccionarCommand.CanExecute(socio))
         {

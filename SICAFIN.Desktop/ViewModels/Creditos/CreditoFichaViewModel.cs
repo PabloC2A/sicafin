@@ -67,7 +67,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     private CreditoDto? _credito;
 
     [ObservableProperty]
-    private ClienteDto? _socioTitular;
+    private SocioOperativoDto? _socioTitular;
 
     [ObservableProperty]
     private ProductoCreditoDto? _productoCredito;
@@ -86,20 +86,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
     public string EncabezadoInfo => Credito is null
         ? string.Empty
         : $"{ProductoCredito?.Nombre ?? "Crédito"} · Aprobado $ {Credito.MontoAprobado:N2} · Saldo $ {Credito.SaldoCapital:N2}";
-    public string Iniciales
-    {
-        get
-        {
-            var nombre = SocioTitular?.Nombres;
-            if (string.IsNullOrWhiteSpace(nombre))
-            {
-                return "CR";
-            }
-
-            var ap = SocioTitular?.Apellidos;
-            return nombre[..1].ToUpperInvariant() + (string.IsNullOrWhiteSpace(ap) ? string.Empty : ap[..1].ToUpperInvariant());
-        }
-    }
+    public string Iniciales => SocioTitular is { Iniciales.Length: > 0 } socio ? socio.Iniciales : "CR";
 
     public string BadgeKind => Credito?.Estado switch
     {
@@ -196,7 +183,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
         OnPropertyChanged(nameof(ProximaCuota));
     }
 
-    partial void OnSocioTitularChanged(ClienteDto? value)
+    partial void OnSocioTitularChanged(SocioOperativoDto? value)
     {
         OnPropertyChanged(nameof(EncabezadoNombre));
         OnPropertyChanged(nameof(Iniciales));
@@ -407,7 +394,7 @@ public sealed partial class CreditoFichaViewModel : ViewModelBase
             Credito = r.Valor;
             BusquedaNumeroCredito = Credito.NumeroCredito;
 
-            var rSocio = await EnviarAsync(new ConsultarCliente(Credito.ClienteId), ct);
+            var rSocio = await EnviarAsync(new ConsultarSocioOperativo(Credito.ClienteId), ct);
             if (rSocio.EsExitoso)
             {
                 SocioTitular = rSocio.Valor;

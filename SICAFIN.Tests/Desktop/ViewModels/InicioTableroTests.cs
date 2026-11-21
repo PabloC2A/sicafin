@@ -1,3 +1,5 @@
+using SICAFIN.Application.Inicio;
+using SICAFIN.Domain.Clientes;
 using System.Globalization;
 using MediatR;
 using NSubstitute;
@@ -50,8 +52,8 @@ public sealed class InicioTableroTests
         var vm = CrearTablero(mediador, fecha, nav, [], []);
         await vm.CargaActual;
         ClienteDto[] socios = [Cliente("Ana", "Activo"), Cliente("Luis", "Pendiente")];
-        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<ListaPaginada<ClienteDto>>.Exitoso(new(socios, 2, 1, 12, 1)));
+        mediador.Send(Arg.Any<ObtenerAltasSociosInicio>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<GrupoSociosInicioDto>>.Exitoso(Agrupar(socios)));
         mediador.Send(Arg.Any<ListarMovimientosCaja>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<Resultado<IReadOnlyList<MovimientoCajaDto>>>(new InvalidOperationException("Fallo de prueba")));
         await vm.RecargarCommand.ExecuteAsync(null);
@@ -97,14 +99,17 @@ public sealed class InicioTableroTests
         Familiares: [],
         CreadoEn: DateTime.UtcNow);
 
+    private static GrupoSociosInicioDto[] Agrupar(IEnumerable<ClienteDto> socios) =>
+        socios.GroupBy(s => (s.FechaIngreso, Estado: Enum.Parse<EstadoCliente>(s.Estado)))
+            .Select(g => new GrupoSociosInicioDto(g.Key.FechaIngreso, g.Key.Estado, g.Count())).ToArray();
+
     private static InicioViewModel CrearTablero(
         IMediator mediador, IFechaOperativa fecha, NavigationStore store, ClienteDto[] socios, FilaCarteraDto[] mora, MovimientoCajaDto[]? movimientos = null, bool movimientosFalla = false)
     {
         mediador.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<TurnoCajaDto?>.Exitoso(null));
-        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<ListaPaginada<ClienteDto>>.Exitoso(
-                new ListaPaginada<ClienteDto>(socios, socios.Length, 1, 12, 1)));
+        mediador.Send(Arg.Any<ObtenerAltasSociosInicio>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<GrupoSociosInicioDto>>.Exitoso(Agrupar(socios)));
         mediador.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso(mora));
         mediador.Send(Arg.Any<ListarMovimientosCaja>(), Arg.Any<CancellationToken>())
@@ -156,9 +161,8 @@ public sealed class InicioTableroTests
             Cliente("Bruno Mora", "Activo"),
             Cliente("Carlos Zambrano", "Pendiente"),
         };
-        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<ListaPaginada<ClienteDto>>.Exitoso(
-                new ListaPaginada<ClienteDto>(socios, 3, 1, 12, 1)));
+        mediador.Send(Arg.Any<ObtenerAltasSociosInicio>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<GrupoSociosInicioDto>>.Exitoso(Agrupar(socios)));
         mediador.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso(
                 [FilaMora("1-30", 100m), FilaMora("1-30", 50m), FilaMora("31-60", 200m) with { DiasMora = 40 }]));
@@ -316,7 +320,7 @@ public sealed class InicioTableroTests
     }
 
     [Fact]
-    public async Task Padron_MasDeCienSocios_ConsultaTodasLasPaginasDelBackend()
+    public async Task Padron_UnMillonDeSocios_ConsultaUnSoloAgregado()
     {
         var mediador = Substitute.For<IMediator>();
         var fecha = Substitute.For<IFechaOperativa>();
@@ -324,22 +328,21 @@ public sealed class InicioTableroTests
         using var nav = new NavigationStore();
         var vm = CrearTablero(mediador, fecha, nav, [], []);
         await vm.CargaActual;
-        var socios = Enumerable.Range(0, 205).Select(i => Cliente($"Socio {i}", "Activo")).ToArray();
-        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            var q = call.Arg<ListarClientes>();
-            return Resultado<ListaPaginada<ClienteDto>>.Exitoso(new(
-                socios.Skip((q.Pagina - 1) * 100).Take(100).ToArray(), 205, q.Pagina, 100, 3));
-        });
+        mediador.ClearReceivedCalls();
+        mediador.Send(Arg.Any<ObtenerAltasSociosInicio>(), Arg.Any<CancellationToken>()).Returns(
+            Resultado<IReadOnlyList<GrupoSociosInicioDto>>.Exitoso(
+                [new(new DateOnly(2026, 1, 5), EstadoCliente.Activo, 750_000),
+                 new(new DateOnly(2026, 1, 6), EstadoCliente.Pendiente, 250_000)]));
         await vm.RecargarCommand.ExecuteAsync(null);
-        Assert.Equal("205", vm.TotalSociosTablero);
-        Assert.Equal("205", vm.SociosActivos);
-        Assert.Equal(205, vm.SegmentosSocios.Sum(s => s.Valor));
-        await mediador.Received(1).Send(Arg.Is<ListarClientes>(q => q.Pagina == 3 && q.TamanoPagina == 100), Arg.Any<CancellationToken>());
+        Assert.Equal("1,000,000", vm.TotalSociosTablero);
+        Assert.Equal("750,000", vm.SociosActivos);
+        Assert.Equal(1_000_000, vm.SegmentosSocios.Sum(s => s.Valor));
+        await mediador.Received(1).Send(Arg.Any<ObtenerAltasSociosInicio>(), Arg.Any<CancellationToken>());
+        await mediador.DidNotReceive().Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Padron_FallaPaginaIntermedia_ConservaDatosCompletosPreviosYAvisa()
+    public async Task Padron_FallaConsulta_ConservaDatosCompletosPreviosYAvisa()
     {
         var mediador = Substitute.For<IMediator>();
         var fecha = Substitute.For<IFechaOperativa>();
@@ -347,10 +350,8 @@ public sealed class InicioTableroTests
         using var nav = new NavigationStore();
         var vm = CrearTablero(mediador, fecha, nav, [Cliente("Ana", "Activo")], []);
         await vm.CargaActual;
-        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(call =>
-            call.Arg<ListarClientes>().Pagina == 1
-                ? Resultado<ListaPaginada<ClienteDto>>.Exitoso(new([Cliente("Luis", "Pendiente")], 205, 1, 100, 3))
-                : Resultado<ListaPaginada<ClienteDto>>.Fallido(new DomainError("FALLO", "No disponible")));
+        mediador.Send(Arg.Any<ObtenerAltasSociosInicio>(), Arg.Any<CancellationToken>()).Returns(
+            Resultado<IReadOnlyList<GrupoSociosInicioDto>>.Fallido(new DomainError("FALLO", "No disponible")));
         await vm.RecargarCommand.ExecuteAsync(null);
         Assert.Equal("1", vm.TotalSociosTablero);
         Assert.Equal("Activo", vm.SegmentosSocios.Single().Etiqueta);

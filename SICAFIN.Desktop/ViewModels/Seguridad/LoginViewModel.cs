@@ -30,6 +30,8 @@ public sealed partial class LoginViewModel : ViewModelBase
     [ObservableProperty]
     private string _errorMessage = string.Empty;
 
+    public string AvisoSesion { get; internal set; } = string.Empty;
+
     [ObservableProperty]
     private bool _isPasswordVisible;
 

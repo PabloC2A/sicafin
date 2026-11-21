@@ -13,6 +13,7 @@ using SICAFIN.Application.Reporting;
 using SICAFIN.Desktop.Controls.Layout;
 using SICAFIN.Desktop.Navigation.Routes;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Creditos;
 using SICAFIN.Desktop.Views.Creditos;
@@ -152,8 +153,8 @@ public sealed class CreditoFichaViewModelTests
     {
         mediador.Send(Arg.Any<ObtenerCredito>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<CreditoDto>.Exitoso(credito));
-        mediador.Send(Arg.Any<ConsultarCliente>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<ClienteDto>.Exitoso(Titular()));
+        mediador.Send(Arg.Any<ConsultarSocioOperativo>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<SocioOperativoDto>.Exitoso(Titular().AOperativo()));
         mediador.Send(Arg.Any<ListarProductosCredito>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<ProductoCreditoDto>>.Exitoso([]));
     }
@@ -266,7 +267,7 @@ public sealed class CreditoFichaViewModelTests
 
         vm.AbrirSelectorSocioCommand.Execute(null);
 
-        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<ClienteDto>>(), Arg.Any<string>());
+        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<SocioOperativoDto>>(), Arg.Any<string>());
     }
 
     [Fact]

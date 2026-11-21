@@ -71,18 +71,20 @@ public sealed class ClaveViewModelTests
     }
 
     [Fact]
-    public async Task CambiarClaveAsync_ComandoExitoso_MuestraExitoYLimpiaCampos()
+    public async Task CambiarClaveAsync_ComandoExitoso_SolicitaReingresoYLimpiaCampos()
     {
         var mediador = Substitute.For<IMediator>();
         mediador.Send(Arg.Any<CambiarClave>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<Guid>.Exitoso(Guid.NewGuid()));
         using var navigationStore = new NavigationStore();
+        bool cierreSolicitado = false;
+        navigationStore.CierreSesionSolicitado += () => cierreSolicitado = true;
         var vm = CrearViewModel(mediador, navigationStore, "actual123", "nueva123", "nueva123");
 
         await vm.CambiarClaveCommand.ExecuteAsync(null);
 
-        Assert.True(navigationStore.EsNotificacionExitosa);
-        Assert.Equal("Clave actualizada. Use la nueva en su próximo ingreso.", navigationStore.MensajeNotificacion);
+        Assert.True(cierreSolicitado);
+        Assert.Equal("Clave actualizada. Vuelva a ingresar con su nueva contraseña.", navigationStore.MensajeCierreSesion);
         Assert.Equal(string.Empty, vm.ClaveActual);
         Assert.Equal(string.Empty, vm.ClaveNueva);
         Assert.Equal(string.Empty, vm.Confirmacion);

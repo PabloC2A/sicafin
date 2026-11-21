@@ -11,4 +11,7 @@ public sealed record SesionDto(
     Guid RolId,
     string Rol,
     IReadOnlyList<string> Permisos,
-    DateTime AutenticadoEn);
+    DateTime AutenticadoEn)
+{
+    public Guid RevisionSeguridad { get; init; }
+}

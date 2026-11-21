@@ -7,6 +7,7 @@ using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Productos.Consultas;
 using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 using SICAFIN.Desktop.ViewModels.Dialogs;
@@ -71,8 +72,8 @@ public sealed class AhorroFichaViewModelTests
     {
         mediador.Send(Arg.Any<ObtenerCuentaAhorro>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<CuentaAhorroDto>.Exitoso(cuenta));
-        mediador.Send(Arg.Any<ConsultarCliente>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<ClienteDto>.Exitoso(Titular()));
+        mediador.Send(Arg.Any<ConsultarSocioOperativo>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<SocioOperativoDto>.Exitoso(Titular().AOperativo()));
         mediador.Send(Arg.Any<ListarProductosAhorro>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<ProductoAhorroDto>>.Exitoso([]));
     }
@@ -169,6 +170,6 @@ public sealed class AhorroFichaViewModelTests
 
         vm.AbrirSelectorSocioCommand.Execute(null);
 
-        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<ClienteDto>>(), Arg.Any<string>());
+        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<SocioOperativoDto>>(), Arg.Any<string>());
     }
 }

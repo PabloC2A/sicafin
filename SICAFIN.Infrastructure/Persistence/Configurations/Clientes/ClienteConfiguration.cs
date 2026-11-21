@@ -16,6 +16,8 @@ internal sealed class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
         b.HasIndex(s => s.NumeroDocumento).IsUnique();
         b.Property(s => s.Nombres).IsRequired().HasMaxLength(100);
         b.Property(s => s.Apellidos).IsRequired().HasMaxLength(100);
+        b.HasIndex(s => new { s.Apellidos, s.Nombres, s.Id });
+        b.HasIndex(s => new { s.FechaIngreso, s.Estado });
         b.Property(s => s.TipoDocumento).HasConversion<string>().HasMaxLength(20);
         b.Property(s => s.Estado).HasConversion<string>().HasMaxLength(20);
         b.Property(s => s.Genero).HasConversion<string?>().HasMaxLength(20);

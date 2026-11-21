@@ -1,4 +1,5 @@
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Seguridad;
@@ -9,7 +10,8 @@ internal sealed class RegistrarUsuarioHandler(
     IUsuarioRepositorio usuarios,
     IRolRepositorio roles,
     ICifradorClaves cifrador,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IUsuarioActual actor)
     : IManejadorComando<RegistrarUsuario, Guid>
 {
     public async Task<Resultado<Guid>> Handle(RegistrarUsuario comando, CancellationToken ct)
@@ -20,6 +22,8 @@ internal sealed class RegistrarUsuarioHandler(
 
         if (!rol.Activo)
             return DomainError.BusinessRule("El rol no está activo.");
+        if (!PoliticaDelegacionRoles.Abarca(actor, rol))
+            return DomainError.Forbidden("El rol seleccionado contiene permisos que usted no puede delegar.");
 
         var existente = await usuarios.ObtenerPorCodigoAsync(comando.Codigo.Trim().ToLowerInvariant(), ct);
         if (existente is not null)

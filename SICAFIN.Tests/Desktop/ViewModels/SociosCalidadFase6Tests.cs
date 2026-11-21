@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Ahorros.Consultas;
@@ -41,6 +41,41 @@ internal static class SociosFase6Datos
 
 public sealed class SociosCalidadFase6Tests
 {
+    [Fact]
+    public async Task Selector_ErrorDePaginaConservaContextoYRecargaLaPaginaSolicitada()
+    {
+        var m = Substitute.For<IMediator>();
+        var socio = SociosFase6Datos.Cliente();
+        var operativo = new SocioOperativoDto(socio.Id, socio.NumeroCliente, socio.NumeroDocumento, socio.NombreCompleto, socio.Estado);
+        var pendiente = new TaskCompletionSource<Resultado<ListaPaginada<SocioOperativoDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var llamadasPaginaDos = 0;
+        m.Send(Arg.Any<BuscarSociosOperativos>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var consulta = call.Arg<BuscarSociosOperativos>();
+            if (consulta.Pagina == 1)
+                return Task.FromResult(Resultado<ListaPaginada<SocioOperativoDto>>.Exitoso(new([operativo], 7, 1, 6, 2)));
+            if (++llamadasPaginaDos == 1) return pendiente.Task;
+            return Task.FromResult(Resultado<ListaPaginada<SocioOperativoDto>>.Exitoso(new([operativo], 7, 2, 6, 2)));
+        });
+        using var nav = new NavigationStore();
+        var vm = new SocioSelectorDialogViewModel(m, nav, _ => { });
+        await vm.CargaActual;
+        vm.NextPageCommand.Execute(null);
+        Assert.True(vm.IsBusy);
+        Assert.Equal(1, vm.CurrentPage);
+        Assert.Equal(1, vm.ShowingFrom);
+        Assert.Single(vm.DisplayedItems);
+        pendiente.SetResult(Resultado<ListaPaginada<SocioOperativoDto>>.Fallido(DomainError.Invalid("Error de consulta")));
+        await vm.CargaActual;
+        Assert.Equal(1, vm.CurrentPage);
+        Assert.Equal("Error de consulta", vm.ErrorMessage);
+        Assert.Single(vm.DisplayedItems);
+        await vm.CargarCommand.ExecuteAsync(null);
+        Assert.Equal(2, vm.CurrentPage);
+        Assert.Equal(7, vm.ShowingFrom);
+        Assert.Empty(vm.ErrorMessage);
+    }
+
     [Fact]
     public async Task VolverALaMismaFicha_NoRestauraLaPestanaDeUnaConsultaAnterior()
     {
@@ -88,13 +123,14 @@ public sealed class SociosCalidadFase6Tests
     [Fact]
     public async Task Selector_CerrarDuranteLaCargaNoPublicaNiEjecutaUnaSeleccionAntigua()
     {
-        var m = Substitute.For<IMediator>(); var socio = SociosFase6Datos.Cliente();
-        var pendiente = new TaskCompletionSource<Resultado<ListaPaginada<ClienteDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        m.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(pendiente.Task);
+        var m = Substitute.For<IMediator>(); var cliente = SociosFase6Datos.Cliente();
+        var socio = new SocioOperativoDto(cliente.Id, cliente.NumeroCliente, cliente.NumeroDocumento, cliente.NombreCompleto, cliente.Estado);
+        var pendiente = new TaskCompletionSource<Resultado<ListaPaginada<SocioOperativoDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        m.Send(Arg.Any<BuscarSociosOperativos>(), Arg.Any<CancellationToken>()).Returns(pendiente.Task);
         using var nav = new NavigationStore(); var seleccionados = 0;
         var vm = new SocioSelectorDialogViewModel(m, nav, _ => seleccionados++); nav.ShowModal(vm);
         vm.SelectedSocio = socio; nav.CloseModal();
-        pendiente.SetResult(Resultado<ListaPaginada<ClienteDto>>.Exitoso(new([socio], 1, 1, 100, 1))); await vm.CargaActual;
+        pendiente.SetResult(Resultado<ListaPaginada<SocioOperativoDto>>.Exitoso(new([socio], 1, 1, 6, 1))); await vm.CargaActual;
         Assert.Empty(vm.DisplayedItems); Assert.False(vm.SeleccionarCommand.CanExecute(socio));
         vm.SeleccionarCommand.Execute(socio); Assert.Equal(0, seleccionados);
     }

@@ -1,4 +1,5 @@
-﻿using MediatR;
+using SICAFIN.Desktop.Presentation;
+using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Creditos.Comandos;
 using SICAFIN.Application.Creditos.Consultas;
@@ -114,11 +115,11 @@ public sealed class CreditosCalidadFase9Tests
     {
         var m = Substitute.For<IMediator>(); using var nav = new NavigationStore(); var s = CreditoFase7Datos.Sesion(); var d = Substitute.For<IDialogService>();
         m.Send(Arg.Any<ListarProductosCredito>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<ProductoCreditoDto>>.Exitoso([]));
-        Action<ClienteDto>? seleccionar = null;
-        d.When(x => x.MostrarSelectorSocio(Arg.Any<Action<ClienteDto>>(), Arg.Any<string?>())).Do(c => seleccionar = c.Arg<Action<ClienteDto>>());
-        var vm = new CreditoSolicitudViewModel(m, s, nav, d); await vm.CargaActual; vm.SocioSolicitante = SociosFase6Datos.Cliente();
+        Action<SocioOperativoDto>? seleccionar = null;
+        d.When(x => x.MostrarSelectorSocio(Arg.Any<Action<SocioOperativoDto>>(), Arg.Any<string?>())).Do(c => seleccionar = c.Arg<Action<SocioOperativoDto>>());
+        var vm = new CreditoSolicitudViewModel(m, s, nav, d); await vm.CargaActual; vm.SocioSolicitante = SociosFase6Datos.Cliente().AOperativo();
         vm.AbrirSelectorGaranteCommand.Execute(null); vm.SocioSolicitante = vm.SocioSolicitante with { Id = Guid.NewGuid() };
-        Assert.NotNull(seleccionar); seleccionar(SociosFase6Datos.Cliente("Andrés")); Assert.Empty(vm.Garantes);
+        Assert.NotNull(seleccionar); seleccionar(SociosFase6Datos.Cliente("Andrés").AOperativo()); Assert.Empty(vm.Garantes);
     }
     [Fact]
     public async Task Gestion_SoloConsultaNoOfreceNiEnviaMutaciones()

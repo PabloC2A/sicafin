@@ -19,7 +19,7 @@ internal static class SeguridadFase4Datos
     public static SesionActual Sesion() => ContabilidadFase8Datos.Sesion(Permisos.AdminUsuarios, Permisos.AdminRoles);
     public static RolAsignableDto Rol() => new(Guid.NewGuid(), "Contador");
     public static UsuarioDto Usuario(Guid? id = null) => new(id ?? Guid.NewGuid(), "lucia.santillan", "Lucía Santillán",
-        Guid.NewGuid(), "Oficial de crédito", true, false, null, new(2026, 11, 14));
+        Guid.NewGuid(), "Oficial de crédito", true, false, null, new(2026, 11, 14)) { PuedeAdministrar = true };
     public static void Preparar(IMediator m, UsuarioDto usuario, RolAsignableDto rol)
     {
         m.Send(Arg.Any<ListarUsuarios>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<UsuarioDto>>.Exitoso([usuario]));

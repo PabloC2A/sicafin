@@ -64,12 +64,15 @@ public sealed partial class UsuariosViewModel : ViewModelBase
             u.Rol.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
 
     public bool PuedeGestionar => PuedeGestionarRoles && UsuarioSeleccionado != null;
+    public bool CuentaFueraDeAlcance => UsuarioSeleccionado is { PuedeAdministrar: false };
     public bool EsUsuarioActual => UsuarioSeleccionado?.Id == _sesion.Id;
-    public bool PuedeBloquearSeleccionado => PuedeGestionarRoles && UsuarioSeleccionado is { Activo: true, Bloqueado: false } && !EsUsuarioActual;
-    public bool PuedeDesbloquearSeleccionado => PuedeGestionarRoles && UsuarioSeleccionado is { Activo: true, Bloqueado: true };
-    public bool PuedeDesactivarSeleccionado => PuedeGestionarRoles && UsuarioSeleccionado is { Activo: true } && !EsUsuarioActual;
+    public bool PuedeBloquearSeleccionado => PuedeGestionarRoles && UsuarioSeleccionado is { PuedeAdministrar: true, Activo: true, Bloqueado: false } && !EsUsuarioActual;
+    public bool PuedeDesbloquearSeleccionado => PuedeGestionarRoles && UsuarioSeleccionado is { PuedeAdministrar: true, Activo: true, Bloqueado: true };
+    public bool PuedeDesactivarSeleccionado => PuedeGestionarRoles && UsuarioSeleccionado is { PuedeAdministrar: true, Activo: true } && !EsUsuarioActual;
     public bool PuedeGestionarRoles => _sesion.Tiene(SICAFIN.Domain.Seguridad.Permisos.AdminUsuarios);
-    public bool PuedeAsignarRol => PuedeGestionar && Roles.Count > 0 && !HayErrorConsulta;
+    public bool PuedeAsignarRol => PuedeGestionar && UsuarioSeleccionado is { PuedeAdministrar: true } usuario
+        && !string.Equals(usuario.Codigo, "admin", StringComparison.OrdinalIgnoreCase)
+        && Roles.Count > 0 && !HayErrorConsulta;
 
     public UsuariosViewModel(IMediator mediador, SesionActual sesion, NavigationStore navigationStore, IDialogService? dialogos = null)
     {
@@ -86,6 +89,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     partial void OnUsuarioSeleccionadoChanged(UsuarioDto? value)
     {
         OnPropertyChanged(nameof(PuedeGestionar));
+        OnPropertyChanged(nameof(CuentaFueraDeAlcance));
         OnPropertyChanged(nameof(PuedeAsignarRol));
         OnPropertyChanged(nameof(EsUsuarioActual));
         OnPropertyChanged(nameof(PuedeBloquearSeleccionado));
@@ -276,7 +280,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     [RelayCommand]
     private async Task BloquearAsync(CancellationToken ct)
     {
-        if (!PuedeGestionarRoles || Ocupado || TokenVida.IsCancellationRequested) return;
+        if (!PuedeGestionarRoles || CuentaFueraDeAlcance || Ocupado || TokenVida.IsCancellationRequested) return;
         if (UsuarioSeleccionado is null)
         {
             _navigationStore.MostrarError("Elija un usuario.");
@@ -304,7 +308,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     [RelayCommand]
     private async Task DesbloquearAsync(CancellationToken ct)
     {
-        if (!PuedeGestionarRoles || Ocupado || TokenVida.IsCancellationRequested) return;
+        if (!PuedeGestionarRoles || CuentaFueraDeAlcance || Ocupado || TokenVida.IsCancellationRequested) return;
         if (UsuarioSeleccionado is null)
         {
             _navigationStore.MostrarError("Elija un usuario.");
@@ -324,7 +328,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     [RelayCommand]
     private async Task DesactivarAsync(CancellationToken ct)
     {
-        if (!PuedeGestionarRoles || Ocupado || TokenVida.IsCancellationRequested) return;
+        if (!PuedeGestionarRoles || CuentaFueraDeAlcance || Ocupado || TokenVida.IsCancellationRequested) return;
         if (UsuarioSeleccionado is null)
         {
             _navigationStore.MostrarError("Elija un usuario.");
@@ -346,7 +350,7 @@ public sealed partial class UsuariosViewModel : ViewModelBase
     [RelayCommand]
     private async Task AsignarRolAsync(CancellationToken ct)
     {
-        if (!PuedeGestionarRoles || Ocupado || TokenVida.IsCancellationRequested) return;
+        if (!PuedeGestionarRoles || CuentaFueraDeAlcance || Ocupado || TokenVida.IsCancellationRequested) return;
         if (UsuarioSeleccionado is null)
         {
             _navigationStore.MostrarError("Elija un usuario.");

@@ -179,6 +179,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("ModificadoEn")
+                        .IsConcurrencyToken()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ModificadoPor")
@@ -438,6 +439,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Estado")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
@@ -465,6 +467,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("SaldoSistema")
+                        .IsConcurrencyToken()
                         .HasPrecision(19, 2)
                         .HasColumnType("TEXT");
 
@@ -1360,6 +1363,10 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SucursalId");
 
+                    b.HasIndex("FechaIngreso", "Estado");
+
+                    b.HasIndex("Apellidos", "Nombres", "Id");
+
                     b.ToTable("Clientes");
                 });
 
@@ -2067,6 +2074,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("ModificadoEn")
+                        .IsConcurrencyToken()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ModificadoPor")
@@ -2876,6 +2884,7 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("IntentosFallidos")
+                        .IsConcurrencyToken()
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("ModificadoEn")
@@ -2888,6 +2897,12 @@ namespace SICAFIN.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RevisionSeguridad")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
                     b.Property<Guid>("RolId")
                         .HasColumnType("TEXT");

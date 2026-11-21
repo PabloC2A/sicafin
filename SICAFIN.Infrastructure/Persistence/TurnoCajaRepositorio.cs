@@ -12,6 +12,10 @@ internal sealed class TurnoCajaRepositorio(SicafinDbContext context) : Repositor
         await Set.Include(t => t.Movimientos).FirstOrDefaultAsync(
             t => t.CajaId == cajaId && t.Estado == EstadoTurno.Abierto, ct);
 
+    public Task<bool> TieneTurnoAbiertoAsync(string operador, CancellationToken ct = default) =>
+        Set.AnyAsync(t => t.Estado == EstadoTurno.Abierto &&
+            EF.Functions.Collate(t.OperadorUsuario, "NOCASE") == operador, ct);
+
     public async Task<IReadOnlyList<TurnoCaja>> ListarAsync(
         Guid? cajaId = null, bool? soloAbiertos = null, CancellationToken ct = default)
     {

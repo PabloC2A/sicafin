@@ -12,6 +12,30 @@ namespace SICAFIN.Tests.Arranque;
 public sealed class BootstrapperTests
 {
     [Fact]
+    public void Iniciar_MismaBaseImpideOtraInstanciaHastaLiberarElArranque()
+    {
+        string dirLogs = CrearDirTemporal();
+        string dbPath = Path.Combine(dirLogs, "sicafin-exclusion.db");
+        try
+        {
+            using (var primera = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath))
+            {
+                var error = Assert.Throws<FatalBootstrapException>(() =>
+                    Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath));
+                Assert.Contains("acceso exclusivo", error.Message, StringComparison.Ordinal);
+            }
+
+            using var siguiente = Bootstrapper.Iniciar(["--environment", "Development"], dirLogs, rutaDbOverride: dbPath);
+            Assert.True(siguiente.DatabaseReady);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            EliminarDirTemporal(dirLogs);
+        }
+    }
+
+    [Fact]
     public void Iniciar_ConArgumentosValidos_TransicionaABootstrappedYEntregaResultadoValido()
     {
         string dirLogs = CrearDirTemporal();

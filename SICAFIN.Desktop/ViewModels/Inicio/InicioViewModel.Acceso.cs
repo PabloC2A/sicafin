@@ -94,7 +94,7 @@ public sealed partial class InicioViewModel
         {
             case BloqueInicio.Turno: TurnoActivo = null; break;
             case BloqueInicio.Proyeccion: Complementarios.ProyeccionNoDisponible("Información no disponible."); break;
-            case BloqueInicio.Socios: _todosSocios = []; break;
+            case BloqueInicio.Socios: _gruposSocios = []; break;
             case BloqueInicio.Mora: _filasMora = []; break;
             case BloqueInicio.Resumen: Complementarios.NoDisponible("Información no disponible."); break;
             case BloqueInicio.Flujo:

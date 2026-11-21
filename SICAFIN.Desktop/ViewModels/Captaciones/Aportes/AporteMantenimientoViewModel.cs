@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.ObjectModel;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading;
@@ -13,7 +12,6 @@ using SICAFIN.Application.Aportes.Consultas;
 using SICAFIN.Application.Aportes.Dtos;
 using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
-using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Common;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Navigation.Routes;
@@ -255,27 +253,17 @@ public sealed partial class AporteMantenimientoViewModel : TurnoCajaBase
     private async Task CargarExcedentesAsync(CancellationToken ct)
     {
         ErrorExcedentes = null;
+        if (!_sesion.Tiene(Permisos.ContabilidadRegistrar)) return;
+
         try
         {
             var r = await EnviarAsync(new ListarCuentasConExcedente(), ct); ct.ThrowIfCancellationRequested();
             if (!r.EsExitoso) { ErrorExcedentes = "No se pudieron consultar las ganancias. Actualice antes de pagarlas."; _navigationStore.MostrarErrores(r.Errores); return; }
-            var titulares = new Dictionary<Guid, string>();
-            var filas = new List<FilaExcedenteDto>();
-            foreach (var fila in r.Valor)
-            {
-                if (!titulares.TryGetValue(fila.ClienteId, out var titular))
-                {
-                    var socio = await EnviarAsync(new ConsultarCliente(fila.ClienteId), ct);
-                    titular = socio is { EsExitoso: true } ? socio.Valor.NombreCompleto : fila.Titular;
-                    titulares[fila.ClienteId] = titular;
-                }
-                filas.Add(fila with { Titular = titular });
-            }
             CuentaExcedenteSeleccionada = null;
             _actualizandoExcedentes = true;
             try
             {
-                CuentasConExcedente.Clear(); foreach (var fila in filas) CuentasConExcedente.Add(fila);
+                CuentasConExcedente.Clear(); foreach (var fila in r.Valor) CuentasConExcedente.Add(fila);
             }
             finally { _actualizandoExcedentes = false; Paginador.EstablecerFuente(CuentasConExcedente); }
         }

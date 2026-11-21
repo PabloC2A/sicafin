@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Navigation.Services;
 using System;
@@ -33,7 +33,7 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
     private bool _garanteExterno;
 
     [ObservableProperty]
-    private ClienteDto? _socioGarante;
+    private SocioOperativoDto? _socioGarante;
 
     [ObservableProperty]
     private string _nombresGaranteExterno = string.Empty;
@@ -75,7 +75,7 @@ public sealed partial class GarantesCarteraPresenter : AccionCarteraPresenter
         AgregarGaranteCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnSocioGaranteChanged(ClienteDto? value)
+    partial void OnSocioGaranteChanged(SocioOperativoDto? value)
     {
         OnPropertyChanged(nameof(SocioGaranteTexto));
         RevalidarSiTieneError(nameof(SocioGarante), ValidarAltaGarante);

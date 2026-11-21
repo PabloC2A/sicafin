@@ -1,3 +1,4 @@
+using SICAFIN.Desktop.Presentation;
 using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Ahorros.Comandos;
@@ -22,7 +23,7 @@ public sealed class AhorroAperturaViewModelTests
     {
         var mediator = Substitute.For<IMediator>(); using var nav = new NavigationStore();
         var vm = CrearApertura(mediator, nav, ProductoVista()); await vm.CargaActual;
-        vm.Socio = Socio();
+        vm.Socio = Socio().AOperativo();
         mediator.Send(Arg.Any<AbrirCuentaAhorro>(), Arg.Any<CancellationToken>()).Returns(Resultado<Guid>.Exitoso(Guid.NewGuid()));
         if (excepcion)
             mediator.Send(Arg.Any<ListarCuentasAhorro>(), Arg.Any<CancellationToken>())
@@ -44,7 +45,7 @@ public sealed class AhorroAperturaViewModelTests
     {
         var mediator = Substitute.For<IMediator>(); using var nav = new NavigationStore();
         var vm = CrearApertura(mediator, nav, ProductoVista()); await vm.CargaActual;
-        vm.Socio = Socio(); vm.DepositoInicial = 50m; vm.EnviarAAprobacion = true;
+        vm.Socio = Socio().AOperativo(); vm.DepositoInicial = 50m; vm.EnviarAAprobacion = true;
         nav.PrepararAhorroRegistro(string.Empty, vm.Socio.Id, vm.ProductoId);
         mediator.Send(Arg.Any<SolicitarCuentaAhorro>(), Arg.Any<CancellationToken>()).Returns(Resultado<Guid>.Exitoso(Guid.NewGuid()));
         await vm.RegistrarCommand.ExecuteAsync(null);
@@ -116,7 +117,7 @@ public sealed class AhorroAperturaViewModelTests
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         var vm = CrearApertura(mediador, navigationStore, producto: null);
-        vm.Socio = Socio();
+        vm.Socio = Socio().AOperativo();
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
@@ -131,7 +132,7 @@ public sealed class AhorroAperturaViewModelTests
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         var vm = CrearApertura(mediador, navigationStore, ProductoVista());
-        vm.Socio = Socio();
+        vm.Socio = Socio().AOperativo();
         await EsperarProductosAsync(vm);
         vm.ProductoId = vm.Productos[0].Id;
         vm.DepositoInicial = -10m;
@@ -154,7 +155,7 @@ public sealed class AhorroAperturaViewModelTests
 
         Assert.False(vm.RegistrarCommand.CanExecute(null));
 
-        vm.Socio = Socio();
+        vm.Socio = Socio().AOperativo();
         await EsperarProductosAsync(vm);
         vm.ProductoId = vm.Productos[0].Id;
 
@@ -173,7 +174,7 @@ public sealed class AhorroAperturaViewModelTests
             .Returns(Resultado<IReadOnlyList<CuentaAhorroDto>>.Exitoso([Cuenta(nuevaId)]));
         using var navigationStore = new NavigationStore();
         var vm = CrearApertura(mediador, navigationStore, ProductoVista());
-        vm.Socio = Socio();
+        vm.Socio = Socio().AOperativo();
         await EsperarProductosAsync(vm);
         vm.ProductoId = vm.Productos[0].Id;
 
@@ -191,7 +192,7 @@ public sealed class AhorroAperturaViewModelTests
                 "El depósito no cubre el saldo mínimo.")));
         using var navigationStore = new NavigationStore();
         var vm = CrearApertura(mediador, navigationStore, ProductoVista());
-        vm.Socio = Socio();
+        vm.Socio = Socio().AOperativo();
         await EsperarProductosAsync(vm);
         vm.ProductoId = vm.Productos[0].Id;
 

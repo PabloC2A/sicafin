@@ -15,6 +15,7 @@ public sealed class Usuario : AgregadoRaiz
     public bool Bloqueado { get; private set; }
     public int IntentosFallidos { get; private set; }
     public DateTime? UltimoAcceso { get; private set; }
+    public Guid RevisionSeguridad { get; private set; }
 
     private Usuario() { }
 
@@ -71,6 +72,7 @@ public sealed class Usuario : AgregadoRaiz
         if (IntentosFallidos >= MaxIntentosFallidos && !Bloqueado)
         {
             Bloqueado = true;
+            RevisionSeguridad = Guid.NewGuid();
             AgregarEvento(new Eventos.UsuarioBloqueado(Id, Codigo, "Intentos fallidos excedidos"));
         }
     }
@@ -87,6 +89,7 @@ public sealed class Usuario : AgregadoRaiz
 
         HashClave = nuevoHash;
         Salt = nuevoSalt;
+        RevisionSeguridad = Guid.NewGuid();
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.ClaveCambiada(Id, Codigo));
     }
@@ -96,13 +99,16 @@ public sealed class Usuario : AgregadoRaiz
         if (rolId == Guid.Empty)
             throw new DomainException("El rol es obligatorio.");
 
+        if (RolId == rolId) return;
         RolId = rolId;
+        RevisionSeguridad = Guid.NewGuid();
         ModificadoEn = DateTime.UtcNow;
     }
 
     public void Bloquear(string motivo = "Bloqueo manual")
     {
         Bloqueado = true;
+        RevisionSeguridad = Guid.NewGuid();
         ModificadoEn = DateTime.UtcNow;
         AgregarEvento(new Eventos.UsuarioBloqueado(Id, Codigo, motivo));
     }
@@ -111,12 +117,14 @@ public sealed class Usuario : AgregadoRaiz
     {
         Bloqueado = false;
         IntentosFallidos = 0;
+        RevisionSeguridad = Guid.NewGuid();
         ModificadoEn = DateTime.UtcNow;
     }
 
     public void Desactivar()
     {
         Activo = false;
+        RevisionSeguridad = Guid.NewGuid();
         ModificadoEn = DateTime.UtcNow;
     }
 }

@@ -17,10 +17,13 @@ public sealed partial class MainShellViewModel
     private static readonly TimeSpan AvisoInactividadPredeterminado = TimeSpan.FromMinutes(13);
     private static readonly TimeSpan BloqueoInactividadPredeterminado = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan CierreTrasBloqueoPredeterminado = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan IntervaloValidacionSesion = TimeSpan.FromSeconds(5);
 
     private IDisposable? _temporizadorInactividad;
     private long _ultimaActividad = Stopwatch.GetTimestamp();
     private long _inicioBloqueo;
+    private long _ultimaValidacion = Stopwatch.GetTimestamp();
+    private bool _validandoSesion;
     private TimeSpan _umbralAviso = AvisoInactividadPredeterminado;
     private TimeSpan _umbralBloqueo = BloqueoInactividadPredeterminado;
     private TimeSpan _cierreTrasBloqueo = CierreTrasBloqueoPredeterminado;
@@ -110,6 +113,9 @@ public sealed partial class MainShellViewModel
             return;
         }
 
+        if (Stopwatch.GetElapsedTime(_ultimaValidacion) >= IntervaloValidacionSesion)
+            _ = ValidarSesionEnSegundoPlanoAsync();
+
         if (transcurrido < _umbralAviso) return;
         MostrarAvisoInactividad = true;
         var restante = _umbralBloqueo - transcurrido;
@@ -120,15 +126,51 @@ public sealed partial class MainShellViewModel
 
     private void BloquearSesion()
     {
-        navigationStore.CloseModal();
-        navigationStore.LimpiarNotificacion();
         MostrarAvisoInactividad = false;
         TiempoParaBloqueo = string.Empty;
         LimpiarCredencialesBloqueo();
         SesionBloqueada = true;
-        _inicioBloqueo = Stopwatch.GetTimestamp();
         OnPropertyChanged(nameof(UsuarioBloqueado));
         DesbloquearSesionCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnSesionBloqueadaChanged(bool value)
+    {
+        if (!value) return;
+
+        _inicioBloqueo = Stopwatch.GetTimestamp();
+        _sesion.Bloquear();
+        navigationStore.Clear();
+        DetenerActualizacionAvisos();
+        NotificacionesAbiertas = false;
+        Notificaciones.Clear();
+        CantidadNoLeidas = 0;
+    }
+
+    private async Task ValidarSesionEnSegundoPlanoAsync()
+    {
+        if (_validacionSesion is null || _validandoSesion || !_sesion.Autenticado) return;
+
+        _validandoSesion = true;
+        _ultimaValidacion = Stopwatch.GetTimestamp();
+        try { await _validacionSesion.SigueVigenteAsync(_sesion.Version, _vidaSesion.Token); }
+        catch (OperationCanceledException) when (_vidaSesion.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (!_disposed) navigationStore.RegistrarErrorInesperado(ex, "Verificar vigencia de sesión");
+        }
+        finally { _validandoSesion = false; }
+    }
+
+    private void AlRevocarSesion()
+    {
+        void CerrarSiRevocada()
+        {
+            if (!_disposed && !_sesion.Autenticado)
+                navigationStore.SolicitarCierreSesion("Su sesión dejó de estar vigente. Vuelva a ingresar.");
+        }
+
+        if (!AdaptadorUiAvalonia.IntentarPostearSegundoPlano(CerrarSiRevocada)) CerrarSiRevocada();
     }
 
     [RelayCommand(CanExecute = nameof(PuedeDesbloquearSesion))]
@@ -145,6 +187,7 @@ public sealed partial class MainShellViewModel
             var resultado = await EnviarSesionAsync(
                 new AutenticarUsuario(_sesion.Codigo, ClaveDesbloqueo), ligada.Token);
             LimpiarCredencialesBloqueo();
+            if (!sesionOriginal.SigueAutenticada()) return;
 
             if (!resultado.EsExitoso)
             {
@@ -166,10 +209,12 @@ public sealed partial class MainShellViewModel
                 navigationStore.CloseModal();
                 VersionMenu++;
                 _navigator.ActualizarIdentidad(nueva.Nombres, nueva.Rol);
-                NavegarA(Rutas.Inicio);
             }
             SesionBloqueada = false;
             _ultimaActividad = Stopwatch.GetTimestamp();
+            NavegarA(Rutas.Inicio);
+            IniciarActualizacionAvisos();
+            _ = CargarNotificacionesAsync(_vidaSesion.Token);
             OnPropertyChanged(nameof(UsuarioBloqueado));
         }
         catch (OperationCanceledException)

@@ -66,7 +66,7 @@ public sealed class InicioCierrePermisosTests
             Assert.Empty(vm.ErroresBloques);
             List<Type> esperadas = [];
             if (caja) esperadas.AddRange([typeof(ObtenerTurnoDelOperador), typeof(ObtenerHistorialProyeccionInicio)]);
-            if (socios) esperadas.Add(typeof(ListarClientes));
+            if (socios) esperadas.Add(typeof(ObtenerAltasSociosInicio));
             if (mora) esperadas.Add(typeof(ListarCarteraVencida));
             if (institucional) esperadas.AddRange([typeof(ObtenerResumenInicio), typeof(ListarMovimientosCaja)]);
             if (ranking) esperadas.Add(typeof(ListarMayoresAhorrosInicio));

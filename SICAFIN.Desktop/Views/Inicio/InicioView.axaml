@@ -76,7 +76,7 @@
                         <DataTemplate x:DataType="vm:ErrorBloqueInicio">
                             <StackPanel Spacing="4" Margin="0,4">
                                 <TextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" Classes="form-error"/>
-                                <Button Content="Reintentar" AutomationProperties.Name="{Binding Mensaje}" Classes="secondary-button"
+                                <Button Content="Reintentar" AutomationProperties.Name="{Binding Mensaje, StringFormat='Reintentar. {0}'}" Classes="secondary-button"
                                         Command="{Binding $parent[UserControl].((vm:InicioViewModel)DataContext).ReintentarBloqueCommand}"
                                         CommandParameter="{Binding Bloque}"/>
                             </StackPanel>

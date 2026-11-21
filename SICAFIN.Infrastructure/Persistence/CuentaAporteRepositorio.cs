@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using SICAFIN.Application.Aportes.Consultas;
 using SICAFIN.Domain.Aportes;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class CuentaAporteRepositorio(SicafinDbContext context) : RepositorioBase<CuentaAporte>(context), ICuentaAporteRepositorio
+internal sealed class CuentaAporteRepositorio(SicafinDbContext context) : RepositorioBase<CuentaAporte>(context),
+    ICuentaAporteRepositorio, ICuentasConExcedenteConsulta
 {
     public async Task<CuentaAporte?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.Include(c => c.Movimientos).FirstOrDefaultAsync(c => c.Id == id, ct);
@@ -31,4 +33,12 @@ internal sealed class CuentaAporteRepositorio(SicafinDbContext context) : Reposi
         await Set
             .Where(c => c.Estado == EstadoCuentaAporte.Activa)
             .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<FilaExcedenteDto>> ListarAsync(CancellationToken ct) =>
+        await (from cuenta in Set.AsNoTracking()
+               join cliente in Contexto.Clientes.AsNoTracking() on cuenta.ClienteId equals cliente.Id
+               where cuenta.Estado == EstadoCuentaAporte.Activa && cuenta.ExcedentePorPagar > 0
+               orderby cuenta.NumeroCuenta
+               select new FilaExcedenteDto(cuenta.Id, cuenta.NumeroCuenta, cuenta.ClienteId, cuenta.Certificados,
+                   cuenta.ExcedentePorPagar, cliente.Nombres + " " + cliente.Apellidos)).ToListAsync(ct);
 }

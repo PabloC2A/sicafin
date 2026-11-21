@@ -1,37 +1,22 @@
 using NSubstitute;
 using SICAFIN.Application.Aportes.Consultas;
 using SICAFIN.Application.Aportes.Handlers;
-using SICAFIN.Domain.Aportes;
 
 namespace SICAFIN.Tests.Application;
 
 public sealed class ListarCuentasConExcedenteHandlerTests
 {
-    private static CuentaAporte CuentaConExcedente()
-    {
-        var c = CuentaAporte.Abrir("APO-01-000021", Guid.CreateVersion7(),
-            Guid.CreateVersion7(), Guid.CreateVersion7(), 10m, new DateOnly(2026, 1, 1));
-        c.Comprar(10, "CAJERO1");
-        c.AcreditarDividendo(15m, "GERENTE1", 2025);
-        return c;
-    }
-
     [Fact]
-    public async Task ListarConExcedente_SoloConSaldo()
+    public async Task ListarConExcedente_ConservaTitularYSaldoDeLaProyeccion()
     {
-        var repo = Substitute.For<ICuentaAporteRepositorio>();
-        var con = CuentaConExcedente();
-        var sin = CuentaAporte.Abrir("APO-01-000022", Guid.CreateVersion7(),
-            Guid.CreateVersion7(), Guid.CreateVersion7(), 10m, new DateOnly(2026, 1, 1));
-        sin.Comprar(5, "CAJERO1");
-        repo.ListarActivasAsync(Arg.Any<CancellationToken>()).Returns([con, sin]);
+        var repo = Substitute.For<ICuentasConExcedenteConsulta>();
+        var con = new FilaExcedenteDto(Guid.CreateVersion7(), "APO-01-000021", Guid.CreateVersion7(), 10, 15m, "Titular de prueba");
+        repo.ListarAsync(Arg.Any<CancellationToken>()).Returns([con]);
 
         var handler = new ListarCuentasConExcedenteHandler(repo);
         var r = await handler.Handle(new ListarCuentasConExcedente(), CancellationToken.None);
 
         Assert.True(r.EsExitoso);
-        var fila = Assert.Single(r.Valor);
-        Assert.Equal("APO-01-000021", fila.NumeroCuenta);
-        Assert.Equal(15m, fila.ExcedentePorPagar);
+        Assert.Equal(con, Assert.Single(r.Valor));
     }
 }

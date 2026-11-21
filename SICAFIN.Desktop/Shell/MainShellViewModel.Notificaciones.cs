@@ -162,13 +162,14 @@ public sealed partial class MainShellViewModel
     /// </summary>
     private async Task CargarNotificacionesAsync(CancellationToken ct)
     {
-        if (_disposed || Interlocked.CompareExchange(ref _consultaAvisosEnCurso, 1, 0) != 0) return;
+        if (_disposed || !_sesion.Autenticado || Interlocked.CompareExchange(ref _consultaAvisosEnCurso, 1, 0) != 0) return;
+        var sesion = new SesionDeOperacion(_sesion, ct);
         CargandoNotificaciones = true;
         ErrorNotificaciones = string.Empty;
         try
         {
             var sucs = await EnviarSesionAsync(new SICAFIN.Application.Clientes.Consultas.ListarSucursales(), ct);
-            ct.ThrowIfCancellationRequested();
+            if (!sesion.SigueAutenticada()) return;
             if (!sucs.EsExitoso || sucs.Valor.Count == 0)
             {
                 ErrorNotificaciones = "No se pudieron consultar las sucursales de los avisos. Intente actualizar.";
@@ -177,8 +178,9 @@ public sealed partial class MainShellViewModel
             var recibidos = new System.Collections.Generic.List<SICAFIN.Application.Notificaciones.NotificacionDto>();
             foreach (var sucursal in sucs.Valor)
             {
+                if (!sesion.SigueAutenticada()) return;
                 var pendientes = await EnviarSesionAsync(new SICAFIN.Application.Notificaciones.ListarPendientes(sucursal.Id), ct);
-                ct.ThrowIfCancellationRequested();
+                if (!sesion.SigueAutenticada()) return;
                 if (!pendientes.EsExitoso)
                 {
                     ErrorNotificaciones = $"No se pudieron consultar los avisos de {sucursal.Nombre}. La bandeja conserva la consulta anterior; intente actualizar.";
@@ -186,7 +188,7 @@ public sealed partial class MainShellViewModel
                 }
                 recibidos.AddRange(pendientes.Valor.Select(n => n with { SucursalId = sucursal.Id, SucursalNombre = sucursal.Nombre }));
             }
-            if (_disposed) return;
+            if (_disposed || !sesion.SigueAutenticada()) return;
             var lista = recibidos.Where(n => !_avisosLeidosSesion.Contains(n.Id)).DistinctBy(n => n.Id)
                 .OrderByDescending(n => n.Fecha).ThenBy(n => n.Id).ToArray();
             var nuevos = _buzonInicializado ? lista.Where(n => !_avisosConocidos.Contains(n.Id)).ToArray() : [];
@@ -207,7 +209,7 @@ public sealed partial class MainShellViewModel
         {
             // Avisos best-effort: se registra el fallo sin interrumpir al operador.
             navigationStore.RegistrarErrorInesperado(ex, "Buzón de notificaciones (carga)");
-            if (!_disposed) ErrorNotificaciones = "No se pudieron consultar los avisos. Intente actualizar.";
+            if (!_disposed && sesion.SigueAutenticada()) ErrorNotificaciones = "No se pudieron consultar los avisos. Intente actualizar.";
         }
         finally { CargandoNotificaciones = false; Interlocked.Exchange(ref _consultaAvisosEnCurso, 0); }
     }

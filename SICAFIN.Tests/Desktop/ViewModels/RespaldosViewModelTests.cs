@@ -1,7 +1,6 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.Data.Sqlite;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.ViewModels.Configuracion;
-using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Domain.Seguridad;
 using SICAFIN.Infrastructure.Respaldo;
 
@@ -60,19 +59,53 @@ public sealed class RespaldosViewModelTests
     }
 
     [Fact]
-    public void Recuperacion_SiCambiaLaSeleccion_NoAplicaOtroArchivo()
+    public async Task Revision_CambioDeArchivoInvalidaConfirmacionYLimpiaClave()
     {
         using var nav = new NavigationStore();
         var vm = Crear(AhorroFase5Datos.Sesion(Permisos.AdminUsuarios), nav);
         vm.ArchivoRecuperar = "seleccion-original.db";
         vm.RecuperarCommand.Execute(null);
-        var dialogo = Assert.IsType<ConfirmationDialogViewModel>(nav.CurrentModalViewModel);
-        Assert.Contains(dialogo.Details, detail => detail.Value == vm.ArchivoRecuperar);
+        Assert.True(vm.RevisandoRecuperacion);
+        vm.ClaveRecuperacion = "clave temporal";
         vm.ArchivoRecuperar = "otro-archivo.db";
-        dialogo.ConfirmCommand.Execute(null);
+        await vm.ConfirmarRecuperacionCommand.ExecuteAsync(null);
         Assert.Contains("cambió", vm.Error, StringComparison.Ordinal);
-        Assert.False(vm.Ocupado);
+        Assert.Empty(vm.ClaveRecuperacion);
+        Assert.False(vm.RevisandoRecuperacion);
         Assert.False(vm.RecuperacionPendiente);
+    }
+
+    [Fact]
+    public async Task Revision_CancelarYSesionNuevaLimpianClaveYNoPreparanRecuperacion()
+    {
+        using var nav = new NavigationStore();
+        var sesion = AhorroFase5Datos.Sesion(Permisos.AdminUsuarios);
+        var vm = Crear(sesion, nav);
+        vm.ArchivoRecuperar = "seleccion.db";
+        vm.RecuperarCommand.Execute(null);
+        vm.ClaveRecuperacion = "clave temporal";
+        vm.CancelarRevisionCommand.Execute(null);
+        Assert.Empty(vm.ClaveRecuperacion);
+        Assert.False(vm.RevisandoRecuperacion);
+        vm.RecuperarCommand.Execute(null);
+        vm.ClaveRecuperacion = "otra clave";
+        sesion.Iniciar(sesion.Sesion! with { });
+        Assert.Empty(vm.ClaveRecuperacion);
+        Assert.False(vm.RevisandoRecuperacion);
+        await vm.ConfirmarRecuperacionCommand.ExecuteAsync(null);
+        Assert.False(vm.RecuperacionPendiente);
+    }
+
+    [Fact]
+    public void Revision_RecuperacionPendienteExigeCancelarAntesDePrepararOtra()
+    {
+        using var nav = new NavigationStore();
+        var vm = Crear(AhorroFase5Datos.Sesion(Permisos.AdminUsuarios), nav);
+        vm.ArchivoRecuperar = "seleccion.db";
+        vm.RecuperacionPendiente = true;
+        vm.RecuperarCommand.Execute(null);
+        Assert.False(vm.RevisandoRecuperacion);
+        Assert.Contains("Cancélela", vm.Error, StringComparison.Ordinal);
     }
 
     private static RespaldosViewModel Crear(SICAFIN.Desktop.Services.SesionActual sesion, NavigationStore nav)
@@ -111,23 +144,16 @@ public sealed class RespaldosViewModelTests
     }
 
     [Fact]
-    public void RecuperacionConfirmada_TrasSalirYReactivar_NoEjecutaLaConfirmacionAnterior()
+    public void Revision_AlSalirLimpiaClaveYNoConservaConfirmacion()
     {
-        var ruta = Path.Combine(Path.GetTempPath(), "sicafin-recuperacion-ui-" + Guid.NewGuid().ToString("N"), "copia.db");
-        var sesion = AhorroFase5Datos.Sesion(Permisos.AdminUsuarios);
-        var gestor = new GestorRespaldosLocales(new SqliteConnectionStringBuilder { DataSource = ruta }.ToString(), sesion);
-        using var navegacion = new NavigationStore();
-        var pantalla = new RespaldosViewModel(gestor, sesion, navegacion) { ArchivoRecuperar = "archivo-anterior.db" };
-        pantalla.RecuperarCommand.Execute(null);
-        var confirmacion = Assert.IsType<ConfirmationDialogViewModel>(navegacion.CurrentModalViewModel);
-        pantalla.Desactivar();
-        pantalla.Activar();
-
-        confirmacion.ConfirmCommand.Execute(null);
-
-        Assert.False(pantalla.Ocupado);
-        Assert.Null(pantalla.Error);
-        Assert.Null(pantalla.Mensaje);
-        Assert.False(gestor.HayRecuperacionPendiente);
+        using var nav = new NavigationStore();
+        var vm = Crear(AhorroFase5Datos.Sesion(Permisos.AdminUsuarios), nav);
+        vm.ArchivoRecuperar = "archivo.db";
+        vm.RecuperarCommand.Execute(null);
+        vm.ClaveRecuperacion = "clave temporal";
+        vm.Desactivar();
+        vm.Activar();
+        Assert.Empty(vm.ClaveRecuperacion);
+        Assert.False(vm.RevisandoRecuperacion);
     }
 }

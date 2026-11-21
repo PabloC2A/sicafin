@@ -170,8 +170,8 @@ public sealed partial class ClaveViewModel : ViewModelBase
                 return;
             }
 
-            _navigationStore.MostrarExito("Clave actualizada. Use la nueva en su próximo ingreso.");
             ClaveActual = ClaveNueva = Confirmacion = string.Empty;
+            _navigationStore.SolicitarCierreSesion("Clave actualizada. Vuelva a ingresar con su nueva contraseña.");
         }, ex =>
         {
             if (!sesion.SigueAutenticada()) return;

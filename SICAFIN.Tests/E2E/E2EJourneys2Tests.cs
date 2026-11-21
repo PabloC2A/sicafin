@@ -25,6 +25,34 @@ namespace SICAFIN.Tests.E2E;
 /// </summary>
 public sealed class E2EJourneys2Tests : E2EJourneyTest
 {
+    [Fact]
+    public async Task Ahorro_EscrituraConSaldoObsoleto_RechazaTodoYAdmiteReintento()
+    {
+        var mundo = await MundoLogueadoAsync("ahorro-concurrente");
+        var socio = await SocioActivoAsync(mundo, "1101010104");
+        var producto = await Send(mundo, new CrearProductoAhorro("Vista concurrencia", "Vista", 2.5m, mundo.Usuario, NombreCorto: "CONC"));
+        Exitoso(producto, "crear producto");
+        var turno = await TurnoAbiertoAsync(mundo, 500m);
+        var efectivo = await Db(mundo, db => db.MediosPago.Where(m => m.EsEfectivo).Select(m => m.Id).FirstAsync());
+        var apertura = await Send(mundo, new AbrirCuentaAhorro(socio, producto.Valor, mundo.Usuario,
+            DepositoInicial: 100m, MedioPagoId: efectivo, TurnoId: turno));
+        Exitoso(apertura, "abrir ahorro");
+
+        using var alcanceAntiguo = mundo.Boot.Services.CreateScope();
+        var dbAntigua = alcanceAntiguo.ServiceProvider.GetRequiredService<SicafinDbContext>();
+        Assert.Equal(100m, (await dbAntigua.CuentasAhorro.SingleAsync(a => a.Id == apertura.Valor)).Saldo);
+
+        Exitoso(await Send(mundo, new DepositarAhorro(apertura.Valor, 30m, efectivo, mundo.Usuario, turno)), "depositar desde otro contexto");
+        var depositoPendiente = new DepositarAhorro(apertura.Valor, 20m, efectivo, mundo.Usuario, turno);
+        var rechazado = await Rejected(mundo.Boot, () =>
+            alcanceAntiguo.ServiceProvider.GetRequiredService<IMediator>().Send(depositoPendiente), "cambió");
+        Assert.Equal("CONFLICT", Assert.Single(rechazado.Errores).Codigo);
+
+        Exitoso(await Send(mundo, depositoPendiente), "reintentar con el saldo actualizado");
+        var cuenta = await Db(mundo, db => db.CuentasAhorro.AsNoTracking().SingleAsync(c => c.Id == apertura.Valor));
+        Assert.Equal(150m, cuenta.Saldo);
+        Assert.Equal(3, cuenta.Movimientos.Count);
+    }
 
     [Fact]
     public async Task Journey_Ahorro_AperturaDepositoRetiro_PuntaAPunta()

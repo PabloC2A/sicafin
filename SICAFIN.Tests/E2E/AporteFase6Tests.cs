@@ -1,3 +1,4 @@
+using SICAFIN.Desktop.Presentation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Ahorros.Comandos;
@@ -11,6 +12,7 @@ using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 using SICAFIN.Desktop.ViewModels.Captaciones.Aportes;
 using SICAFIN.Desktop.ViewModels.Dialogs;
+using SICAFIN.Domain.Seguridad;
 
 namespace SICAFIN.Tests.E2E;
 
@@ -32,7 +34,7 @@ public sealed class AporteFase6Tests : E2EJourneyTest
         var ahorro = await Send(mundo, new AbrirCuentaAhorro(socio, productoAhorro.Valor, mundo.Usuario)); Exitoso(ahorro, "Abrir ahorro");
         var titular = await Send(mundo, new ConsultarCliente(socio)); Exitoso(titular, "Titular");
         using var scope = mundo.Boot.Services.CreateScope(); var services = scope.ServiceProvider; var nav = services.GetRequiredService<NavigationStore>();
-        var apertura = services.GetRequiredService<AporteAperturaViewModel>(); await apertura.CargaActual; apertura.Socio = titular.Valor; apertura.ProductoId = producto.Valor;
+        var apertura = services.GetRequiredService<AporteAperturaViewModel>(); await apertura.CargaActual; apertura.Socio = titular.Valor.AOperativo(); apertura.ProductoId = producto.Valor;
         await apertura.RegistrarCommand.ExecuteAsync(null); await Confirmar(nav, apertura); Assert.False(apertura.RegistrarCommand.CanExecute(null));
         var cuentas = await Send(mundo, new ListarCuentasAporte(socio)); Exitoso(cuentas, "Consultar aporte creado"); var cuenta = Assert.Single(cuentas.Valor);
         var parametros = new AporteCuentaParams(cuenta.NumeroCuenta, socio);
@@ -45,6 +47,13 @@ public sealed class AporteFase6Tests : E2EJourneyTest
         await mantenimiento.DistribuirExcedentesCommand.ExecuteAsync(null); await Confirmar(nav, mantenimiento);
         Assert.Equal(12m, mantenimiento.Cuenta!.ExcedentePorPagar);
         var fila = Assert.Single(mantenimiento.CuentasConExcedente);
+        var contabilidad = mundo.Sesion with { Permisos = [Permisos.ContabilidadRegistrar] };
+        var excedentes = await Send(mundo, new ListarCuentasConExcedente(), contabilidad);
+        Exitoso(excedentes, "identificar el titular desde excedentes");
+        Assert.Equal(titular.Valor.NombreCompleto, Assert.Single(excedentes.Valor).Titular);
+        var ventanilla = mundo.Sesion with { Permisos = [Permisos.AhorrosOperar] };
+        Assert.Contains((await Send(mundo, new ListarCuentasConExcedente(), ventanilla)).Errores, e => e.Codigo == "FORBIDDEN");
+        services.GetRequiredService<SICAFIN.Desktop.Services.SesionActual>().Iniciar(mundo.Sesion);
         mantenimiento.PrepararPagoEnAhorroCommand.Execute(fila); await mantenimiento.CargaActual;
         mantenimiento.CuentaAhorroDividendoSeleccionada = mantenimiento.CuentasAhorroParaDividendo.Single(c => c.Id == ahorro.Valor);
         await mantenimiento.PagarDividendoEnAhorroCommand.ExecuteAsync(null); await Confirmar(nav, mantenimiento);

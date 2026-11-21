@@ -62,9 +62,13 @@ public static class DependencyInjection
         services.TryAddSingleton<IUsuarioActual, UsuarioNoAutenticado>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<ContextoAutorizacionDeEscritura>();
         services.AddScoped<SICAFIN.Application.Inicio.IResumenInicioConsulta, ResumenInicioConsulta>();
         services.AddScoped<IClienteRepositorio, ClienteRepositorio>();
+        services.AddScoped<SICAFIN.Application.Clientes.ISociosOperativosConsulta, ClienteRepositorio>();
+        services.AddScoped<SICAFIN.Application.Inicio.IAltasSociosInicioConsulta, ClienteRepositorio>();
         services.AddScoped<IUsuarioRepositorio, UsuarioRepositorio>();
+        services.AddScoped<IConsultaSesionPersistida, ConsultaSesionPersistida>();
         services.AddScoped<IRolRepositorio, RolRepositorio>();
         services.AddScoped<ICuentaContableRepositorio, CuentaContableRepositorio>();
         services.AddScoped<IAsientoRepositorio, AsientoRepositorio>();
@@ -96,6 +100,7 @@ public static class DependencyInjection
         services.AddScoped<ISecuenciaCuenta, SecuenciaCuenta>();
         services.AddScoped<ICuentaAhorroRepositorio, CuentaAhorroRepositorio>();
         services.AddScoped<ICuentaAporteRepositorio, CuentaAporteRepositorio>();
+        services.AddScoped<SICAFIN.Application.Aportes.Consultas.ICuentasConExcedenteConsulta, CuentaAporteRepositorio>();
         services.AddScoped<ICreditoRepositorio, CreditoRepositorio>();
         services.AddScoped<ICargoClienteRepositorio, CargoClienteRepositorio>();
         services.AddScoped<ICargoCuentaAhorroRepositorio, CargoCuentaAhorroRepositorio>();

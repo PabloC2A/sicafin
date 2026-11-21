@@ -4,7 +4,7 @@ using SICAFIN.Application.Clientes.Dtos;
 
 namespace SICAFIN.Desktop.Navigation.Services;
 
-public sealed record AhorroRegistroContext(ClienteDto Socio, Guid ProductoId);
+public sealed record AhorroRegistroContext(SocioOperativoDto Socio, Guid ProductoId);
 
 public sealed partial class NavigationStore
 {

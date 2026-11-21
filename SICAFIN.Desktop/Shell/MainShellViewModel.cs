@@ -9,6 +9,7 @@ using Material.Icons;
 using MediatR;
 using Microsoft.Extensions.Configuration;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Desktop.Bootstrap;
 using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Navigation.Routes;
@@ -40,6 +41,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     private readonly string _userRole;
     private bool _disposed;
     private readonly CancellationTokenSource _vidaSesion = new();
+    private readonly IValidacionSesionActual? _validacionSesion;
 
     public MainShellViewModel(
         NavigationStore navigationStore,
@@ -50,11 +52,14 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         IServicioApariencia? apariencia = null,
         IServicioAtajosTeclado? atajosTeclado = null,
         GuideProgressService? guideProgress = null,
-        IConfiguration? configuration = null)
+        IConfiguration? configuration = null,
+        IValidacionSesionActual? validacionSesion = null)
     {
         this.navigationStore = navigationStore ?? throw new ArgumentNullException(nameof(navigationStore));
         _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
         _sesion = sesion ?? throw new ArgumentNullException(nameof(sesion));
+        _validacionSesion = validacionSesion;
+        _sesion.Revocada += AlRevocarSesion;
         _apariencia = apariencia;
         AtajosTeclado = atajosTeclado;
         GuideProgress = guideProgress ?? new GuideProgressService(sesion.Id);
@@ -152,6 +157,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         _disposed = true;
         DetenerActualizacionAvisos();
         DetenerControlInactividad();
+        _sesion.Revocada -= AlRevocarSesion;
 
         _vidaSesion.Cancel();
         _vidaSesion.Dispose();
@@ -217,6 +223,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
 
     private void NavegarA(string routeKey)
     {
+        if (SesionBloqueada || !_sesion.Autenticado) return;
         if (_navigator.NavegarA(routeKey, _parametroNavegacion, out string? modulo))
         {
             ModuloActual = modulo;
@@ -229,7 +236,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
 
     public bool ExecuteShortcut(string action)
     {
-        if (_disposed || IsModalOpen || IsBusy) return false;
+        if (_disposed || SesionBloqueada || IsModalOpen || IsBusy) return false;
         switch (action)
         {
             case "Search": AbrirBusquedaCommand.Execute(null); return true;

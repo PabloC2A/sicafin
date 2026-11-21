@@ -27,7 +27,7 @@ public interface IDialogService
     void MostrarRegistroUsuario(SICAFIN.Desktop.ViewModels.Seguridad.UsuariosViewModel padre);
     void MostrarRegistroEquipo(SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel padre);
 
-    void MostrarSelectorSocio(Action<ClienteDto> alSeleccionar, string? busquedaInicial = null);
+    void MostrarSelectorSocio(Action<SocioOperativoDto> alSeleccionar, string? busquedaInicial = null);
 
     void MostrarDialogoSocio(
         SocioFichaViewModel padre,
@@ -88,7 +88,7 @@ public sealed class DialogService(IMediator mediador, NavigationStore store) : I
     public void MostrarRegistroEquipo(SICAFIN.Desktop.ViewModels.Configuracion.Cajas.ConfiguracionCajasViewModel padre)
         => store.ShowModal(new SICAFIN.Desktop.ViewModels.Configuracion.Cajas.EquipoRegistroViewModel(padre));
 
-    public void MostrarSelectorSocio(Action<ClienteDto> alSeleccionar, string? busquedaInicial = null)
+    public void MostrarSelectorSocio(Action<SocioOperativoDto> alSeleccionar, string? busquedaInicial = null)
         => store.ShowModal(new SocioSelectorDialogViewModel(mediador, store, alSeleccionar, busquedaInicial));
 
     public void MostrarDialogoSocio(

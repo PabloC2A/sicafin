@@ -1,3 +1,4 @@
+using SICAFIN.Desktop.Presentation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Application.Caja.Consultas;
@@ -35,7 +36,7 @@ public sealed class CreditoFase7Tests : E2EJourneyTest
         Exitoso(await Send(mundo, new RegistrarUsuario("revisor7", "Revisor fase 7", ClaveAdmin, rolGerente, mundo.Usuario)), "Crear revisor");
         using var scope = mundo.Boot.Services.CreateScope(); var services = scope.ServiceProvider; var nav = services.GetRequiredService<NavigationStore>();
         var solicitud = services.GetRequiredService<CreditoSolicitudViewModel>(); await solicitud.CargaActual;
-        solicitud.SocioSolicitante = titular.Valor; solicitud.ProductoId = producto.Valor; solicitud.MontoSolicitado = 100m; solicitud.PlazoMeses = 6;
+        solicitud.SocioSolicitante = titular.Valor.AOperativo(); solicitud.ProductoId = producto.Valor; solicitud.MontoSolicitado = 100m; solicitud.PlazoMeses = 6;
         await solicitud.RegistrarCommand.ExecuteAsync(null); Assert.False(solicitud.RegistrarCommand.CanExecute(null));
         var cuentas = await Send(mundo, new ListarCreditos(socio)); Exitoso(cuentas, "Consulta solicitud"); var credito = Assert.Single(cuentas.Valor);
         var cartera = services.GetRequiredService<CreditoCarteraViewModel>(); await cartera.CargaActual;
@@ -93,7 +94,7 @@ public sealed class CreditoFase7Tests : E2EJourneyTest
         var asientos = await Db(mundo, db => db.AsientosContables.AsNoTracking().Include(a => a.Partidas).ToListAsync());
         Assert.True(asientos.Count >= 6); Assert.All(asientos, a => Assert.True(a.EstaBalanceado));
         var otra = services.GetRequiredService<CreditoSolicitudViewModel>(); await otra.CargaActual;
-        otra.SocioSolicitante = titular.Valor; otra.ProductoId = producto.Valor; otra.MontoSolicitado = 100m; otra.PlazoMeses = 6;
+        otra.SocioSolicitante = titular.Valor.AOperativo(); otra.ProductoId = producto.Valor; otra.MontoSolicitado = 100m; otra.PlazoMeses = 6;
         await otra.RegistrarCommand.ExecuteAsync(null);
         var operaciones = await Send(mundo, new ListarCreditos(socio)); Exitoso(operaciones, "Consultar otra solicitud");
         var solicitudParaRechazar = operaciones.Valor.Single(c => c.PuedeAprobarse);

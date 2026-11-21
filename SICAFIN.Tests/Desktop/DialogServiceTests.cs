@@ -1,7 +1,14 @@
 using System;
 using System.Windows.Input;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using MediatR;
 using NSubstitute;
+using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
@@ -11,6 +18,8 @@ using SICAFIN.Desktop.ViewModels.Configuracion.Productos;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Desktop.ViewModels.Personal;
 using SICAFIN.Desktop.ViewModels.Socios;
+using SICAFIN.Desktop.Views.Dialogs;
+using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Tests.Desktop;
 
@@ -32,6 +41,39 @@ public sealed class DialogServiceTests
         var dialogo = Assert.IsType<SocioSelectorDialogViewModel>(store.CurrentModalViewModel);
         Assert.Equal("1710034065", dialogo.SearchText);
     }
+
+    [Fact]
+    public Task SelectorSocio_PaginarConTecladoMantieneUnFocoUtil() => HeadlessAvalonia.EjecutarAsync(async () =>
+    {
+        var mediador = Substitute.For<IMediator>();
+        var socio = new SocioOperativoDto(Guid.CreateVersion7(), "CLI-01", "prueba", "Socio de prueba", "Activo");
+        mediador.Send(Arg.Any<BuscarSociosOperativos>(), Arg.Any<CancellationToken>())
+            .Returns(c => Resultado<ListaPaginada<SocioOperativoDto>>.Exitoso(
+                new([socio], 7, c.Arg<BuscarSociosOperativos>().Pagina, 6, 2)));
+        using var store = new NavigationStore();
+        new DialogService(mediador, store).MostrarSelectorSocio(_ => { });
+        var vm = Assert.IsType<SocioSelectorDialogViewModel>(store.CurrentModalViewModel);
+        var view = new SocioSelectorDialogView { DataContext = vm };
+        var window = new Window { Width = 820, Height = 700, Content = view };
+        try
+        {
+            window.Show();
+            await vm.CargaActual.WaitAsync(TimeSpan.FromSeconds(10));
+            Dispatcher.UIThread.RunJobs();
+            var siguiente = view.GetVisualDescendants().OfType<Button>()
+                .Single(b => AutomationProperties.GetName(b) == "Página siguiente de socios");
+            Assert.True(siguiente.Focus());
+
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            await vm.CargaActual.WaitAsync(TimeSpan.FromSeconds(10));
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(2, vm.CurrentPage);
+            Assert.Same(view.FindControl<TextBox>("SearchInput"), window.FocusManager!.GetFocusedElement());
+        }
+        finally { window.Close(); }
+    });
 
     [Fact]
     public void MostrarDialogoSocio_PresentaModalConPadreYModo()
@@ -115,7 +157,7 @@ public sealed class DialogServiceTests
 
         vm.AbrirSelectorSocioCommand.Execute(null);
 
-        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<ClienteDto>>(), string.Empty);
+        dialogos.Received(1).MostrarSelectorSocio(Arg.Any<Action<SocioOperativoDto>>(), string.Empty);
         Assert.Null(store.CurrentModalViewModel);
     }
 

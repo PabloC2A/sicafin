@@ -1,3 +1,4 @@
+using SICAFIN.Desktop.Presentation;
 using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Clientes.Dtos;
@@ -72,7 +73,7 @@ public sealed class CreditoSolicitudViewModelTests
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         var vm = CrearSolicitud(mediador, navigationStore, producto: null);
-        vm.SocioSolicitante = Socio();
+        vm.SocioSolicitante = Socio().AOperativo();
 
         await vm.RegistrarCommand.ExecuteAsync(null);
 
@@ -87,7 +88,7 @@ public sealed class CreditoSolicitudViewModelTests
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         var vm = CrearSolicitud(mediador, navigationStore, Producto());
-        vm.SocioSolicitante = Socio();
+        vm.SocioSolicitante = Socio().AOperativo();
         await EsperarProductosAsync(vm);
         vm.ProductoId = vm.Productos[0].Id;
         vm.MontoSolicitado = 999999m;
@@ -108,7 +109,7 @@ public sealed class CreditoSolicitudViewModelTests
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         var vm = CrearSolicitud(mediador, navigationStore, Producto());
-        vm.SocioSolicitante = Socio();
+        vm.SocioSolicitante = Socio().AOperativo();
         await EsperarProductosAsync(vm);
         vm.ProductoId = vm.Productos[0].Id;
         vm.MontoSolicitado = 5000m;
@@ -128,7 +129,7 @@ public sealed class CreditoSolicitudViewModelTests
         var mediador = Substitute.For<IMediator>();
         using var navigationStore = new NavigationStore();
         var vm = CrearSolicitud(mediador, navigationStore, Producto(requiereGarante: true));
-        vm.SocioSolicitante = Socio();
+        vm.SocioSolicitante = Socio().AOperativo();
         await EsperarProductosAsync(vm);
         vm.ProductoId = vm.Productos[0].Id;
         vm.MontoSolicitado = 5000m;
@@ -166,7 +167,7 @@ public sealed class CreditoSolicitudViewModelTests
 
         Assert.False(vm.RegistrarCommand.CanExecute(null));
 
-        vm.SocioSolicitante = Socio();
+        vm.SocioSolicitante = Socio().AOperativo();
 
         Assert.True(vm.RegistrarCommand.CanExecute(null));
         Assert.False(vm.HasErrors);
@@ -180,7 +181,7 @@ public sealed class CreditoSolicitudViewModelTests
             .Returns(Resultado<Guid>.Exitoso(Guid.NewGuid()));
         using var navigationStore = new NavigationStore();
         var vm = CrearSolicitud(mediador, navigationStore, Producto());
-        vm.SocioSolicitante = Socio();
+        vm.SocioSolicitante = Socio().AOperativo();
         await EsperarProductosAsync(vm);
         vm.ProductoId = vm.Productos[0].Id;
         vm.MontoSolicitado = 5000m;

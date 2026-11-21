@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Application.Clientes.Consultas;
@@ -58,10 +58,10 @@ public sealed class InicioShellCalidadFase12Tests
     public async Task Inicio_PadronDeOtraSesionNoPublicaTotalesNiError(bool excepcion)
     {
         var m = InicioFinancieroViewModelTests.Mediador(); using var nav = new NavigationStore(); var s = InicioFinancieroViewModelTests.SesionCompleta();
-        var pendiente = new TaskCompletionSource<Resultado<ListaPaginada<ClienteDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        m.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(pendiente.Task);
+        var pendiente = new TaskCompletionSource<Resultado<IReadOnlyList<GrupoSociosInicioDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        m.Send(Arg.Any<ObtenerAltasSociosInicio>(), Arg.Any<CancellationToken>()).Returns(pendiente.Task);
         var vm = new InicioViewModel(m, nav, FechaFija.Defecto, s); s.Iniciar(s.Sesion! with { });
-        if (excepcion) pendiente.SetException(new InvalidOperationException("padrón anterior")); else pendiente.SetResult(Resultado<ListaPaginada<ClienteDto>>.Exitoso(new([SociosFase6Datos.Cliente()], 1, 1, 100, 1)));
+        if (excepcion) pendiente.SetException(new InvalidOperationException("padrón anterior")); else pendiente.SetResult(Resultado<IReadOnlyList<GrupoSociosInicioDto>>.Exitoso([new(new DateOnly(2026, 1, 5), SICAFIN.Domain.Clientes.EstadoCliente.Activo, 1)]));
         await vm.CargaActual; Assert.Equal("0", vm.SociosActivos); Assert.Null(vm.ErrorConsulta); Assert.False(nav.HayNotificacionAbierta);
     }
 

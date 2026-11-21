@@ -9,4 +9,7 @@ public sealed record UsuarioDto(
     bool Activo,
     bool Bloqueado,
     DateTime? UltimoAcceso,
-    DateTime CreadoEn);
+    DateTime CreadoEn)
+{
+    public bool PuedeAdministrar { get; init; }
+}

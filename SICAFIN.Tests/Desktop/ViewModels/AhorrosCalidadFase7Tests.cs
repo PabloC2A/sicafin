@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using NSubstitute;
 using SICAFIN.Application.Ahorros.Comandos;
 using SICAFIN.Application.Ahorros.Consultas;
@@ -12,6 +12,7 @@ using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Productos.Consultas;
 using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Captaciones.Ahorros;
 using SICAFIN.Desktop.ViewModels.Dialogs;
@@ -27,7 +28,7 @@ internal static class AhorrosCalidadFase7Datos
         m.Send(Arg.Any<ObtenerCuentaAhorro>(), Arg.Any<CancellationToken>()).Returns(Resultado<CuentaAhorroDto>.Exitoso(cuenta));
         m.Send(Arg.Any<ListarMediosPago>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<MedioPagoDto>>.Exitoso([medio]));
         m.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>()).Returns(Resultado<TurnoCajaDto?>.Exitoso(null));
-        m.Send(Arg.Any<ConsultarCliente>(), Arg.Any<CancellationToken>()).Returns(Resultado<ClienteDto>.Exitoso(SociosFase6Datos.Cliente() with { Id = cuenta.ClienteId }));
+        m.Send(Arg.Any<ConsultarSocioOperativo>(), Arg.Any<CancellationToken>()).Returns(Resultado<SocioOperativoDto>.Exitoso((SociosFase6Datos.Cliente() with { Id = cuenta.ClienteId }).AOperativo()));
         m.Send(Arg.Any<ListarCuentasAhorro>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<CuentaAhorroDto>>.Exitoso([cuenta]));
         m.Send(Arg.Any<ListarProductosAhorro>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<ProductoAhorroDto>>.Exitoso([
             new(cuenta.ProductoAhorroId, "Ahorro familiar", null, "Vista", 2m, 0m, null, true, Estado: "Activo")]));
@@ -104,17 +105,17 @@ public sealed class AhorrosCalidadFase7Tests
         var m = Substitute.For<IMediator>(); var primera = AhorroFase5Datos.Cuenta(); var segunda = AhorroFase5Datos.Cuenta("AHO-01-000002");
         var medio = AhorrosCalidadFase7Datos.Banco(); AhorrosCalidadFase7Datos.Preparar(m, segunda, medio);
         var pendiente = new TaskCompletionSource<Resultado<CuentaAhorroDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var titular = new TaskCompletionSource<Resultado<ClienteDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var titular = new TaskCompletionSource<Resultado<SocioOperativoDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
         if (titularPendiente)
         {
             m.Send(Arg.Is<ObtenerCuentaAhorro>(q => q.NumeroCuenta == primera.NumeroCuenta), Arg.Any<CancellationToken>()).Returns(Resultado<CuentaAhorroDto>.Exitoso(primera));
-            m.Send(Arg.Is<ConsultarCliente>(q => q.ClienteId == primera.ClienteId), Arg.Any<CancellationToken>()).Returns(titular.Task);
+            m.Send(Arg.Is<ConsultarSocioOperativo>(q => q.ClienteId == primera.ClienteId), Arg.Any<CancellationToken>()).Returns(titular.Task);
         }
         else m.Send(Arg.Is<ObtenerCuentaAhorro>(q => q.NumeroCuenta == primera.NumeroCuenta), Arg.Any<CancellationToken>()).Returns(pendiente.Task);
         using var nav = new NavigationStore(); var vm = new AhorroFichaViewModel(m, AhorroFase5Datos.Sesion(), nav, FechaFija.Defecto, new DialogService(m, nav));
         vm.CargarPorNumero(primera.NumeroCuenta); var anterior = vm.CargaActual;
         vm.CargarPorNumero(segunda.NumeroCuenta); await vm.CargaActual;
-        if (titularPendiente) titular.SetResult(Resultado<ClienteDto>.Exitoso(SociosFase6Datos.Cliente() with { Id = primera.ClienteId }));
+        if (titularPendiente) titular.SetResult(Resultado<SocioOperativoDto>.Exitoso((SociosFase6Datos.Cliente() with { Id = primera.ClienteId }).AOperativo()));
         else pendiente.SetResult(Resultado<CuentaAhorroDto>.Exitoso(primera));
         await anterior;
         Assert.Equal(segunda.Id, vm.Cuenta?.Id); Assert.Equal(segunda.ClienteId, vm.SocioTitular?.Id);

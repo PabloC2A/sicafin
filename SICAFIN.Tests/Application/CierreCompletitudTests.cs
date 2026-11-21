@@ -50,7 +50,8 @@ public class CierreCompletitudTests
         var cliente = CrearCliente();
         cliente.Aprobar(UsuarioId);
         var (clientes, _) = MocksClientes(cliente);
-        var handler = new ConsultarClienteHandler(clientes);
+        var handler = new ConsultarClienteHandler(clientes,
+            new AutorizacionBehaviorTests.UsuarioPrueba(UsuarioId, Permisos.ClientesConsultar));
 
         var resultado = await handler.Handle(new ConsultarCliente(cliente.Id), CancellationToken.None);
 
@@ -121,7 +122,7 @@ public class CierreCompletitudTests
     {
         var roles = Substitute.For<IRolRepositorio>();
         var uow = Substitute.For<IUnitOfWork>();
-        var handler = new CrearRolHandler(roles, uow);
+        var handler = new CrearRolHandler(roles, uow, new AutorizacionBehaviorTests.UsuarioPrueba("admin", Permisos.AdminRoles));
 
         var resultado = await handler.Handle(
             new CrearRol("Raro", null, ["permiso.inexistente"], "admin"),
@@ -159,7 +160,9 @@ public class CierreCompletitudTests
         var usuarios = Substitute.For<IUsuarioRepositorio>();
         usuarios.ObtenerPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(usuario);
         var uow = Substitute.For<IUnitOfWork>();
-        var handler = new DesactivarUsuarioHandler(usuarios, uow);
+        var handler = new DesactivarUsuarioHandler(usuarios, uow, Substitute.For<IRolRepositorio>(),
+            new AutorizacionBehaviorTests.UsuarioPrueba("cajero1", Permisos.AdminUsuarios),
+            Substitute.For<SICAFIN.Domain.Caja.ITurnoCajaRepositorio>());
 
         var resultado = await handler.Handle(
             new DesactivarUsuario(usuario.Id, "CAJERO1"), CancellationToken.None);

@@ -97,6 +97,8 @@
             <primitives:EmptyState.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="PaginadorUsuarios.Vacio"/><Binding Path="!Ocupado"/><Binding Path="!HayErrorConsulta"/></MultiBinding></primitives:EmptyState.IsVisible>
         </primitives:EmptyState>
                 <TextBlock Text="Seleccione una cuenta para bloquearla, desactivarla o cambiar su rol." Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding !PuedeGestionar}" />
+                <TextBlock Text="Esta cuenta está fuera de su alcance de administración." Classes="caption-text" TextWrapping="Wrap"
+                           IsVisible="{Binding CuentaFueraDeAlcance}" />
                 <Border Classes="warning-banner" IsVisible="{Binding EsUsuarioActual}">
                     <TextBlock Classes="warning-banner-text" Text="Esta es su cuenta actual. Por seguridad no puede bloquearla ni desactivarla desde esta sesión." TextWrapping="Wrap" />
                 </Border>

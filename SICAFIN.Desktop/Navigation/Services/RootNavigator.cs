@@ -30,7 +30,9 @@ public sealed class RootNavigator : IDisposable
         this.rootServices = rootServices ?? throw new ArgumentNullException(nameof(rootServices));
     }
 
-    public void ShowLogin()
+    public void ShowLogin() => MostrarLogin();
+
+    private void MostrarLogin(string? aviso = null)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
 
@@ -38,6 +40,7 @@ public sealed class RootNavigator : IDisposable
 
         loginScope = rootServices.CreateScope();
         loginViewModel = loginScope.ServiceProvider.GetRequiredService<LoginViewModel>();
+        loginViewModel.AvisoSesion = aviso ?? string.Empty;
         loginViewModel.LoginSucceeded += OnLoginSucceeded;
         window.Content = new LoginView { DataContext = loginViewModel };
     }
@@ -64,10 +67,11 @@ public sealed class RootNavigator : IDisposable
     private void OnLogoutRequested()
     {
         // Orden de cierre (contrato 04-contrato-startup): Clear → Cerrar → Scope.Dispose → Login
-        sessionScope?.ServiceProvider.GetService<NavigationStore>()?.Clear();
+        var navegacion = sessionScope?.ServiceProvider.GetService<NavigationStore>();
+        var aviso = navegacion?.MensajeCierreSesion;
+        navegacion?.Clear();
         sessionScope?.ServiceProvider.GetService<SesionActual>()?.Cerrar();
-        DisposeSession();
-        ShowLogin();
+        MostrarLogin(aviso);
     }
 
     private void DisposeSession()

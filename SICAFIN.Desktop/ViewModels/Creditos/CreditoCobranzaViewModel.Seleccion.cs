@@ -1,4 +1,5 @@
-﻿using System.Collections.ObjectModel;
+using SICAFIN.Desktop.Presentation;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Application.Clientes.Dtos;
@@ -15,7 +16,7 @@ public sealed partial class CreditoCobranzaViewModel
     private readonly IDialogService? _dialogos;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MostrarAyudaSocio))]
-    private ClienteDto? _socioCobro;
+    private SocioOperativoDto? _socioCobro;
     [ObservableProperty]
     private bool _sinCreditosDelSocio;
     public ObservableCollection<CreditoDto> CreditosParaCobro { get; } = [];
@@ -30,7 +31,7 @@ public sealed partial class CreditoCobranzaViewModel
             {
                 SocioCobro = null;
                 CreditosParaCobro.Clear();
-                var titular = await EnviarAsync(new ConsultarCliente(credito.ClienteId), ct);
+                var titular = await EnviarAsync(new ConsultarSocioOperativo(credito.ClienteId), ct);
                 ct.ThrowIfCancellationRequested();
                 if (titular is { EsExitoso: true }) SocioCobro = titular.Valor;
             }
@@ -61,7 +62,7 @@ public sealed partial class CreditoCobranzaViewModel
         _dialogos?.MostrarSelectorSocio(socio => { if (vigente()) CargarPorSocio(socio); }, SocioCobro?.NumeroDocumento);
     }
 
-    public void CargarPorSocio(ClienteDto socio)
+    public void CargarPorSocio(SocioOperativoDto socio)
     {
         if (IsBusy || TokenVida.IsCancellationRequested) return;
         _revisionCarga++;

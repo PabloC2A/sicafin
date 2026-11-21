@@ -87,7 +87,8 @@ public sealed class IntegracionFase10Tests
     {
         var m = Substitute.For<IMediator>(); using var nav = new NavigationStore();
         var sesion = ContabilidadFase8Datos.Sesion(Permisos.ClientesConsultar);
-        var usuario = new UsuarioDto(Guid.NewGuid(), "operador", "Operador", Guid.NewGuid(), "Caja", true, false, null, DateTime.UtcNow);
+        var usuario = new UsuarioDto(Guid.NewGuid(), "operador", "Operador", Guid.NewGuid(), "Caja", true, false, null, DateTime.UtcNow)
+        { PuedeAdministrar = true };
         m.Send(Arg.Any<ListarUsuarios>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<UsuarioDto>>.Exitoso([usuario]));
         m.Send(Arg.Any<ListarRolesAsignables>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<RolAsignableDto>>.Exitoso([]));
         var vm = new UsuariosViewModel(m, sesion, nav); await vm.CargaActual; vm.UsuarioSeleccionado = usuario;
@@ -104,7 +105,8 @@ public sealed class IntegracionFase10Tests
     public async Task BloqueoConfirmaUnaVezYRecargaLaSeleccionConSuEstadoReal()
     {
         var m = Substitute.For<IMediator>(); using var nav = new NavigationStore();
-        var usuario = new UsuarioDto(Guid.NewGuid(), "operador", "Operador", Guid.NewGuid(), "Caja", true, false, null, DateTime.UtcNow);
+        var usuario = new UsuarioDto(Guid.NewGuid(), "operador", "Operador", Guid.NewGuid(), "Caja", true, false, null, DateTime.UtcNow)
+        { PuedeAdministrar = true };
         m.Send(Arg.Any<ListarUsuarios>(), Arg.Any<CancellationToken>()).Returns(_ => Resultado<IReadOnlyList<UsuarioDto>>.Exitoso([usuario]));
         m.Send(Arg.Any<ListarRolesAsignables>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<RolAsignableDto>>.Exitoso([]));
         m.Send(Arg.Any<BloquearUsuario>(), Arg.Any<CancellationToken>()).Returns(_ => { usuario = usuario with { Bloqueado = true }; return Resultado<Guid>.Exitoso(usuario.Id); });

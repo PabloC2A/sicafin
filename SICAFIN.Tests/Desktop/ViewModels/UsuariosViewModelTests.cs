@@ -33,7 +33,7 @@ public sealed class UsuariosViewModelTests
     private static UsuarioDto Usuario(Guid? rolId = null) => new(
         Id: Guid.NewGuid(), Codigo: "cajero1", Nombres: "Carla Cajera",
         RolId: rolId ?? Guid.NewGuid(), Rol: "Cajero",
-        Activo: true, Bloqueado: false, UltimoAcceso: null, CreadoEn: DateTime.UtcNow);
+        Activo: true, Bloqueado: false, UltimoAcceso: null, CreadoEn: DateTime.UtcNow) { PuedeAdministrar = true };
 
     private static UsuariosViewModel CrearUsuarios(
         IMediator mediador, NavigationStore navigationStore,

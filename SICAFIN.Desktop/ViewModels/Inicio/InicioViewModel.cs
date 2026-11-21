@@ -50,7 +50,7 @@ public sealed partial class InicioViewModel : ViewModelBase
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
     private readonly DateOnly _hoy;
-    private IReadOnlyList<ClienteDto> _todosSocios = [];
+    private IReadOnlyList<GrupoSociosInicioDto> _gruposSocios = [];
     private IReadOnlyList<FilaCarteraDto> _filasMora = [];
     private IReadOnlyList<SICAFIN.Application.Caja.Dtos.MovimientoCajaDto> _movimientosCaja = [];
     private bool _sincronizandoPeriodo;

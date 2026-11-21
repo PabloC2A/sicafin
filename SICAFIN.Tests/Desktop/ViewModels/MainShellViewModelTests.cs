@@ -93,7 +93,7 @@ public sealed class MainShellViewModelTests
     }
 
     [Fact]
-    public async Task Desbloquear_SinCambios_ConservaLaPantalla()
+    public async Task Desbloquear_SinCambios_RetiraLaPantallaAnteriorYVuelveAInicio()
     {
         var mediator = Substitute.For<IMediator>();
         using var store = new NavigationStore();
@@ -104,12 +104,16 @@ public sealed class MainShellViewModelTests
         mediator.Send(Arg.Any<SICAFIN.Application.Seguridad.Comandos.AutenticarUsuario>(), Arg.Any<CancellationToken>())
             .Returns(SICAFIN.Domain.Common.Resultado<SesionDto>.Exitoso(sesion.Sesion!));
         shell.SesionBloqueada = true;
+        Assert.Null(shell.CurrentViewModel);
+        Assert.False(sesion.Autenticado);
         shell.ClaveDesbloqueo = "clave";
 
         await shell.DesbloquearSesionCommand.ExecuteAsync(null);
 
         Assert.False(shell.SesionBloqueada);
-        Assert.Same(pantalla, shell.CurrentViewModel);
+        Assert.True(sesion.Autenticado);
+        Assert.IsType<InicioViewModel>(shell.CurrentViewModel);
+        Assert.NotSame(pantalla, shell.CurrentViewModel);
     }
 
     [Fact]

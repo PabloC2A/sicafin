@@ -50,6 +50,9 @@
                             <StackPanel Spacing="12" HorizontalAlignment="Center">
                                 <TextBlock Text="Iniciar sesión" Classes="login-title"/>
                             </StackPanel>
+                            <TextBlock Text="{Binding AvisoSesion}" TextWrapping="Wrap" Classes="caption-text"
+                                       AutomationProperties.LiveSetting="Polite"
+                                       IsVisible="{Binding AvisoSesion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                             <StackPanel Spacing="16" IsEnabled="{Binding !IsBusy}">
                                 <StackPanel Spacing="8">
                                     <StackPanel Orientation="Horizontal" Spacing="8"><material:MaterialIcon Kind="AccountOutline" Width="20" Height="20" Foreground="{DynamicResource LoginInk}"/><TextBlock Text="Usuario" Classes="form-label"/></StackPanel>

@@ -1,5 +1,6 @@
 using NSubstitute;
 using SICAFIN.Application.Common;
+using SICAFIN.Application.Seguridad;
 using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Application.Seguridad.Handlers;
 using SICAFIN.Domain.Seguridad;
@@ -76,6 +77,28 @@ public class SeguridadHandlersTests
     }
 
     [Fact]
+    public async Task Autenticar_ConflictoDeIntentos_ReleeYCuentaElFalloSobreLaVersionActual()
+    {
+        var anterior = UsuarioActivo();
+        var actual = UsuarioActivo();
+        for (var i = 0; i < Usuario.MaxIntentosFallidos - 1; i++) actual.RegistrarFalloAcceso();
+        var (usuarios, roles, cifrador, uow) = Mocks(anterior, RolCajero(), claveOk: false);
+        usuarios.ObtenerPorCodigoAsync(anterior.Codigo, Arg.Any<CancellationToken>())
+            .Returns(anterior, actual);
+        uow.GuardarCambiosAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<int>(new ConflictoConcurrenciaUsuarioException(new InvalidOperationException())),
+                Task.FromResult(1));
+        var handler = new AutenticarUsuarioHandler(usuarios, roles, cifrador, uow);
+
+        var resultado = await handler.Handle(new AutenticarUsuario(anterior.Codigo, "incorrecta"), CancellationToken.None);
+
+        Assert.False(resultado.EsExitoso);
+        Assert.Equal(Usuario.MaxIntentosFallidos, actual.IntentosFallidos);
+        Assert.True(actual.Bloqueado);
+        uow.Received(1).DescartarCambios();
+    }
+
+    [Fact]
     public async Task Autenticar_UsuarioBloqueado_NoVerificaClave()
     {
         var usuario = UsuarioActivo();
@@ -96,7 +119,8 @@ public class SeguridadHandlersTests
         var existente = UsuarioActivo();
         var rol = RolCajero();
         var (usuarios, roles, cifrador, uow) = Mocks(existente, rol);
-        var handler = new RegistrarUsuarioHandler(usuarios, roles, cifrador, uow);
+        var handler = new RegistrarUsuarioHandler(usuarios, roles, cifrador, uow,
+            new AutorizacionBehaviorTests.UsuarioPrueba("admin", Permisos.Todos().ToArray()));
 
         var resultado = await handler.Handle(
             new RegistrarUsuario("cajero1", "Otro", "clave123", rol.Id, "admin"), CancellationToken.None);
@@ -127,7 +151,8 @@ public class SeguridadHandlersTests
         var roles = Substitute.For<IRolRepositorio>();
         roles.ObtenerPorNombreAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(rol);
         var uow = Substitute.For<IUnitOfWork>();
-        var handler = new CrearRolHandler(roles, uow);
+        var handler = new CrearRolHandler(roles, uow,
+            new AutorizacionBehaviorTests.UsuarioPrueba("admin", Permisos.AdminRoles, Permisos.AhorrosOperar));
 
         var resultado = await handler.Handle(
             new CrearRol("Cajero", null, [Permisos.AhorrosOperar], "admin"), CancellationToken.None);
@@ -141,9 +166,10 @@ public class SeguridadHandlersTests
     public async Task BloquearDesbloquear_CicloValido()
     {
         var usuario = UsuarioActivo();
-        var (usuarios, _, _, uow) = Mocks(usuario, RolCajero());
-        var bloquear = new BloquearUsuarioHandler(usuarios, uow);
-        var desbloquear = new DesbloquearUsuarioHandler(usuarios, uow);
+        var (usuarios, roles, _, uow) = Mocks(usuario, RolCajero());
+        var actor = new AutorizacionBehaviorTests.UsuarioPrueba("admin", Permisos.Todos().ToArray());
+        var bloquear = new BloquearUsuarioHandler(usuarios, uow, roles, actor);
+        var desbloquear = new DesbloquearUsuarioHandler(usuarios, uow, roles, actor);
 
         var b = await bloquear.Handle(new BloquearUsuario(usuario.Id, "admin"), CancellationToken.None);
         Assert.True(b.EsExitoso);
@@ -175,8 +201,9 @@ public class SeguridadHandlersTests
     public async Task BloquearUsuario_PropioUsuario_RechazaConReglaDeNegocio()
     {
         var usuario = UsuarioActivo();
-        var (usuarios, _, _, uow) = Mocks(usuario, RolCajero());
-        var handler = new BloquearUsuarioHandler(usuarios, uow);
+        var (usuarios, roles, _, uow) = Mocks(usuario, RolCajero());
+        var handler = new BloquearUsuarioHandler(usuarios, uow, roles,
+            new AutorizacionBehaviorTests.UsuarioPrueba(usuario.Codigo, Permisos.AdminUsuarios));
 
         var r = await handler.Handle(new BloquearUsuario(usuario.Id, usuario.Codigo, "Auto"), CancellationToken.None);
 

@@ -14,6 +14,8 @@ internal sealed class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.Property(u => u.Nombres).IsRequired().HasMaxLength(100);
         builder.Property(u => u.HashClave).IsRequired();
         builder.Property(u => u.Salt).IsRequired();
+        builder.Property(u => u.IntentosFallidos).IsConcurrencyToken();
+        builder.Property(u => u.RevisionSeguridad).HasDefaultValue(Guid.Empty).IsConcurrencyToken();
         builder.HasOne<Rol>().WithMany().HasForeignKey(u => u.RolId).OnDelete(DeleteBehavior.Restrict);
     }
 }

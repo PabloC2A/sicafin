@@ -22,22 +22,9 @@ public abstract partial class FichaCuentaBase : ViewModelBase
     private string _busquedaNumeroCuenta = string.Empty;
 
     [ObservableProperty]
-    private ClienteDto? _socioTitular;
+    private SocioOperativoDto? _socioTitular;
 
-    public string Iniciales
-    {
-        get
-        {
-            var nombre = SocioTitular?.Nombres;
-            if (string.IsNullOrWhiteSpace(nombre))
-            {
-                return InicialesPorDefecto;
-            }
-
-            var ap = SocioTitular?.Apellidos;
-            return nombre[..1].ToUpperInvariant() + (string.IsNullOrWhiteSpace(ap) ? string.Empty : ap[..1].ToUpperInvariant());
-        }
-    }
+    public string Iniciales => SocioTitular is { Iniciales.Length: > 0 } socio ? socio.Iniciales : InicialesPorDefecto;
 
     /// <summary>Iniciales cuando aún no hay socio (AH / AP según la ficha).</summary>
     protected virtual string InicialesPorDefecto => "SO";
@@ -62,7 +49,7 @@ public abstract partial class FichaCuentaBase : ViewModelBase
         return valido;
     }
 
-    partial void OnSocioTitularChanged(ClienteDto? value)
+    partial void OnSocioTitularChanged(SocioOperativoDto? value)
     {
         OnPropertyChanged(nameof(Iniciales));
         AlCambiarSocioTitular();

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
@@ -30,115 +31,78 @@ namespace SICAFIN.Tests.Desktop.ViewModels;
 public sealed class SociosEntityListTests
 {
     [Fact]
-    public Task SelectorSocios_FlechasSimetricasYSeleccionSiguenFuncionando()
-        => HeadlessAvalonia.EjecutarAsync(async () =>
+    public Task Padron_AvisoDeConsultaFallidaEsLegibleEnVentanaEstrecha() => HeadlessAvalonia.EjecutarAsync(async () =>
     {
-        var mediador = Substitute.For<IMediator>();
-        var socios = Enumerable.Range(1, 13)
-            .Select(i => Cliente("Socio", i.ToString(CultureInfo.InvariantCulture), $"CLI-01-{i:D6}"))
-            .ToArray();
-        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<ListaPaginada<ClienteDto>>.Exitoso(new ListaPaginada<ClienteDto>(socios, 13, 1, 100, 1)));
         using var nav = new NavigationStore();
-        ClienteDto? seleccionado = null;
-        var vm = new SocioSelectorDialogViewModel(mediador, nav, socio => seleccionado = socio);
-        await vm.CargaActual;
-        var view = new SocioSelectorDialogView { DataContext = vm };
-        var window = new Window { Width = 800, Height = 700, Content = view };
+        var mediador = Substitute.For<IMediator>();
+        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<ListaPaginada<ClienteDto>>.Fallido(DomainError.Invalid("Consulta de prueba")));
+        var vm = new SociosListViewModel(mediador, SociosFase6Datos.Sesion(), nav);
+        var vista = new SociosListView { DataContext = vm };
+        var ventana = new Window { Content = vista, Width = 560, Height = 600 };
         try
         {
-            window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-            var botones = view.GetVisualDescendants().OfType<Button>();
-            var anterior = botones.Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Página anterior de socios");
-            var siguiente = botones.Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Página siguiente de socios");
-            Assert.Equal(44, anterior.Bounds.Width);
-            Assert.Equal(anterior.Bounds.Width, siguiente.Bounds.Width);
-            Assert.Equal(anterior.Bounds.Height, siguiente.Bounds.Height);
-            Assert.False(anterior.IsEnabled);
-            Assert.True(siguiente.IsEnabled);
-            siguiente.Command!.Execute(null);
-            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-            Assert.Equal(2, vm.CurrentPage);
-            Assert.True(anterior.IsEnabled);
-            vm.SearchText = "CLI-01-000013";
-            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-            Assert.False(siguiente.IsEnabled);
-            vm.SeleccionarCommand.Execute(Assert.Single(vm.DisplayedItems));
-            Assert.Equal("CLI-01-000013", seleccionado?.NumeroCliente);
-            vm.SearchText = "socio que no existe en la prueba";
-            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-            Assert.True(vm.MostrarVacio);
-            Assert.False(siguiente.IsEffectivelyVisible);
+            ventana.Show();
+            await vm.CargaActual;
+            Dispatcher.UIThread.RunJobs();
+            ventana.UpdateLayout();
+
+            var aviso = vista.GetVisualDescendants().OfType<TextBlock>()
+                .Single(t => t.Text?.StartsWith("No se pudo actualizar el padrón", StringComparison.Ordinal) == true);
+            Assert.True(vm.ConsultaFallida);
+            Assert.True(aviso.IsEffectivelyVisible);
+            Assert.Equal(TextWrapping.Wrap, aviso.TextWrapping);
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(aviso));
+            Assert.InRange(aviso.Bounds.Right, 0, vista.Bounds.Width);
         }
-        finally { window.Close(); }
+        finally { ventana.Close(); }
     });
 
     [Fact]
-    public async Task SelectorSocios_BuscaYPaginaMasAllaDeLosPrimerosCien()
+    public async Task SelectorSocios_ConsultaSoloLaPaginaYBuscaEnApplication()
     {
         var mediador = Substitute.For<IMediator>();
-        var socios = Enumerable.Range(1, 305)
-            .Select(i => Cliente("Socio", i.ToString(CultureInfo.InvariantCulture), $"CLI-01-{i:D6}"))
-            .ToArray();
-        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(call =>
+        var socios = Enumerable.Range(1, 13).Select(i => new SocioOperativoDto(Guid.NewGuid(), $"CLI-{i:D3}", $"{i}", $"Socio {i}", "Activo")).ToArray();
+        mediador.Send(Arg.Any<BuscarSociosOperativos>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
-            var consulta = call.Arg<ListarClientes>();
-            var pagina = socios.Skip((consulta.Pagina - 1) * consulta.TamanoPagina).Take(consulta.TamanoPagina).ToArray();
-            return Resultado<ListaPaginada<ClienteDto>>.Exitoso(
-                new ListaPaginada<ClienteDto>(pagina, socios.Length, consulta.Pagina, consulta.TamanoPagina, 4));
+            var q = call.Arg<BuscarSociosOperativos>();
+            var filtrados = socios.Where(s => string.IsNullOrEmpty(q.Busqueda) || s.NumeroCliente.Contains(q.Busqueda)).ToArray();
+            return Resultado<ListaPaginada<SocioOperativoDto>>.Exitoso(new(filtrados.Skip((q.Pagina - 1) * 6).Take(6).ToArray(), filtrados.Length, q.Pagina, 6, (int)Math.Ceiling(filtrados.Length / 6d)));
         });
         using var nav = new NavigationStore();
-        var vm = new SocioSelectorDialogViewModel(mediador, nav, _ => { });
+        SocioOperativoDto? seleccionado = null;
+        var vm = new SocioSelectorDialogViewModel(mediador, nav, s => seleccionado = s);
         await vm.CargaActual;
-
-        Assert.Equal(305, vm.TotalItems);
-        Assert.Equal(51, vm.TotalPages);
-        vm.SearchText = "CLI-01-000305";
-        Assert.Equal(1, vm.TotalItems);
-        Assert.Equal("CLI-01-000305", Assert.Single(vm.DisplayedItems).NumeroCliente);
-        vm.SearchText = "";
-        vm.NextPageCommand.Execute(null);
-        Assert.Equal(2, vm.CurrentPage);
-        Assert.Equal(7, vm.ShowingFrom);
-        await mediador.Received(4).Send(Arg.Is<ListarClientes>(q => q.TamanoPagina == 100), Arg.Any<CancellationToken>());
+        Assert.Equal(6, vm.DisplayedItems.Count);
+        await mediador.Received(1).Send(Arg.Any<BuscarSociosOperativos>(), Arg.Any<CancellationToken>());
+        vm.NextPageCommand.Execute(null); await vm.CargaActual;
+        Assert.Equal(2, vm.CurrentPage); Assert.Equal(7, vm.ShowingFrom);
+        vm.SearchText = "CLI-013"; await vm.CargaActual;
+        Assert.Equal(1, vm.CurrentPage);
+        vm.SeleccionarCommand.Execute(Assert.Single(vm.DisplayedItems));
+        Assert.Equal("CLI-013", seleccionado?.NumeroCliente);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task SelectorSocios_FalloEnUnaPaginaConservaLaListaCompletaAnterior(bool cambioElPadron)
+    [Fact]
+    public async Task SelectorSocios_DescartaRespuestaAnteriorYPermiteReintentarError()
     {
         var mediador = Substitute.For<IMediator>();
-        var socios = Enumerable.Range(1, 101)
-            .Select(i => Cliente("Socio", i.ToString(CultureInfo.InvariantCulture), $"CLI-01-{i:D6}"))
-            .ToArray();
-        var fallarSegundaPagina = false;
-        mediador.Send(Arg.Any<ListarClientes>(), Arg.Any<CancellationToken>()).Returns(call =>
+        var anterior = new TaskCompletionSource<Resultado<ListaPaginada<SocioOperativoDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var socio = new SocioOperativoDto(Guid.NewGuid(), "CLI-2", "2", "Socio actual", "Activo");
+        mediador.Send(Arg.Any<BuscarSociosOperativos>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
-            var consulta = call.Arg<ListarClientes>();
-            if (fallarSegundaPagina && consulta.Pagina == 2)
-            {
-                if (cambioElPadron)
-                    return Resultado<ListaPaginada<ClienteDto>>.Exitoso(
-                        new ListaPaginada<ClienteDto>([socios[100]], 102, 2, consulta.TamanoPagina, 2));
-                return Resultado<ListaPaginada<ClienteDto>>.Fallido(DomainError.Invalid("No se pudo consultar el padrón"));
-            }
-            var pagina = socios.Skip((consulta.Pagina - 1) * consulta.TamanoPagina).Take(consulta.TamanoPagina).ToArray();
-            return Resultado<ListaPaginada<ClienteDto>>.Exitoso(
-                new ListaPaginada<ClienteDto>(pagina, socios.Length, consulta.Pagina, consulta.TamanoPagina, 2));
+            var q = call.Arg<BuscarSociosOperativos>();
+            if (string.IsNullOrEmpty(q.Busqueda)) return anterior.Task;
+            return Task.FromResult(Resultado<ListaPaginada<SocioOperativoDto>>.Exitoso(new([socio], 1, 1, 6, 1)));
         });
         using var nav = new NavigationStore();
         var vm = new SocioSelectorDialogViewModel(mediador, nav, _ => { });
-        await vm.CargaActual;
-        fallarSegundaPagina = true;
-        await vm.CargarCommand.ExecuteAsync(null);
-
-        Assert.Equal(101, vm.TotalItems);
-        Assert.Equal(cambioElPadron
-            ? "El padrón cambió durante la consulta. Recargue la lista para intentarlo de nuevo."
-            : "No se pudo consultar el padrón", vm.ErrorMessage);
-        vm.SearchText = "CLI-01-000101";
-        Assert.Equal("CLI-01-000101", Assert.Single(vm.DisplayedItems).NumeroCliente);
+        var cargaAnterior = vm.CargaActual;
+        vm.SearchText = "actual"; await vm.CargaActual;
+        anterior.SetResult(Resultado<ListaPaginada<SocioOperativoDto>>.Fallido(DomainError.Invalid("Error antiguo")));
+        await cargaAnterior;
+        Assert.Equal(socio, Assert.Single(vm.DisplayedItems));
+        Assert.Empty(vm.ErrorMessage);
     }
 
     [Fact]

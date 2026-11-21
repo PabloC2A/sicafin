@@ -18,7 +18,9 @@ namespace SICAFIN.Application.Common.Behaviors;
 /// </summary>
 public sealed class AutorizacionBehavior<TRequest, TResponse>(
     IUsuarioActual usuarioActual,
-    ILogger<AutorizacionBehavior<TRequest, TResponse>> logger)
+    ILogger<AutorizacionBehavior<TRequest, TResponse>> logger,
+    IValidacionSesionActual? validacionSesion = null,
+    ContextoAutorizacionDeEscritura? contextoEscritura = null)
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
@@ -31,6 +33,8 @@ public sealed class AutorizacionBehavior<TRequest, TResponse>(
         typeof(TRequest).GetCustomAttribute<RequierePermisoAttribute>(inherit: false)?.Permiso;
 
     private static readonly PropertyInfo? PropActor = BuscarPropiedadActor();
+    private static readonly bool EsComando = typeof(TRequest).GetInterfaces().Any(i =>
+        i == typeof(IComando) || (i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IComando<>)));
 
     public async Task<TResponse> Handle(
         TRequest request,
@@ -40,7 +44,20 @@ public sealed class AutorizacionBehavior<TRequest, TResponse>(
         if (EsAnonimo)
             return await next(cancellationToken);
 
+        var version = validacionSesion?.Version;
         var error = Evaluar(request);
+        if (error is null && version is { } esperada && validacionSesion is not null)
+        {
+            if (!await validacionSesion.SigueVigenteAsync(esperada, cancellationToken))
+                error = DomainError.Forbidden("La sesión perdió vigencia. Inicie sesión nuevamente.");
+            else if (EsComando && contextoEscritura is not null)
+            {
+                var autorizacion = validacionSesion.CapturarEscritura(esperada);
+                if (autorizacion is not null)
+                    return await contextoEscritura.EjecutarAsync(autorizacion, () => next(cancellationToken));
+                error = DomainError.Forbidden("La sesión perdió vigencia. Inicie sesión nuevamente.");
+            }
+        }
         if (error is null)
             return await next(cancellationToken);
 

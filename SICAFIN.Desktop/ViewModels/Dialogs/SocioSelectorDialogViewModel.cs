@@ -1,153 +1,128 @@
-﻿using System.Collections.Generic;
+using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Threading;
-using System;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using SICAFIN.Application.Clientes.Consultas;
 using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
+using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Presentation.Messages;
-using SICAFIN.Desktop.Presentation.Pagination;
 
 namespace SICAFIN.Desktop.ViewModels.Dialogs;
 
-/// <summary>
-/// Diálogo modal corporativo para buscar y seleccionar socios desde cualquier módulo.
-/// </summary>
-public sealed partial class SocioSelectorDialogViewModel : PagedViewModelBase<ClienteDto>
+public sealed partial class SocioSelectorDialogViewModel : ViewModelBase
 {
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
-    private readonly Action<ClienteDto> _onSelected;
-    private readonly ObservableCollection<ClienteDto> _socios = [];
-
+    private readonly Action<SocioOperativoDto> _onSelected;
+    private long _revision;
+    private bool _inicializado;
+    private int _paginaSolicitada = 1;
+    [ObservableProperty] private string _searchText = string.Empty;
+    [ObservableProperty] private int _currentPage = 1;
+    [ObservableProperty] private int _totalPages = 1;
+    [ObservableProperty] private int _totalItems;
+    [ObservableProperty] private int _showingFrom;
+    [ObservableProperty] private int _showingTo;
+    [ObservableProperty] private ObservableCollection<SocioOperativoDto> _displayedItems = [];
+    [ObservableProperty] private SocioOperativoDto? _selectedSocio;
+    [ObservableProperty] private string _errorMessage = string.Empty;
     public bool MostrarVacio => !IsBusy && string.IsNullOrWhiteSpace(ErrorMessage) && TotalItems == 0;
     public bool TieneResultados => TotalItems > 0;
+    public bool HayPaginaAnterior => CurrentPage > 1;
+    public bool HayPaginaSiguiente => CurrentPage < TotalPages;
     public string TituloVacio => string.IsNullOrWhiteSpace(SearchText) ? "No hay socios en la lista" : "Sin coincidencias en la lista";
 
-    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    public SocioSelectorDialogViewModel(IMediator mediador, NavigationStore navigationStore, Action<SocioOperativoDto> onSelected, string? initialSearch = null)
     {
-        base.OnPropertyChanged(e);
-        if (e.PropertyName == nameof(SearchText)) SelectedSocio = null;
-        if (e.PropertyName == nameof(TotalItems)) OnPropertyChanged(nameof(TieneResultados));
-        if (e.PropertyName is nameof(IsBusy) or nameof(SelectedSocio)) SeleccionarCommand.NotifyCanExecuteChanged();
-        if (e.PropertyName is nameof(IsBusy) or nameof(TotalItems) or nameof(ErrorMessage) or nameof(SearchText))
-        {
-            OnPropertyChanged(nameof(MostrarVacio));
-            OnPropertyChanged(nameof(TituloVacio));
-        }
-    }
-
-    [ObservableProperty]
-    private ClienteDto? _selectedSocio;
-
-    [ObservableProperty]
-    private string _errorMessage = string.Empty;
-
-    public SocioSelectorDialogViewModel(
-        IMediator mediador,
-        NavigationStore navigationStore,
-        Action<ClienteDto> onSelected,
-        string? initialSearch = null)
-    {
-        BusyMessage = "Cargando socios...";
         _mediador = mediador;
         _navigationStore = navigationStore;
         _onSelected = onSelected;
         SearchText = initialSearch?.Trim() ?? string.Empty;
-        ItemsPerPage = 6;
-        IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
+        BusyMessage = "Cargando socios...";
+        _inicializado = true;
+        SolicitarCarga();
     }
 
-    protected override IEnumerable<ClienteDto> FilterItems(string search)
+    partial void OnSearchTextChanged(string value)
     {
-        if (string.IsNullOrWhiteSpace(search))
-        {
-            return _socios;
-        }
-
-        var filtro = search.Trim();
-        return _socios.Where(c =>
-            c.NumeroCliente.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
-            c.NumeroDocumento.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
-            c.Nombres.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
-            c.Apellidos.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
-            c.NombreCompleto.Contains(filtro, StringComparison.OrdinalIgnoreCase));
+        if (!_inicializado) return;
+        _paginaSolicitada = 1;
+        CurrentPage = 1;
+        TotalPages = 1;
+        TotalItems = 0;
+        ShowingFrom = 0;
+        ShowingTo = 0;
+        DisplayedItems = [];
+        SolicitarCarga(alEscribir: true);
     }
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(CurrentPage) or nameof(TotalPages))
+        {
+            OnPropertyChanged(nameof(HayPaginaAnterior));
+            OnPropertyChanged(nameof(HayPaginaSiguiente));
+        }
+        if (e.PropertyName is nameof(IsBusy) or nameof(SelectedSocio) or nameof(ErrorMessage)) SeleccionarCommand.NotifyCanExecuteChanged();
+        if (e.PropertyName is nameof(IsBusy) or nameof(TotalItems) or nameof(ErrorMessage) or nameof(SearchText))
+        {
+            OnPropertyChanged(nameof(MostrarVacio));
+            OnPropertyChanged(nameof(TituloVacio));
+            OnPropertyChanged(nameof(TieneResultados));
+        }
+    }
+
+    private void SolicitarCarga(bool alEscribir = false) =>
+        IniciarCarga(ct => CargarPaginaAsync(alEscribir, ct), _navigationStore.MostrarErrorInesperado);
 
     [RelayCommand]
-    private async Task CargarAsync(CancellationToken ct)
-    {
-        if (IsBusy || TokenVida.IsCancellationRequested) return;
-        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
-        ct = ligada.Token;
-        SelectedSocio = null;
+    private Task CargarAsync(CancellationToken ct) => CargarPaginaAsync(alEscribir: false, ct);
 
+    private async Task CargarPaginaAsync(bool alEscribir, CancellationToken ct)
+    {
+        using var vidaSolicitud = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        var token = vidaSolicitud.Token;
+        if (token.IsCancellationRequested) return;
+
+        var revision = Interlocked.Increment(ref _revision);
+        var pagina = _paginaSolicitada;
+        var busqueda = SearchText.Trim();
+        SelectedSocio = null;
+        ErrorMessage = string.Empty;
+        bool Vigente() => revision == Volatile.Read(ref _revision) && !token.IsCancellationRequested;
+        FinalizarOperacionCancelada();
         await EjecutarOperacionAsync(async () =>
         {
-            ErrorMessage = string.Empty;
-
-            // ListarClientes limita cada consulta a 100. El selector filtra localmente,
-            // por lo que necesita completar todas las páginas antes de publicar la lista.
-            var primera = await _mediador.Send(new ListarClientes(Pagina: 1, TamanoPagina: 100), ct);
-            ct.ThrowIfCancellationRequested();
-            if (!primera.EsExitoso)
-            {
-                ErrorMessage = MensajesError.Unir(primera.Errores);
-                return;
-            }
-
-            var sociosCompletos = new List<ClienteDto>(primera.Valor.Items);
-            for (var pagina = 2; pagina <= primera.Valor.TotalPaginas; pagina++)
-            {
-                var siguiente = await _mediador.Send(new ListarClientes(Pagina: pagina, TamanoPagina: 100), ct);
-                ct.ThrowIfCancellationRequested();
-                if (!siguiente.EsExitoso)
-                {
-                    ErrorMessage = MensajesError.Unir(siguiente.Errores);
-                    return;
-                }
-                if (siguiente.Valor.Pagina != pagina || siguiente.Valor.Total != primera.Valor.Total)
-                {
-                    ErrorMessage = "El padrón cambió durante la consulta. Recargue la lista para intentarlo de nuevo.";
-                    return;
-                }
-                sociosCompletos.AddRange(siguiente.Valor.Items);
-            }
-
-            if (sociosCompletos.Count != primera.Valor.Total || sociosCompletos.Select(s => s.Id).Distinct().Count() != primera.Valor.Total)
-            {
-                ErrorMessage = "No se pudo completar la lista de socios. Recargue para intentarlo de nuevo.";
-                return;
-            }
-
-            _socios.Clear();
-            foreach (var item in sociosCompletos)
-            {
-                _socios.Add(item);
-            }
-
-            UpdatePagination();
-        }, ex => ErrorMessage = _navigationStore.RegistrarErrorInesperado(ex), tragarCancelacion: true);
+            if (alEscribir) await Task.Delay(TimeSpan.FromMilliseconds(250), token);
+            var resultado = await _mediador.Send(new BuscarSociosOperativos(busqueda, pagina, 6), token);
+            if (!Vigente()) return;
+            if (!resultado.EsExitoso) { ErrorMessage = MensajesError.Unir(resultado.Errores); return; }
+            var datos = resultado.Valor;
+            _paginaSolicitada = datos.Pagina;
+            CurrentPage = datos.Pagina;
+            TotalPages = Math.Max(1, datos.TotalPaginas);
+            TotalItems = datos.Total;
+            DisplayedItems = new(datos.Items);
+            ShowingFrom = datos.Items.Count == 0 ? 0 : (datos.Pagina - 1) * 6 + 1;
+            ShowingTo = ShowingFrom == 0 ? 0 : ShowingFrom + datos.Items.Count - 1;
+        }, ex => { if (Vigente()) ErrorMessage = _navigationStore.RegistrarErrorInesperado(ex); }, sigueVigente: Vigente);
     }
-
-    private bool PuedeSeleccionar(ClienteDto? socio) => !IsBusy && !TokenVida.IsCancellationRequested && string.IsNullOrWhiteSpace(ErrorMessage) && (socio ?? SelectedSocio) is not null;
-
+    [RelayCommand] private void NextPage() { if (!IsBusy && CurrentPage < TotalPages) { _paginaSolicitada = CurrentPage + 1; SolicitarCarga(); } }
+    [RelayCommand] private void PreviousPage() { if (!IsBusy && CurrentPage > 1) { _paginaSolicitada = CurrentPage - 1; SolicitarCarga(); } }
+    private bool PuedeSeleccionar(SocioOperativoDto? socio) => !IsBusy && !TokenVida.IsCancellationRequested && string.IsNullOrWhiteSpace(ErrorMessage) && (socio ?? SelectedSocio) is { } elegido && DisplayedItems.Contains(elegido);
     [RelayCommand(CanExecute = nameof(PuedeSeleccionar))]
-    private void Seleccionar(ClienteDto? socio)
+    private void Seleccionar(SocioOperativoDto? socio)
     {
         var elegido = socio ?? SelectedSocio;
         if (!PuedeSeleccionar(socio) || elegido is null) return;
-
         _navigationStore.CloseModal();
         _onSelected(elegido);
     }
-
-    [RelayCommand]
-    private void Cancelar() => _navigationStore.CloseModal();
+    [RelayCommand] private void Cancelar() => _navigationStore.CloseModal();
 }

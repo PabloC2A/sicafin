@@ -23,7 +23,8 @@ public sealed partial class AporteMantenimientoViewModel
     [ObservableProperty] private string? _errorCuentasAhorro;
     [ObservableProperty] private CuentaAhorroDto? _ultimoAhorroAcreditado;
     public bool HayErrorCuentasAhorro => !string.IsNullOrWhiteSpace(ErrorCuentasAhorro);
-    public bool PuedePagarDividendoEnAhorro => _sesion.Tiene(Permisos.ContabilidadRegistrar);
+    public bool PuedePagarDividendoEnAhorro => _sesion.Tiene(Permisos.ContabilidadRegistrar) && _sesion.Tiene(Permisos.AhorrosConsultar);
+    public bool MostrarPermisoLibretasRequerido => _sesion.Tiene(Permisos.ContabilidadRegistrar) && !PuedePagarDividendoEnAhorro;
     public bool MostrarPagoEnAhorro => CuentaExcedenteSeleccionada is not null && PuedePagarDividendoEnAhorro;
     public bool HayCuentasAhorroParaDividendo => CuentasAhorroParaDividendo.Count > 0;
     public bool MostrarSinCuentasAhorroParaDividendo => MostrarPagoEnAhorro && !CargandoCuentasAhorro && !HayErrorCuentasAhorro && !HayCuentasAhorroParaDividendo;
@@ -44,7 +45,7 @@ public sealed partial class AporteMantenimientoViewModel
     }
     [RelayCommand] private void PrepararPagoEnAhorro(FilaExcedenteDto fila)
     {
-        if (!PuedeGestionarExcedentes || HayErrorExcedentes || !CuentasConExcedente.Contains(fila) || fila.ExcedentePorPagar <= 0) return;
+        if (!PuedeGestionarExcedentes || !PuedePagarDividendoEnAhorro || HayErrorExcedentes || !CuentasConExcedente.Contains(fila) || fila.ExcedentePorPagar <= 0) return;
         CuentaExcedenteSeleccionada = fila;
         IniciarCarga(ct => CargarCuentasAhorroDelSocioAsync(fila, ct), _navigationStore.MostrarErrorInesperado);
     }
@@ -53,7 +54,7 @@ public sealed partial class AporteMantenimientoViewModel
     {
         if (UltimoAhorroAcreditado is not null) _navigationStore.IrAAhorros(UltimoAhorroAcreditado.NumeroCuenta);
     }
-    private bool PuedeConfirmarPagoEnAhorro() => PuedeGestionarExcedentes && !HayErrorExcedentes && !CargandoCuentasAhorro && !HayErrorCuentasAhorro
+    private bool PuedeConfirmarPagoEnAhorro() => PuedeGestionarExcedentes && PuedePagarDividendoEnAhorro && !HayErrorExcedentes && !CargandoCuentasAhorro && !HayErrorCuentasAhorro
         && CuentaExcedenteSeleccionada is { ExcedentePorPagar: > 0 } aporte && CuentasConExcedente.Contains(aporte)
         && CuentaAhorroDividendoSeleccionada is { EstaActiva: true, FechaVencimiento: null, BloqueoDeCreditos: false } ahorro
         && ahorro.ClienteId == aporte.ClienteId && CuentasAhorroParaDividendo.Contains(ahorro);

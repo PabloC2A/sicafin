@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Threading.Tasks;
@@ -49,7 +49,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
     private readonly IDialogService _dialogos;
 
     [ObservableProperty]
-    private ClienteDto? _socioSolicitante;
+    private SocioOperativoDto? _socioSolicitante;
 
     [ObservableProperty]
     private Guid _productoId;
@@ -181,7 +181,7 @@ public sealed partial class CreditoSolicitudViewModel : ViewModelBase
         RegistrarCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnSocioSolicitanteChanged(ClienteDto? value)
+    partial void OnSocioSolicitanteChanged(SocioOperativoDto? value)
     {
         RevalidarSiTieneError(nameof(SocioSolicitante), ValidarSocio);
         RegistrarCommand.NotifyCanExecuteChanged();

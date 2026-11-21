@@ -322,7 +322,7 @@ public sealed partial class CreditoCarteraViewModel : PagedViewModelBase<FilaCar
         {
             if (!titulares.TryGetValue(fila.ClienteId, out var titular))
             {
-                var socio = await EnviarAsync(new ConsultarCliente(fila.ClienteId), ct);
+                var socio = await EnviarAsync(new ConsultarSocioOperativo(fila.ClienteId), ct);
                 titular = socio is { EsExitoso: true } ? socio.Valor.NombreCompleto : fila.Titular;
                 titulares[fila.ClienteId] = titular;
             }

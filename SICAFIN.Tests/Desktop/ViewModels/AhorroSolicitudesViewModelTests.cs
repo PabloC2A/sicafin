@@ -7,6 +7,8 @@ using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
+using SICAFIN.Application.Clientes.Consultas;
+using SICAFIN.Application.Clientes.Dtos;
 using SICAFIN.Application.Productos.Consultas;
 using SICAFIN.Application.Productos.Dtos;
 using SICAFIN.Application.Seguridad.Dtos;
@@ -26,16 +28,9 @@ public sealed class AhorroSolicitudesViewModelTests
     {
         var mediator = Substitute.For<IMediator>(); using var nav = new NavigationStore();
         var cuenta = Cuenta("PendienteAprobacion");
-        var titular = new SICAFIN.Application.Clientes.Dtos.ClienteDto(
-            Id: cuenta.ClienteId, NumeroCliente: "CLI-01-000042", NumeroDocumento: "1710034065",
-            TipoDocumento: "Cédula", Nombres: "María Fernanda", Apellidos: "Cedeño Moreira", NombreCompleto: "María Fernanda Cedeño Moreira",
-            FechaNacimiento: null, Genero: null, Estado: "Activo", Calle: null, Numero: null, Ciudad: "Daule", Provincia: "Guayas",
-            Telefono: null, Email: null, Celular: null, SucursalId: cuenta.SucursalId, OficialId: null,
-            FechaIngreso: new(2025, 5, 13), Observaciones: null, FechaAprobacion: null, AprobadoPorUsuarioId: null,
-            FechaRechazo: null, RechazadoPorUsuarioId: null, MotivoRechazo: null, FechaCierre: null, CerradoPorUsuarioId: null,
-            MotivoCierre: null, Historial: [], Identificadores: [], Direcciones: [], Familiares: [], CreadoEn: DateTime.UtcNow);
-        mediator.Send(Arg.Is<SICAFIN.Application.Clientes.Consultas.ConsultarCliente>(q => q.ClienteId == cuenta.ClienteId), Arg.Any<CancellationToken>())
-            .Returns(Resultado<SICAFIN.Application.Clientes.Dtos.ClienteDto>.Exitoso(titular));
+        var titular = new SocioOperativoDto(cuenta.ClienteId, "CLI-01-000042", "1710034065", "María Fernanda Cedeño Moreira", "Activo");
+        mediator.Send(Arg.Is<ConsultarSocioOperativo>(q => q.ClienteId == cuenta.ClienteId), Arg.Any<CancellationToken>())
+            .Returns(Resultado<SocioOperativoDto>.Exitoso(titular));
         var vm = Crear(mediator, nav, cuenta); await vm.CargaActual;
         vm.Busqueda = "FERNANDA CEDEÑO";
         var fila = Assert.Single(vm.Paginador.Elementos);
