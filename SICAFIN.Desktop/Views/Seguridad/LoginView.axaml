@@ -3,7 +3,6 @@
              xmlns:vm="using:SICAFIN.Desktop.ViewModels.Seguridad"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
-             xmlns:decoration="using:SICAFIN.Desktop.Controls.Decorations"
              x:DataType="vm:LoginViewModel" x:Class="SICAFIN.Desktop.Views.Seguridad.LoginView">
     <UserControl.Styles>
         <StyleInclude Source="avares://SICAFIN.Desktop/Themes/Login.axaml"/>

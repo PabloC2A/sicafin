@@ -35,7 +35,8 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="Tipo *" Classes="form-label" />
-                    <ComboBox x:Name="campoTipoCargo" AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposCargoCredito}" SelectedValue="{Binding CargoCreditoTipo}" SelectedValueBinding="{Binding Codigo, DataType={x:Type vm:OpcionCargoCredito}}" HorizontalAlignment="Stretch">
+                    <ComboBox x:Name="campoTipoCargo" AutomationProperties.Name="Tipo" ItemsSource="{Binding TiposCargoCredito}"
+                              SelectedValue="{Binding CargoCreditoTipo}" SelectedValueBinding="{Binding Codigo}" HorizontalAlignment="Stretch">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:OpcionCargoCredito"><TextBlock Text="{Binding Nombre}" /></DataTemplate>
                         </ComboBox.ItemTemplate>
@@ -43,7 +44,8 @@
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="6">
                     <TextBlock TextWrapping="Wrap" Text="Momento *" Classes="form-label" />
-                    <ComboBox x:Name="campoMomentoCargo" AutomationProperties.Name="Momento" ItemsSource="{Binding MomentosCargoCredito}" SelectedValue="{Binding CargoCreditoMomento}" SelectedValueBinding="{Binding Codigo, DataType={x:Type vm:OpcionCargoCredito}}" HorizontalAlignment="Stretch">
+                    <ComboBox x:Name="campoMomentoCargo" AutomationProperties.Name="Momento" ItemsSource="{Binding MomentosCargoCredito}"
+                              SelectedValue="{Binding CargoCreditoMomento}" SelectedValueBinding="{Binding Codigo}" HorizontalAlignment="Stretch">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:OpcionCargoCredito"><TextBlock Text="{Binding Nombre}" /></DataTemplate>
                         </ComboBox.ItemTemplate>

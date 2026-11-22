@@ -74,10 +74,10 @@ public sealed partial class GestionCarteraPresenter : AccionCarteraPresenter
     [ObservableProperty] private Guid? _carteraDestinoId;
     [ObservableProperty] private string _motivoReasignacionCartera = string.Empty;
 
-    public OpcionCargoCredito[] TiposCargoCredito { get; } =
+    public IReadOnlyList<OpcionCargoCredito> TiposCargoCredito { get; } =
         [new("Apertura", "Apertura"), new("SeguroDesgravamen", "Seguro de desgravamen"),
          new("MoraCuota", "Mora de cuota"), new("GastoCobranza", "Gasto de cobranza")];
-    public OpcionCargoCredito[] MomentosCargoCredito { get; } =
+    public IReadOnlyList<OpcionCargoCredito> MomentosCargoCredito { get; } =
         [new("Desembolso", "Al entregar el crédito"), new("Cuota", "En una cuota"), new("Vencimiento", "Al vencer")];
 
     public DateTime? PausaDesdeFecha
