@@ -184,7 +184,7 @@
                     </Button.Flyout>
                     <primitives:IconLabel Icon="CogOutline" Text="Administración" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False" />
                 </Button>
-<Button AutomationProperties.Name="Asistente de configuración" Classes="toolbar-link" ToolTip.Tip="Asistente de configuración" Command="{Binding AbrirAsistenteCommand}"><primitives:IconLabel Icon="InformationOutline" Text="Asistente" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False"/></Button>
+<Button AutomationProperties.Name="Asistente" Classes="toolbar-link" ToolTip.Tip="Guías de SICAFIN" Command="{Binding AbrirAsistenteCommand}"><primitives:IconLabel Icon="InformationOutline" Text="Asistente" IconSize="20" IconBrush="{DynamicResource OnPrimaryColor}" Gap="8" IsBold="False"/></Button>
                     </StackPanel>
                 </ScrollViewer>
             </Grid>

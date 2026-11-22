@@ -81,7 +81,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         _navigator = new ShellNavigator(
             navigationStore, SidebarViewModel, viewModelFactory, _userName, _userRole, sesion.Tiene);
 
-        _navigator.NavegarA(Rutas.Inicio, null, out _);
+        if (_navigator.NavegarA(Rutas.Inicio, null, out _)) _rutaGuia = Rutas.Inicio;
 
         SystemVersionDisplay = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
 
@@ -104,11 +104,16 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
     private void OnNavigationStorePropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (args.PropertyName is nameof(NavigationStore.IsModalOpen) or nameof(NavigationStore.IsBusy) or nameof(NavigationStore.HayNotificacionAbierta))
+        {
             OnPropertyChanged(nameof(MostrarAvisoNuevo));
+            OnPropertyChanged(nameof(MostrarSugerenciaGuia));
+        }
         if (args.PropertyName == nameof(NavigationStore.CurrentViewModel))
         {
             OnPropertyChanged(nameof(CurrentViewModel));
             OnPropertyChanged(nameof(MostrarAvisoNuevo));
+            OnPropertyChanged(nameof(RutaGuiaActual));
+            OnPropertyChanged(nameof(MostrarSugerenciaGuia));
         }
         else if (args.PropertyName == nameof(NavigationStore.CurrentModalViewModel))
         {
@@ -228,6 +233,9 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         if (_navigator.NavegarA(routeKey, _parametroNavegacion, out string? modulo))
         {
             ModuloActual = modulo;
+            _rutaGuia = routeKey;
+            OnPropertyChanged(nameof(RutaGuiaActual));
+            OnPropertyChanged(nameof(MostrarSugerenciaGuia));
         }
     }
 

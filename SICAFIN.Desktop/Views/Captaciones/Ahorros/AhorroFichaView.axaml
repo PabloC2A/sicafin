@@ -20,7 +20,7 @@
     </UserControl.Styles>
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Libreta de ahorros"
+        <layout:PageHeader x:Name="GuideSavingsHeader" Title="Libreta de ahorros"
                            Breadcrumb="Inicio › Captaciones › Libretas"
                            Subtitle="Consulta, movimientos y operaciones de la cuenta" />
 

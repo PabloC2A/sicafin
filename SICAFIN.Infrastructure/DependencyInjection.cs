@@ -64,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<ContextoAutorizacionDeEscritura>();
         services.AddScoped<SICAFIN.Application.Inicio.IResumenInicioConsulta, ResumenInicioConsulta>();
+        services.AddScoped<SICAFIN.Application.Inicio.IVencimientosCreditoInicioConsulta, VencimientosCreditoInicioConsulta>();
         services.AddScoped<IClienteRepositorio, ClienteRepositorio>();
         services.AddScoped<SICAFIN.Application.Clientes.ISociosOperativosConsulta, ClienteRepositorio>();
         services.AddScoped<SICAFIN.Application.Inicio.IAltasSociosInicioConsulta, ClienteRepositorio>();
@@ -98,6 +99,8 @@ public static class DependencyInjection
         services.AddScoped<ICajaRepositorio, CajaRepositorio>();
         services.AddScoped<ITurnoCajaRepositorio, TurnoCajaRepositorio>();
         services.AddScoped<SICAFIN.Application.Inicio.IFlujoCajaInicioConsulta, TurnoCajaRepositorio>();
+        services.AddScoped<SICAFIN.Application.Inicio.ISupervisionCajaInicioConsulta, TurnoCajaRepositorio>();
+        services.AddScoped<SICAFIN.Application.Inicio.IAgenciaInicioConsulta, AgenciaInicioConsulta>();
         services.AddScoped<ISecuenciaCuenta, SecuenciaCuenta>();
         services.AddScoped<ICuentaAhorroRepositorio, CuentaAhorroRepositorio>();
         services.AddScoped<ICuentaAporteRepositorio, CuentaAporteRepositorio>();

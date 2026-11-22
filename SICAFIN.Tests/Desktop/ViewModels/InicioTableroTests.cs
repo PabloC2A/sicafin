@@ -255,7 +255,10 @@ public sealed class InicioTableroTests
         Assert.Equal(2, vm.PuntosAltas.Max(p => p.Valor));
         Assert.Equal(13, vm.FlujoComparativo.Length);
         Assert.Equal("01/07–07/07", vm.FlujoComparativo[0].Periodo);
-        Assert.Equal(new PuntoFlujoComparativo("09/09–15/09", 250m, 150m), vm.FlujoComparativo[10]);
+        Assert.Equal(new PuntoFlujoComparativo("09/09–15/09", 250m, 150m)
+        {
+            PeriodoDetalle = "09/09/2026 – 15/09/2026"
+        }, vm.FlujoComparativo[10]);
         Assert.Equal("$250.00", vm.FlujoIngresos);
         Assert.Equal("$150.00", vm.FlujoEgresos);
         Assert.Equal("$100.00", vm.FlujoNeto);

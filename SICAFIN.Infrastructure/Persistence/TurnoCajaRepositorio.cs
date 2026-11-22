@@ -5,8 +5,23 @@ using SICAFIN.Domain.Caja;
 namespace SICAFIN.Infrastructure.Persistence;
 
 internal sealed class TurnoCajaRepositorio(SicafinDbContext context) : RepositorioBase<TurnoCaja>(context),
-    ITurnoCajaRepositorio, IFlujoCajaInicioConsulta
+    ITurnoCajaRepositorio, IFlujoCajaInicioConsulta, ISupervisionCajaInicioConsulta
 {
+    public async Task<SupervisionCajaInicioDto> ObtenerAsync(AgenciaInicioDto agencia, DateTime inicioDiaUtc, CancellationToken ct)
+    {
+        var resultado = await (
+            from caja in Contexto.Cajas.AsNoTracking()
+            where caja.SucursalId == agencia.Id
+            join turno in Set.AsNoTracking() on caja.Id equals turno.CajaId
+            where turno.Estado == EstadoTurno.Abierto
+            select turno.AperturaEn)
+            .GroupBy(_ => 1)
+            .Select(g => new { Abiertos = g.Count(), Anteriores = g.Count(apertura => apertura < inicioDiaUtc) })
+            .SingleOrDefaultAsync(ct);
+
+        return new SupervisionCajaInicioDto(agencia.Nombre, resultado?.Abiertos ?? 0, resultado?.Anteriores ?? 0);
+    }
+
     public async Task<TurnoCaja?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.Include(t => t.Movimientos).FirstOrDefaultAsync(t => t.Id == id, ct);
 

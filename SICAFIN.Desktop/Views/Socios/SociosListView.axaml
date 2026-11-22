@@ -29,7 +29,7 @@
     </UserControl.Styles>
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Socios"
+        <layout:PageHeader x:Name="GuidePageHeader" Title="Socios"
                            Subtitle="Busca por nombre o documento y abre la ficha completa del socio."
                            Breadcrumb="Inicio › Socios › Padrón"
                            ShowPrimaryAction="{Binding PuedeRegistrarSocio}"
@@ -54,7 +54,7 @@
                        Text="No se pudo cargar el resumen. Pulse Actualizar para intentar de nuevo." />
         </StackPanel>
 
-        <layout:FilterBar IsEnabled="{Binding !IsBusy}"
+        <layout:FilterBar x:Name="GuideFilter" IsEnabled="{Binding !IsBusy}"
                           SearchText="{Binding Busqueda, Mode=TwoWay}"
                           SearchWatermark="Nombre, documento o número de socio"
                           SearchCommand="{Binding BuscarCommand}"
@@ -93,6 +93,10 @@
                 <primitives:SkeletonBlock Alto="44" Radio="6" />
             </StackPanel>
         </Border>
+
+        <TextBlock x:Name="GuideSociosFicha" Classes="caption-text" TextWrapping="Wrap"
+                   IsVisible="{Binding MostrarResultados}"
+                   Text="Selecciona un socio y pulsa Enter o haz doble clic en su fila para abrir la ficha." />
 
         <controls:StandardTable x:Name="SociosTable" IsVisible="{Binding MostrarResultados}" ContentMinWidth="1120">
             <controls:StandardTable.Header>
@@ -174,6 +178,8 @@
             </controls:StandardTable.Header>
             <controls:StandardTable.Rows>
                 <ListBox Classes="virtualized-table entity-list"
+                         AutomationProperties.Name="Padrón de socios"
+                         AutomationProperties.HelpText="Pulsa Enter para abrir la ficha del socio seleccionado."
                          ItemsSource="{Binding Socios}"
                          SelectedItem="{Binding Seleccionado}"
                          DoubleTapped="AlDobleClicFila">

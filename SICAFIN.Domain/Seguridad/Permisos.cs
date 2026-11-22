@@ -35,6 +35,7 @@ public static class Permisos
 
     public const string InicioInstitucional = "inicio.institucional";
     public const string InicioMayoresAhorros = "inicio.mayores-ahorros";
+    public const string InicioSupervisionCaja = "inicio.supervision-caja";
 
     public const string ReportesVer = "reportes.ver";
 
@@ -50,7 +51,7 @@ public static class Permisos
         AhorrosOperar, AhorrosConsultar, AhorrosAprobar, AhorrosCorregir, AhorrosBloquear,
         CreditosSolicitar, CreditosAprobar, CreditosDesembolsar, CreditosConsultar,
         ContabilidadRegistrar, ContabilidadCerrar, ContabilidadConsultar,
-        ReportesVer, InicioInstitucional, InicioMayoresAhorros,
+        ReportesVer, InicioInstitucional, InicioMayoresAhorros, InicioSupervisionCaja,
         AdminUsuarios, AdminRoles,
         CatalogosConsultar, CatalogosGestionar
     ];

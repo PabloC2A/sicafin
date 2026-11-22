@@ -13,6 +13,7 @@ using SICAFIN.Application.Seguridad.Dtos;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Presentation.Lifecycle;
 using SICAFIN.Desktop.Services;
+using SICAFIN.Desktop.ViewModels.Inicio;
 using SeguridadPermisos = SICAFIN.Domain.Seguridad.Permisos;
 
 namespace SICAFIN.Desktop.ViewModels.Seguridad;
@@ -31,6 +32,7 @@ public sealed partial class PermisoOpcion : ObservableObject
         SeguridadPermisos.CreditosDesembolsar,
         SeguridadPermisos.ContabilidadRegistrar,
         SeguridadPermisos.ContabilidadCerrar,
+        SeguridadPermisos.InicioInstitucional,
         SeguridadPermisos.InicioMayoresAhorros,
         SeguridadPermisos.AdminUsuarios,
         SeguridadPermisos.AdminRoles,
@@ -53,6 +55,7 @@ public sealed partial class PermisoOpcion : ObservableObject
         "ver" => "Ver reportes", "usuarios" => "Gestionar usuarios", "roles" => "Gestionar roles",
         "institucional" => "Ver indicadores institucionales y flujo global",
         "mayores-ahorros" => "Ver nombres y saldos del ranking de ahorros",
+        "supervision-caja" => "Consultar turnos abiertos de su agencia",
         "gestionar" => "Gestionar catálogos", _ => nombre
     };
 
@@ -73,17 +76,30 @@ public sealed partial class GrupoPermisos : ObservableObject
     private bool _expandido;
 
     private string _filtro = string.Empty;
-    public IEnumerable<PermisoOpcion> OpcionesVisibles => string.IsNullOrWhiteSpace(_filtro) || Nombre.Contains(_filtro, StringComparison.OrdinalIgnoreCase)
-        ? Opciones : Opciones.Where(p => p.Nombre.Contains(_filtro, StringComparison.OrdinalIgnoreCase) || p.Etiqueta.Contains(_filtro, StringComparison.OrdinalIgnoreCase));
+    private bool _soloInicio;
+    public IEnumerable<PermisoOpcion> OpcionesVisibles => Opciones.Where(p =>
+        (!_soloInicio || CatalogoInicio.AfectaInicio(p.Nombre))
+        && (_filtro.Length == 0 || Nombre.Contains(_filtro, StringComparison.OrdinalIgnoreCase)
+            || p.Nombre.Contains(_filtro, StringComparison.OrdinalIgnoreCase)
+            || p.Etiqueta.Contains(_filtro, StringComparison.OrdinalIgnoreCase)));
     public bool TieneOpciones => OpcionesVisibles.Any();
-    public void Filtrar(string texto)
+    public void Filtrar(string texto, bool soloInicio)
     {
         _filtro = texto.Trim();
+        _soloInicio = soloInicio;
         OnPropertyChanged(nameof(OpcionesVisibles));
         OnPropertyChanged(nameof(TieneOpciones));
-        if (_filtro.Length > 0) Expandido = true;
+        NotificarResumen();
+        if (TieneOpciones && (_filtro.Length > 0 || _soloInicio)) Expandido = true;
     }
-    public string Resumen => $"{Opciones.Count(o => o.Seleccionado)} de {Opciones.Count}";
+    public string Resumen
+    {
+        get
+        {
+            var visibles = OpcionesVisibles.ToArray();
+            return $"{visibles.Count(o => o.Seleccionado)} de {visibles.Length}";
+        }
+    }
 
     public GrupoPermisos(string nombre) => Nombre = nombre;
 
@@ -133,7 +149,12 @@ public sealed partial class RolesViewModel : ViewModelBase
     public bool HayRolesVisibles => RolesVisibles.Any();
     public bool SinResultadosPermisos => (MostrarFormulario || RolSeleccionado is not null)
         && (MostrarFormulario ? !GruposPermisos.Any(g => g.TieneOpciones) : GruposDelSeleccionado.Count == 0);
-    partial void OnMostrarFormularioChanged(bool value) => OnPropertyChanged(nameof(SinResultadosPermisos));
+    partial void OnMostrarFormularioChanged(bool value)
+    {
+        if (!value) SoloPermisosInicio = false;
+        OnPropertyChanged(nameof(SinResultadosPermisos));
+        ActualizarVistaInicio();
+    }
     partial void OnBusquedaRolesChanged(string value)
     {
         OnPropertyChanged(nameof(RolesVisibles));
@@ -141,8 +162,8 @@ public sealed partial class RolesViewModel : ViewModelBase
     }
     partial void OnBusquedaPermisosChanged(string value)
     {
-        foreach (var grupo in GruposPermisos) grupo.Filtrar(value);
-        OnRolSeleccionadoChanged(RolSeleccionado);
+        FiltrarGruposDePermisos();
+        RefrescarPermisosDelRol(RolSeleccionado);
     }
 
     public ObservableCollection<RolDto> Roles { get; } = [];
@@ -222,6 +243,8 @@ public sealed partial class RolesViewModel : ViewModelBase
             OnPropertyChanged(nameof(AdvertenciasRiesgo));
             OnPropertyChanged(nameof(TieneAdvertenciaRiesgo));
             OnPropertyChanged(nameof(AdvertenciaSegregacion));
+            if (MostrarFormulario && sender is PermisoOpcion permiso && CatalogoInicio.AfectaInicio(permiso.Nombre))
+                ActualizarVistaInicio();
             RevalidarSiTieneError("Permisos", ValidarPermisos);
             CrearRolCommand.NotifyCanExecuteChanged();
         }
@@ -276,6 +299,12 @@ public sealed partial class RolesViewModel : ViewModelBase
     partial void OnRolSeleccionadoChanged(RolDto? value)
     {
         OnPropertyChanged(nameof(PuedeDesactivarSeleccionado));
+        RefrescarPermisosDelRol(value);
+        if (!MostrarFormulario) ActualizarVistaInicio();
+    }
+
+    private void RefrescarPermisosDelRol(RolDto? value)
+    {
         PermisosDelSeleccionado.Clear();
         GruposDelSeleccionado.Clear();
         if (value != null)
@@ -356,6 +385,11 @@ public sealed partial class RolesViewModel : ViewModelBase
             }
 
             await CargarAsync(ligada.Token);
+            if (sesion.SigueVigente(SeguridadPermisos.AdminRoles) && Roles.FirstOrDefault(rol => rol.Id == r.Valor) is { } creado)
+            {
+                BusquedaRoles = string.Empty;
+                RolSeleccionado = creado;
+            }
         }, ex =>
         {
             if (sesion.SigueVigente(SeguridadPermisos.AdminRoles)) _navigationStore.MostrarErrorInesperado(ex);
@@ -448,6 +482,7 @@ public sealed partial class RolesViewModel : ViewModelBase
         ErrorConsulta = "La sesión cambió. Actualice la consulta para continuar.";
         OnPropertyChanged(nameof(PuedeGestionar));
         OnPropertyChanged(nameof(PuedeDesactivarSeleccionado));
+        ActualizarVistaInicio();
     }
 
     private void LimpiarFormulario()

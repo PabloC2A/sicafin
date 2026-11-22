@@ -263,7 +263,11 @@ internal static class DependencyInjectionConfigurator
         services.AddTransient(CrearVistaConSolicitudAislada<ViewModels.Creditos.CreditoSolicitudViewModel>);
         services.AddTransient(CrearVistaConSolicitudAislada<ViewModels.Creditos.CreditoCobranzaViewModel>);
         services.AddTransient(CrearVistaConSolicitudAislada<ViewModels.Creditos.CreditoAprobacionViewModel>);
-        services.AddTransient(CrearVistaConSolicitudAislada<ViewModels.Creditos.CreditoCarteraViewModel>);
+        services.AddTransient(sp => new ViewModels.Creditos.CreditoCarteraViewModel(
+            sp.GetRequiredService<MediadorSolicitudAislada>(), sp.GetRequiredService<SesionActual>(),
+            sp.GetRequiredService<SICAFIN.Application.Reporting.IServicioReportes>(),
+            sp.GetRequiredService<Navigation.Services.NavigationStore>(), sp.GetService<IDialogService>(),
+            sp.GetService<IExportadorReportes>(), iniciarCarga: false));
         services.AddTransient(CrearVistaConSolicitudAislada<ViewModels.Captaciones.Ahorros.AhorroFichaViewModel>);
         services.AddTransient(CrearVistaConSolicitudAislada<ViewModels.Captaciones.Ahorros.AhorroAperturaViewModel>);
         services.AddTransient(CrearVistaConSolicitudAislada<ViewModels.Captaciones.Ahorros.AhorroSolicitudesViewModel>);

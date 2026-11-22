@@ -11,6 +11,16 @@ namespace SICAFIN.Desktop.RemoteCaja;
 
 internal sealed class VentanaCajaRemota : Window, IDisposable
 {
+    private static readonly string[] PasosVentanilla =
+    [
+        "Antes de ingresar, confirme con Administración que este puesto se conecta al servidor y a la agencia previstos.",
+        "Ingrese con su código de usuario y contraseña. Si la sesión caduca durante una operación pendiente, vuelva a ingresar con el mismo usuario.",
+        "Para abrir un turno, seleccione el punto de caja, escriba el saldo inicial en Monto y pulse Abrir turno. Revise el estado y el comprobante mostrado.",
+        "Con un turno abierto, escriba el monto, elija Entrada o Salida, indique la descripción y pulse Registrar movimiento. Compruebe el saldo en el comprobante.",
+        "Si se interrumpe la conexión y el resultado queda pendiente, pulse Reintentar operación pendiente antes de registrar otra operación o cerrar la ventana.",
+        "Para cerrar, cuente el efectivo, escriba el total en Monto y pulse Revisar arqueo. Revise el conteo y la diferencia. Después pulse Confirmar cierre y consulte el comprobante. Si cambia el saldo o el conteo, revise el arqueo nuevamente."
+    ];
+
     private readonly ClienteCajaRemota _cliente;
     private readonly StackPanel _contenido = new() { Spacing = 10, MaxWidth = 700, Margin = new Thickness(24) };
     private readonly TextBlock _estado = new() { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
@@ -65,6 +75,15 @@ internal sealed class VentanaCajaRemota : Window, IDisposable
     }
     private static TextBlock Titulo(string texto) => new() { Text = texto, FontSize = 22, FontWeight = Avalonia.Media.FontWeight.SemiBold };
     private static TextBlock Etiqueta(string texto) => new() { Text = texto };
+    private static Expander GuiaVentanilla()
+    {
+        var instrucciones = new StackPanel { Spacing = 8, Margin = new Thickness(0, 8, 0, 8) };
+        foreach (var texto in PasosVentanilla)
+            instrucciones.Children.Add(new TextBlock { Text = texto, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+        var guia = new Expander { Header = "Guía de ventanilla", Content = instrucciones };
+        AutomationProperties.SetName(guia, "Guía de ventanilla");
+        return guia;
+    }
     private Button Boton(string texto, Func<Task> accion)
     {
         var b = new Button { Content = texto, HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -113,6 +132,7 @@ internal sealed class VentanaCajaRemota : Window, IDisposable
             MostrarCaja(sesion.Nombre);
         }));
         _contenido.Children.Add(_acciones); _contenido.Children.Add(_estado);
+        _contenido.Children.Add(GuiaVentanilla());
     }
     private void MostrarCaja(string nombre)
     {
@@ -167,7 +187,9 @@ internal sealed class VentanaCajaRemota : Window, IDisposable
             _estado.Text = "Sesión cerrada.";
             MostrarLogin();
         }));
-        _contenido.Children.Add(_acciones); MostrarResumen();
+        _contenido.Children.Add(_acciones);
+        _contenido.Children.Add(GuiaVentanilla());
+        MostrarResumen();
     }
     private decimal Monto(bool permiteCero)
     {

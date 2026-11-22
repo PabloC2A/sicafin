@@ -52,9 +52,9 @@ public sealed class InicioRolesPersonalizadosTests : E2EJourneyTest
             if (codigo == "administrador") codigo = "elena.vargas";
             Exitoso(await Send(mundo, new RegistrarUsuario(codigo, "Elena Vargas", Clave, rol.Id, mundo.Usuario)), "registrar perfil inicial");
             var login = await Autenticar(mundo, codigo);
-            List<BloqueInicio> bloques = [BloqueInicio.Turno, BloqueInicio.Proyeccion, BloqueInicio.Socios, BloqueInicio.Mora];
+            List<BloqueInicio> bloques = [BloqueInicio.Turno, BloqueInicio.Proyeccion, BloqueInicio.Socios, BloqueInicio.Mora, BloqueInicio.Vencimientos];
             if (nombre != "Cajero") bloques.AddRange([BloqueInicio.Resumen, BloqueInicio.Flujo]);
-            if (nombre == "Administrador") bloques.Add(BloqueInicio.Ranking);
+            if (nombre == "Administrador") bloques.AddRange([BloqueInicio.Ranking, BloqueInicio.SupervisionCaja]);
             await RevisarInicio(mundo, login, [.. bloques], true, true, true, nombre == "Administrador", titular.Valor.NombreCompleto);
         }
     }

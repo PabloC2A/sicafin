@@ -7,6 +7,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using SICAFIN.Desktop.Controls.Layout;
 
 namespace SICAFIN.Desktop.Views.Inicio;
 
@@ -81,9 +82,13 @@ public sealed partial class InicioView : UserControl
     {
         var ancho = Bounds.Width;
         if (ancho <= 0) return;
-        AjustarTarjetas("KpiGrid", ancho >= 1200 ? 6 : ancho >= 850 ? 3 : ancho >= 500 ? 2 : 1, 12);
+        if (this.FindControl<AdaptiveFieldsGrid>("FiltrosPeriodo") is { } filtros)
+            filtros.MaxColumns = ancho >= 860 ? 4 : 2;
+        AjustarTarjetas("KpiGrid", Math.Clamp((int)(ancho / 198), 1, 5), 12);
         AjustarTarjetas("DetailKpiGrid", ancho >= 1050 ? 4 : ancho >= 500 ? 2 : 1, 12);
-        AjustarTarjetas("FlowKpiGrid", ancho >= 1150 || (ancho >= 600 && ancho < 850) ? 3 : ancho >= 400 ? 2 : 1, 10);
+        var finanzasEnDosColumnas = ancho >= 850 && _viewModel is { VerFlujo: true, VerMora: true };
+        var anchoFlujo = finanzasEnDosColumnas ? (ancho - 14) / 2 : ancho;
+        AjustarTarjetas("FlowKpiGrid", anchoFlujo >= 460 ? 3 : 1, 10);
         AjustarTarjetas("AnalisisGrid", ancho >= 650 ? 2 : 1, 12);
         AjustarTarjetas("ComplementosGrid", ancho >= 950 ? 3 : ancho >= 560 ? 2 : 1, 12);
         foreach (var nombre in new[] { "PrincipalGrid", "CajaGrid", "FinanzasGrid" })

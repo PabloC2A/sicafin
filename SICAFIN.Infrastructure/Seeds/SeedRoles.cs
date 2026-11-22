@@ -10,7 +10,8 @@ namespace SICAFIN.Infrastructure.Seeds;
 /// </summary>
 public static class SeedRoles
 {
-    private static readonly string[] PermisosInicio = [Permisos.InicioInstitucional, Permisos.InicioMayoresAhorros];
+    private static readonly string[] PermisosInicio =
+        [Permisos.InicioInstitucional, Permisos.InicioMayoresAhorros, Permisos.InicioSupervisionCaja];
     private static readonly HashSet<string> PermisosAdministradorAnterior = Permisos.Todos()
         .Except(PermisosInicio, StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
 

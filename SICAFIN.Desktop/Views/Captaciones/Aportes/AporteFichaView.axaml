@@ -16,7 +16,7 @@
         </Style>
     </UserControl.Styles>
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Certificados de aportación"
+        <layout:PageHeader x:Name="GuideShareHeader" Title="Certificados de aportación"
                            Breadcrumb="Inicio › Captaciones › Aportes"
                            Subtitle="Capital social, movimientos y operaciones del socio" ShowPrimaryAction="False" />
 

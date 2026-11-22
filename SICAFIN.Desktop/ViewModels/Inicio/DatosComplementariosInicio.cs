@@ -24,6 +24,7 @@ public sealed partial class DatosComplementariosInicio : ObservableObject
     [ObservableProperty] private string _mensajeVacio = "Cargando información…";
     [ObservableProperty] private string _capitalRecuperado = "—";
     [ObservableProperty] private string _capitalPendiente = "—";
+    [ObservableProperty] private string _capitalDesembolsadoMes = "—";
     [ObservableProperty] private double _maxDesembolsos = 1;
     [ObservableProperty] private double _maxCapitalProducto = 1;
     [ObservableProperty] private DatoGrafico[] _capitalPorProducto = [];
@@ -73,14 +74,19 @@ public sealed partial class DatosComplementariosInicio : ObservableObject
         {
             var fecha = mes.AddMonths(i);
             var monto = foto.Desembolsos.FirstOrDefault(d => d.Anio == fecha.Year && d.Mes == fecha.Month)?.Monto ?? 0;
-            return new DatoGrafico(fecha.ToString("MMM yy", CultureInfo.GetCultureInfo("es-EC")), (double)monto, Dinero(monto), "#1B4965");
+            var cultura = CultureInfo.GetCultureInfo("es-EC");
+            return new DatoGrafico(fecha.ToString("MMM yy", cultura), (double)monto, Dinero(monto), "#1B4965")
+            {
+                Detalle = fecha.ToString("MMMM yyyy", cultura)
+            };
         }).ToArray();
         MaxDesembolsos = Math.Max(1, Desembolsos.Max(e => e.Valor));
+        CapitalDesembolsadoMes = Desembolsos[^1].TextoValor;
     }
 
     public void NoDisponible(string mensaje)
     {
-        AhorroTotal = CarteraTotal = TotalCreditos = PorcentajeRecuperacion = CapitalRecuperado = CapitalPendiente = "—";
+        AhorroTotal = CarteraTotal = TotalCreditos = PorcentajeRecuperacion = CapitalRecuperado = CapitalPendiente = CapitalDesembolsadoMes = "—";
         DetalleAhorro = DetalleCartera = "Información no disponible";
         EstadoConsulta = MensajeVacio = mensaje;
         ComposicionCartera.Clear(); RecuperacionCartera.Clear();

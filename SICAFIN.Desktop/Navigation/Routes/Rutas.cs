@@ -91,4 +91,21 @@ public static class Rutas
     public const string CatalogosFinancieros = nameof(CatalogosFinancieros);
     public const string ServiciosExternos = nameof(ServiciosExternos);
     public const string ConfiguracionGeneral = nameof(ConfiguracionGeneral);
+
+    internal static string PantallaParaGuia(string ruta) => ruta switch
+    {
+        Clientes or PadronClientes => Socios,
+        RegistrarCliente => RegistrarSocio,
+        ActualizarCliente or FichaCliente => FichaSocio,
+        Prestamos => Creditos,
+        NuevoCredito => SolicitudCredito,
+        DesembolsoCredito => AprobacionCredito,
+        CobranzaRecuperacion => CarteraCredito,
+        Seguridad => UsuariosSistema,
+        MenuAportes or MenuDPF => MenuAhorros,
+        MenuVentanilla => Caja,
+        MenuProductos => Productos,
+        MenuPuntosCaja or MenuCatalogos => Administracion,
+        _ => ruta
+    };
 }

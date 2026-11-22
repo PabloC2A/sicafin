@@ -10,9 +10,8 @@ namespace SICAFIN.Desktop.Controls.Charts;
 /// <summary>Valores agregados solo para la presentación, conservando precisión monetaria.</summary>
 public sealed record PuntoFlujoComparativo(string Periodo, decimal Entradas, decimal Salidas)
 {
+    public string? PeriodoDetalle { get; init; }
     public decimal Neto => Entradas - Salidas;
-    public string TextoDetalle => FormattableString.Invariant(
-        $"{Periodo} · Entradas: ${Entradas:N2} · Salidas: ${Salidas:N2} · Neto: ${Neto:N2}");
 }
 
 /// <summary>Entradas y salidas en columnas, con el flujo neto en la misma escala.</summary>

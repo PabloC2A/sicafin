@@ -140,6 +140,7 @@ public sealed partial class MainShellViewModel
 
         _inicioBloqueo = Stopwatch.GetTimestamp();
         _sesion.Bloquear();
+        AsistenteAbierto = false;
         navigationStore.Clear();
         DetenerActualizacionAvisos();
         NotificacionesAbiertas = false;
@@ -167,7 +168,10 @@ public sealed partial class MainShellViewModel
         void CerrarSiRevocada()
         {
             if (!_disposed && !_sesion.Autenticado)
+            {
+                AsistenteAbierto = false;
                 navigationStore.SolicitarCierreSesion("Su sesión dejó de estar vigente. Vuelva a ingresar.");
+            }
         }
 
         if (!AdaptadorUiAvalonia.IntentarPostearSegundoPlano(CerrarSiRevocada)) CerrarSiRevocada();

@@ -38,7 +38,7 @@
                            PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a la lista"
                            PrimaryActionCommand="{Binding VolverCommand}" />
 
-        <Expander Header="Consultar otra ficha" IsExpanded="{Binding MostrarSinSocio}" HorizontalAlignment="Stretch">
+        <Expander x:Name="GuideSocioSearch" Header="Consultar otra ficha" IsExpanded="{Binding MostrarSinSocio}" HorizontalAlignment="Stretch">
             <forms:SearchBox SearchText="{Binding BusquedaSocio, Mode=TwoWay}" SearchCommand="{Binding ConsultarCommand}" ShowClearButton="True" Watermark="Número de socio, documento o apellidos" />
         </Expander>
 
@@ -60,7 +60,7 @@
                         <TextBlock Text="{Binding Detalle.NombreCompleto, StringFormat={}Nombre del socio: {0}}" Foreground="{DynamicResource OnPrimaryColor}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,12,6" />
                         <primitives:StatusBadge Text="{Binding Detalle.Estado}" Kind="{Binding BadgeKind}" />
                     </WrapPanel>
-                    <Button Grid.Column="2" AutomationProperties.Name="Acciones del socio" Classes="socio-menu" ToolTip.Tip="Acciones del socio" VerticalAlignment="Top">
+                    <Button x:Name="GuideSocioActions" Grid.Column="2" AutomationProperties.Name="Acciones del socio" Classes="socio-menu" ToolTip.Tip="Acciones del socio" VerticalAlignment="Top">
                         <material:MaterialIcon Kind="Menu" Width="26" Height="26" Foreground="{DynamicResource OnPrimaryColor}" />
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
@@ -127,7 +127,7 @@
             <layout:DetailTabs Frameless="True" MinHeight="360" SelectedTabIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
                 <layout:DetailTabs.Tabs>
                     <TabItem>
-                        <TabItem.Header><primitives:IconLabel Icon="ViewDashboardOutline" Text="General" Gap="8" /></TabItem.Header>
+                        <TabItem.Header><primitives:IconLabel x:Name="GuideSocioGeneral" Icon="ViewDashboardOutline" Text="General" Gap="8" /></TabItem.Header>
                         <Border Background="{DynamicResource MutedSurfaceColor}" Padding="20">
                             <StackPanel Spacing="24">
                                 <TextBlock Text="RESUMEN FINANCIERO" Classes="micro-header" />
@@ -276,7 +276,7 @@
                     </TabItem>
 
                     <TabItem>
-                        <TabItem.Header><primitives:IconLabel Icon="FileDocumentOutline" Text="Datos personales" Gap="8" /></TabItem.Header>
+                        <TabItem.Header><primitives:IconLabel x:Name="GuideSocioPersonal" Icon="FileDocumentOutline" Text="Datos personales" Gap="8" /></TabItem.Header>
                         <StackPanel Spacing="12">
 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16"><TextBlock Text="Datos personales" Classes="socio-section-title" VerticalAlignment="Center"/><Button Grid.Column="1" AutomationProperties.Name="Editar datos básicos" Content="Editar datos básicos" Classes="primary-button" Command="{Binding EditarCommand}" IsVisible="{Binding PuedeEditarDatos}"/></Grid>
 <layout:AdaptiveFieldsGrid Margin="0,8,0,0" MaxColumns="4" ColumnSpacing="12" RowSpacing="12">
@@ -579,7 +579,7 @@
                     </TabItem>
 
                     <TabItem>
-                        <TabItem.Header><primitives:IconLabel Icon="History" Text="Historial" Gap="8" /></TabItem.Header>
+                        <TabItem.Header><primitives:IconLabel x:Name="GuideSocioHistory" Icon="History" Text="Historial" Gap="8" /></TabItem.Header>
                         <StackPanel Spacing="8" Margin="0,4,0,0">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                                 <TextBlock Text="Actividad del socio" Classes="socio-section-title" VerticalAlignment="Center" />

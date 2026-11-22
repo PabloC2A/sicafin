@@ -106,7 +106,8 @@ public sealed class InicioCierrePermisosTests
             List<Type> esperadas = [];
             if (caja) esperadas.AddRange([typeof(ObtenerTurnoDelOperador), typeof(ObtenerHistorialProyeccionInicio)]);
             if (socios) esperadas.Add(typeof(ObtenerAltasSociosInicio));
-            if (mora) esperadas.Add(typeof(ListarCarteraVencida));
+            if (mora) esperadas.AddRange([typeof(ListarCarteraVencida), typeof(ObtenerVencimientosCreditoInicio)]);
+            if (permisos.Contains(Permisos.InicioSupervisionCaja)) esperadas.Add(typeof(ObtenerSupervisionCajaInicio));
             if (institucional) esperadas.AddRange([typeof(ObtenerResumenInicio), typeof(ObtenerFlujoCajaInicio)]);
             if (ranking) esperadas.Add(typeof(ListarMayoresAhorrosInicio));
             var recibidas = m.ReceivedCalls().Select(c => c.GetArguments()[0]!.GetType()).ToArray();

@@ -62,9 +62,11 @@ internal sealed class TableroInicioCalculado
     public string AgrupacionFlujo { get; private set; } = "";
     public bool HayCoberturaFlujo { get; private set; }
     public string NotaCoberturaFlujo { get; private set; } = "Información de caja no disponible.";
+    public string PeriodoDatosFlujo { get; private set; } = string.Empty;
     public string FlujoIngresos { get; private set; } = "$0";
     public string FlujoEgresos { get; private set; } = "$0";
     public string FlujoNeto { get; private set; } = "$0";
+    public string PeriodoAplicado { get; private set; } = string.Empty;
 
     private (DateOnly Desde, DateOnly Hasta) RangoEfectivo()
     {
@@ -80,6 +82,7 @@ internal sealed class TableroInicioCalculado
             "Últimos 30 días" => (_hoy.AddDays(-29), _hoy),
             "Últimos 90 días" => (_hoy.AddDays(-89), _hoy),
             "Año actual" => (new DateOnly(_hoy.Year, 1, 1), _hoy),
+            "Todo" => (InicioHistoricoDisponible(), _hoy),
             _ => (InicioDatos(), _hoy),
         };
     }
@@ -88,11 +91,23 @@ internal sealed class TableroInicioCalculado
         ? new DateOnly(_hoy.Year, 1, 1)
         : _socios.Min(s => s.FechaIngreso);
 
+    private DateOnly InicioHistoricoDisponible()
+    {
+        var inicioSocios = InicioDatos();
+        if (!TieneFlujo || _flujoPorDia.Count == 0) return inicioSocios;
+        var inicioCaja = _flujoPorDia.Keys.Min();
+        if (_socios.Count == 0) return inicioCaja;
+        return inicioSocios < inicioCaja ? inicioSocios : inicioCaja;
+    }
+
     private void AplicarPeriodo()
     {
         // La dona (composición actual) y las barras de mora (foto sin fecha en
         // el DTO) no dependen del período; aquí van los 8 KPIs del tablero.
         var (desde, hasta) = RangoEfectivo();
+        PeriodoAplicado = desde <= hasta
+            ? FormattableString.Invariant($"Período aplicado: {desde:dd/MM/yyyy} – {hasta:dd/MM/yyyy}")
+            : "Revise las fechas del período seleccionado.";
         var altas = _socios.Where(s => s.FechaIngreso >= desde && s.FechaIngreso <= hasta).ToArray();
         var totalAltas = altas.Sum(s => s.Cantidad);
         var longitud = hasta.DayNumber - desde.DayNumber + 1;
@@ -177,7 +192,12 @@ internal sealed class TableroInicioCalculado
         {
             var fecha = semanal ? desde.AddDays(indice * 7) : primerMes.AddMonths(indice * mesesPorPunto);
             var etiqueta = fecha.ToString(semanal ? "dd/MM" : "MM/yy", CultureInfo.InvariantCulture);
-            return new DatoGrafico(etiqueta, cantidad, cantidad.ToString("N0", CultureInfo.InvariantCulture), "#1B4965");
+            var final = indice == cantidades.Length - 1 ? hasta
+                : semanal ? fecha.AddDays(6) : fecha.AddMonths(mesesPorPunto).AddDays(-1);
+            return new DatoGrafico(etiqueta, cantidad, cantidad.ToString("N0", CultureInfo.InvariantCulture), "#1B4965")
+            {
+                Detalle = FormatearIntervalo(fecha < desde ? desde : fecha, final)
+            };
         }).ToArray();
         MaxAltas = Math.Max(1, cantidades.Max());
     }
@@ -203,6 +223,7 @@ internal sealed class TableroInicioCalculado
             : "Movimientos de caja disponibles para los últimos 365 días.";
         desde = desde < limiteDisponible ? limiteDisponible : desde;
         hasta = hasta > _hoy ? _hoy : hasta;
+        PeriodoDatosFlujo = FormatearIntervalo(desde, hasta);
 
         var cubetas = new List<(DateOnly Fecha, decimal Ingresos, decimal Egresos)>();
         for (var dia = desde; dia <= hasta; dia = dia.AddDays(1))
@@ -231,9 +252,16 @@ internal sealed class TableroInicioCalculado
             var etiqueta = cubetas.Count <= 31 ? primero.ToString("dd/MM", CultureInfo.InvariantCulture)
                 : cubetas.Count <= 93 ? FormattableString.Invariant($"{primero:dd/MM}–{ultimo:dd/MM}")
                 : primero.ToString("MM/yy", CultureInfo.InvariantCulture);
-            return new PuntoFlujoComparativo(etiqueta, g.Sum(x => x.Ingresos), g.Sum(x => x.Egresos));
+            return new PuntoFlujoComparativo(etiqueta, g.Sum(x => x.Ingresos), g.Sum(x => x.Egresos))
+            {
+                PeriodoDetalle = FormatearIntervalo(primero, ultimo)
+            };
         }).ToArray();
     }
+
+    private static string FormatearIntervalo(DateOnly desde, DateOnly hasta) =>
+        desde == hasta ? FormattableString.Invariant($"{desde:dd/MM/yyyy}")
+            : FormattableString.Invariant($"{desde:dd/MM/yyyy} – {hasta:dd/MM/yyyy}");
 
     private static (string Texto, string Kind) Porcentaje(int diferencia, int previo)
     {

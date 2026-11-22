@@ -16,22 +16,23 @@ public sealed partial class SetupGuide
         if (!IsVisible || positioningPending || Bounds.Width <= 0 || Bounds.Height <= 0) return;
         var width = Bounds.Width;
         var height = Bounds.Height;
-        card.Width = Math.Max(0, Math.Min(step < 0 ? 920 : 400, width - 32));
-        if (step < 0 || card.MaxHeight > height - 32) card.MaxHeight = Math.Max(0, height - 32);
-        var hole = TargetBounds(width, height);
+        var paso = step >= 0 && step < steps.Length ? steps[step] : null;
+        card.Width = Math.Max(0, Math.Min(paso is null ? 860 : 400, width - 32));
+        if (paso is null || card.MaxHeight > height - 32) card.MaxHeight = Math.Max(0, height - 32);
+        var hole = paso is null ? default : TargetBounds(width, height, paso.Route is not null);
         if (hole.Width <= 0 || hole.Height <= 0)
         {
+            shade.Children.Clear();
+            Dim(new Rect(0, 0, width, height));
             // During page layout, keep the last anchored position. Only the
             // welcome screen belongs in the center of the window.
-            if (step >= 0)
+            if (paso is not null)
             {
                 card.Margin = new Thickness(
                     Math.Clamp(card.Margin.Left, 16, Math.Max(16, width - card.Width - 16)),
                     Math.Clamp(card.Margin.Top, 16, Math.Max(16, height - card.Bounds.Height - 16)), 0, 0);
                 return;
             }
-            shade.Children.Clear();
-            Dim(new Rect(0, 0, width, height));
             card.HorizontalAlignment = HorizontalAlignment.Center;
             card.VerticalAlignment = VerticalAlignment.Center;
             card.Margin = new Thickness(16);
@@ -57,7 +58,7 @@ public sealed partial class SetupGuide
             else hole = new Rect(hole.X, hole.Y, hole.Width, Math.Min(48, hole.Height));
         }
         var minimumLeft = 16d;
-        if (steps[step].Route is not null && pageScroll?.TranslatePoint(default, this) is { } pageOrigin
+        if (paso?.Route is not null && pageScroll?.TranslatePoint(default, this) is { } pageOrigin
             && width - pageOrigin.X >= card.Width + 32)
             minimumLeft = Math.Max(16, pageOrigin.X + 16);
         var left = Math.Clamp(hole.Center.X - card.Width / 2, minimumLeft, Math.Max(minimumLeft, width - card.Width - 16));
@@ -89,23 +90,24 @@ public sealed partial class SetupGuide
 
         shade.Children.Clear();
         Dim(new Rect(0, 0, width, height));
-        var pointerX = Math.Clamp(hole.Center.X - left, 24, card.Width - 24);
+        var inset = Math.Min(24, card.Width / 2);
+        var pointerX = Math.Clamp(hole.Center.X - left, inset, card.Width - inset);
         var arrow = new Polygon
         {
             Points = above
-                ? new Points { new Point(pointerX - 9, 0), new Point(pointerX + 9, 0), new Point(pointerX, 10) }
-                : new Points { new Point(pointerX - 9, 10), new Point(pointerX + 9, 10), new Point(pointerX, 0) }
+                ? new Points { new Point(0, 0), new Point(18, 0), new Point(9, 10) }
+                : new Points { new Point(0, 10), new Point(18, 10), new Point(9, 0) }
         };
         arrow.Bind(Shape.FillProperty, new DynamicResourceExtension("SurfaceColor"));
-        Canvas.SetLeft(arrow, left); Canvas.SetTop(arrow, above ? top + card.Bounds.Height - 1 : top - 9);
+        Canvas.SetLeft(arrow, left + pointerX - 9); Canvas.SetTop(arrow, above ? top + card.Bounds.Height - 1 : top - 9);
         shade.Children.Add(arrow);
     }
 
-    private Rect TargetBounds(double width, double height)
+    private Rect TargetBounds(double width, double height, bool anclaDePantalla)
     {
-        if (target is null || target.TranslatePoint(default, this) is not { } point) return default;
+        if (target is not { IsEffectivelyVisible: true } || target.TranslatePoint(default, this) is not { } point) return default;
         var rect = new Rect(point, target.Bounds.Size).Intersect(new Rect(0, 0, width, height));
-        if (steps[step].Route is not null && pageScroll is not null && pageScroll.TranslatePoint(default, this) is { } origin)
+        if (anclaDePantalla && pageScroll is not null && pageScroll.TranslatePoint(default, this) is { } origin)
             rect = rect.Intersect(new Rect(origin, pageScroll.Bounds.Size));
         return rect;
     }

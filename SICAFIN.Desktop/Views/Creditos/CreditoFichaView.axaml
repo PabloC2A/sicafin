@@ -15,7 +15,7 @@
         </Style>
     </UserControl.Styles>
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Ficha del crédito"
+        <layout:PageHeader x:Name="GuideCreditHeader" Title="Ficha del crédito"
                            Breadcrumb="Inicio › Créditos › Consulta"
                            Subtitle="Plan de pagos, movimientos, respaldo y cobros"
                            ShowPrimaryAction="{Binding PuedeSolicitarCredito}"
@@ -29,7 +29,7 @@
                 <TextBlock Text="Consultar créditos" Classes="card-heading" />
                 <TextBlock Text="Consulte directamente por número de operación o seleccione un socio para ver sus créditos." Classes="caption-text" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                    <TextBox AutomationProperties.Name="Número de crédito" Text="{Binding BusquedaNumeroCredito}" PlaceholderText="CRE-01-000001">
+                    <TextBox x:Name="GuideCreditSearch" AutomationProperties.Name="Número de crédito" Text="{Binding BusquedaNumeroCredito}" PlaceholderText="CRE-01-000001">
                         <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarCommand}" /></TextBox.KeyBindings>
                     </TextBox>
                     <Button Grid.Column="1" AutomationProperties.Name="Buscar por socio" Classes="secondary-button" Content="Buscar por socio" Command="{Binding AbrirSelectorSocioCommand}" />

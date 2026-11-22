@@ -238,10 +238,8 @@
                       IsVisible="{Binding IsExpanded}">
                     <Border Width="40" Height="40" CornerRadius="20"
                             Background="{DynamicResource SidebarAccentColor}">
-                        <TextBlock Text="{Binding UserInitial}"
-                                   FontSize="{DynamicResource AvatarInitialFontSize}" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextOnSecondaryColor}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock Classes="sidebar-user-initial" Text="{Binding UserInitial}"
+                                   FontSize="{DynamicResource AvatarInitialFontSize}" Margin="0,0,0,2" />
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="{Binding UserName}"
@@ -261,8 +259,8 @@
                 </Grid>
                 <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource SidebarAccentColor}"
                         HorizontalAlignment="Center" IsVisible="{Binding IsCollapsed}" ToolTip.Tip="{Binding UserName}">
-                    <TextBlock Text="{Binding UserInitial}" FontSize="{DynamicResource BodyTextFontSize}" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextOnSecondaryColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Classes="sidebar-user-initial" Text="{Binding UserInitial}"
+                               FontSize="{DynamicResource BodyTextFontSize}" />
                 </Border>
                 <Button AutomationProperties.Name="Cerrar sesión" Classes="sidebar-logout"
                         ToolTip.Tip="Cerrar sesión"

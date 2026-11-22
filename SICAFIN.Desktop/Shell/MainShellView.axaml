@@ -18,13 +18,24 @@
                               DataContext="{Binding SidebarViewModel}" />
 
             <Grid Grid.Column="1"
-                  RowDefinitions="Auto,*">
+                  RowDefinitions="Auto,Auto,*">
 
                 <!-- Fixed Header -->
                 <layout:Header Grid.Row="0" Margin="6,12,12,0" />
 
+                <Border Grid.Row="1" Classes="info-banner" Margin="6,8,12,0"
+                        IsVisible="{Binding MostrarSugerenciaGuia}" Padding="12,8">
+                    <WrapPanel ItemSpacing="10" LineSpacing="6">
+                        <TextBlock Classes="info-banner-text" VerticalAlignment="Center" Text="Hay una guía para esta pantalla." />
+                        <Button Content="Ver guía" Classes="table-action" Command="{Binding AbrirGuiaSugeridaCommand}"
+                                AutomationProperties.Name="Ver guía de la pantalla actual" />
+                        <Button Content="Ocultar sugerencia" Classes="table-action" Command="{Binding DescartarSugerenciaGuiaCommand}"
+                                AutomationProperties.Name="Ocultar sugerencia de esta pantalla" />
+                    </WrapPanel>
+                </Border>
+
                 <!-- Content Area -->
-                <Border x:Name="GuidePageArea" Grid.Row="1"
+                <Border x:Name="GuidePageArea" Grid.Row="2"
                         Background="{DynamicResource PageSurfaceColor}">
                     <ScrollViewer x:Name="PageScroll" HorizontalScrollBarVisibility="Disabled"
                                   VerticalScrollBarVisibility="Auto"

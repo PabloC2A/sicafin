@@ -12,7 +12,7 @@
              xmlns:converters="using:SICAFIN.Desktop.Presentation.Converters">
 
     <StackPanel Spacing="16" Margin="0,0,0,24">
-        <layout:PageHeader Title="Créditos y cobros"
+        <layout:PageHeader x:Name="GuideCarteraHeader" Title="Créditos y cobros"
                            Breadcrumb="Inicio › Créditos › Cartera"
                            Subtitle="Atrasos, arreglos de pago y cobro a respaldos"
                            ShowSecondaryAction="True" SecondaryIconKind="ArrowLeft" SecondaryActionText="Volver al crédito"
@@ -34,7 +34,7 @@
                 </Grid>
                 <TextBlock Text="{Binding ErrorCartera}" IsVisible="{Binding HayErrorCartera}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryColor}" />
 
-                <layout:FilterBar Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
+                <layout:FilterBar x:Name="GuideFilter" Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}"
                                   SearchWatermark="Buscar número de crédito, titular o rango…"
                                   FilterHint="La búsqueda y los días de atraso se aplican automáticamente."
                                   SearchCommand="{Binding AplicarFiltroCommand}"
@@ -48,7 +48,7 @@
                         </StackPanel>
                     </layout:FilterBar.Filters>
                 </layout:FilterBar>
-                <Border Background="{DynamicResource MutedSurfaceColor}"
+                <Border x:Name="GuideCarteraTotals" Background="{DynamicResource MutedSurfaceColor}"
                         BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                         CornerRadius="8" Padding="12,8">
                     <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">

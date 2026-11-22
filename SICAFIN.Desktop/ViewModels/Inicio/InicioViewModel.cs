@@ -49,7 +49,8 @@ public sealed partial class InicioViewModel : ViewModelBase
 
     private readonly IMediator _mediador;
     private readonly NavigationStore _navigationStore;
-    private readonly DateOnly _hoy;
+    private readonly IFechaOperativa _fecha;
+    private DateOnly _hoy;
     private IReadOnlyList<GrupoSociosInicioDto> _gruposSocios = [];
     private IReadOnlyList<FilaCarteraDto> _filasMora = [];
     private Dictionary<DateOnly, (decimal Ingresos, decimal Egresos)> _flujoPorDia = [];
@@ -86,6 +87,11 @@ public sealed partial class InicioViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _presetSeleccionado = "Últimos 90 días";
+
+    [ObservableProperty]
+    private string _periodoAplicado = string.Empty;
+
+    internal string PeriodoDatosFlujo { get; private set; } = string.Empty;
 
     [ObservableProperty]
     private DateTime? _desde;
@@ -242,6 +248,7 @@ public sealed partial class InicioViewModel : ViewModelBase
         ActualizarBloques();
         _navigationStore = navigationStore;
         _mediador = mediador;
+        _fecha = fecha;
         _hoy = fecha.Hoy;
         FechaActual = FormatoFecha.Larga(_hoy);
         IniciarCarga(CargarAsync, _navigationStore.MostrarErrorInesperado);
@@ -263,6 +270,7 @@ public sealed partial class InicioViewModel : ViewModelBase
         OnPropertyChanged(nameof(TurnoKpiDetalle));
         OnPropertyChanged(nameof(SaldoTurnoActual));
         OnPropertyChanged(nameof(ResumenTurno));
+        OnPropertyChanged(nameof(HayAvisoCierreTurno));
     }
     partial void OnCreditosEnMoraChanged(int value)
     {

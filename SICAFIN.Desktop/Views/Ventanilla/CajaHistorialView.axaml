@@ -14,7 +14,7 @@
         <layout:PageHeader Title="Historial de turnos" Breadcrumb="Inicio › Caja › Historial" Subtitle="Consulta los turnos y revisa sus saldos y movimientos" PrimaryIconKind="ArrowLeft" PrimaryActionText="Volver a ventanilla" PrimaryActionCommand="{Binding VolverCommand}" SecondaryActionText="Recargar" ShowSecondaryAction="True" SecondaryActionCommand="{Binding RecargarCommand}" />
         <Border Classes="toolbar-card">
             <StackPanel Spacing="12">
-                <layout:AdaptiveFieldsGrid IsEnabled="{Binding !IsBusy}" MaxColumns="3" CollapseWidth="760" ColumnSpacing="12" RowSpacing="12">
+                <layout:AdaptiveFieldsGrid x:Name="GuideHistoryFilter" IsEnabled="{Binding !IsBusy}" MaxColumns="3" CollapseWidth="760" ColumnSpacing="12" RowSpacing="12">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Filtrar cajero o estado en la lista" Classes="form-label" />
                         <forms:SearchBox Mode="Automatic" SearchText="{Binding SearchText, Mode=TwoWay}" Watermark="Nombre del cajero o estado" SearchCommand="{Binding FiltrarCommand}" />
@@ -39,7 +39,7 @@
         <Border Classes="form-error-alert" IsVisible="{Binding HayErrorCarga}"><TextBlock Text="{Binding ErrorCarga}" Classes="form-error-alert-text" /></Border>
         <Border Classes="card">
             <StackPanel Spacing="12">
-                <TextBlock Text="Turnos" Classes="card-heading" />
+                <TextBlock x:Name="GuideHistoryList" Text="Turnos" Classes="card-heading" />
                 <TextBlock Text="Selecciona una fila para revisar el detalle debajo de la lista." Classes="field-help" />
                 <controls:StandardTable ContentMinWidth="860" IsVisible="{Binding !MostrarVacio}">
                     <controls:StandardTable.Header>

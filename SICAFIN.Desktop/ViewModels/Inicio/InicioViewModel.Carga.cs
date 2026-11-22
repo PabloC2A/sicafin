@@ -3,6 +3,7 @@ using MediatR;
 using SICAFIN.Application.Caja.Consultas;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Inicio;
+using SICAFIN.Desktop.Services;
 using SICAFIN.Domain.Common;
 
 namespace SICAFIN.Desktop.ViewModels.Inicio;
@@ -31,6 +32,24 @@ public sealed partial class InicioViewModel
         var pendientes = bloques.ToList();
         if (CargandoProyeccion && !pendientes.Contains(BloqueInicio.Proyeccion)) pendientes.Add(BloqueInicio.Proyeccion);
         if (CargandoFlujo && !pendientes.Contains(BloqueInicio.Flujo)) pendientes.Add(BloqueInicio.Flujo);
+        if (CargandoVencimientos && !pendientes.Contains(BloqueInicio.Vencimientos)) pendientes.Add(BloqueInicio.Vencimientos);
+        var hoy = _fecha.Hoy;
+        if (_hoy != hoy)
+        {
+            _hoy = hoy;
+            FechaActual = FormatoFecha.Larga(hoy);
+            // Un nuevo día cambia la ventana del historial. Evita publicar el período nuevo con los datos de ayer.
+            if (Visible(BloqueInicio.Flujo))
+            {
+                LimpiarBloque(BloqueInicio.Flujo);
+                if (!pendientes.Contains(BloqueInicio.Flujo)) pendientes.Add(BloqueInicio.Flujo);
+            }
+            if (Visible(BloqueInicio.Vencimientos))
+            {
+                LimpiarBloque(BloqueInicio.Vencimientos);
+                if (!pendientes.Contains(BloqueInicio.Vencimientos)) pendientes.Add(BloqueInicio.Vencimientos);
+            }
+        }
         bloques = pendientes;
         var revision = ++_revisionConsulta;
         _consultaEnCurso?.Cancel();
@@ -41,12 +60,13 @@ public sealed partial class InicioViewModel
 
         CargandoProyeccion = bloques.Contains(BloqueInicio.Proyeccion) && Visible(BloqueInicio.Proyeccion);
         CargandoFlujo = bloques.Contains(BloqueInicio.Flujo) && Visible(BloqueInicio.Flujo);
+        CargandoVencimientos = bloques.Contains(BloqueInicio.Vencimientos) && Visible(BloqueInicio.Vencimientos);
         ActualizarErrores();
         try
         {
             await EjecutarOperacionAsync(async () =>
             {
-                foreach (var bloque in bloques.Where(b => b is not (BloqueInicio.Flujo or BloqueInicio.Proyeccion)))
+                foreach (var bloque in bloques.Where(b => b is not (BloqueInicio.Flujo or BloqueInicio.Proyeccion or BloqueInicio.Vencimientos)))
                 {
                     if (!Vigente()) return;
                     if (!Visible(bloque)) continue;
@@ -65,6 +85,11 @@ public sealed partial class InicioViewModel
                 await CargarBloqueAsync(BloqueInicio.Proyeccion, Vigente, ligada.Token);
                 if (Vigente()) CargandoProyeccion = false;
             }
+            if (Vigente() && CargandoVencimientos && Visible(BloqueInicio.Vencimientos))
+            {
+                await CargarBloqueAsync(BloqueInicio.Vencimientos, Vigente, ligada.Token);
+                if (Vigente()) CargandoVencimientos = false;
+            }
             if (Vigente() && CargandoFlujo && Visible(BloqueInicio.Flujo))
             {
                 await CargarBloqueAsync(BloqueInicio.Flujo, Vigente, ligada.Token);
@@ -77,6 +102,7 @@ public sealed partial class InicioViewModel
             {
                 CargandoProyeccion = false;
                 CargandoFlujo = false;
+                CargandoVencimientos = false;
             }
             if (ReferenceEquals(_consultaEnCurso, ligada)) _consultaEnCurso = null;
         }
@@ -102,9 +128,10 @@ public sealed partial class InicioViewModel
                 return Task.FromResult<IReadOnlyList<DomainError>>([]);
             }
 
+            var fechaProyeccion = _fecha.Hoy;
             return Consultar(new ObtenerHistorialProyeccionInicio(turno.Id),
                 historial => Complementarios.PublicarProyeccion(
-                    ProyeccionCajaCalculada.Calcular(turno, historial, _hoy), turno.SaldoSistema));
+                    ProyeccionCajaCalculada.Calcular(turno, historial, fechaProyeccion), turno.SaldoSistema));
         }
 
         try
@@ -115,6 +142,8 @@ public sealed partial class InicioViewModel
                 BloqueInicio.Proyeccion => await ConsultarProyeccionAsync(),
                 BloqueInicio.Socios => await Consultar(new ObtenerAltasSociosInicio(), socios => _gruposSocios = socios),
                 BloqueInicio.Mora => await Consultar(new ListarCarteraVencida(), f => _filasMora = f),
+                BloqueInicio.Vencimientos => await Consultar(new ObtenerVencimientosCreditoInicio(), PublicarVencimientos),
+                BloqueInicio.SupervisionCaja => await Consultar(new ObtenerSupervisionCajaInicio(), PublicarSupervisionCaja),
                 BloqueInicio.Resumen => await Consultar(new ObtenerResumenInicio(), Complementarios.Publicar),
                 BloqueInicio.Flujo => await Consultar(new ObtenerFlujoCajaInicio(_hoy.AddDays(-364), _hoy), dias =>
                 {
@@ -171,6 +200,8 @@ public sealed partial class InicioViewModel
             BloqueInicio.Proyeccion => "la proyección de caja",
             BloqueInicio.Socios => "el padrón de socios",
             BloqueInicio.Mora => "la cartera vencida",
+            BloqueInicio.Vencimientos => "los próximos vencimientos de crédito",
+            BloqueInicio.SupervisionCaja => "la supervisión de caja",
             BloqueInicio.Resumen => "el resumen institucional",
             BloqueInicio.Flujo => "el flujo de caja",
             BloqueInicio.Ranking => "el ranking de ahorros",

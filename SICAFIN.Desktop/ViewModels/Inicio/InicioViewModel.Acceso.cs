@@ -15,7 +15,8 @@ public sealed partial class InicioViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VerTurno), nameof(VerProyeccion), nameof(VerSocios), nameof(VerMora),
-        nameof(VerResumen), nameof(VerFlujo), nameof(VerRanking), nameof(VerPeriodo), nameof(VerIndicadores),
+        nameof(VerResumen), nameof(VerFlujo), nameof(VerRanking), nameof(VerPeriodo), nameof(VerIndicadores), nameof(VerVencimientos),
+        nameof(VerSupervisionCaja), nameof(VerIndicadoresOperativos),
         nameof(VerDetalleKpi), nameof(VerRankingCargado), nameof(VerFinanzas), nameof(VerComplementos), nameof(HayBloques), nameof(MostrarInicioVacio))]
     private IReadOnlyList<BloqueInicio> _bloquesVisibles = [];
 
@@ -55,7 +56,11 @@ public sealed partial class InicioViewModel
     }
 
     protected override void AlActivar() => _observadorSesion.Iniciar();
-    protected override void AlDesactivar() => _observadorSesion.Detener();
+    protected override void AlDesactivar()
+    {
+        _observadorSesion.Detener();
+        CerrarDetalle();
+    }
 
     public bool MostrarInicioVacio => !HayBloques;
 
@@ -76,10 +81,12 @@ public sealed partial class InicioViewModel
 
     private void CambiarSesion()
     {
+        CerrarDetalle();
         ++_revisionConsulta;
         _consultaEnCurso?.Cancel();
         CargandoProyeccion = false;
         CargandoFlujo = false;
+        CargandoVencimientos = false;
         FinalizarOperacionCancelada();
         _denegados.Clear();
         _cargados.Clear();
@@ -106,6 +113,8 @@ public sealed partial class InicioViewModel
                 FlujoIngresos = FlujoEgresos = FlujoNeto = "$0";
                 break;
             case BloqueInicio.Ranking: Complementarios.RetirarMayoresAhorros(); break;
+            case BloqueInicio.Vencimientos: CuotasProximas = SinDato; DetalleCuotasProximas = string.Empty; break;
+            case BloqueInicio.SupervisionCaja: TurnosAbiertosSupervision = SinDato; DetalleSupervisionCaja = string.Empty; break;
         }
     }
 }

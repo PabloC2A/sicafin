@@ -32,6 +32,10 @@ public sealed class InicioFinancieroViewModelTests
         m.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>()).Returns(Resultado<TurnoCajaDto?>.Exitoso(null));
         m.Send(Arg.Any<ObtenerAltasSociosInicio>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<GrupoSociosInicioDto>>.Exitoso([]));
         m.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso([]));
+        m.Send(Arg.Any<ObtenerVencimientosCreditoInicio>(), Arg.Any<CancellationToken>()).Returns(
+            Resultado<VencimientosCreditoInicioDto>.Exitoso(new(FechaFija.Defecto.Hoy, FechaFija.Defecto.Hoy.AddDays(6), 0, 0, 0m)));
+        m.Send(Arg.Any<ObtenerSupervisionCajaInicio>(), Arg.Any<CancellationToken>()).Returns(
+            Resultado<SupervisionCajaInicioDto>.Exitoso(new(null, 0, 0)));
         m.Send(Arg.Any<ObtenerFlujoCajaInicio>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<ResumenCajaDiaInicioDto>>.Exitoso([]));
         m.Send(Arg.Any<ObtenerResumenInicio>(), Arg.Any<CancellationToken>()).Returns(Resultado<ResumenInicioDto>.Exitoso(Foto()));
         m.Send(Arg.Any<ListarMayoresAhorrosInicio>(), Arg.Any<CancellationToken>())

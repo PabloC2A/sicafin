@@ -28,6 +28,12 @@
         <Setter Property="FontSize" Value="{DynamicResource CaptionTextFontSize}"/>
         <Setter Property="Foreground" Value="{DynamicResource SidebarSubtextColor}"/>
     </Style>
+    <Style Selector="TextBlock.sidebar-user-initial">
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnSecondaryColor}"/>
+    </Style>
     <Style Selector="Button.sidebar-shortcut">
         <Setter Property="Width" Value="44"/>
         <Setter Property="Height" Value="42"/>

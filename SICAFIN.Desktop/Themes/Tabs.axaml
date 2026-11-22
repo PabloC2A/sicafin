@@ -44,4 +44,32 @@
     <Style Selector="TabItem:selected:pointerover">
         <Setter Property="Background" Value="Transparent" />
     </Style>
+
+    <!-- Navegación y tarjetas exclusivas del catálogo de guías. -->
+    <Style Selector="TabItem.guide-module">
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+    </Style>
+    <Style Selector="TabItem.guide-module:selected, TabItem.guide-module:selected:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+    <Style Selector="TabItem.guide-module:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+    </Style>
+    <Style Selector="Button.secondary-button.guide-card">
+        <Setter Property="Background" Value="{DynamicResource MutedSurfaceColor}" />
+        <Setter Property="Padding" Value="16,14" />
+    </Style>
+    <Style Selector="Button.secondary-button.guide-card:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+    <Style Selector="Button.secondary-button.guide-card:pressed">
+        <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}" />
+    </Style>
+    <Style Selector="Button.secondary-button.guide-card:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+    </Style>
 </Styles>
