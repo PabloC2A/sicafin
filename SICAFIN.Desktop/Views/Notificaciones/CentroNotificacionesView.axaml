@@ -21,8 +21,8 @@
         </Style>
         <Style Selector="Button.vista-avisos.activo">
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryColor}" />
-            <Setter Property="BorderThickness" Value="1,1,1,3" />
+            <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
         </Style>
     </UserControl.Styles>
 
@@ -32,16 +32,9 @@
                            ShowPrimaryAction="False" ShowSecondaryAction="True"
                            SecondaryActionText="Actualizar" SecondaryActionCommand="{Binding ActualizarCommand}" />
 
-        <WrapPanel ItemSpacing="8" LineSpacing="8">
-            <Button Content="Pendientes" Classes="secondary-button vista-avisos" Classes.activo="{Binding EnPendientes}"
-                    Command="{Binding VerPendientesCommand}" AutomationProperties.HelpText="Consultar avisos pendientes" />
-            <Button Content="Historial" Classes="secondary-button vista-avisos" Classes.activo="{Binding EnHistorial}"
-                    Command="{Binding VerHistorialCommand}" AutomationProperties.HelpText="Consultar avisos leídos" />
-        </WrapPanel>
-
         <Border Classes="toolbar-card">
             <StackPanel Spacing="12">
-                <layout:AdaptiveFieldsGrid CollapseWidth="540" MinColumnWidth="200" ColumnSpacing="12" RowSpacing="8">
+                <layout:AdaptiveFieldsGrid MaxColumns="3" MinColumnWidth="224" ColumnSpacing="12" RowSpacing="8">
                     <StackPanel Spacing="5">
                         <TextBlock Text="Categoría" Classes="form-label" />
                         <ComboBox ItemsSource="{Binding Categorias}" SelectedIndex="{Binding Categoria, Mode=TwoWay}"
@@ -51,6 +44,17 @@
                         <TextBlock Text="Tipo de aviso" Classes="form-label" />
                         <ComboBox ItemsSource="{Binding Tipos}" SelectedIndex="{Binding Tipo, Mode=TwoWay}"
                                   AutomationProperties.Name="Tipo de aviso" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Spacing="5">
+                        <TextBlock Text="Estado" Classes="form-label" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button Content="Pendientes" Classes="secondary-button vista-avisos" Classes.activo="{Binding EnPendientes}"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Command="{Binding VerPendientesCommand}" AutomationProperties.HelpText="Consultar avisos pendientes" />
+                            <Button Grid.Column="1" Content="Historial" Classes="secondary-button vista-avisos" Classes.activo="{Binding EnHistorial}"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Command="{Binding VerHistorialCommand}" AutomationProperties.HelpText="Consultar avisos leídos" />
+                        </Grid>
                     </StackPanel>
                 </layout:AdaptiveFieldsGrid>
                 <Expander Header="Filtrar por fecha" HorizontalAlignment="Stretch">
@@ -78,19 +82,43 @@
         <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Cargando}"
                      AutomationProperties.Name="Actualizando avisos" />
 
-        <Grid x:Name="AreaLectura" ColumnDefinitions="1.35*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16"
+        <Grid x:Name="AreaLectura" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16"
               IsVisible="{Binding HayResultados}">
-            <Border x:Name="Bandeja" Classes="card" Padding="16" VerticalAlignment="Top">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="{Binding TextoResultados}" Classes="card-heading" TextWrapping="Wrap"
+            <Border x:Name="Bandeja" Classes="card" Padding="16,16,12,16" VerticalAlignment="Stretch">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                    <TextBlock Text="{Binding TextoResultados}" Classes="card-heading" TextWrapping="Wrap" Margin="0,0,4,0"
                                AutomationProperties.LiveSetting="Polite" />
-                    <ListBox x:Name="ListaAvisos" Classes="virtualized-table" ItemsSource="{Binding Resultados}"
+                    <ListBox x:Name="ListaAvisos" Grid.Row="1" ItemsSource="{Binding Resultados}"
                              SelectedItem="{Binding Aviso, Mode=TwoWay}" AutomationProperties.Name="Lista de avisos"
                              AutomationProperties.HelpText="Selecciona un aviso para ver su detalle"
-                             MaxHeight="380" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                             Background="Transparent" BorderThickness="0" Padding="0" VerticalAlignment="Top" MaxHeight="380"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="Margin" Value="0,0,12,4" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                            <Style Selector="ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="CornerRadius" Value="{DynamicResource MediumCornerRadius}" />
+                                <Setter Property="BorderBrush" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="2" />
+                            </Style>
+                            <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="Background" Value="{DynamicResource SecondarySurfaceColor}" />
+                            </Style>
+                            <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter,
+                                             ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="Background" Value="{DynamicResource SelectionSurfaceColor}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryColor}" />
+                            </Style>
+                            <Style Selector="ListBoxItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderColor}" />
+                            </Style>
+                        </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:CentroAviso">
-                                <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" Padding="8,10">
+                                <Border Padding="8,10">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                                         <Border Classes="aviso-categoria" Classes.revision="{Binding RequiereRevision}"
                                                 Width="30" Height="30" Padding="0" VerticalAlignment="Top">
@@ -107,13 +135,17 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <Button Content="Marcar todos como leídos" Classes="secondary-button" HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Center" IsEnabled="{Binding PuedeMarcarTodos}"
-                            Command="{Binding RevisarMarcarTodosCommand}" IsVisible="{Binding EnPendientes}" />
-                </StackPanel>
+                    <Border Grid.Row="2" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0"
+                            Margin="0,0,4,0" Padding="8,12,8,0"
+                            IsVisible="{Binding EnPendientes}">
+                        <Button Content="Marcar todos como leídos" Classes="secondary-button" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" IsEnabled="{Binding PuedeMarcarTodos}"
+                                Command="{Binding RevisarMarcarTodosCommand}" />
+                    </Border>
+                </Grid>
             </Border>
 
-            <Border x:Name="Lectura" Grid.Column="1" Classes="card" Padding="24" VerticalAlignment="Top"
+            <Border x:Name="Lectura" Grid.Column="1" Classes="card" Padding="24" VerticalAlignment="Stretch"
                     IsVisible="{Binding HayAviso}">
                 <StackPanel Spacing="16" MaxWidth="540" HorizontalAlignment="Stretch">
                     <StackPanel Spacing="8">
