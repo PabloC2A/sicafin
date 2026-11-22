@@ -8,6 +8,10 @@ public sealed partial class InicioViewModel
     public bool HayErrorConsulta => !string.IsNullOrWhiteSpace(ErrorConsulta);
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VerProyeccion))]
+    private bool _cargandoProyeccion;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MostrarNotaFlujo))]
     private bool _cargandoFlujo;
     public bool MostrarNotaFlujo => !MostrarFlujo && !CargandoFlujo;

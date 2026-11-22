@@ -50,10 +50,12 @@
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                             <Button Content="Pendientes" Classes="secondary-button vista-avisos" Classes.activo="{Binding EnPendientes}"
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                    Command="{Binding VerPendientesCommand}" AutomationProperties.HelpText="Consultar avisos pendientes" />
+                                    Command="{Binding VerPendientesCommand}" AutomationProperties.Name="Pendientes"
+                                    AutomationProperties.HelpText="Consultar avisos pendientes" />
                             <Button Grid.Column="1" Content="Historial" Classes="secondary-button vista-avisos" Classes.activo="{Binding EnHistorial}"
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                    Command="{Binding VerHistorialCommand}" AutomationProperties.HelpText="Consultar avisos leídos" />
+                                    Command="{Binding VerHistorialCommand}" AutomationProperties.Name="Historial de notificaciones"
+                                    AutomationProperties.HelpText="Consultar avisos leídos" />
                         </Grid>
                     </StackPanel>
                 </layout:AdaptiveFieldsGrid>
@@ -70,7 +72,7 @@
                 <TextBlock Classes="form-error-alert-text" TextWrapping="Wrap" IsVisible="{Binding RangoInvalido}"
                            AutomationProperties.LiveSetting="Polite"
                            Text="Revisa las fechas. El inicio debe ser anterior o igual al fin del período." />
-                <Button Content="Limpiar filtros" Classes="table-action"
+                <Button Content="Limpiar filtros" AutomationProperties.Name="Limpiar filtros de notificaciones" Classes="table-action"
                         Command="{Binding LimpiarFiltrosCommand}" IsVisible="{Binding HayFiltros}" />
             </StackPanel>
         </Border>
@@ -138,7 +140,8 @@
                     <Border Grid.Row="2" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0"
                             Margin="0,0,4,0" Padding="8,12,8,0"
                             IsVisible="{Binding EnPendientes}">
-                        <Button Content="Marcar todos como leídos" Classes="secondary-button" HorizontalAlignment="Stretch"
+                        <Button Content="Marcar todos como leídos" AutomationProperties.Name="Marcar todos como leídos"
+                                Classes="secondary-button" HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center" IsEnabled="{Binding PuedeMarcarTodos}"
                                 Command="{Binding RevisarMarcarTodosCommand}" />
                     </Border>
@@ -169,9 +172,11 @@
                                    Foreground="{DynamicResource TextPrimaryColor}" />
                     </Border>
                     <WrapPanel ItemSpacing="8" LineSpacing="8">
-                        <Button Content="Abrir operación" Classes="primary-button" IsVisible="{Binding MostrarOperacion}"
+                        <Button Content="Abrir operación" AutomationProperties.Name="Abrir operación vinculada"
+                                Classes="primary-button" IsVisible="{Binding MostrarOperacion}"
                                 IsEnabled="{Binding PuedeAbrirOperacion}" Command="{Binding AbrirOperacionCommand}" />
-                        <Button Content="Marcar como leído" Classes="secondary-button" IsEnabled="{Binding PuedeMarcar}"
+                        <Button Content="Marcar como leído" AutomationProperties.Name="Marcar como leído"
+                                Classes="secondary-button" IsEnabled="{Binding PuedeMarcar}"
                                 IsVisible="{Binding MostrarMarcar}" Command="{Binding MarcarCommand}"
                                 AutomationProperties.HelpText="Conserva el aviso en el historial sin cambiar la operación" />
                     </WrapPanel>

@@ -22,45 +22,63 @@ public sealed partial class InicioViewModel
     private async Task CargarBloquesAsync(IReadOnlyList<BloqueInicio> bloques, CancellationToken ct)
     {
         if (bloques.Count == 0 || TokenVida.IsCancellationRequested) return;
-        var revision = ++_revisionConsulta;
-        CargandoFlujo = false;
-        var version = _sesion.Version;
-        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
-        bool Vigente() => !ligada.IsCancellationRequested && revision == _revisionConsulta && version == _sesion.Version;
-
         if (VerPeriodo && (DesdeInvalida || HastaInvalida))
         {
             ErrorConsulta = "Corrija las fechas antes de actualizar.";
             return;
         }
 
-        ActualizarErrores();
-        await EjecutarOperacionAsync(async () =>
-        {
-            foreach (var bloque in bloques.Where(b => b != BloqueInicio.Flujo))
-            {
-                if (!Vigente()) return;
-                if (!Visible(bloque)) continue;
-                await CargarBloqueAsync(bloque, Vigente, ligada.Token);
-            }
-            if (Vigente()) ActualizarIndicadores();
-        }, ex =>
-        {
-            if (Vigente()) _navigationStore.MostrarErrorInesperado(ex);
-        }, sigueVigente: Vigente);
+        var pendientes = bloques.ToList();
+        if (CargandoProyeccion && !pendientes.Contains(BloqueInicio.Proyeccion)) pendientes.Add(BloqueInicio.Proyeccion);
+        if (CargandoFlujo && !pendientes.Contains(BloqueInicio.Flujo)) pendientes.Add(BloqueInicio.Flujo);
+        bloques = pendientes;
+        var revision = ++_revisionConsulta;
+        _consultaEnCurso?.Cancel();
+        var version = _sesion.Version;
+        using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
+        _consultaEnCurso = ligada;
+        bool Vigente() => !ligada.IsCancellationRequested && revision == _revisionConsulta && version == _sesion.Version;
 
-        // El historial anual puede tardar más que los indicadores actuales. No debe
-        // mantener ocupada toda la pantalla una vez publicados los demás bloques.
-        if (!Vigente() || !bloques.Contains(BloqueInicio.Flujo) || !Visible(BloqueInicio.Flujo)) return;
-        CargandoFlujo = true;
+        CargandoProyeccion = bloques.Contains(BloqueInicio.Proyeccion) && Visible(BloqueInicio.Proyeccion);
+        CargandoFlujo = bloques.Contains(BloqueInicio.Flujo) && Visible(BloqueInicio.Flujo);
+        ActualizarErrores();
         try
         {
-            await CargarBloqueAsync(BloqueInicio.Flujo, Vigente, ligada.Token);
-            if (Vigente()) ActualizarIndicadores();
+            await EjecutarOperacionAsync(async () =>
+            {
+                foreach (var bloque in bloques.Where(b => b is not (BloqueInicio.Flujo or BloqueInicio.Proyeccion)))
+                {
+                    if (!Vigente()) return;
+                    if (!Visible(bloque)) continue;
+                    await CargarBloqueAsync(bloque, Vigente, ligada.Token);
+                }
+                if (Vigente()) ActualizarIndicadores();
+            }, ex =>
+            {
+                if (Vigente()) _navigationStore.MostrarErrorInesperado(ex);
+            }, sigueVigente: Vigente);
+
+            // Las consultas costosas se ejecutan en secuencia, después de publicar
+            // los indicadores actuales y liberar el estado ocupado de la pantalla.
+            if (Vigente() && CargandoProyeccion && Visible(BloqueInicio.Proyeccion))
+            {
+                await CargarBloqueAsync(BloqueInicio.Proyeccion, Vigente, ligada.Token);
+                if (Vigente()) CargandoProyeccion = false;
+            }
+            if (Vigente() && CargandoFlujo && Visible(BloqueInicio.Flujo))
+            {
+                await CargarBloqueAsync(BloqueInicio.Flujo, Vigente, ligada.Token);
+                if (Vigente()) ActualizarIndicadores();
+            }
         }
         finally
         {
-            if (Vigente()) CargandoFlujo = false;
+            if (revision == _revisionConsulta && version == _sesion.Version)
+            {
+                CargandoProyeccion = false;
+                CargandoFlujo = false;
+            }
+            if (ReferenceEquals(_consultaEnCurso, ligada)) _consultaEnCurso = null;
         }
     }
 

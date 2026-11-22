@@ -235,7 +235,7 @@
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="3"><TextBlock Text="Movimiento financiero" Classes="section-title"/>
                             <TextBlock Text="Entradas, salidas y flujo neto de caja en el período." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
-                        <TextBlock Text="Preparando historial de caja..." Classes="caption-text" IsVisible="{Binding CargandoFlujo}"/>
+                        <TextBlock Text="Preparando historial de caja…" Classes="caption-text" IsVisible="{Binding CargandoFlujo}"/>
                         <UniformGrid x:Name="FlowKpiGrid" Columns="3" IsVisible="{Binding MostrarFlujo}">
                             <Border Classes="summary-metric"><StackPanel Spacing="4"><TextBlock Text="Entradas" Classes="caption-text"/>
                                 <TextBlock Text="{Binding FlujoIngresos}" Classes="entity-title" Foreground="{DynamicResource SuccessColor}" TextWrapping="Wrap"/></StackPanel></Border>
@@ -339,11 +339,15 @@
                         <TextBlock Grid.Row="1" Text="Estimación informativa de la caja del turno actual. Independiente del filtro de período." Classes="caption-text" TextWrapping="Wrap"/>
                         <Border x:Name="ProyeccionContenido" Grid.Row="2" Background="{DynamicResource SecondarySurfaceColor}" CornerRadius="10" Padding="18" MinHeight="140">
                             <StackPanel Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Classes="caption-text" TextWrapping="Wrap"><Run Text="Saldo actual usado: "/><Run Text="{Binding Complementarios.SaldoBaseProyeccion}"/></TextBlock>
-                                <TextBlock Text="Saldo proyectado" Classes="caption-text"/>
-                                <TextBlock Text="{Binding Complementarios.SaldoProyectado}" Classes="entity-title" TextWrapping="Wrap"
-                                           AutomationProperties.Name="Saldo estimado de caja a siete días" AutomationProperties.LiveSetting="Polite"/>
-                                <TextBlock Text="{Binding Complementarios.DetalleProyeccion}" Classes="caption-text" TextWrapping="Wrap"/>
+                                <TextBlock Text="Preparando proyección de caja…" Classes="caption-text" TextWrapping="Wrap"
+                                           IsVisible="{Binding CargandoProyeccion}" AutomationProperties.LiveSetting="Polite"/>
+                                <StackPanel Spacing="6" IsVisible="{Binding !CargandoProyeccion}">
+                                    <TextBlock Classes="caption-text" TextWrapping="Wrap"><Run Text="Saldo actual usado: "/><Run Text="{Binding Complementarios.SaldoBaseProyeccion}"/></TextBlock>
+                                    <TextBlock Text="Saldo proyectado" Classes="caption-text"/>
+                                    <TextBlock Text="{Binding Complementarios.SaldoProyectado}" Classes="entity-title" TextWrapping="Wrap"
+                                               AutomationProperties.Name="Saldo estimado de caja a siete días" AutomationProperties.LiveSetting="Polite"/>
+                                    <TextBlock Text="{Binding Complementarios.DetalleProyeccion}" Classes="caption-text" TextWrapping="Wrap"/>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                     </Grid>

@@ -144,7 +144,8 @@
                     <TextBlock Text="{Binding TituloAvisoNuevo}" FontWeight="SemiBold" TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource TextPrimaryColor}" />
                     <TextBlock Text="{Binding MensajeAvisoNuevo}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryColor}" />
-                    <Button Classes="table-action" Content="Ver notificaciones" Command="{Binding VerAvisoNuevoCommand}"
+                    <Button Classes="table-action" Content="Ver notificaciones" AutomationProperties.Name="Ver notificaciones"
+                            Command="{Binding VerAvisoNuevoCommand}"
                             HorizontalAlignment="Left" MinHeight="36" />
                 </StackPanel>
                 <Button Grid.Column="2" Classes="icon-button" Command="{Binding CerrarAvisoNuevoCommand}" AutomationProperties.Name="Cerrar aviso nuevo" VerticalAlignment="Top" ToolTip.Tip="Cerrar">

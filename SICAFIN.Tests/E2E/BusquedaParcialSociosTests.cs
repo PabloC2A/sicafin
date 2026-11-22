@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -118,21 +119,55 @@ public sealed class BusquedaParcialSociosTests : E2EJourneyTest
         }
     }
 
-    [Fact]
-    public async Task RespaldoPrevioAlIndice_SePuedePrepararParaRecuperacion()
+    [Theory]
+    [InlineData(MigracionAnterior)]
+    [InlineData("20261121190000_IndiceBusquedaParcialDeSocios")]
+    public async Task RespaldoAnteriorARecibos_SeActualizaYRecuperaSinModificarElOriginal(string migracion)
     {
         var mundo = await MundoLogueadoAsync("respaldo-anterior-indice");
+        var socioId = await SocioActivoAsync(mundo, "1710034065");
         using var ambito = mundo.Boot.Services.CreateScope();
         var db = ambito.ServiceProvider.GetRequiredService<SicafinDbContext>();
         var respaldos = ambito.ServiceProvider.GetRequiredService<GestorRespaldosLocales>();
         var migrador = db.GetService<IMigrator>();
-        await migrador.MigrateAsync(MigracionAnterior);
+        await migrador.MigrateAsync(migracion);
         var respaldo = await respaldos.CrearAsync();
+        var original = await File.ReadAllBytesAsync(respaldo);
         await migrador.MigrateAsync();
 
         await respaldos.ProgramarRecuperacionAsync(respaldo, ClaveAdmin);
 
         Assert.True(respaldos.HayRecuperacionPendiente);
-        await respaldos.CancelarRecuperacionAsync();
+        GestorRespaldosLocales.AplicarPendiente(db.Database.GetConnectionString()!, mundo.Boot.Services.GetRequiredService<AccesoExclusivoBase>());
+
+        Assert.False(respaldos.HayRecuperacionPendiente);
+        Assert.Contains("aplicada correctamente", respaldos.UltimoResultado);
+        Assert.Equal(original, await File.ReadAllBytesAsync(respaldo));
+        Assert.True(await db.Clientes.AnyAsync(c => c.Id == socioId));
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM RecibosCajaRemota").SingleAsync());
+    }
+
+    [Fact]
+    public async Task RespaldoConMigracionDeRecibosRegistradaPeroSinTabla_SeRechaza()
+    {
+        var mundo = await MundoLogueadoAsync("respaldo-inconsistente");
+        using var ambito = mundo.Boot.Services.CreateScope();
+        var db = ambito.ServiceProvider.GetRequiredService<SicafinDbContext>();
+        var respaldos = ambito.ServiceProvider.GetRequiredService<GestorRespaldosLocales>();
+        var respaldo = await respaldos.CrearAsync();
+        var conexion = new SqliteConnectionStringBuilder(db.Database.GetConnectionString()) { DataSource = respaldo, Pooling = false };
+        await using (var copia = new SqliteConnection(conexion.ConnectionString))
+        {
+            await copia.OpenAsync();
+            using var borrar = copia.CreateCommand();
+            borrar.CommandText = "DROP TABLE RecibosCajaRemota";
+            await borrar.ExecuteNonQueryAsync();
+        }
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => respaldos.ProgramarRecuperacionAsync(respaldo, ClaveAdmin));
+
+        Assert.False(respaldos.HayRecuperacionPendiente);
+        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM RecibosCajaRemota").SingleAsync());
     }
 }

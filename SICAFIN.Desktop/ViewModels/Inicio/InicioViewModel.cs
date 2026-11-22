@@ -55,6 +55,7 @@ public sealed partial class InicioViewModel : ViewModelBase
     private Dictionary<DateOnly, (decimal Ingresos, decimal Egresos)> _flujoPorDia = [];
     private bool _sincronizandoPeriodo;
     private int _revisionConsulta;
+    private CancellationTokenSource? _consultaEnCurso;
     public DatosComplementariosInicio Complementarios { get; } = new();
 
     [ObservableProperty]

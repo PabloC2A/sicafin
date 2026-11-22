@@ -3,10 +3,12 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using SICAFIN.Application.Common.Autorizacion;
 using SICAFIN.Application.Seguridad.Dtos;
 using SICAFIN.Domain.Common;
 using SICAFIN.Domain.Seguridad;
+using SICAFIN.Infrastructure.Persistence;
 
 namespace SICAFIN.Infrastructure.Respaldo;
 
@@ -24,6 +26,8 @@ public sealed class GestorRespaldosLocales(
     public bool HayRecuperacionPendiente => File.Exists(BaseActual + ".recuperacion.json");
     public string? UltimoResultado => File.Exists(BaseActual + ".recuperacion-resultado.txt") ? File.ReadAllText(BaseActual + ".recuperacion-resultado.txt") : null;
     private static readonly TimeSpan VigenciaRecuperacion = TimeSpan.FromMinutes(15);
+    private const string MigracionBusqueda = "20261121190000_IndiceBusquedaParcialDeSocios";
+    private const string MigracionRecibos = "20261121200000_RecibosCajaRemota";
     private sealed record Solicitud(string Archivo, string Sha256, Guid UsuarioId, string Usuario, Guid RolId, Guid Revision, DateTime Fecha);
     private sealed record Manifiesto(Solicitud Solicitud, byte[] Firma);
 
@@ -85,12 +89,11 @@ public sealed class GestorRespaldosLocales(
             throw new UnauthorizedAccessException("No se pudo confirmar su identidad. Verifique su contraseña y sus permisos.");
 
         var identidad = acceso.Valor;
-        await Task.Run(() =>
+        await Task.Run(async () =>
         {
             ct.ThrowIfCancellationRequested();
             if (Path.GetFullPath(archivo).Equals(Path.GetFullPath(BaseActual), StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Seleccione un respaldo diferente de la base en uso.");
-            ComprobarCompatibilidad(connectionString, archivo, BaseActual);
             Directory.CreateDirectory(Carpeta);
             var nombre = $"recuperar-{Guid.NewGuid():N}.db";
             var staged = Path.Combine(Carpeta, nombre);
@@ -100,7 +103,7 @@ public sealed class GestorRespaldosLocales(
             try
             {
                 Copiar(connectionString, archivo, staged);
-                ComprobarCompatibilidad(connectionString, staged, BaseActual);
+                await PrepararCopiaCompatibleAsync(staged, ct);
                 using (var respaldo = Abrir(connectionString, staged, SqliteOpenMode.ReadOnly))
                     ComprobarTurnosCerrados(respaldo, "El respaldo contiene turnos de caja abiertos.");
                 var solicitud = new Solicitud(nombre, Hash(staged), identidad.UsuarioId, identidad.Codigo,
@@ -314,10 +317,40 @@ public sealed class GestorRespaldosLocales(
             throw new InvalidOperationException("El archivo no corresponde a una base de SICAFIN.");
         return result;
     }
+    private async Task PrepararCopiaCompatibleAsync(string copia, CancellationToken ct)
+    {
+        var anterior = Estructura(connectionString, copia);
+        var actual = Estructura(connectionString, BaseActual);
+        if (anterior.SequenceEqual(actual)) return;
+
+        const string recibos = "table:RecibosCajaRemota";
+        if (anterior.ContainsKey(recibos) || !actual.Remove(recibos) || !anterior.SequenceEqual(actual))
+            throw RespaldoIncompatible();
+
+        // Solo se actualiza la copia temporal antes de firmarla. Los recibos que ya
+        // estén en un respaldo actual se conservan como parte de esa misma copia.
+        using (var conexion = Abrir(connectionString, copia, SqliteOpenMode.ReadWrite))
+        await using (var db = new SicafinDbContext(new DbContextOptionsBuilder<SicafinDbContext>()
+            .UseSqlite(conexion).Options))
+        {
+            var conocidas = db.Database.GetMigrations().ToArray();
+            var aplicadas = (await db.Database.GetAppliedMigrationsAsync(ct)).ToArray();
+            if (!aplicadas.SequenceEqual(conocidas.Take(aplicadas.Length)) ||
+                conocidas[aplicadas.Length..] is not ([MigracionRecibos] or [MigracionBusqueda, MigracionRecibos]))
+                throw RespaldoIncompatible();
+
+            await db.Database.MigrateAsync(MigracionRecibos, ct);
+        }
+        ComprobarCompatibilidad(connectionString, copia, BaseActual);
+    }
+
     private static void ComprobarCompatibilidad(string template, string source, string target)
     {
         if (!Estructura(template, source).SequenceEqual(Estructura(template, target)))
-            throw new InvalidOperationException("El respaldo pertenece a una estructura diferente. Use un respaldo de esta versión de SICAFIN.");
+            throw RespaldoIncompatible();
     }
+
+    private static InvalidOperationException RespaldoIncompatible() =>
+        new("El respaldo pertenece a una estructura diferente. Use un respaldo de esta versión de SICAFIN.");
     private static string Hash(string file) { using var stream = File.OpenRead(file); return Convert.ToHexString(SHA256.HashData(stream)); }
 }

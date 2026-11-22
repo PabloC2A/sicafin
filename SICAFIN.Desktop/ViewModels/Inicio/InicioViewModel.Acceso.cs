@@ -24,7 +24,7 @@ public sealed partial class InicioViewModel
     private IReadOnlyList<ErrorBloqueInicio> _erroresBloques = [];
 
     public bool VerTurno => Mostrar(BloqueInicio.Turno);
-    public bool VerProyeccion => Mostrar(BloqueInicio.Proyeccion) && VerTurno;
+    public bool VerProyeccion => VerTurno && (Mostrar(BloqueInicio.Proyeccion) || CargandoProyeccion && Visible(BloqueInicio.Proyeccion));
     public bool VerSocios => Mostrar(BloqueInicio.Socios);
     public bool VerMora => Mostrar(BloqueInicio.Mora);
     public bool VerResumen => Mostrar(BloqueInicio.Resumen);
@@ -77,6 +77,8 @@ public sealed partial class InicioViewModel
     private void CambiarSesion()
     {
         ++_revisionConsulta;
+        _consultaEnCurso?.Cancel();
+        CargandoProyeccion = false;
         CargandoFlujo = false;
         FinalizarOperacionCancelada();
         _denegados.Clear();

@@ -34,6 +34,45 @@ public sealed class InicioCierrePermisosTests
     public Task SoloReportes_NoEnviaConsultasDeInicio()
         => ComprobarConsultas([Permisos.ReportesVer], false, false, false, false, false);
 
+    [Fact]
+    public async Task ProyeccionPendiente_PublicaResumenYTurnoAntesDelHistorialAnual()
+    {
+        var m = InicioFinancieroViewModelTests.Mediador();
+        var turno = new TurnoCajaDto(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            FechaFija.Defecto.Hoy.ToDateTime(TimeOnly.MinValue), "camila", 100m, 125m,
+            "Abierto", null, null, null, null, []);
+        m.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<TurnoCajaDto?>.Exitoso(turno));
+        var proyeccion = new TaskCompletionSource<Resultado<IReadOnlyList<FlujoDiarioInicioDto>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        m.Send(Arg.Any<ObtenerHistorialProyeccionInicio>(), Arg.Any<CancellationToken>()).Returns(proyeccion.Task);
+        using var nav = new NavigationStore();
+        var vm = new InicioViewModel(m, nav, FechaFija.Defecto,
+            CreditoFase7Datos.Sesion(Permisos.AhorrosOperar, Permisos.InicioInstitucional));
+        try
+        {
+            Assert.Same(turno, vm.TurnoActivo);
+            Assert.Equal("$150.00", vm.Complementarios.AhorroTotal);
+            Assert.False(vm.IsBusy);
+            Assert.True(vm.CargandoProyeccion);
+            Assert.True(vm.CargandoFlujo);
+            Assert.True(vm.RecargarCommand.CanExecute(null));
+            await m.DidNotReceive().Send(Arg.Any<ObtenerFlujoCajaInicio>(), Arg.Any<CancellationToken>());
+
+            proyeccion.SetResult(Resultado<IReadOnlyList<FlujoDiarioInicioDto>>.Exitoso([]));
+            await vm.CargaActual;
+
+            Assert.False(vm.CargandoProyeccion);
+            Assert.False(vm.CargandoFlujo);
+            Assert.Equal("$125.00", vm.Complementarios.SaldoBaseProyeccion);
+            await m.Received(1).Send(Arg.Any<ObtenerFlujoCajaInicio>(), Arg.Any<CancellationToken>());
+        }
+        finally
+        {
+            vm.Desactivar();
+            proyeccion.TrySetCanceled();
+        }
+    }
+
     [Theory]
     [InlineData("Socios")]
     [InlineData("Caja")]
