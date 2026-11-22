@@ -1,7 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Material.Icons;
 using SICAFIN.Application.Notificaciones;
+using SICAFIN.Desktop.Navigation.Models;
 using SICAFIN.Desktop.Presentation.Lifecycle;
+using SICAFIN.Desktop.Presentation.Notificaciones;
+using SICAFIN.Desktop.ViewModels.Notificaciones;
 
 namespace SICAFIN.Desktop.Shell;
 
@@ -18,18 +22,27 @@ public sealed partial class MainShellViewModel
     [NotifyPropertyChangedFor(nameof(MostrarAvisoNuevo))]
     [NotifyPropertyChangedFor(nameof(TituloAvisoNuevo))]
     [NotifyPropertyChangedFor(nameof(MensajeAvisoNuevo))]
-    [NotifyPropertyChangedFor(nameof(AccionAvisoNuevo))]
+    [NotifyPropertyChangedFor(nameof(TipoAvisoNuevo))]
+    [NotifyPropertyChangedFor(nameof(IconoAvisoNuevo))]
     private IReadOnlyList<NotificacionDto> _avisosNuevos = [];
 
-    public bool MostrarAvisoNuevo => AvisosNuevos.Count > 0 && !IsModalOpen && !IsBusy && !HayNotificacionAbierta && !NotificacionesAbiertas;
-    public string TituloAvisoNuevo => AvisosNuevos.Count == 1 ? "Nuevo aviso" : $"{AvisosNuevos.Count} avisos nuevos";
+    internal bool ToastAvisoEnUso { get; set; }
+    public bool MostrarAvisoNuevo => AvisosNuevos.Count > 0 && !SesionBloqueada && !IsModalOpen &&
+        !IsBusy && !HayNotificacionAbierta && !NotificacionesAbiertas && CurrentViewModel is not CentroNotificacionesViewModel;
+    public TipoNotificacion TipoAvisoNuevo => AvisosNuevos.Any(n => PresentacionAviso.RequiereRevision(n.Tipo))
+        ? TipoNotificacion.Advertencia : TipoNotificacion.Informacion;
+    public MaterialIconKind IconoAvisoNuevo => TipoAvisoNuevo == TipoNotificacion.Advertencia
+        ? MaterialIconKind.AlertCircleOutline : MaterialIconKind.BellOutline;
+    public string TituloAvisoNuevo => (AvisosNuevos.Count, TipoAvisoNuevo) switch
+    {
+        (1, TipoNotificacion.Advertencia) => "Nuevo aviso para revisar",
+        (1, _) => "Nuevo aviso informativo",
+        (_, TipoNotificacion.Advertencia) => $"{AvisosNuevos.Count} avisos nuevos · Hay avisos para revisar",
+        _ => $"{AvisosNuevos.Count} avisos informativos nuevos",
+    };
     public string MensajeAvisoNuevo => AvisosNuevos.Count == 0
         ? string.Empty
-        : "Hay nuevos pendientes en el buzón de notificaciones.";
-    public string AccionAvisoNuevo => AvisosNuevos.Count == 1 && TieneDestino(AvisosNuevos[0]) ? "Ver operación →" : "Ver avisos →";
-
-    private static bool TieneDestino(NotificacionDto aviso) => aviso.ReferenciaId is { } id && id != Guid.Empty
-        && aviso.Tipo is "CreditoPorAprobar" or "CuotaVencida" or "TurnoSinCerrar" or "ProvisionGenerada";
+        : "Consulta el detalle en el centro de notificaciones.";
 
     private void IniciarActualizacionAvisos()
     {
@@ -54,7 +67,8 @@ public sealed partial class MainShellViewModel
     private void MostrarNuevosAvisos(NotificacionDto[] nuevos)
     {
         // El contador conserva todos los avisos; la tarjeta nunca interrumpe una operación o diálogo.
-        if (nuevos.Length == 0 || IsBusy || IsModalOpen || HayNotificacionAbierta || NotificacionesAbiertas) return;
+        if (nuevos.Length == 0 || IsBusy || IsModalOpen || HayNotificacionAbierta || NotificacionesAbiertas ||
+            CurrentViewModel is CentroNotificacionesViewModel) return;
         _duracionAvisoNuevo?.Cancel();
         _duracionAvisoNuevo?.Dispose();
         _duracionAvisoNuevo = CancellationTokenSource.CreateLinkedTokenSource(_vidaSesion.Token);
@@ -67,6 +81,7 @@ public sealed partial class MainShellViewModel
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(10), ct);
+            while (ToastAvisoEnUso) await Task.Delay(TimeSpan.FromSeconds(1), ct);
             ct.ThrowIfCancellationRequested();
             if (!_disposed) AvisosNuevos = [];
         }
@@ -81,13 +96,10 @@ public sealed partial class MainShellViewModel
     }
 
     [RelayCommand]
-    private async Task VerAvisoNuevoAsync(CancellationToken ct)
+    private void VerAvisoNuevo()
     {
-        var nuevos = AvisosNuevos;
-        CerrarAvisoNuevo();
-        if (_disposed || nuevos.Count == 0) return;
-        if (nuevos.Count == 1 && TieneDestino(nuevos[0])) await AbrirNotificacionAsync(nuevos[0], ct);
-        else NotificacionesAbiertas = true;
+        if (!MostrarAvisoNuevo) return;
+        MostrarCentroNotificaciones(AvisosNuevos.Count == 1 ? AvisosNuevos[0].Id : null);
     }
 
     private void DetenerActualizacionAvisos()

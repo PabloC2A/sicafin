@@ -16,7 +16,7 @@ public sealed record ObtenerHistorialProyeccionInicio(Guid TurnoId)
 public sealed record FlujoDiarioInicioDto(DateOnly Fecha, decimal Neto);
 
 internal sealed class ObtenerHistorialProyeccionInicioHandler(
-    ITurnoCajaRepositorio turnos, IUsuarioActual usuario, IFechaOperativa fecha)
+    ITurnoCajaRepositorio turnos, IFlujoCajaInicioConsulta flujo, IUsuarioActual usuario, IFechaOperativa fecha)
     : IManejadorConsulta<ObtenerHistorialProyeccionInicio, IReadOnlyList<FlujoDiarioInicioDto>>
 {
     public async Task<Resultado<IReadOnlyList<FlujoDiarioInicioDto>>> Handle(
@@ -28,16 +28,7 @@ internal sealed class ObtenerHistorialProyeccionInicioHandler(
 
         var hoy = fecha.Hoy;
         var desde = hoy.AddDays(-ObtenerHistorialProyeccionInicio.DiasHistorial);
-        var historial = await turnos.ListarAsync(cajaId: actual.CajaId, ct: ct);
-        var dias = historial.Where(t => t.CajaId == actual.CajaId).DistinctBy(t => t.Id)
-            .SelectMany(t => t.Movimientos)
-            .Where(m => m.FechaValor >= desde && m.FechaValor < hoy
-                && m.Tipo is TipoMovimientoCaja.Entrada or TipoMovimientoCaja.Salida)
-            .GroupBy(m => m.FechaValor)
-            .Select(g => new FlujoDiarioInicioDto(g.Key,
-                g.Sum(m => m.Tipo == TipoMovimientoCaja.Salida ? -m.Monto : m.Monto)))
-            .OrderBy(d => d.Fecha)
-            .ToArray();
+        var dias = await flujo.ResumirOperacionesDeCajaAsync(actual.CajaId, desde, hoy.AddDays(-1), ct);
         return Resultado<IReadOnlyList<FlujoDiarioInicioDto>>.Exitoso(dias);
     }
 }

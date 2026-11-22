@@ -53,7 +53,7 @@ public sealed partial class InicioViewModel
 
     private void AplicarPeriodo()
     {
-        var tablero = TableroInicioCalculado.Calcular(_gruposSocios, _filasMora, _movimientosCaja,
+        var tablero = TableroInicioCalculado.Calcular(_gruposSocios, _filasMora, _flujoPorDia,
             _hoy, TieneFlujo, PresetSeleccionado, Desde, Hasta);
         SociosActivos = tablero.SociosActivos;
         SociosActivosTendencia = tablero.SociosActivosTendencia;
@@ -74,7 +74,6 @@ public sealed partial class InicioViewModel
         SociosEnMoraSub = tablero.SociosEnMoraSub;
         PuntosAltas = tablero.PuntosAltas;
         MaxAltas = tablero.MaxAltas;
-        PuntosFlujo = tablero.PuntosFlujo;
         FlujoComparativo = tablero.FlujoComparativo;
         AgrupacionFlujo = tablero.AgrupacionFlujo;
         MostrarFlujo = TieneFlujo && tablero.HayCoberturaFlujo;
@@ -86,8 +85,6 @@ public sealed partial class InicioViewModel
         OnPropertyChanged(nameof(ResumenAltas));
         if (TieneFlujo)
         {
-            MaxFlujo = tablero.MaxFlujo;
-            MinFlujo = tablero.MinFlujo;
             FlujoIngresos = tablero.FlujoIngresos;
             FlujoEgresos = tablero.FlujoEgresos;
             FlujoNeto = tablero.FlujoNeto;

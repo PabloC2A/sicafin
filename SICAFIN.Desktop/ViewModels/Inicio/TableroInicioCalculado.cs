@@ -1,5 +1,4 @@
 using System.Globalization;
-using SICAFIN.Application.Caja.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Inicio;
 using SICAFIN.Desktop.Controls.Charts;
@@ -16,7 +15,7 @@ internal sealed class TableroInicioCalculado
 {
     private readonly IReadOnlyList<GrupoSociosInicioDto> _socios;
     private readonly IReadOnlyList<FilaCarteraDto> _filasMora;
-    private readonly IReadOnlyList<MovimientoCajaDto> _movimientosCaja;
+    private readonly IReadOnlyDictionary<DateOnly, (decimal Ingresos, decimal Egresos)> _flujoPorDia;
     private readonly DateOnly _hoy;
     private readonly bool TieneFlujo;
     private readonly DateTime? Desde;
@@ -24,18 +23,18 @@ internal sealed class TableroInicioCalculado
     private readonly string PresetSeleccionado;
 
     private TableroInicioCalculado(IReadOnlyList<GrupoSociosInicioDto> socios, IReadOnlyList<FilaCarteraDto> mora,
-        IReadOnlyList<MovimientoCajaDto> movimientos, DateOnly hoy, bool tieneFlujo,
+        IReadOnlyDictionary<DateOnly, (decimal Ingresos, decimal Egresos)> flujoPorDia, DateOnly hoy, bool tieneFlujo,
         string preset, DateTime? desde, DateTime? hasta)
     {
-        _socios = socios; _filasMora = mora; _movimientosCaja = movimientos;
+        _socios = socios; _filasMora = mora; _flujoPorDia = flujoPorDia;
         _hoy = hoy; TieneFlujo = tieneFlujo; PresetSeleccionado = preset; Desde = desde; Hasta = hasta;
     }
 
     public static TableroInicioCalculado Calcular(IReadOnlyList<GrupoSociosInicioDto> socios, IReadOnlyList<FilaCarteraDto> mora,
-        IReadOnlyList<MovimientoCajaDto> movimientos, DateOnly hoy, bool tieneFlujo,
+        IReadOnlyDictionary<DateOnly, (decimal Ingresos, decimal Egresos)> flujoPorDia, DateOnly hoy, bool tieneFlujo,
         string preset, DateTime? desde, DateTime? hasta)
     {
-        var resultado = new TableroInicioCalculado(socios, mora, movimientos, hoy, tieneFlujo, preset, desde, hasta);
+        var resultado = new TableroInicioCalculado(socios, mora, flujoPorDia, hoy, tieneFlujo, preset, desde, hasta);
         resultado.AplicarPeriodo();
         return resultado;
     }
@@ -59,16 +58,13 @@ internal sealed class TableroInicioCalculado
     public string SociosEnMoraSub { get; private set; } = "Sin atrasos";
     public DatoGrafico[] PuntosAltas { get; private set; } = [];
     public double MaxAltas { get; private set; } = 1;
-    public DatoGrafico[] PuntosFlujo { get; private set; } = [];
     public PuntoFlujoComparativo[] FlujoComparativo { get; private set; } = [];
     public string AgrupacionFlujo { get; private set; } = "";
     public bool HayCoberturaFlujo { get; private set; }
     public string NotaCoberturaFlujo { get; private set; } = "Información de caja no disponible.";
-    public double MaxFlujo { get; private set; } = 1;
     public string FlujoIngresos { get; private set; } = "$0";
     public string FlujoEgresos { get; private set; } = "$0";
     public string FlujoNeto { get; private set; } = "$0";
-    public double MinFlujo { get; private set; }
 
     private (DateOnly Desde, DateOnly Hasta) RangoEfectivo()
     {
@@ -188,18 +184,11 @@ internal sealed class TableroInicioCalculado
 
     private void ConstruirFlujo(DateOnly desde, DateOnly hasta)
     {
-        if (!TieneFlujo)
-        {
-            PuntosFlujo = [];
-            FlujoComparativo = [];
-            return;
-        }
+        if (!TieneFlujo) return;
 
         var limiteDisponible = _hoy.AddDays(-364);
         if (desde > hasta || hasta < limiteDisponible || desde > _hoy)
         {
-            PuntosFlujo = [];
-            FlujoComparativo = [];
             NotaCoberturaFlujo = desde > hasta ? "Revise las fechas del período seleccionado."
                 : "No hay movimientos de caja disponibles para ese período. Se consultan los últimos 365 días hasta hoy.";
             return;
@@ -215,19 +204,11 @@ internal sealed class TableroInicioCalculado
         desde = desde < limiteDisponible ? limiteDisponible : desde;
         hasta = hasta > _hoy ? _hoy : hasta;
 
-        // Flujo de ventanilla (no del libro: cada asiento cuadra y su neto
-        // diario siempre sería cero). Efecto positivo = ingresos, negativo = egresos.
-        var movsPorDia = _movimientosCaja
-            .Where(m => DateOnly.FromDateTime(m.Fecha) >= desde && DateOnly.FromDateTime(m.Fecha) <= hasta)
-            .GroupBy(m => DateOnly.FromDateTime(m.Fecha))
-            .ToDictionary(g => g.Key, g => (
-                Ingresos: g.Where(m => m.Efecto > 0).Sum(m => m.Efecto),
-                Egresos: g.Where(m => m.Efecto < 0).Sum(m => -m.Efecto)));
-        var cubetas = new List<(DateOnly Fecha, string Etiqueta, double Neto, decimal Ingresos, decimal Egresos)>();
+        var cubetas = new List<(DateOnly Fecha, decimal Ingresos, decimal Egresos)>();
         for (var dia = desde; dia <= hasta; dia = dia.AddDays(1))
         {
-            var (ingresos, egresos) = movsPorDia.GetValueOrDefault(dia);
-            cubetas.Add((dia, $"{dia.Day.ToString("00", CultureInfo.InvariantCulture)}/{dia.Month.ToString("00", CultureInfo.InvariantCulture)}", (double)(ingresos - egresos), ingresos, egresos));
+            var (ingresos, egresos) = _flujoPorDia.GetValueOrDefault(dia);
+            cubetas.Add((dia, ingresos, egresos));
         }
 
         var totalIngresos = cubetas.Sum(c => c.Ingresos);
@@ -235,14 +216,6 @@ internal sealed class TableroInicioCalculado
         FlujoIngresos = $"${totalIngresos.ToString("N2", CultureInfo.InvariantCulture)}";
         FlujoEgresos = $"${totalEgresos.ToString("N2", CultureInfo.InvariantCulture)}";
         FlujoNeto = $"${(totalIngresos - totalEgresos).ToString("N2", CultureInfo.InvariantCulture)}";
-
-        PuntosFlujo = Diezmar(cubetas, cubeta => new DatoGrafico(
-            cubeta.Etiqueta,
-            cubeta.Neto,
-            $"${cubeta.Neto.ToString("N2", CultureInfo.InvariantCulture)}",
-            cubeta.Neto >= 0 ? "#2E8B57" : "#B42318"));
-        MaxFlujo = PuntosFlujo.Length == 0 ? 1 : PuntosFlujo.Max(p => p.Valor);
-        MinFlujo = PuntosFlujo.Length == 0 ? 0 : PuntosFlujo.Min(p => p.Valor);
 
         // Para que barras y etiquetas sigan siendo legibles en periodos largos,
         // agrupar solo la presentación; los movimientos y totales no cambian.
@@ -256,17 +229,10 @@ internal sealed class TableroInicioCalculado
             var primero = g.First().Fecha;
             var ultimo = g.Last().Fecha;
             var etiqueta = cubetas.Count <= 31 ? primero.ToString("dd/MM", CultureInfo.InvariantCulture)
-                : cubetas.Count <= 93 ? $"{primero:dd/MM}–{ultimo:dd/MM}"
+                : cubetas.Count <= 93 ? FormattableString.Invariant($"{primero:dd/MM}–{ultimo:dd/MM}")
                 : primero.ToString("MM/yy", CultureInfo.InvariantCulture);
             return new PuntoFlujoComparativo(etiqueta, g.Sum(x => x.Ingresos), g.Sum(x => x.Egresos));
         }).ToArray();
-    }
-
-    private static DatoGrafico[] Diezmar<T>(List<T> cubetas, Func<T, DatoGrafico> proyector)
-    {
-        // Conservar cada fecha para las ayudas emergentes; el renderizador
-        // evita superponer las etiquetas visibles del eje según el ancho real.
-        return cubetas.Select(proyector).ToArray();
     }
 
     private static (string Texto, string Kind) Porcentaje(int diferencia, int previo)

@@ -77,6 +77,7 @@ public sealed partial class InicioViewModel
     private void CambiarSesion()
     {
         ++_revisionConsulta;
+        CargandoFlujo = false;
         FinalizarOperacionCancelada();
         _denegados.Clear();
         _cargados.Clear();
@@ -98,11 +99,9 @@ public sealed partial class InicioViewModel
             case BloqueInicio.Mora: _filasMora = []; break;
             case BloqueInicio.Resumen: Complementarios.NoDisponible("Información no disponible."); break;
             case BloqueInicio.Flujo:
-                _movimientosCaja = [];
+                _flujoPorDia = [];
                 TieneFlujo = false;
                 FlujoIngresos = FlujoEgresos = FlujoNeto = "$0";
-                MinFlujo = 0;
-                MaxFlujo = 1;
                 break;
             case BloqueInicio.Ranking: Complementarios.RetirarMayoresAhorros(); break;
         }

@@ -20,11 +20,16 @@ namespace SICAFIN.Desktop.Controls.Notificaciones;
 /// Bandeja de notificaciones (equivale a shared/notifications-tray de Mifos).
 /// Campana con contador + popup. Pensada para reemplazar el icono estático
 /// de campana en <c>Controls/Layout/Header.axaml</c> durante la migración.
-/// Si <see cref="MarcarLeidasAlCerrar"/> es true, ejecuta
-/// <see cref="MarcarTodasLeidasCommand"/> al cerrar el popup (como menuClosed de Mifos).
 /// </summary>
 public sealed partial class BandejaNotificaciones : UserControl
 {
+    public static readonly StyledProperty<ICommand?> AbrirCentroCommandProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, ICommand?>(nameof(AbrirCentroCommand));
+    public ICommand? AbrirCentroCommand { get => GetValue(AbrirCentroCommandProperty); set => SetValue(AbrirCentroCommandProperty, value); }
+
+    public static readonly StyledProperty<ICommand?> VerDetalleCommandProperty =
+        AvaloniaProperty.Register<BandejaNotificaciones, ICommand?>(nameof(VerDetalleCommand));
+    public ICommand? VerDetalleCommand { get => GetValue(VerDetalleCommandProperty); set => SetValue(VerDetalleCommandProperty, value); }
     public static readonly StyledProperty<string> TituloProperty =
         AvaloniaProperty.Register<BandejaNotificaciones, string>(nameof(Titulo), "Notificaciones");
 
@@ -37,25 +42,12 @@ public sealed partial class BandejaNotificaciones : UserControl
     public static readonly StyledProperty<int> CantidadNoLeidasProperty =
         AvaloniaProperty.Register<BandejaNotificaciones, int>(nameof(CantidadNoLeidas), 0);
 
-    public static readonly StyledProperty<ICommand?> MarcarTodasLeidasCommandProperty =
-        AvaloniaProperty.Register<BandejaNotificaciones, ICommand?>(nameof(MarcarTodasLeidasCommand));
-
     /// <summary>
     /// Comando por aviso (estilo Mifos "Mark as Read"): recibe el item.
     /// Null = la tarjeta oculta su check individual.
     /// </summary>
     public static readonly StyledProperty<ICommand?> MarcarUnaLeidaCommandProperty =
         AvaloniaProperty.Register<BandejaNotificaciones, ICommand?>(nameof(MarcarUnaLeidaCommand));
-
-    public static readonly StyledProperty<ICommand?> AbrirNotificacionCommandProperty =
-        AvaloniaProperty.Register<BandejaNotificaciones, ICommand?>(nameof(AbrirNotificacionCommand));
-    public ICommand? AbrirNotificacionCommand { get => GetValue(AbrirNotificacionCommandProperty); set => SetValue(AbrirNotificacionCommandProperty, value); }
-
-    public static readonly StyledProperty<string> TextoMarcarTodasLeidasProperty =
-        AvaloniaProperty.Register<BandejaNotificaciones, string>(nameof(TextoMarcarTodasLeidas), "Marcar leídas");
-
-    public static readonly StyledProperty<bool> MostrarMarcarTodasLeidasProperty =
-        AvaloniaProperty.Register<BandejaNotificaciones, bool>(nameof(MostrarMarcarTodasLeidas), true);
 
     public static readonly StyledProperty<string> TituloVacioProperty =
         AvaloniaProperty.Register<BandejaNotificaciones, string>(nameof(TituloVacio), "Sin notificaciones");
@@ -65,9 +57,6 @@ public sealed partial class BandejaNotificaciones : UserControl
 
     public static readonly StyledProperty<bool> EstaAbiertaProperty =
         AvaloniaProperty.Register<BandejaNotificaciones, bool>(nameof(EstaAbierta), false);
-
-    public static readonly StyledProperty<bool> MarcarLeidasAlCerrarProperty =
-        AvaloniaProperty.Register<BandejaNotificaciones, bool>(nameof(MarcarLeidasAlCerrar), false);
 
     /// <summary>
     /// Color del icono de campana. Null = hereda del contenedor
@@ -107,28 +96,10 @@ public sealed partial class BandejaNotificaciones : UserControl
         set => SetValue(CantidadNoLeidasProperty, value);
     }
 
-    public ICommand? MarcarTodasLeidasCommand
-    {
-        get => GetValue(MarcarTodasLeidasCommandProperty);
-        set => SetValue(MarcarTodasLeidasCommandProperty, value);
-    }
-
     public ICommand? MarcarUnaLeidaCommand
     {
         get => GetValue(MarcarUnaLeidaCommandProperty);
         set => SetValue(MarcarUnaLeidaCommandProperty, value);
-    }
-
-    public string TextoMarcarTodasLeidas
-    {
-        get => GetValue(TextoMarcarTodasLeidasProperty);
-        set => SetValue(TextoMarcarTodasLeidasProperty, value);
-    }
-
-    public bool MostrarMarcarTodasLeidas
-    {
-        get => GetValue(MostrarMarcarTodasLeidasProperty);
-        set => SetValue(MostrarMarcarTodasLeidasProperty, value);
     }
 
     public string TituloVacio
@@ -149,12 +120,6 @@ public sealed partial class BandejaNotificaciones : UserControl
         set => SetValue(EstaAbiertaProperty, value);
     }
 
-    public bool MarcarLeidasAlCerrar
-    {
-        get => GetValue(MarcarLeidasAlCerrarProperty);
-        set => SetValue(MarcarLeidasAlCerrarProperty, value);
-    }
-
     public IBrush? PrimerPlanoIcono
     {
         get => GetValue(PrimerPlanoIconoProperty);
@@ -163,6 +128,7 @@ public sealed partial class BandejaNotificaciones : UserControl
 
     private INotifyCollectionChanged? _coleccionObservada;
     private TopLevel? _ventanaObservada;
+    private bool _actualizacionPendiente;
 
     public BandejaNotificaciones()
     {
@@ -172,17 +138,12 @@ public sealed partial class BandejaNotificaciones : UserControl
         this.FindControl<Border>("TraySurface")!.KeyDown += AlPresionarTeclaEnBandeja;
         this.FindControl<Button>("BellButton")!.KeyDown += AlPresionarTeclaEnBandeja;
         this.FindControl<Button>("CloseTrayButton")!.Click += (_, _) => CerrarYEnfocarCampana();
-        this.FindControl<ComboBox>("FiltroTipo")!.SelectionChanged += (_, _) =>
+        this.FindControl<Button>("AbrirCentroButton")!.Click += (_, _) =>
         {
-            _verTodas = false;
-            ActualizarContenido();
+            if (AbrirCentroCommand?.CanExecute(null) != true) return;
+            EstaAbierta = false;
+            AbrirCentroCommand.Execute(null);
         };
-        foreach (var nombre in new[] { "FiltroDesde", "FiltroHasta" })
-            if (this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>(nombre) is { } selector)
-                selector.PropertyChanged += (_, cambio) =>
-                {
-                    if (cambio.Property == SICAFIN.Desktop.Controls.Forms.DateField.SelectedDateProperty || cambio.Property == SICAFIN.Desktop.Controls.Forms.DateField.MostrarErrorFechaProperty) ActualizarContenido();
-                };
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -199,11 +160,9 @@ public sealed partial class BandejaNotificaciones : UserControl
             || change.Property == MensajeErrorProperty
             || change.Property == ActualizarCommandProperty
             || change.Property == TituloProperty
-            || change.Property == MarcarTodasLeidasCommandProperty
             || change.Property == MarcarUnaLeidaCommandProperty
-            || change.Property == AbrirNotificacionCommandProperty
-            || change.Property == TextoMarcarTodasLeidasProperty
-            || change.Property == MostrarMarcarTodasLeidasProperty
+            || change.Property == AbrirCentroCommandProperty
+            || change.Property == VerDetalleCommandProperty
             || change.Property == TituloVacioProperty
             || change.Property == MensajeVacioProperty)
         {
@@ -226,34 +185,6 @@ public sealed partial class BandejaNotificaciones : UserControl
     protected override void OnLoaded(RoutedEventArgs e)
     {
         base.OnLoaded(e);
-        var popup = this.FindControl<Popup>("TrayPopup");
-        if (popup is not null)
-        {
-            popup.Closed -= AlCerrarPopup;
-            popup.Closed += AlCerrarPopup;
-        }
-
-        var verTodas = this.FindControl<Button>("VerTodasButton");
-        if (verTodas is not null)
-        {
-            verTodas.Click -= AlVerTodas;
-            verTodas.Click += AlVerTodas;
-        }
-
-
-        var limpiar = this.FindControl<Button>("LimpiarFiltrosButton");
-        if (limpiar is not null)
-        {
-            limpiar.Click -= AlLimpiarFiltros;
-            limpiar.Click += AlLimpiarFiltros;
-        }
-
-        ActualizarContenido();
-    }
-
-    private void AlVerTodas(object? sender, RoutedEventArgs e)
-    {
-        _verTodas = !_verTodas;
         ActualizarContenido();
     }
 
@@ -288,72 +219,26 @@ public sealed partial class BandejaNotificaciones : UserControl
 
     private void AlCambiarColeccion(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (Dispatcher.UIThread.CheckAccess()) ActualizarContenido();
-        else Dispatcher.UIThread.Post(ActualizarContenido);
+        if (Dispatcher.UIThread.CheckAccess()) ProgramarActualizacion();
+        else Dispatcher.UIThread.Post(ProgramarActualizacion);
     }
 
-    private void AlLimpiarFiltros(object? sender, RoutedEventArgs e)
+    private void ProgramarActualizacion()
     {
-        var desde = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde");
-        if (desde is not null)
+        if (!EstaAbierta || _actualizacionPendiente) return;
+        _actualizacionPendiente = true;
+        Dispatcher.UIThread.Post(() =>
         {
-            desde.ReinicioVersion++;
-        }
-
-        var hasta = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta");
-        if (hasta is not null)
-        {
-            hasta.ReinicioVersion++;
-        }
-
-        if (this.FindControl<ComboBox>("FiltroTipo") is { } tipo) tipo.SelectedIndex = 0;
-        _verTodas = false;
-        ActualizarContenido();
-    }
-
-    private bool PasaFiltroTipo(string tipo) => (this.FindControl<ComboBox>("FiltroTipo")?.SelectedIndex ?? 0) switch
-    {
-        1 => tipo == "CreditoPorAprobar",
-        2 => tipo == "CuotaVencida",
-        3 => tipo is "TurnoSinCerrar" or "CierrePendiente",
-        4 => tipo is not ("CreditoPorAprobar" or "CuotaVencida" or "TurnoSinCerrar" or "CierrePendiente"),
-        _ => true
-    };
-
-    private bool FechasInvalidas() => this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde")?.MostrarErrorFecha == true || this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta")?.MostrarErrorFecha == true;
-
-    private bool HayFiltros() => FechasInvalidas() || HayFiltroFechas() || this.FindControl<ComboBox>("FiltroTipo")?.SelectedIndex > 0;
-
-    private bool PasaFiltroFechas(DateOnly fecha)
-    {
-        if (FechasInvalidas()) return false;
-        var desde = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde")?.SelectedDate;
-        if (desde.HasValue && DateOnly.FromDateTime(desde.Value.Date) > fecha)
-        {
-            return false;
-        }
-
-        var hasta = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta")?.SelectedDate;
-        if (hasta.HasValue && DateOnly.FromDateTime(hasta.Value.Date) < fecha)
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    private bool HayFiltroFechas()
-    {
-        var desde = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde")?.SelectedDate;
-        var hasta = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta")?.SelectedDate;
-        return desde.HasValue || hasta.HasValue;
+            _actualizacionPendiente = false;
+            if (EstaAbierta) ActualizarContenido();
+        }, DispatcherPriority.Render);
     }
 
     private void AlPulsarCampana(object? sender, RoutedEventArgs e)
     {
         EstaAbierta = !EstaAbierta;
         if (EstaAbierta)
-            Dispatcher.UIThread.Post(() => { if (EstaAbierta) this.FindControl<ComboBox>("FiltroTipo")?.Focus(); }, DispatcherPriority.Input);
+            Dispatcher.UIThread.Post(() => { if (EstaAbierta) this.FindControl<Button>("AbrirCentroButton")?.Focus(); }, DispatcherPriority.Input);
     }
 
     private void CerrarYEnfocarCampana()
@@ -367,14 +252,6 @@ public sealed partial class BandejaNotificaciones : UserControl
         if (!EstaAbierta || e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None) return;
         CerrarYEnfocarCampana();
         e.Handled = true;
-    }
-
-    private void AlCerrarPopup(object? sender, System.EventArgs e)
-    {
-        if (MarcarLeidasAlCerrar && MarcarTodasLeidasCommand?.CanExecute(null) == true)
-        {
-            MarcarTodasLeidasCommand.Execute(null);
-        }
     }
 
     private void ActualizarContador()
@@ -411,7 +288,7 @@ public sealed partial class BandejaNotificaciones : UserControl
     {
         AjustarGeometriaPopup();
         var visibles = ListarVisibles();
-        ActualizarEncabezadoYFiltros(visibles.Count);
+        ActualizarEncabezado(visibles.Count);
         PoblarElementos(visibles);
         ActualizarEstadoVacio(visibles.Count);
     }
@@ -432,15 +309,8 @@ public sealed partial class BandejaNotificaciones : UserControl
         }
     }
 
-    private void ActualizarEncabezadoYFiltros(int total)
+    private void ActualizarEncabezado(int total)
     {
-        var desde = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde")?.SelectedDate;
-        var hasta = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta")?.SelectedDate;
-        var rangoInvalido = FechasInvalidas() || (desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date);
-
-        if (this.FindControl<Button>("LimpiarFiltrosButton") is { } limpiar) limpiar.IsEnabled = HayFiltros();
-        if (this.FindControl<Expander>("FechasExpander") is { } fechas) fechas.Header = HayFiltroFechas() ? "Fechas · filtro activo" : "Fechas";
-        if (this.FindControl<TextBlock>("FilterErrorText") is { } error) error.IsVisible = rangoInvalido;
         if (this.FindControl<StackPanel>("LoadingPanel") is { } cargando) cargando.IsVisible = EstaCargando;
         if (this.FindControl<Border>("ErrorPanel") is { } errorPanel) errorPanel.IsVisible = !string.IsNullOrWhiteSpace(MensajeError);
         if (this.FindControl<TextBlock>("ErrorText") is { } errorTexto) errorTexto.Text = MensajeError;
@@ -451,32 +321,17 @@ public sealed partial class BandejaNotificaciones : UserControl
             actualizar.IsEnabled = !EstaCargando;
         }
         if (this.FindControl<TextBlock>("TitleText") is { } titulo) titulo.Text = Titulo;
-        if (this.FindControl<Button>("MarkAllButton") is { } marcar)
-        {
-            ToolTip.SetTip(marcar, TextoMarcarTodasLeidas);
-            marcar.IsEnabled = CantidadNoLeidas > 0 && !EstaCargando;
-            marcar.Command = MarcarTodasLeidasCommand;
-            marcar.IsVisible = MostrarMarcarTodasLeidas && MarcarTodasLeidasCommand is not null;
-        }
+        if (this.FindControl<Button>("AbrirCentroButton") is { } centro)
+            centro.IsEnabled = AbrirCentroCommand?.CanExecute(null) == true;
         if (this.FindControl<TextBlock>("SummaryText") is { } resumen)
             resumen.Text = ObtenerTextoResumen(total);
-        if (this.FindControl<Button>("VerTodasButton") is { } verTodas)
-        {
-            verTodas.IsVisible = total > CompactasVisibles;
-            verTodas.Content = _verTodas ? "Ver menos" : $"Ver todas ({total})";
-            Avalonia.Automation.AutomationProperties.SetName(verTodas, _verTodas ? "Mostrar menos avisos" : $"Mostrar todos los avisos, {total} pendientes");
-        }
+
     }
 
     private string ObtenerTextoResumen(int total)
     {
         if (EstaCargando) return "Consultando avisos de las sucursales…";
         if (!string.IsNullOrWhiteSpace(MensajeError)) return MensajeError;
-        var desde = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroDesde")?.SelectedDate;
-        var hasta = this.FindControl<SICAFIN.Desktop.Controls.Forms.DateField>("FiltroHasta")?.SelectedDate;
-        if (FechasInvalidas() || (desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date))
-            return "Revise las fechas: deben ser válidas y la fecha inicial no puede ser posterior a la final.";
-        if (HayFiltros()) return $"{total} de {CantidadNoLeidas} avisos pendientes";
         return total == 1 ? "1 aviso pendiente" : $"{total} avisos pendientes";
     }
 
@@ -487,10 +342,11 @@ public sealed partial class BandejaNotificaciones : UserControl
 
         // Al leer un aviso su tarjeta desaparece. Devuelve el foco a un control estable del popup.
         if (EstaAbierta && panel.IsKeyboardFocusWithin)
-            this.FindControl<ComboBox>("FiltroTipo")?.Focus();
+            (this.FindControl<Button>("AbrirCentroButton") is { IsEnabled: true } centro
+                ? centro : this.FindControl<Button>("CloseTrayButton"))?.Focus();
         panel.Children.Clear();
         DateOnly? ultimaFecha = null;
-        foreach (var item in visibles.Take(_verTodas ? visibles.Count : CompactasVisibles))
+        foreach (var item in visibles.Take(CompactasVisibles))
         {
             if (item is null) continue;
             panel.Children.Add(CrearControlElemento(item, panel, ref ultimaFecha));
@@ -532,26 +388,19 @@ public sealed partial class BandejaNotificaciones : UserControl
     {
         var tarjeta = new NotificacionCard();
         var subtitulo = string.IsNullOrWhiteSpace(dto.SucursalNombre) ? string.Empty : $"Agencia: {dto.SucursalNombre}";
-        tarjeta.Configurar(dto.Tipo, dto.Mensaje, subtitulo, MarcarUnaLeidaCommand is not null && !EstaCargando);
+        tarjeta.Configurar(dto.Tipo, dto.Mensaje, subtitulo, MarcarUnaLeidaCommand is not null && !EstaCargando, compacta: true);
         tarjeta.AlMarcarLeida = () =>
         {
             if (MarcarUnaLeidaCommand?.CanExecute(dto) != false) MarcarUnaLeidaCommand?.Execute(dto);
         };
 
-        var accion = dto.Tipo switch
+        if (VerDetalleCommand is not null && !EstaCargando)
         {
-            "CreditoPorAprobar" => "Revisar solicitud →",
-            "ProvisionGenerada" => "Ver provisión del crédito →",
-            "CuotaVencida" => "Ver crédito y cuotas →",
-            "TurnoSinCerrar" => "Ver turno →",
-            _ => null
-        };
-        if (accion is not null && dto.ReferenciaId is { } referencia && referencia != Guid.Empty
-            && AbrirNotificacionCommand is not null && !EstaCargando)
-        {
-            tarjeta.ConfigurarDestino(accion, () =>
+            tarjeta.ConfigurarDestino("Ver detalle", () =>
             {
-                if (AbrirNotificacionCommand?.CanExecute(dto) == true) AbrirNotificacionCommand.Execute(dto);
+                if (VerDetalleCommand?.CanExecute(dto) != true) return;
+                EstaAbierta = false;
+                VerDetalleCommand.Execute(dto);
             });
         }
         return tarjeta;
@@ -561,10 +410,8 @@ public sealed partial class BandejaNotificaciones : UserControl
     {
         var empty = this.FindControl<Controls.Primitives.EmptyState>("EmptyPanel");
         if (empty is null) return;
-        empty.Title = HayFiltros() ? "Sin coincidencias" : TituloVacio;
-        empty.Message = total == 0 && HayFiltros()
-            ? "No hay avisos con los filtros elegidos. Puede limpiarlos para ver los pendientes."
-            : MensajeVacio;
+        empty.Title = TituloVacio;
+        empty.Message = MensajeVacio;
         empty.IsVisible = total == 0 && !EstaCargando && string.IsNullOrWhiteSpace(MensajeError);
     }
 
@@ -578,12 +425,6 @@ public sealed partial class BandejaNotificaciones : UserControl
 
         foreach (var item in Notificaciones)
         {
-            if (item is SICAFIN.Application.Notificaciones.NotificacionDto dto
-                && (!PasaFiltroFechas(dto.Fecha) || !PasaFiltroTipo(dto.Tipo)))
-            {
-                continue;
-            }
-
             lista.Add(item);
         }
 
@@ -594,6 +435,5 @@ public sealed partial class BandejaNotificaciones : UserControl
 
     private const int CompactasVisibles = 4;
 
-    private bool _verTodas;
 
 }

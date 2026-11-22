@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using SICAFIN.Application.Inicio;
 using SICAFIN.Domain.Caja;
 
 namespace SICAFIN.Infrastructure.Persistence;
 
-internal sealed class TurnoCajaRepositorio(SicafinDbContext context) : RepositorioBase<TurnoCaja>(context), ITurnoCajaRepositorio
+internal sealed class TurnoCajaRepositorio(SicafinDbContext context) : RepositorioBase<TurnoCaja>(context),
+    ITurnoCajaRepositorio, IFlujoCajaInicioConsulta
 {
     public async Task<TurnoCaja?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
         await Set.Include(t => t.Movimientos).FirstOrDefaultAsync(t => t.Id == id, ct);
@@ -29,13 +31,49 @@ internal sealed class TurnoCajaRepositorio(SicafinDbContext context) : Repositor
         return await query.OrderByDescending(t => t.AperturaEn).ToListAsync(ct);
     }
 
+    private IQueryable<MovimientoCaja> MovimientosEn(DateOnly desde, DateOnly hasta, Guid? cajaId = null)
+    {
+        var turnos = Set.AsNoTracking();
+        if (cajaId.HasValue) turnos = turnos.Where(t => t.CajaId == cajaId.Value);
+        return turnos.SelectMany(t => t.Movimientos)
+            .Where(m => m.FechaValor >= desde && m.FechaValor <= hasta);
+    }
+
     public async Task<IReadOnlyList<MovimientoCaja>> ListarMovimientosAsync(
         DateOnly desde, DateOnly hasta, CancellationToken ct = default)
-    {
-        return await Set.AsNoTracking()
-            .SelectMany(t => t.Movimientos)
-            .Where(m => m.FechaValor >= desde && m.FechaValor <= hasta)
+        => await MovimientosEn(desde, hasta)
             .OrderBy(m => m.FechaValor)
             .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<ResumenCajaDiaInicioDto>> ResumirInstitucionalAsync(
+        DateOnly desde, DateOnly hasta, CancellationToken ct)
+    {
+        // SQLite suma el importe como decimal. La salida invierte el signo del monto;
+        // los ajustes conservan el signo con el que se registraron.
+        var grupos = await MovimientosEn(desde, hasta)
+            .GroupBy(m => new { m.FechaValor, EsSalida = m.Tipo == TipoMovimientoCaja.Salida, Negativo = m.Monto < 0m })
+            .Select(g => new { g.Key.FechaValor, g.Key.EsSalida, g.Key.Negativo, Monto = g.Sum(m => m.Monto) })
+            .ToListAsync(ct);
+
+        return grupos.GroupBy(g => g.FechaValor).OrderBy(g => g.Key)
+            .Select(g => new ResumenCajaDiaInicioDto(g.Key,
+                g.Where(m => m.EsSalida == m.Negativo).Sum(m => Math.Abs(m.Monto)),
+                g.Where(m => m.EsSalida != m.Negativo).Sum(m => Math.Abs(m.Monto))))
+            .ToArray();
+    }
+
+    public async Task<IReadOnlyList<FlujoDiarioInicioDto>> ResumirOperacionesDeCajaAsync(
+        Guid cajaId, DateOnly desde, DateOnly hasta, CancellationToken ct)
+    {
+        var grupos = await MovimientosEn(desde, hasta, cajaId)
+            .Where(m => m.Tipo == TipoMovimientoCaja.Entrada || m.Tipo == TipoMovimientoCaja.Salida)
+            .GroupBy(m => new { m.FechaValor, m.Tipo })
+            .Select(g => new { g.Key.FechaValor, g.Key.Tipo, Monto = g.Sum(m => m.Monto) })
+            .ToListAsync(ct);
+
+        return grupos.GroupBy(g => g.FechaValor).OrderBy(g => g.Key)
+            .Select(g => new FlujoDiarioInicioDto(g.Key,
+                g.Sum(m => m.Tipo == TipoMovimientoCaja.Salida ? -m.Monto : m.Monto)))
+            .ToArray();
     }
 }

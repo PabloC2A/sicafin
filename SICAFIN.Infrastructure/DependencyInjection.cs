@@ -97,6 +97,7 @@ public static class DependencyInjection
         services.AddScoped<IProductoAporteRepositorio, ProductoAporteRepositorio>();
         services.AddScoped<ICajaRepositorio, CajaRepositorio>();
         services.AddScoped<ITurnoCajaRepositorio, TurnoCajaRepositorio>();
+        services.AddScoped<SICAFIN.Application.Inicio.IFlujoCajaInicioConsulta, TurnoCajaRepositorio>();
         services.AddScoped<ISecuenciaCuenta, SecuenciaCuenta>();
         services.AddScoped<ICuentaAhorroRepositorio, CuentaAhorroRepositorio>();
         services.AddScoped<ICuentaAporteRepositorio, CuentaAporteRepositorio>();

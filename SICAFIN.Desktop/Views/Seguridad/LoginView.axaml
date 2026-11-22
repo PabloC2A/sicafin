@@ -55,9 +55,9 @@
                                        IsVisible="{Binding AvisoSesion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                             <StackPanel Spacing="16" IsEnabled="{Binding !IsBusy}">
                                 <StackPanel Spacing="8">
-                                    <StackPanel Orientation="Horizontal" Spacing="8"><material:MaterialIcon Kind="AccountOutline" Width="20" Height="20" Foreground="{DynamicResource LoginInk}"/><TextBlock Text="Usuario" Classes="form-label"/></StackPanel>
-                                    <TextBox x:Name="UsuarioInput" AutomationProperties.Name="Usuario" Text="{Binding CodigoCajero, Mode=TwoWay}"
-                                             PlaceholderText="Tu usuario" MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaCodigo}" MinHeight="54">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><material:MaterialIcon Kind="AccountOutline" Width="20" Height="20" Foreground="{DynamicResource LoginInk}"/><TextBlock Text="Código" Classes="form-label"/></StackPanel>
+                                    <TextBox x:Name="UsuarioInput" AutomationProperties.Name="Código de usuario" Text="{Binding CodigoCajero, Mode=TwoWay}"
+                                             PlaceholderText="Escribe tu código" MaxLength="{x:Static vm:PoliticaCredencialesUi.LongitudMaximaCodigo}" MinHeight="54">
                                     </TextBox>
                                 </StackPanel>
                                 <StackPanel Spacing="8">

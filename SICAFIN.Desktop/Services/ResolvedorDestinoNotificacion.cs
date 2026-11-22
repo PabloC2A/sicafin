@@ -21,6 +21,15 @@ public sealed class ResolvedorDestinoNotificacion(IMediator mediador, Func<strin
     private Task<T> EnviarAsync<T>(IRequest<T> solicitud, CancellationToken ct)
         => SolicitudVigente.EnviarAsync(mediador, solicitud, _sesion, () => true, CancellationToken.None, ct);
 
+    internal static bool PuedeMostrarDestino(NotificacionDto aviso, Func<string, bool> puedeNavegar) =>
+        aviso.ReferenciaId is { } referencia && referencia != Guid.Empty && (aviso.Tipo switch
+        {
+            "CreditoPorAprobar" or "CuotaVencida" => puedeNavegar(Rutas.Prestamos),
+            "ProvisionGenerada" => puedeNavegar(Rutas.Prestamos) && puedeNavegar(Rutas.CarteraCredito),
+            "TurnoSinCerrar" => puedeNavegar(Rutas.HistorialTurnos),
+            _ => false,
+        });
+
     public async Task<Resultado<DestinoNotificacion>> ResolverAsync(NotificacionDto aviso, CancellationToken ct)
     {
         if (aviso.ReferenciaId is not { } referencia || referencia == Guid.Empty)
@@ -40,13 +49,13 @@ public sealed class ResolvedorDestinoNotificacion(IMediator mediador, Func<strin
         var (credito, reestructura, errorSolicitud) = await ConsultarCreditoOReestructuraAsync(aviso.Tipo, referencia, ct);
         if (errorSolicitud is not null) return errorSolicitud;
         if (!credito.EsExitoso)
-            return DomainError.Invalid("El crédito vinculado ya no está disponible o no se pudo consultar. El aviso sigue pendiente.");
+            return DomainError.Invalid("El crédito vinculado ya no está disponible o no se pudo consultar.");
         if (aviso.SucursalId is { } agencia && credito.Valor.SucursalId != agencia)
-            return DomainError.Invalid("El crédito vinculado no pertenece a la agencia del aviso. El aviso sigue pendiente.");
+            return DomainError.Invalid("El crédito vinculado no pertenece a la agencia del aviso.");
 
         var ruta = SeleccionarRutaCredito(aviso.Tipo, reestructura, credito.Valor.PuedeAprobarse);
         if (!PermisosPorRuta.PuedeNavegar(ruta, tienePermiso))
-            return DomainError.Forbidden("No tiene permiso para abrir la operación vinculada. El aviso sigue pendiente.");
+            return DomainError.Forbidden("No tiene permiso para abrir la operación vinculada.");
         return new DestinoNotificacion(ruta, new CreditoParams(credito.Valor.Id, reestructura ? referencia : null));
     }
 
@@ -59,7 +68,7 @@ public sealed class ResolvedorDestinoNotificacion(IMediator mediador, Func<strin
 
         var solicitud = await EnviarAsync(new ObtenerCreditoDeSolicitud(referencia), ct);
         if (!solicitud.EsExitoso)
-            return (credito, false, DomainError.Invalid("La solicitud vinculada ya no está disponible o no se pudo consultar. El aviso sigue pendiente."));
+            return (credito, false, DomainError.Invalid("La solicitud vinculada ya no está disponible o no se pudo consultar."));
 
         return (await EnviarAsync(new ObtenerCredito(solicitud.Valor), ct), true, null);
     }
@@ -80,13 +89,13 @@ public sealed class ResolvedorDestinoNotificacion(IMediator mediador, Func<strin
         var turnos = await EnviarAsync(new ListarTurnos(), ct);
         var turno = turnos.EsExitoso ? turnos.Valor.FirstOrDefault(t => t.Id == referencia) : null;
         if (turno is null)
-            return DomainError.Invalid("El turno vinculado ya no está disponible o no se pudo consultar. El aviso sigue pendiente.");
+            return DomainError.Invalid("El turno vinculado ya no está disponible o no se pudo consultar.");
 
         if (aviso.SucursalId is { } agencia)
         {
             var cajas = await EnviarAsync(new ListarCajas(), ct);
             if (!cajas.EsExitoso || !cajas.Valor.Any(c => c.Id == turno.CajaId && c.SucursalId == agencia))
-                return DomainError.Invalid("El turno vinculado no pertenece a la agencia del aviso o no se pudo comprobar. El aviso sigue pendiente.");
+                return DomainError.Invalid("El turno vinculado no pertenece a la agencia del aviso o no se pudo comprobar.");
         }
         return new DestinoNotificacion(Rutas.HistorialTurnos, new TurnoCajaParams(referencia));
     }

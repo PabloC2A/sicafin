@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Application.Notificaciones;
+using SICAFIN.Desktop.Navigation.Routes;
 
 namespace SICAFIN.Desktop.Shell;
 
@@ -17,6 +19,9 @@ public sealed partial class MainShellViewModel
 {
     private Task<T> EnviarSesionAsync<T>(IRequest<T> solicitud, CancellationToken ct)
         => SolicitudVigente.EnviarAsync(_mediator, solicitud, _sesion, () => !_disposed, ct, ct);
+
+    internal Task<SICAFIN.Domain.Common.Resultado<HistorialNotificacionesDto>> ConsultarHistorialAsync(
+        ListarHistorialNotificaciones consulta, CancellationToken ct) => EnviarSesionAsync(consulta, ct);
 
     public ObservableCollection<SICAFIN.Application.Notificaciones.NotificacionDto> Notificaciones { get; } = new();
 
@@ -38,6 +43,27 @@ public sealed partial class MainShellViewModel
     private bool _abriendoNotificacion;
 
     public bool NotificacionesOcupadas => CargandoNotificaciones || AbriendoNotificacion || MarcandoNotificaciones;
+
+    [RelayCommand]
+    private void AbrirCentroNotificaciones() => MostrarCentroNotificaciones(null);
+
+    [RelayCommand]
+    private void VerDetalleNotificacion(NotificacionDto? aviso) => MostrarCentroNotificaciones(aviso?.Id);
+
+    private void MostrarCentroNotificaciones(Guid? id)
+    {
+        if (_disposed || SesionBloqueada || IsModalOpen || !PuedeNavegarA(Rutas.CentroNotificaciones)) return;
+        NotificacionesAbiertas = false;
+        CerrarAvisoNuevo();
+        if (CurrentViewModel is ViewModels.Notificaciones.CentroNotificacionesViewModel centro)
+        {
+            if (id.HasValue) centro.Mostrar(id.Value);
+            return;
+        }
+
+        if (_navigator.NavegarA(Rutas.CentroNotificaciones, id, out var modulo))
+            ModuloActual = modulo;
+    }
 
     [RelayCommand]
     private async Task AbrirNotificacionAsync(SICAFIN.Application.Notificaciones.NotificacionDto aviso, CancellationToken ct)
@@ -74,15 +100,18 @@ public sealed partial class MainShellViewModel
                 (ViewModels.Ventanilla.CajaHistorialViewModel historial, ViewModels.Ventanilla.TurnoCajaParams p) => historial.TurnoSeleccionado?.Id == p.TurnoId,
                 _ => false
             };
-            if (cargada) await MarcarUnaLeidaAsync(aviso, linked.Token);
-            else navigationStore.MostrarAdvertencia("No se pudo abrir la operación vinculada. El aviso sigue pendiente.");
+            if (cargada)
+            {
+                if (!aviso.Leida) await MarcarUnaLeidaAsync(aviso, linked.Token);
+            }
+            else navigationStore.MostrarAdvertencia("No se pudo abrir la operación vinculada.");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             if (!sesion.SigueAutenticada()) return;
             navigationStore.RegistrarErrorInesperado(ex, "Abrir operación desde notificación");
-            if (!_disposed) ErrorNotificaciones = "No se pudo abrir la operación. El aviso sigue pendiente; intente de nuevo.";
+            if (!_disposed) ErrorNotificaciones = "No se pudo abrir la operación. Intente de nuevo.";
         }
         finally { AbriendoNotificacion = false; }
     }
@@ -129,6 +158,7 @@ public sealed partial class MainShellViewModel
             var actual = Notificaciones.FirstOrDefault(n => n.Id == aviso.Id);
             if (actual is not null) Notificaciones.Remove(actual);
             CantidadNoLeidas = Notificaciones.Count;
+            OnPropertyChanged(nameof(Notificaciones));
             return true;
         }
         catch (OperationCanceledException) { return false; }
@@ -199,6 +229,7 @@ public sealed partial class MainShellViewModel
             {
                 Notificaciones.Clear();
                 foreach (var n in lista) Notificaciones.Add(n);
+                OnPropertyChanged(nameof(Notificaciones));
             }
             CantidadNoLeidas = Notificaciones.Count;
             AvisosNuevos = AvisosNuevos.Where(n => lista.Any(p => p.Id == n.Id)).ToArray();

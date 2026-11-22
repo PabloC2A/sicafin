@@ -208,10 +208,10 @@
                                                 CantidadNoLeidas="{Binding CantidadNoLeidas}"
                                                 EstaCargando="{Binding NotificacionesOcupadas}"
                                                 EstaAbierta="{Binding NotificacionesAbiertas, Mode=TwoWay}"
-                                                AbrirNotificacionCommand="{Binding AbrirNotificacionCommand}"
+                                                AbrirCentroCommand="{Binding AbrirCentroNotificacionesCommand}"
+                                                VerDetalleCommand="{Binding VerDetalleNotificacionCommand}"
                                                 MensajeError="{Binding ErrorNotificaciones}"
                                                 ActualizarCommand="{Binding ActualizarNotificacionesCommand}"
-                                                 MarcarTodasLeidasCommand="{Binding MarcarTodasLeidasCommand}"
                                                  MarcarUnaLeidaCommand="{Binding MarcarUnaLeidaCommand}"
                                                  PrimerPlanoIcono="{DynamicResource OnPrimaryColor}"
                                                  VerticalAlignment="Center" />

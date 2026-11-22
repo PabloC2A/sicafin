@@ -7,6 +7,7 @@ namespace SICAFIN.Desktop.Navigation.Routes;
 public static class Rutas
 {
     public const string Inicio = nameof(Inicio);
+    public const string CentroNotificaciones = nameof(CentroNotificaciones);
     public const string Socios = nameof(Socios);
     public const string RegistrarSocio = nameof(RegistrarSocio);
     public const string FichaSocio = nameof(FichaSocio);

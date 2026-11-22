@@ -28,6 +28,12 @@ public sealed partial class MainShellView : UserControl
         this.FindControl<ContentControl>("ModalContent")!.PropertyChanged += ModalContentChanged;
         this.FindControl<ContentControl>("PageContent")!.PropertyChanged += PageContentChanged;
         this.FindControl<Grid>("SessionLockOverlay")!.PropertyChanged += BloqueoSesionChanged;
+        this.FindControl<Border>("NuevoAvisoSurface")!.PropertyChanged += (_, e) =>
+        {
+            if (e.Sender is Border toast && DataContext is MainShellViewModel shell &&
+                (e.Property == IsPointerOverProperty || e.Property == IsKeyboardFocusWithinProperty || e.Property == IsVisibleProperty))
+                shell.ToastAvisoEnUso = toast.IsVisible && (toast.IsPointerOver || toast.IsKeyboardFocusWithin);
+        };
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

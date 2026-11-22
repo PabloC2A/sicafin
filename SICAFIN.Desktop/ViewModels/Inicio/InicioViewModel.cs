@@ -52,7 +52,7 @@ public sealed partial class InicioViewModel : ViewModelBase
     private readonly DateOnly _hoy;
     private IReadOnlyList<GrupoSociosInicioDto> _gruposSocios = [];
     private IReadOnlyList<FilaCarteraDto> _filasMora = [];
-    private IReadOnlyList<SICAFIN.Application.Caja.Dtos.MovimientoCajaDto> _movimientosCaja = [];
+    private Dictionary<DateOnly, (decimal Ingresos, decimal Egresos)> _flujoPorDia = [];
     private bool _sincronizandoPeriodo;
     private int _revisionConsulta;
     public DatosComplementariosInicio Complementarios { get; } = new();
@@ -150,25 +150,17 @@ public sealed partial class InicioViewModel : ViewModelBase
     private double _maxAltas = 1;
 
     [ObservableProperty]
-    private DatoGrafico[] _puntosFlujo = [];
-
-    [ObservableProperty]
     private PuntoFlujoComparativo[] _flujoComparativo = [];
 
     [ObservableProperty]
     private string _agrupacionFlujo = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarNotaFlujo))]
     private bool _mostrarFlujo;
 
     [ObservableProperty]
     private string _notaCoberturaFlujo = "Información de caja no disponible.";
-
-    [ObservableProperty]
-    private double _maxFlujo = 1;
-
-    [ObservableProperty]
-    private double _minFlujo;
 
     [ObservableProperty]
     private string _flujoIngresos = "$0";

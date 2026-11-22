@@ -21,7 +21,8 @@ public sealed class SeguridadPermisosConexionTests : E2EJourneyTest
     public async Task NotificacionesPrivadas_SoloDestinatarioPuedeVerYMarcarEnLaMismaAgencia()
     {
         var mundo = await MundoLogueadoAsync("privacidad-notificaciones");
-        var rol = await Send(mundo, new CrearRol("Avisos QA", null, [Permisos.ClientesConsultar], mundo.Usuario));
+        var rol = await Send(mundo, new CrearRol("Avisos QA", null,
+            [Permisos.CreditosConsultar, Permisos.ContabilidadCerrar], mundo.Usuario));
         Exitoso(rol, "crear rol de prueba");
         var uno = await Send(mundo, new RegistrarUsuario("avisos.uno", "Avisos Uno", "Prueba123!", rol.Valor, mundo.Usuario));
         var dos = await Send(mundo, new RegistrarUsuario("avisos.dos", "Avisos Dos", "Prueba123!", rol.Valor, mundo.Usuario));

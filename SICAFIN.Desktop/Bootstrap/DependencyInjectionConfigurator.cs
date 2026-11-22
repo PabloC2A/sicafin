@@ -17,6 +17,7 @@ using SICAFIN.Application.Catalogos.Consultas;
 using SICAFIN.Application.Catalogos.Dtos;
 using SICAFIN.Application.Creditos.Consultas;
 using SICAFIN.Application.Inicio;
+using SICAFIN.Application.Notificaciones;
 using SICAFIN.Application.Seguridad.Comandos;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Infrastructure;
@@ -184,6 +185,8 @@ internal static class DependencyInjectionConfigurator
         public Task<T> Send<T>(IRequest<T> request, CancellationToken cancellationToken = default) =>
             request is ListarClientes or BuscarSociosOperativos or ObtenerResumenSocios or ObtenerAltasSociosInicio
                 or ObtenerResumenInicio or ListarCarteraVencida or ListarMovimientosCaja
+                or ObtenerFlujoCajaInicio or ObtenerHistorialProyeccionInicio
+                or ListarHistorialNotificaciones
                 ? Task.Run(() => EnAmbito(m => m.Send(request, cancellationToken)), cancellationToken)
                 : EnAmbito(m => m.Send(request, cancellationToken));
 
@@ -236,6 +239,7 @@ internal static class DependencyInjectionConfigurator
 
         services.AddTransient<ViewModels.Seguridad.LoginViewModel>();
         services.AddTransient(CrearVistaConSolicitudAislada<ViewModels.Inicio.InicioViewModel>);
+        services.AddTransient<ViewModels.Notificaciones.CentroNotificacionesViewModel>();
         services.AddTransient<ViewModels.Reportes.ReportesViewModel>();
         services.AddTransient<ViewModels.Navigation.SociosLandingViewModel>();
         services.AddTransient<ViewModels.Navigation.CreditosLandingViewModel>();

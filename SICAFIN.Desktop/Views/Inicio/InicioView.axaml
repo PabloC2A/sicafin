@@ -119,6 +119,22 @@
                         <TextBlock Text="Registros por semana o mes, según el intervalo." Classes="caption-text" TextWrapping="Wrap"/>
                         <charts:LineChart Puntos="{Binding PuntosAltas}" Maximo="{Binding MaxAltas}" Alto="200"
                                           AutomationProperties.Name="Altas de socios en el período"/>
+                        <Expander x:Name="DatosAltas" Header="Ver datos de altas de socios">
+                            <ItemsControl ItemsSource="{Binding PuntosAltas}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="charts:DatoGrafico">
+                                        <TextBlock TextWrapping="Wrap">
+                                            <TextBlock.Text>
+                                                <MultiBinding StringFormat="{}{0}: {1} altas">
+                                                    <Binding Path="Etiqueta"/>
+                                                    <Binding Path="TextoValor"/>
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
                     </StackPanel>
                 </Border>
                 <Border x:Name="SociosPanel" Classes="data-card" Padding="18">
@@ -183,6 +199,22 @@
                     <TextBlock Text="Últimos 12 meses; el mes actual está en curso." Classes="caption-text" TextWrapping="Wrap"/>
                     <charts:LineChart Puntos="{Binding Complementarios.Desembolsos}" Maximo="{Binding Complementarios.MaxDesembolsos}" Alto="190"
                                       AutomationProperties.Name="Capital desembolsado por mes en dólares"/>
+                    <Expander x:Name="DatosDesembolsos" Header="Ver datos de desembolsos">
+                        <ItemsControl ItemsSource="{Binding Complementarios.Desembolsos}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="charts:DatoGrafico">
+                                    <TextBlock TextWrapping="Wrap">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}: {1}">
+                                                <Binding Path="Etiqueta"/>
+                                                <Binding Path="TextoValor"/>
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Expander>
                     </StackPanel></Border>
                 <Border Classes="data-card" Padding="18"><StackPanel Spacing="12">
                     <TextBlock Text="Calidad de la cartera" Classes="card-title" TextWrapping="Wrap"/>
@@ -203,6 +235,7 @@
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="3"><TextBlock Text="Movimiento financiero" Classes="section-title"/>
                             <TextBlock Text="Entradas, salidas y flujo neto de caja en el período." Classes="caption-text" TextWrapping="Wrap"/></StackPanel>
+                        <TextBlock Text="Preparando historial de caja..." Classes="caption-text" IsVisible="{Binding CargandoFlujo}"/>
                         <UniformGrid x:Name="FlowKpiGrid" Columns="3" IsVisible="{Binding MostrarFlujo}">
                             <Border Classes="summary-metric"><StackPanel Spacing="4"><TextBlock Text="Entradas" Classes="caption-text"/>
                                 <TextBlock Text="{Binding FlujoIngresos}" Classes="entity-title" Foreground="{DynamicResource SuccessColor}" TextWrapping="Wrap"/></StackPanel></Border>
@@ -224,10 +257,19 @@
                                         <TextBlock Text="Flujo neto" Classes="caption-text"/></StackPanel>
                                 </WrapPanel>
                                 <charts:FlujoComparativo Puntos="{Binding FlujoComparativo}" AutomationProperties.Name="Entradas, salidas y flujo neto de caja"/>
+                                <Expander x:Name="DatosFlujo" Header="Ver datos del flujo de caja">
+                                    <ItemsControl ItemsSource="{Binding FlujoComparativo}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="charts:PuntoFlujoComparativo">
+                                                <TextBlock Text="{Binding TextoDetalle}" TextWrapping="Wrap"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Expander>
                                 <TextBlock Text="{Binding NotaCoberturaFlujo}" Classes="caption-text" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="{Binding NotaCoberturaFlujo}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding !MostrarFlujo}"/>
+                        <TextBlock Text="{Binding NotaCoberturaFlujo}" Classes="caption-text" TextWrapping="Wrap" IsVisible="{Binding MostrarNotaFlujo}"/>
                     </StackPanel>
                 </Border>
                 <Border x:Name="MoraPanel" IsVisible="{Binding VerMora}" Classes="data-card" Padding="18" MaxWidth="1040" HorizontalAlignment="Stretch">

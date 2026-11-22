@@ -8,6 +8,7 @@ using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.Shell;
 using SICAFIN.Desktop.ViewModels.Dialogs;
 using SICAFIN.Desktop.ViewModels.Inicio;
+using SICAFIN.Desktop.ViewModels.Notificaciones;
 using SICAFIN.Desktop.ViewModels.Socios;
 using SICAFIN.Domain.Seguridad;
 
@@ -64,7 +65,9 @@ public sealed class MainShellViewModelTests
         var f = factory ?? Substitute.For<IViewModelFactory>();
         f.Crear<InicioViewModel>().Returns(home);
         f.Crear<SociosListViewModel>().Returns(socios);
-        return new MainShellViewModel(navigationStore, mediador, sesion, f, FechaFija.Defecto);
+        var shell = new MainShellViewModel(navigationStore, mediador, sesion, f, FechaFija.Defecto);
+        f.Crear<CentroNotificacionesViewModel>().Returns(_ => new CentroNotificacionesViewModel(shell, navigationStore));
+        return shell;
     }
 
     [Fact]
@@ -392,7 +395,8 @@ public sealed class MainShellViewModelTests
         Assert.Equal("Matriz", anunciado.SucursalNombre);
         Assert.NotNull(anunciado.SucursalId);
         Assert.True(shell.MostrarAvisoNuevo);
-        Assert.Equal("Hay nuevos pendientes en el buzón de notificaciones.", shell.MensajeAvisoNuevo);
+        Assert.Equal("Consulta el detalle en el centro de notificaciones.", shell.MensajeAvisoNuevo);
+        Assert.Equal(SICAFIN.Desktop.Navigation.Models.TipoNotificacion.Advertencia, shell.TipoAvisoNuevo);
         Assert.DoesNotContain(nuevo.Mensaje, shell.MensajeAvisoNuevo, StringComparison.Ordinal);
         shell.CerrarAvisoNuevoCommand.Execute(null);
         int cambios = 0;
@@ -443,21 +447,25 @@ public sealed class MainShellViewModelTests
     }
 
     [Fact]
-    public async Task AvisosNuevos_VariosAbrenBuzonYSinInterrumpirModal()
+    public void AvisosNuevos_VariosAbrenCentroYSinInterrumpirModal()
     {
         var mediator = Substitute.For<IMediator>();
         using var store = new NavigationStore();
         using var shell = CrearShell(mediator, store);
         var aviso = new SICAFIN.Application.Notificaciones.NotificacionDto(Guid.NewGuid(), "CuotaVencida", "Uno", new DateOnly(2026, 10, 4), null);
         store.LimpiarNotificacion();
+        shell.AvisosNuevos = [aviso with { Tipo = "ProvisionGenerada" }];
+        Assert.Equal(TipoNotificacion.Informacion, shell.TipoAvisoNuevo);
+        Assert.Equal("Nuevo aviso informativo", shell.TituloAvisoNuevo);
         shell.AvisosNuevos = [aviso, aviso with { Id = Guid.NewGuid() }];
         Assert.True(shell.MostrarAvisoNuevo);
         shell.AbrirBusquedaCommand.Execute(null);
         Assert.False(shell.MostrarAvisoNuevo);
         shell.CloseModalCommand.Execute(null);
         Assert.True(shell.MostrarAvisoNuevo);
-        await shell.VerAvisoNuevoCommand.ExecuteAsync(null);
-        Assert.True(shell.NotificacionesAbiertas);
+        shell.VerAvisoNuevoCommand.Execute(null);
+        Assert.IsType<SICAFIN.Desktop.ViewModels.Notificaciones.CentroNotificacionesViewModel>(shell.CurrentViewModel);
+        Assert.False(shell.NotificacionesAbiertas);
         Assert.Empty(shell.AvisosNuevos);
     }
 }

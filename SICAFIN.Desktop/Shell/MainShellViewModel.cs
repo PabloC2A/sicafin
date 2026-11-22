@@ -108,6 +108,7 @@ public sealed partial class MainShellViewModel : ObservableViewModel, IDisposabl
         if (args.PropertyName == nameof(NavigationStore.CurrentViewModel))
         {
             OnPropertyChanged(nameof(CurrentViewModel));
+            OnPropertyChanged(nameof(MostrarAvisoNuevo));
         }
         else if (args.PropertyName == nameof(NavigationStore.CurrentModalViewModel))
         {

@@ -68,7 +68,7 @@ public sealed class InicioCierrePermisosTests
             if (caja) esperadas.AddRange([typeof(ObtenerTurnoDelOperador), typeof(ObtenerHistorialProyeccionInicio)]);
             if (socios) esperadas.Add(typeof(ObtenerAltasSociosInicio));
             if (mora) esperadas.Add(typeof(ListarCarteraVencida));
-            if (institucional) esperadas.AddRange([typeof(ObtenerResumenInicio), typeof(ListarMovimientosCaja)]);
+            if (institucional) esperadas.AddRange([typeof(ObtenerResumenInicio), typeof(ObtenerFlujoCajaInicio)]);
             if (ranking) esperadas.Add(typeof(ListarMayoresAhorrosInicio));
             var recibidas = m.ReceivedCalls().Select(c => c.GetArguments()[0]!.GetType()).ToArray();
             Assert.Equal(esperadas.Select(t => t.Name).Order(), recibidas.Select(t => t.Name).Order());

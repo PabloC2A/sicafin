@@ -37,6 +37,14 @@ public sealed partial class App : AvaloniaApplication
 
     public override void OnFrameworkInitializationCompleted()
     {
+        if (RemoteCaja.ConfiguracionPuesto.Actual is { } puesto
+            && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime remoteDesktop)
+        {
+            remoteDesktop.MainWindow = new RemoteCaja.VentanaCajaRemota(puesto);
+            base.OnFrameworkInitializationCompleted();
+            return;
+        }
+
         var root = Servicios
             ?? throw new InvalidOperationException(
                 "App.Servicios no está asignado. El lifetime debe iniciarse desde Program.EjecutarArranque.");

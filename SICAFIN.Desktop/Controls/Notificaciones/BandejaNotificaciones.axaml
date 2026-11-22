@@ -1,6 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:forms="using:SICAFIN.Desktop.Controls.Forms"
              xmlns:controls="using:SICAFIN.Desktop.Controls.Notificaciones"
              xmlns:primitives="using:SICAFIN.Desktop.Controls.Primitives"
              xmlns:material="using:Material.Icons.Avalonia"
@@ -59,8 +58,7 @@
                     BoxShadow="0 8 24 0 #33000000"
                     Width="440"
                     Padding="20">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="14">
+                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <StackPanel Spacing="4">
                             <TextBlock x:Name="TitleText" FontSize="{DynamicResource CardTitleFontSize}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryColor}" />
@@ -75,36 +73,8 @@
                             </Button>
                         </StackPanel>
                     </Grid>
-                    <StackPanel Grid.Row="1" Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <ComboBox x:Name="FiltroTipo" AutomationProperties.Name="Tipo de aviso" SelectedIndex="0" HorizontalAlignment="Stretch">
-                                <ComboBoxItem Content="Todos los avisos" />
-                                <ComboBoxItem Content="Créditos por aprobar" />
-                                <ComboBoxItem Content="Cuotas vencidas" />
-                                <ComboBoxItem Content="Caja y cierres" />
-                                <ComboBoxItem Content="Otros avisos" />
-                            </ComboBox>
-                            <Button x:Name="LimpiarFiltrosButton" Grid.Column="1" AutomationProperties.Name="Limpiar filtros de avisos" Classes="icon-button" ToolTip.Tip="Limpiar filtros">
-                                <material:MaterialIcon Kind="FilterRemoveOutline" Width="18" Height="18" />
-                            </Button>
-                        </Grid>
-                        <Expander x:Name="FechasExpander" Header="Fechas" HorizontalAlignment="Stretch">
-                            <StackPanel Spacing="8">
-                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Text="Desde" Classes="form-label" />
-                                        <forms:DateField Label="" AutomationProperties.Name="Desde" x:Name="FiltroDesde" Watermark="dd/mm/aaaa" HorizontalAlignment="Stretch" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="4">
-                                        <TextBlock Text="Hasta" Classes="form-label" />
-                                        <forms:DateField Label="" AutomationProperties.Name="Hasta" x:Name="FiltroHasta" Watermark="dd/mm/aaaa" HorizontalAlignment="Stretch" />
-                                    </StackPanel>
-                                </Grid>
-                                <TextBlock x:Name="FilterErrorText" Text="Revise las fechas: deben ser válidas y la fecha inicial no puede ser posterior a la final." Classes="form-error" TextWrapping="Wrap" IsVisible="False" />
-                            </StackPanel>
-                        </Expander>
-                    </StackPanel>
-                    <Border Grid.Row="2">
+                    <Button x:Name="AbrirCentroButton" Grid.Row="1" Content="Ver centro de notificaciones" AutomationProperties.Name="Ver centro de notificaciones" Classes="primary-button" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="44" />
+                    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                         <StackPanel Spacing="10">
                             <StackPanel x:Name="LoadingPanel" Spacing="6" IsVisible="False">
                                 <ProgressBar IsIndeterminate="True" Height="3" />
@@ -115,14 +85,9 @@
                             </Border>
                             <StackPanel x:Name="ItemsPanel" Spacing="8" Margin="0,0,8,0" />
                             <primitives:EmptyState x:Name="EmptyPanel" IconKind="BellOffOutline" ShowAction="False" />
-                            <Button x:Name="VerTodasButton" AutomationProperties.Name="Mostrar más avisos" Classes="table-action" HorizontalAlignment="Center" />
                         </StackPanel>
-                    </Border>
-                    <Border Grid.Row="3" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
-                        <Button x:Name="MarkAllButton" AutomationProperties.Name="Marcar todas como leídas" Classes="secondary-button" Content="Marcar todas como leídas" HorizontalAlignment="Stretch" />
-                    </Border>
+                    </ScrollViewer>
                 </Grid>
-                </ScrollViewer>
             </Border>
         </Popup>
     </Grid>

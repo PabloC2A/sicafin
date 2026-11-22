@@ -32,7 +32,7 @@ public sealed class RutasSeguridadFitnessTests
     // Organizacion/Sistema son landings que filtran sus links por permiso interno.
     private static readonly HashSet<string> SoloSesion = new(StringComparer.OrdinalIgnoreCase)
     {
-        Rutas.Inicio, Rutas.CambiarClave,
+        Rutas.Inicio, Rutas.CambiarClave, Rutas.CentroNotificaciones,
         Rutas.MenuSocios, Rutas.MenuPrestamos, Rutas.MenuAhorros, Rutas.MenuAportes,
         Rutas.MenuDPF, Rutas.MenuVentanilla, Rutas.MenuProductos, Rutas.MenuPuntosCaja,
         Rutas.MenuCatalogos, Rutas.Caja, Rutas.Contabilidad, Rutas.Administracion,
@@ -73,9 +73,11 @@ public sealed class RutasSeguridadFitnessTests
     }
 
     [Fact]
-    public void TodaRuta_ResuelveModuloConocido_ExceptoInicio()
+    public void TodaRutaOperativa_ResuelveModuloConocido()
     {
-        var conModulo = TodasLasRutas().Where(r => r != Rutas.Inicio).ToList();
+        Assert.Null(ShellNavigator.ModuloDe(Rutas.Inicio));
+        Assert.Null(ShellNavigator.ModuloDe(Rutas.CentroNotificaciones));
+        var conModulo = TodasLasRutas().Where(r => r is not (Rutas.Inicio or Rutas.CentroNotificaciones)).ToList();
 
         Assert.All(conModulo, ruta =>
         {

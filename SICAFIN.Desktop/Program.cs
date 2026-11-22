@@ -8,7 +8,9 @@ internal sealed class Program
 {
     [STAThread]
     public static int Main(string[] args)
-        => EjecutarArranque(args, iniciarAvaliaLifetime: static (services, a) =>
+        => RemoteCaja.ConfiguracionPuesto.Actual is not null
+            ? BuildAvaloniaApp().StartWithClassicDesktopLifetime(args)
+            : EjecutarArranque(args, iniciarAvaliaLifetime: static (services, a) =>
         {
             App.AsignarServicios(services);
             return BuildAvaloniaApp().StartWithClassicDesktopLifetime(a);

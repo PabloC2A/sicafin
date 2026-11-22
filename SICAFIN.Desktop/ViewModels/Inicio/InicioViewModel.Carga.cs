@@ -23,6 +23,7 @@ public sealed partial class InicioViewModel
     {
         if (bloques.Count == 0 || TokenVida.IsCancellationRequested) return;
         var revision = ++_revisionConsulta;
+        CargandoFlujo = false;
         var version = _sesion.Version;
         using var ligada = CancellationTokenSource.CreateLinkedTokenSource(ct, TokenVida);
         bool Vigente() => !ligada.IsCancellationRequested && revision == _revisionConsulta && version == _sesion.Version;
@@ -36,7 +37,7 @@ public sealed partial class InicioViewModel
         ActualizarErrores();
         await EjecutarOperacionAsync(async () =>
         {
-            foreach (var bloque in bloques)
+            foreach (var bloque in bloques.Where(b => b != BloqueInicio.Flujo))
             {
                 if (!Vigente()) return;
                 if (!Visible(bloque)) continue;
@@ -47,6 +48,20 @@ public sealed partial class InicioViewModel
         {
             if (Vigente()) _navigationStore.MostrarErrorInesperado(ex);
         }, sigueVigente: Vigente);
+
+        // El historial anual puede tardar más que los indicadores actuales. No debe
+        // mantener ocupada toda la pantalla una vez publicados los demás bloques.
+        if (!Vigente() || !bloques.Contains(BloqueInicio.Flujo) || !Visible(BloqueInicio.Flujo)) return;
+        CargandoFlujo = true;
+        try
+        {
+            await CargarBloqueAsync(BloqueInicio.Flujo, Vigente, ligada.Token);
+            if (Vigente()) ActualizarIndicadores();
+        }
+        finally
+        {
+            if (Vigente()) CargandoFlujo = false;
+        }
     }
 
     private async Task CargarBloqueAsync(BloqueInicio bloque, Func<bool> vigente, CancellationToken ct)
@@ -83,9 +98,9 @@ public sealed partial class InicioViewModel
                 BloqueInicio.Socios => await Consultar(new ObtenerAltasSociosInicio(), socios => _gruposSocios = socios),
                 BloqueInicio.Mora => await Consultar(new ListarCarteraVencida(), f => _filasMora = f),
                 BloqueInicio.Resumen => await Consultar(new ObtenerResumenInicio(), Complementarios.Publicar),
-                BloqueInicio.Flujo => await Consultar(new ListarMovimientosCaja(_hoy.AddDays(-364), _hoy), m =>
+                BloqueInicio.Flujo => await Consultar(new ObtenerFlujoCajaInicio(_hoy.AddDays(-364), _hoy), dias =>
                 {
-                    _movimientosCaja = m;
+                    _flujoPorDia = dias.ToDictionary(d => d.Fecha, d => (d.Ingresos, d.Egresos));
                     TieneFlujo = true;
                 }),
                 BloqueInicio.Ranking => await Consultar(new ListarMayoresAhorrosInicio(), Complementarios.PublicarMayoresAhorros),
@@ -117,7 +132,11 @@ public sealed partial class InicioViewModel
         _cargados.Remove(bloque);
         // Una falla transitoria no reemplaza un padrón completo por datos parciales.
         if (denegado || bloque is not (BloqueInicio.Socios or BloqueInicio.Flujo)) LimpiarBloque(bloque);
-        if (bloque == BloqueInicio.Flujo) TieneFlujo = false;
+        else if (bloque == BloqueInicio.Flujo)
+        {
+            _flujoPorDia = [];
+            TieneFlujo = false;
+        }
         if (bloque == BloqueInicio.Turno) LimpiarBloque(BloqueInicio.Proyeccion);
         if (denegado)
         {

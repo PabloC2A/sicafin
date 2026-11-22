@@ -50,6 +50,7 @@ public static class PermisosPorRuta
     private static readonly HashSet<string> SoloSesion = new(StringComparer.OrdinalIgnoreCase)
     {
         Rutas.Inicio,
+        Rutas.CentroNotificaciones,
         Rutas.CambiarClave,
     };
 

@@ -32,7 +32,7 @@ public sealed class InicioFinancieroViewModelTests
         m.Send(Arg.Any<ObtenerTurnoDelOperador>(), Arg.Any<CancellationToken>()).Returns(Resultado<TurnoCajaDto?>.Exitoso(null));
         m.Send(Arg.Any<ObtenerAltasSociosInicio>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<GrupoSociosInicioDto>>.Exitoso([]));
         m.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso([]));
-        m.Send(Arg.Any<ListarMovimientosCaja>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<MovimientoCajaDto>>.Exitoso([]));
+        m.Send(Arg.Any<ObtenerFlujoCajaInicio>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<ResumenCajaDiaInicioDto>>.Exitoso([]));
         m.Send(Arg.Any<ObtenerResumenInicio>(), Arg.Any<CancellationToken>()).Returns(Resultado<ResumenInicioDto>.Exitoso(Foto()));
         m.Send(Arg.Any<ListarMayoresAhorrosInicio>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<IReadOnlyList<MayorAhorroInicioDto>>.Exitoso(Ranking()));

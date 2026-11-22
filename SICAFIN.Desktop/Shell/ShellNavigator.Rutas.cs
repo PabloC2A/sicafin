@@ -17,6 +17,7 @@ public sealed partial class ShellNavigator
     {
         // Inicio inicial por defecto
         _routeFactories[Rutas.Inicio] = CrearInicioViewModel;
+        _routeFactories[Rutas.CentroNotificaciones] = CrearCentroNotificaciones;
 
         // Socios (migrado a componentes)
         _routeFactories[Rutas.Socios] = CrearSociosListViewModel;
@@ -131,6 +132,13 @@ public sealed partial class ShellNavigator
         _routeFactories[Rutas.CatalogosFinancieros] = () => ObtenerConfigCatalogosViewModel(5);
         _routeFactories[Rutas.ServiciosExternos] = () => ObtenerConfigCatalogosViewModel(6);
         _routeFactories[Rutas.ConfiguracionGeneral] = () => ObtenerConfigCatalogosViewModel(7);
+    }
+
+    private ViewModels.Notificaciones.CentroNotificacionesViewModel CrearCentroNotificaciones()
+    {
+        var centro = _viewModelFactory.Crear<ViewModels.Notificaciones.CentroNotificacionesViewModel>();
+        if (_parametroNavegacion is Guid id) centro.Preseleccionar(id);
+        return centro;
     }
 
     private static readonly Dictionary<string, string> ModulosPorRuta = new(StringComparer.OrdinalIgnoreCase)

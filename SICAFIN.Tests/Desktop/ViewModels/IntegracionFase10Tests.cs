@@ -7,6 +7,7 @@ using SICAFIN.Application.Seguridad.Consultas;
 using SICAFIN.Application.Seguridad.Dtos;
 using SICAFIN.Application.Notificaciones;
 using SICAFIN.Application.Creditos.Consultas;
+using SICAFIN.Application.Inicio;
 using SICAFIN.Desktop.Navigation.Services;
 using SICAFIN.Desktop.Services;
 using SICAFIN.Desktop.ViewModels.Contabilidad;
@@ -29,8 +30,8 @@ public sealed class IntegracionFase10Tests
         m.Send(Arg.Any<ListarCarteraVencida>(), Arg.Any<CancellationToken>()).Returns(Resultado<IReadOnlyList<FilaCarteraDto>>.Exitoso([]));
         m.Send(Arg.Any<SICAFIN.Application.Clientes.Consultas.ListarClientes>(), Arg.Any<CancellationToken>())
             .Returns(Resultado<SICAFIN.Application.Clientes.Dtos.ListaPaginada<SICAFIN.Application.Clientes.Dtos.ClienteDto>>.Exitoso(new([], 0, 1, 100, 0)));
-        m.Send(Arg.Any<SICAFIN.Application.Caja.Consultas.ListarMovimientosCaja>(), Arg.Any<CancellationToken>())
-            .Returns(Resultado<IReadOnlyList<SICAFIN.Application.Caja.Dtos.MovimientoCajaDto>>.Exitoso([]));
+        m.Send(Arg.Any<ObtenerFlujoCajaInicio>(), Arg.Any<CancellationToken>())
+            .Returns(Resultado<IReadOnlyList<ResumenCajaDiaInicioDto>>.Exitoso([]));
         var vm = new SICAFIN.Desktop.ViewModels.Inicio.InicioViewModel(m, nav, FechaFija.Defecto, InicioFinancieroViewModelTests.SesionCompleta());
         await vm.RecargarCommand.ExecuteAsync(null); Assert.False(vm.Ocupado);
         pendiente.SetResult(Resultado<SICAFIN.Application.Caja.Dtos.TurnoCajaDto?>.Exitoso(new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow, "anterior", 100, 100, "Abierto", null, null, null, null, [])));

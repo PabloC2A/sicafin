@@ -1,18 +1,15 @@
 using System;
-using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Material.Icons;
 using Material.Icons.Avalonia;
+using SICAFIN.Desktop.Presentation.Notificaciones;
 
 namespace SICAFIN.Desktop.Controls.Notificaciones;
 
 /// <summary>
-/// Fila estilo Mifos: icono por tipo en círculo tenue (paleta SICAFIN),
-/// tipo de aviso, mensaje completo, fecha y acción individual de lectura.
-/// Se puebla por código (<see cref="Configurar"/>) porque vive dentro de
-/// popups donde los bindings no resuelven.
+/// Vista previa de un aviso dentro de la bandeja.
 /// </summary>
 public sealed partial class NotificacionCard : UserControl
 {
@@ -20,6 +17,7 @@ public sealed partial class NotificacionCard : UserControl
     private string _mensaje = string.Empty;
     private string _fecha = string.Empty;
     private bool _mostrarCheck;
+    private bool _compacta;
     public Action? AlMarcarLeida { get; set; }
     private Action? _alAbrir;
 
@@ -29,14 +27,14 @@ public sealed partial class NotificacionCard : UserControl
         var boton = this.FindControl<Button>("AbrirButton")!;
         boton.Content = texto;
         boton.IsVisible = alAbrir is not null && !string.IsNullOrWhiteSpace(texto);
-        Avalonia.Automation.AutomationProperties.SetName(boton, $"{texto ?? "Abrir operación"}: {Presentacion(_tipo).Texto}");
+        Avalonia.Automation.AutomationProperties.SetName(boton, $"{texto ?? "Ver detalle"}, {PresentacionAviso.Titulo(_tipo)}");
     }
 
     public NotificacionCard()
     {
         InitializeComponent();
         this.FindControl<Button>("AbrirButton")!.Click += (_, _) => _alAbrir?.Invoke();
-        ActualThemeVariantChanged += (_, _) => Configurar(_tipo, _mensaje, _fecha, _mostrarCheck);
+        ActualThemeVariantChanged += (_, _) => Configurar(_tipo, _mensaje, _fecha, _mostrarCheck, _compacta);
         var marcar = this.FindControl<Button>("MarcarButton");
         if (marcar is not null)
         {
@@ -44,13 +42,15 @@ public sealed partial class NotificacionCard : UserControl
         }
     }
 
-    public void Configurar(string tipo, string mensaje, string fechaTexto, bool mostrarCheck = true)
+    public void Configurar(string tipo, string mensaje, string fechaTexto, bool mostrarCheck = true, bool compacta = false)
     {
         _tipo = tipo;
         _mensaje = mensaje;
         _fecha = fechaTexto;
         _mostrarCheck = mostrarCheck;
-        var (texto, pincel, icono) = Presentacion(tipo);
+        _compacta = compacta;
+        var texto = PresentacionAviso.Titulo(tipo);
+        var (pincel, icono) = Apariencia(tipo);
 
         var fondo = this.FindControl<Border>("IconoFondo");
         if (fondo is not null)
@@ -70,11 +70,17 @@ public sealed partial class NotificacionCard : UserControl
         {
             tipoTexto.Text = texto;
         }
+        if (this.FindControl<TextBlock>("PrioridadTexto") is { } prioridad)
+            prioridad.Text = PresentacionAviso.RequiereRevision(tipo) ? "Requiere revisión" : "Informativo";
+        if (this.FindControl<TextBlock>("EstadoTexto") is { } estado)
+            estado.IsVisible = !compacta;
 
         var mensajeTexto = this.FindControl<TextBlock>("MensajeTexto");
         if (mensajeTexto is not null)
         {
             mensajeTexto.Text = mensaje;
+            mensajeTexto.MaxLines = compacta ? 2 : 0;
+            mensajeTexto.TextTrimming = compacta ? TextTrimming.CharacterEllipsis : TextTrimming.None;
         }
 
         var fecha = this.FindControl<TextBlock>("FechaTexto");
@@ -92,14 +98,13 @@ public sealed partial class NotificacionCard : UserControl
         }
     }
 
-    private static (string Texto, IBrush Pincel, MaterialIconKind Icono) Presentacion(string tipo) => tipo switch
+    private static (IBrush Pincel, MaterialIconKind Icono) Apariencia(string tipo) => tipo switch
     {
-        "CuotaVencida" => ("Cuota vencida", Pincel("ErrorColor"), MaterialIconKind.AlertCircleOutline),
-        "CreditoPorAprobar" => ("Crédito por aprobar", Pincel("WarningColor"), MaterialIconKind.ClockOutline),
-        "TurnoSinCerrar" => ("Turno sin cerrar", Pincel("PrimaryColor"), MaterialIconKind.CashRegister),
-        "CierrePendiente" => ("Cierre pendiente", Pincel("WarningColor"), MaterialIconKind.CashRegister),
-        "ProvisionGenerada" => ("Provisión generada", Pincel("PrimaryColor"), MaterialIconKind.FileDocumentOutline),
-        _ => (SepararPascal(tipo), Pincel("TextSecondaryColor"), MaterialIconKind.BellOutline),
+        "CuotaVencida" => (Pincel("WarningTextColor"), MaterialIconKind.AlertCircleOutline),
+        "CreditoPorAprobar" => (Pincel("WarningTextColor"), MaterialIconKind.ClockOutline),
+        "TurnoSinCerrar" or "CierrePendiente" => (Pincel("WarningTextColor"), MaterialIconKind.CashRegister),
+        "ProvisionGenerada" => (Pincel("PrimaryColor"), MaterialIconKind.FileDocumentOutline),
+        _ => (Pincel("TextSecondaryColor"), MaterialIconKind.BellOutline),
     };
 
     private static IBrush Pincel(string clave)
@@ -113,13 +118,4 @@ public sealed partial class NotificacionCard : UserControl
         return Brushes.Gray;
     }
 
-    private static string SepararPascal(string texto)
-    {
-        if (string.IsNullOrWhiteSpace(texto))
-        {
-            return "Aviso";
-        }
-
-        return Regex.Replace(texto, "(?<!^)([A-Z])", " $1");
-    }
 }

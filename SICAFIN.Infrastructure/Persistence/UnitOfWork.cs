@@ -58,12 +58,23 @@ internal sealed class UnitOfWork(
     {
         if (!autorizacion.SigueVigente()) throw new SesionRevocadaAntesDeGuardarException();
 
+        // La API puede abarcar el comando, la auditoría y su recibo en una transacción externa.
+        if (context.Database.CurrentTransaction is not null)
+            return await GuardarDentroDeTransaccionAsync(autorizacion, ct);
+
         // SQLite abre aquí la transacción de escritura antes de leer la revisión persistida.
         await using var transaccion = await context.Database.BeginTransactionAsync(ct);
+        var resultado = await GuardarDentroDeTransaccionAsync(autorizacion, ct);
+        if (!autorizacion.Confirmar(transaccion.Commit))
+            throw new SesionRevocadaAntesDeGuardarException();
+        return resultado;
+    }
+
+    private async Task<int> GuardarDentroDeTransaccionAsync(AutorizacionDeEscritura autorizacion, CancellationToken ct)
+    {
         var consulta = new ConsultaSesionPersistida(context);
         if (!await consulta.CoincideAsync(autorizacion.Sesion, ct))
         {
-            await transaccion.RollbackAsync(CancellationToken.None);
             autorizacion.Revocar();
             throw new SesionRevocadaAntesDeGuardarException();
         }
@@ -71,8 +82,6 @@ internal sealed class UnitOfWork(
         await ComprobarOperadoresDeCajaAsync(ct);
         var resultado = await context.SaveChangesAsync(ct);
         ct.ThrowIfCancellationRequested();
-        if (!autorizacion.Confirmar(transaccion.Commit))
-            throw new SesionRevocadaAntesDeGuardarException();
         return resultado;
     }
 

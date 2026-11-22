@@ -4,7 +4,7 @@ namespace SICAFIN.Desktop.Controls.Notificaciones;
 internal static class GeometriaBandeja
 {
     public static (double Ancho, double AltoMaximo) Dimensionar(double anchoVentana, double altoVentana)
-        => (Math.Min(460, Math.Max(120, anchoVentana - 24)), Math.Max(120, altoVentana - 112));
+        => (Math.Min(460, Math.Max(120, anchoVentana - 24)), Math.Clamp(altoVentana - 112, 120, 480));
 
     public static double AlinearBordeDerecho(double anchoVentana, double anchoBandeja, double bordeCampana)
     {

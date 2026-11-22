@@ -55,9 +55,10 @@ public sealed partial class SidebarViewModel : ObservableViewModel
         {
             AccesosRapidos.Add(acceso);
         }
+        OnPropertyChanged(nameof(HayAccesosRapidos));
 
-        AddSection(puedeNavegar, new NavigationSection("Menú principal", new[]
-        {
+        AddSection(puedeNavegar, "Menú principal",
+        [
             new NavigationItem("Inicio", Rutas.Inicio, isSelected: true, iconKey: MaterialIconKind.HomeOutline),
             new NavigationItem("Socios", Rutas.Socios, iconKey: MaterialIconKind.AccountMultipleOutline),
             new NavigationItem("Créditos", Rutas.Creditos, iconKey: MaterialIconKind.CreditCardOutline),
@@ -65,7 +66,7 @@ public sealed partial class SidebarViewModel : ObservableViewModel
             new NavigationItem("Aportes", Rutas.Aportes, iconKey: MaterialIconKind.HandshakeOutline),
             new NavigationItem("Ventanilla", Rutas.TurnoCaja, iconKey: MaterialIconKind.CashRegister),
             new NavigationItem("Cobro de cuota", Rutas.CobroCredito, iconKey: MaterialIconKind.CashCheck),
-        }));
+        ]);
     }
 
     [ObservableProperty] private string _userName = string.Empty;
@@ -84,6 +85,7 @@ public sealed partial class SidebarViewModel : ObservableViewModel
     public string VersionTexto { get; }
     public ObservableCollection<object> FlatItems { get; } = new();
     public ObservableCollection<NavigationItem> AccesosRapidos { get; } = new();
+    public bool HayAccesosRapidos => AccesosRapidos.Count > 0;
 
     [ObservableProperty]
     private bool _isCollapsed;
@@ -127,10 +129,13 @@ public sealed partial class SidebarViewModel : ObservableViewModel
         }
     }
 
-    private void AddSection(Func<string, bool> puedeNavegar, NavigationSection section)
+    private void AddSection(Func<string, bool> puedeNavegar, string titulo, NavigationItem[] items)
     {
-        FlatItems.Add(section);
-        foreach (var item in section.Items.Where(i => puedeNavegar(i.RouteKey)))
+        var itemsPermitidos = items.Where(i => puedeNavegar(i.RouteKey)).ToArray();
+        if (itemsPermitidos.Length == 0) return;
+
+        FlatItems.Add(new NavigationSection(titulo, itemsPermitidos));
+        foreach (var item in itemsPermitidos)
         {
             FlatItems.Add(item);
         }
@@ -176,7 +181,7 @@ public sealed partial class SidebarViewModel : ObservableViewModel
     {
         var clickedItem = FindItem(FlatItems.OfType<NavigationItem>(), routeKey)
             ?? AccesosRapidos.FirstOrDefault(a => a.RouteKey.Equals(routeKey, StringComparison.OrdinalIgnoreCase));
-        if (clickedItem is null && !string.Equals(routeKey, Rutas.Administracion, StringComparison.OrdinalIgnoreCase))
+        if (clickedItem is null && !(PuedeConfigurar && string.Equals(routeKey, Rutas.Administracion, StringComparison.OrdinalIgnoreCase)))
             return;
 
         // Reabrir la entrada activa recreaba la vista y repetía sus consultas.
