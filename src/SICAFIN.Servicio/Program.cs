@@ -1,4 +1,7 @@
-﻿namespace SICAFIN.Servicio;
+﻿using System.Reflection;
+using SICAFIN.Servicio.Host;
+
+namespace SICAFIN.Servicio;
 
 /// <summary>
 /// Arranque de <c>SICAFIN.Servicio</c>: host genérico con gRPC que corre como servicio de Windows
@@ -20,9 +23,15 @@ public static class Program
     /// Construye el host sin iniciarlo. El servicio escucha solo en los puntos de conexión de
     /// <c>Kestrel:Endpoints</c>, cada uno con su <c>Url</c>: sin ellos no arranca, y rechaza
     /// <c>--urls</c> y <c>ASPNETCORE_URLS</c>, para que nunca abra un puerto que no esté en la
-    /// configuración (U-00 CA-6). U-01 agrega TLS en el puerto 5443.
+    /// configuración (U-00 CA-6).
     /// </summary>
-    public static WebApplication CrearAplicacion(string[] args)
+    public static WebApplication CrearAplicacion(string[] args) => CrearAplicacion(args, []);
+
+    /// <summary>
+    /// Construye el host descubriendo además módulos <see cref="IModuloServicio"/> en
+    /// <paramref name="ensambladosAdicionales"/> (U-01 CA-11).
+    /// </summary>
+    public static WebApplication CrearAplicacion(string[] args, params Assembly[] ensambladosAdicionales)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -33,9 +42,13 @@ public static class Program
         ValidarPuntosDeConexion(builder.Configuration);
 
         builder.Host.UseWindowsService(opciones => opciones.ServiceName = NombreServicio);
-        builder.Services.AddGrpc();
+        ServidorGrpc.Configurar(builder);
+        var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration, ensambladosAdicionales);
 
-        return builder.Build();
+        var aplicacion = builder.Build();
+        aplicacion.UseRateLimiter();
+        RegistroServicios.Mapear(aplicacion, modulos);
+        return aplicacion;
     }
 
     private static void ValidarPuntosDeConexion(ConfigurationManager configuracion)

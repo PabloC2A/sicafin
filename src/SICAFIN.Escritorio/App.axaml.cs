@@ -4,7 +4,7 @@ using Avalonia.Markup.Xaml;
 
 namespace SICAFIN.Escritorio;
 
-/// <summary>Aplicación de escritorio; abre la ventana principal.</summary>
+/// <summary>Aplicación de escritorio; abre la ventana principal desde <see cref="Composicion"/>.</summary>
 public sealed partial class App : Application
 {
     /// <inheritdoc />
@@ -15,7 +15,9 @@ public sealed partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime escritorio)
         {
-            escritorio.MainWindow = new MainWindow { DataContext = new MainWindowViewModel() };
+            var composicion = new Composicion();
+            escritorio.MainWindow = composicion.CrearVentanaPrincipal();
+            escritorio.Exit += (_, _) => composicion.Dispose();
         }
 
         base.OnFrameworkInitializationCompleted();

@@ -1,0 +1,183 @@
+﻿using System.Collections.Concurrent;
+using System.Diagnostics.Metrics;
+using System.Text.RegularExpressions;
+using Dapper;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.EventLog;
+using Microsoft.Extensions.Options;
+using SICAFIN.Infraestructura.Datos;
+using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Pruebas.Comun;
+using SICAFIN.Servicio;
+using SICAFIN.Servicio.Sesion;
+
+namespace SICAFIN.Pruebas.Nucleo;
+
+[Trait("Categoria", "Integracion")]
+[Trait("Historia", "U-01")]
+public sealed partial class ObservabilidadPruebas : BaseDePrueba
+{
+    private static readonly Guid SesionSistema = Guid.Parse("01920000-0000-7000-8000-000000000001");
+    private static readonly Guid ArticuloSemilla = Guid.Parse("534ecbeb-e014-51b1-9947-096c24433e2b");
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-14")]
+    public async Task UnidadDeTrabajo_PublicaMetricasDeBeginImmediateIdempotenciaYRechazos()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        SesionDePrueba = SesionSistema;
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
+            () => SesionDePrueba);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+
+        var espera = 0;
+        var ejecucion = 0;
+        var repetidos = 0;
+        var rechazos = 0;
+        var codigosRechazo = new ConcurrentBag<string?>();
+
+        using var listener = new MeterListener
+        {
+            InstrumentPublished = (instrument, meterListener) =>
+            {
+                if (instrument.Meter.Name == MetricasPersistencia.NombreMedidor)
+                {
+                    meterListener.EnableMeasurementEvents(instrument);
+                }
+            },
+        };
+        listener.SetMeasurementEventCallback<double>((instrument, _, _, _) =>
+        {
+            if (instrument.Name == "sicafin.bd.begin_immediate.espera_ms")
+            {
+                Interlocked.Increment(ref espera);
+            }
+            else if (instrument.Name == "sicafin.bd.begin_immediate.ejecucion_ms")
+            {
+                Interlocked.Increment(ref ejecucion);
+            }
+        });
+        listener.SetMeasurementEventCallback<long>((instrument, _, tags, _) =>
+        {
+            if (instrument.Name == "sicafin.comandos.idempotentes.repetidos")
+            {
+                Interlocked.Increment(ref repetidos);
+            }
+            else if (instrument.Name == "sicafin.bd.rechazos")
+            {
+                Interlocked.Increment(ref rechazos);
+                foreach (var tag in tags)
+                {
+                    if (tag.Key == "codigo")
+                    {
+                        codigosRechazo.Add(tag.Value as string);
+                    }
+                }
+            }
+        });
+        listener.Start();
+
+        var uow = new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), TimeProvider.System);
+        var comandoId = Guid.CreateVersion7();
+        var paramId = Guid.CreateVersion7();
+
+        await using (var tx = await uow.Iniciar(ct))
+        {
+            await tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (@id, @art, 'PRUEBA_METRICA', 1, 'DIAS', '2026-01-01');",
+                    new { id = paramId, art = ArticuloSemilla },
+                    tx.Transaccion,
+                    cancellationToken: ct));
+            Assert.True((await tx.Confirmar(comandoId, "OpMetrica", "reg_parametro_normativo", paramId.ToString("D"), "ok", ct)).EsExito);
+        }
+
+        _ = await uow.YaProcesado(comandoId, ct);
+
+        await using (var txRechazo = await uow.Iniciar(ct))
+        {
+            var fallo = await txRechazo.Confirmar(comandoId, "OpMetrica", "reg_parametro_normativo", paramId.ToString("D"), "duplicado", ct);
+            Assert.True(fallo.EsFallo);
+        }
+
+        Assert.True(espera >= 2);
+        Assert.True(ejecucion >= 2);
+        Assert.True(repetidos >= 1);
+        Assert.True(rechazos >= 1);
+        Assert.NotEmpty(codigosRechazo);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-14")]
+    public async Task RegistrosDeServicio_NoExponenTokenClaveNiIdentificacionYUsanLoggerMessage()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
+            () => SesionDePrueba);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+
+        var proveedor = new ProveedorLogsMemoria();
+        using var factory = LoggerFactory.Create(b => b.AddProvider(proveedor));
+        var validador = new ValidadorSesion(
+            fabrica,
+            Options.Create(new OpcionesSeguridad()),
+            factory.CreateLogger<ValidadorSesion>());
+
+        const string tokenSecreto = "tokensecreto_0123456789abcdef_no_debe_salir";
+        var res = await validador.ValidarToken(tokenSecreto, ct);
+        Assert.False(res.EsValida);
+
+        // Ningún mensaje de log contiene tokens, claves ni cédulas.
+        Assert.DoesNotContain(proveedor.Mensajes, m => m.Contains(tokenSecreto, StringComparison.Ordinal));
+
+        // El código de SICAFIN.Servicio usa [LoggerMessage] y no llamadas directas logger.Log*.
+        var archivosServicio = Directory.EnumerateFiles(RutasRepositorio.Ruta("src", "SICAFIN.Servicio"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(s => s is "bin" or "obj"))
+            .Where(f => LlamadaDirectaLog().IsMatch(File.ReadAllText(f)))
+            .ToArray();
+        Assert.Empty(archivosServicio);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-14")]
+    public void HostServicio_RegistraProveedorDeVisorDeEventosEnWindows()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("El visor de eventos solo existe en Windows.");
+            return;
+        }
+
+        using var app = Program.CrearAplicacion(["--Kestrel:Endpoints:Prueba:Url=http://127.0.0.1:0"]);
+        var proveedores = app.Services.GetServices<ILoggerProvider>();
+
+        Assert.Contains(proveedores, p => p is EventLogLoggerProvider);
+    }
+
+    private sealed class ProveedorLogsMemoria : ILoggerProvider
+    {
+        public ConcurrentBag<string> Mensajes { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => new LoggerMemoria(Mensajes);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class LoggerMemoria(ConcurrentBag<string> mensajes) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+                mensajes.Add(formatter(state, exception));
+        }
+    }
+
+    [GeneratedRegex(@"\.\s*Log(Information|Warning|Error|Critical|Debug|Trace)\s*\(")]
+    private static partial Regex LlamadaDirectaLog();
+}
