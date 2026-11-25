@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Procesos programados, respaldo y operación técnica del servicio. -->
+  <PropertyGroup>
+    <RootNamespace>SICAFIN.Infraestructura.Operacion</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SICAFIN.Aplicacion\SICAFIN.Aplicacion.csproj" />
+    <ProjectReference Include="..\SICAFIN.Dominio\SICAFIN.Dominio.csproj" />
+    <ProjectReference Include="..\SICAFIN.Infraestructura.Datos\SICAFIN.Infraestructura.Datos.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Dominio: centro de la arquitectura, sin dependencias (ADR-034). -->
+  <PropertyGroup>
+    <RootNamespace>SICAFIN.Dominio</RootNamespace>
+  </PropertyGroup>
+
+</Project>

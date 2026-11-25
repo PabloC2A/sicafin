@@ -1,8 +1,0 @@
-<Project>
-
-  <!-- Permite que xunit.v3 4.0.3 incluya el host MTP (usado por Stryker.NET) sin bloquear dotnet test (VSTest + Coverlet) en .NET 10 -->
-  <Target Name="_MTPBeforeVSTest" BeforeTargets="VSTest">
-    <CallTarget Condition="'$(VSTestNoBuild)' != 'true' AND '$(TargetFramework)' != ''" Targets="BuildProject" />
-  </Target>
-
-</Project>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Aplicación: casos de uso y puertos; solo depende del dominio (ADR-034). -->
+  <PropertyGroup>
+    <RootNamespace>SICAFIN.Aplicacion</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Generador de código: no se propaga a quien referencia este proyecto. -->
+    <PackageReference Include="Riok.Mapperly" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SICAFIN.Dominio\SICAFIN.Dominio.csproj" />
+  </ItemGroup>
+
+</Project>

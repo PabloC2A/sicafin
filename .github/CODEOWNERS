@@ -1,0 +1,27 @@
+# Propiedad obligatoria de archivos sensibles (U-00 CA-6). Con la protección de master
+# (solo PR, revisión de Code Owners, check proteccion-datos, sin force push) estos cambios
+# necesitan la aprobación de @PabloC2A. Los agentes abren sus PR con identidad propia.
+
+# Datos: diccionario, modelo físico y base entregada
+/03_datos/**                         @PabloC2A
+
+# Gobernanza que vive en el repositorio
+/00_gobernanza/**                    @PabloC2A
+
+# Reglas de los agentes, desplegadas desde ../Planificacion/08_agentes
+/AGENTS.md                           @PabloC2A
+/CLAUDE.md                           @PabloC2A
+/.claude/**                          @PabloC2A
+/.agents/**                          @PabloC2A
+/.github/copilot-instructions.md     @PabloC2A
+/.github/instructions/**             @PabloC2A
+/.github/agents/**                   @PabloC2A
+
+# Integración continua, dependencias y esta misma regla
+/.github/CODEOWNERS                  @PabloC2A
+/.github/workflows/**                @PabloC2A
+/Directory.Packages.props            @PabloC2A
+/Directory.Build.props               @PabloC2A
+/global.json                         @PabloC2A
+/build/**                            @PabloC2A
+/.config/**                          @PabloC2A

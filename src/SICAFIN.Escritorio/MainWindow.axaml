@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SICAFIN.Escritorio"
+        x:Class="SICAFIN.Escritorio.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Titulo}"
+        Width="1280" Height="800"
+        MinWidth="1024" MinHeight="680"
+        WindowStartupLocation="CenterScreen">
+  <!-- Ventana principal vacía (U-00 CA-6); cada unidad agrega sus pantallas. -->
+  <DockPanel>
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="_Ayuda">
+        <MenuItem Header="_Acerca de SICAFIN" Click="AbrirAcercaDe" />
+      </MenuItem>
+    </Menu>
+    <Panel />
+  </DockPanel>
+</Window>

@@ -1,101 +1,47 @@
-# SICAFIN — Sistema Contable Financiero para Cajas de Ahorro
+﻿# SICAFIN
 
-SICAFIN es una aplicación de escritorio moderna de alto rendimiento para cajas de ahorro y cooperativas de crédito ecuatorianas (reguladas por la SEPS). Toma como referencia conceptual y funcional a **Apache Fineract**, implementando una **Clean Architecture** pura y robusta en **.NET 10.0 LTS** y **C# 14**.
+Sistema financiero-contable para cajas de ahorro y cajas comunales del Ecuador: ahorro, crédito, ventanilla y bóveda, contabilidad, prevención de lavado, protección de datos y reportes a la SEPS, en una sola oficina con red local. Funciona como un servicio de Windows (`SICAFIN.Servicio`, el único proceso que abre la base SQLite cifrada) y una aplicación de escritorio (`SICAFIN.Escritorio`) que se conecta por gRPC sobre TLS.
 
----
+El código anterior a la replanificación está en la etiqueta git `legado` (`git worktree add ../sicafin-legado legado`). Cada unidad porta desde allí lo que le sirve.
 
-## 🏛️ Arquitectura de Software
+## Estructura
 
-La solución sigue rigurosamente los principios de **Clean Architecture**, **Domain-Driven Design (DDD)** y **CQRS (Command Query Responsibility Segregation)** con separación estricta entre modelos de escritura y lectura.
+| Proyecto | Capa | Puede depender de |
+|---|---|---|
+| `src/SICAFIN.Dominio` | Dominio | — |
+| `src/SICAFIN.Aplicacion` | Aplicación (casos de uso y puertos) | Dominio |
+| `src/SICAFIN.Contratos` | Contratos gRPC (`.proto`) | — |
+| `src/SICAFIN.Infraestructura.Datos` | Persistencia (SQLite3 Multiple Ciphers + Dapper) | Aplicación, Dominio |
+| `src/SICAFIN.Infraestructura.Reportes` | PDF y Excel | Aplicación, Dominio |
+| `src/SICAFIN.Infraestructura.Operacion` | Procesos programados y respaldo | Aplicación, Dominio, Datos |
+| `src/SICAFIN.Servicio` | Host y raíz de composición | Contratos, Aplicación, las tres infraestructuras |
+| `src/SICAFIN.Escritorio` | Interfaz Avalonia | Contratos |
+| `tests/SICAFIN.Pruebas` | Pruebas | todos menos Contratos |
 
-```text
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│                          UI / PRESENTACIÓN (SICAFIN.Desktop)                     │
-│  Avalonia UI 12.x │ Material.Icons │ CommunityToolkit.Mvvm │ QuestPDF           │
-└────────────────────────────────────────┬─────────────────────────────────────────┘
-                                         │ Comandos / Consultas
-                                         ▼
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│                         APLICACIÓN (SICAFIN.Application)                         │
-│  MediatR (CQRS Bus) │ FluentValidation │ Serilog       │ Manejo Explícito Errores│
-│  Pipeline Behaviors: ValidationBehavior │ AuditLoggingBehavior │ Tracing         │
-└────────────────────────────────────────┬─────────────────────────────────────────┘
-                                         │
-                    ┌────────────────────┴────────────────────┐
-                    ▼                                         ▼
-┌───────────────────────────────────────┐ ┌────────────────────────────────────────┐
-│         DOMINIO (SICAFIN.Domain)      │ │   INFRAESTRUCTURA (SICAFIN.Infrastructure)│
-│  Reglas de Negocio Puras, Agregados,  │ │  EF Core 10.x │ SQLite + SQLCipher     │
-│  Value Objects, Enums y Domain Events │ │  AES-256 en reposo │ Serilog           │
-│  (Socios/Clientes, Ahorros, Cartera,  │ │  QuestPDF │ ClosedXML │ Cripto PBKDF2  │
-│  Caja, Contabilidad, DPF, Seguros)    │ │  Interceptors: Integridad/Inmutabilidad│
-└───────────────────────────────────────┘ └────────────────────────────────────────┘
+Las fronteras siguen Clean Architecture (`ADR-034`) y las vigila `tests/SICAFIN.Pruebas/Arquitectura/DependenciasPruebas.cs`.
+
+## Compilar y probar
+
+Requiere el SDK de .NET 10 que fija `global.json`.
+
+```powershell
+dotnet restore SICAFIN.sln --locked-mode
+dotnet format SICAFIN.sln --verify-no-changes
+dotnet build SICAFIN.sln -warnaserror
+dotnet test --project tests/SICAFIN.Pruebas
 ```
 
----
+`dotnet test` usa Microsoft.Testing.Platform (activado en `global.json`). Para correr solo una parte, filtra por rasgo, por ejemplo `dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Historia=U-00"` o `--filter-trait "Categoria=Arquitectura"`. Para no enviar telemetría, define `DOTNET_CLI_TELEMETRY_OPTOUT=1`, `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` y `AVALONIA_TELEMETRY_OPTOUT=1`.
 
-## 🚀 Estado del Proyecto
+Al agregar o actualizar un paquete hay que regenerar los `packages.lock.json` (`dotnet restore --force-evaluate`) y registrarlo en `00_gobernanza/LICENCIAS_TERCEROS.md`; si no, fallan las pruebas de arquitectura.
 
-- **Compilación**: 0 errores, 0 advertencias (`<Nullable>enable</Nullable>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`).
-- **Pruebas Automatizadas**: organizadas por tipo (unidad, arquitectura, integración, extremo a extremo e interfaz); se corren con `./scripts/pruebas.ps1 <tipo>`. Ver [docs/pruebas.md](docs/pruebas.md).
-- **Runtime y Lenguaje**: **.NET 10.0 LTS** (`net10.0`) con **C# 14** (`<LangVersion>14.0</LangVersion>` en `Directory.Build.props`; SDK fijado en `global.json`).
-- **Persistencia y Seguridad en Reposo**: Base de datos SQLite embebida cifrada al 100% con **SQLCipher AES-256** mediante `Microsoft.EntityFrameworkCore.Sqlite.Core` y `SQLitePCLRaw.bundle_e_sqlcipher`.
-- **Esquema Relacional**: 22 migraciones EF Core sincronizadas (la última, `LibroMovimientosAhorro`) y 53 clases de configuración `IEntityTypeConfiguration<T>`.
-- **Casos de Uso**: 165 comandos y consultas cableados con MediatR y orquestados mediante Unit of Work y repositorios atómicos.
-- **Alineación Fineract**: Mapeo completo del ecosistema cliente (identificadores, direcciones, familiares, cargos), cartera con amortización francesa, escalera SEPS de mora (A1–E), provisión mensual y contabilidad automatizada por partida doble.
+El servicio no abre ningún puerto que no esté en `Kestrel:Endpoints` de `appsettings.json`; sin puntos de conexión configurados no arranca. El certificado y el puerto 5443 con TLS llegan en `U-01`.
 
----
+## Datos y licencias
 
-## 💼 Módulos Funcionales
+- `03_datos/` es la fuente única del esquema SQLite y de la base entregada `caja-inicial.db`. Solo se cambia por PR con la aprobación de `@PabloC2A` (`.github/CODEOWNERS`) y el check `proteccion-datos`.
+- `00_gobernanza/LICENCIAS_TERCEROS.md` registra toda dependencia directa y transitiva. Un paquete que no conste allí hace fallar las pruebas de arquitectura (`DEC-88`).
 
-1. **Socios / Clientes**:
-   - Padrón operativo con ciclo de vida completo (Pendiente, Activo, Cerrado, Rechazado, Suspendido, Retirado).
-   - Ecosistema Fineract: identificadores múltiples (`unique_identifier_key`), direcciones tipadas y familiares/garantes.
-   - Validación algorítmica de cédula y RUC ecuatoriano (personas naturales y jurídicas, provincia 30).
-2. **Cuentas de Ahorros**:
-   - Depósitos y retiros con fecha valor e interés diario devengado (base 365 días).
-   - Cargos al cliente, retención fiscal SRI y capitalización automatizada.
-3. **Cartera de Crédito**:
-   - Solicitudes, evaluación y aprobación en días hábiles (calendario laboral y feriados).
-   - Amortización francesa en decimal puro con redondeo `AwayFromZero`.
-   - Cobro con orden de imputación: Mora → Cargos → Interés → Capital (con excedente a favor).
-   - Reversión del último pago con cargos en orden LIFO y asiento espejo.
-   - Calificación de mora SEPS (A1–E), pausa de mora y provisión mensual de asiento único.
-   - Reestructuración con principio de 4-ojos y foto histórica de cuotas retiradas.
-4. **Aportes y Certificados**:
-   - Cuentas de aportación, compra de certificados de aportación y liquidación de dividendos.
-5. **Tesorería y Caja (Ventanilla)**:
-   - Cajas físicas y turnos de cajero con fondo inicial.
-   - **Regla de Ventanilla**: Todo movimiento de efectivo exige un turno abierto en la misma transacción (`SaveChanges`).
-   - Cierre de turno con arqueo de efectivo y registro auditado de sobrantes/faltantes.
-6. **Contabilidad Financiera**:
-   - Catálogo contable SEPS (63 cuentas de detalle y jerarquía en código).
-   - Contabilización automática por rol: cada producto de ahorro, crédito y aporte asigna una cuenta del plan a sus roles contables, y las cuentas de la organización (fuente de fondos, excedentes) son actividades financieras. Sin cuenta no hay asiento y sin asiento no hay movimiento.
-   - Cierres contables mensuales sin reapertura y candados por agencia y fecha valor.
-7. **Seguridad y Auditoría**:
-   - Autenticación multiusuario local con 4 roles base (Administrador, Gerente, Contador, Cajero) y 19 permisos granulares.
-   - Bloqueo preventivo por intentos fallidos.
-   - Hashing seguro de contraseñas con PBKDF2-SHA256 y comparación en tiempo constante (`FixedTimeEquals`).
-   - Bitácora transaccional en `AuditoriaComando` (equivalente a `m_portfolio_command_source` de Fineract).
-8. **Reportes y Exportaciones**:
-   - Libro Diario, Balance de Comprobación, Cartera Vencida y Tabla de Amortización generados en PDF con QuestPDF y en hojas de cálculo con ClosedXML.
+## Para agentes y desarrolladores
 
----
-
-## 🛡️ Servicios Transversales y Garantías de Integridad
-
-* **Integridad Contable**: Validación de Débitos = Créditos (`EstaBalanceado`) antes de persistir cualquier asiento publicado.
-* **Inmutabilidad Financiera**: Las operaciones financieras confirmadas (asientos publicados, movimientos de ahorro, transacciones de crédito) son estrictamente no editables; toda corrección se realiza mediante reversos.
-* **Cifrado en Reposo**: Cifrado transparente AES-256 en disco con SQLCipher.
-* **Pruebas de Arquitectura**: Validación automatizada con `NetArchTest.Rules` para asegurar que las dependencias entre capas se mantengan incorruptibles.
-
----
-
-## 📚 Documentación Técnica
-
-- [00 — Convención de Código, C# 14 y Buenas Prácticas](docs/00-convencion-codigo.md)
-- [01 — Arquitectura de Software y Diseño del Sistema](docs/01-arquitectura-mvp.md)
-- [02 — Mapa Conceptual Fineract a SICAFIN](docs/02-mapa-fineract-sicafin.md)
-- [03 — Análisis Comparativo: Fineract Client vs SICAFIN Cliente/Socio](docs/03-analisis-fineract-vs-sicafin.md)
-- [05 — QA y SonarQube Local](docs/05-qa-y-sonar/README.md)
-- [06 — Gestión de Entornos y Configuraciones](docs/06-entornos-y-configuracion.md)
+Las reglas comunes están en [`AGENTS.md`](AGENTS.md) (y en `CLAUDE.md`, `.agents/` y `.github/copilot-instructions.md` para cada herramienta). La especificación de cada unidad, el plan de sprints, los diagramas y la gobernanza viven en la carpeta hermana `../Planificacion/`, empezando por `07_especificaciones_ia/00_ESPECIFICACION_GENERAL.md` y `07_especificaciones_ia/01_PLAN.md`.

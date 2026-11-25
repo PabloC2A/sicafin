@@ -5,16 +5,8 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
-    inputs:
-      mutacion_completa:
-        description: "Ejecutar Stryker sin --since sobre todo Domain y Application"
-        required: false
-        type: boolean
-        default: true
-  schedule:
-    - cron: "0 7 * * 0"
 
 permissions:
   contents: read
@@ -23,7 +15,58 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
 jobs:
+  # Protección de 03_datos/** (U-00 CA-6). Complementa, sin reemplazar:
+  # 1. la protección de master en GitHub (solo PR, sin force push, este check obligatorio);
+  # 2. .github/CODEOWNERS, que exige la aprobación de @PabloC2A;
+  # 3. las reglas Edit(**/03_datos/**) de los agentes.
+  # Las etiquetas excepcion-scrum-82 y excepcion-u-02 (y excepcion-scrum-<n> de la unidad que
+  # retira un disparador de clase III, autorizada por el PO) solo dan trazabilidad; nunca
+  # sustituyen la aprobación de @PabloC2A.
+  proteccion-datos:
+    name: proteccion-datos
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Verificar cambios en 03_datos/**
+        shell: pwsh
+        env:
+          ETIQUETAS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ("${{ github.event_name }}" -eq "pull_request") {
+            $cambios = git diff --name-only "origin/${{ github.base_ref }}...HEAD" | Where-Object { $_ -match '^03_datos/' }
+          } else {
+            $base = if (git rev-parse --verify --quiet HEAD~1) { "HEAD~1" } else { "HEAD" }
+            $cambios = git diff --name-only $base HEAD | Where-Object { $_ -match '^03_datos/' }
+          }
+          if (-not $cambios) { Write-Host "Sin modificaciones en 03_datos/**."; exit 0 }
+
+          if ("${{ github.event_name }}" -ne "pull_request") {
+            # push o ejecución manual sobre master: el cambio ya llegó por un PR revisado.
+            Write-Host "Cambios en 03_datos/ ya integrados en ${{ github.ref_name }}:"
+            $cambios | ForEach-Object { Write-Host "  $_" }
+            exit 0
+          }
+
+          $etiquetas = if ($env:ETIQUETAS -and $env:ETIQUETAS -ne 'null') { @($env:ETIQUETAS | ConvertFrom-Json) } else { @() }
+          $traza = @($etiquetas | Where-Object { $_ -in @('excepcion-scrum-82', 'excepcion-u-02') -or $_ -cmatch '^excepcion-scrum-(1[0-5][0-9]|[1-9][0-9])$' })
+          if ($traza.Count -gt 0) {
+            Write-Host "Cambios en 03_datos/ con trazabilidad $($traza -join ', '); requieren además la aprobación de @PabloC2A (CODEOWNERS):"
+            $cambios | ForEach-Object { Write-Host "  $_" }
+          } else {
+            Write-Error ("Cambio en 03_datos/** sin etiqueta de excepción de la unidad que lo autoriza:`n" + ($cambios -join "`n"))
+          }
+
   validacion:
     name: Compilación y pruebas
     runs-on: windows-latest
@@ -32,98 +75,30 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v6
         with:
-          # Una sola fuente de verdad del SDK: la misma que usa el desarrollo local.
           global-json-file: global.json
-      - name: Restaurar dependencias
-        run: dotnet restore SICAFIN.sln --nologo
-      - name: Compilar
-        run: dotnet build SICAFIN.sln --configuration Release --no-restore --nologo
-      # De la etapa más rápida a la más lenta: un fallo de reglas de negocio se ve en segundos.
-      # Todas usan la compilación Release de arriba (--no-build la busca en la configuración indicada).
-      - name: Pruebas rápidas (unidad y arquitectura)
-        shell: pwsh
-        run: >-
-          ./scripts/pruebas.ps1 rapidas --configuration Release --no-build --no-restore
-          --settings coverlet.runsettings --collect:"XPlat Code Coverage"
-          --logger "trx;LogFileName=rapidas.trx" --results-directory TestResults
-      - name: Pruebas de integración
-        shell: pwsh
-        run: >-
-          ./scripts/pruebas.ps1 integracion --configuration Release --no-build --no-restore
-          --settings coverlet.runsettings --collect:"XPlat Code Coverage"
-          --logger "trx;LogFileName=integracion.trx" --results-directory TestResults
-          --blame-hang-timeout 3m --blame-hang-dump-type none
-      - name: Pruebas de extremo a extremo
-        shell: pwsh
-        run: >-
-          ./scripts/pruebas.ps1 e2e --configuration Release --no-build --no-restore
-          --settings coverlet.runsettings --collect:"XPlat Code Coverage"
-          --logger "trx;LogFileName=e2e.trx" --results-directory TestResults
-          --blame-hang-timeout 3m --blame-hang-dump-type none
-      - name: Pruebas de interfaz
-        shell: pwsh
-        run: >-
-          ./scripts/pruebas.ps1 ui --configuration Release --no-build --no-restore
-          --logger "trx;LogFileName=ui.trx" --results-directory TestResults
-          --blame-hang-timeout 3m --blame-hang-dump-type none
-      - name: Guardar resultados y cobertura
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: resultados-pruebas
-          path: TestResults/
-          if-no-files-found: warn
-          retention-days: 14
-
-  mutacion:
-    name: Mutación Stryker (${{ matrix.capa }})
-    runs-on: windows-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        capa: [domain, application]
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - name: Restaurar dependencias y herramientas
-        run: |
-          dotnet restore SICAFIN.sln --nologo
-          dotnet tool restore
-      - name: Ejecutar Stryker.NET (${{ matrix.capa }})
+      - name: Restaurar con los packages.lock.json versionados (CA-4, CA-5)
+        run: dotnet restore SICAFIN.sln --locked-mode
+      - name: Formato conforme a .editorconfig
+        run: dotnet format SICAFIN.sln --verify-no-changes --no-restore
+      - name: Compilar sin advertencias (CA-1)
+        run: dotnet build SICAFIN.sln --configuration Release --no-restore -warnaserror
+      - name: Pruebas de arquitectura, licencias y humo (CA-2, CA-3, CA-5, CA-6, CA-9)
+        run: dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build
+      - name: Sin rutas legadas y etiqueta legado (CA-7)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $completa = ("${{ github.event_name }}" -eq "schedule") -or ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.mutacion_completa }}" -eq "true")
-          if ($completa) {
-            ./scripts/mutacion.ps1 ${{ matrix.capa }} -Completa
-            exit $LASTEXITCODE
-          }
-
-          if ("${{ github.event_name }}" -eq "pull_request") {
-            $target = (git rev-parse "origin/${{ github.base_ref }}").Trim()
-          } else {
-            $before = "${{ github.event.before }}"
-            if ($before -and $before -notmatch '^0+$' -and (git cat-file -t "$before" 2>$null) -eq 'commit') {
-              $target = $before
-            } else {
-              $target = (git rev-parse HEAD~1 2>$null)
-              if (-not $target) { $target = (git rev-parse HEAD).Trim() } else { $target = $target.Trim() }
-            }
-          }
-
-          ./scripts/mutacion.ps1 ${{ matrix.capa }} -Desde $target
-          exit $LASTEXITCODE
-      - name: Guardar reportes de mutación
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: reportes-stryker-${{ matrix.capa }}
-          path: SICAFIN.Tests/StrykerOutput/
-          if-no-files-found: ignore
-          retention-days: 14
-
+          git fetch --tags --quiet
+          git rev-parse --verify --quiet refs/tags/legado | Out-Null
+          if ($LASTEXITCODE -ne 0) { Write-Error "Falta la etiqueta legado." }
+          $legadas = 'SICAFIN.Domain/','SICAFIN.Application/','SICAFIN.Infrastructure/','SICAFIN.Desktop/','SICAFIN.Api/','SICAFIN.Tests/','scripts/','tools/Sicafin.DevelopmentData/','.run/','.vscode/','.github/workflows/release.yml','.env.example','.env.development.example','.env.qa.example','.env.staging.example','.env.production.example','coverlet.runsettings','nuget.config'
+          $presentes = git ls-files | Where-Object { $f = $_; $legadas | Where-Object { $f.StartsWith($_) } }
+          $docs = git ls-files docs | Where-Object { -not $_.StartsWith('docs/adr/') }
+          if ($presentes -or $docs) { Write-Error ("Rutas legadas en el árbol:`n" + (@($presentes) + @($docs) -join "`n")) }
+      - name: .gitignore no excluye src, tests ni la base entregada (CA-8)
+        shell: pwsh
+        run: |
+          git check-ignore src/SICAFIN.Dominio/SICAFIN.Dominio.csproj tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj 03_datos/modelo-fisico-sqlite/caja-inicial.db
+          if ($LASTEXITCODE -eq 0) { Write-Error "El .gitignore excluye rutas que deben versionarse." }
+          if (-not (git ls-files 03_datos/modelo-fisico-sqlite/caja-inicial.db)) { Write-Error "caja-inicial.db no está versionada." }
+          exit 0

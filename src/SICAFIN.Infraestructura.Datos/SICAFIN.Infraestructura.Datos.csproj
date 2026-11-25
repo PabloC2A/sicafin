@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Persistencia SQLite cifrada con SQL directo y Dapper (ADR-031, ADR-035).
+       Nunca Microsoft.Data.Sqlite: arrastraría un segundo bundle nativo. -->
+  <PropertyGroup>
+    <RootNamespace>SICAFIN.Infraestructura.Datos</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" />
+    <PackageReference Include="SQLite3MC.PCLRaw.bundle" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SICAFIN.Aplicacion\SICAFIN.Aplicacion.csproj" />
+    <ProjectReference Include="..\SICAFIN.Dominio\SICAFIN.Dominio.csproj" />
+  </ItemGroup>
+
+</Project>
