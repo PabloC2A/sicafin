@@ -15,25 +15,17 @@ dotnet_style_qualification_for_property = false:suggestion
 dotnet_style_qualification_for_method = false:suggestion
 dotnet_style_predefined_type_for_locals_parameters_members = true:suggestion
 csharp_new_line_before_open_brace = all
-csharp_style_namespace_declarations = file_scoped:suggestion
+csharp_style_namespace_declarations = file_scoped:warning
 csharp_style_var_for_built_in_types = true:suggestion
 csharp_style_var_when_type_is_apparent = true:suggestion
 
-[*.{json,yml,yaml}]
+[*.{json,yml,yaml,props,csproj,axaml,xml}]
 indent_size = 2
 
-# Migraciones de EF Core: código generado por `dotnet ef migrations add`.
-# No se editan a mano y no deben bloquear el build por reglas de Roslyn/CA.
-[**/Migrations/*.cs]
-generated_code = true
+[*.md]
+trim_trailing_whitespace = false
 
-# Tests: la convención Metodo_Escenario_Resultado (guion bajo) es el estándar
-# aceptado para nombres de test en .NET; CA1707 no aplica en este proyecto.
-# CA1848 (LoggerMessage delegates) tampoco aplica: los tests no son un
-# hot-path de rendimiento y el boilerplate no se justifica en asserts puntuales.
-[SICAFIN.Tests/**.cs]
+# Pruebas: nombres Metodo_Escenario_Resultado (guion bajo) y sin LoggerMessage.
+[tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1848.severity = none
-dotnet_diagnostic.xUnit1051.severity = none
-# Códigos jerárquicos contables SEPS ("1.1.01.05") en fixtures de plan contable coinciden con IPv4 en S1313.
-dotnet_diagnostic.S1313.severity = none

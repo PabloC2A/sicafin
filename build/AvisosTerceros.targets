@@ -1,0 +1,219 @@
+<Project>
+
+  <!-- U-00 CA-10 (DEC-88, ADR-033): genera AVISOS_TERCEROS.txt de cada ejecutable desde
+       00_gobernanza/LICENCIAS_TERCEROS.md, el packages.lock.json del proyecto, los manifiestos
+       .nuspec y los archivos de licencia que trae cada paquete. Se copia a la salida y a la
+       publicación; el escritorio lo incrusta además para el diálogo «Acerca de SICAFIN».
+       Solo lista lo que el ejecutable distribuye: paquetes resueltos, fuentes de su carpeta
+       fonts/ y avisos nativos de los paquetes padre que usa. -->
+  <PropertyGroup>
+    <AvisosTercerosInventario>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', '00_gobernanza', 'LICENCIAS_TERCEROS.md'))</AvisosTercerosInventario>
+    <AvisosTercerosLicencias>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', 'licencias'))</AvisosTercerosLicencias>
+    <AvisosTercerosArchivo>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', '$(Configuration)', 'AVISOS_TERCEROS.txt'))</AvisosTercerosArchivo>
+  </PropertyGroup>
+
+  <UsingTask TaskName="GenerarAvisosTerceros"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Inventario ParameterType="System.String" Required="true" />
+      <ArchivoBloqueo ParameterType="System.String" Required="true" />
+      <RaizPaquetes ParameterType="System.String" Required="true" />
+      <CarpetaLicencias ParameterType="System.String" Required="true" />
+      <CarpetaProyecto ParameterType="System.String" Required="true" />
+      <Proyecto ParameterType="System.String" Required="true" />
+      <Destino ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Text" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Using Namespace="System.Collections.Generic" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+var lineas = File.ReadAllLines(Inventario);
+var linea = new string('-', 78);
+var sb = new StringBuilder();
+sb.AppendLine("SICAFIN · Avisos de software de terceros");
+sb.AppendLine("Componente: " + Proyecto);
+sb.AppendLine("Generado desde 00_gobernanza/LICENCIAS_TERCEROS.md (DEC-88, ADR-033).");
+sb.AppendLine(new string('=', 78));
+
+// Paquetes que distribuye este proyecto (packages.lock.json). Se lee con una expresión
+// regular porque la tarea compila contra netstandard, sin System.Text.Json; las entradas
+// de tipo Project no tienen "resolved" y quedan fuera.
+var usados = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+var entrada = new Regex("\"([^\"]+)\"\\s*:\\s*\\{\\s*\"type\"\\s*:\\s*\"(Direct|Transitive|CentralTransitive)\"[^}]*?\"resolved\"\\s*:\\s*\"([^\"]+)\"", RegexOptions.Singleline);
+foreach (Match m in entrada.Matches(File.ReadAllText(ArchivoBloqueo)))
+    usados[m.Groups[1].Value] = m.Groups[3].Value;
+
+var carpetaFuentes = Path.Combine(CarpetaProyecto, "fonts");
+var fuentes = Directory.Exists(carpetaFuentes)
+    ? new HashSet<string>(Directory.GetFiles(carpetaFuentes).Select(Path.GetFileName), StringComparer.OrdinalIgnoreCase)
+    : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+// Paquete padre de cada grupo de avisos nativos de la sección 4.1 del inventario.
+var padres = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+{
+    ["QuestPDF"] = "QuestPDF",
+    ["SQLite3MC"] = "SQLite3MC.PCLRaw.bundle",
+};
+
+var licencias = new SortedSet<string>(StringComparer.Ordinal);
+var tilde = new Regex("`([A-Za-z0-9][A-Za-z0-9_.\\-]+)`");
+var idSpdx = new Regex("^[A-Za-z0-9][A-Za-z0-9.\\-]*$");
+string seccion = "";
+sb.AppendLine();
+sb.AppendLine("1. Componentes y licencias");
+sb.AppendLine();
+foreach (var l in lineas)
+{
+    if (l.StartsWith("## ") || l.StartsWith("### ")) { seccion = l; continue; }
+    if (!l.StartsWith("| ")) continue;
+    var crudas = l.Split('|');
+    if (crudas.Length < 6) continue;
+    var c = crudas.Select(x => x.Trim().Replace("`", "")).ToArray();
+    if (seccion.StartsWith("## 1.") || seccion.StartsWith("### 1."))
+    {
+        var nombres = tilde.Matches(crudas[1]).Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+        if (nombres.Count == 0 || !nombres.Any(usados.ContainsKey)) continue;
+        sb.AppendLine("- " + c[1] + " · versión " + c[2] + " · licencia " + c[3] + " · " + c[6]);
+    }
+    else if (seccion.StartsWith("## 2."))
+    {
+        var archivos = tilde.Matches(crudas[1]).Cast<Match>().Select(m => m.Groups[1].Value);
+        if (!archivos.Any(fuentes.Contains)) continue;
+        sb.AppendLine("- Fuente " + c[1] + " · versión " + c[2] + " · licencia " + c[3] + " · " + c[6]);
+        licencias.Add("OFL-1.1");
+    }
+    else if (seccion.StartsWith("### 4.1"))
+    {
+        var padre = padres.Keys.FirstOrDefault(p => c[1].StartsWith(p, StringComparison.OrdinalIgnoreCase));
+        if (padre == null || !usados.ContainsKey(padres[padre])) continue;
+        sb.AppendLine("- " + c[1] + " → " + c[2] + " · licencia " + c[3] + " · " + c[4]);
+        foreach (var id in c[3].Split('/').Select(x => x.Trim()).Where(x => idSpdx.IsMatch(x)))
+            licencias.Add(id);
+    }
+}
+
+// Aviso de copyright de cada paquete, tomado de su manifiesto .nuspec.
+sb.AppendLine();
+sb.AppendLine("2. Avisos de copyright por paquete");
+sb.AppendLine();
+var spdx = new Regex("<license type=\"expression\">([^<]+)</license>");
+var copyright = new Regex("<copyright>([^<]+)</copyright>");
+var autores = new Regex("<authors>([^<]+)</authors>");
+foreach (var par in usados)
+{
+    var carpeta = Path.Combine(RaizPaquetes, par.Key.ToLowerInvariant(), par.Value);
+    var nuspec = Directory.Exists(carpeta) ? Directory.GetFiles(carpeta, "*.nuspec").FirstOrDefault() : null;
+    if (nuspec == null)
+    {
+        Log.LogError("AVISOS_TERCEROS: no se encontró el manifiesto de " + par.Key + " " + par.Value + " en " + RaizPaquetes);
+        return false;
+    }
+    var manifiesto = File.ReadAllText(nuspec);
+    var lic = spdx.Match(manifiesto);
+    var cop = copyright.Match(manifiesto);
+    var aut = autores.Match(manifiesto);
+    if (lic.Success)
+        foreach (var id in Regex.Split(lic.Groups[1].Value, "\\s+(?:OR|AND|WITH)\\s+"))
+            licencias.Add(id.Trim('(', ')', ' '));
+    sb.AppendLine("- " + par.Key + " " + par.Value + " · " + (lic.Success ? lic.Groups[1].Value : "licencia en archivo del paquete")
+        + " · " + (cop.Success ? System.Net.WebUtility.HtmlDecode(cop.Groups[1].Value) : "Copyright (c) " + (aut.Success ? aut.Groups[1].Value : par.Key)));
+}
+
+// Texto oficial (SPDX) de cada licencia. Si falta un texto, la compilación falla: el aviso
+// debe estar completo antes de distribuir (se agrega en build/licencias/<id>.txt).
+sb.AppendLine();
+sb.AppendLine("3. Textos de las licencias");
+foreach (var id in licencias)
+{
+    var ruta = Path.Combine(CarpetaLicencias, id + ".txt");
+    string texto = null;
+    if (File.Exists(ruta)) texto = File.ReadAllText(ruta).TrimEnd();
+    else if (id == "OFL-1.1")
+    {
+        int anexo = Array.FindIndex(lineas, x => x.StartsWith("## Anexo A"));
+        if (anexo >= 0) texto = string.Join(Environment.NewLine, lineas.Skip(anexo + 1).Where(x => !x.StartsWith("```"))).Trim();
+    }
+    if (texto == null)
+    {
+        Log.LogError("AVISOS_TERCEROS: falta el texto de la licencia " + id + " en " + CarpetaLicencias);
+        return false;
+    }
+    sb.AppendLine();
+    sb.AppendLine(linea);
+    sb.AppendLine(id);
+    sb.AppendLine(linea);
+    sb.AppendLine(texto);
+}
+
+// Archivos de licencia y avisos que trae cada paquete: en su raíz y en carpetas de licencias
+// (p. ej. ExternalDependencyLicenses/ de QuestPDF). Los paquetes nativos por plataforma repiten
+// el mismo texto: se escribe una sola vez.
+sb.AppendLine();
+sb.AppendLine("4. Textos de licencia y avisos incluidos en los paquetes");
+var nombreAviso = new Regex("^(LICENSE|LICENCE|NOTICE|THIRD-PARTY-NOTICES|ThirdPartyNotices|COPYING)", RegexOptions.IgnoreCase);
+var vistos = new Dictionary<string, string>(StringComparer.Ordinal);
+foreach (var par in usados)
+{
+    var carpeta = Path.Combine(RaizPaquetes, par.Key.ToLowerInvariant(), par.Value);
+    if (!Directory.Exists(carpeta)) continue;
+    var archivos = Directory.GetFiles(carpeta, "*", SearchOption.AllDirectories)
+        .Where(f =>
+        {
+            var relativa = f.Substring(carpeta.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var partes = relativa.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            bool enRaiz = partes.Length == 1 && nombreAviso.IsMatch(partes[0]);
+            bool enCarpetaDeLicencias = partes.Length > 1 && partes.Take(partes.Length - 1)
+                .Any(p => p.Equals("ExternalDependencyLicenses", StringComparison.OrdinalIgnoreCase) || p.Equals("licenses", StringComparison.OrdinalIgnoreCase));
+            return enRaiz || enCarpetaDeLicencias;
+        })
+        .OrderBy(f => f, StringComparer.OrdinalIgnoreCase);
+    foreach (var f in archivos)
+    {
+        var etiqueta = par.Key + " " + par.Value + " · " + f.Substring(carpeta.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Replace('\\', '/');
+        var contenido = File.ReadAllText(f).TrimEnd();
+        sb.AppendLine();
+        sb.AppendLine(linea);
+        sb.AppendLine(etiqueta);
+        sb.AppendLine(linea);
+        string primero;
+        if (vistos.TryGetValue(contenido, out primero)) sb.AppendLine("Mismo texto que " + primero + ".");
+        else { vistos[contenido] = etiqueta; sb.AppendLine(contenido); }
+    }
+}
+
+Directory.CreateDirectory(Path.GetDirectoryName(Destino));
+var resultado = sb.ToString();
+if (!File.Exists(Destino) || File.ReadAllText(Destino) != resultado)
+    File.WriteAllText(Destino, resultado, new UTF8Encoding(false));
+]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- Sin Inputs/Outputs: se ejecuta en cada compilación (es rápida) y solo reescribe el
+       archivo si cambió, para que un inventario devuelto a una versión anterior nunca deje
+       avisos viejos en la salida. -->
+  <Target Name="GenerarAvisosTerceros" BeforeTargets="BeforeBuild"
+          Condition="Exists('$(MSBuildProjectDirectory)/packages.lock.json')">
+    <GenerarAvisosTerceros Inventario="$(AvisosTercerosInventario)"
+                           ArchivoBloqueo="$(MSBuildProjectDirectory)/packages.lock.json"
+                           RaizPaquetes="$(NuGetPackageRoot)"
+                           CarpetaLicencias="$(AvisosTercerosLicencias)"
+                           CarpetaProyecto="$(MSBuildProjectDirectory)"
+                           Proyecto="$(MSBuildProjectName)"
+                           Destino="$(AvisosTercerosArchivo)" />
+    <ItemGroup>
+      <FileWrites Include="$(AvisosTercerosArchivo)" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <None Include="$(AvisosTercerosArchivo)" Link="AVISOS_TERCEROS.txt"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>

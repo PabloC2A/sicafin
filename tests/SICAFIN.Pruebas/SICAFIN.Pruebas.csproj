@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Suite única de pruebas: arquitectura, humo y, después, cada unidad (U-00 CA-2, CA-5). -->
+  <PropertyGroup>
+    <RootNamespace>SICAFIN.Pruebas</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="FsCheck" />
+    <PackageReference Include="FsCheck.Xunit.v3" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Avalonia.Headless" />
+  </ItemGroup>
+
+  <!-- Las pruebas arrancan el host del servicio: mismo marco compartido que SICAFIN.Servicio. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SICAFIN.Escritorio\SICAFIN.Escritorio.csproj" />
+    <ProjectReference Include="..\..\src\SICAFIN.Servicio\SICAFIN.Servicio.csproj" />
+    <ProjectReference Include="..\..\src\SICAFIN.Aplicacion\SICAFIN.Aplicacion.csproj" />
+    <ProjectReference Include="..\..\src\SICAFIN.Dominio\SICAFIN.Dominio.csproj" />
+    <ProjectReference Include="..\..\src\SICAFIN.Infraestructura.Datos\SICAFIN.Infraestructura.Datos.csproj" />
+    <ProjectReference Include="..\..\src\SICAFIN.Infraestructura.Reportes\SICAFIN.Infraestructura.Reportes.csproj" />
+    <ProjectReference Include="..\..\src\SICAFIN.Infraestructura.Operacion\SICAFIN.Infraestructura.Operacion.csproj" />
+  </ItemGroup>
+</Project>

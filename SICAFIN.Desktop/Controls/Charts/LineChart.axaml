@@ -1,9 +1,0 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:charts="using:SICAFIN.Desktop.Controls.Charts"
-             x:Class="SICAFIN.Desktop.Controls.Charts.LineChart">
-    <!-- El lienzo conserva el tamaño de texto al adaptar su ancho al espacio real. -->
-    <Canvas x:Name="Lienzo" HorizontalAlignment="Stretch"
-            Height="{Binding Alto, RelativeSource={RelativeSource AncestorType=charts:LineChart}}"
-            Background="Transparent" ClipToBounds="True" />
-</UserControl>

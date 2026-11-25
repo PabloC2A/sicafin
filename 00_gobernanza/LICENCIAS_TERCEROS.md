@@ -12,7 +12,7 @@ Inventario oficial de dependencias directas, transitivas relevantes, fuentes tip
 
 ## 1. Dependencias distribuidas con el producto (directas y transitivas relevantes)
 
-Todas las entradas se verificaron directamente contra el catálogo oficial de NuGet (`api.nuget.org/v3`) y los repositorios primarios el **23/11/2026**.
+Todas las entradas se verificaron directamente contra el catálogo oficial de NuGet (`api.nuget.org/v3`) y los repositorios primarios entre el **23/11/2026** y el **25/11/2026** (ver la columna de fecha de cada fila).
 
 | Paquete | Versión fijada | Licencia (SPDX) | Condición | ¿Gratuita sin condición? | Enlace al texto de la licencia | Fecha de verificación | Proyecto de la solución |
 |---|---|---|---|---|---|---|---|
@@ -45,6 +45,44 @@ Todas las entradas se verificaron directamente contra el catálogo oficial de Nu
 - **Generación y auditoría desde el grafo resuelto:** al crear la solución (`U-00`) y en cada cambio de paquetes, este inventario y la prueba de arquitectura `Categoria=Arquitectura` (`U-00` `CA-9`) se validan directamente contra el **grafo resuelto completo** (`dotnet list package --include-transitive --format json`, `packages.lock.json` o `obj/project.assets.json`), verificando que toda dependencia directa y transitiva resuelta conste aprobada aquí y carezca de licencias `AGPL`, `GPL` o comerciales.
 - **Criterio al elegir instalador Windows (`PEN-68`):** al seleccionar la herramienta de empaquetado de instalación para Windows en despliegue, tener en cuenta que **WiX Toolset** distribuye su código fuente bajo `MS-RL`, pero sus binarios oficiales precompilados desde WiX v6+ quedan sujetos al *Open Source Maintenance Fee* (exigible a organizaciones con ingresos anuales superiores a `USD 10.000`). Evaluar esa condición frente a `DEC-88` o adoptar alternativas sin tarifa condicionada como **Inno Setup** (licencia permisiva tipo BSD modificada) o empaquetado estándar **MSIX**.
 
+### 1.2 Transitivas resueltas al crear la solución (`U-00`)
+
+Grafo resuelto de `packages.lock.json` al crear la solución (`U-00` `CA-9`); la licencia de cada paquete es la de su manifiesto `.nuspec` en NuGet (`Avalonia.Angle.Windows.Natives` la declara en el archivo `LICENSE` del paquete). La prueba `DependenciasPruebas` vuelve a leer esas licencias en cada compilación. Ninguna es `GPL`, `AGPL` ni comercial.
+
+| Paquete | Versión resuelta | Licencia (SPDX) | Condición | ¿Gratuita sin condición? | Enlace al texto de la licencia | Fecha de verificación | Proyecto de la solución |
+|---|---|---|---|---|---|---|---|
+| `Avalonia.Angle.Windows.Natives` | `2.1.27548.20260419` | `BSD-3-Clause` | Licencia en el archivo `LICENSE` del paquete (ANGLE Project Authors, BSD-3-Clause). Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/BSD-3-Clause | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.BuildServices` | `12.0.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Controls.ColorPicker` | `12.1.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Controls.DataGrid` | `12.1.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.FreeDesktop` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.FreeDesktop.AtSpi` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.HarfBuzz` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Native` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Remote.Protocol` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Skia` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Win32` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.X11` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Grpc.AspNetCore.Server` | `2.85.0` | `Apache-2.0` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Servicio` |
+| `Grpc.AspNetCore.Server.ClientFactory` | `2.85.0` | `Apache-2.0` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Servicio` |
+| `Grpc.Net.ClientFactory` | `2.85.0` | `Apache-2.0` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Servicio` |
+| `Grpc.Net.Common` | `2.85.0` | `Apache-2.0` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Escritorio`, `SICAFIN.Servicio` |
+| `HarfBuzzSharp` | `8.3.1.3` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `HarfBuzzSharp.NativeAssets.Linux` | `8.3.1.3` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `HarfBuzzSharp.NativeAssets.macOS` | `8.3.1.3` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `HarfBuzzSharp.NativeAssets.WebAssembly` | `8.3.1.3` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `HarfBuzzSharp.NativeAssets.Win32` | `8.3.1.3` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `MicroCom.Runtime` | `0.11.7` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Microsoft.Extensions.DependencyInjection.Abstractions` | `8.0.1` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Microsoft.Extensions.Logging.Abstractions` | `8.0.1` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `SkiaSharp` | `3.119.4` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `SkiaSharp.NativeAssets.Linux` | `3.119.4` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `SkiaSharp.NativeAssets.macOS` | `3.119.4` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `SkiaSharp.NativeAssets.WebAssembly` | `3.119.4` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `SkiaSharp.NativeAssets.Win32` | `3.119.4` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `System.ServiceProcess.ServiceController` | `10.0.15` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Servicio` |
+| `Tmds.DBus.Protocol` | `0.94.1` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+
 ---
 
 ## 2. Fuentes tipográficas embebidas (`fonts/`)
@@ -69,6 +107,37 @@ Las fuentes propietarias de Windows u Office (`Arial`, `Calibri`, `Times New Rom
 | `dotnet-stryker` (Stryker.NET) | `5.1.0` | `Apache-2.0` | Herramienta local de pruebas de mutación nocturnas sobre los módulos de dinero del dominio (`ADR-037`); no se distribuye. | Sí | https://github.com/stryker-mutator/stryker-net/blob/master/LICENSE | `24/11/2026` | `.config/dotnet-tools.json` |
 | `Python` | `3.11+` (`3.13.17` en las verificaciones) | `PSF-2.0` | Solo pruebas del esquema de base de datos (`SCRUM-82`); no se distribuye. | Sí | https://docs.python.org/3/license.html | `23/11/2026` | Repositorio de código (`SCRUM-82`) |
 | `openpyxl` | `3.1.x` | `MIT` | Solo pruebas de paridad del diccionario y libros Excel (`SCRUM-82`); no se distribuye. | Sí | https://foss.heptapod.net/openpyxl/openpyxl/-/blob/branch/3.1/LICENCE.rst | `23/11/2026` | Repositorio de código (`SCRUM-82`) |
+
+### 3.1 Paquetes de las pruebas resueltos al crear la solución (`U-00`)
+
+No se distribuyen con el producto. `Microsoft.Testing.Extensions.Telemetry` y `Microsoft.ApplicationInsights` envían telemetría de la plataforma de pruebas: CI y los equipos de desarrollo la desactivan con `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` y `DOTNET_CLI_TELEMETRY_OPTOUT=1`; la de `Avalonia.BuildServices`, con `AVALONIA_TELEMETRY_OPTOUT=1`.
+
+| Paquete | Versión resuelta | Licencia (SPDX) | Condición | ¿Gratuita sin condición? | Enlace al texto de la licencia | Fecha de verificación | Proyecto de la solución |
+|---|---|---|---|---|---|---|---|
+| `Avalonia.Fonts.Inter` | `12.2.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Avalonia.Headless` | `12.2.0` | `MIT` | Directa de las pruebas: vistas del escritorio sin pantalla (aprobada por el Product Owner el 25/11/2026). No se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `FSharp.Core` | `5.0.2` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.ApplicationInsights` | `2.23.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.Bcl.AsyncInterfaces` | `6.0.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.CodeCoverage` | `18.12.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.NET.Test.Sdk` | `18.12.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.Testing.Extensions.Telemetry` | `2.5.2` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.Testing.Extensions.TrxReport.Abstractions` | `2.5.2` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.Testing.Platform` | `2.5.2` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.Testing.Platform.MSBuild` | `2.5.2` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.TestPlatform.ObjectModel` | `18.12.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.TestPlatform.TestHost` | `18.12.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.Win32.Registry` | `5.0.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `System.Security.AccessControl` | `6.0.1` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `xunit.analyzers` | `2.3.0` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
+| `xunit.runner.visualstudio` | `4.0.1` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.assert` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.common` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.core.mtp-v2` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.extensibility.core` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.mtp-v2` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.runner.common` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.runner.inproc.console` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
 
 ---
 

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Raíz de composición: host gRPC que corre como servicio de Windows (ADR-032, ADR-037). -->
+  <PropertyGroup>
+    <RootNamespace>SICAFIN.Servicio</RootNamespace>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <!-- Generador de código: no se propaga a quien referencia este proyecto. -->
+    <PackageReference Include="Riok.Mapperly" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SICAFIN.Contratos\SICAFIN.Contratos.csproj" />
+    <ProjectReference Include="..\SICAFIN.Aplicacion\SICAFIN.Aplicacion.csproj" />
+    <ProjectReference Include="..\SICAFIN.Infraestructura.Datos\SICAFIN.Infraestructura.Datos.csproj" />
+    <ProjectReference Include="..\SICAFIN.Infraestructura.Reportes\SICAFIN.Infraestructura.Reportes.csproj" />
+    <ProjectReference Include="..\SICAFIN.Infraestructura.Operacion\SICAFIN.Infraestructura.Operacion.csproj" />
+  </ItemGroup>
+
+  <!-- U-00 CA-10: AVISOS_TERCEROS.txt en la salida y la publicación. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../build/AvisosTerceros.targets" />
+
+</Project>

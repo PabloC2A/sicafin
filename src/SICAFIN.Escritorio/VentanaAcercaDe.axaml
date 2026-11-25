@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SICAFIN.Escritorio"
+        x:Class="SICAFIN.Escritorio.VentanaAcercaDe"
+        x:DataType="vm:VentanaAcercaDeViewModel"
+        Title="Acerca de SICAFIN"
+        Width="760" Height="600"
+        WindowStartupLocation="CenterOwner">
+  <!-- U-00 CA-10: licencias de terceros que distribuye el escritorio. -->
+  <DockPanel Margin="24">
+    <TextBlock DockPanel.Dock="Top" Text="SICAFIN" FontSize="28" FontWeight="SemiBold" />
+    <TextBlock DockPanel.Dock="Top" Margin="0,16,0,8" Text="Licencias de terceros" FontSize="20" FontWeight="SemiBold" />
+    <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,16,0,0"
+            Content="Cerrar" Click="Cerrar" IsDefault="True" IsCancel="True" />
+    <ScrollViewer>
+      <SelectableTextBlock x:Name="Avisos" Text="{Binding Avisos}"
+                           FontFamily="Consolas, Courier New, monospace" FontSize="12" TextWrapping="Wrap" />
+    </ScrollViewer>
+  </DockPanel>
+</Window>

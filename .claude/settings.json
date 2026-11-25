@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet restore *)",
+      "Bash(dotnet build *)",
+      "Bash(dotnet test *)",
+      "Bash(dotnet format *)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git rev-parse *)",
+      "Bash(git ls-files *)",
+      "Bash(git check-ignore *)"
+    ],
+    "deny": [
+      "Edit(**/00_gobernanza/**)",
+      "Edit(**/01_diagramas/**)",
+      "Edit(**/02_planificacion/**)",
+      "Edit(**/03_datos/**)",
+      "Edit(**/07_especificaciones_ia/**)",
+      "Edit(**/08_agentes/**)",
+      "Edit(**/10_producto/**)",
+      "Edit(**/Leyes/**)",
+      "Read(**/.env)",
+      "Edit(**/.env)",
+      "Read(**/.env.*)",
+      "Edit(**/.env.*)",
+      "Read(**/*.key)",
+      "Edit(**/*.key)",
+      "Read(**/*.pfx)",
+      "Edit(**/*.pfx)",
+      "Read(**/*.pem)",
+      "Edit(**/*.pem)",
+      "Read(**/*.p12)",
+      "Edit(**/*.p12)"
+    ]
+  },
+  "env": {
+    "DOTNET_NOLOGO": "1",
+    "DOTNET_CLI_TELEMETRY_OPTOUT": "1"
+  }
+}

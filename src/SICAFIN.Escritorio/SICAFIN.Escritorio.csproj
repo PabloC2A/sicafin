@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Cliente de escritorio Avalonia; solo depende de SICAFIN.Contratos (ADR-002, ADR-033). -->
+  <PropertyGroup>
+    <RootNamespace>SICAFIN.Escritorio</RootNamespace>
+    <OutputType>WinExe</OutputType>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="FluentAvaloniaUI" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Grpc.Net.Client" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SICAFIN.Contratos\SICAFIN.Contratos.csproj" />
+  </ItemGroup>
+
+  <!-- U-00 CA-10: AVISOS_TERCEROS.txt en la salida y la publicación. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../build/AvisosTerceros.targets" />
+
+  <ItemGroup>
+    <EmbeddedResource Include="$(AvisosTercerosArchivo)" LogicalName="AVISOS_TERCEROS.txt" Visible="false" />
+  </ItemGroup>
+
+</Project>

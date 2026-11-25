@@ -1,9 +1,0 @@
-using SICAFIN.Domain.Common;
-
-namespace SICAFIN.Domain.Contabilidad.Eventos;
-
-public sealed record PeriodoCerrado(Guid PeriodoId, int Anio, int Mes, string CerradoPor) : IDominioEvento
-{
-    public Guid Id { get; } = Guid.CreateVersion7();
-    public DateTime OcurridoEn { get; } = DateTime.UtcNow;
-}

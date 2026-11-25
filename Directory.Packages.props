@@ -1,0 +1,51 @@
+<Project>
+
+  <!-- Versiones centralizadas (U-00 CA-4). Solo paquetes de la lista permitida de la
+       especificación general §2 y de 00_gobernanza/LICENCIAS_TERCEROS.md. Toda unidad que
+       agregue un paquete lo registra antes en ese inventario (DEC-88). -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup Label="Contratos">
+    <PackageVersion Include="Google.Protobuf" Version="3.36.2" />
+    <PackageVersion Include="Grpc.Core.Api" Version="2.85.0" />
+    <PackageVersion Include="Grpc.Tools" Version="2.85.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Datos (ADR-031, ADR-035)">
+    <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="10.0.15" />
+    <PackageVersion Include="SQLite3MC.PCLRaw.bundle" Version="2.7.1" />
+    <PackageVersion Include="Dapper" Version="2.1.100" />
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <!-- Fijación transitiva verificada (LICENCIAS_TERCEROS §1.1); sin PackageReference directo. -->
+    <PackageVersion Include="SQLitePCLRaw.core" Version="3.0.5" />
+  </ItemGroup>
+
+  <ItemGroup Label="Servicio">
+    <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.15" />
+    <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
+  </ItemGroup>
+
+  <ItemGroup Label="Escritorio (solo marco MIT gratuito)">
+    <PackageVersion Include="Avalonia" Version="12.2.0" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.0" />
+    <PackageVersion Include="FluentAvaloniaUI" Version="3.1.0" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Pruebas (no se distribuyen)">
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="FsCheck" Version="3.6.0" />
+    <PackageVersion Include="FsCheck.Xunit.v3" Version="3.6.0" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.1" />
+    <!-- Pruebas de vistas sin pantalla (aprobado por el PO el 25/11/2026). -->
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.0" />
+  </ItemGroup>
+
+</Project>
