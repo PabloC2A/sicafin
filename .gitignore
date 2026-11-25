@@ -1,5 +1,5 @@
-# ============ SICAFIN (.NET + Avalonia) ============
-# Basura local: nunca subir al repo.
+# ============ SICAFIN (.NET 10 + Avalonia) · U-00 CA-8 ============
+# No excluye src/, tests/ ni *.db: 03_datos/modelo-fisico-sqlite/caja-inicial.db se versiona.
 
 # ---------- Compilados ----------
 [Bb]in/
@@ -7,68 +7,56 @@
 [Oo]ut/
 [Ll]og/
 TestResults/
+StrykerOutput/
 *.trx
 *.coverage
 *.coveragexml
 coverage*/
+publicar/
 
-# ---------- SonarQube/SonarCloud scanner ----------
-.sonarqube/
-.scannerwork/
-
-# ---------- Visual Studio / Rider ----------
+# ---------- IDE ----------
 .vs/
 .idea/
+.vscode/
 *.user
 *.suo
 *.userosscache
 *.sln.docstates
 _ReSharper*/
-*.ReSharper
 *.DotSettings.user
 
-# ---------- VS Code ----------
-.vscode/*
-!.vscode/extensions.json
-!.vscode/launch.json
-!.vscode/tasks.json
-
-# ---------- Base local de la caja (SQLite) ----------
-*.db
+# ---------- Bases locales de trabajo (nunca la base de una caja) ----------
+# La base entregada vive en 03_datos/ y sí se versiona; se ignoran solo los archivos
+# auxiliares de SQLite y las bases de trabajo fuera de 03_datos/.
 *.db-wal
 *.db-shm
 *.db-journal
-*.sqlite
-*.sqlite-wal
-*.sqlite-shm
-*.sqlite-journal
+/caja.db
+/datos-locales/
 
-# ---------- Sistema operativo ----------
+# ---------- Secretos y claves ----------
+.env
+.env.*
+*.key
+*.pfx
+*.pem
+*.p12
+
+# ---------- Agentes (estado local) ----------
+.claude/settings.local.json
+.claude/worktrees/
+.agents/mcp_config.json
+
+# ---------- Análisis estático local (SonarQube/SonarCloud) ----------
+.sonarqube/
+.scannerwork/
+
+# ---------- Sistema operativo y temporales ----------
 Thumbs.db
 Desktop.ini
 .DS_Store
-
-# ---------- Temporales ----------
 *.tmp
 *.temp
 *.bak
 *.orig
 *.log
-
-# ---------- Variables de entorno locales (secretos) ----------
-.env
-.env.*
-!.env.example
-!.env.*.example
-
-# ---------- Referencia Mifos (solo local, no es parte del build) ----------
-src/
-
-# ---------- Antigravity / Agents ----------
-.agents/
-
-# ---------- Informes locales de remodelacion UI ----------
-/SICAFIN.Desktop/VALIDACION-UI-FASE-*.md
-
-# ---------- Reportes de mutación (Stryker.NET) ----------
-**/StrykerOutput/
