@@ -1,5 +1,6 @@
 ﻿using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
+using SICAFIN.Infraestructura.Datos.Conexion;
 
 namespace SICAFIN.Pruebas.Comun;
 
@@ -29,33 +30,21 @@ public abstract class BaseDePrueba : IDisposable
     /// <summary>Ruta de la copia de trabajo de la base.</summary>
     protected string RutaBase { get; }
 
+    /// <summary>Sesión que devuelve <c>ctx_sesion()</c> en las conexiones de esta prueba.</summary>
+    protected Guid? SesionDePrueba { get; set; }
+
     /// <summary>
-    /// Abre una conexión a la copia y ejecuta <c>00_pragmas.sql</c> antes de cualquier otra
-    /// sentencia. La conexión se cierra al terminar la prueba.
+    /// Abre una conexión a la copia sin cifrar mediante la opción interna de pruebas de
+    /// <see cref="FabricaConexiones"/> (SCRUM-80 CA-4): mismos pragmas de <c>00_pragmas.sql</c> y
+    /// mismas funciones <c>sha256()</c> y <c>ctx_sesion()</c> que en producción. La conexión se
+    /// cierra al terminar la prueba.
     /// </summary>
     protected SqliteConnection AbrirConexion()
     {
-        var cadena = new SqliteConnectionStringBuilder
-        {
-            DataSource = RutaBase,
-            Mode = SqliteOpenMode.ReadWrite,
-            Pooling = false,
-        }.ToString();
-
-        var conexion = new SqliteConnection(cadena);
-        try
-        {
-            conexion.Open();
-            using var pragmas = conexion.CreateCommand();
-            pragmas.CommandText = File.ReadAllText(RutasRepositorio.Pragmas);
-            pragmas.ExecuteNonQuery();
-        }
-        catch
-        {
-            conexion.Dispose();
-            throw;
-        }
-
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
+            () => SesionDePrueba);
+        var conexion = fabrica.AbrirSinVerificar();
         _conexiones.Add(conexion);
         return conexion;
     }
