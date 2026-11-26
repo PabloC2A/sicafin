@@ -43,10 +43,13 @@ public static class Program
         ValidarPuntosDeConexion(builder.Configuration);
 
         builder.Host.UseWindowsService(opciones => opciones.ServiceName = NombreServicio);
-        ServidorGrpc.Configurar(builder);
+        var certificadoTls = ServidorGrpc.Configurar(builder);
         var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration, ensambladosAdicionales);
 
         var aplicacion = builder.Build();
+
+        var loggerCertificado = aplicacion.Services.GetRequiredService<ILoggerFactory>().CreateLogger("SICAFIN.Servicio.Host.ServidorGrpc");
+        ServidorGrpc.VerificarVencimientoCertificado(certificadoTls, loggerCertificado, aplicacion.Services.GetRequiredService<TimeProvider>());
 
         // Verifica cifrado e integridad de la base al arrancar, antes de abrir el puerto de escucha.
         if (!string.IsNullOrWhiteSpace(builder.Configuration["Datos:RutaBase"]))
@@ -86,20 +89,39 @@ public static class Program
         }
 
         var tieneBaseConfigurada = !string.IsNullOrWhiteSpace(configuracion["Datos:RutaBase"]);
-        foreach (var punto in puntos)
+        var uris = new Uri[puntos.Length];
+        for (var i = 0; i < puntos.Length; i++)
         {
-            var url = punto["Url"]!;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            var punto = puntos[i];
+            if (!Uri.TryCreate(punto["Url"]!, UriKind.Absolute, out var uri))
             {
                 throw new InvalidOperationException($"El punto de conexión '{punto.Key}' no tiene una Url válida.");
             }
 
-            var esHumoSinBase = !tieneBaseConfigurada && uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback && uri.Port == 0;
-            if (uri.Scheme != Uri.UriSchemeHttps && !esHumoSinBase)
+            uris[i] = uri;
+        }
+
+        var esModoHumoSinBase = !tieneBaseConfigurada
+            && uris.All(uri => uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback && uri.Port == 0);
+
+        if (esModoHumoSinBase)
+        {
+            return;
+        }
+
+        for (var i = 0; i < puntos.Length; i++)
+        {
+            if (uris[i].Scheme != Uri.UriSchemeHttps)
             {
                 throw new InvalidOperationException(
-                    $"El punto de conexión '{punto.Key}' debe usar HTTPS/TLS (ADR-032).");
+                    $"El punto de conexión '{puntos[i].Key}' debe usar HTTPS/TLS (ADR-032).");
             }
+        }
+
+        if (!tieneBaseConfigurada)
+        {
+            throw new InvalidOperationException(
+                "Falta configurar Datos:RutaBase para iniciar SICAFIN.Servicio fuera del modo de humo.");
         }
     }
 }

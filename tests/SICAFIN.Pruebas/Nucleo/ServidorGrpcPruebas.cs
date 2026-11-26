@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Net;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -14,7 +15,9 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos.Conexion;
@@ -96,7 +99,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             throw new RpcException(new Status(StatusCode.Unimplemented, string.Empty));
     }
 
-    public sealed class ServicioEstadoPruebaGrpc(IUnidadDeTrabajo unidadDeTrabajo) : ServicioEstadoPruebaBase
+    public sealed class ServicioEstadoPruebaGrpc(IUnidadDeTrabajo unidadDeTrabajo, ISesion sesion) : ServicioEstadoPruebaBase
     {
         public override async Task<string> ConsultarComando(string comandoTexto, ServerCallContext context)
         {
@@ -123,7 +126,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         {
             while (await requestStream.MoveNext(context.CancellationToken).ConfigureAwait(false))
             {
-                await responseStream.WriteAsync("ECO:" + requestStream.Current, context.CancellationToken).ConfigureAwait(false);
+                await responseStream.WriteAsync($"ECO:{sesion.UsuarioId:D}:{requestStream.Current}", context.CancellationToken).ConfigureAwait(false);
             }
         }
     }
@@ -180,8 +183,8 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         using var rsaCa = RSA.Create(2048);
         using var certCa = CrearCaInterna(rsaCa);
         using var rsa = RSA.Create(2048);
-        var conSan = CrearCertificadoFirmadoPorCa("CN=sicafin-srv", rsa, certCa, rsaCa, incluirIp: true);
-        var sinIp = CrearCertificadoFirmadoPorCa("CN=sicafin-srv", rsa, certCa, rsaCa, incluirIp: false);
+        var conSan = CrearCertificadoFirmadoPorCa("CN=sicafin-srv", rsa, certCa, incluirIp: true);
+        var sinIp = CrearCertificadoFirmadoPorCa("CN=sicafin-srv", rsa, certCa, incluirIp: false);
 
         Assert.True(ServidorGrpc.TieneSanDnsEIpLan(conSan));
         Assert.False(ServidorGrpc.TieneSanDnsEIpLan(sinIp));
@@ -193,28 +196,22 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
     {
         var ct = TestContext.Current.CancellationToken;
         var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
-        var rutaCifrada = CrearBaseCifradaConSesion("grpc-host.db", claveCruda, out var tokenValido, out var tokenOtroUsuario, out var comandoId);
+        var rutaCifrada = CrearBaseCifradaConSesion("grpc-host.db", claveCruda, out var tokenValido, out var tokenOtroUsuario, out var usuarioId, out var comandoId);
 
         using var rsaCa = RSA.Create(2048);
         using var certCa = CrearCaInterna(rsaCa);
         using var rsaSrv = RSA.Create(2048);
-        using var certServidor = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, rsaCa, incluirIp: true);
+        using var certServidor = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, incluirIp: true);
         var rutaPfx = Path.Combine(CarpetaTemporal, "servidor.pfx");
         const string clavePfx = "clave-temporal-prueba";
         File.WriteAllBytes(rutaPfx, certServidor.Export(X509ContentType.Pfx, clavePfx));
-
-        var proteccionPfx = OperatingSystem.IsWindows() ? "Dpapi" : "Ninguna";
-        var valorContrasenia = OperatingSystem.IsWindows()
-            ? ServidorGrpc.ProtegerContraseniaCertificado(clavePfx)
-            : clavePfx;
 
         await using var aplicacion = Program.CrearAplicacion(
             [
                 "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
                 "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
                 $"--Servidor:Certificado:Ruta={rutaPfx}",
-                $"--Servidor:Certificado:Contrasenia={valorContrasenia}",
-                $"--Servidor:Certificado:ProteccionContrasenia={proteccionPfx}",
+                $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
                 $"--Datos:RutaBase={rutaCifrada}",
                 $"--Datos:ClaveBase={claveCruda}",
                 "--Datos:Proteccion=Ninguna",
@@ -272,7 +269,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             Assert.Equal(StatusCode.Unauthenticated, conSistema.StatusCode);
             Assert.Equal("E-SEG-SESION", conSistema.Trailers.GetValue("codigo-error"));
 
-            // 3. Con token opaco válido -> unario, client-streaming y duplex-streaming funcionan con sicafin-sesion
+            // 3. Con token opaco válido -> unario, client-streaming y duplex-streaming (con ISesion.UsuarioId propagado)
             canal.EstablecerSesion(tokenValido);
             var operacion = cliente.ConsultarComando(comandoId.ToString("D"), ct);
             Assert.Equal("OperacionPruebaGrpc", operacion);
@@ -290,7 +287,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                 await duplex.RequestStream.WriteAsync("hola", ct);
                 await duplex.RequestStream.CompleteAsync();
                 Assert.True(await duplex.ResponseStream.MoveNext(ct));
-                Assert.Equal("ECO:hola", duplex.ResponseStream.Current);
+                Assert.Equal($"ECO:{usuarioId:D}:hola", duplex.ResponseStream.Current);
             }
 
             // 4. ServicioComun.ConsultarEstadoComando solo responde al usuario dueño del comando (Defecto #5)
@@ -310,26 +307,335 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "U-01/CA-9")]
-    public async Task CanalServicio_RechazaCertificadoImpostorNoFirmadoPorCaInterna()
+    public async Task CanalServicio_RechazaHojaConEmisorCaFalsoAunquePresenteCertificadoPublicoRealDeLaCa()
     {
         var ct = TestContext.Current.CancellationToken;
         var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
-        var rutaCifrada = CrearBaseCifradaConSesion("grpc-impostor.db", claveCruda, out var tokenValido, out _, out var comandoId);
+        var rutaCifrada = CrearBaseCifradaConSesion("grpc-adv-falsa.db", claveCruda, out var tokenValido, out _, out _, out var comandoId);
+
+        using var rsaCaReal = RSA.Create(2048);
+        using var certCaReal = CrearCaInterna(rsaCaReal);
+        using var rsaCaFalsa = RSA.Create(2048);
+        using var certCaFalsa = CrearCaInterna(rsaCaFalsa);
+
+        using var rsaHoja = RSA.Create(2048);
+        using var certHojaFalsa = CrearCertificadoFirmadoPorCa("CN=localhost", rsaHoja, certCaFalsa, incluirIp: true);
+        using var certCaRealPublica = X509CertificateLoader.LoadCertificate(certCaReal.RawData);
+
+        var coleccionPfx = new X509Certificate2Collection { certHojaFalsa, certCaRealPublica };
+        var rutaPfx = Path.Combine(CarpetaTemporal, "adv-cadena-falsa.pfx");
+        const string clavePfx = "clave-adv-1";
+        File.WriteAllBytes(rutaPfx, coleccionPfx.Export(X509ContentType.Pfx, clavePfx)!);
+
+        await ExigirRechazoTlsReal(
+            rutaPfx,
+            clavePfx,
+            rutaCifrada,
+            claveCruda,
+            certCaReal,
+            CanalServicio.CalcularHuellaSpki(certCaReal),
+            tokenValido,
+            comandoId,
+            ct);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-9")]
+    public async Task CanalServicio_RechazaHojaFirmadaPorCaRealConSanDeOtroHost()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
+        var rutaCifrada = CrearBaseCifradaConSesion("grpc-adv-san.db", claveCruda, out var tokenValido, out _, out _, out var comandoId);
 
         using var rsaCa = RSA.Create(2048);
         using var certCa = CrearCaInterna(rsaCa);
-        using var rsaImpostor = RSA.Create(2048);
-        using var certImpostor = CrearCertificadoAutofirmado("CN=localhost", rsaImpostor);
-        var rutaPfx = Path.Combine(CarpetaTemporal, "impostor.pfx");
-        File.WriteAllBytes(rutaPfx, certImpostor.Export(X509ContentType.Pfx, "clave"));
+        using var rsaHoja = RSA.Create(2048);
+        using var certOtroHost = CrearCertificadoFirmadoPorCa(
+            "CN=otro-equipo.lan",
+            rsaHoja,
+            certCa,
+            incluirIp: true,
+            dnsSan: "otro-equipo.lan",
+            ipSan: IPAddress.Parse("10.20.30.40"));
 
+        var rutaPfx = Path.Combine(CarpetaTemporal, "adv-otro-san.pfx");
+        const string clavePfx = "clave-adv-2";
+        File.WriteAllBytes(rutaPfx, certOtroHost.Export(X509ContentType.Pfx, clavePfx));
+
+        await ExigirRechazoTlsReal(
+            rutaPfx,
+            clavePfx,
+            rutaCifrada,
+            claveCruda,
+            certCa,
+            CanalServicio.CalcularHuellaSpki(certCa),
+            tokenValido,
+            comandoId,
+            ct);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-9")]
+    public async Task CanalServicio_RechazaCaCorrectaCuandoHuellaSpkiEsDistinta()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
+        var rutaCifrada = CrearBaseCifradaConSesion("grpc-adv-huella.db", claveCruda, out var tokenValido, out _, out _, out var comandoId);
+
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa);
+        using var rsaHoja = RSA.Create(2048);
+        using var certValido = CrearCertificadoFirmadoPorCa("CN=localhost", rsaHoja, certCa, incluirIp: true);
+
+        var rutaPfx = Path.Combine(CarpetaTemporal, "adv-huella.pfx");
+        const string clavePfx = "clave-adv-3";
+        File.WriteAllBytes(rutaPfx, certValido.Export(X509ContentType.Pfx, clavePfx));
+
+        await ExigirRechazoTlsReal(
+            rutaPfx,
+            clavePfx,
+            rutaCifrada,
+            claveCruda,
+            certCa,
+            new string('0', 64),
+            tokenValido,
+            comandoId,
+            ct);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-7")]
+    public async Task LimitadorTasa_PorPoliticaYGlobal_DevuelvenResourceExhaustedYCanalNoReintenta()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
+        var rutaCifrada = CrearBaseCifradaConSesion("grpc-ratelimit.db", claveCruda, out var tokenValido, out _, out _, out var comandoId);
+
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa);
+        using var rsaSrv = RSA.Create(2048);
+        using var certServidor = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, incluirIp: true);
+        var rutaPfx = Path.Combine(CarpetaTemporal, "ratelimit.pfx");
+        const string clavePfx = "clave-rate";
+        File.WriteAllBytes(rutaPfx, certServidor.Export(X509ContentType.Pfx, clavePfx));
+
+        // 1. Límite por política de críticos = 1/minuto
+        await using (var appPolitica = Program.CrearAplicacion(
+            [
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
+                $"--Servidor:Certificado:Ruta={rutaPfx}",
+                $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+                "--Seguridad:LimiteTasa:CriticosPorMinuto=1",
+                $"--Datos:RutaBase={rutaCifrada}",
+                $"--Datos:ClaveBase={claveCruda}",
+                "--Datos:Proteccion=Ninguna",
+            ],
+            typeof(ServidorGrpcPruebas).Assembly))
+        {
+            await appPolitica.StartAsync(ct);
+            try
+            {
+                var direccion = appPolitica.Services.GetRequiredService<IServer>()
+                    .Features.GetRequiredFeature<IServerAddressesFeature>()
+                    .Addresses.Single();
+
+                using var canal = new CanalServicio(
+                    new OpcionesCanalServicio
+                    {
+                        DireccionServidor = direccion,
+                        CertificadoCaInterna = certCa,
+                        HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
+                    },
+                    calculadorEspera: _ => TimeSpan.Zero);
+                canal.EstablecerSesion(tokenValido);
+                var cliente = canal.Cliente<ClienteEstadoPrueba>();
+
+                var primero = await canal.EjecutarComandoEscritura(
+                    comandoId,
+                    (id, token) => cliente.ConsultarComandoAsync(id.ToString("D"), token),
+                    (_, _) => Task.FromResult<string?>(null),
+                    ct);
+                Assert.Equal(EstadoComandoEscritura.Confirmado, primero.Estado);
+
+                var segundo = await canal.EjecutarComandoEscritura(
+                    comandoId,
+                    (id, token) => cliente.ConsultarComandoAsync(id.ToString("D"), token),
+                    (_, _) => Task.FromResult<string?>(null),
+                    ct);
+                Assert.Equal(EstadoComandoEscritura.RechazadoFuncional, segundo.Estado);
+                Assert.Equal("E-SEG-LIMITE-TASA", segundo.CodigoError);
+                Assert.Equal(1, segundo.IntentosRealizados);
+            }
+            finally
+            {
+                await appPolitica.StopAsync(ct);
+            }
+        }
+
+        // 2. Límite global = 1/minuto
+        await using var appGlobal = Program.CrearAplicacion(
+            [
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
+                $"--Servidor:Certificado:Ruta={rutaPfx}",
+                $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+                "--Seguridad:LimiteTasa:GlobalPorMinuto=1",
+                $"--Datos:RutaBase={rutaCifrada}",
+                $"--Datos:ClaveBase={claveCruda}",
+                "--Datos:Proteccion=Ninguna",
+            ],
+            typeof(ServidorGrpcPruebas).Assembly);
+
+        await appGlobal.StartAsync(ct);
+        try
+        {
+            var direccion = appGlobal.Services.GetRequiredService<IServer>()
+                .Features.GetRequiredFeature<IServerAddressesFeature>()
+                .Addresses.Single();
+
+            using var canal = new CanalServicio(
+                new OpcionesCanalServicio
+                {
+                    DireccionServidor = direccion,
+                    CertificadoCaInterna = certCa,
+                    HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
+                },
+                calculadorEspera: _ => TimeSpan.Zero);
+            canal.EstablecerSesion(tokenValido);
+            var cliente = canal.Cliente<ClienteEstadoPrueba>();
+
+            _ = await cliente.ConsultarComandoAsync(comandoId.ToString("D"), ct);
+            var excedido = await Assert.ThrowsAsync<RpcException>(() => cliente.ConsultarComandoAsync(comandoId.ToString("D"), ct));
+            Assert.Equal(StatusCode.ResourceExhausted, excedido.StatusCode);
+            Assert.Equal("E-SEG-LIMITE-TASA", excedido.Trailers.GetValue("codigo-error"));
+        }
+        finally
+        {
+            await appGlobal.StopAsync(ct);
+        }
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-7")]
+    public void HostServicio_EndurecimientoCertificadoTlsBaseObligatoriaYAvisoVencimiento()
+    {
+        // HTTP fuera de loopback:0 rechazado
+        var errorHttpPuertoFijo = Assert.Throws<InvalidOperationException>(() =>
+            Program.CrearAplicacion(["--Kestrel:Endpoints:Grpc:Url=http://127.0.0.1:5443"]));
+        Assert.Contains("HTTPS/TLS", errorHttpPuertoFijo.Message, StringComparison.Ordinal);
+
+        // HTTPS sin Datos:RutaBase rechazado fuera del modo de humo
+        var errorSinBase = Assert.Throws<InvalidOperationException>(() =>
+            Program.CrearAplicacion(["--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0"]));
+        Assert.Contains("Datos:RutaBase", errorSinBase.Message, StringComparison.Ordinal);
+
+        var rutaDanada = Path.Combine(CarpetaTemporal, "danada.db");
+        File.WriteAllText(rutaDanada, "no-es-una-base-sqlite-cifrada");
+
+        // HTTP con Datos:RutaBase rechazado
+        var errorHttpConBase = Assert.Throws<InvalidOperationException>(() =>
+            Program.CrearAplicacion(
+            [
+                "--Kestrel:Endpoints:Grpc:Url=http://127.0.0.1:0",
+                $"--Datos:RutaBase={rutaDanada}",
+            ]));
+        Assert.Contains("HTTPS/TLS", errorHttpConBase.Message, StringComparison.Ordinal);
+
+        // (c) Datos:RutaBase exige certificado TLS configurado
+        var errorSinCert = Assert.Throws<InvalidOperationException>(() =>
+            Program.CrearAplicacion(
+            [
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                $"--Datos:RutaBase={rutaDanada}",
+            ]));
+        Assert.Contains("Servidor:Certificado", errorSinCert.Message, StringComparison.Ordinal);
+
+        // (b) Kestrel:Certificates y Kestrel:Endpoints:*:Certificate rechazados
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa);
+        using var rsaSrv = RSA.Create(2048);
+        using var certSrv = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, incluirIp: true);
+        var rutaPfx = Path.Combine(CarpetaTemporal, "valido-p4.pfx");
+        const string clavePfx = "clave-p4";
+        File.WriteAllBytes(rutaPfx, certSrv.Export(X509ContentType.Pfx, clavePfx));
+
+        var errorKestrelGlobal = Assert.Throws<InvalidOperationException>(() =>
+            Program.CrearAplicacion(
+            [
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                $"--Kestrel:Certificates:Default:Path={rutaPfx}",
+                $"--Datos:RutaBase={rutaDanada}",
+            ]));
+        Assert.Contains("Kestrel:Certificates", errorKestrelGlobal.Message, StringComparison.Ordinal);
+
+        var errorKestrelEndpoint = Assert.Throws<InvalidOperationException>(() =>
+            Program.CrearAplicacion(
+            [
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                $"--Kestrel:Endpoints:GrpcTls:Certificate:Path={rutaPfx}",
+                $"--Datos:RutaBase={rutaDanada}",
+            ]));
+        Assert.Contains("Certificate", errorKestrelEndpoint.Message, StringComparison.Ordinal);
+
+        // (a) ProteccionContrasenia=Ninguna rechazada con Datos:RutaBase
+        var errorProteccionNinguna = Assert.Throws<InvalidOperationException>(() =>
+            Program.CrearAplicacion(
+            [
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                $"--Servidor:Certificado:Ruta={rutaPfx}",
+                $"--Servidor:Certificado:Contrasenia={clavePfx}",
+                "--Servidor:Certificado:ProteccionContrasenia=Ninguna",
+                $"--Datos:RutaBase={rutaDanada}",
+            ]));
+        Assert.Contains("ProteccionContrasenia=Ninguna", errorProteccionNinguna.Message, StringComparison.Ordinal);
+
+        // Con certificado DPAPI válido y base dañada falla temprano antes de escuchar
+        Assert.Throws<ErrorConexion>(() =>
+            Program.CrearAplicacion(
+            [
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                $"--Servidor:Certificado:Ruta={rutaPfx}",
+                $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+                $"--Datos:RutaBase={rutaDanada}",
+                "--Datos:ClaveBase=cualquiera",
+                "--Datos:Proteccion=Ninguna",
+            ]));
+
+        // Alerta al arrancar si el certificado vence en menos de 30 días
+        var ahora = new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero);
+        var relojFijo = new FakeTimeProvider(ahora);
+        using var certPorVencer = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, incluirIp: true, diasVigencia: 10);
+        var logs = new List<(LogLevel Nivel, string Mensaje)>();
+        using var factory = LoggerFactory.Create(b => b.AddProvider(new ProveedorLogsLista(logs)));
+        var logger = factory.CreateLogger("ServidorGrpc");
+
+        ServidorGrpc.VerificarVencimientoCertificado(certSrv, logger, relojFijo);
+        Assert.Empty(logs);
+
+        ServidorGrpc.VerificarVencimientoCertificado(certPorVencer, logger, relojFijo);
+        var aviso = Assert.Single(logs);
+        Assert.Equal(LogLevel.Warning, aviso.Nivel);
+        Assert.Contains("vence", aviso.Mensaje, StringComparison.Ordinal);
+    }
+
+    private static async Task ExigirRechazoTlsReal(
+        string rutaPfx,
+        string clavePfx,
+        string rutaCifrada,
+        string claveCruda,
+        X509Certificate2 certCaCliente,
+        string huellaCliente,
+        string tokenValido,
+        Guid comandoId,
+        CancellationToken ct)
+    {
         await using var aplicacion = Program.CrearAplicacion(
             [
                 "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
                 "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
                 $"--Servidor:Certificado:Ruta={rutaPfx}",
-                "--Servidor:Certificado:Contrasenia=clave",
-                "--Servidor:Certificado:ProteccionContrasenia=Ninguna",
+                $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
                 $"--Datos:RutaBase={rutaCifrada}",
                 $"--Datos:ClaveBase={claveCruda}",
                 "--Datos:Proteccion=Ninguna",
@@ -346,13 +652,19 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             using var canal = new CanalServicio(new OpcionesCanalServicio
             {
                 DireccionServidor = direccion,
-                CertificadoCaInterna = certCa,
-                HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
+                CertificadoCaInterna = certCaCliente,
+                HuellaSpkiCaSha256 = huellaCliente,
             });
             canal.EstablecerSesion(tokenValido);
             var cliente = canal.Cliente<ClienteEstadoPrueba>();
 
-            await Assert.ThrowsAsync<RpcException>(() => cliente.ConsultarComandoAsync(comandoId.ToString("D"), ct));
+            var rpc = await Assert.ThrowsAsync<RpcException>(() => cliente.ConsultarComandoAsync(comandoId.ToString("D"), ct));
+            // En .NET 10 / Grpc.Net.Client, HttpRequestError.SecureConnectionError (AuthenticationException)
+            // se traduce a StatusCode.Internal (evitando además reintentos ante certificados inválidos).
+            Assert.Equal(StatusCode.Internal, rpc.StatusCode);
+            Assert.True(
+                ContieneExcepcion<AuthenticationException>(rpc) || ContieneExcepcion<AuthenticationException>(rpc.Status.DebugException),
+                $"Se esperaba AuthenticationException interna en StatusCode.Internal, pero se obtuvo: {rpc}");
         }
         finally
         {
@@ -360,113 +672,43 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         }
     }
 
-    [Fact]
-    [Trait("Criterio", "U-01/CA-7")]
-    public async Task LimitadorTasa_DevuelveResourceExhaustedYCanalNoReintenta()
+    private static bool ContieneExcepcion<T>(Exception? ex) where T : Exception
     {
-        var ct = TestContext.Current.CancellationToken;
-        var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
-        var rutaCifrada = CrearBaseCifradaConSesion("grpc-ratelimit.db", claveCruda, out var tokenValido, out _, out var comandoId);
-
-        using var rsaCa = RSA.Create(2048);
-        using var certCa = CrearCaInterna(rsaCa);
-        using var rsaSrv = RSA.Create(2048);
-        using var certServidor = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, rsaCa, incluirIp: true);
-        var rutaPfx = Path.Combine(CarpetaTemporal, "ratelimit.pfx");
-        File.WriteAllBytes(rutaPfx, certServidor.Export(X509ContentType.Pfx, "clave"));
-
-        await using var aplicacion = Program.CrearAplicacion(
-            [
-                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
-                "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
-                $"--Servidor:Certificado:Ruta={rutaPfx}",
-                "--Servidor:Certificado:Contrasenia=clave",
-                "--Servidor:Certificado:ProteccionContrasenia=Ninguna",
-                "--Seguridad:LimiteTasa:CriticosPorMinuto=1",
-                $"--Datos:RutaBase={rutaCifrada}",
-                $"--Datos:ClaveBase={claveCruda}",
-                "--Datos:Proteccion=Ninguna",
-            ],
-            typeof(ServidorGrpcPruebas).Assembly);
-
-        await aplicacion.StartAsync(ct);
-        try
+        var actual = ex;
+        while (actual is not null)
         {
-            var direccion = aplicacion.Services.GetRequiredService<IServer>()
-                .Features.GetRequiredFeature<IServerAddressesFeature>()
-                .Addresses.Single();
+            if (actual is T)
+            {
+                return true;
+            }
 
-            using var canal = new CanalServicio(
-                new OpcionesCanalServicio
-                {
-                    DireccionServidor = direccion,
-                    CertificadoCaInterna = certCa,
-                    HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
-                },
-                calculadorEspera: _ => TimeSpan.Zero);
-            canal.EstablecerSesion(tokenValido);
-            var cliente = canal.Cliente<ClienteEstadoPrueba>();
-
-            var primero = await canal.EjecutarComandoEscritura(
-                comandoId,
-                (id, token) => cliente.ConsultarComandoAsync(id.ToString("D"), token),
-                (_, _) => Task.FromResult<string?>(null),
-                ct);
-            Assert.Equal(EstadoComandoEscritura.Confirmado, primero.Estado);
-
-            var segundo = await canal.EjecutarComandoEscritura(
-                comandoId,
-                (id, token) => cliente.ConsultarComandoAsync(id.ToString("D"), token),
-                (_, _) => Task.FromResult<string?>(null),
-                ct);
-            Assert.Equal(EstadoComandoEscritura.RechazadoFuncional, segundo.Estado);
-            Assert.Equal("E-SEG-LIMITE-TASA", segundo.CodigoError);
-            Assert.Equal(1, segundo.IntentosRealizados);
+            actual = actual.InnerException;
         }
-        finally
-        {
-            await aplicacion.StopAsync(ct);
-        }
+
+        return false;
     }
 
-    [Fact]
-    [Trait("Criterio", "U-01/CA-7")]
-    public void HostServicio_ExigeHttpsEnProduccionYFallaAlArrancarSiBaseEstaDanada()
-    {
-        var errorHttpPuertoFijo = Assert.Throws<InvalidOperationException>(() =>
-            Program.CrearAplicacion(["--Kestrel:Endpoints:Grpc:Url=http://127.0.0.1:5443"]));
-        Assert.Contains("HTTPS/TLS", errorHttpPuertoFijo.Message, StringComparison.Ordinal);
-
-        var rutaDanada = Path.Combine(CarpetaTemporal, "danada.db");
-        File.WriteAllText(rutaDanada, "no-es-una-base-sqlite-cifrada");
-
-        var errorHttpConBase = Assert.Throws<InvalidOperationException>(() =>
-            Program.CrearAplicacion(
-            [
-                "--Kestrel:Endpoints:Grpc:Url=http://127.0.0.1:0",
-                $"--Datos:RutaBase={rutaDanada}",
-            ]));
-        Assert.Contains("HTTPS/TLS", errorHttpConBase.Message, StringComparison.Ordinal);
-
-        Assert.Throws<ErrorConexion>(() =>
-            Program.CrearAplicacion(
-            [
-                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
-                $"--Datos:RutaBase={rutaDanada}",
-                "--Datos:ClaveBase=cualquiera",
-                "--Datos:Proteccion=Ninguna",
-            ]));
-    }
+    private static string ProtegerParaPrueba(string contrasenia) =>
+        OperatingSystem.IsWindows()
+            ? ServidorGrpc.ProtegerContraseniaCertificado(contrasenia)
+            : throw new PlatformNotSupportedException("La protección DPAPI solo se prueba en Windows.");
 
     private static X509Certificate2 CrearCaInterna(RSA rsaCa)
     {
         var req = new CertificateRequest("CN=SICAFIN CA Interna", rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
-        return req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+        return req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(90));
     }
 
-    private static X509Certificate2 CrearCertificadoFirmadoPorCa(string sujeto, RSA rsaSrv, X509Certificate2 certCa, RSA rsaCa, bool incluirIp)
+    private static X509Certificate2 CrearCertificadoFirmadoPorCa(
+        string sujeto,
+        RSA rsaSrv,
+        X509Certificate2 certCa,
+        bool incluirIp,
+        string dnsSan = "localhost",
+        IPAddress? ipSan = null,
+        int diasVigencia = 60)
     {
         var req = new CertificateRequest(sujeto, rsaSrv, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
@@ -474,29 +716,38 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
 
         var san = new SubjectAlternativeNameBuilder();
-        san.AddDnsName("localhost");
+        san.AddDnsName(dnsSan);
         if (incluirIp)
         {
-            san.AddIpAddress(IPAddress.Loopback);
+            san.AddIpAddress(ipSan ?? IPAddress.Loopback);
         }
 
         req.CertificateExtensions.Add(san.Build());
-        using var soloPublico = req.Create(certCa, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(7), BitConverter.GetBytes(Random.Shared.NextInt64()));
+        using var soloPublico = req.Create(
+            certCa,
+            DateTimeOffset.UtcNow.AddMinutes(-5),
+            DateTimeOffset.UtcNow.AddDays(diasVigencia),
+            BitConverter.GetBytes(Random.Shared.NextInt64()));
         return soloPublico.CopyWithPrivateKey(rsaSrv);
     }
 
-    private static X509Certificate2 CrearCertificadoAutofirmado(string sujeto, RSA rsa)
+    private sealed class ProveedorLogsLista(List<(LogLevel Nivel, string Mensaje)> destino) : ILoggerProvider
     {
-        var req = new CertificateRequest(sujeto, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
-        req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, false));
-        req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
+        public ILogger CreateLogger(string categoryName) => new LoggerLista(destino);
 
-        var san = new SubjectAlternativeNameBuilder();
-        san.AddDnsName("localhost");
-        san.AddIpAddress(IPAddress.Loopback);
-        req.CertificateExtensions.Add(san.Build());
-        return req.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(7));
+        public void Dispose()
+        {
+        }
+
+        private sealed class LoggerLista(List<(LogLevel Nivel, string Mensaje)> destino) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+                destino.Add((logLevel, formatter(state, exception)));
+        }
     }
 
     private string CrearBaseCifradaConSesion(
@@ -504,6 +755,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         string clave,
         out string tokenOpaco,
         out string tokenOtroUsuario,
+        out Guid usuarioIdSalida,
         out Guid comandoId)
     {
         var destino = Path.Combine(CarpetaTemporal, nombre);
@@ -538,6 +790,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         var personaId = Guid.CreateVersion7();
         var personaBId = Guid.CreateVersion7();
         var usuarioId = Guid.CreateVersion7();
+        usuarioIdSalida = usuarioId;
         var usuarioBId = Guid.CreateVersion7();
         var sesionId = Guid.CreateVersion7();
         var sesionBId = Guid.CreateVersion7();

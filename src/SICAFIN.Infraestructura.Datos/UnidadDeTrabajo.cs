@@ -152,7 +152,7 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
         }
 
         var usuarioActual = await ObtenerUsuarioActual(conexion, transaccion: null, ct).ConfigureAwait(false);
-        if (!CoincideComando(existente, usuarioActual, operacionEsperada, entidadTablaEsperada: null))
+        if (usuarioActual is not { } actor || !CoincideComando(existente, actor, operacionEsperada, entidadTablaEsperada: null))
         {
             MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", "E-COM-IDEMPOTENCIA-CONFLICTO"));
             return Error.Funcional(
@@ -294,7 +294,7 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
                 }
 
                 var usuarioActual = await ObtenerUsuarioActual(_conexion, _transaccion, ct).ConfigureAwait(false);
-                if (usuarioActual is null)
+                if (usuarioActual is not { } actor)
                 {
                     await Deshacer(ct).ConfigureAwait(false);
                     var sesionDesconocida = Error.Funcional("E-SEG-SESION", "La sesión activa no corresponde a un usuario válido.");
@@ -309,7 +309,7 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
                 if (previo is not null)
                 {
                     await Deshacer(ct).ConfigureAwait(false);
-                    if (CoincideComando(previo, usuarioActual, operacion, entidadTabla))
+                    if (CoincideComando(previo, actor, operacion, entidadTabla))
                     {
                         MetricasPersistencia.ComandosIdempotentesRepetidos.Add(1);
                         _registrarEvento?.Invoke("Idempotencia", previo.Operacion);
@@ -487,11 +487,11 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
 
     private static bool CoincideComando(
         ComandoProcesado existente,
-        Guid? usuarioActual,
+        Guid usuarioActual,
         string operacionEsperada,
         string? entidadTablaEsperada)
     {
-        if (usuarioActual is { } actor && existente.UsuarioId != actor)
+        if (existente.UsuarioId != usuarioActual)
         {
             return false;
         }

@@ -168,6 +168,12 @@ public sealed class UnidadDeTrabajoPruebas : BaseDePrueba
         Assert.True(conflicto.EsFallo);
         Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflicto.Error.Codigo);
 
+        // Consultar YaProcesado(comandoId, operacion) sin usuario activo también se considera conflicto.
+        SesionDePrueba = null;
+        var sinUsuario = await uow.YaProcesado(comandoId, "CrearParametroPrueba", ct);
+        Assert.True(sinUsuario.EsFallo);
+        Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", sinUsuario.Error.Codigo);
+
         using var conexion = AbrirConexion();
         Assert.Equal(1L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM reg_parametro_normativo WHERE parametro_id = @id;", new { id = parametroId }));
         Assert.Equal(1L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado WHERE comando_id = @id;", new { id = comandoId }));

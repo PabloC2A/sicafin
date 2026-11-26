@@ -1,4 +1,6 @@
 ﻿using System.Net.Http;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Grpc.Core;
@@ -11,7 +13,7 @@ namespace SICAFIN.Pruebas.Nucleo;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "U-01")]
-public sealed class ComposicionPruebas
+public sealed class ComposicionPruebas : BaseDePrueba
 {
     public sealed class ClientePruebaCanal : ClientBase<ClientePruebaCanal>
     {
@@ -28,12 +30,19 @@ public sealed class ComposicionPruebas
 
     [Fact]
     [Trait("Criterio", "U-01/CA-9")]
-    public void CanalServicio_RechazaLimitesMenoresA32MbYEntregaClientesTipados()
+    public void CanalServicio_RechazaLimitesMenoresA32MbNoExponeManejadorHttpPublicoYEntregaClientesTipados()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new CanalServicio(new OpcionesCanalServicio { LimiteMensajeBytes = 4 * 1024 * 1024 }, manejadorHttp: new SocketsHttpHandler()));
+            new CanalServicio(new SocketsHttpHandler(), new OpcionesCanalServicio { LimiteMensajeBytes = 4 * 1024 * 1024 }));
 
-        using var canal = new CanalServicio(manejadorHttp: new SocketsHttpHandler());
+        Assert.DoesNotContain(
+            typeof(CanalServicio).GetConstructors(),
+            c => c.GetParameters().Any(p => p.ParameterType == typeof(HttpMessageHandler)));
+        Assert.DoesNotContain(
+            typeof(Composicion).GetConstructors(),
+            c => c.GetParameters().Any(p => p.ParameterType == typeof(HttpMessageHandler)));
+
+        using var canal = new CanalServicio(new SocketsHttpHandler());
         canal.EstablecerSesion("token-de-prueba");
         var cliente = canal.Cliente<ClientePruebaCanal>();
 
@@ -45,7 +54,7 @@ public sealed class ComposicionPruebas
     public async Task Composicion_ArmaManualmenteCanalCatalogoYVentanaPrincipal()
     {
         using var composicion = new Composicion(
-            manejadorHttp: new SocketsHttpHandler(),
+            new SocketsHttpHandler(),
             ensambladosAdicionales: typeof(ComposicionPruebas).Assembly);
 
         Assert.NotNull(composicion.Canal);
@@ -65,6 +74,66 @@ public sealed class ComposicionPruebas
 
         Assert.Equal("SICAFIN", titulo);
         Assert.True(cantidadMenu >= 1);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-12")]
+    public async Task ConfiguracionEscritorio_CargaDesdeArchivoValidoYVentanaErrorCierraOrdenadamente()
+    {
+        using var rsaCa = RSA.Create(2048);
+        var reqCa = new CertificateRequest("CN=SICAFIN CA Interna", rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        reqCa.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        using var certCa = reqCa.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(60));
+
+        var rutaCa = Path.Combine(CarpetaTemporal, "ca-interna.cer");
+        File.WriteAllBytes(rutaCa, certCa.RawData);
+        var huella = CanalServicio.CalcularHuellaSpki(certCa);
+
+        var rutaConfig = Path.Combine(CarpetaTemporal, "escritorio.json");
+        File.WriteAllText(
+            rutaConfig,
+            $$"""
+            {
+              "DireccionServidor": "https://sicafin-srv:5443",
+              "RutaCertificadoCaInterna": "ca-interna.cer",
+              "HuellaSpkiCaSha256": "{{huella}}"
+            }
+            """);
+
+        using var composicion = Composicion.CrearDesdeConfiguracion(rutaConfig, typeof(ComposicionPruebas).Assembly);
+        Assert.NotNull(composicion.Canal);
+
+        // Archivo faltante y archivos inválidos lanzan InvalidOperationException con mensaje claro.
+        Assert.Throws<InvalidOperationException>(() =>
+            OpcionesCanalServicio.CargarDesdeArchivo(Path.Combine(CarpetaTemporal, "inexistente.json")));
+
+        var rutaHttp = Path.Combine(CarpetaTemporal, "invalido-http.json");
+        File.WriteAllText(
+            rutaHttp,
+            $$"""
+            {
+              "DireccionServidor": "http://sicafin-srv:5443",
+              "RutaCertificadoCaInterna": "ca-interna.cer",
+              "HuellaSpkiCaSha256": "{{huella}}"
+            }
+            """);
+        var errHttp = Assert.Throws<InvalidOperationException>(() => OpcionesCanalServicio.CargarDesdeArchivo(rutaHttp));
+        Assert.Contains("HTTPS", errHttp.Message, StringComparison.Ordinal);
+
+        // Ventana de error de arranque muestra el mensaje y ejecuta cierre ordenado.
+        var cerro = false;
+        var textoMostrado = await SesionAvalonia.Ejecutar(() =>
+        {
+            var ventanaError = App.CrearVentanaErrorArranque(errHttp.Message, () => cerro = true);
+            ventanaError.Show();
+            var tb = ventanaError.GetLogicalDescendants().OfType<TextBlock>().First(t => t.Text == errHttp.Message);
+            var mensaje = tb.Text;
+            ventanaError.Close();
+            return mensaje;
+        });
+
+        Assert.Equal(errHttp.Message, textoMostrado);
+        Assert.True(cerro);
     }
 
     public sealed class PantallaPruebaComposicion(CanalServicio canal) : IPantalla

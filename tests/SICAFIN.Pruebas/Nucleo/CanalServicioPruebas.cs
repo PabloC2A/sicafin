@@ -18,6 +18,7 @@ public sealed class CanalServicioPruebas
         var ct = TestContext.Current.CancellationToken;
         var esperas = new List<TimeSpan>();
         using var canal = new CanalServicio(
+            new SocketsHttpHandler(),
             new OpcionesCanalServicio { DireccionServidor = "https://localhost:5443" },
             TimeProvider.System,
             intento =>
@@ -25,8 +26,7 @@ public sealed class CanalServicioPruebas
                 var espera = TimeSpan.FromMilliseconds(10 * (1 << (intento - 1)));
                 esperas.Add(espera);
                 return TimeSpan.Zero;
-            },
-            new SocketsHttpHandler());
+            });
 
         var comandoId = Guid.CreateVersion7();
         var idsRecibidos = new List<Guid>();
@@ -63,9 +63,9 @@ public sealed class CanalServicioPruebas
     {
         var ct = TestContext.Current.CancellationToken;
         using var canal = new CanalServicio(
+            new SocketsHttpHandler(),
             new OpcionesCanalServicio { DireccionServidor = "https://localhost:5443" },
-            calculadorEspera: _ => TimeSpan.Zero,
-            manejadorHttp: new SocketsHttpHandler());
+            calculadorEspera: _ => TimeSpan.Zero);
 
         var comandoId = Guid.CreateVersion7();
         var envios = 0;
@@ -94,9 +94,9 @@ public sealed class CanalServicioPruebas
     {
         var ct = TestContext.Current.CancellationToken;
         using var canal = new CanalServicio(
+            new SocketsHttpHandler(),
             new OpcionesCanalServicio { DireccionServidor = "https://localhost:5443" },
-            calculadorEspera: _ => TimeSpan.Zero,
-            manejadorHttp: new SocketsHttpHandler());
+            calculadorEspera: _ => TimeSpan.Zero);
 
         var comandoId = Guid.CreateVersion7();
         var envios = 0;
@@ -146,9 +146,9 @@ public sealed class CanalServicioPruebas
     {
         var ct = TestContext.Current.CancellationToken;
         using var canal = new CanalServicio(
+            new SocketsHttpHandler(),
             new OpcionesCanalServicio { DireccionServidor = "https://localhost:5443" },
-            calculadorEspera: _ => TimeSpan.Zero,
-            manejadorHttp: new SocketsHttpHandler());
+            calculadorEspera: _ => TimeSpan.Zero);
 
         // 1. StatusCode.Unknown sin confirmación -> verificación pendiente sin reintentos y sin tratar como rechazo funcional.
         var comandoUnknown = Guid.CreateVersion7();
@@ -195,6 +195,57 @@ public sealed class CanalServicioPruebas
     }
 
     [Fact]
+    [Trait("Criterio", "U-01/CA-13")]
+    public async Task EjecutarComandoEscritura_AnteInternalSinTrailerYHttpRequestException_PasaAVerificacionPendienteSinReintentar()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var canal = new CanalServicio(
+            new SocketsHttpHandler(),
+            new OpcionesCanalServicio { DireccionServidor = "https://localhost:5443" },
+            calculadorEspera: _ => TimeSpan.Zero);
+
+        // 1. StatusCode.Internal sin trailer codigo-error -> VerificacionPendiente (no RechazadoFuncional)
+        var cmdInternal = Guid.CreateVersion7();
+        var enviosInternal = 0;
+        var resInternal = await canal.EjecutarComandoEscritura<string>(
+            cmdInternal,
+            (_, _) =>
+            {
+                enviosInternal++;
+                throw new RpcException(new Status(StatusCode.Internal, "Fallo interno tras iniciar respuesta."));
+            },
+            (_, _) => Task.FromResult<string?>(null),
+            ct);
+
+        Assert.Equal(1, enviosInternal);
+        Assert.Equal(EstadoComandoEscritura.VerificacionPendiente, resInternal.Estado);
+        Assert.True(canal.VerificacionPendiente);
+        Assert.Equal(cmdInternal, canal.ComandoPendienteId);
+
+        var resuelto = await canal.VerificarComandoPendiente<string>((_, _) => Task.FromResult<string?>("CONFIRMADO"), ct);
+        Assert.Equal(EstadoComandoEscritura.Confirmado, resuelto.Estado);
+
+        // 2. HttpRequestException fuera de RpcException -> VerificacionPendiente sin reintentar
+        var cmdRed = Guid.CreateVersion7();
+        var enviosRed = 0;
+        var resRed = await canal.EjecutarComandoEscritura<string>(
+            cmdRed,
+            (_, _) =>
+            {
+                enviosRed++;
+                throw new HttpRequestException("Conexión TCP reiniciada al leer la respuesta.");
+            },
+            (_, _) => Task.FromResult<string?>(null),
+            ct);
+
+        Assert.Equal(1, enviosRed);
+        Assert.Equal(EstadoComandoEscritura.VerificacionPendiente, resRed.Estado);
+        Assert.True(canal.VerificacionPendiente);
+        Assert.Equal(cmdRed, canal.ComandoPendienteId);
+        Assert.False(canal.PuedeIniciarNuevaCaptura);
+    }
+
+    [Fact]
     [Trait("Criterio", "U-01/CA-9")]
     public void ValidarPinningSpki_ExigeCeroErroresSslYAceptaSoloHuellaDeLaCa()
     {
@@ -217,10 +268,12 @@ public sealed class CanalServicioPruebas
 
     [Fact]
     [Trait("Criterio", "U-01/CA-9")]
-    public void Constructor_ExigePinningSpkiYCaInternaCuandoNoSeInyectaManejador()
+    public void Constructor_ExigeHttpsYPinningSpkiConCaInterna()
     {
-        Assert.Throws<InvalidOperationException>(() => new CanalServicio());
+        Assert.Throws<InvalidOperationException>(() => new CanalServicio(new OpcionesCanalServicio()));
         Assert.Throws<InvalidOperationException>(() =>
-            new CanalServicio(new OpcionesCanalServicio { HuellaSpkiCaSha256 = "abcd" }));
+            new CanalServicio(new OpcionesCanalServicio { HuellaSpkiCaSha256 = new string('a', 64) }));
+        Assert.Throws<InvalidOperationException>(() =>
+            new CanalServicio(new SocketsHttpHandler(), new OpcionesCanalServicio { DireccionServidor = "http://localhost:5443" }));
     }
 }

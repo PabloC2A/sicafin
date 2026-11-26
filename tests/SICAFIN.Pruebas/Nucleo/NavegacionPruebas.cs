@@ -17,7 +17,7 @@ public sealed class NavegacionPruebas
     public async Task CatalogoPantallas_DescubrePantallasYMainWindowMuestraLaSeleccionada()
     {
         using var composicion = new Composicion(
-            manejadorHttp: new SocketsHttpHandler(),
+            new SocketsHttpHandler(),
             ensambladosAdicionales: typeof(NavegacionPruebas).Assembly);
         var pantalla = composicion.Catalogo.Pantallas.OfType<ComposicionPruebas.PantallaPruebaComposicion>().Single();
 
@@ -41,7 +41,7 @@ public sealed class NavegacionPruebas
     [Trait("Criterio", "U-01/CA-12")]
     public void CatalogoPantallas_InyectaCanalServicioEnPantallasConConstructor()
     {
-        using var canal = new CanalServicio(manejadorHttp: new SocketsHttpHandler());
+        using var canal = new CanalServicio(new SocketsHttpHandler());
         var catalogo = new CatalogoPantallas(canal, typeof(NavegacionPruebas).Assembly);
         var pantalla = catalogo.Pantallas.OfType<ComposicionPruebas.PantallaPruebaComposicion>().Single();
 

@@ -1,6 +1,10 @@
-﻿using System.Reflection;
+﻿using System.Net.Http;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
+
+[assembly: InternalsVisibleTo("SICAFIN.Pruebas")]
 
 namespace SICAFIN.Escritorio;
 
@@ -12,16 +16,32 @@ public sealed class Composicion : IDisposable
 {
     private bool _liberada;
 
-    /// <summary>Inicializa el canal gRPC, el catálogo de pantallas y el modelo principal.</summary>
+    /// <summary>Inicializa el canal gRPC con opciones TLS verificadas, el catálogo de pantallas y el modelo principal.</summary>
     public Composicion(
-        OpcionesCanalServicio? opcionesCanal = null,
-        HttpMessageHandler? manejadorHttp = null,
+        OpcionesCanalServicio opcionesCanal,
         params Assembly[] ensambladosAdicionales)
     {
-        Canal = new CanalServicio(opcionesCanal, manejadorHttp: manejadorHttp);
+        ArgumentNullException.ThrowIfNull(opcionesCanal);
+        Canal = new CanalServicio(opcionesCanal);
         Catalogo = new CatalogoPantallas(Canal, ensambladosAdicionales);
         ModeloPrincipal = new MainWindowViewModel(Catalogo, Canal);
     }
+
+    internal Composicion(
+        HttpMessageHandler manejadorHttp,
+        OpcionesCanalServicio? opcionesCanal = null,
+        params Assembly[] ensambladosAdicionales)
+    {
+        Canal = new CanalServicio(manejadorHttp, opcionesCanal);
+        Catalogo = new CatalogoPantallas(Canal, ensambladosAdicionales);
+        ModeloPrincipal = new MainWindowViewModel(Catalogo, Canal);
+    }
+
+    /// <summary>Carga la configuración desde <c>escritorio.json</c> y construye la composición del escritorio.</summary>
+    public static Composicion CrearDesdeConfiguracion(
+        string? rutaArchivo = null,
+        params Assembly[] ensambladosAdicionales) =>
+        new(OpcionesCanalServicio.CargarDesdeArchivo(rutaArchivo), ensambladosAdicionales);
 
     /// <summary>Canal gRPC único hacia <c>SICAFIN.Servicio</c>.</summary>
     public CanalServicio Canal { get; }
