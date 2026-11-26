@@ -1,26 +1,73 @@
+# Convenciones estándar .NET 10 / C# 14 (Microsoft Learn y JetBrains Rider 2026.3)
 root = true
 
 [*]
 indent_style = space
 indent_size = 4
 end_of_line = crlf
-charset = utf-8-bom
+charset = utf-8
 trim_trailing_whitespace = true
 insert_final_newline = true
 
 [*.cs]
+charset = utf-8-bom
+
+# Organización de directivas using
 dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+# Calificación y tipos predefinidos
 dotnet_style_qualification_for_field = false:suggestion
 dotnet_style_qualification_for_property = false:suggestion
 dotnet_style_qualification_for_method = false:suggestion
+dotnet_style_qualification_for_event = false:suggestion
 dotnet_style_predefined_type_for_locals_parameters_members = true:suggestion
+dotnet_style_predefined_type_for_member_access = true:suggestion
+
+# Estilo moderno C# 14 / .NET 10
+dotnet_style_readonly_field = true:suggestion
+dotnet_style_prefer_simplified_boolean_expressions = true:suggestion
+dotnet_style_prefer_collection_expression = when_types_loosely_match:suggestion
 csharp_new_line_before_open_brace = all
+csharp_prefer_braces = true:warning
 csharp_style_namespace_declarations = file_scoped:warning
 csharp_style_var_for_built_in_types = true:suggestion
 csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_prefer_primary_constructors = true:suggestion
+csharp_style_prefer_pattern_matching = true:suggestion
+csharp_style_prefer_switch_expression = true:suggestion
+csharp_style_prefer_null_check_over_type_check = true:suggestion
+csharp_style_prefer_utf8_string_literals = true:suggestion
+csharp_prefer_system_threading_lock = true:warning
 
-[*.{json,yml,yaml,props,csproj,axaml,xml}]
+# Reglas de nomenclatura estándar .NET (compatibles con Roslyn y Rider)
+dotnet_naming_rule.interfaces_comienzan_con_i.severity = warning
+dotnet_naming_rule.interfaces_comienzan_con_i.symbols = interfaces
+dotnet_naming_rule.interfaces_comienzan_con_i.style = prefijo_i_pascal_case
+
+dotnet_naming_rule.tipos_y_miembros_pascal_case.severity = warning
+dotnet_naming_rule.tipos_y_miembros_pascal_case.symbols = tipos_y_miembros
+dotnet_naming_rule.tipos_y_miembros_pascal_case.style = pascal_case
+
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_symbols.interfaces.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
+
+dotnet_naming_symbols.tipos_y_miembros.applicable_kinds = class, struct, enum, property, method, event, delegate
+dotnet_naming_symbols.tipos_y_miembros.applicable_accessibilities = public, internal, protected, protected_internal
+
+dotnet_naming_style.prefijo_i_pascal_case.required_prefix = I
+dotnet_naming_style.prefijo_i_pascal_case.capitalization = pascal_case
+
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+
+[*.{json,yml,yaml,props,targets,csproj,slnx,axaml,xml,DotSettings}]
 indent_size = 2
+
+[*.proto]
+indent_size = 2
+
+[*.sh]
+end_of_line = lf
 
 [*.md]
 trim_trailing_whitespace = false
@@ -29,3 +76,4 @@ trim_trailing_whitespace = false
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1848.severity = none
+dotnet_naming_rule.tipos_y_miembros_pascal_case.severity = none

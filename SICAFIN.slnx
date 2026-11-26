@@ -1,0 +1,32 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="build/AvisosTerceros.targets" />
+    <File Path="database/sqlite/LEEME.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="docs/LICENCIAS_TERCEROS.md" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/SICAFIN.Aplicacion/SICAFIN.Aplicacion.csproj" />
+    <Project Path="src/SICAFIN.Contratos/SICAFIN.Contratos.csproj" />
+    <Project Path="src/SICAFIN.Dominio/SICAFIN.Dominio.csproj" />
+    <Project Path="src/SICAFIN.Escritorio/SICAFIN.Escritorio.csproj" />
+    <Project Path="src/SICAFIN.Infraestructura.Datos/SICAFIN.Infraestructura.Datos.csproj" />
+    <Project Path="src/SICAFIN.Infraestructura.Operacion/SICAFIN.Infraestructura.Operacion.csproj" />
+    <Project Path="src/SICAFIN.Infraestructura.Reportes/SICAFIN.Infraestructura.Reportes.csproj" />
+    <Project Path="src/SICAFIN.Servicio/SICAFIN.Servicio.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj" />
+  </Folder>
+</Solution>

@@ -2,7 +2,7 @@
 """Construye schema_completo.sql y caja-inicial.db desde los SQL versionados (SCRUM-82).
 
 Uso recomendado (aislado y UTF-8):
-    python -I -X utf8 03_datos/modelo-fisico-sqlite/pruebas/construir_base.py
+    python -I -X utf8 database/sqlite/pruebas/construir_base.py
 """
 
 from __future__ import annotations

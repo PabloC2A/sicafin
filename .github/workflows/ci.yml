@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   DOTNET_NOLOGO: "1"
@@ -22,10 +22,10 @@ env:
   AVALONIA_TELEMETRY_OPTOUT: "1"
 
 jobs:
-  # Protección de 03_datos/** (U-00 CA-6). Complementa, sin reemplazar:
+  # Protección de database/** (U-00 CA-6). Complementa, sin reemplazar:
   # 1. la protección de master en GitHub (solo PR, sin force push, este check obligatorio);
   # 2. .github/CODEOWNERS, que exige la aprobación de @PabloC2A;
-  # 3. las reglas Edit(**/03_datos/**) de los agentes.
+  # 3. las reglas Edit(**/database/**) de los agentes.
   # Las etiquetas excepcion-scrum-82 y excepcion-u-02 (y excepcion-scrum-<n> de la unidad que
   # retira un disparador de clase III, autorizada por el PO) solo dan trazabilidad; nunca
   # sustituyen la aprobación de @PabloC2A.
@@ -37,23 +37,23 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: Verificar cambios en 03_datos/**
+      - name: Verificar cambios en database/**
         shell: pwsh
         env:
           ETIQUETAS: ${{ toJson(github.event.pull_request.labels.*.name) }}
         run: |
           $ErrorActionPreference = 'Stop'
           if ("${{ github.event_name }}" -eq "pull_request") {
-            $cambios = git diff --name-only "origin/${{ github.base_ref }}...HEAD" | Where-Object { $_ -match '^03_datos/' }
+            $cambios = git diff --name-only "origin/${{ github.base_ref }}...HEAD" | Where-Object { $_ -match '^database/' }
           } else {
             $base = if (git rev-parse --verify --quiet HEAD~1) { "HEAD~1" } else { "HEAD" }
-            $cambios = git diff --name-only $base HEAD | Where-Object { $_ -match '^03_datos/' }
+            $cambios = git diff --name-only $base HEAD | Where-Object { $_ -match '^database/' }
           }
-          if (-not $cambios) { Write-Host "Sin modificaciones en 03_datos/**."; exit 0 }
+          if (-not $cambios) { Write-Host "Sin modificaciones en database/**."; exit 0 }
 
           if ("${{ github.event_name }}" -ne "pull_request") {
             # push o ejecución manual sobre master: el cambio ya llegó por un PR revisado.
-            Write-Host "Cambios en 03_datos/ ya integrados en ${{ github.ref_name }}:"
+            Write-Host "Cambios en database/ ya integrados en ${{ github.ref_name }}:"
             $cambios | ForEach-Object { Write-Host "  $_" }
             exit 0
           }
@@ -61,10 +61,10 @@ jobs:
           $etiquetas = if ($env:ETIQUETAS -and $env:ETIQUETAS -ne 'null') { @($env:ETIQUETAS | ConvertFrom-Json) } else { @() }
           $traza = @($etiquetas | Where-Object { $_ -in @('excepcion-scrum-82', 'excepcion-u-02') -or $_ -cmatch '^excepcion-scrum-(1[0-5][0-9]|[1-9][0-9])$' })
           if ($traza.Count -gt 0) {
-            Write-Host "Cambios en 03_datos/ con trazabilidad $($traza -join ', '); requieren además la aprobación de @PabloC2A (CODEOWNERS):"
+            Write-Host "Cambios en database/ con trazabilidad $($traza -join ', '); requieren además la aprobación de @PabloC2A (CODEOWNERS):"
             $cambios | ForEach-Object { Write-Host "  $_" }
           } else {
-            Write-Error ("Cambio en 03_datos/** sin etiqueta de excepción de la unidad que lo autoriza:`n" + ($cambios -join "`n"))
+            Write-Error ("Cambio en database/** sin etiqueta de excepción de la unidad que lo autoriza:`n" + ($cambios -join "`n"))
           }
 
   validacion:
@@ -77,11 +77,11 @@ jobs:
         with:
           global-json-file: global.json
       - name: Restaurar con los packages.lock.json versionados (CA-4, CA-5)
-        run: dotnet restore SICAFIN.sln --locked-mode
+        run: dotnet restore SICAFIN.slnx --locked-mode
       - name: Formato conforme a .editorconfig
-        run: dotnet format SICAFIN.sln --verify-no-changes --no-restore
+        run: dotnet format SICAFIN.slnx --verify-no-changes --no-restore
       - name: Compilar sin advertencias (CA-1)
-        run: dotnet build SICAFIN.sln --configuration Release --no-restore -warnaserror
+        run: dotnet build SICAFIN.slnx --configuration Release --no-restore -warnaserror
       - name: Pruebas de arquitectura, licencias y humo (CA-2, CA-3, CA-5, CA-6, CA-9)
         run: dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build
       - name: Sin rutas legadas y etiqueta legado (CA-7)
@@ -93,12 +93,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error "Falta la etiqueta legado." }
           $legadas = 'SICAFIN.Domain/','SICAFIN.Application/','SICAFIN.Infrastructure/','SICAFIN.Desktop/','SICAFIN.Api/','SICAFIN.Tests/','scripts/','tools/Sicafin.DevelopmentData/','.run/','.vscode/','.github/workflows/release.yml','.env.example','.env.development.example','.env.qa.example','.env.staging.example','.env.production.example','coverlet.runsettings','nuget.config'
           $presentes = git ls-files | Where-Object { $f = $_; $legadas | Where-Object { $f.StartsWith($_) } }
-          $docs = git ls-files docs | Where-Object { -not $_.StartsWith('docs/adr/') }
+          $docs = git ls-files docs | Where-Object { -not $_.StartsWith('docs/adr/') -and $_ -ne 'docs/LICENCIAS_TERCEROS.md' }
           if ($presentes -or $docs) { Write-Error ("Rutas legadas en el árbol:`n" + (@($presentes) + @($docs) -join "`n")) }
       - name: .gitignore no excluye src, tests ni la base entregada (CA-8)
         shell: pwsh
         run: |
-          git check-ignore src/SICAFIN.Dominio/SICAFIN.Dominio.csproj tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj 03_datos/modelo-fisico-sqlite/caja-inicial.db
+          git check-ignore src/SICAFIN.Dominio/SICAFIN.Dominio.csproj tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj database/sqlite/caja-inicial.db
           if ($LASTEXITCODE -eq 0) { Write-Error "El .gitignore excluye rutas que deben versionarse." }
-          if (-not (git ls-files 03_datos/modelo-fisico-sqlite/caja-inicial.db)) { Write-Error "caja-inicial.db no está versionada." }
+          if (-not (git ls-files database/sqlite/caja-inicial.db)) { Write-Error "caja-inicial.db no está versionada." }
           exit 0

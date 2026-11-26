@@ -32,7 +32,7 @@ Toda regla incorporada por integración se parametriza en `reg_parametro_normati
 | Servidor backend (`SICAFIN.Servicio`) | Host gRPC en equipo principal LAN (`sicafin-srv`, Windows) | Único proceso autorizado para abrir `caja.db`; sin conexión directa a SEPS, UAFE o SRI |
 | Transporte LAN | `gRPC` sobre `TLS` en puerto `5443` (`ADR-032`) | Configurado en `ServidorGrpc.cs` (Kestrel HTTP/2 + TLS); el escritorio se conecta por cable LAN |
 | Cliente de escritorio (`SICAFIN.Escritorio`) | `Avalonia` + `FluentAvaloniaUI` + `CommunityToolkit.Mvvm` + `Grpc.Net.Client` | MVVM con `CommunityToolkit.Mvvm` (`ADR-037`); solo conoce `SICAFIN.Contratos` y recibe PDFs/reportes desde el servidor |
-| Base de datos | `SQLite` cifrado con `SQLite3 Multiple Ciphers` (`Microsoft.Data.Sqlite.Core 10.0.15` + `SQLite3MC.PCLRaw.bundle 2.7.1`, MIT, compatible SQLCipher v4) | Esquema en `03_datos/modelo-fisico-sqlite/`, generado desde el diccionario (`ADR-038`); sin EF Core, sin migraciones ni `EnsureCreated` |
+| Base de datos | `SQLite` cifrado con `SQLite3 Multiple Ciphers` (`Microsoft.Data.Sqlite.Core 10.0.15` + `SQLite3MC.PCLRaw.bundle 2.7.1`, MIT, compatible SQLCipher v4) | Esquema en `database/sqlite/`, generado desde el diccionario (`ADR-038`); sin EF Core, sin migraciones ni `EnsureCreated` |
 | Persistencia | `Dapper` sobre `Microsoft.Data.Sqlite.Core` + `ConsultaSql` (`ADR-035`) | Un repositorio por raíz de agregado con su SQL en `Repositorios/`; SQL parametrizado en vistas `v_*`; cada SQL se prepara contra el esquema en pruebas |
 | Arquitectura | Clean Architecture (`ADR-034`) | Dominio sin dependencias; puertos en `SICAFIN.Aplicacion/Puertos/`; la base garantiza integridad (disparadores de clase I y II) y el dominio decide (reglas de clase III) |
 | Seguridad de claves | `Konscious.Security.Cryptography.Argon2` | Formato PHC `$argon2id$`; permitido exclusivamente en `SICAFIN.Infraestructura.Datos` |
@@ -49,7 +49,7 @@ Toda regla incorporada por integración se parametriza en `reg_parametro_normati
 
 ## 3. Reglas invariantes de base de datos, concurrencia y seguridad
 
-### 3.1 Modelo físico SQLite (`03_datos/modelo-fisico-sqlite/`)
+### 3.1 Modelo físico SQLite (`database/sqlite/`)
 El modelo físico constituye un contrato inmutable desde la capa de código:
 - **181 tablas `STRICT`** (incluidas 24 `WITHOUT ROWID`), **27 vistas**, **947 disparadores**, **358 índices explícitos** (incluidos `3` únicos parciales vigentes en `cmp_producto_financiero.codigo`, `reg_norma.numero` y `con_plan_cuenta.codigo`, más `1` único contextual con `COALESCE` en `con_matriz_contable`), **553 eventos iniciales de bitácora** y **1107 filas semilla**.
 - Toda conexión emitida por la fábrica única (`SCRUM-80`) ejecuta `00_pragmas.sql`: `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = FULL`, `PRAGMA busy_timeout = 5000`, `PRAGMA temp_store = MEMORY`, `PRAGMA cache_size = -16000` y `PRAGMA recursive_triggers = OFF`.
@@ -91,7 +91,7 @@ El modelo físico constituye un contrato inmutable desde la capa de código:
 - Leer la especificación general (`07_especificaciones_ia/00_ESPECIFICACION_GENERAL.md`) y la ficha de la unidad `APPROVED` antes de codificar.
 - Respetar la propiedad de archivos (`crea`/`extiende`) y el alcance estricto del rol asignado.
 - Envolver toda escritura en `BEGIN IMMEDIATE … COMMIT` y traducir los rechazos SQLite a `Error.Funcional`.
-- Compilar con `dotnet build SICAFIN.sln -warnaserror` y ejecutar pruebas etiquetadas con `[Trait("Historia", ...)]` y `[Trait("Criterio", ...)]`.
+- Compilar con `dotnet build SICAFIN.slnx -warnaserror` y ejecutar pruebas etiquetadas con `[Trait("Historia", ...)]` y `[Trait("Criterio", ...)]`.
 
 ### Preguntar antes
 - Modificar un archivo fuera de la lista permitida de la unidad.
@@ -100,7 +100,7 @@ El modelo físico constituye un contrato inmutable desde la capa de código:
 - Resolver una discrepancia entre ficha de unidad, diagrama o modelo físico SQLite.
 
 ### Nunca
-- Editar carpetas protegidas (`00_gobernanza`, `01_diagramas`, `02_planificacion`, `03_datos`, `07_especificaciones_ia`, `08_agentes`, `10_producto`, `Leyes`) ni implementar unidades `DRAFT` de V2. El control efectivo sobre `03_datos/**` (ante ausencia de sandbox en Windows nativo) opera mediante **protección de rama principal (solo PR) + `.github/CODEOWNERS` (`03_datos/**` → `@PabloC2A`) + aprobación obligatoria del propietario + trabajo `proteccion-datos` en CI** (o WSL2). Las excepciones controladas sobre `03_datos/modelo-fisico-sqlite/` siguen el orden `SCRUM-82` → `U-02` → unidades consumidoras. Cada PR exige pruebas antes y después, revisión independiente, aprobación del propietario y el control `proteccion-datos`. Usar `excepcion-scrum-82` o `excepcion-u-02` para sus PR respectivos. Para retirar después un disparador de clase III, la ficha propietaria debe declarar el cambio de esquema y aplicar los mismos controles con trazabilidad de su unidad.
+- Editar carpetas protegidas (`database`, `docs/LICENCIAS_TERCEROS.md`, `00_gobernanza`, `01_diagramas`, `02_planificacion`, `03_datos`, `07_especificaciones_ia`, `08_agentes`, `10_producto`, `Leyes`) ni implementar unidades `DRAFT` de V2. El control efectivo sobre `database/**` (ante ausencia de sandbox en Windows nativo) opera mediante **protección de rama principal (solo PR) + `.github/CODEOWNERS` (`database/**` → `@PabloC2A`) + aprobación obligatoria del propietario + trabajo `proteccion-datos` en CI** (o WSL2). Las excepciones controladas sobre `database/sqlite/` siguen el orden `SCRUM-82` → `U-02` → unidades consumidoras. Cada PR exige pruebas antes y después, revisión independiente, aprobación del propietario y el control `proteccion-datos`. Usar `excepcion-scrum-82` o `excepcion-u-02` para sus PR respectivos. Para retirar después un disparador de clase III, la ficha propietaria debe declarar el cambio de esquema y aplicar los mismos controles con trazabilidad de su unidad.
 - Abrir `caja.db` fuera de `SICAFIN.Servicio` o sobre carpetas SMB compartidas.
 - Incluir claves de cifrado SQLite3 Multiple Ciphers, certificados `.pfx`/`.key`/`.pem`/`.p12` o archivos `.env` en el repositorio.
 - Desactivar disparadores o pruebas que fallen, ni programar aprobaciones automáticas o conexiones externas a SEPS, UAFE o SRI.

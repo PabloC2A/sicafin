@@ -15,7 +15,7 @@ Esquema definitivo (`PRAGMA user_version = 2`, `PRAGMA application_id = 11294638
 
 ## 1. Archivos y orden de ejecución
 
-El esquema SQL versionado constituye la única fuente física de verdad del modelo de datos (`03_datos/modelo-fisico-sqlite/`). No se edita manualmente ni se gestiona mediante migraciones generadas por Entity Framework Core.
+El esquema SQL versionado constituye la única fuente física de verdad del modelo de datos (`database/sqlite/`). No se edita manualmente ni se gestiona mediante migraciones generadas por Entity Framework Core.
 
 | Archivo | Contenido | Cuándo se ejecuta |
 |---|---|---|

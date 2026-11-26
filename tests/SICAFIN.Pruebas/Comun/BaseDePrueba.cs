@@ -6,7 +6,7 @@ namespace SICAFIN.Pruebas.Comun;
 
 /// <summary>
 /// Base de las pruebas que usan la base de la caja (U-00 CA-3). Cada prueba recibe su propia
-/// copia de <c>03_datos/modelo-fisico-sqlite/caja-inicial.db</c> en una carpeta temporal y la
+/// copia de <c>database/sqlite/caja-inicial.db</c> en una carpeta temporal y la
 /// abre con <c>00_pragmas.sql</c>; ninguna prueba escribe en la base entregada. xUnit crea una
 /// instancia por prueba, así que las conexiones nunca se comparten entre hilos.
 /// </summary>
@@ -97,17 +97,17 @@ public static class RutasRepositorio
 {
     private static readonly Lazy<string> _raiz = new(BuscarRaiz);
 
-    /// <summary>Raíz del repositorio (carpeta que contiene <c>SICAFIN.sln</c>).</summary>
+    /// <summary>Raíz del repositorio (carpeta que contiene <c>SICAFIN.slnx</c>).</summary>
     public static string Raiz => _raiz.Value;
 
     /// <summary>Base entregada: fuente única del esquema (U-00 CA-3).</summary>
-    public static string BaseEntregada => Path.Combine(Raiz, "03_datos", "modelo-fisico-sqlite", "caja-inicial.db");
+    public static string BaseEntregada => Path.Combine(Raiz, "database", "sqlite", "caja-inicial.db");
 
     /// <summary>Pragmas que se ejecutan en cada conexión.</summary>
-    public static string Pragmas => Path.Combine(Raiz, "03_datos", "modelo-fisico-sqlite", "00_pragmas.sql");
+    public static string Pragmas => Path.Combine(Raiz, "database", "sqlite", "00_pragmas.sql");
 
     /// <summary>Inventario de licencias de terceros (DEC-88).</summary>
-    public static string InventarioLicencias => Path.Combine(Raiz, "00_gobernanza", "LICENCIAS_TERCEROS.md");
+    public static string InventarioLicencias => Path.Combine(Raiz, "docs", "LICENCIAS_TERCEROS.md");
 
     /// <summary>Une segmentos a la raíz del repositorio.</summary>
     public static string Ruta(params string[] segmentos) => Path.Combine([Raiz, .. segmentos]);
@@ -116,12 +116,12 @@ public static class RutasRepositorio
     {
         for (var carpeta = new DirectoryInfo(AppContext.BaseDirectory); carpeta is not null; carpeta = carpeta.Parent)
         {
-            if (File.Exists(Path.Combine(carpeta.FullName, "SICAFIN.sln")))
+            if (File.Exists(Path.Combine(carpeta.FullName, "SICAFIN.slnx")))
             {
                 return carpeta.FullName;
             }
         }
 
-        throw new InvalidOperationException("No se encontró la raíz del repositorio (SICAFIN.sln).");
+        throw new InvalidOperationException("No se encontró la raíz del repositorio (SICAFIN.slnx).");
     }
 }

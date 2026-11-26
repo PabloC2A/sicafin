@@ -1,5 +1,5 @@
 # ============ SICAFIN (.NET 10 + Avalonia) · U-00 CA-8 ============
-# No excluye src/, tests/ ni *.db: 03_datos/modelo-fisico-sqlite/caja-inicial.db se versiona.
+# No excluye src/, tests/ ni *.db: database/sqlite/caja-inicial.db se versiona.
 
 # ---------- Compilados ----------
 [Bb]in/
@@ -14,7 +14,8 @@ StrykerOutput/
 coverage*/
 publicar/
 
-# ---------- IDE ----------
+# ---------- IDE (Visual Studio y JetBrains Rider 2026.3) ----------
+# SICAFIN.slnx.DotSettings (capa team-shared de Rider) sí se versiona.
 .vs/
 .idea/
 .vscode/
@@ -26,8 +27,8 @@ _ReSharper*/
 *.DotSettings.user
 
 # ---------- Bases locales de trabajo (nunca la base de una caja) ----------
-# La base entregada vive en 03_datos/ y sí se versiona; se ignoran solo los archivos
-# auxiliares de SQLite y las bases de trabajo fuera de 03_datos/.
+# La base entregada vive en database/ y sí se versiona; se ignoran solo los archivos
+# auxiliares de SQLite y las bases de trabajo fuera de database/.
 *.db-wal
 *.db-shm
 *.db-journal

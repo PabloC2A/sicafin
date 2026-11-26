@@ -8,10 +8,25 @@ namespace SICAFIN.Pruebas.Humo;
 [Trait("Historia", "U-00")]
 public sealed class ConfiguracionRepositorioHumoPruebas
 {
-    private static readonly string[] CarpetasProtegidas =
-        ["00_gobernanza", "01_diagramas", "02_planificacion", "03_datos", "07_especificaciones_ia", "08_agentes", "10_producto", "Leyes"];
+    private static readonly string[] RutasProtegidas =
+    [
+        "Edit(**/database/**)",
+        "Edit(**/docs/LICENCIAS_TERCEROS.md)",
+        "Edit(**/00_gobernanza/**)",
+        "Edit(**/01_diagramas/**)",
+        "Edit(**/02_planificacion/**)",
+        "Edit(**/03_datos/**)",
+        "Edit(**/07_especificaciones_ia/**)",
+        "Edit(**/08_agentes/**)",
+        "Edit(**/10_producto/**)",
+        "Edit(**/Leyes/**)",
+    ];
 
     [Theory]
+    [InlineData("SICAFIN.slnx")]
+    [InlineData("SICAFIN.slnx.DotSettings")]
+    [InlineData(".editorconfig")]
+    [InlineData(".gitattributes")]
     [InlineData("AGENTS.md")]
     [InlineData("CLAUDE.md")]
     [InlineData(".claude/settings.json")]
@@ -25,6 +40,8 @@ public sealed class ConfiguracionRepositorioHumoPruebas
     [InlineData(".github/agents/revisor-critico.agent.md")]
     [InlineData(".gitignore")]
     [InlineData("sqlite/LEEME.md")]
+    [InlineData("database/sqlite/caja-inicial.db")]
+    [InlineData("docs/LICENCIAS_TERCEROS.md")]
     [InlineData(".github/CODEOWNERS")]
     [InlineData(".github/workflows/ci.yml")]
     [InlineData("docs/adr/ADR-001_base-en-equipo-principal.md")]
@@ -42,7 +59,7 @@ public sealed class ConfiguracionRepositorioHumoPruebas
         var prohibidas = documento.RootElement.GetProperty("permissions").GetProperty("deny")
             .EnumerateArray().Select(e => e.GetString()).ToHashSet(StringComparer.Ordinal);
 
-        Assert.All(CarpetasProtegidas, c => Assert.Contains($"Edit(**/{c}/**)", prohibidas));
+        Assert.All(RutasProtegidas, regla => Assert.Contains(regla, prohibidas));
     }
 
     [Fact]
@@ -54,8 +71,8 @@ public sealed class ConfiguracionRepositorioHumoPruebas
             .Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             .ToArray();
 
-        Assert.Contains(reglas, r => r[0] == "/03_datos/**" && r.Contains("@PabloC2A"));
-        Assert.Contains(reglas, r => r[0] == "/00_gobernanza/**" && r.Contains("@PabloC2A"));
+        Assert.Contains(reglas, r => r[0] == "/database/**" && r.Contains("@PabloC2A"));
+        Assert.Contains(reglas, r => r[0] == "/docs/LICENCIAS_TERCEROS.md" && r.Contains("@PabloC2A"));
         Assert.Contains(reglas, r => r[0] == "/.github/workflows/**" && r.Contains("@PabloC2A"));
     }
 
@@ -68,7 +85,7 @@ public sealed class ConfiguracionRepositorioHumoPruebas
         Assert.Contains("proteccion-datos:", flujo, StringComparison.Ordinal);
         Assert.Contains("-warnaserror", flujo, StringComparison.Ordinal);
         Assert.Contains("--locked-mode", flujo, StringComparison.Ordinal);
-        Assert.Contains("dotnet format SICAFIN.sln --verify-no-changes", flujo, StringComparison.Ordinal);
+        Assert.Contains("dotnet format SICAFIN.slnx --verify-no-changes", flujo, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -80,7 +97,7 @@ public sealed class ConfiguracionRepositorioHumoPruebas
             .Where(l => l.Length > 0 && !l.StartsWith('#'))
             .ToArray();
 
-        Assert.DoesNotContain(reglas, r => r is "src/" or "/src/" or "tests/" or "/tests/" or "*.db" or "03_datos/");
+        Assert.DoesNotContain(reglas, r => r is "src/" or "/src/" or "tests/" or "/tests/" or "*.db" or "database/" or "/database/" or "*.DotSettings");
     }
 
     [Fact]

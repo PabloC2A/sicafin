@@ -13,6 +13,7 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
     <NeutralLanguage>es-EC</NeutralLanguage>
     <InvariantGlobalization>false</InvariantGlobalization>
     <!-- Grafo de paquetes versionado (CA-5, CA-9): restore en modo bloqueado en CI. -->

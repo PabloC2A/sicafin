@@ -158,7 +158,7 @@ public sealed partial class DependenciasPruebas
             .ToArray();
 
         Assert.True(faltantes.Length == 0,
-            $"{proyecto} resuelve paquetes sin registro en la sección correspondiente de 00_gobernanza/LICENCIAS_TERCEROS.md: "
+            $"{proyecto} resuelve paquetes sin registro en la sección correspondiente de docs/LICENCIAS_TERCEROS.md: "
             + string.Join(", ", faltantes));
     }
 
