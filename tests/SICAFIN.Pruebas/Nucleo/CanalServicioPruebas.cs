@@ -1,5 +1,6 @@
 ﻿using System.Net.Http;
 using System.Net.Security;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Grpc.Core;
@@ -243,6 +244,103 @@ public sealed class CanalServicioPruebas
         Assert.True(canal.VerificacionPendiente);
         Assert.Equal(cmdRed, canal.ComandoPendienteId);
         Assert.False(canal.PuedeIniciarNuevaCaptura);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-13")]
+    public async Task EjecutarComandoEscritura_FalloPrevioAlEnvio_NoActivaVerificacionPendiente()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var canal = new CanalServicio(
+            new SocketsHttpHandler(),
+            new OpcionesCanalServicio { DireccionServidor = "https://localhost:5443" },
+            calculadorEspera: _ => TimeSpan.Zero);
+
+        // ConnectionError en DebugException tras agotar intentos devuelve ErrorTecnico sin VerificacionPendiente
+        var exConexion = new HttpRequestException(HttpRequestError.ConnectionError, "Host inaccesible.");
+        var resConexion = await canal.EjecutarComandoEscritura<string>(
+            Guid.CreateVersion7(),
+            (_, _) => throw new RpcException(new Status(StatusCode.Unavailable, "Sin conexión.", exConexion)),
+            (_, _) => Task.FromResult<string?>(null),
+            ct);
+
+        Assert.Equal(EstadoComandoEscritura.ErrorTecnico, resConexion.Estado);
+        Assert.Equal("E-RED-SIN-CONEXION", resConexion.CodigoError);
+        Assert.Equal(3, resConexion.IntentosRealizados);
+        Assert.False(canal.VerificacionPendiente);
+        Assert.True(canal.PuedeIniciarNuevaCaptura);
+
+        // NameResolutionError devuelve E-RED-SIN-CONEXION sin VerificacionPendiente
+        var exDns = new HttpRequestException(HttpRequestError.NameResolutionError, "DNS no encontrado.");
+        var resDns = await canal.EjecutarComandoEscritura<string>(
+            Guid.CreateVersion7(),
+            (_, _) => throw new RpcException(new Status(StatusCode.Unavailable, "DNS.", exDns)),
+            (_, _) => Task.FromResult<string?>(null),
+            ct);
+
+        Assert.Equal(EstadoComandoEscritura.ErrorTecnico, resDns.Estado);
+        Assert.Equal("E-RED-SIN-CONEXION", resDns.CodigoError);
+        Assert.False(canal.VerificacionPendiente);
+
+        // SecureConnectionError nunca reintenta y devuelve E-RED-CONEXION-SEGURA sin VerificacionPendiente
+        var exTls = new HttpRequestException(HttpRequestError.SecureConnectionError, "TLS inválido.", new AuthenticationException("Certificado rechazado."));
+        var intentosTls = 0;
+        var resTls = await canal.EjecutarComandoEscritura<string>(
+            Guid.CreateVersion7(),
+            (_, _) =>
+            {
+                intentosTls++;
+                throw new RpcException(new Status(StatusCode.Internal, "Fallo TLS.", exTls));
+            },
+            (_, _) => Task.FromResult<string?>(null),
+            ct);
+
+        Assert.Equal(1, intentosTls);
+        Assert.Equal(EstadoComandoEscritura.ErrorTecnico, resTls.Estado);
+        Assert.Equal("E-RED-CONEXION-SEGURA", resTls.CodigoError);
+        Assert.False(canal.VerificacionPendiente);
+        Assert.True(canal.PuedeIniciarNuevaCaptura);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-13")]
+    public async Task ConsultarYResolverPendiente_AtrapaRpcExceptionConCodigoErrorSinPropagar()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var canal = new CanalServicio(
+            new SocketsHttpHandler(),
+            new OpcionesCanalServicio { DireccionServidor = "https://localhost:5443" },
+            calculadorEspera: _ => TimeSpan.Zero);
+
+        var cmdId = Guid.CreateVersion7();
+        var resultado = await canal.EjecutarComandoEscritura<string>(
+            cmdId,
+            (_, _) => throw new RpcException(new Status(StatusCode.DeadlineExceeded, "Tiempo de espera agotado.")),
+            (_, _) =>
+            {
+                var trailers = new Metadata { { "codigo-error", "E-SEG-SESION" } };
+                throw new RpcException(new Status(StatusCode.Unauthenticated, "Sesión expirada."), trailers);
+            },
+            ct);
+
+        Assert.Equal(EstadoComandoEscritura.VerificacionPendiente, resultado.Estado);
+        Assert.Equal("E-SEG-SESION", resultado.CodigoError);
+        Assert.Equal("Sesión expirada.", resultado.Mensaje);
+        Assert.True(canal.VerificacionPendiente);
+        Assert.Equal(cmdId, canal.ComandoPendienteId);
+
+        // Reintentar la consulta mediante VerificarComandoPendiente tampoco propaga el trailer
+        var segundo = await canal.VerificarComandoPendiente<string>(
+            (_, _) =>
+            {
+                var trailers = new Metadata { { "codigo-error", "E-SEG-SESION" } };
+                throw new RpcException(new Status(StatusCode.Unauthenticated, "Sesión inválida."), trailers);
+            },
+            ct);
+
+        Assert.Equal(EstadoComandoEscritura.VerificacionPendiente, segundo.Estado);
+        Assert.Equal("E-SEG-SESION", segundo.CodigoError);
+        Assert.True(canal.VerificacionPendiente);
     }
 
     [Fact]

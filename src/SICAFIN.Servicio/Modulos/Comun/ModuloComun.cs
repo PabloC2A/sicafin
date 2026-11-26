@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using Grpc.Core;
+using Microsoft.Extensions.Options;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Infraestructura.Datos;
@@ -26,7 +27,10 @@ public sealed partial class ModuloComun : IModuloServicio
         ManejadoresDeTipo.Registrar();
 
         servicios.AddSingleton(TimeProvider.System);
-        servicios.Configure<OpcionesSeguridad>(configuracion.GetSection("Seguridad"));
+        servicios.AddSingleton<IValidateOptions<OpcionesSeguridad>, ValidadorOpcionesSeguridad>();
+        servicios.AddOptions<OpcionesSeguridad>()
+            .Bind(configuracion.GetSection("Seguridad"))
+            .ValidateOnStart();
         servicios.AddSingleton<ISesion, SesionActual>();
         servicios.AddSingleton<ValidadorSesion>();
 

@@ -4,22 +4,36 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Grpc.Net.Client;
 
 namespace SICAFIN.Escritorio.Servicios;
 
+internal sealed class ConfiguracionEscritorioDto
+{
+    public string? DireccionServidor { get; init; }
+
+    public string? RutaCertificadoCaInterna { get; init; }
+
+    public string? HuellaSpkiCaSha256 { get; init; }
+
+    public int? LimiteMensajeBytes { get; init; }
+
+    public int? MaximoIntentosEscritura { get; init; }
+}
+
+[JsonSourceGenerationOptions(
+    PropertyNameCaseInsensitive = true,
+    ReadCommentHandling = JsonCommentHandling.Skip,
+    AllowTrailingCommas = true)]
+[JsonSerializable(typeof(ConfiguracionEscritorioDto))]
+internal sealed partial class ContextoJsonEscritorio : JsonSerializerContext;
+
 /// <summary>Configuración del canal gRPC sobre TLS del escritorio (U-01 CA-9, CA-13, ADR-032).</summary>
 public sealed class OpcionesCanalServicio
 {
-    private static readonly JsonSerializerOptions OpcionesLecturaJson = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-    };
-
     /// <summary>Nombre del archivo JSON de configuración ubicado junto al ejecutable del escritorio.</summary>
     public const string ArchivoConfiguracionPredeterminado = "escritorio.json";
 
@@ -66,7 +80,7 @@ public sealed class OpcionesCanalServicio
         try
         {
             var contenido = File.ReadAllText(ruta);
-            dto = JsonSerializer.Deserialize<ConfiguracionEscritorioDto>(contenido, OpcionesLecturaJson);
+            dto = JsonSerializer.Deserialize(contenido, ContextoJsonEscritorio.Default.ConfiguracionEscritorioDto);
         }
         catch (Exception ex) when (ex is JsonException or IOException)
         {
@@ -121,19 +135,6 @@ public sealed class OpcionesCanalServicio
             MaximoIntentosEscritura = dto.MaximoIntentosEscritura ?? 3,
         };
     }
-
-    private sealed class ConfiguracionEscritorioDto
-    {
-        public string? DireccionServidor { get; init; }
-
-        public string? RutaCertificadoCaInterna { get; init; }
-
-        public string? HuellaSpkiCaSha256 { get; init; }
-
-        public int? LimiteMensajeBytes { get; init; }
-
-        public int? MaximoIntentosEscritura { get; init; }
-    }
 }
 
 /// <summary>Resultado de ejecutar un comando de escritura con tolerancia a fallos de red (U-01 CA-13).</summary>
@@ -147,6 +148,9 @@ public enum EstadoComandoEscritura
 
     /// <summary>El resultado sigue incierto; el escritorio queda en «verificación pendiente» sin habilitar nueva captura.</summary>
     VerificacionPendiente,
+
+    /// <summary>Fallo técnico de transporte previo al envío; no habilita «verificación pendiente».</summary>
+    ErrorTecnico,
 }
 
 /// <summary>Detalle del resultado de un comando de escritura enviado por <see cref="CanalServicio"/>.</summary>
@@ -308,6 +312,16 @@ public sealed class CanalServicio : IDisposable
                 var respuesta = await enviar(comandoId, ct).ConfigureAwait(false);
                 return new ResultadoComandoEscritura<T>(EstadoComandoEscritura.Confirmado, respuesta, null, null, intentos);
             }
+            catch (RpcException ex) when (ClasificarFalloPrevioAlEnvio(ex) is { Codigo: "E-RED-CONEXION-SEGURA" } falloTls)
+            {
+                // El handshake TLS falló antes de transmitir el comando: nunca activa verificación pendiente.
+                return new ResultadoComandoEscritura<T>(
+                    EstadoComandoEscritura.ErrorTecnico,
+                    default,
+                    falloTls.Codigo,
+                    falloTls.Mensaje,
+                    intentos);
+            }
             catch (RpcException ex) when (EsErrorTransitorio(ex.StatusCode))
             {
                 if (intento < _opciones.MaximoIntentosEscritura)
@@ -320,6 +334,25 @@ public sealed class CanalServicio : IDisposable
 
                     continue;
                 }
+
+                if (ClasificarFalloPrevioAlEnvio(ex) is { } falloPrevio)
+                {
+                    return new ResultadoComandoEscritura<T>(
+                        EstadoComandoEscritura.ErrorTecnico,
+                        default,
+                        falloPrevio.Codigo,
+                        falloPrevio.Mensaje,
+                        intentos);
+                }
+            }
+            catch (RpcException ex) when (ClasificarFalloPrevioAlEnvio(ex) is { } falloPrevio)
+            {
+                return new ResultadoComandoEscritura<T>(
+                    EstadoComandoEscritura.ErrorTecnico,
+                    default,
+                    falloPrevio.Codigo,
+                    falloPrevio.Mensaje,
+                    intentos);
             }
             catch (RpcException ex) when (!EsResultadoInciertoSinReintento(ex.StatusCode) && !string.IsNullOrWhiteSpace(ex.Trailers.GetValue("codigo-error")))
             {
@@ -340,7 +373,17 @@ public sealed class CanalServicio : IDisposable
             }
             catch (Exception ex) when (EsExcepcionDeRed(ex))
             {
-                // Fallos de transporte previos o posteriores al envío fuera de RpcException pasan a verificación pendiente.
+                if (ClasificarFalloPrevioAlEnvio(ex) is { } falloPrevio)
+                {
+                    return new ResultadoComandoEscritura<T>(
+                        EstadoComandoEscritura.ErrorTecnico,
+                        default,
+                        falloPrevio.Codigo,
+                        falloPrevio.Mensaje,
+                        intentos);
+                }
+
+                // Fallos de transporte posteriores al envío pasan a verificación pendiente.
                 break;
             }
         }
@@ -456,9 +499,19 @@ public sealed class CanalServicio : IDisposable
                     intentosRealizados);
             }
         }
-        catch (RpcException ex) when (EsErrorTransitorio(ex.StatusCode) || EsResultadoInciertoSinReintento(ex.StatusCode) || string.IsNullOrWhiteSpace(ex.Trailers.GetValue("codigo-error")))
+        catch (RpcException ex) when (!string.IsNullOrWhiteSpace(ex.Trailers.GetValue("codigo-error")))
         {
-            // Sigue en verificación pendiente: no se habilita nueva captura.
+            // Devuelve el rechazo funcional o de sesión en VerificacionPendiente sin propagar excepción.
+            return new ResultadoComandoEscritura<T>(
+                EstadoComandoEscritura.VerificacionPendiente,
+                default,
+                ex.Trailers.GetValue("codigo-error")!,
+                ex.Status.Detail,
+                intentosRealizados);
+        }
+        catch (RpcException)
+        {
+            // Sigue en verificación pendiente ante falla transitoria o de transporte.
         }
         catch (Exception ex) when (EsExcepcionDeRed(ex))
         {
@@ -509,6 +562,37 @@ public sealed class CanalServicio : IDisposable
 
     private static bool EsExcepcionDeRed(Exception ex) =>
         ex is HttpRequestException or IOException or SocketException;
+
+    private static (string Codigo, string Mensaje)? ClasificarFalloPrevioAlEnvio(Exception? excepcion)
+    {
+        if (excepcion is RpcException rpc)
+        {
+            return BuscarFalloHttp(rpc.Status.DebugException) ?? BuscarFalloHttp(rpc.InnerException);
+        }
+
+        return BuscarFalloHttp(excepcion);
+    }
+
+    private static (string Codigo, string Mensaje)? BuscarFalloHttp(Exception? raiz)
+    {
+        for (var actual = raiz; actual is not null; actual = actual.InnerException)
+        {
+            if (actual is HttpRequestException http)
+            {
+                if (http.HttpRequestError == HttpRequestError.SecureConnectionError)
+                {
+                    return ("E-RED-CONEXION-SEGURA", "No se pudo establecer una conexión TLS segura con el servidor.");
+                }
+
+                if (http.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError)
+                {
+                    return ("E-RED-SIN-CONEXION", "No se pudo establecer comunicación con el servidor.");
+                }
+            }
+        }
+
+        return null;
+    }
 
     private static SocketsHttpHandler CrearManejadorTls(OpcionesCanalServicio opciones, out X509Certificate2 copiaCa)
     {

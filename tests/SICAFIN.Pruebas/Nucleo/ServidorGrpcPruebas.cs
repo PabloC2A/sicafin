@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Security.Authentication;
 using System.Security.Cryptography;
@@ -518,7 +519,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "U-01/CA-7")]
-    public void HostServicio_EndurecimientoCertificadoTlsBaseObligatoriaYAvisoVencimiento()
+    public async Task HostServicio_EndurecimientoCertificadoTlsBaseObligatoriaYAvisoVencimientoAsync()
     {
         // HTTP fuera de loopback:0 rechazado
         var errorHttpPuertoFijo = Assert.Throws<InvalidOperationException>(() =>
@@ -602,21 +603,120 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                 "--Datos:Proteccion=Ninguna",
             ]));
 
-        // Alerta al arrancar si el certificado vence en menos de 30 días
+        // Alerta al arrancar y repetición diaria si el certificado vence en menos de 30 días
         var ahora = new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero);
         var relojFijo = new FakeTimeProvider(ahora);
         using var certPorVencer = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, incluirIp: true, diasVigencia: 10);
-        var logs = new List<(LogLevel Nivel, string Mensaje)>();
+        var logs = new ConcurrentQueue<(LogLevel Nivel, string Mensaje)>();
         using var factory = LoggerFactory.Create(b => b.AddProvider(new ProveedorLogsLista(logs)));
-        var logger = factory.CreateLogger("ServidorGrpc");
+        var logger = factory.CreateLogger<MonitorVencimientoCertificado>();
 
         ServidorGrpc.VerificarVencimientoCertificado(certSrv, logger, relojFijo);
         Assert.Empty(logs);
 
         ServidorGrpc.VerificarVencimientoCertificado(certPorVencer, logger, relojFijo);
-        var aviso = Assert.Single(logs);
+        Assert.True(logs.TryDequeue(out var aviso));
         Assert.Equal(LogLevel.Warning, aviso.Nivel);
         Assert.Contains("vence", aviso.Mensaje, StringComparison.Ordinal);
+
+        // Monitor diario con PeriodicTimer + FakeTimeProvider
+        var monitor = new MonitorVencimientoCertificado(certPorVencer, logger, relojFijo);
+        await monitor.StartAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            await Task.Yield();
+            relojFijo.Advance(TimeSpan.FromDays(1));
+            for (var i = 0; i < 50 && logs.IsEmpty; i++)
+            {
+                await Task.Delay(20, TestContext.Current.CancellationToken);
+            }
+
+            Assert.True(logs.TryDequeue(out var diario));
+            Assert.Equal(LogLevel.Warning, diario.Nivel);
+        }
+        finally
+        {
+            await monitor.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-9")]
+    public async Task EjecutarComandoEscritura_ConServidorRealYPinIncorrecto_NoActivaVerificacionPendiente()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
+        var rutaCifrada = CrearBaseCifradaConSesion("grpc-ej-pin.db", claveCruda, out var tokenValido, out _, out _, out var comandoId);
+
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa);
+        using var rsaSrv = RSA.Create(2048);
+        using var certServidor = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, incluirIp: true);
+        var rutaPfx = Path.Combine(CarpetaTemporal, "ej-pin.pfx");
+        const string clavePfx = "clave-ej-pin";
+        File.WriteAllBytes(rutaPfx, certServidor.Export(X509ContentType.Pfx, clavePfx));
+
+        await using var aplicacion = Program.CrearAplicacion(
+            [
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
+                $"--Servidor:Certificado:Ruta={rutaPfx}",
+                $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+                $"--Datos:RutaBase={rutaCifrada}",
+                $"--Datos:ClaveBase={claveCruda}",
+                "--Datos:Proteccion=Ninguna",
+            ],
+            typeof(ServidorGrpcPruebas).Assembly);
+
+        await aplicacion.StartAsync(ct);
+        try
+        {
+            var direccion = aplicacion.Services.GetRequiredService<IServer>()
+                .Features.GetRequiredFeature<IServerAddressesFeature>()
+                .Addresses.Single();
+
+            using var canal = new CanalServicio(new OpcionesCanalServicio
+            {
+                DireccionServidor = direccion,
+                CertificadoCaInterna = certCa,
+                HuellaSpkiCaSha256 = new string('f', 64),
+            });
+            canal.EstablecerSesion(tokenValido);
+            var cliente = canal.Cliente<ClienteEstadoPrueba>();
+
+            var resultado = await canal.EjecutarComandoEscritura(
+                comandoId,
+                (id, token) => cliente.ConsultarComandoAsync(id.ToString("D"), token),
+                (_, _) => Task.FromResult<string?>(null),
+                ct);
+
+            Assert.Equal(EstadoComandoEscritura.ErrorTecnico, resultado.Estado);
+            Assert.Equal("E-RED-CONEXION-SEGURA", resultado.CodigoError);
+            Assert.Equal(1, resultado.IntentosRealizados);
+            Assert.False(canal.VerificacionPendiente);
+            Assert.True(canal.PuedeIniciarNuevaCaptura);
+        }
+        finally
+        {
+            await aplicacion.StopAsync(ct);
+        }
+    }
+
+    [Theory]
+    [InlineData("MinutosInactividad", "0")]
+    [InlineData("MaxIntentosFallidos", "0")]
+    [Trait("Criterio", "U-01/CA-6")]
+    public async Task OpcionesSeguridad_ValorFueraDeRango_ImpideArrancarConValidateOnStart(string clave, string valor)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var aplicacion = Program.CrearAplicacion(
+            [
+                "--Kestrel:Endpoints:Prueba:Url=http://127.0.0.1:0",
+                "--Kestrel:Endpoints:Prueba:Protocols=Http2",
+                $"--Seguridad:{clave}={valor}",
+            ]);
+
+        await Assert.ThrowsAsync<OptionsValidationException>(() => aplicacion.StartAsync(ct));
     }
 
     private static async Task ExigirRechazoTlsReal(
@@ -731,7 +831,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         return soloPublico.CopyWithPrivateKey(rsaSrv);
     }
 
-    private sealed class ProveedorLogsLista(List<(LogLevel Nivel, string Mensaje)> destino) : ILoggerProvider
+    private sealed class ProveedorLogsLista(ConcurrentQueue<(LogLevel Nivel, string Mensaje)> destino) : ILoggerProvider
     {
         public ILogger CreateLogger(string categoryName) => new LoggerLista(destino);
 
@@ -739,14 +839,14 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         {
         }
 
-        private sealed class LoggerLista(List<(LogLevel Nivel, string Mensaje)> destino) : ILogger
+        private sealed class LoggerLista(ConcurrentQueue<(LogLevel Nivel, string Mensaje)> destino) : ILogger
         {
             public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
             public bool IsEnabled(LogLevel logLevel) => true;
 
             public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-                destino.Add((logLevel, formatter(state, exception)));
+                destino.Enqueue((logLevel, formatter(state, exception)));
         }
     }
 

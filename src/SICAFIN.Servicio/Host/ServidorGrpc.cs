@@ -1,5 +1,4 @@
-﻿using System.Formats.Asn1;
-using System.Net;
+﻿using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -7,6 +6,8 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Servicio.Sesion;
+
+[assembly: InternalsVisibleTo("SICAFIN.Pruebas")]
 
 namespace SICAFIN.Servicio.Host;
 
@@ -29,7 +30,6 @@ public static partial class ServidorGrpc
     /// <summary>Nombre de la política de limitación de tasa para operaciones críticas.</summary>
     public const string PoliticaTasaCriticos = "criticos";
 
-    private const string OidSubjectAlternativeName = "2.5.29.17";
     private static readonly byte[] EntropiaCertificado = "SICAFIN.Servicio.CertificadoTls.v1"u8.ToArray();
 
     /// <summary>Configura gRPC, TLS obligatorio con base de datos, limitación de tasa y registro.</summary>
@@ -43,6 +43,13 @@ public static partial class ServidorGrpc
         }
 
         var certificadoTls = ConfigurarCertificadoTls(builder);
+        if (certificadoTls is not null)
+        {
+            builder.Services.AddHostedService(sp => new MonitorVencimientoCertificado(
+                certificadoTls,
+                sp.GetRequiredService<ILogger<MonitorVencimientoCertificado>>(),
+                sp.GetRequiredService<TimeProvider>()));
+        }
 
         builder.Services.AddGrpc(opciones =>
         {
@@ -125,47 +132,16 @@ public static partial class ServidorGrpc
     public static bool TieneSanDnsEIpLan(X509Certificate2 certificado)
     {
         ArgumentNullException.ThrowIfNull(certificado);
-        var extension = certificado.Extensions[OidSubjectAlternativeName];
-        if (extension is null)
+        try
+        {
+            return certificado.Extensions
+                .OfType<X509SubjectAlternativeNameExtension>()
+                .Any(ext => ext.EnumerateDnsNames().Any() && ext.EnumerateIPAddresses().Any());
+        }
+        catch (CryptographicException)
         {
             return false;
         }
-
-        var tieneDns = false;
-        var tieneIp = false;
-        var lector = new AsnReader(extension.RawData, AsnEncodingRules.DER);
-        var secuencia = lector.ReadSequence();
-        while (secuencia.HasData)
-        {
-            var etiqueta = secuencia.PeekTag();
-            if (etiqueta.TagClass != TagClass.ContextSpecific)
-            {
-                secuencia.ReadEncodedValue();
-                continue;
-            }
-
-            switch (etiqueta.TagValue)
-            {
-                case 2: // dNSName
-                    secuencia.ReadCharacterString(UniversalTagNumber.IA5String, etiqueta);
-                    tieneDns = true;
-                    break;
-                case 7: // iPAddress
-                    var bytesIp = secuencia.ReadOctetString(etiqueta);
-                    if (bytesIp.Length is 4 or 16)
-                    {
-                        _ = new IPAddress(bytesIp);
-                        tieneIp = true;
-                    }
-
-                    break;
-                default:
-                    secuencia.ReadEncodedValue();
-                    break;
-            }
-        }
-
-        return tieneDns && tieneIp;
     }
 
     /// <summary>Protege la contraseña de un archivo PKCS#12 con DPAPI para la cuenta del servicio.</summary>
@@ -395,4 +371,26 @@ public static partial class ServidorGrpc
 
     [LoggerMessage(EventId = 1002, Level = LogLevel.Warning, Message = "El certificado TLS del servicio vence en {DiasRestantes} días ({FechaVencimientoUtc:O}); renuévelo antes de su expiración (ADR-032).")]
     private static partial void LogCertificadoPorVencer(ILogger logger, int diasRestantes, DateTimeOffset fechaVencimientoUtc);
+}
+
+internal sealed class MonitorVencimientoCertificado(
+    X509Certificate2 certificado,
+    ILogger<MonitorVencimientoCertificado> logger,
+    TimeProvider reloj) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var temporizador = new PeriodicTimer(TimeSpan.FromDays(1), reloj);
+        try
+        {
+            while (await temporizador.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
+            {
+                ServidorGrpc.VerificarVencimientoCertificado(certificado, logger, reloj);
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Detención ordenada del servicio.
+        }
+    }
 }

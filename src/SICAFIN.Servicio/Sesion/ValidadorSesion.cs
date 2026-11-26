@@ -1,4 +1,5 @@
-﻿using System.Security.Cryptography;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Security.Cryptography;
 using System.Text;
 using Dapper;
 using Grpc.Core;
@@ -14,11 +15,17 @@ namespace SICAFIN.Servicio.Sesion;
 public sealed class OpcionesSeguridad
 {
     /// <summary>Tiempo de inactividad deslizante en minutos (30 por defecto).</summary>
+    [Range(1, 480)]
     public int MinutosInactividad { get; init; } = 30;
 
     /// <summary>Número máximo de intentos fallidos antes de bloquear (5 por defecto).</summary>
+    [Range(1, 20)]
     public int MaxIntentosFallidos { get; init; } = 5;
 }
+
+/// <summary>Validador generado en compilación para <see cref="OpcionesSeguridad"/>.</summary>
+[OptionsValidator]
+public sealed partial class ValidadorOpcionesSeguridad : IValidateOptions<OpcionesSeguridad>;
 
 /// <summary>Datos validados de una sesión humana activa.</summary>
 public sealed record DatosSesionValidada(

@@ -1,4 +1,5 @@
-﻿using System.Security.Cryptography;
+﻿using System.Buffers.Text;
+using System.Security.Cryptography;
 using System.Text;
 using SICAFIN.Aplicacion.Puertos;
 
@@ -67,11 +68,8 @@ public sealed class SesionActual : ISesion
         CambiarEstado(new EstadoSesion(UsuarioSistemaId, "sistema", SesionTecnicaSistemaId, ["SISTEMA"], EsSistema: true));
 
     /// <summary>Genera un token opaco criptográfico aleatorio de 256 bits independiente de <c>sesion_usuario_id</c>.</summary>
-    public static string GenerarTokenOpaco()
-    {
-        var bytes = RandomNumberGenerator.GetBytes(32);
-        return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-    }
+    public static string GenerarTokenOpaco() =>
+        Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
 
     /// <summary>Calcula el resumen SHA-256 en hexadecimal minúsculo almacenado en <c>huella_token</c>.</summary>
     public static string CalcularHuellaToken(string token)

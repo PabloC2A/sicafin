@@ -91,6 +91,10 @@ public sealed class SesionPruebas : BaseDePrueba
 
         var resultado = await validador.ValidarToken(token, ct);
 
+        Assert.Equal(43, token.Length);
+        Assert.DoesNotContain('=', token);
+        Assert.DoesNotContain('+', token);
+        Assert.DoesNotContain('/', token);
         Assert.True(resultado.EsValida);
         Assert.Equal(sesionId, resultado.Sesion!.SesionId);
         Assert.Equal(usuarioId, resultado.Sesion.UsuarioId);
