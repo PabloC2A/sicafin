@@ -54,6 +54,8 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         Assert.False(VerificacionArranque.CabeceraEsTextoPlano(ruta));
         using var conexion = fabrica.Abrir();
         Assert.Equal("ok", Escalar(conexion, "PRAGMA integrity_check;"));
+        Assert.True((long)Escalar(conexion, "SELECT count(*) FROM reg_norma;")! > 0, "La copia cifrada debe contener la semilla de reg_norma.");
+        Assert.True((long)Escalar(conexion, "SELECT count(*) FROM reg_parametro_normativo;")! > 0, "La copia cifrada debe contener la semilla de reg_parametro_normativo.");
     }
 
     [Fact]
@@ -366,9 +368,10 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
 
     /// <summary>
     /// Reconstruye <c>caja-inicial.db</c> directamente cifrada (CA-4): crea la base vacía con la clave,
-    /// fija <c>application_id</c> y <c>user_version</c>, ejecuta <c>schema_completo.sql</c> con la
-    /// sesión de instalación y, después del esquema, <c>PRAGMA auto_vacuum = INCREMENTAL; VACUUM;</c>
-    /// (orden del LEEME del modelo físico). No hay copia intermedia sin cifrar.
+    /// fija <c>application_id</c> y <c>user_version</c>, ejecuta <c>schema_completo.sql</c> y luego
+    /// <c>05_semilla.sql</c> con la sesión de instalación y, después del esquema,
+    /// <c>PRAGMA auto_vacuum = INCREMENTAL; VACUUM;</c> (orden del LEEME del modelo físico). No hay
+    /// copia intermedia sin cifrar.
     /// Hallazgos (25/11/2026, SQLite3MC 2.7.1): la API de respaldo rechaza copiar una base sin cifrar
     /// a una cifrada (SQLCipher v4 reserva bytes en cada página), y fijar <c>auto_vacuum</c> antes de
     /// crear las tablas deja la base cifrada malformada (SQLite Error 11).
@@ -391,6 +394,7 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
             transaccion.Commit();
         }
 
+        Ejecutar(conexion, File.ReadAllText(RutasRepositorio.Ruta("03_datos", "modelo-fisico-sqlite", "05_semilla.sql")));
         Ejecutar(conexion, "PRAGMA auto_vacuum = INCREMENTAL;");
         Ejecutar(conexion, "VACUUM;");
         Ejecutar(conexion, "PRAGMA journal_mode = WAL;");
