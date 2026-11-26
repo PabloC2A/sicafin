@@ -7,7 +7,23 @@
 - **Consecuencias:**
   - Las estaciones cliente nunca acceden al archivo `.db` ni comparten carpeta de base de datos.
   - Todo escritor serializa sus transacciones cortas mediante `BEGIN IMMEDIATE` y dispara eventos encadenados SHA-256 bajo sesión autenticada.
-  - El equipo activa la migración del adaptador de persistencia hacia PostgreSQL cuando el sistema registra de forma sostenida espera de bloqueo en escritura `p95 > 500 ms` (`SCRUM-26`), operación con más de cinco usuarios concurrentes o necesidad operativa de escritura fuera de la red local.
+  - El escalamiento del adaptador de persistencia hacia un servidor en la red local o PostgreSQL se rige por los umbrales definidos en la sección [Criterio de migración](#criterio-de-migración).
+
+## Medición SCRUM-26
+
+- **Fecha:** `26/11/2026` (`25/11/2026 23:57:03` a `26/11/2026 00:27:10 -05:00`)
+- **Equipo:** `Intel Core i7-11800H @ 2.30 GHz`, `16 GB RAM`, SSD NVMe `WD Blue SN580 1TB`, `Windows 11 Home x64`, `.NET 10.0.15` (`Release`)
+- **Escritores:** `5` sesiones humanas concurrentes sobre base cifrada SQLite3 Multiple Ciphers (`clave cruda 256 bits`, `ADR-039`, `Pooling=False`, `WAL`, `BEGIN IMMEDIATE`, `synchronous = FULL`)
+- **Duración:** `30 min` (`1800,3 s` de carga; `1805,7 s` totales con preparación y verificación, `SICAFIN_PRUEBA_CARGA=1`)
+- **p95:** `29,53 ms` (`p50 = 0,01 ms`, `p99 = 81,44 ms`, `máximo = 164,26 ms`, medido con `MeterListener` sobre `sicafin.bd.begin_immediate.espera_ms` en `19 020` transacciones confirmadas, `0` errores `SQLITE_BUSY`, `0` escrituras perdidas o duplicadas, `PRAGMA integrity_check = ok` y `v_aud_cadena_rota` vacía)
+
+## Criterio de migración
+
+Se activa la migración del adaptador de persistencia (`SICAFIN.Infraestructura.Datos`) hacia un servidor en la red local o PostgreSQL cuando se cumpla cualquiera de los siguientes umbrales:
+
+- Espera de bloqueo en escritura `p95 > 500 ms` de forma sostenida.
+- Más de una estación de escritura fuera de la red local.
+- Más de 5 usuarios concurrentes.
 
 ---
 
