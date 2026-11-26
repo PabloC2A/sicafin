@@ -11,11 +11,11 @@
 
 ## Medición SCRUM-26
 
-- **Fecha:** pendiente de la corrida de 30 min del operador
+- **Fecha:** `26/11/2026` (`25/11/2026 23:57:03` a `26/11/2026 00:27:10 -05:00`)
 - **Equipo:** `Intel Core i7-11800H @ 2.30 GHz`, `16 GB RAM`, SSD NVMe `WD Blue SN580 1TB`, `Windows 11 Home x64`, `.NET 10.0.15` (`Release`)
 - **Escritores:** `5` sesiones humanas concurrentes sobre base cifrada SQLite3 Multiple Ciphers (`clave cruda 256 bits`, `ADR-039`, `Pooling=False`, `WAL`, `BEGIN IMMEDIATE`, `synchronous = FULL`)
-- **Duración:** pendiente de la corrida de 30 min del operador (`SICAFIN_PRUEBA_CARGA=1`)
-- **p95:** pendiente de la corrida de 30 min del operador (`sicafin.bd.begin_immediate.espera_ms`, junto con `p50`/`p99`/`máximo` y cantidad de transacciones confirmadas)
+- **Duración:** `30 min` (`1800,3 s` de carga; `1805,7 s` totales con preparación y verificación, `SICAFIN_PRUEBA_CARGA=1`)
+- **p95:** `29,53 ms` (`p50 = 0,01 ms`, `p99 = 81,44 ms`, `máximo = 164,26 ms`, medido con `MeterListener` sobre `sicafin.bd.begin_immediate.espera_ms` en `19 020` transacciones confirmadas, `0` errores `SQLITE_BUSY`, `0` escrituras perdidas o duplicadas, `PRAGMA integrity_check = ok` y `v_aud_cadena_rota` vacía)
 
 ## Criterio de migración
 

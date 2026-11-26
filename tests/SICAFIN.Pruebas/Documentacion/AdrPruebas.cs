@@ -57,6 +57,7 @@ public sealed partial class AdrPruebas
 
         var bloqueMedicion = ExtraerSeccion(contenido, indiceSeccion);
         Assert.DoesNotContain("corrida corta", bloqueMedicion, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("pendiente", bloqueMedicion, StringComparison.OrdinalIgnoreCase);
 
         string[] camposRequeridos = ["Fecha", "Equipo", "Escritores", "Duración", "p95"];
         var valores = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -73,20 +74,8 @@ public sealed partial class AdrPruebas
             valores[campo] = valor;
         }
 
-        var p95EsPendiente = valores["p95"].Contains("pendiente de la corrida de 30 min del operador", StringComparison.OrdinalIgnoreCase);
-        var p95EsMedicion = PatronP95Milisegundos().IsMatch(valores["p95"]);
-        Assert.True(
-            p95EsPendiente ^ p95EsMedicion,
-            "El campo 'p95' debe registrar la medición oficial en milisegundos o indicar explícitamente que está pendiente de la corrida de 30 min del operador.");
-
-        if (p95EsPendiente)
-        {
-            Assert.Contains("pendiente de la corrida de 30 min del operador", valores["Duración"], StringComparison.OrdinalIgnoreCase);
-        }
-        else
-        {
-            Assert.Matches(PatronDuracionOficial(), valores["Duración"]);
-        }
+        Assert.Matches(PatronDuracionOficial(), valores["Duración"]);
+        Assert.Matches(PatronP95Milisegundos(), valores["p95"]);
     }
 
     private static string ExtraerSeccion(string contenido, int indiceInicio)
