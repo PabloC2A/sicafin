@@ -304,6 +304,8 @@ public sealed class CanalServicio : IDisposable
         // CA-13 exige transicionar a «verificación pendiente», consultar aud_comando_procesado y
         // bloquear nuevas capturas incluso cuando la falla ocurre después de recibir cabeceras.
         var intentos = 0;
+        var algunIntentoPudoLlegar = false;
+        (string Codigo, string Mensaje)? falloPrevioAlEnvio = null;
         for (var intento = 1; intento <= _opciones.MaximoIntentosEscritura; intento++)
         {
             intentos = intento;
@@ -312,80 +314,63 @@ public sealed class CanalServicio : IDisposable
                 var respuesta = await enviar(comandoId, ct).ConfigureAwait(false);
                 return new ResultadoComandoEscritura<T>(EstadoComandoEscritura.Confirmado, respuesta, null, null, intentos);
             }
-            catch (RpcException ex) when (ClasificarFalloPrevioAlEnvio(ex) is { Codigo: "E-RED-CONEXION-SEGURA" } falloTls)
+            catch (Exception ex) when (ex is RpcException || EsExcepcionDeRed(ex))
             {
-                // El handshake TLS falló antes de transmitir el comando: nunca activa verificación pendiente.
-                return new ResultadoComandoEscritura<T>(
-                    EstadoComandoEscritura.ErrorTecnico,
-                    default,
-                    falloTls.Codigo,
-                    falloTls.Mensaje,
-                    intentos);
-            }
-            catch (RpcException ex) when (EsErrorTransitorio(ex.StatusCode))
-            {
-                if (intento < _opciones.MaximoIntentosEscritura)
+                falloPrevioAlEnvio = ClasificarFalloPrevioAlEnvio(ex);
+                algunIntentoPudoLlegar |= falloPrevioAlEnvio is null;
+
+                if (ex is RpcException rpc
+                    && EsErrorTransitorio(rpc.StatusCode)
+                    && falloPrevioAlEnvio?.Codigo != "E-RED-CONEXION-SEGURA")
                 {
+                    if (intento == _opciones.MaximoIntentosEscritura)
+                    {
+                        break;
+                    }
+
                     var espera = _calculadorEspera(intento);
                     if (espera > TimeSpan.Zero)
                     {
-                        await Task.Delay(espera, _reloj, ct).ConfigureAwait(false);
+                        try
+                        {
+                            await Task.Delay(espera, _reloj, ct).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException) when (algunIntentoPudoLlegar && ct.IsCancellationRequested)
+                        {
+                            break;
+                        }
                     }
 
                     continue;
                 }
 
-                if (ClasificarFalloPrevioAlEnvio(ex) is { } falloPrevio)
-                {
-                    return new ResultadoComandoEscritura<T>(
-                        EstadoComandoEscritura.ErrorTecnico,
-                        default,
-                        falloPrevio.Codigo,
-                        falloPrevio.Mensaje,
-                        intentos);
-                }
-            }
-            catch (RpcException ex) when (ClasificarFalloPrevioAlEnvio(ex) is { } falloPrevio)
-            {
-                return new ResultadoComandoEscritura<T>(
-                    EstadoComandoEscritura.ErrorTecnico,
-                    default,
-                    falloPrevio.Codigo,
-                    falloPrevio.Mensaje,
-                    intentos);
-            }
-            catch (RpcException ex) when (!EsResultadoInciertoSinReintento(ex.StatusCode) && !string.IsNullOrWhiteSpace(ex.Trailers.GetValue("codigo-error")))
-            {
                 // Solo es rechazo funcional si el servidor devolvió el trailer estable 'codigo-error' (CA-13).
-                var codigo = ex.Trailers.GetValue("codigo-error")!;
-                return new ResultadoComandoEscritura<T>(
-                    EstadoComandoEscritura.RechazadoFuncional,
-                    default,
-                    codigo,
-                    ex.Status.Detail,
-                    intentos);
-            }
-            catch (RpcException)
-            {
-                // Cualquier otro RpcException sin 'codigo-error' (Cancelled, Unknown, Internal,
-                // ResourceExhausted de transporte, DataLoss...) implica resultado incierto sin reintento.
-                break;
-            }
-            catch (Exception ex) when (EsExcepcionDeRed(ex))
-            {
-                if (ClasificarFalloPrevioAlEnvio(ex) is { } falloPrevio)
+                if (falloPrevioAlEnvio is null
+                    && ex is RpcException rechazo
+                    && !EsResultadoInciertoSinReintento(rechazo.StatusCode)
+                    && rechazo.Trailers.GetValue("codigo-error") is { } codigo
+                    && !string.IsNullOrWhiteSpace(codigo))
                 {
                     return new ResultadoComandoEscritura<T>(
-                        EstadoComandoEscritura.ErrorTecnico,
+                        EstadoComandoEscritura.RechazadoFuncional,
                         default,
-                        falloPrevio.Codigo,
-                        falloPrevio.Mensaje,
+                        codigo,
+                        rechazo.Status.Detail,
                         intentos);
                 }
 
-                // Fallos de transporte posteriores al envío pasan a verificación pendiente.
                 break;
             }
+        }
+
+        if (!algunIntentoPudoLlegar && falloPrevioAlEnvio is { } fallo)
+        {
+            return new ResultadoComandoEscritura<T>(
+                EstadoComandoEscritura.ErrorTecnico,
+                default,
+                fallo.Codigo,
+                fallo.Mensaje,
+                intentos);
         }
 
         ActivarVerificacionPendiente(comandoId);

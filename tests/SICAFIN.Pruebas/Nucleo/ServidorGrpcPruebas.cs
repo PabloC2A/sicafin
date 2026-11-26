@@ -604,9 +604,9 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             ]));
 
         // Alerta al arrancar y repetición diaria si el certificado vence en menos de 30 días
-        var ahora = new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero);
-        var relojFijo = new FakeTimeProvider(ahora);
         using var certPorVencer = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, incluirIp: true, diasVigencia: 10);
+        var vencimiento = new DateTimeOffset(certPorVencer.NotAfter.ToUniversalTime());
+        var relojFijo = new FakeTimeProvider(vencimiento.AddDays(-10));
         var logs = new ConcurrentQueue<(LogLevel Nivel, string Mensaje)>();
         using var factory = LoggerFactory.Create(b => b.AddProvider(new ProveedorLogsLista(logs)));
         var logger = factory.CreateLogger<MonitorVencimientoCertificado>();
@@ -620,14 +620,13 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         Assert.Contains("vence", aviso.Mensaje, StringComparison.Ordinal);
 
         // Monitor diario con PeriodicTimer + FakeTimeProvider
-        var monitor = new MonitorVencimientoCertificado(certPorVencer, logger, relojFijo);
+        using var monitor = new MonitorVencimientoCertificado(certPorVencer, logger, relojFijo);
         await monitor.StartAsync(TestContext.Current.CancellationToken);
         try
         {
-            await Task.Yield();
-            relojFijo.Advance(TimeSpan.FromDays(1));
             for (var i = 0; i < 50 && logs.IsEmpty; i++)
             {
+                relojFijo.Advance(TimeSpan.FromDays(1));
                 await Task.Delay(20, TestContext.Current.CancellationToken);
             }
 

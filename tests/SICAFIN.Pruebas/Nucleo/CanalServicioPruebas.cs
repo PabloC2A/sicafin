@@ -302,6 +302,82 @@ public sealed class CanalServicioPruebas
         Assert.True(canal.PuedeIniciarNuevaCaptura);
     }
 
+    [Theory]
+    [InlineData(StatusCode.DeadlineExceeded, HttpRequestError.ConnectionError)]
+    [InlineData(StatusCode.Unavailable, HttpRequestError.ConnectionError)]
+    [InlineData(StatusCode.DeadlineExceeded, HttpRequestError.SecureConnectionError)]
+    [Trait("Criterio", "U-01/CA-13")]
+    public async Task EjecutarComandoEscritura_FalloPrevioTrasIntentoIncierto_ConsultaYBloqueaNuevaCaptura(
+        StatusCode primerEstado,
+        HttpRequestError ultimoFallo)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var canal = new CanalServicio(
+            new SocketsHttpHandler(),
+            new OpcionesCanalServicio { DireccionServidor = "https://localhost:5443" },
+            calculadorEspera: _ => TimeSpan.Zero);
+        var comandoId = Guid.CreateVersion7();
+        var envios = new List<Guid>();
+        var consultas = new List<Guid>();
+
+        var resultado = await canal.EjecutarComandoEscritura<string>(
+            comandoId,
+            (id, _) =>
+            {
+                envios.Add(id);
+                if (envios.Count == 1)
+                {
+                    throw new RpcException(new Status(primerEstado, "Resultado incierto."));
+                }
+
+                var error = envios.Count == 2 ? HttpRequestError.ConnectionError : ultimoFallo;
+                throw new RpcException(new Status(
+                    StatusCode.Unavailable, "Falló la conexión.", new HttpRequestException(error, "No se abrió la conexión.")));
+            },
+            (id, _) =>
+            {
+                consultas.Add(id);
+                return Task.FromResult<string?>(null);
+            },
+            ct);
+
+        Assert.Equal(EstadoComandoEscritura.VerificacionPendiente, resultado.Estado);
+        Assert.Equal(3, resultado.IntentosRealizados);
+        Assert.Equal([comandoId, comandoId, comandoId], envios);
+        Assert.Equal(comandoId, Assert.Single(consultas));
+        Assert.Equal(comandoId, canal.ComandoPendienteId);
+        Assert.True(canal.VerificacionPendiente);
+        Assert.False(canal.PuedeIniciarNuevaCaptura);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-13")]
+    public async Task EjecutarComandoEscritura_CancelacionDelRetrocesoTrasIntentoIncierto_BloqueaNuevaCaptura()
+    {
+        using var cancelacion = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using var canal = new CanalServicio(
+            new SocketsHttpHandler(),
+            new OpcionesCanalServicio { DireccionServidor = "https://localhost:5443" },
+            calculadorEspera: _ =>
+            {
+                cancelacion.Cancel();
+                return TimeSpan.FromSeconds(1);
+            });
+        var comandoId = Guid.CreateVersion7();
+
+        var resultado = await canal.EjecutarComandoEscritura<string>(
+            comandoId,
+            (_, _) => throw new RpcException(new Status(StatusCode.DeadlineExceeded, "Resultado incierto.")),
+            (_, _) => throw new InvalidOperationException("La consulta debe quedar pendiente al cancelar."),
+            cancelacion.Token);
+
+        Assert.Equal(EstadoComandoEscritura.VerificacionPendiente, resultado.Estado);
+        Assert.Equal(1, resultado.IntentosRealizados);
+        Assert.Equal(comandoId, canal.ComandoPendienteId);
+        Assert.True(canal.VerificacionPendiente);
+        Assert.False(canal.PuedeIniciarNuevaCaptura);
+    }
+
     [Fact]
     [Trait("Criterio", "U-01/CA-13")]
     public async Task ConsultarYResolverPendiente_AtrapaRpcExceptionConCodigoErrorSinPropagar()
