@@ -1,19 +1,38 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SICAFIN.Escritorio"
+        xmlns:nav="using:SICAFIN.Escritorio.Navegacion"
         x:Class="SICAFIN.Escritorio.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Titulo}"
         Width="1280" Height="800"
         MinWidth="1024" MinHeight="680"
         WindowStartupLocation="CenterScreen">
-  <!-- Ventana principal vacía (U-00 CA-6); cada unidad agrega sus pantallas. -->
+  <!-- Ventana principal con menú del catálogo y región de contenido (U-00 CA-6, U-01 CA-12). -->
   <DockPanel>
     <Menu DockPanel.Dock="Top">
       <MenuItem Header="_Ayuda">
         <MenuItem Header="_Acerca de SICAFIN" Click="AbrirAcercaDe" />
       </MenuItem>
     </Menu>
-    <Panel />
+    <Border DockPanel.Dock="Bottom" Padding="12,6" IsVisible="{Binding MensajeEstado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <TextBlock Text="{Binding MensajeEstado}" />
+    </Border>
+    <SplitView IsPaneOpen="True" DisplayMode="Inline" OpenPaneLength="240">
+      <SplitView.Pane>
+        <ListBox ItemsSource="{Binding Pantallas}"
+                 SelectedItem="{Binding PantallaActiva, Mode=TwoWay}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="nav:IPantalla">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding Titulo}" />
+                <TextBlock Text="{Binding Modulo}" FontSize="11" Opacity="0.7" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </SplitView.Pane>
+      <ContentControl Content="{Binding PantallaActiva}" IsEnabled="{Binding CapturaHabilitada}" />
+    </SplitView>
   </DockPanel>
 </Window>

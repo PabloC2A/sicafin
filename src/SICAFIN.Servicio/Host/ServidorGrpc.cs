@@ -1,0 +1,396 @@
+﻿using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+using SICAFIN.Servicio.Sesion;
+
+[assembly: InternalsVisibleTo("SICAFIN.Pruebas")]
+
+namespace SICAFIN.Servicio.Host;
+
+/// <summary>
+/// Configuración del host Kestrel/gRPC sobre HTTP/2 y TLS con límites de mensaje &gt;= 32 MB,
+/// limitación de tasa (<c>Microsoft.AspNetCore.RateLimiting</c>) y registro de eventos de Windows
+/// (U-01 CA-7, CA-14, ADR-032).
+/// </summary>
+public static partial class ServidorGrpc
+{
+    /// <summary>Puerto TLS predeterminado para comunicación LAN de ventanilla (ADR-032).</summary>
+    public const int PuertoPredeterminado = 5443;
+
+    /// <summary>Límite explícito de tamaño de mensajes gRPC (32 MB).</summary>
+    public const int LimiteMensajeBytes = 32 * 1024 * 1024;
+
+    /// <summary>Nombre de la política de limitación de tasa para endpoints de autenticación.</summary>
+    public const string PoliticaTasaAutenticacion = "autenticacion";
+
+    /// <summary>Nombre de la política de limitación de tasa para operaciones críticas.</summary>
+    public const string PoliticaTasaCriticos = "criticos";
+
+    private static readonly byte[] EntropiaCertificado = "SICAFIN.Servicio.CertificadoTls.v1"u8.ToArray();
+
+    /// <summary>Configura gRPC, TLS obligatorio con base de datos, limitación de tasa y registro.</summary>
+    public static X509Certificate2? Configurar(WebApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        if (OperatingSystem.IsWindows())
+        {
+            ConfigurarVisorEventosWindows(builder.Logging);
+        }
+
+        var certificadoTls = ConfigurarCertificadoTls(builder);
+        if (certificadoTls is not null)
+        {
+            builder.Services.AddHostedService(sp => new MonitorVencimientoCertificado(
+                certificadoTls,
+                sp.GetRequiredService<ILogger<MonitorVencimientoCertificado>>(),
+                sp.GetRequiredService<TimeProvider>()));
+        }
+
+        builder.Services.AddGrpc(opciones =>
+        {
+            opciones.MaxReceiveMessageSize = LimiteMensajeBytes;
+            opciones.MaxSendMessageSize = LimiteMensajeBytes;
+            opciones.EnableDetailedErrors = false;
+            opciones.Interceptors.Add<ValidadorSesion>();
+        });
+
+        var limiteGlobal = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:GlobalPorMinuto", 600));
+        var limiteAuth = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:AutenticacionPorMinuto", 10));
+        var limiteCriticos = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:CriticosPorMinuto", 120));
+
+        builder.Services.AddRateLimiter(opciones =>
+        {
+            opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            opciones.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(contexto =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ObtenerClaveIp(contexto),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limiteGlobal,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true,
+                    }));
+
+            opciones.OnRejected = (contexto, _) =>
+            {
+                var respuesta = contexto.HttpContext.Response;
+                if (!respuesta.HasStarted)
+                {
+                    if (contexto.HttpContext.Request.ContentType?.StartsWith("application/grpc", StringComparison.OrdinalIgnoreCase) == true)
+                    {
+                        respuesta.StatusCode = StatusCodes.Status200OK;
+                        respuesta.ContentType = "application/grpc";
+                        respuesta.Headers["grpc-status"] = "8"; // ResourceExhausted: nunca dispara reintento de transporte
+                        respuesta.Headers["grpc-message"] = Uri.EscapeDataString("E-SEG-LIMITE-TASA: Demasiadas solicitudes; intente más tarde.");
+                        respuesta.Headers["codigo-error"] = "E-SEG-LIMITE-TASA";
+                    }
+                    else
+                    {
+                        respuesta.StatusCode = StatusCodes.Status429TooManyRequests;
+                    }
+                }
+
+                return ValueTask.CompletedTask;
+            };
+
+            opciones.AddPolicy(PoliticaTasaAutenticacion, contexto =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ObtenerClaveIp(contexto),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limiteAuth,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true,
+                    }));
+
+            opciones.AddPolicy(PoliticaTasaCriticos, contexto =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ObtenerClaveIp(contexto),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limiteCriticos,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true,
+                    }));
+        });
+
+        return certificadoTls;
+    }
+
+    /// <summary>
+    /// Verifica que el certificado TLS contenga al menos un nombre DNS y una dirección IP en su
+    /// extensión Subject Alternative Name (SAN) conforme a ADR-032.
+    /// </summary>
+    public static bool TieneSanDnsEIpLan(X509Certificate2 certificado)
+    {
+        ArgumentNullException.ThrowIfNull(certificado);
+        try
+        {
+            return certificado.Extensions
+                .OfType<X509SubjectAlternativeNameExtension>()
+                .Any(ext => ext.EnumerateDnsNames().Any() && ext.EnumerateIPAddresses().Any());
+        }
+        catch (CryptographicException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Protege la contraseña de un archivo PKCS#12 con DPAPI para la cuenta del servicio.</summary>
+    [SupportedOSPlatform("windows")]
+    public static string ProtegerContraseniaCertificado(string contrasenia)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(contrasenia);
+        var protegida = ProtectedData.Protect(
+            Encoding.UTF8.GetBytes(contrasenia),
+            EntropiaCertificado,
+            DataProtectionScope.CurrentUser);
+        return Convert.ToBase64String(protegida);
+    }
+
+    /// <summary>Emite una advertencia si el certificado TLS configurado vence en menos de 30 días.</summary>
+    public static void VerificarVencimientoCertificado(X509Certificate2? certificado, ILogger logger, TimeProvider reloj)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(reloj);
+
+        if (certificado is null)
+        {
+            return;
+        }
+
+        var vencimientoUtc = new DateTimeOffset(certificado.NotAfter.ToUniversalTime(), TimeSpan.Zero);
+        var restante = vencimientoUtc - reloj.GetUtcNow();
+        if (restante < TimeSpan.FromDays(30))
+        {
+            var diasRestantes = Math.Max(0, (int)Math.Floor(restante.TotalDays));
+            LogCertificadoPorVencer(logger, diasRestantes, vencimientoUtc);
+        }
+    }
+
+    private static X509Certificate2? ConfigurarCertificadoTls(WebApplicationBuilder builder)
+    {
+        ValidarSinCertificadosKestrel(builder.Configuration);
+
+        X509Certificate2Collection? adicionales = null;
+        var certificado = CargarCertificadoDesdeAlmacen(builder.Configuration)
+            ?? CargarCertificadoDesdeArchivo(builder.Configuration, out adicionales);
+
+        if (certificado is null)
+        {
+            if (!string.IsNullOrWhiteSpace(builder.Configuration["Datos:RutaBase"]))
+            {
+                throw new InvalidOperationException(
+                    "SICAFIN.Servicio exige un certificado TLS configurado en Servidor:Certificado (Ruta o HuellaAlmacen) cuando Datos:RutaBase está configurado (ADR-032).");
+            }
+
+            return null;
+        }
+
+        if (!TieneSanDnsEIpLan(certificado))
+        {
+            certificado.Dispose();
+            if (adicionales is not null)
+            {
+                foreach (var extra in adicionales)
+                {
+                    extra.Dispose();
+                }
+            }
+
+            throw new InvalidOperationException(
+                "El certificado TLS del servicio debe incluir SAN con nombre DNS y dirección IP de la LAN (ADR-032).");
+        }
+
+        builder.WebHost.ConfigureKestrel(kestrel =>
+        {
+            kestrel.ConfigureHttpsDefaults(https =>
+            {
+                https.ServerCertificate = certificado;
+                if (adicionales is { Count: > 0 })
+                {
+                    https.ServerCertificateChain = adicionales;
+                }
+            });
+        });
+
+        return certificado;
+    }
+
+    private static void ValidarSinCertificadosKestrel(ConfigurationManager configuracion)
+    {
+        if (configuracion.GetSection("Kestrel:Certificates").GetChildren().Any())
+        {
+            throw new InvalidOperationException(
+                "No se permite configurar Kestrel:Certificates porque omite la validación SAN y expone contraseñas; utilice Servidor:Certificado (ADR-032).");
+        }
+
+        foreach (var punto in configuracion.GetSection("Kestrel:Endpoints").GetChildren())
+        {
+            var seccionCert = punto.GetSection("Certificate");
+            if (seccionCert.GetChildren().Any() || !string.IsNullOrWhiteSpace(seccionCert.Value))
+            {
+                throw new InvalidOperationException(
+                    $"No se permite configurar Kestrel:Endpoints:{punto.Key}:Certificate porque omite la validación SAN y expone contraseñas; utilice Servidor:Certificado (ADR-032).");
+            }
+        }
+    }
+
+    private static X509Certificate2? CargarCertificadoDesdeAlmacen(ConfigurationManager configuracion)
+    {
+        var huella = configuracion["Servidor:Certificado:HuellaAlmacen"];
+        if (string.IsNullOrWhiteSpace(huella))
+        {
+            return null;
+        }
+
+        var ubicacionTexto = configuracion["Servidor:Certificado:UbicacionAlmacen"];
+        var ubicacion = Enum.TryParse<StoreLocation>(ubicacionTexto, ignoreCase: true, out var parsed)
+            ? parsed
+            : StoreLocation.CurrentUser;
+
+        using var almacen = new X509Store(StoreName.My, ubicacion);
+        almacen.Open(OpenFlags.ReadOnly);
+        var encontrados = almacen.Certificates.Find(X509FindType.FindByThumbprint, huella.Trim(), validOnly: false);
+        var elegido = encontrados.FirstOrDefault(c => c.HasPrivateKey);
+        foreach (var otro in encontrados)
+        {
+            if (!ReferenceEquals(otro, elegido))
+            {
+                otro.Dispose();
+            }
+        }
+
+        return elegido ?? throw new InvalidOperationException(
+            "No se encontró en el almacén de certificados un certificado con clave privada para la huella indicada.");
+    }
+
+    private static X509Certificate2? CargarCertificadoDesdeArchivo(
+        ConfigurationManager configuracion,
+        out X509Certificate2Collection? adicionales)
+    {
+        adicionales = null;
+        var rutaCertificado = configuracion["Servidor:Certificado:Ruta"];
+        if (string.IsNullOrWhiteSpace(rutaCertificado))
+        {
+            return null;
+        }
+
+        var contrasenia = ResolverContraseniaCertificado(configuracion);
+        var coleccion = X509CertificateLoader.LoadPkcs12CollectionFromFile(rutaCertificado, contrasenia);
+        var hoja = coleccion.FirstOrDefault(c => c.HasPrivateKey) ?? (coleccion.Count > 0 ? coleccion[0] : null);
+        if (hoja is null)
+        {
+            throw new InvalidOperationException($"El archivo PKCS#12 '{rutaCertificado}' no contiene ningún certificado.");
+        }
+
+        if (coleccion.Count > 1)
+        {
+            adicionales = [];
+            foreach (var certificado in coleccion)
+            {
+                if (!ReferenceEquals(certificado, hoja))
+                {
+                    adicionales.Add(certificado);
+                }
+            }
+        }
+
+        return hoja;
+    }
+
+    private static string? ResolverContraseniaCertificado(ConfigurationManager configuracion)
+    {
+        var configurada = configuracion["Servidor:Certificado:Contrasenia"];
+        if (string.IsNullOrWhiteSpace(configurada))
+        {
+            return null;
+        }
+
+        var tieneBase = !string.IsNullOrWhiteSpace(configuracion["Datos:RutaBase"]);
+        var proteccion = configuracion["Servidor:Certificado:ProteccionContrasenia"] ?? "Dpapi";
+        if (string.Equals(proteccion, "Ninguna", StringComparison.OrdinalIgnoreCase))
+        {
+            if (tieneBase)
+            {
+                throw new InvalidOperationException(
+                    "No se permite Servidor:Certificado:ProteccionContrasenia=Ninguna cuando Datos:RutaBase está configurado; proteja la contraseña con DPAPI o utilice el almacén de certificados (ADR-032).");
+            }
+
+            return configurada;
+        }
+
+        if (string.Equals(proteccion, "Dpapi", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                throw new InvalidOperationException("La contraseña protegida con DPAPI solo puede descifrarse en Windows.");
+            }
+
+            return DesprotegerContraseniaDpapi(configurada);
+        }
+
+        throw new InvalidOperationException(
+            "Valor no válido en Servidor:Certificado:ProteccionContrasenia; use 'Dpapi' o 'Ninguna'.");
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static string DesprotegerContraseniaDpapi(string protegidaBase64)
+    {
+        try
+        {
+            var bytes = Convert.FromBase64String(protegidaBase64);
+            return Encoding.UTF8.GetString(ProtectedData.Unprotect(bytes, EntropiaCertificado, DataProtectionScope.CurrentUser));
+        }
+        catch (Exception ex) when (ex is FormatException or CryptographicException)
+        {
+            throw new InvalidOperationException(
+                "La contraseña del certificado TLS no se pudo descifrar con la cuenta del servicio (DPAPI).",
+                ex);
+        }
+    }
+
+    private static string ObtenerClaveIp(HttpContext contexto) =>
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "local";
+
+    [SupportedOSPlatform("windows")]
+    private static void ConfigurarVisorEventosWindows(ILoggingBuilder logging) =>
+        logging.AddEventLog(opciones =>
+        {
+            opciones.SourceName = Program.NombreServicio;
+            opciones.LogName = "Application";
+        });
+
+    [LoggerMessage(EventId = 1002, Level = LogLevel.Warning, Message = "El certificado TLS del servicio vence en {DiasRestantes} días ({FechaVencimientoUtc:O}); renuévelo antes de su expiración (ADR-032).")]
+    private static partial void LogCertificadoPorVencer(ILogger logger, int diasRestantes, DateTimeOffset fechaVencimientoUtc);
+}
+
+internal sealed class MonitorVencimientoCertificado(
+    X509Certificate2 certificado,
+    ILogger<MonitorVencimientoCertificado> logger,
+    TimeProvider reloj) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var temporizador = new PeriodicTimer(TimeSpan.FromDays(1), reloj);
+        try
+        {
+            while (await temporizador.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
+            {
+                ServidorGrpc.VerificarVencimientoCertificado(certificado, logger, reloj);
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Detención ordenada del servicio.
+        }
+    }
+}

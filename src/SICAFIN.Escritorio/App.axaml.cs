@@ -1,10 +1,14 @@
-﻿using Avalonia;
+﻿using System.Security.Cryptography;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 
 namespace SICAFIN.Escritorio;
 
-/// <summary>Aplicación de escritorio; abre la ventana principal.</summary>
+/// <summary>Aplicación de escritorio; abre la ventana principal desde <see cref="Composicion"/>.</summary>
 public sealed partial class App : Application
 {
     /// <inheritdoc />
@@ -15,9 +19,54 @@ public sealed partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime escritorio)
         {
-            escritorio.MainWindow = new MainWindow { DataContext = new MainWindowViewModel() };
+            try
+            {
+                var composicion = Composicion.CrearDesdeConfiguracion();
+                escritorio.MainWindow = composicion.CrearVentanaPrincipal();
+                escritorio.Exit += (_, _) => composicion.Dispose();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException or CryptographicException)
+            {
+                escritorio.MainWindow = CrearVentanaErrorArranque(ex.Message, () => escritorio.Shutdown(1));
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    internal static Window CrearVentanaErrorArranque(string mensaje, Action alCerrar)
+    {
+        var ventana = new Window
+        {
+            Title = "SICAFIN · Error de configuración",
+            Width = 540,
+            Height = 240,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+        };
+
+        var texto = new TextBlock
+        {
+            Text = mensaje,
+            TextWrapping = TextWrapping.Wrap,
+        };
+
+        var boton = new Button
+        {
+            Content = "Cerrar",
+            HorizontalAlignment = HorizontalAlignment.Right,
+        };
+        boton.Click += (_, _) => ventana.Close();
+
+        var panel = new StackPanel
+        {
+            Margin = new Thickness(20),
+            Spacing = 16,
+        };
+        panel.Children.Add(texto);
+        panel.Children.Add(boton);
+
+        ventana.Content = panel;
+        ventana.Closed += (_, _) => alCerrar();
+        return ventana;
     }
 }

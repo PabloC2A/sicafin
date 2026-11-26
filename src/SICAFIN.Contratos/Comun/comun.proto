@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package sicafin.comun.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.Comun";
+
+// Identificador único de comando de escritura (UUIDv7 en minúsculas) para idempotencia (U-01 CA-5).
+message ComandoId {
+  string valor = 1;
+}
+
+// Clasificación del rechazo devuelto al cliente de escritorio (U-01 CA-1).
+enum TipoError {
+  TIPO_ERROR_NO_ESPECIFICADO = 0;
+  TIPO_ERROR_FUNCIONAL = 1;
+  TIPO_ERROR_TECNICO = 2;
+}
+
+// Error estructurado con código estable y mensaje redactado en español de Ecuador.
+message Error {
+  string codigo = 1;
+  string mensaje = 2;
+  TipoError tipo = 3;
+}
+
+// Monto monetario exacto expresado en centavos enteros (long, nunca punto flotante).
+message Dinero {
+  int64 centavos = 1;
+}
+
+// Tasa expresada en millonésimas enteras (long, por ejemplo 50000 = 5 %).
+message Tasa {
+  int64 millonesimas = 1;
+}
+
+// Descriptor del encabezado gRPC obligatorio para llamadas autenticadas (sicafin-sesion).
+message EncabezadoSesion {
+  string nombre = 1;
+  string token = 2;
+}
+
+// Consulta del resultado de un comando previo ante incertidumbre de red (U-01 CA-13).
+message ConsultaEstadoComandoSolicitud {
+  ComandoId comando_id = 1;
+}
+
+// Resultado recuperado desde aud_comando_procesado.
+message ConsultaEstadoComandoRespuesta {
+  bool encontrado = 1;
+  string operacion = 2;
+  string entidad_tabla = 3;
+  string registro_id = 4;
+  string resultado_json = 5;
+  string procesado_en_utc = 6;
+  Error error = 7;
+}
+
+// Contrato común del núcleo compartido (U-01 CA-7, CA-13).
+service ServicioComun {
+  rpc ConsultarEstadoComando (ConsultaEstadoComandoSolicitud) returns (ConsultaEstadoComandoRespuesta);
+}

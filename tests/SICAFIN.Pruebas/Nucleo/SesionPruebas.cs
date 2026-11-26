@@ -1,0 +1,199 @@
+﻿using Dapper;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Pruebas.Comun;
+using SICAFIN.Servicio.Sesion;
+
+namespace SICAFIN.Pruebas.Nucleo;
+
+[Trait("Categoria", "Integracion")]
+[Trait("Historia", "U-01")]
+public sealed class SesionPruebas : BaseDePrueba
+{
+    private static readonly Guid SesionSistema = SesionActual.SesionTecnicaSistemaId;
+
+    private FabricaConexiones CrearFabrica()
+    {
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
+            SesionActual.ObtenerSesionSql);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        return fabrica;
+    }
+
+    private (Guid UsuarioId, Guid SesionId, string Token) SembrarUsuarioYSesion(
+        string estadoUsuario = "ACTIVO",
+        string? finUtc = null,
+        string? fechaBaja = null)
+    {
+        var personaId = Guid.CreateVersion7();
+        var usuarioId = Guid.CreateVersion7();
+        var sesionId = Guid.CreateVersion7();
+        var token = SesionActual.GenerarTokenOpaco();
+        var huella = SesionActual.CalcularHuellaToken(token);
+        var cedula = "0102" + Random.Shared.Next(100000, 999999).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        SesionDePrueba = SesionSistema;
+        using var conexion = AbrirConexion();
+        using var tx = conexion.BeginTransaction(deferred: false);
+
+        conexion.Execute(
+            """
+            INSERT INTO per_persona (
+                persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
+                fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en
+            ) VALUES (
+                @personaId, 'N', 'C', @cedula, 'Ana', 'Perez',
+                '1990-05-10', 'F', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR',
+                'EMPLEADO', 'SERVICIOS', 80000, 0, '2026-11-25T10:00:00.000Z'
+            );
+            """,
+            new { personaId, cedula },
+            tx);
+
+        conexion.Execute(
+            """
+            INSERT INTO aud_usuario (
+                usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta, fecha_baja
+            ) VALUES (
+                @usuarioId, @personaId, @nombre, '$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+                0, @estado, '2026-01-01', @fechaBaja
+            );
+            """,
+            new { usuarioId, personaId, nombre = "u_" + usuarioId.ToString("N"), estado = estadoUsuario, fechaBaja },
+            tx);
+
+        conexion.Execute(
+            """
+            INSERT INTO aud_sesion_usuario (
+                sesion_usuario_id, usuario_id, inicio, fin, ip, dispositivo, resultado, huella_token
+            ) VALUES (
+                @sesionId, @usuarioId, '2026-11-25T10:00:00.000Z', @finUtc, '192.168.1.20', 'Caja-1', 'EXITO', @huella
+            );
+            """,
+            new { sesionId, usuarioId, finUtc, huella },
+            tx);
+
+        tx.Commit();
+        return (usuarioId, sesionId, token);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-6")]
+    public async Task TokenOpaco_Valido_ResuelveSesionYUsuarioYNoSeGuardaEnClaro()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fabrica = CrearFabrica();
+        var (usuarioId, sesionId, token) = SembrarUsuarioYSesion();
+        var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance);
+
+        var resultado = await validador.ValidarToken(token, ct);
+
+        Assert.Equal(43, token.Length);
+        Assert.DoesNotContain('=', token);
+        Assert.DoesNotContain('+', token);
+        Assert.DoesNotContain('/', token);
+        Assert.True(resultado.EsValida);
+        Assert.Equal(sesionId, resultado.Sesion!.SesionId);
+        Assert.Equal(usuarioId, resultado.Sesion.UsuarioId);
+
+        using var conexion = AbrirConexion();
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_sesion_usuario WHERE huella_token = @token;", new { token }));
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_bitacora_auditoria WHERE instr(coalesce(valor_nuevo, ''), @token) > 0;", new { token }));
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-6")]
+    public async Task ReutilizarSesionUsuarioIdDeBitacoraComoToken_FallaConESegSesion()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fabrica = CrearFabrica();
+        var (_, sesionId, _) = SembrarUsuarioYSesion();
+        var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance);
+
+        // El operador malicioso lee sesion_usuario_id de aud_bitacora_auditoria e intenta usarlo como sicafin-sesion
+        var sesionBitacora = await AbrirConexion().ExecuteScalarAsync<string>(
+            "SELECT sesion_usuario_id FROM aud_bitacora_auditoria WHERE registro_id = @id LIMIT 1;",
+            new { id = sesionId.ToString("D") });
+
+        var resultado = await validador.ValidarToken(sesionBitacora, ct);
+
+        Assert.False(resultado.EsValida);
+        Assert.Equal("E-SEG-SESION", resultado.CodigoError);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-6")]
+    public async Task SesionTecnicaDeSistema_RechazadaPorRedConESegSesion()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fabrica = CrearFabrica();
+        var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance);
+
+        var porSesion = await validador.ValidarToken(SesionActual.SesionTecnicaSistemaId.ToString("D"), ct);
+        var porUsuario = await validador.ValidarToken(SesionActual.UsuarioSistemaId.ToString("D"), ct);
+
+        Assert.False(porSesion.EsValida);
+        Assert.Equal("E-SEG-SESION", porSesion.CodigoError);
+        Assert.False(porUsuario.EsValida);
+        Assert.Equal("E-SEG-SESION", porUsuario.CodigoError);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-6")]
+    public async Task SesionCerradaOUsuarioNoActivo_FallaConESegSesion()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fabrica = CrearFabrica();
+        var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance);
+
+        var (_, _, tokenCerrada) = SembrarUsuarioYSesion(finUtc: "2026-11-25T11:00:00.000Z");
+        var (usuarioBloqueadoId, _, tokenBloqueado) = SembrarUsuarioYSesion();
+        using (var conexion = AbrirConexion())
+        {
+            await conexion.ExecuteAsync(
+                "UPDATE aud_usuario SET estado = 'BLOQUEADO' WHERE usuario_id = @id;",
+                new { id = usuarioBloqueadoId.ToString("D") });
+        }
+
+        Assert.Equal("E-SEG-SESION", (await validador.ValidarToken(tokenCerrada, ct)).CodigoError);
+        Assert.Equal("E-SEG-SESION", (await validador.ValidarToken(tokenBloqueado, ct)).CodigoError);
+        Assert.Equal("E-SEG-SESION", (await validador.ValidarToken(null, ct)).CodigoError);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-6")]
+    public void AmbitoSistema_ConmutaCtxSesionYRestableceSesionHumanaInclusoAnteExcepcion()
+    {
+        var fabrica = CrearFabrica();
+        var (usuarioId, sesionHumana, _) = SembrarUsuarioYSesion();
+        var sesionActual = new SesionActual();
+
+        Assert.Null(SesionActual.ObtenerSesionSql());
+
+        using (SesionActual.Establecer(usuarioId, "cajero", sesionHumana, ["CAJERO"]))
+        {
+            using var conexion = fabrica.Abrir();
+            Assert.Equal(sesionHumana.ToString("D"), conexion.ExecuteScalar<string>("SELECT ctx_sesion();"));
+
+            Assert.Throws<InvalidOperationException>((Action)(() =>
+            {
+                using (sesionActual.AmbitoSistema())
+                {
+                    Assert.True(sesionActual.EsSistema);
+                    Assert.Equal(SesionActual.SesionTecnicaSistemaId.ToString("D"), conexion.ExecuteScalar<string>("SELECT ctx_sesion();"));
+                    throw new InvalidOperationException("Fallo simulado dentro del ámbito sistema.");
+                }
+            }));
+
+            // Restablecida incondicionalmente al salir de AmbitoSistema() incluso con excepción.
+            Assert.False(sesionActual.EsSistema);
+            Assert.Equal(sesionHumana.ToString("D"), conexion.ExecuteScalar<string>("SELECT ctx_sesion();"));
+        }
+
+        // Al cerrar el ámbito de llamada gRPC, AsyncLocal vuelve a null.
+        Assert.Null(SesionActual.ObtenerSesionSql());
+    }
+}

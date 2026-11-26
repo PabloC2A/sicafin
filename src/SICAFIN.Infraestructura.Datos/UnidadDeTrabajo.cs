@@ -1,0 +1,512 @@
+﻿using System.Data;
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Dapper;
+using Microsoft.Data.Sqlite;
+using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Persistencia;
+
+namespace SICAFIN.Infraestructura.Datos;
+
+/// <summary>
+/// Métricas nativas de persistencia publicadas mediante <see cref="Meter"/>
+/// (<c>System.Diagnostics.Metrics</c>; U-01 CA-14).
+/// </summary>
+public static class MetricasPersistencia
+{
+    /// <summary>Nombre oficial del medidor de persistencia de SICAFIN.</summary>
+    public const string NombreMedidor = "SICAFIN.Persistencia";
+
+    private static readonly Meter Medidor = new(NombreMedidor, "1.0.0");
+
+    /// <summary>Duración de espera para adquirir <c>BEGIN IMMEDIATE</c> en milisegundos.</summary>
+    public static readonly Histogram<double> EsperaBeginImmediateMs =
+        Medidor.CreateHistogram<double>("sicafin.bd.begin_immediate.espera_ms", "ms", "Tiempo de espera para adquirir BEGIN IMMEDIATE.");
+
+    /// <summary>Duración de ejecución de la unidad de trabajo hasta su confirmación o reversión.</summary>
+    public static readonly Histogram<double> EjecucionBeginImmediateMs =
+        Medidor.CreateHistogram<double>("sicafin.bd.begin_immediate.ejecucion_ms", "ms", "Duración de ejecución de la transacción BEGIN IMMEDIATE.");
+
+    /// <summary>Cantidad de comandos repetidos resueltos mediante idempotencia sin reescritura.</summary>
+    public static readonly Counter<long> ComandosIdempotentesRepetidos =
+        Medidor.CreateCounter<long>("sicafin.comandos.idempotentes.repetidos", "comandos", "Comandos repetidos atendidos por idempotencia.");
+
+    /// <summary>Cantidad de rechazos de base de datos traducidos por código.</summary>
+    public static readonly Counter<long> RechazosTraducidos =
+        Medidor.CreateCounter<long>("sicafin.bd.rechazos", "rechazos", "Rechazos de SQLite traducidos a Error.");
+}
+
+/// <summary>
+/// Traductor de respaldo de rechazos SQLite hasta que <c>SCRUM-81</c> incorpore el catálogo
+/// completo de códigos <c>E-…</c> (U-01 CA-4). Nunca expone el texto crudo del motor al usuario.
+/// </summary>
+public sealed partial class TraductorErroresRespaldo : ITraductorErrores
+{
+    private readonly Action<string, int, string>? _registrarInterno;
+
+    /// <summary>Crea el traductor de respaldo.</summary>
+    /// <param name="registrarInterno">Sumidero opcional de diagnóstico interno (código estable, código SQLite, detalle).</param>
+    public TraductorErroresRespaldo(Action<string, int, string>? registrarInterno = null)
+    {
+        _registrarInterno = registrarInterno;
+    }
+
+    /// <inheritdoc />
+    public Error Traducir(Exception excepcion)
+    {
+        ArgumentNullException.ThrowIfNull(excepcion);
+
+        if (excepcion is SqliteException sql)
+        {
+            return TraducirRechazoBase(sql.SqliteErrorCode, sql.Message);
+        }
+
+        _registrarInterno?.Invoke("E-DAT-000", -1, excepcion.GetType().Name);
+        return Error.Tecnico("E-DAT-000", "No se pudo completar la operación en la base de datos.");
+    }
+
+    /// <inheritdoc />
+    public Error TraducirRechazoBase(int codigoMotor, string mensajeMotor)
+    {
+        var texto = mensajeMotor ?? string.Empty;
+        if (codigoMotor is 5 or 6)
+        {
+            _registrarInterno?.Invoke("E-DAT-OCUPADO", codigoMotor, texto);
+            return Error.Tecnico("E-DAT-OCUPADO", "La base de datos está ocupada atendiendo otra operación; intente nuevamente.");
+        }
+
+        // Microsoft.Data.Sqlite envuelve los mensajes de RAISE(...) así: "SQLite Error 19: 'E-XXX-001: ...'."
+        var coincidencia = CodigoDeRechazo().Match(texto);
+        var codigo = coincidencia.Success ? coincidencia.Groups[1].Value : "E-DAT-000";
+
+        _registrarInterno?.Invoke(codigo, codigoMotor, texto);
+
+        return Error.Funcional(
+            codigo,
+            "La operación fue rechazada por las reglas de integridad de la base de datos.");
+    }
+
+    [GeneratedRegex(@"(?:^|:\s*')(E-[A-Z0-9-]+)", RegexOptions.CultureInvariant)]
+    private static partial Regex CodigoDeRechazo();
+}
+
+/// <summary>
+/// Unidad de trabajo sobre conexión nueva sin pool (<c>Pooling=False</c>, <c>ADR-039</c>) y
+/// transacción inmediata <c>BEGIN IMMEDIATE … COMMIT</c> (U-01 CA-4, CA-5, ADR-035).
+/// </summary>
+public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
+{
+    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
+
+    private readonly FabricaConexiones _fabrica;
+    private readonly ITraductorErrores _traductorErrores;
+    private readonly TimeProvider _reloj;
+    private readonly Action<string, string>? _registrarEvento;
+
+    /// <summary>Inicializa la unidad de trabajo.</summary>
+    public UnidadDeTrabajo(
+        FabricaConexiones fabrica,
+        ITraductorErrores traductorErrores,
+        TimeProvider reloj,
+        Action<string, string>? registrarEvento = null)
+    {
+        ArgumentNullException.ThrowIfNull(fabrica);
+        ArgumentNullException.ThrowIfNull(traductorErrores);
+        ArgumentNullException.ThrowIfNull(reloj);
+
+        ManejadoresDeTipo.Registrar();
+        _fabrica = fabrica;
+        _traductorErrores = traductorErrores;
+        _reloj = reloj;
+        _registrarEvento = registrarEvento;
+    }
+
+    /// <inheritdoc />
+    public async Task<ComandoProcesado?> YaProcesado(Guid comandoId, CancellationToken ct = default)
+    {
+        await using var conexion = _fabrica.Abrir();
+        var existente = await BuscarComandoProcesado(conexion, transaccion: null, comandoId, ct).ConfigureAwait(false);
+        if (existente is not null)
+        {
+            MetricasPersistencia.ComandosIdempotentesRepetidos.Add(1);
+            _registrarEvento?.Invoke("Idempotencia", existente.Operacion);
+        }
+
+        return existente;
+    }
+
+    /// <inheritdoc />
+    public async Task<Resultado<ComandoProcesado?>> YaProcesado(Guid comandoId, string operacionEsperada, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operacionEsperada);
+        await using var conexion = _fabrica.Abrir();
+        var existente = await BuscarComandoProcesado(conexion, transaccion: null, comandoId, ct).ConfigureAwait(false);
+        if (existente is null)
+        {
+            return Resultado<ComandoProcesado?>.Exito(null);
+        }
+
+        var usuarioActual = await ObtenerUsuarioActual(conexion, transaccion: null, ct).ConfigureAwait(false);
+        if (usuarioActual is not { } actor || !CoincideComando(existente, actor, operacionEsperada, entidadTablaEsperada: null))
+        {
+            MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", "E-COM-IDEMPOTENCIA-CONFLICTO"));
+            return Error.Funcional(
+                "E-COM-IDEMPOTENCIA-CONFLICTO",
+                "El identificador del comando ya fue utilizado por otro usuario o para una operación distinta.");
+        }
+
+        MetricasPersistencia.ComandosIdempotentesRepetidos.Add(1);
+        _registrarEvento?.Invoke("Idempotencia", existente.Operacion);
+        return Resultado<ComandoProcesado?>.Exito(existente);
+    }
+
+    /// <summary>
+    /// Abre una conexión nueva sin pool e inicia una transacción <c>BEGIN IMMEDIATE</c>.
+    /// La espera del bloqueo SQLite (<c>busy_timeout</c> de 5 s) ocurre de forma síncrona dentro
+    /// del proveedor sin cancelar a mitad de espera; su comportamiento bajo contención se evalúa
+    /// en la prueba de carga de <c>SCRUM-26</c>.
+    /// </summary>
+    public async Task<ITransaccionUnidadDeTrabajo> Iniciar(CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        var conexion = _fabrica.Abrir();
+        try
+        {
+            var inicioEspera = Stopwatch.GetTimestamp();
+            var transaccion = conexion.BeginTransaction(deferred: false);
+            MetricasPersistencia.EsperaBeginImmediateMs.Record(Stopwatch.GetElapsedTime(inicioEspera).TotalMilliseconds);
+            return new TransaccionSqlite(conexion, transaccion, _traductorErrores, _reloj, _registrarEvento);
+        }
+        catch
+        {
+            await conexion.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Resultado<T>> EjecutarSecuencialTrasRechazo<T>(
+        ITransaccionUnidadDeTrabajo transaccionRechazada,
+        Func<ITransaccionUnidadDeTrabajo, Task<Resultado<T>>> registroSecuencial,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccionRechazada);
+        ArgumentNullException.ThrowIfNull(registroSecuencial);
+
+        // Con escritor único en SQLite, primero se revierte y cierra la transacción rechazada
+        // antes de abrir una segunda conexión/transacción para guardar la evidencia (CA-4).
+        await transaccionRechazada.Deshacer(ct).ConfigureAwait(false);
+        await transaccionRechazada.DisposeAsync().ConfigureAwait(false);
+
+        await using var segunda = await Iniciar(ct).ConfigureAwait(false);
+        return await registroSecuencial(segunda).ConfigureAwait(false);
+    }
+
+    private sealed class TransaccionSqlite : ITransaccionUnidadDeTrabajo
+    {
+        private readonly SqliteConnection _conexion;
+        private readonly SqliteTransaction _transaccion;
+        private readonly ITraductorErrores _traductorErrores;
+        private readonly TimeProvider _reloj;
+        private readonly Action<string, string>? _registrarEvento;
+        private readonly long _inicioEjecucion;
+        private bool _finalizada;
+        private bool _liberada;
+
+        public TransaccionSqlite(
+            SqliteConnection conexion,
+            SqliteTransaction transaccion,
+            ITraductorErrores traductorErrores,
+            TimeProvider reloj,
+            Action<string, string>? registrarEvento)
+        {
+            _conexion = conexion;
+            _transaccion = transaccion;
+            _traductorErrores = traductorErrores;
+            _reloj = reloj;
+            _registrarEvento = registrarEvento;
+            _inicioEjecucion = Stopwatch.GetTimestamp();
+        }
+
+        public IDbConnection Conexion => _conexion;
+
+        public IDbTransaction Transaccion => _transaccion;
+
+        public async Task<Resultado<ComandoProcesado?>> YaProcesado(
+            Guid comandoId,
+            string operacionEsperada,
+            string? entidadTablaEsperada = null,
+            CancellationToken ct = default)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(operacionEsperada);
+            ObjectDisposedException.ThrowIf(_liberada, this);
+
+            var existente = await BuscarComandoProcesado(_conexion, _transaccion, comandoId, ct).ConfigureAwait(false);
+            if (existente is null)
+            {
+                return Resultado<ComandoProcesado?>.Exito(null);
+            }
+
+            var usuarioActual = await ObtenerUsuarioActual(_conexion, _transaccion, ct).ConfigureAwait(false);
+            if (usuarioActual is not { } actor || !CoincideComando(existente, actor, operacionEsperada, entidadTablaEsperada))
+            {
+                MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", "E-COM-IDEMPOTENCIA-CONFLICTO"));
+                _registrarEvento?.Invoke("Rechazo", "E-COM-IDEMPOTENCIA-CONFLICTO");
+                return Error.Funcional(
+                    "E-COM-IDEMPOTENCIA-CONFLICTO",
+                    "El identificador del comando ya fue utilizado por otro usuario o para una operación distinta.");
+            }
+
+            MetricasPersistencia.ComandosIdempotentesRepetidos.Add(1);
+            _registrarEvento?.Invoke("Idempotencia", existente.Operacion);
+            return Resultado<ComandoProcesado?>.Exito(existente);
+        }
+
+        public async Task<Resultado<T>> Confirmar<T>(
+            Guid comandoId,
+            string operacion,
+            string entidadTabla,
+            string registroId,
+            T resultado,
+            CancellationToken ct = default)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(operacion);
+            ArgumentException.ThrowIfNullOrWhiteSpace(entidadTabla);
+            ArgumentException.ThrowIfNullOrWhiteSpace(registroId);
+            ObjectDisposedException.ThrowIf(_liberada, this);
+
+            try
+            {
+                var sesionTexto = await _conexion.ExecuteScalarAsync<string?>(
+                    new CommandDefinition("SELECT ctx_sesion();", transaction: _transaccion, cancellationToken: ct)).ConfigureAwait(false);
+
+                if (!Guid.TryParseExact(sesionTexto, "D", out var sesionId))
+                {
+                    await Deshacer(ct).ConfigureAwait(false);
+                    var sinSesion = Error.Funcional("E-SEG-SESION", "No existe una sesión activa para confirmar la operación.");
+                    MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", sinSesion.Codigo));
+                    return sinSesion;
+                }
+
+                var usuarioActual = await ObtenerUsuarioActual(_conexion, _transaccion, ct).ConfigureAwait(false);
+                if (usuarioActual is not { } actor)
+                {
+                    await Deshacer(ct).ConfigureAwait(false);
+                    var sesionDesconocida = Error.Funcional("E-SEG-SESION", "La sesión activa no corresponde a un usuario válido.");
+                    MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", sesionDesconocida.Codigo));
+                    return sesionDesconocida;
+                }
+
+                // Verificación atómica dentro de BEGIN IMMEDIATE ante reintentos concurrentes que superaron
+                // la lectura previa: si ya existe en aud_comando_procesado, revierte las escrituras
+                // duplicadas de esta transacción y devuelve el resultado original o rechaza si hay conflicto.
+                var previo = await BuscarComandoProcesado(_conexion, _transaccion, comandoId, ct).ConfigureAwait(false);
+                if (previo is not null)
+                {
+                    await Deshacer(ct).ConfigureAwait(false);
+                    if (CoincideComando(previo, actor, operacion, entidadTabla))
+                    {
+                        MetricasPersistencia.ComandosIdempotentesRepetidos.Add(1);
+                        _registrarEvento?.Invoke("Idempotencia", previo.Operacion);
+                        return Resultado<T>.Exito(previo.Como<T>());
+                    }
+
+                    var conflicto = Error.Funcional(
+                        "E-COM-IDEMPOTENCIA-CONFLICTO",
+                        "El identificador del comando ya fue utilizado por otro usuario o para una operación distinta.");
+                    MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", conflicto.Codigo));
+                    _registrarEvento?.Invoke("Rechazo", conflicto.Codigo);
+                    return conflicto;
+                }
+
+                const string sqlInsert = """
+                    INSERT INTO aud_comando_procesado (
+                        comando_id, operacion, entidad_tabla, registro_id, resultado_json, sesion_usuario_id, procesado_en
+                    ) VALUES (
+                        @comandoId, @operacion, @entidadTabla, @registroId, @resultadoJson, @sesionId, @procesadoEn
+                    );
+                    """;
+
+                var resultadoJson = JsonSerializer.Serialize(resultado, OpcionesJson);
+                var comando = new CommandDefinition(
+                    sqlInsert,
+                    new
+                    {
+                        comandoId,
+                        operacion,
+                        entidadTabla,
+                        registroId,
+                        resultadoJson,
+                        sesionId,
+                        procesadoEn = _reloj.GetUtcNow(),
+                    },
+                    _transaccion,
+                    cancellationToken: ct);
+
+                await _conexion.ExecuteAsync(comando).ConfigureAwait(false);
+                await _transaccion.CommitAsync(ct).ConfigureAwait(false);
+                MarcarFinalizada();
+                return Resultado<T>.Exito(resultado);
+            }
+            catch (SqliteException ex)
+            {
+                await DeshacerSeguro().ConfigureAwait(false);
+                var error = _traductorErrores.Traducir(ex);
+                MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", error.Codigo));
+                _registrarEvento?.Invoke("Rechazo", error.Codigo);
+                return error;
+            }
+        }
+
+        public async Task<Resultado> Confirmar(CancellationToken ct = default)
+        {
+            ObjectDisposedException.ThrowIf(_liberada, this);
+
+            try
+            {
+                await _transaccion.CommitAsync(ct).ConfigureAwait(false);
+                MarcarFinalizada();
+                return Resultado.Exito();
+            }
+            catch (SqliteException ex)
+            {
+                await DeshacerSeguro().ConfigureAwait(false);
+                var error = _traductorErrores.Traducir(ex);
+                MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", error.Codigo));
+                _registrarEvento?.Invoke("Rechazo", error.Codigo);
+                return error;
+            }
+        }
+
+        public async Task Deshacer(CancellationToken ct = default)
+        {
+            if (_finalizada || _liberada)
+            {
+                return;
+            }
+
+            await _transaccion.RollbackAsync(ct).ConfigureAwait(false);
+            MarcarFinalizada();
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_liberada)
+            {
+                return;
+            }
+
+            try
+            {
+                await DeshacerSeguro().ConfigureAwait(false);
+            }
+            finally
+            {
+                await _transaccion.DisposeAsync().ConfigureAwait(false);
+                await _conexion.DisposeAsync().ConfigureAwait(false);
+                _liberada = true;
+            }
+        }
+
+        private async Task DeshacerSeguro()
+        {
+            if (_finalizada)
+            {
+                return;
+            }
+
+            try
+            {
+                await _transaccion.RollbackAsync().ConfigureAwait(false);
+            }
+            catch (InvalidOperationException)
+            {
+                // La transacción ya fue completada o revertida por el motor.
+            }
+            finally
+            {
+                MarcarFinalizada();
+            }
+        }
+
+        private void MarcarFinalizada()
+        {
+            if (!_finalizada)
+            {
+                _finalizada = true;
+                MetricasPersistencia.EjecucionBeginImmediateMs.Record(
+                    Stopwatch.GetElapsedTime(_inicioEjecucion).TotalMilliseconds);
+            }
+        }
+    }
+
+    private static Task<ComandoProcesado?> BuscarComandoProcesado(
+        SqliteConnection conexion,
+        SqliteTransaction? transaccion,
+        Guid comandoId,
+        CancellationToken ct)
+    {
+        const string sql = """
+            SELECT c.comando_id AS ComandoId,
+                   c.operacion AS Operacion,
+                   c.entidad_tabla AS EntidadTabla,
+                   c.registro_id AS RegistroId,
+                   c.resultado_json AS ResultadoJson,
+                   c.sesion_usuario_id AS SesionUsuarioId,
+                   s.usuario_id AS UsuarioId,
+                   c.procesado_en AS ProcesadoEnUtc
+            FROM aud_comando_procesado c
+            JOIN aud_sesion_usuario s ON s.sesion_usuario_id = c.sesion_usuario_id
+            WHERE c.comando_id = @comandoId;
+            """;
+
+        return conexion.QueryFirstOrDefaultAsync<ComandoProcesado>(
+            new CommandDefinition(sql, new { comandoId }, transaccion, cancellationToken: ct));
+    }
+
+    private static Task<Guid?> ObtenerUsuarioActual(
+        SqliteConnection conexion,
+        SqliteTransaction? transaccion,
+        CancellationToken ct)
+    {
+        const string sql = """
+            SELECT usuario_id
+            FROM aud_sesion_usuario
+            WHERE sesion_usuario_id = ctx_sesion()
+            LIMIT 1;
+            """;
+
+        return conexion.QueryFirstOrDefaultAsync<Guid?>(
+            new CommandDefinition(sql, transaction: transaccion, cancellationToken: ct));
+    }
+
+    private static bool CoincideComando(
+        ComandoProcesado existente,
+        Guid usuarioActual,
+        string operacionEsperada,
+        string? entidadTablaEsperada)
+    {
+        if (existente.UsuarioId != usuarioActual)
+        {
+            return false;
+        }
+
+        if (!string.Equals(existente.Operacion, operacionEsperada, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (entidadTablaEsperada is not null &&
+            !string.Equals(existente.EntidadTabla, entidadTablaEsperada, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return true;
+    }
+}

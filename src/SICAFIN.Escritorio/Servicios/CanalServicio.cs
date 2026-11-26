@@ -1,0 +1,691 @@
+﻿using System.Net.Http;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Grpc.Core;
+using Grpc.Core.Interceptors;
+using Grpc.Net.Client;
+
+namespace SICAFIN.Escritorio.Servicios;
+
+internal sealed class ConfiguracionEscritorioDto
+{
+    public string? DireccionServidor { get; init; }
+
+    public string? RutaCertificadoCaInterna { get; init; }
+
+    public string? HuellaSpkiCaSha256 { get; init; }
+
+    public int? LimiteMensajeBytes { get; init; }
+
+    public int? MaximoIntentosEscritura { get; init; }
+}
+
+[JsonSourceGenerationOptions(
+    PropertyNameCaseInsensitive = true,
+    ReadCommentHandling = JsonCommentHandling.Skip,
+    AllowTrailingCommas = true)]
+[JsonSerializable(typeof(ConfiguracionEscritorioDto))]
+internal sealed partial class ContextoJsonEscritorio : JsonSerializerContext;
+
+/// <summary>Configuración del canal gRPC sobre TLS del escritorio (U-01 CA-9, CA-13, ADR-032).</summary>
+public sealed class OpcionesCanalServicio
+{
+    /// <summary>Nombre del archivo JSON de configuración ubicado junto al ejecutable del escritorio.</summary>
+    public const string ArchivoConfiguracionPredeterminado = "escritorio.json";
+
+    /// <summary>Dirección HTTPS del servicio en la LAN (puerto 5443 por defecto).</summary>
+    public string DireccionServidor { get; init; } = "https://localhost:5443";
+
+    /// <summary>Huella SHA-256 en hexadecimal minúsculo del SPKI de la CA interna o del servidor para pinning.</summary>
+    public string? HuellaSpkiCaSha256 { get; init; }
+
+    /// <summary>Certificado raíz de la CA interna privada usado para validar la cadena TLS.</summary>
+    public X509Certificate2? CertificadoCaInterna { get; init; }
+
+    /// <summary>Ruta opcional al archivo de certificado de la CA interna privada (.cer/.crt/.pem).</summary>
+    public string? RutaCertificadoCaInterna { get; init; }
+
+    /// <summary>Límite máximo de recepción y envío de mensajes (&gt;= 32 MB).</summary>
+    public int LimiteMensajeBytes { get; init; } = 32 * 1024 * 1024;
+
+    /// <summary>Número máximo de intentos ante errores transitorios de transporte.</summary>
+    public int MaximoIntentosEscritura { get; init; } = 3;
+
+    /// <summary>Retraso base para el retroceso exponencial entre reintentos.</summary>
+    public TimeSpan RetrasoBaseReintento { get; init; } = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>
+    /// Carga y valida la configuración del canal gRPC desde <c>escritorio.json</c> junto al
+    /// ejecutable (o desde <paramref name="rutaArchivo"/>) exigiendo URL HTTPS, certificado de
+    /// CA interna existente y huella SPKI SHA-256 de 64 caracteres hexadecimales.
+    /// </summary>
+    public static OpcionesCanalServicio CargarDesdeArchivo(string? rutaArchivo = null)
+    {
+        var ruta = string.IsNullOrWhiteSpace(rutaArchivo)
+            ? Path.Combine(AppContext.BaseDirectory, ArchivoConfiguracionPredeterminado)
+            : Path.GetFullPath(rutaArchivo);
+
+        if (!File.Exists(ruta))
+        {
+            throw new InvalidOperationException(
+                $"No se encontró el archivo de configuración del escritorio '{ruta}'. " +
+                "Cree 'escritorio.json' junto al ejecutable con DireccionServidor (https://...), RutaCertificadoCaInterna y HuellaSpkiCaSha256.");
+        }
+
+        ConfiguracionEscritorioDto? dto;
+        try
+        {
+            var contenido = File.ReadAllText(ruta);
+            dto = JsonSerializer.Deserialize(contenido, ContextoJsonEscritorio.Default.ConfiguracionEscritorioDto);
+        }
+        catch (Exception ex) when (ex is JsonException or IOException)
+        {
+            throw new InvalidOperationException(
+                $"El archivo de configuración '{ruta}' no tiene un formato JSON legible: {ex.Message}",
+                ex);
+        }
+
+        if (dto is null)
+        {
+            throw new InvalidOperationException($"El archivo de configuración '{ruta}' está vacío.");
+        }
+
+        if (string.IsNullOrWhiteSpace(dto.DireccionServidor)
+            || !Uri.TryCreate(dto.DireccionServidor.Trim(), UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new InvalidOperationException(
+                $"La configuración DireccionServidor en '{ruta}' debe ser una URL HTTPS válida (ADR-032).");
+        }
+
+        if (string.IsNullOrWhiteSpace(dto.RutaCertificadoCaInterna))
+        {
+            throw new InvalidOperationException(
+                $"Falta RutaCertificadoCaInterna en '{ruta}' para validar la cadena TLS contra la CA interna privada (ADR-032).");
+        }
+
+        var directorioBase = Path.GetDirectoryName(ruta) ?? AppContext.BaseDirectory;
+        var rutaCa = Path.IsPathRooted(dto.RutaCertificadoCaInterna)
+            ? dto.RutaCertificadoCaInterna
+            : Path.GetFullPath(Path.Combine(directorioBase, dto.RutaCertificadoCaInterna));
+
+        if (!File.Exists(rutaCa))
+        {
+            throw new InvalidOperationException(
+                $"No se encontró el certificado de la CA interna privada configurado en RutaCertificadoCaInterna: '{rutaCa}'.");
+        }
+
+        var huella = dto.HuellaSpkiCaSha256?.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(huella) || huella.Length != 64 || !huella.All(Uri.IsHexDigit))
+        {
+            throw new InvalidOperationException(
+                $"La configuración HuellaSpkiCaSha256 en '{ruta}' debe contener 64 caracteres hexadecimales SHA-256 del SPKI de la CA interna (ADR-032).");
+        }
+
+        return new OpcionesCanalServicio
+        {
+            DireccionServidor = dto.DireccionServidor.Trim(),
+            RutaCertificadoCaInterna = rutaCa,
+            HuellaSpkiCaSha256 = huella,
+            LimiteMensajeBytes = dto.LimiteMensajeBytes ?? 32 * 1024 * 1024,
+            MaximoIntentosEscritura = dto.MaximoIntentosEscritura ?? 3,
+        };
+    }
+}
+
+/// <summary>Resultado de ejecutar un comando de escritura con tolerancia a fallos de red (U-01 CA-13).</summary>
+public enum EstadoComandoEscritura
+{
+    /// <summary>El comando se confirmó en el servidor (en el intento inicial, reintento o consulta posterior).</summary>
+    Confirmado,
+
+    /// <summary>El servidor devolvió un rechazo funcional que no debe reintentarse.</summary>
+    RechazadoFuncional,
+
+    /// <summary>El resultado sigue incierto; el escritorio queda en «verificación pendiente» sin habilitar nueva captura.</summary>
+    VerificacionPendiente,
+
+    /// <summary>Fallo técnico de transporte previo al envío; no habilita «verificación pendiente».</summary>
+    ErrorTecnico,
+}
+
+/// <summary>Detalle del resultado de un comando de escritura enviado por <see cref="CanalServicio"/>.</summary>
+public sealed record ResultadoComandoEscritura<T>(
+    EstadoComandoEscritura Estado,
+    T? Valor,
+    string? CodigoError,
+    string? Mensaje,
+    int IntentosRealizados);
+
+/// <summary>
+/// Canal gRPC único del cliente de escritorio con pinning SPKI, límites &gt;= 32 MB, envío del
+/// encabezado <c>sicafin-sesion</c> y protocolo de reintento acotado ante resultado incierto
+/// (U-01 CA-9, CA-13, ADR-032).
+/// </summary>
+public sealed class CanalServicio : IDisposable
+{
+    /// <summary>Nombre del encabezado gRPC que porta el token opaco de sesión.</summary>
+    public const string EncabezadoSesion = "sicafin-sesion";
+
+    private readonly OpcionesCanalServicio _opciones;
+    private readonly TimeProvider _reloj;
+    private readonly Func<int, TimeSpan> _calculadorEspera;
+    private readonly X509Certificate2? _certificadoCaInterna;
+    private readonly GrpcChannel _canal;
+    private readonly CallInvoker _invocador;
+    private string? _tokenSesion;
+    private bool _liberado;
+
+    /// <summary>Crea el canal gRPC con pinning SPKI y reintento acotado.</summary>
+    public CanalServicio(
+        OpcionesCanalServicio opciones,
+        TimeProvider? reloj = null,
+        Func<int, TimeSpan>? calculadorEspera = null)
+        : this(opciones, reloj, calculadorEspera, manejadorHttp: null)
+    {
+    }
+
+    internal CanalServicio(
+        HttpMessageHandler manejadorHttp,
+        OpcionesCanalServicio? opciones = null,
+        TimeProvider? reloj = null,
+        Func<int, TimeSpan>? calculadorEspera = null)
+        : this(opciones ?? new OpcionesCanalServicio(), reloj, calculadorEspera, manejadorHttp ?? throw new ArgumentNullException(nameof(manejadorHttp)))
+    {
+    }
+
+    private CanalServicio(
+        OpcionesCanalServicio opciones,
+        TimeProvider? reloj,
+        Func<int, TimeSpan>? calculadorEspera,
+        HttpMessageHandler? manejadorHttp)
+    {
+        ArgumentNullException.ThrowIfNull(opciones);
+        _opciones = opciones;
+
+        if (!Uri.TryCreate(_opciones.DireccionServidor, UriKind.Absolute, out var direccionUri)
+            || direccionUri.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new InvalidOperationException(
+                "La dirección del servicio debe usar esquema https:// obligatorio (ADR-032).");
+        }
+
+        if (_opciones.LimiteMensajeBytes < 32 * 1024 * 1024)
+        {
+            throw new ArgumentOutOfRangeException(nameof(opciones), "El límite de mensaje gRPC debe ser de al menos 32 MB.");
+        }
+
+        if (_opciones.MaximoIntentosEscritura is < 1 or > 3)
+        {
+            throw new ArgumentOutOfRangeException(nameof(opciones), "El máximo de intentos debe estar entre 1 y 3 (CA-13).");
+        }
+
+        _reloj = reloj ?? TimeProvider.System;
+        _calculadorEspera = calculadorEspera ?? CalcularEsperaConJitter;
+
+        var manejador = manejadorHttp ?? CrearManejadorTls(_opciones, out _certificadoCaInterna);
+        try
+        {
+            var opcionesCanal = new GrpcChannelOptions
+            {
+                MaxReceiveMessageSize = _opciones.LimiteMensajeBytes,
+                MaxSendMessageSize = _opciones.LimiteMensajeBytes,
+                HttpHandler = manejador,
+                DisposeHttpClient = true,
+            };
+
+            _canal = GrpcChannel.ForAddress(direccionUri, opcionesCanal);
+            _invocador = _canal.Intercept(new InterceptorSesionCliente(() => _tokenSesion));
+        }
+        catch
+        {
+            _certificadoCaInterna?.Dispose();
+            if (manejadorHttp is null)
+            {
+                manejador.Dispose();
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>Indica si existe un comando cuyo resultado tras un fallo transitorio aún se verifica.</summary>
+    public bool VerificacionPendiente { get; private set; }
+
+    /// <summary>Identificador del comando pendiente de verificación, o <c>null</c> si no hay ninguno.</summary>
+    public Guid? ComandoPendienteId { get; private set; }
+
+    /// <summary>Texto visible de estado para la barra inferior del escritorio.</summary>
+    public string? MensajeEstado { get; private set; }
+
+    /// <summary>Indica si el operador puede iniciar una nueva captura (bloqueado durante verificación pendiente).</summary>
+    public bool PuedeIniciarNuevaCaptura => !VerificacionPendiente;
+
+    /// <summary>Se dispara cuando cambia el estado de «verificación pendiente» o la disponibilidad de captura.</summary>
+    public event Action? EstadoCambiado;
+
+    /// <summary>Establece o limpia el token opaco <c>sicafin-sesion</c> enviado en cada llamada gRPC.</summary>
+    public void EstablecerSesion(string? token) => _tokenSesion = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
+
+    /// <summary>Obtiene un cliente gRPC tipado de <c>SICAFIN.Contratos</c> conectado a este canal.</summary>
+    public T Cliente<T>() where T : ClientBase<T>
+    {
+        ObjectDisposedException.ThrowIf(_liberado, this);
+        return (T)Activator.CreateInstance(typeof(T), _invocador)!;
+    }
+
+    /// <summary>
+    /// Ejecuta un comando de escritura con <paramref name="comandoId"/> fijo, reintentando como
+    /// máximo 3 veces únicamente ante errores transitorios de transporte (<c>Unavailable</c>,
+    /// <c>DeadlineExceeded</c>). Si persiste la incertidumbre, activa «verificación pendiente»,
+    /// consulta el resultado original y bloquea nuevas capturas hasta conocerlo (CA-13).
+    /// </summary>
+    public async Task<ResultadoComandoEscritura<T>> EjecutarComandoEscritura<T>(
+        Guid comandoId,
+        Func<Guid, CancellationToken, Task<T>> enviar,
+        Func<Guid, CancellationToken, Task<T?>> consultarResultadoOriginal,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(enviar);
+        ArgumentNullException.ThrowIfNull(consultarResultadoOriginal);
+        ObjectDisposedException.ThrowIf(_liberado, this);
+
+        if (VerificacionPendiente)
+        {
+            throw new InvalidOperationException(
+                "Existe una operación en verificación pendiente; no se habilita una nueva captura hasta conocer su resultado.");
+        }
+
+        // Se utiliza bucle explícito en lugar de Grpc.Net.Client ServiceConfig.RetryPolicy porque
+        // CA-13 exige transicionar a «verificación pendiente», consultar aud_comando_procesado y
+        // bloquear nuevas capturas incluso cuando la falla ocurre después de recibir cabeceras.
+        var intentos = 0;
+        var algunIntentoPudoLlegar = false;
+        (string Codigo, string Mensaje)? falloPrevioAlEnvio = null;
+        for (var intento = 1; intento <= _opciones.MaximoIntentosEscritura; intento++)
+        {
+            intentos = intento;
+            try
+            {
+                var respuesta = await enviar(comandoId, ct).ConfigureAwait(false);
+                return new ResultadoComandoEscritura<T>(EstadoComandoEscritura.Confirmado, respuesta, null, null, intentos);
+            }
+            catch (Exception ex) when (ex is RpcException || EsExcepcionDeRed(ex))
+            {
+                falloPrevioAlEnvio = ClasificarFalloPrevioAlEnvio(ex);
+                algunIntentoPudoLlegar |= falloPrevioAlEnvio is null;
+
+                if (ex is RpcException rpc
+                    && EsErrorTransitorio(rpc.StatusCode)
+                    && falloPrevioAlEnvio?.Codigo != "E-RED-CONEXION-SEGURA")
+                {
+                    if (intento == _opciones.MaximoIntentosEscritura)
+                    {
+                        break;
+                    }
+
+                    var espera = _calculadorEspera(intento);
+                    if (espera > TimeSpan.Zero)
+                    {
+                        try
+                        {
+                            await Task.Delay(espera, _reloj, ct).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException) when (algunIntentoPudoLlegar && ct.IsCancellationRequested)
+                        {
+                            break;
+                        }
+                    }
+
+                    continue;
+                }
+
+                // Solo es rechazo funcional si el servidor devolvió el trailer estable 'codigo-error' (CA-13).
+                if (falloPrevioAlEnvio is null
+                    && ex is RpcException rechazo
+                    && !EsResultadoInciertoSinReintento(rechazo.StatusCode)
+                    && rechazo.Trailers.GetValue("codigo-error") is { } codigo
+                    && !string.IsNullOrWhiteSpace(codigo))
+                {
+                    return new ResultadoComandoEscritura<T>(
+                        EstadoComandoEscritura.RechazadoFuncional,
+                        default,
+                        codigo,
+                        rechazo.Status.Detail,
+                        intentos);
+                }
+
+                break;
+            }
+        }
+
+        if (!algunIntentoPudoLlegar && falloPrevioAlEnvio is { } fallo)
+        {
+            return new ResultadoComandoEscritura<T>(
+                EstadoComandoEscritura.ErrorTecnico,
+                default,
+                fallo.Codigo,
+                fallo.Mensaje,
+                intentos);
+        }
+
+        ActivarVerificacionPendiente(comandoId);
+        if (ct.IsCancellationRequested)
+        {
+            return new ResultadoComandoEscritura<T>(
+                EstadoComandoEscritura.VerificacionPendiente,
+                default,
+                "E-RED-VERIFICACION-PENDIENTE",
+                "Verificación pendiente",
+                intentos);
+        }
+
+        return await ConsultarYResolverPendiente(comandoId, consultarResultadoOriginal, intentos, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Consulta nuevamente el estado del comando pendiente y rehabilita la captura solo cuando el
+    /// servidor responde de forma concluyente.
+    /// </summary>
+    public async Task<ResultadoComandoEscritura<T>> VerificarComandoPendiente<T>(
+        Func<Guid, CancellationToken, Task<T?>> consultarResultadoOriginal,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(consultarResultadoOriginal);
+        if (ComandoPendienteId is not { } comandoId)
+        {
+            throw new InvalidOperationException("No existe ningún comando pendiente de verificación.");
+        }
+
+        return await ConsultarYResolverPendiente(comandoId, consultarResultadoOriginal, intentosRealizados: 0, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Calcula la huella SHA-256 en hexadecimal minúsculo de la clave pública SPKI de un certificado.</summary>
+    public static string CalcularHuellaSpki(X509Certificate2 certificado)
+    {
+        ArgumentNullException.ThrowIfNull(certificado);
+        var spki = certificado.PublicKey.ExportSubjectPublicKeyInfo();
+        return Convert.ToHexStringLower(SHA256.HashData(spki));
+    }
+
+    /// <summary>
+    /// Valida el certificado del servidor exigiendo cero errores de cadena/SAN en TLS y pinning
+    /// SPKI contra el certificado presentado o su cadena validada hacia la CA interna privada
+    /// (ADR-032).
+    /// </summary>
+    public static bool ValidarPinningSpki(
+        X509Certificate2? certificado,
+        X509Chain? cadena,
+        SslPolicyErrors erroresSsl,
+        string huellaEsperada)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(huellaEsperada);
+        if (erroresSsl != SslPolicyErrors.None || certificado is null)
+        {
+            return false;
+        }
+
+        var esperada = huellaEsperada.Trim().ToLowerInvariant();
+        if (string.Equals(CalcularHuellaSpki(certificado), esperada, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (cadena is null)
+        {
+            return false;
+        }
+
+        foreach (var elemento in cadena.ChainElements)
+        {
+            if (string.Equals(CalcularHuellaSpki(elemento.Certificate), esperada, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_liberado)
+        {
+            return;
+        }
+
+        _canal.Dispose();
+        _certificadoCaInterna?.Dispose();
+        _liberado = true;
+    }
+
+    private async Task<ResultadoComandoEscritura<T>> ConsultarYResolverPendiente<T>(
+        Guid comandoId,
+        Func<Guid, CancellationToken, Task<T?>> consultarResultadoOriginal,
+        int intentosRealizados,
+        CancellationToken ct)
+    {
+        try
+        {
+            var consultado = await consultarResultadoOriginal(comandoId, ct).ConfigureAwait(false);
+            if (consultado is not null)
+            {
+                LimpiarVerificacionPendiente();
+                return new ResultadoComandoEscritura<T>(
+                    EstadoComandoEscritura.Confirmado,
+                    consultado,
+                    null,
+                    "Operación confirmada tras verificar su estado en el servidor.",
+                    intentosRealizados);
+            }
+        }
+        catch (RpcException ex) when (!string.IsNullOrWhiteSpace(ex.Trailers.GetValue("codigo-error")))
+        {
+            // Devuelve el rechazo funcional o de sesión en VerificacionPendiente sin propagar excepción.
+            return new ResultadoComandoEscritura<T>(
+                EstadoComandoEscritura.VerificacionPendiente,
+                default,
+                ex.Trailers.GetValue("codigo-error")!,
+                ex.Status.Detail,
+                intentosRealizados);
+        }
+        catch (RpcException)
+        {
+            // Sigue en verificación pendiente ante falla transitoria o de transporte.
+        }
+        catch (Exception ex) when (EsExcepcionDeRed(ex))
+        {
+            // Sigue en verificación pendiente ante falla de transporte sin confirmación concluyente.
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Sigue en verificación pendiente hasta consultar el estado real.
+        }
+
+        return new ResultadoComandoEscritura<T>(
+            EstadoComandoEscritura.VerificacionPendiente,
+            default,
+            "E-RED-VERIFICACION-PENDIENTE",
+            "Verificación pendiente",
+            intentosRealizados);
+    }
+
+    private void ActivarVerificacionPendiente(Guid comandoId)
+    {
+        VerificacionPendiente = true;
+        ComandoPendienteId = comandoId;
+        MensajeEstado = "Verificación pendiente";
+        EstadoCambiado?.Invoke();
+    }
+
+    private void LimpiarVerificacionPendiente()
+    {
+        VerificacionPendiente = false;
+        ComandoPendienteId = null;
+        MensajeEstado = null;
+        EstadoCambiado?.Invoke();
+    }
+
+    private TimeSpan CalcularEsperaConJitter(int intento)
+    {
+        var factor = 1 << (intento - 1);
+        var baseMs = _opciones.RetrasoBaseReintento.TotalMilliseconds * factor;
+        var jitterMs = RandomNumberGenerator.GetInt32(0, Math.Max(1, (int)(baseMs * 0.25) + 1));
+        return TimeSpan.FromMilliseconds(baseMs + jitterMs);
+    }
+
+    private static bool EsErrorTransitorio(StatusCode estado) =>
+        estado is StatusCode.Unavailable or StatusCode.DeadlineExceeded;
+
+    private static bool EsResultadoInciertoSinReintento(StatusCode estado) =>
+        estado is StatusCode.Cancelled or StatusCode.Unknown;
+
+    private static bool EsExcepcionDeRed(Exception ex) =>
+        ex is HttpRequestException or IOException or SocketException;
+
+    private static (string Codigo, string Mensaje)? ClasificarFalloPrevioAlEnvio(Exception? excepcion)
+    {
+        if (excepcion is RpcException rpc)
+        {
+            return BuscarFalloHttp(rpc.Status.DebugException) ?? BuscarFalloHttp(rpc.InnerException);
+        }
+
+        return BuscarFalloHttp(excepcion);
+    }
+
+    private static (string Codigo, string Mensaje)? BuscarFalloHttp(Exception? raiz)
+    {
+        for (var actual = raiz; actual is not null; actual = actual.InnerException)
+        {
+            if (actual is HttpRequestException http)
+            {
+                if (http.HttpRequestError == HttpRequestError.SecureConnectionError)
+                {
+                    return ("E-RED-CONEXION-SEGURA", "No se pudo establecer una conexión TLS segura con el servidor.");
+                }
+
+                if (http.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError)
+                {
+                    return ("E-RED-SIN-CONEXION", "No se pudo establecer comunicación con el servidor.");
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static SocketsHttpHandler CrearManejadorTls(OpcionesCanalServicio opciones, out X509Certificate2 copiaCa)
+    {
+        if (string.IsNullOrWhiteSpace(opciones.HuellaSpkiCaSha256))
+        {
+            throw new InvalidOperationException(
+                "Debe configurar OpcionesCanalServicio.HuellaSpkiCaSha256 para habilitar el pinning TLS obligatorio (ADR-032).");
+        }
+
+        if (opciones.CertificadoCaInterna is not null)
+        {
+            copiaCa = X509CertificateLoader.LoadCertificate(opciones.CertificadoCaInterna.RawData);
+        }
+        else if (!string.IsNullOrWhiteSpace(opciones.RutaCertificadoCaInterna))
+        {
+            copiaCa = X509CertificateLoader.LoadCertificateFromFile(opciones.RutaCertificadoCaInterna);
+        }
+        else
+        {
+            throw new InvalidOperationException(
+                "Debe configurar CertificadoCaInterna o RutaCertificadoCaInterna para validar la cadena TLS contra la CA interna privada (ADR-032).");
+        }
+
+        var huellaEsperada = opciones.HuellaSpkiCaSha256;
+        var politicaCadena = new X509ChainPolicy
+        {
+            TrustMode = X509ChainTrustMode.CustomRootTrust,
+            RevocationMode = X509RevocationMode.NoCheck,
+            VerificationFlags = X509VerificationFlags.NoFlag,
+        };
+        politicaCadena.CustomTrustStore.Add(copiaCa);
+
+        return new SocketsHttpHandler
+        {
+            EnableMultipleHttp2Connections = true,
+            SslOptions = new SslClientAuthenticationOptions
+            {
+                CertificateChainPolicy = politicaCadena,
+                RemoteCertificateValidationCallback = (_, cert, chain, erroresSsl) =>
+                {
+                    if (cert is null)
+                    {
+                        return false;
+                    }
+
+                    if (cert is X509Certificate2 cert2)
+                    {
+                        return ValidarPinningSpki(cert2, chain, erroresSsl, huellaEsperada);
+                    }
+
+                    using var copiaCert = X509CertificateLoader.LoadCertificate(cert.GetRawCertData());
+                    return ValidarPinningSpki(copiaCert, chain, erroresSsl, huellaEsperada);
+                },
+            },
+        };
+    }
+
+    private sealed class InterceptorSesionCliente(Func<string?> obtenerToken) : Interceptor
+    {
+        public override TResponse BlockingUnaryCall<TRequest, TResponse>(
+            TRequest request,
+            ClientInterceptorContext<TRequest, TResponse> context,
+            BlockingUnaryCallContinuation<TRequest, TResponse> continuation) =>
+            continuation(request, ConEncabezadoSesion(context));
+
+        public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(
+            TRequest request,
+            ClientInterceptorContext<TRequest, TResponse> context,
+            AsyncUnaryCallContinuation<TRequest, TResponse> continuation) =>
+            continuation(request, ConEncabezadoSesion(context));
+
+        public override AsyncServerStreamingCall<TResponse> AsyncServerStreamingCall<TRequest, TResponse>(
+            TRequest request,
+            ClientInterceptorContext<TRequest, TResponse> context,
+            AsyncServerStreamingCallContinuation<TRequest, TResponse> continuation) =>
+            continuation(request, ConEncabezadoSesion(context));
+
+        public override AsyncClientStreamingCall<TRequest, TResponse> AsyncClientStreamingCall<TRequest, TResponse>(
+            ClientInterceptorContext<TRequest, TResponse> context,
+            AsyncClientStreamingCallContinuation<TRequest, TResponse> continuation) =>
+            continuation(ConEncabezadoSesion(context));
+
+        public override AsyncDuplexStreamingCall<TRequest, TResponse> AsyncDuplexStreamingCall<TRequest, TResponse>(
+            ClientInterceptorContext<TRequest, TResponse> context,
+            AsyncDuplexStreamingCallContinuation<TRequest, TResponse> continuation) =>
+            continuation(ConEncabezadoSesion(context));
+
+        private ClientInterceptorContext<TRequest, TResponse> ConEncabezadoSesion<TRequest, TResponse>(
+            ClientInterceptorContext<TRequest, TResponse> context)
+            where TRequest : class
+            where TResponse : class
+        {
+            var token = obtenerToken();
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return context;
+            }
+
+            var encabezados = context.Options.Headers ?? [];
+            if (!encabezados.Any(e => string.Equals(e.Key, EncabezadoSesion, StringComparison.OrdinalIgnoreCase)))
+            {
+                encabezados.Add(EncabezadoSesion, token);
+            }
+
+            return new ClientInterceptorContext<TRequest, TResponse>(
+                context.Method,
+                context.Host,
+                context.Options.WithHeaders(encabezados));
+        }
+    }
+}

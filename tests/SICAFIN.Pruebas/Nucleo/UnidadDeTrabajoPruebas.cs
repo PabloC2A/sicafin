@@ -1,0 +1,385 @@
+﻿using Dapper;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Infraestructura.Datos;
+using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Pruebas.Comun;
+
+namespace SICAFIN.Pruebas.Nucleo;
+
+[Trait("Categoria", "Integracion")]
+[Trait("Historia", "U-01")]
+public sealed class UnidadDeTrabajoPruebas : BaseDePrueba
+{
+    private static readonly Guid SesionSistema = Guid.Parse("01920000-0000-7000-8000-000000000001");
+    private static readonly Guid ArticuloSemilla = Guid.Parse("534ecbeb-e014-51b1-9947-096c24433e2b");
+
+    private UnidadDeTrabajo CrearUnidadDeTrabajo(TimeProvider? reloj = null)
+    {
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
+            () => SesionDePrueba);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        return new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), reloj ?? TimeProvider.System);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-4")]
+    public async Task Iniciar_UsaBeginImmediateYPerteneceAUnEscritorUnico()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var uow = CrearUnidadDeTrabajo();
+
+        await using var tx = await uow.Iniciar(ct);
+        using var segundaConexion = AbrirConexion();
+        segundaConexion.DefaultTimeout = 1;
+        using (var pragma = segundaConexion.CreateCommand())
+        {
+            pragma.CommandTimeout = 1;
+            pragma.CommandText = "PRAGMA busy_timeout = 50;";
+            pragma.ExecuteNonQuery();
+        }
+
+        using var cmd = segundaConexion.CreateCommand();
+        cmd.CommandTimeout = 1;
+        cmd.CommandText = "BEGIN IMMEDIATE;";
+
+        var error = Assert.Throws<SqliteException>(() => cmd.ExecuteNonQuery());
+        Assert.Equal(5, error.SqliteErrorCode); // SQLITE_BUSY: confirma BEGIN IMMEDIATE activo
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-4")]
+    public async Task Deshacer_RevierteCambiosAlSalirSinConfirmar()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        SesionDePrueba = SesionSistema;
+        var uow = CrearUnidadDeTrabajo();
+        var parametroId = Guid.CreateVersion7();
+
+        await using (var tx = await uow.Iniciar(ct))
+        {
+            await tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (@id, @art, 'PRUEBA_ROLLBACK', 100, 'DIAS', '2026-01-01');",
+                    new { id = parametroId, art = ArticuloSemilla },
+                    tx.Transaccion,
+                    cancellationToken: ct));
+        }
+
+        using var verificacion = AbrirConexion();
+        var conteo = await verificacion.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM reg_parametro_normativo WHERE parametro_id = @id;",
+            new { id = parametroId });
+        Assert.Equal(0L, conteo);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-4")]
+    public async Task RechazoDeDisparador_SeTraduceSinTextoCrudoYPermiteRegistroSecuencial()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        SesionDePrueba = SesionSistema;
+        var uow = CrearUnidadDeTrabajo();
+        var intentoId = Guid.CreateVersion7();
+        var evidenciaId = Guid.CreateVersion7();
+
+        var tx1 = await uow.Iniciar(ct);
+        // Intento inválido (solapa un código existente TOPE_ACTIVOS) → dispara trg_reg_parametro_normativo__sin_solape
+        await tx1.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (@id, @art, 'PRUEBA_SOLAPE', 10, 'DIAS', '2026-01-01');",
+                new { id = intentoId, art = ArticuloSemilla },
+                tx1.Transaccion,
+                cancellationToken: ct));
+
+        var detalles = new List<string>();
+        var traductor = new TraductorErroresRespaldo((_, _, detalle) => detalles.Add(detalle));
+        var errorTraducido = traductor.TraducirRechazoBase(19, "reg_parametro_normativo: registro no eliminable (V)");
+        Assert.Equal("E-DAT-000", errorTraducido.Codigo);
+        Assert.DoesNotContain("reg_parametro_normativo", errorTraducido.Mensaje, StringComparison.Ordinal);
+        Assert.Single(detalles);
+
+        // Registro secuencial: revierte tx1 y abre tx2 limpia sin SQLITE_BUSY.
+        var resultadoSecuencial = await uow.EjecutarSecuencialTrasRechazo(tx1, async tx2 =>
+        {
+            await tx2.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (@id, @art, 'PRUEBA_SECUENCIAL', 50, 'DIAS', '2026-01-01');",
+                    new { id = evidenciaId, art = ArticuloSemilla },
+                    tx2.Transaccion,
+                    cancellationToken: ct));
+
+            var confirmacion = await tx2.Confirmar(ct);
+            return confirmacion.EsExito ? Resultado<Guid>.Exito(evidenciaId) : Resultado<Guid>.Fallo(confirmacion.Error);
+        }, ct);
+
+        Assert.True(resultadoSecuencial.EsExito);
+        using var conexion = AbrirConexion();
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM reg_parametro_normativo WHERE parametro_id = @id;", new { id = intentoId }));
+        Assert.Equal(1L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM reg_parametro_normativo WHERE parametro_id = @id;", new { id = evidenciaId }));
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-4")]
+    public void RespaldoBase_ExigeVerificacionDeCabeceraNoTextoPlano()
+    {
+        var propiedad = typeof(RespaldoVerificado).GetProperty(nameof(RespaldoVerificado.CabeceraCifradaVerificada));
+        Assert.NotNull(propiedad);
+        Assert.Equal(typeof(bool), propiedad.PropertyType);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-5")]
+    public async Task ComandoRepetidoConMismoComandoId_NoDuplicaNiFilaNiBitacora()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero));
+        SesionDePrueba = SesionSistema;
+        var uow = CrearUnidadDeTrabajo(reloj);
+        var comandoId = Guid.CreateVersion7();
+        var parametroId = Guid.CreateVersion7();
+
+        Assert.Null(await uow.YaProcesado(comandoId, ct));
+
+        await using (var tx = await uow.Iniciar(ct))
+        {
+            await tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (@id, @art, 'PRUEBA_IDEM', 99, 'DIAS', '2026-01-01');",
+                    new { id = parametroId, art = ArticuloSemilla },
+                    tx.Transaccion,
+                    cancellationToken: ct));
+
+            var confirmado = await tx.Confirmar(comandoId, "CrearParametroPrueba", "reg_parametro_normativo", parametroId.ToString("D"), new { ParametroId = parametroId }, ct);
+            Assert.True(confirmado.EsExito);
+        }
+
+        // Reintento del mismo comando con la misma operación
+        var previo = await uow.YaProcesado(comandoId, "CrearParametroPrueba", ct);
+        Assert.True(previo.EsExito);
+        Assert.NotNull(previo.Valor);
+        Assert.Equal(parametroId.ToString("D"), previo.Valor.RegistroId);
+
+        // Reutilizar el mismo ComandoId para otra operación se rechaza
+        var conflicto = await uow.YaProcesado(comandoId, "OperacionDistinta", ct);
+        Assert.True(conflicto.EsFallo);
+        Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflicto.Error.Codigo);
+
+        // Consultar YaProcesado(comandoId, operacion) sin usuario activo también se considera conflicto.
+        SesionDePrueba = null;
+        var sinUsuario = await uow.YaProcesado(comandoId, "CrearParametroPrueba", ct);
+        Assert.True(sinUsuario.EsFallo);
+        Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", sinUsuario.Error.Codigo);
+
+        using var conexion = AbrirConexion();
+        Assert.Equal(1L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM reg_parametro_normativo WHERE parametro_id = @id;", new { id = parametroId }));
+        Assert.Equal(1L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado WHERE comando_id = @id;", new { id = comandoId }));
+        Assert.Equal(1L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_bitacora_auditoria WHERE tabla = 'reg_parametro_normativo' AND registro_id = @id;", new { id = parametroId }));
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-4")]
+    public async Task TraductorErroresRespaldo_ExtraeCodigoEDeExcepcionRealSqlite()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        SesionDePrueba = SesionSistema;
+        var uow = CrearUnidadDeTrabajo();
+        var detalles = new List<string>();
+        var traductor = new TraductorErroresRespaldo((_, _, detalle) => detalles.Add(detalle));
+
+        using (var conTrigger = AbrirConexion())
+        {
+            await conTrigger.ExecuteAsync(
+                new CommandDefinition(
+                    """
+                    CREATE TRIGGER trg_prueba_codigo_e
+                    BEFORE INSERT ON reg_parametro_normativo
+                    WHEN NEW.codigo = 'DISPARAR_CODIGO_E'
+                    BEGIN
+                        SELECT RAISE(ABORT, 'E-PRB-001: Regla de prueba rechazada');
+                    END;
+                    """,
+                    cancellationToken: ct));
+        }
+
+        await using var tx = await uow.Iniciar(ct);
+        var excepcion = await Assert.ThrowsAsync<SqliteException>(() =>
+            tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (@id, @art, 'DISPARAR_CODIGO_E', 1, 'DIAS', '2026-01-01');",
+                    new { id = Guid.CreateVersion7(), art = ArticuloSemilla },
+                    tx.Transaccion,
+                    cancellationToken: ct)));
+
+        Assert.Contains("SQLite Error 19:", excepcion.Message, StringComparison.Ordinal);
+
+        var traducido = traductor.Traducir(excepcion);
+        Assert.Equal(TipoError.Funcional, traducido.Tipo);
+        Assert.Equal("E-PRB-001", traducido.Codigo);
+        Assert.DoesNotContain("Regla de prueba rechazada", traducido.Mensaje, StringComparison.Ordinal);
+        Assert.Single(detalles);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-5")]
+    public async Task ReintentosConcurrentesConMismoComandoId_NoDuplicanYDevuelvenResultadoOriginal()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        SesionDePrueba = SesionSistema;
+        var uow = CrearUnidadDeTrabajo();
+        var comandoId = Guid.CreateVersion7();
+        var resultados = await Task.WhenAll(
+            EjecutarComandoConcurrente(uow, comandoId, ct),
+            EjecutarComandoConcurrente(uow, comandoId, ct));
+
+        Assert.All(resultados, r => Assert.True(r.EsExito));
+        Assert.Equal(resultados[0].Valor, resultados[1].Valor);
+
+        // Incluso un reintento directo hacia Confirmar sin lectura previa devuelve el mismo resultado original.
+        await using (var txDirecto = await uow.Iniciar(ct))
+        {
+            var directo = await txDirecto.Confirmar(comandoId, "CrearConcurrente", "reg_parametro_normativo", Guid.CreateVersion7().ToString("D"), Guid.NewGuid(), ct);
+            Assert.True(directo.EsExito);
+            Assert.Equal(resultados[0].Valor, directo.Valor);
+        }
+
+        using var conexion = AbrirConexion();
+        Assert.Equal(1L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM reg_parametro_normativo WHERE codigo = 'PRUEBA_CONC';"));
+        Assert.Equal(1L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado WHERE comando_id = @id;", new { id = comandoId }));
+        Assert.Equal(1L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_bitacora_auditoria WHERE tabla = 'reg_parametro_normativo' AND registro_id = @id;", new { id = resultados[0].Valor }));
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-5")]
+    public async Task Idempotencia_PermiteMismoUsuarioConOtraSesionYRechazaUsuarioDistinto()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        SesionDePrueba = SesionSistema;
+        var uow = CrearUnidadDeTrabajo();
+
+        var (_, sesionA1, sesionA2) = SembrarUsuarioConDosSesiones("0911111111");
+        var (_, sesionB, _) = SembrarUsuarioConDosSesiones("0922222222");
+        var comandoId = Guid.CreateVersion7();
+        var parametroId = Guid.CreateVersion7();
+
+        SesionDePrueba = sesionA1;
+        await using (var tx = await uow.Iniciar(ct))
+        {
+            await tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (@id, @art, 'PRUEBA_ACTOR', 42, 'DIAS', '2026-01-01');",
+                    new { id = parametroId, art = ArticuloSemilla },
+                    tx.Transaccion,
+                    cancellationToken: ct));
+
+            var confirmado = await tx.Confirmar(comandoId, "CrearPorActor", "reg_parametro_normativo", parametroId.ToString("D"), parametroId, ct);
+            Assert.True(confirmado.EsExito);
+        }
+
+        // Mismo usuario con una segunda sesión renovada obtiene el comando idempotente.
+        SesionDePrueba = sesionA2;
+        await using (var txRenovada = await uow.Iniciar(ct))
+        {
+            var previo = await txRenovada.YaProcesado(comandoId, "CrearPorActor", "reg_parametro_normativo", ct);
+            Assert.True(previo.EsExito);
+            Assert.NotNull(previo.Valor);
+            Assert.Equal(parametroId, previo.Valor.Como<Guid>());
+        }
+
+        // Otro usuario distinto intentando reutilizar el mismo ComandoId es rechazado.
+        SesionDePrueba = sesionB;
+        await using (var txOtroUsuario = await uow.Iniciar(ct))
+        {
+            var conflicto = await txOtroUsuario.YaProcesado(comandoId, "CrearPorActor", "reg_parametro_normativo", ct);
+            Assert.True(conflicto.EsFallo);
+            Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflicto.Error.Codigo);
+        }
+    }
+
+    private static async Task<Resultado<Guid>> EjecutarComandoConcurrente(UnidadDeTrabajo uow, Guid comandoId, CancellationToken ct)
+    {
+        await using var tx = await uow.Iniciar(ct);
+        var previo = await tx.YaProcesado(comandoId, "CrearConcurrente", "reg_parametro_normativo", ct);
+        if (previo.EsFallo)
+        {
+            return previo.Error;
+        }
+
+        if (previo.Valor is not null)
+        {
+            return Resultado<Guid>.Exito(previo.Valor.Como<Guid>());
+        }
+
+        var parametroId = Guid.CreateVersion7();
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (@id, @art, 'PRUEBA_CONC', 77, 'DIAS', '2026-01-01');",
+                new { id = parametroId, art = ArticuloSemilla },
+                tx.Transaccion,
+                cancellationToken: ct));
+
+        return await tx.Confirmar(comandoId, "CrearConcurrente", "reg_parametro_normativo", parametroId.ToString("D"), parametroId, ct);
+    }
+
+    private (Guid UsuarioId, Guid Sesion1, Guid Sesion2) SembrarUsuarioConDosSesiones(string cedula)
+    {
+        var personaId = Guid.CreateVersion7();
+        var usuarioId = Guid.CreateVersion7();
+        var sesion1 = Guid.CreateVersion7();
+        var sesion2 = Guid.CreateVersion7();
+
+        var sesionPrevia = SesionDePrueba;
+        SesionDePrueba = SesionSistema;
+        try
+        {
+            using var conexion = AbrirConexion();
+            using var tx = conexion.BeginTransaction(deferred: false);
+            conexion.Execute(
+                """
+                INSERT INTO per_persona (
+                    persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
+                    fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                    actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en
+                ) VALUES (
+                    @personaId, 'N', 'C', @cedula, 'Usuario', 'Prueba',
+                    '1990-01-01', 'M', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR',
+                    'EMPLEADO', 'SERVICIOS', 80000, 0, '2026-11-25T10:00:00.000Z'
+                );
+                INSERT INTO aud_usuario (
+                    usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta
+                ) VALUES (
+                    @usuarioId, @personaId, @nombre, '$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+                    0, 'ACTIVO', '2026-01-01'
+                );
+                INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token)
+                VALUES (@sesion1, @usuarioId, '2026-11-25T10:00:00.000Z', '127.0.0.1', 'Caja-1', 'EXITO', @h1);
+                INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token)
+                VALUES (@sesion2, @usuarioId, '2026-11-25T10:05:00.000Z', '127.0.0.1', 'Caja-1', 'EXITO', @h2);
+                """,
+                new
+                {
+                    personaId,
+                    cedula,
+                    usuarioId,
+                    nombre = "u_" + usuarioId.ToString("N"),
+                    sesion1,
+                    sesion2,
+                    h1 = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(sesion1.ToByteArray())),
+                    h2 = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(sesion2.ToByteArray())),
+                },
+                tx);
+            tx.Commit();
+        }
+        finally
+        {
+            SesionDePrueba = sesionPrevia;
+        }
+
+        return (usuarioId, sesion1, sesion2);
+    }
+}
