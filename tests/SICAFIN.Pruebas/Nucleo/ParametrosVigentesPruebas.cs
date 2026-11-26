@@ -97,6 +97,7 @@ public sealed class ParametrosVigentesPruebas : BaseDePrueba
             await ReemplazarVigencia(conexion, "PCT_CRED_SOCIO", 500, "DIAS");
             await ReemplazarVigencia(conexion, "PCT_AHO_SOCIO", 50_000, "MILLONESIMAS");
             await ReemplazarVigencia(conexion, "TOPE_ACTIVOS", 40_000_000, "USD_DOLARES");
+            await ReemplazarVigencia(conexion, "DIAS_ACUMULADO_UMBRAL", 30, "USD_CENTAVOS");
             await ReemplazarVigencia(conexion, "BASE_DIAS_ANIO", 360, "MESES");
             await ReemplazarVigencia(conexion, "MESES_INACTIVIDAD_CUENTA", 12, "DIAS");
             await ReemplazarVigencia(conexion, "TOPE_RESU_INCLUSIVO", 1, "DIAS");
@@ -115,6 +116,9 @@ public sealed class ParametrosVigentesPruebas : BaseDePrueba
         ExigirErrorUnidad(errorDinero);
 
         // Enteros con unidad incompatible respecto a la declarada para su código.
+        var errorAcumulado = await parametros.DiasAcumuladoUmbral(fechaConUnidadIncompatible, ct);
+        ExigirErrorUnidad(errorAcumulado);
+
         var errorDias = await parametros.BaseDiasAnio(fechaConUnidadIncompatible, ct);
         ExigirErrorUnidad(errorDias);
 

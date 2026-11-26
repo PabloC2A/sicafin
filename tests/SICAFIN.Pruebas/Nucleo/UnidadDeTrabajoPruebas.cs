@@ -103,16 +103,16 @@ public sealed class UnidadDeTrabajoPruebas : BaseDePrueba
         Assert.Single(detalles);
 
         // Registro secuencial: revierte tx1 y abre tx2 limpia sin SQLITE_BUSY.
-        var resultadoSecuencial = await uow.EjecutarSecuencialTrasRechazo(tx1, async tx2 =>
+        var resultadoSecuencial = await uow.EjecutarSecuencialTrasRechazo(tx1, async (tx2, ctEvidencia) =>
         {
             await tx2.Conexion.ExecuteAsync(
                 new CommandDefinition(
                     "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (@id, @art, 'PRUEBA_SECUENCIAL', 50, 'DIAS', '2026-01-01');",
                     new { id = evidenciaId, art = ArticuloSemilla },
                     tx2.Transaccion,
-                    cancellationToken: ct));
+                    cancellationToken: ctEvidencia));
 
-            var confirmacion = await tx2.Confirmar(ct);
+            var confirmacion = await tx2.Confirmar(ctEvidencia);
             return confirmacion.EsExito ? Resultado<Guid>.Exito(evidenciaId) : Resultado<Guid>.Fallo(confirmacion.Error);
         }, ct);
 
@@ -144,19 +144,25 @@ public sealed class UnidadDeTrabajoPruebas : BaseDePrueba
         using var cancelacionCliente = new CancellationTokenSource();
         await cancelacionCliente.CancelAsync();
 
-        var resultadoSecuencial = await uow.EjecutarSecuencialTrasRechazo(tx1, async tx2 =>
+        var delegadoEjecutado = false;
+        var resultadoSecuencial = await uow.EjecutarSecuencialTrasRechazo(tx1, async (tx2, ctEvidencia) =>
         {
+            delegadoEjecutado = true;
+            Assert.False(ctEvidencia.IsCancellationRequested);
+            ctEvidencia.ThrowIfCancellationRequested();
+
             await tx2.Conexion.ExecuteAsync(
                 new CommandDefinition(
                     "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (@id, @art, 'PRUEBA_EVIDENCIA_CANCELADA', 99, 'DIAS', '2026-01-01');",
                     new { id = evidenciaId, art = ArticuloSemilla },
                     tx2.Transaccion,
-                    cancellationToken: CancellationToken.None));
+                    cancellationToken: ctEvidencia));
 
-            var confirmacion = await tx2.Confirmar(CancellationToken.None);
+            var confirmacion = await tx2.Confirmar(ctEvidencia);
             return confirmacion.EsExito ? Resultado<Guid>.Exito(evidenciaId) : Resultado<Guid>.Fallo(confirmacion.Error);
         }, cancelacionCliente.Token);
 
+        Assert.True(delegadoEjecutado);
         Assert.True(resultadoSecuencial.EsExito);
         Assert.Equal(evidenciaId, resultadoSecuencial.Valor);
 

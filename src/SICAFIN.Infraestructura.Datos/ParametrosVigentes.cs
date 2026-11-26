@@ -76,7 +76,7 @@ public sealed class ParametrosVigentes : IParametrosVigentes
 
     /// <inheritdoc />
     public Task<Resultado<int?>> DiasAcumuladoUmbral(DateOnly fecha, CancellationToken ct = default) =>
-        ObtenerEntero("DIAS_ACUMULADO_UMBRAL", fecha, ct);
+        ObtenerEntero("DIAS_ACUMULADO_UMBRAL", "DIAS", fecha, ct);
 
     /// <inheritdoc />
     public Task<Resultado<bool?>> TopeResuInclusivo(DateOnly fecha, CancellationToken ct = default) =>
@@ -84,11 +84,11 @@ public sealed class ParametrosVigentes : IParametrosVigentes
 
     /// <inheritdoc />
     public Task<Resultado<int?>> BaseDiasAnio(DateOnly fecha, CancellationToken ct = default) =>
-        ObtenerEntero("BASE_DIAS_ANIO", fecha, ct);
+        ObtenerEntero("BASE_DIAS_ANIO", "DIAS", fecha, ct);
 
     /// <inheritdoc />
     public Task<Resultado<int?>> MesesInactividad(DateOnly fecha, CancellationToken ct = default) =>
-        ObtenerEntero("MESES_INACTIVIDAD_CUENTA", fecha, ct);
+        ObtenerEntero("MESES_INACTIVIDAD_CUENTA", "MESES", fecha, ct);
 
     private async Task<Resultado<Dinero?>> ObtenerDinero(string codigo, DateOnly fecha, CancellationToken ct)
     {
@@ -122,7 +122,7 @@ public sealed class ParametrosVigentes : IParametrosVigentes
         };
     }
 
-    private async Task<Resultado<int?>> ObtenerEntero(string codigo, DateOnly fecha, CancellationToken ct)
+    private async Task<Resultado<int?>> ObtenerEntero(string codigo, string unidadEsperada, DateOnly fecha, CancellationToken ct)
     {
         var parametro = await ObtenerVigente(codigo, fecha, ct).ConfigureAwait(false);
         if (parametro is null)
@@ -130,10 +130,9 @@ public sealed class ParametrosVigentes : IParametrosVigentes
             return Resultado<int?>.Exito(null);
         }
 
-        var unidadEsperada = UnidadEsperadaEntero(codigo);
-        if (unidadEsperada is null || !string.Equals(parametro.Unidad, unidadEsperada, StringComparison.Ordinal))
+        if (!string.Equals(parametro.Unidad, unidadEsperada, StringComparison.Ordinal))
         {
-            return ErrorUnidadIncompatible(codigo, unidadEsperada ?? "unidad entera declarada", parametro.Unidad);
+            return ErrorUnidadIncompatible(codigo, unidadEsperada, parametro.Unidad);
         }
 
         if (parametro.Valor is < int.MinValue or > int.MaxValue)
@@ -161,39 +160,6 @@ public sealed class ParametrosVigentes : IParametrosVigentes
 
         return Resultado<bool?>.Exito(parametro.Valor != 0);
     }
-
-    /// <summary>
-    /// Unidad declarada en <c>05_semilla.sql</c> para cada código entero de <c>reg_parametro_normativo</c>.
-    /// Cualquier código sin unidad entera declarada o con unidad discrepante falla cerrado.
-    /// </summary>
-    private static string? UnidadEsperadaEntero(string codigo) => codigo switch
-    {
-        "DIAS_ACUMULADO_UMBRAL"
-            or "BASE_DIAS_ANIO"
-            or "DIAS_ALERTA_CASTIGO"
-            or "PLAZO_VIGENCIA_INMOVILIZACION_UAFE"
-            or "PLAZO_DERECHOS_TITULAR" => "DIAS",
-        "PLAZO_ROS"
-            or "PLAZO_TRANSFERENCIA_FONDOS_RETENIDOS"
-            or "PLAZO_CORRECCION_VALIDACION_UAFE"
-            or "DIA_LIMITE_NO_REPORTE"
-            or "PLAZO_NOTIFICACION_VULNERACION"
-            or "PLAZO_SUPLENCIA_OC"
-            or "PLAZO_DESIGNACION_OC"
-            or "PLAZO_AVISO_SALIDA_OC"
-            or "PLAZO_NOTIFICACION_TITULAR"
-            or "PLAZO_NOTIFICACION_ENCARGADO" => "DIAS_TERMINO",
-        "PLAZO_EJECUCION_INMOVILIZACION_UAFE" => "HORAS",
-        "DIA_LIMITE_RESU" => "DIA_DEL_MES",
-        "MESES_INACTIVIDAD_CUENTA"
-            or "VIGENCIA_CALIFICACION_OC"
-            or "MESES_REVISION_MANUAL"
-            or "MAX_MESES_ACTUALIZACION_CONTRAPARTE"
-            or "MESES_TENENCIA_BIEN" => "MESES",
-        "MINIMO_SOCIOS"
-            or "LIM5_MIN_SOCIOS_CON_SALDO" => "SOCIOS",
-        _ => null,
-    };
 
     private static Error ErrorUnidadIncompatible(string codigo, string unidadEsperada, string unidadEncontrada) =>
         Error.Tecnico(

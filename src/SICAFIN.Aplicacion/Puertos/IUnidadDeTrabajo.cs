@@ -86,9 +86,11 @@ public interface IUnidadDeTrabajo
     /// <summary>
     /// Aplica registro secuencial tras un rechazo que exige evidencia (alertas PLA o intentos
     /// fallidos): revierte y cierra la transacción rechazada antes de abrir la segunda transacción.
+    /// Tanto la reversión como el registro de evidencia se ejecutan con <see cref="CancellationToken.None"/>
+    /// para no perder trazabilidad obligatoria si el cliente cancela tras el rechazo.
     /// </summary>
     Task<Resultado<T>> EjecutarSecuencialTrasRechazo<T>(
         ITransaccionUnidadDeTrabajo transaccionRechazada,
-        Func<ITransaccionUnidadDeTrabajo, Task<Resultado<T>>> registroSecuencial,
+        Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado<T>>> registroSecuencial,
         CancellationToken ct = default);
 }
