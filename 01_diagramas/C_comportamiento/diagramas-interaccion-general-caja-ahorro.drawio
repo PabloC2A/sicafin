@@ -1,0 +1,386 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="ig0" name="Portada">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ig0_v1" value="Diagramas de interacción general · SICAFIN" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="ig0_v2" value="¿En qué orden se encadenan las secuencias en una jornada y en el cierre de mes?" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="ig0_v3" value="&lt;b&gt;Tipo UML:&lt;/b&gt; diagrama de interacción general&lt;br&gt;&lt;b&gt;Grupo:&lt;/b&gt; C · Comportamiento&lt;br&gt;&lt;b&gt;Vista 4+1:&lt;/b&gt; Procesos&lt;br&gt;&lt;b&gt;Prioridad en SICAFIN:&lt;/b&gt; Opcional&lt;br&gt;&lt;br&gt;&lt;b&gt;Quién lo usa&lt;/b&gt;&lt;br&gt;Integrador y desarrollador (orden de los cierres); operador del cierre; tester de punta a punta&lt;br&gt;&lt;br&gt;&lt;b&gt;Cuándo consultarlo&lt;/b&gt;&lt;br&gt;Al implementar el cierre diario y el cierre de mes, para no saltar ni repetir pasos." style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#f5f5f5;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="20" y="100" width="560" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="ig0_v4" value="&lt;b&gt;Páginas de este archivo&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="430" width="900" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="ig0_v5" value="Página" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="455" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ig0_v6" value="Qué muestra" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="455" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ig0_v7" value="Relacionado con" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="455" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ig0_v8" value="IG-01 Jornada diaria de la caja" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="479" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="ig0_v9" value="Usos de interacción (marcos ref) a las secuencias, con decisiones, ciclos y opcionales." style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="400" y="479" width="760" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="ig0_v10" value="SD-D1.1, SD-D1.2, SD-D1.3, SD-D1.4, SD-D1.5, SD-D1.7, SD-D13.1, SD-D15.1, SD-D15.3, SD-D15.7, SD-D16.1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="479" width="360" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="ig0_v11" value="IG-02 Cierre de mes" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="517" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="ig0_v12" value="Usos de interacción (marcos ref) a las secuencias, con decisiones, ciclos y opcionales." style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="400" y="517" width="760" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="ig0_v13" value="SD-D10.4, SD-D10.7, SD-D15.2, SD-D15.4, SD-D15.6, SD-D16.1, SD-D7.1, SD-D8.1, SD-D8.3, SD-D8.4" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="517" width="360" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="archivado_adr038" value="Estado: ARCHIVED (ADR-038). Ninguna unidad de implementación lo cita; se conserva como referencia y no se mantiene. El diseño vigente está en clases, estados, secuencias, actividad, paquetes, componentes, despliegue y modelos de datos." style="text;html=1;strokeColor=#b85450;fillColor=#f8cecc;whiteSpace=wrap;align=left;verticalAlign=middle;spacingLeft=6;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="-40" width="1500" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="v13" name="IG-01 Jornada diaria de la caja">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v13_v1" value="Diagrama de panorama de interacción · Jornada diaria de la caja" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v2" value="Actividad cuyos nodos son usos de interacción (marcos ref) a los diagramas de secuencia de diagramas-secuencia-caja-ahorro.drawio. Muestra el orden en que se combinan los casos de uso en la operación real." style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v3" value="" style="ellipse;fillColor=strokeColor;html=1;" vertex="1" parent="1">
+          <mxGeometry x="628" y="130" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v4" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="190" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v5" value="SD-D13.1 Iniciar sesión" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v13_v4">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e6" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v3" target="v13_v4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v7" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="280" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v8" value="SD-D1.1 Abrir turno" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v13_v7">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e9" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v4" target="v13_v7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v10" value="" style="rhombus;html=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="370" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e11" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v7" target="v13_v10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v12" value="" style="rhombus;html=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="440" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e13" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v10" target="v13_v12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v14" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="150.0" y="520" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v15" value="SD-D1.2 Depositar ahorro" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v13_v14">
+          <mxGeometry x="0" y="0" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e16" value="[depósito]" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v12" target="v13_v14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v17" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="400.0" y="520" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v18" value="SD-D1.3 Retirar ahorro" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v13_v17">
+          <mxGeometry x="0" y="0" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e19" value="[retiro]" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v12" target="v13_v17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v20" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="650.0" y="520" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v21" value="SD-D1.4 Cobrar cuota de crédito" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v13_v20">
+          <mxGeometry x="0" y="0" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e22" value="[cuota de crédito]" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v12" target="v13_v20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v23" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="900.0" y="520" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v24" value="SD-D1.5 Cobrar cargo del socio" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v13_v23">
+          <mxGeometry x="0" y="0" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e25" value="[cargo]" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v12" target="v13_v23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v26" value="" style="rhombus;html=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="610" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e27" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v14" target="v13_v26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e28" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v17" target="v13_v26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e29" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v20" target="v13_v26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e30" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v23" target="v13_v26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v31" value="" style="rhombus;html=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="680" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e32" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v26" target="v13_v31">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e33" value="[hay socios por atender]" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v31" target="v13_v10">
+          <mxGeometry x="-0.75" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="80" y="700" />
+              <mxPoint x="80" y="390" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v13_v34" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="750" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v35" value="SD-D1.7 Cerrar turno con arqueo" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v13_v34">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e36" value="[else]" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v31" target="v13_v34">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v37" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="840" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v38" value="SD-D16.1 Respaldar y restaurar la base" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v13_v37">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e39" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v34" target="v13_v37">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v40" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="930" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v41" value="SD-D15.1 Devengar interés diario" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v13_v40">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e42" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v37" target="v13_v40">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v43" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="1020" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v44" value="SD-D15.3 Generar mora y debitar cuotas vencidas" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v13_v43">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e45" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v40" target="v13_v43">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v46" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="1110" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v47" value="SD-D15.7 Sellar bitácora" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v13_v46">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e48" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v43" target="v13_v46">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v49" value="" style="ellipse;html=1;shape=endState;fillColor=strokeColor;" vertex="1" parent="1">
+          <mxGeometry x="626" y="1200" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_e50" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v13_v46" target="v13_v49">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v51" value="sd Jornada diaria de la caja" style="shape=umlFrame;whiteSpace=wrap;html=1;width=210;height=22;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=6;fontSize=11;fontStyle=1;width=260;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="1200" height="1160" as="geometry" />
+        </mxCell>
+        <mxCell id="v13_v52" value="&lt;b&gt;Secuencias usadas&lt;/b&gt;&lt;br&gt;SD-D13.1 Iniciar sesión&lt;br&gt;SD-D1.1 Abrir turno&lt;br&gt;SD-D1.2 Depositar ahorro&lt;br&gt;SD-D1.3 Retirar ahorro&lt;br&gt;SD-D1.4 Cobrar cuota de crédito&lt;br&gt;SD-D1.5 Cobrar cargo del socio&lt;br&gt;SD-D1.7 Cerrar turno con arqueo&lt;br&gt;SD-D16.1 Respaldar y restaurar la base&lt;br&gt;SD-D15.1 Devengar interés diario&lt;br&gt;SD-D15.3 Generar mora y debitar cuotas vencidas&lt;br&gt;SD-D15.7 Sellar bitácora" style="shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="110" width="300" height="206" as="geometry" />
+        </mxCell>
+        <mxCell id="archivado_adr038" value="Estado: ARCHIVED (ADR-038). Ninguna unidad de implementación lo cita; se conserva como referencia y no se mantiene. El diseño vigente está en clases, estados, secuencias, actividad, paquetes, componentes, despliegue y modelos de datos." style="text;html=1;strokeColor=#b85450;fillColor=#f8cecc;whiteSpace=wrap;align=left;verticalAlign=middle;spacingLeft=6;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="-40" width="1500" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="v14" name="IG-02 Cierre de mes">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v14_v1" value="Diagrama de panorama de interacción · Cierre de mes" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v2" value="Actividad cuyos nodos son usos de interacción (marcos ref) a los diagramas de secuencia de diagramas-secuencia-caja-ahorro.drawio. Muestra el orden en que se combinan los casos de uso en la operación real." style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v3" value="" style="ellipse;fillColor=strokeColor;html=1;" vertex="1" parent="1">
+          <mxGeometry x="628" y="130" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v4" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="190" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v5" value="SD-D15.2 Capitalizar intereses" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v14_v4">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e6" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v3" target="v14_v4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v7" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="280" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v8" value="SD-D15.4 Depreciar activos fijos" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v14_v7">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e9" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v4" target="v14_v7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v10" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="370" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v11" value="SD-D8.3 Cuadrar auxiliares con la contabilidad" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v14_v10">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e12" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v7" target="v14_v10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v13" value="" style="rhombus;html=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="460" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e14" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v10" target="v14_v13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v15" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="530" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v16" value="SD-D8.1 Registrar asiento manual" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v14_v15">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e17" value="[hay diferencias por ajustar]" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v13" target="v14_v15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v18" value="" style="rhombus;html=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="620" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e19" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v15" target="v14_v18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e20" value="[else]" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v13" target="v14_v18">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="970" y="480" />
+              <mxPoint x="970" y="640" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v14_v21" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="690" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v22" value="SD-D16.1 Respaldar y restaurar la base" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v14_v21">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e23" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v18" target="v14_v21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v24" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="780" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v25" value="SD-D8.4 Cerrar período contable" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v14_v24">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e26" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v21" target="v14_v24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v27" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="870" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v28" value="SD-D10.7 Consultar reportes contables básicos" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v14_v27">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e29" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v24" target="v14_v27">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v30" value="" style="rhombus;html=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="960" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e31" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v27" target="v14_v30">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v32" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="1030" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v33" value="SD-D7.1 Calificar y provisionar cartera" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v14_v32">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e34" value="[fin de trimestre]" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v30" target="v14_v32">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v35" value="" style="rhombus;html=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="1120" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e36" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v32" target="v14_v35">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e37" value="[else]" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v30" target="v14_v35">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="970" y="980" />
+              <mxPoint x="970" y="1140" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v14_v38" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="1190" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v39" value="SD-D10.4 Generar estructura y registrar su envío manual" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v14_v38">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e40" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v35" target="v14_v38">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v41" value="ref" style="shape=umlFrame;whiteSpace=wrap;html=1;width=34;height=18;boundedLbl=1;verticalAlign=middle;align=center;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="460" y="1280" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v42" value="SD-D15.6 Evaluar reglas de cumplimiento" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=10;spacingLeft=30;" vertex="1" parent="v14_v41">
+          <mxGeometry x="0" y="0" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e43" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v38" target="v14_v41">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v44" value="" style="ellipse;html=1;shape=endState;fillColor=strokeColor;" vertex="1" parent="1">
+          <mxGeometry x="626" y="1370" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_e45" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v14_v41" target="v14_v44">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v46" value="sd Cierre de mes" style="shape=umlFrame;whiteSpace=wrap;html=1;width=210;height=22;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=6;fontSize=11;fontStyle=1;width=260;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="1200" height="1330" as="geometry" />
+        </mxCell>
+        <mxCell id="v14_v47" value="&lt;b&gt;Secuencias usadas&lt;/b&gt;&lt;br&gt;SD-D15.2 Capitalizar intereses&lt;br&gt;SD-D15.4 Depreciar activos fijos&lt;br&gt;SD-D8.3 Cuadrar auxiliares con la contabilidad&lt;br&gt;SD-D8.1 Registrar asiento manual&lt;br&gt;SD-D16.1 Respaldar y restaurar la base&lt;br&gt;SD-D8.4 Cerrar período contable&lt;br&gt;SD-D10.7 Consultar reportes contables básicos&lt;br&gt;SD-D7.1 Calificar y provisionar cartera&lt;br&gt;SD-D10.4 Generar estructura y registrar su envío manual&lt;br&gt;SD-D15.6 Evaluar reglas de cumplimiento" style="shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="110" width="300" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="archivado_adr038" value="Estado: ARCHIVED (ADR-038). Ninguna unidad de implementación lo cita; se conserva como referencia y no se mantiene. El diseño vigente está en clases, estados, secuencias, actividad, paquetes, componentes, despliegue y modelos de datos." style="text;html=1;strokeColor=#b85450;fillColor=#f8cecc;whiteSpace=wrap;align=left;verticalAlign=middle;spacingLeft=6;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="-40" width="1500" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

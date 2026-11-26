@@ -27,4 +27,4 @@ Se activa la migración del adaptador de persistencia (`SICAFIN.Infraestructura.
 
 ---
 
-Copia de trabajo de `../Planificacion/00_gobernanza/ADR.md` (registro oficial de los ADR). Se actualiza allí y se vuelve a copiar; los ADR del código que formaliza `SCRUM-27` (ADR-10 a ADR-13) se agregan en esta carpeta.
+Copia de trabajo de [`00_gobernanza/ADR.md`](../../00_gobernanza/ADR.md) (registro oficial de los ADR). Se actualiza allí y se vuelve a copiar; los ADR del código que formaliza `SCRUM-27` (ADR-10 a ADR-13) se agregan en esta carpeta.

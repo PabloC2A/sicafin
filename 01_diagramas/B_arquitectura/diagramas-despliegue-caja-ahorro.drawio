@@ -1,0 +1,917 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="dp0" name="Portada">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="dp0_v1" value="Diagramas de despliegue · SICAFIN" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v2" value="¿Dónde corre cada ejecutable, dónde está la base y el respaldo, y cómo se comunican los equipos?" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v3" value="&lt;b&gt;Tipo UML:&lt;/b&gt; diagrama de despliegue&lt;br&gt;&lt;b&gt;Grupo:&lt;/b&gt; B · Arquitectura&lt;br&gt;&lt;b&gt;Vista 4+1:&lt;/b&gt; Física, Procesos&lt;br&gt;&lt;b&gt;Prioridad en SICAFIN:&lt;/b&gt; Recomendado&lt;br&gt;&lt;br&gt;&lt;b&gt;Quién lo usa&lt;/b&gt;&lt;br&gt;Administrador de sistemas e ingeniero de redes (instalan); arquitecto; auditor de TI (revisa controles); gerencia (aprueba compras)&lt;br&gt;&lt;br&gt;&lt;b&gt;Cuándo consultarlo&lt;/b&gt;&lt;br&gt;Al preparar el instalador, la red de la oficina y las pruebas de concurrencia (ADR-001)." style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#dae8fc;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="20" y="100" width="560" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v4" value="&lt;b&gt;Parámetros de instalación (DEC-78; transporte en ADR-032)&lt;/b&gt;&lt;br&gt;• gRPC sobre TLS en el puerto 5443&lt;br&gt;• 2 estaciones de caja, 1 de contabilidad, 1 de gerencia y crédito, más el equipo principal&lt;br&gt;• Impresora por caja y una de red; UPS en el equipo principal" style="shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="600" y="100" width="500" height="69" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v5" value="&lt;b&gt;Páginas de este archivo&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="430" width="900" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v6" value="Página" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="455" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v7" value="Qué muestra" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="455" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v8" value="Relacionado con" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="455" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v9" value="DP-01 Despliegue" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="479" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v10" value="Diagrama de despliegue: nodos, entornos de ejecución, artefactos y caminos de comunicación (cliente-servidor en la LAN); PostgreSQL como alternativa." style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="400" y="479" width="760" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v11" value="ADR-001 · SC-2" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="479" width="360" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v12" value="DP-02 Artefactos y componentes" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="517" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v13" value="Diagrama de despliegue: qué componentes manifiesta cada ejecutable («manifest»)." style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="400" y="517" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v14" value="PQ-01 · CP-01" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="517" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v15" value="DP-03 Procesos en ejecución" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="541" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v16" value="Estructura compuesta con clases activas: procesos, hilos y archivos que usan; mecanismos y metas de rendimiento." style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="400" y="541" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v17" value="ADR-001 · RNF-02" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="541" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v18" value="DP-04 Topología de red" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="565" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v19" value="Red local de la oficina: servidor, estaciones, impresoras, respaldo y reglas (complemento, no UML)." style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="400" y="565" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v20" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="565" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v21" value="DP-05 Roles por estación" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="589" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v22" value="Qué actor trabaja en qué equipo y qué módulos usa (complemento)." style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="400" y="589" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v23" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="589" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v24" value="DP-06 Criterio de desacople" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="613" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v25" value="Opciones de arquitectura en la LAN y por qué se separa la interfaz del backend (complemento)." style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="400" y="613" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp0_v26" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="613" width="360" height="24" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="v17" name="DP-01 Despliegue">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="marco_uml" value="dep Despliegue" vertex="1" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fillColor=none;width=138;height=24;fontStyle=1;fontSize=11;align=left;spacingLeft=6;verticalAlign=top;">
+          <mxGeometry x="20" y="80" width="1542" height="736" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v1" value="Diagrama de despliegue · cliente-servidor en la LAN (ADR-001 opción B)" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v2" value="El equipo principal es el servidor de la oficina: corre SICAFIN.Servicio (todo el backend) y guarda caja.db; nadie más abre la base. Cada estación corre solo la interfaz (SICAFIN.Escritorio), desacoplada, que habla con el servicio por la red local. Los números en los caminos son la multiplicidad de cada extremo." style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v3" value="«device»&lt;br&gt;&lt;b&gt;Equipo principal (servidor de la oficina)&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#e1d5e7;" vertex="1" parent="1">
+          <mxGeometry x="666.0" y="110.0" width="520" height="520" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v4" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Windows · servicio de Windows · .NET 10&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#ffffff;" vertex="1" parent="v17_v3">
+          <mxGeometry x="20" y="60" width="240" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v4b" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Windows · sesión interactiva local · .NET 10 Desktop&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#ffffff;" vertex="1" parent="v17_v3">
+          <mxGeometry x="275" y="60" width="225" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v5" value="«artifact»&lt;br&gt;&lt;b&gt;SICAFIN.Servicio.exe&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:9px'&gt;backend: host gRPC, aplicación, dominio, datos, planificador, respaldo · sesión técnica sistema solo interna, nunca por gRPC&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#ffffff;" vertex="1" parent="v17_v4">
+          <mxGeometry x="15" y="60" width="210" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v6" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v17_v5">
+          <mxGeometry x="200" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v7" value="«artifact»&lt;br&gt;&lt;b&gt;SICAFIN.Escritorio.exe&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:9px'&gt;consola de administración local via gRPC loopback (fuera de sesión 0)&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#ffffff;" vertex="1" parent="v17_v4b">
+          <mxGeometry x="15" y="70" width="195" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v8" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v17_v7">
+          <mxGeometry x="175" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v9" value="«artifact»&lt;br&gt;&lt;b&gt;appsettings.json&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:9px'&gt;certificado TLS, ruta de la base, horario del planificador&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#f5f5f5;" vertex="1" parent="v17_v4">
+          <mxGeometry x="15" y="145" width="210" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v10" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v17_v9">
+          <mxGeometry x="420" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v11" value="«artifact»&lt;br&gt;&lt;b&gt;caja.db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:9px'&gt;SQLite3 Multiple Ciphers (compatible SQLCipher v4) · WAL · disco local&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#ffffff;" vertex="1" parent="v17_v3">
+          <mxGeometry x="20" y="300" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v12" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v17_v11">
+          <mxGeometry x="220" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v13" value="«artifact»&lt;br&gt;&lt;b&gt;00 a 06 *.sql&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:9px'&gt;esquema canónico 03_datos/modelo-fisico-sqlite/&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#ffffff;" vertex="1" parent="v17_v3">
+          <mxGeometry x="270" y="300" width="230" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v14" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v17_v13">
+          <mxGeometry x="210" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v15" value="«artifact»&lt;br&gt;&lt;b&gt;respaldo-AAAAMMDD.db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:9px'&gt;copia cifrada con huella antes de cada cierre; se copia a otro equipo de la red&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#ffffff;" vertex="1" parent="v17_v3">
+          <mxGeometry x="20" y="390" width="480" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v16" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v17_v15">
+          <mxGeometry x="460" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v17" value="«device»&lt;br&gt;&lt;b&gt;Estación de contabilidad&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="110.0" width="420" height="184" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v18" value="«executionEnvironment»&lt;br&gt;Windows · .NET 10 Desktop" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#ffffff;fontSize=10;" vertex="1" parent="v17_v17">
+          <mxGeometry x="15" y="58" width="260" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v19" value="«artifact»&lt;br&gt;&lt;b&gt;SICAFIN.Escritorio.exe&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:9px'&gt;interfaz; sin acceso a la base&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#ffffff;" vertex="1" parent="v17_v18">
+          <mxGeometry x="12" y="54" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v20" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v17_v19">
+          <mxGeometry x="210" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v21" value="roles: Contador" style="text;html=1;whiteSpace=wrap;fontSize=9;" vertex="1" parent="v17_v17">
+          <mxGeometry x="285" y="55" width="125" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_e22" value="«LAN» gRPC HTTP/2 + TLS · 5443" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v17_v17" target="v17_v3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_m23" value="1" style="edgeLabel;html=1;fontSize=10;" vertex="1" connectable="0" parent="v17_e22">
+          <mxGeometry x="-0.88" y="-10" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v17_m24" value="1" style="edgeLabel;html=1;fontSize=10;" vertex="1" connectable="0" parent="v17_e22">
+          <mxGeometry x="0.88" y="-10" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v17_v25" value="«device»&lt;br&gt;&lt;b&gt;Estación de gerencia y crédito&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="310.0" width="420" height="184" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v26" value="«executionEnvironment»&lt;br&gt;Windows · .NET 10 Desktop" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#ffffff;fontSize=10;" vertex="1" parent="v17_v25">
+          <mxGeometry x="15" y="58" width="260" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v27" value="«artifact»&lt;br&gt;&lt;b&gt;SICAFIN.Escritorio.exe&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:9px'&gt;interfaz; sin acceso a la base&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#ffffff;" vertex="1" parent="v17_v26">
+          <mxGeometry x="12" y="54" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v28" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v17_v27">
+          <mxGeometry x="210" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v29" value="roles: Oficial de crédito, Representante legal, Secretario, Oficial de cumplimiento, Auditor" style="text;html=1;whiteSpace=wrap;fontSize=9;" vertex="1" parent="v17_v25">
+          <mxGeometry x="285" y="55" width="125" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_e30" value="«LAN» gRPC HTTP/2 + TLS · 5443" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v17_v25" target="v17_v3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_m31" value="1" style="edgeLabel;html=1;fontSize=10;" vertex="1" connectable="0" parent="v17_e30">
+          <mxGeometry x="-0.88" y="-10" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v17_m32" value="1" style="edgeLabel;html=1;fontSize=10;" vertex="1" connectable="0" parent="v17_e30">
+          <mxGeometry x="0.88" y="-10" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v17_v33" value="«device»&lt;br&gt;&lt;b&gt;Estación de caja&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="510.0" width="420" height="184" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v34" value="«executionEnvironment»&lt;br&gt;Windows · .NET 10 Desktop" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#ffffff;fontSize=10;" vertex="1" parent="v17_v33">
+          <mxGeometry x="15" y="58" width="260" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v35" value="«artifact»&lt;br&gt;&lt;b&gt;SICAFIN.Escritorio.exe&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:9px'&gt;interfaz; sin acceso a la base&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#ffffff;" vertex="1" parent="v17_v34">
+          <mxGeometry x="12" y="54" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v36" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v17_v35">
+          <mxGeometry x="210" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v37" value="roles: Cajero, Supervisor, Usuario interno" style="text;html=1;whiteSpace=wrap;fontSize=9;" vertex="1" parent="v17_v33">
+          <mxGeometry x="285" y="55" width="125" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_e38" value="«LAN» gRPC HTTP/2 + TLS · 5443" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v17_v33" target="v17_v3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_m39" value="2" style="edgeLabel;html=1;fontSize=10;" vertex="1" connectable="0" parent="v17_e38">
+          <mxGeometry x="-0.88" y="-10" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v17_m40" value="1" style="edgeLabel;html=1;fontSize=10;" vertex="1" connectable="0" parent="v17_e38">
+          <mxGeometry x="0.88" y="-10" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v17_v41" value="«device»&lt;br&gt;&lt;b&gt;Impresora de comprobantes&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="56.0" y="720.0" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_e42" value="«USB»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v17_v33" target="v17_v41">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v43" value="«device»&lt;br&gt;&lt;b&gt;Equipo de respaldo en la red local&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="656.0" y="690.0" width="230" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_e44" value="«LAN»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v17_v3" target="v17_v43">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v45" value="«device»&lt;br&gt;&lt;b&gt;Servidor PostgreSQL&lt;/b&gt;&lt;br&gt;{opcional: solo si la prueba de ADR-001 no pasa}" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;fontColor=#777777;" vertex="1" parent="1">
+          <mxGeometry x="916.0" y="690.0" width="250" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_e46" value="«LAN» {opcional}" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v17_v3" target="v17_v45">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v47" value="«device»&lt;br&gt;&lt;b&gt;Impresora de red&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1246.0" y="560.0" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_e48" value="«LAN»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v17_v3" target="v17_v47">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1216.0" y="520.0" />
+              <mxPoint x="1216.0" y="600.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v17_v49" value="&lt;b&gt;Fuera del sistema&lt;/b&gt;&lt;br&gt;Portales de la SEPS y la UAFE: no hay camino de comunicación con SICAFIN. El contador y el oficial de cumplimiento descargan el archivo generado y lo suben a mano con el navegador; luego registran fecha y acuse (CU-D10.4, CU-D11.3, CU-D11.4)." style="shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1246.0" y="110.0" width="300" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="v17_v50" value="&lt;b&gt;Parámetros de instalación (DEC-78)&lt;/b&gt;&lt;br&gt;• Windows en todos los equipos&lt;br&gt;• Puerto 5443 y certificado del servicio emitido en la instalación (ADR-032)&lt;br&gt;• 2 cajas, 1 contabilidad, 1 gerencia y crédito&lt;br&gt;• Impresora USB por caja y una de red&lt;br&gt;• UPS para el equipo principal y el switch" style="shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1246.0" y="340.0" width="300" height="99" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="v21" name="DP-02 Artefactos y componentes">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="marco_uml" value="dep Artefactos y componentes" vertex="1" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fillColor=none;width=236;height=24;fontStyle=1;fontSize=11;align=left;spacingLeft=6;verticalAlign=top;">
+          <mxGeometry x="24" y="90" width="1472" height="446" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v1" value="Diagrama de despliegue · qué componentes manifiesta cada artefacto" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v2" value="Cada ejecutable es un artefacto que manifiesta los componentes que lleva compilados («manifest»). La interfaz y el backend se entregan por separado: actualizar uno no obliga a reinstalar el otro mientras el contrato (SICAFIN.Contratos) no cambie." style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v3" value="«artifact»&lt;br&gt;&lt;b&gt;SICAFIN.Servicio.exe&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="60" y="120" width="300" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v4" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v21_v3">
+          <mxGeometry x="280" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v5" value="«artifact»&lt;br&gt;&lt;b&gt;SICAFIN.Escritorio.exe&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="820" y="120" width="300" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v6" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v21_v5">
+          <mxGeometry x="280" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v7" value="«component»&lt;br&gt;&lt;b&gt;SICAFIN.Servicio&lt;/b&gt;" style="html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;rounded=0;fillColor=#e1d5e7;" vertex="1" parent="1">
+          <mxGeometry x="40" y="330" width="330" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v8" value="" style="shape=module;jettyWidth=8;jettyHeight=4;html=1;fillColor=#ffffff;" vertex="1" parent="v21_v7">
+          <mxGeometry x="304" y="6" width="18" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v9" value="«component»&lt;br&gt;&lt;b&gt;SICAFIN.Aplicacion&lt;/b&gt;" style="html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;rounded=0;fillColor=#d5e8d4;" vertex="1" parent="1">
+          <mxGeometry x="410" y="330" width="330" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v10" value="" style="shape=module;jettyWidth=8;jettyHeight=4;html=1;fillColor=#ffffff;" vertex="1" parent="v21_v9">
+          <mxGeometry x="304" y="6" width="18" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v11" value="«component»&lt;br&gt;&lt;b&gt;SICAFIN.Dominio&lt;/b&gt;" style="html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;rounded=0;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="330" width="330" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v12" value="" style="shape=module;jettyWidth=8;jettyHeight=4;html=1;fillColor=#ffffff;" vertex="1" parent="v21_v11">
+          <mxGeometry x="304" y="6" width="18" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v13" value="«component»&lt;br&gt;&lt;b&gt;SICAFIN.Contratos&lt;/b&gt;" style="html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;rounded=0;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="330" width="330" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v14" value="" style="shape=module;jettyWidth=8;jettyHeight=4;html=1;fillColor=#ffffff;" vertex="1" parent="v21_v13">
+          <mxGeometry x="304" y="6" width="18" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v15" value="«component»&lt;br&gt;&lt;b&gt;SICAFIN.Infraestructura.Datos&lt;/b&gt;" style="html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;rounded=0;fillColor=#f8cecc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="450" width="330" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v16" value="" style="shape=module;jettyWidth=8;jettyHeight=4;html=1;fillColor=#ffffff;" vertex="1" parent="v21_v15">
+          <mxGeometry x="304" y="6" width="18" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v17" value="«component»&lt;br&gt;&lt;b&gt;SICAFIN.Infraestructura.Reportes&lt;/b&gt;" style="html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;rounded=0;fillColor=#f8cecc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="450" width="330" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v18" value="" style="shape=module;jettyWidth=8;jettyHeight=4;html=1;fillColor=#ffffff;" vertex="1" parent="v21_v17">
+          <mxGeometry x="304" y="6" width="18" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v19" value="«component»&lt;br&gt;&lt;b&gt;SICAFIN.Infraestructura.Operacion&lt;/b&gt;" style="html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;rounded=0;fillColor=#f8cecc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="450" width="330" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v20" value="" style="shape=module;jettyWidth=8;jettyHeight=4;html=1;fillColor=#ffffff;" vertex="1" parent="v21_v19">
+          <mxGeometry x="304" y="6" width="18" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v21" value="«component»&lt;br&gt;&lt;b&gt;SICAFIN.Escritorio&lt;/b&gt;" style="html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;rounded=0;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="450" width="330" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_v22" value="" style="shape=module;jettyWidth=8;jettyHeight=4;html=1;fillColor=#ffffff;" vertex="1" parent="v21_v21">
+          <mxGeometry x="304" y="6" width="18" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_e23" value="«manifest»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v21_v3" target="v21_v7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_e24" value="«manifest»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v21_v3" target="v21_v9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_e25" value="«manifest»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v21_v3" target="v21_v11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_e26" value="«manifest»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v21_v3" target="v21_v13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_e27" value="«manifest»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v21_v3" target="v21_v15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_e28" value="«manifest»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v21_v3" target="v21_v17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_e29" value="«manifest»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v21_v3" target="v21_v19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_e30" value="«manifest»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v21_v5" target="v21_v21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_e31" value="«manifest»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v21_v5" target="v21_v13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v21_e32" value="«manifest»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v21_v5" target="v21_v17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="v9" name="DP-03 Procesos en ejecución">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="marco_uml" value="class SICAFIN en ejecución" vertex="1" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fillColor=none;width=222;height=24;fontStyle=1;fontSize=11;align=left;spacingLeft=6;verticalAlign=top;">
+          <mxGeometry x="24" y="80" width="1542" height="406" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v1" value="Procesos en ejecución · qué corre a la vez y cómo se comunica" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v2" value="Clases activas (rectángulo con doble barra lateral): procesos «process» e hilos «thread» como partes de su proceso. Hasta 5 sesiones de SICAFIN.Escritorio hablan con un solo SICAFIN.Servicio, el único que abre la base. La sesión técnica de sistema solo opera dentro de SICAFIN.Servicio y nunca se acepta por gRPC. SQLite admite un escritor a la vez: BEGIN IMMEDIATE serializa escrituras, WAL permite lectura paralela y rechazos auditados usan registro secuencial (ROLLBACK + nueva tx)." style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v3" value="«process»&lt;br&gt;&lt;b&gt;SICAFIN.Escritorio.exe&lt;/b&gt; [uno por estación]" style="shape=process;size=0.03;fixedSize=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=4;fontSize=11;backgroundOutline=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="440" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v4" value="«thread» &lt;b&gt;Hilo de interfaz&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px'&gt;pantallas y vista previa; nunca espera a la red&lt;/span&gt;" style="shape=process;size=0.03;fixedSize=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=4;fontSize=11;backgroundOutline=1;fillColor=#ffffff;" vertex="1" parent="v9_v3">
+          <mxGeometry x="20" y="50" width="400" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v5" value="«thread» &lt;b&gt;Llamadas asíncronas gRPC&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px'&gt;envía comandos y consultas; reintenta con el mismo identificador&lt;/span&gt;" style="shape=process;size=0.03;fixedSize=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=4;fontSize=11;backgroundOutline=1;fillColor=#ffffff;" vertex="1" parent="v9_v3">
+          <mxGeometry x="20" y="130" width="400" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v6" value="«process»&lt;br&gt;&lt;b&gt;SICAFIN.Servicio.exe&lt;/b&gt; [uno, en el equipo principal]" style="shape=process;size=0.03;fixedSize=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=4;fontSize=11;backgroundOutline=1;fillColor=#e1d5e7;" vertex="1" parent="1">
+          <mxGeometry x="640" y="110" width="560" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v7" value="«thread» &lt;b&gt;Grupo de hilos de Kestrel&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px'&gt;escritura en unidad de trabajo corta; aprobación humana en comandos separados&lt;/span&gt;" style="shape=process;size=0.03;fixedSize=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=4;fontSize=11;backgroundOutline=1;fillColor=#ffffff;" vertex="1" parent="v9_v6">
+          <mxGeometry x="20" y="50" width="520" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v8" value="«thread» &lt;b&gt;Planificador de procesos&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px'&gt;BackgroundService: cierre diario, mensual y de ejercicio (D15); idempotente por fecha; ver SD-D15.C y ES-28&lt;/span&gt;" style="shape=process;size=0.03;fixedSize=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=4;fontSize=11;backgroundOutline=1;fillColor=#ffffff;" vertex="1" parent="v9_v6">
+          <mxGeometry x="20" y="130" width="520" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v9" value="«thread» &lt;b&gt;Tarea de respaldo&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px'&gt;BackupDatabase hacia destino cifrado antes de cada cierre y bajo pedido (D16.1, ADR-031)&lt;/span&gt;" style="shape=process;size=0.03;fixedSize=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=4;fontSize=11;backgroundOutline=1;fillColor=#ffffff;" vertex="1" parent="v9_v6">
+          <mxGeometry x="20" y="210" width="520" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v10" value="«artifact»&lt;br&gt;&lt;b&gt;caja.db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:9px'&gt;SQLite3 Multiple Ciphers · WAL; un escritor, muchos lectores; busy_timeout 5.000 ms; synchronous FULL&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="150" width="230" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v11" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v9_v10">
+          <mxGeometry x="210" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v12" value="«artifact»&lt;br&gt;&lt;b&gt;respaldo-AAAAMMDD.db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:9px'&gt;copia cifrada con huella&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="400" width="230" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v13" value="" style="shape=note;size=4;html=1;fillColor=#ffffff;" vertex="1" parent="v9_v12">
+          <mxGeometry x="210" y="5" width="12" height="15" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_e14" value="gRPC HTTP/2 + TLS · token · id de comando" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v9_v5" target="v9_v7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_e15" value="«use» BEGIN IMMEDIATE … COMMIT" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v9_v7" target="v9_v10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_e16" value="«use» una transacción por lote" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v9_v8" target="v9_v10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_e17" value="«use» BackupDatabase" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v9_v9" target="v9_v10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_e18" value="«create»" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endSize=10;dashed=1;" edge="1" parent="1" source="v9_v9" target="v9_v12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_e19" value="async/await" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=open;endFill=0;endSize=10;" edge="1" parent="1" source="v9_v4" target="v9_v5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v20" value="Mecanismo" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="560" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v21" value="Cómo" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="260" y="560" width="520" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v22" value="Para qué" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="780" y="560" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v23" value="Estación → servicio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="584" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v24" value="gRPC HTTP/2 + TLS y token opaco ≥256 bits (sesión técnica sistema rechazada siempre por gRPC)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="260" y="584" width="520" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v25" value="Comandos y consultas de los 96 casos de uso" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="584" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v26" value="Reintento" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="608" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v27" value="Identificador de comando UUIDv7 guardado con la operación" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="260" y="608" width="520" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v28" value="Un comando repetido devuelve el resultado original y no duplica (SCRUM-26)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="608" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v29" value="Escritura en la base" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="632" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v30" value="BEGIN IMMEDIATE … COMMIT por comando (ADR-08)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="260" y="632" width="520" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v31" value="Un solo escritor a la vez; las validaciones agregadas no tienen carreras" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="632" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v32" value="Lectura concurrente" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="656" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v33" value="WAL: los lectores no bloquean al escritor" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="260" y="656" width="520" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v34" value="Consultas y reportes mientras la ventanilla escribe" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="656" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v35" value="Espera de bloqueo" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="680" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v36" value="busy_timeout = 5.000 ms (00_pragmas.sql)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="260" y="680" width="520" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v37" value="Si se agota, error funcional “reintente”; nunca se pierde la operación" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="680" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v38" value="Durabilidad" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="704" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v39" value="synchronous = FULL" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="260" y="704" width="520" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v40" value="Un apagado brusco no deja la base a medias" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="704" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v41" value="Procesos programados" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="728" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v42" value="Tabla de ejecuciones con estado, reintentos y punto de reanudación (ADR-11)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="260" y="728" width="520" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v43" value="Repetir un cierre del mismo día no duplica; un registro que falla se informa y se omite" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="728" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v44" value="Meta de rendimiento o disponibilidad" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="772" width="420" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v45" value="Valor" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="460" y="772" width="620" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v46" value="Origen" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="772" width="460" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v47" value="Sesiones simultáneas" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="796" width="420" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v48" value="hasta 5" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="460" y="796" width="620" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v49" value="ADR-001 (SCRUM-26)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="796" width="460" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v50" value="Espera de bloqueo, percentil 95" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="820" width="420" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v51" value="≤ 500 ms; por encima se evalúa migrar a PostgreSQL" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="460" y="820" width="620" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v52" value="ADR-001 (SCRUM-26)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="820" width="460" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v53" value="Cierre diario de 5.000 socios" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="844" width="420" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v54" value="≤ 5 minutos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="460" y="844" width="620" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v55" value="RNF-02 (SCRUM-86)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="844" width="460" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v56" value="Pérdida de datos ante falla" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="868" width="420" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v57" value="ninguna operación confirmada" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="460" y="868" width="620" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v9_v58" value="SCRUM-26 y SCRUM-87" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="868" width="460" height="24" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="v18" name="DP-04 Topología de red">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v18_v1" value="Topología de la red local de la oficina (complemento, no UML)" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v2" value="Una LAN cableada con un equipo principal que hace de servidor: guarda la base y corre el backend. Las estaciones solo corren la interfaz. Internet queda separado por el router y el servidor no navega; solo contabilidad y cumplimiento usan el navegador para los portales." style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v3" value="&lt;b&gt;Internet&lt;/b&gt;&lt;br&gt;portales SEPS y UAFE" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;fontSize=11;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="660" y="100" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v4" value="&lt;b&gt;Router con cortafuegos&lt;/b&gt;&lt;br&gt;sin puertos abiertos hacia adentro" style="shape=hexagon;perimeter=hexagonPerimeter2;size=0.1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#f8cecc;" vertex="1" parent="1">
+          <mxGeometry x="660" y="240" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v5" value="&lt;b&gt;Switch gestionable 1 Gb/s&lt;/b&gt;&lt;br&gt;LAN 192.168.10.0/24 (ejemplo)" style="shape=process;size=0.06;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;" vertex="1" parent="1">
+          <mxGeometry x="600" y="360" width="320" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e6" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v18_v3" target="v18_v4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e7" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v18_v4" target="v18_v5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v8" value="&lt;b&gt;Equipo principal (servidor)&lt;/b&gt;&lt;br&gt;IP fija 192.168.10.10 · nombre sicafin-srv&lt;br&gt;SICAFIN.Servicio · caja.db&lt;br&gt;fuente de hora (NTP) de la LAN" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=11;align=center;fillColor=#e1d5e7;" vertex="1" parent="1">
+          <mxGeometry x="640" y="500" width="240" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e9" value="cable · solo TCP 5443 entrante" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v18_v5" target="v18_v8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v10" value="&lt;b&gt;Estación · Caja 1&lt;/b&gt;&lt;br&gt;SICAFIN.Escritorio&lt;br&gt;IP por DHCP" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="60" y="500" width="210" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e11" value="cable" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v18_v5" target="v18_v10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v12" value="Impresora USB de comprobantes" style="shape=card;size=12;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="90" y="660" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e13" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v18_v10" target="v18_v12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v14" value="&lt;b&gt;Estación · Caja 2&lt;/b&gt;&lt;br&gt;SICAFIN.Escritorio&lt;br&gt;IP por DHCP" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="300" y="500" width="210" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e15" value="cable" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v18_v5" target="v18_v14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v16" value="Impresora USB de comprobantes" style="shape=card;size=12;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="330" y="660" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e17" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v18_v14" target="v18_v16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v18" value="&lt;b&gt;Estación · Contabilidad&lt;/b&gt;&lt;br&gt;SICAFIN.Escritorio&lt;br&gt;IP por DHCP" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="500" width="210" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e19" value="cable" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v18_v5" target="v18_v18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v20" value="&lt;b&gt;Estación · Gerencia y crédito&lt;/b&gt;&lt;br&gt;SICAFIN.Escritorio&lt;br&gt;IP por DHCP" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="500" width="210" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e21" value="cable" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v18_v5" target="v18_v20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v22" value="Impresora de red" style="shape=card;size=12;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="360" width="170" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e23" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v18_v5" target="v18_v22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v24" value="Equipo de respaldo en la red local (copia cifrada)" style="shape=cylinder3;boundedLbl=1;size=10;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="560" y="700" width="160" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e25" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;" edge="1" parent="1" source="v18_v8" target="v18_v24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v26" value="&lt;b&gt;UPS&lt;/b&gt;&lt;br&gt;equipo principal y switch" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="800" y="700" width="160" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e27" value="energía" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;dashed=1;" edge="1" parent="1" source="v18_v8" target="v18_v26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_e28" value="" style="html=1;rounded=0;fontSize=10;labelBackgroundColor=default;endArrow=none;dashed=1;" edge="1" parent="1" source="v18_v5" target="v18_v26">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="980" y="388" />
+              <mxPoint x="980" y="735" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v18_v29" value="&lt;b&gt;Reglas de la red&lt;/b&gt;&lt;br&gt;• Estaciones → servidor: gRPC sobre TLS al nombre sicafin-srv, puerto 5443; el cortafuegos de Windows del servidor solo acepta ese puerto y solo desde la subred local.&lt;br&gt;• Ningún equipo abre caja.db por carpeta compartida; el servidor no comparte carpetas.&lt;br&gt;• Cajas por cable, nunca por Wi-Fi; el Wi-Fi de invitados, si existe, va en otra red.&lt;br&gt;• El servidor no navega por internet; solo recibe actualizaciones de Windows en una ventana fuera de horario.&lt;br&gt;• Hora: el servidor sincroniza con la hora oficial y las estaciones con el servidor; las operaciones llevan la hora del servidor.&lt;br&gt;• Respaldo: copia cifrada únicamente en otro equipo de la red local (LAN) y medio físico externo cifrado (respaldo en nube excluido en V1, ADR-002); restauración probada en otro equipo (SCRUM-87).&lt;br&gt;• Sesión técnica de sistema: restringida al interior de SICAFIN.Servicio (procesos internos, contabilización automática y registro secuencial); ValidadorSesion la rechaza siempre por gRPC." style="shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="40" y="800" width="1440" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="v18_v30" value="&lt;b&gt;Parámetros de instalación (DEC-78)&lt;/b&gt;&lt;br&gt;• Una sola oficina y una sola LAN&lt;br&gt;• Direcciones IP de ejemplo&lt;br&gt;• Cuatro estaciones más el servidor" style="shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="100" width="380" height="69" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="v19" name="DP-05 Roles por estación">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v19_v1" value="Roles, estaciones y módulos" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v2" value="Dónde trabaja cada actor interno de los casos de uso y qué módulos usa. El reloj del sistema corre dentro de SICAFIN.Servicio (planificador)." style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v3" value="Estación" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="100" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v4" value="Actor" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="100" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v5" value="Casos de uso como actor principal" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="640" y="100" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v6" value="Módulos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="860" y="100" width="660" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v7" value="Estación de caja ×2" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="124" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v8" value="Cajero" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="124" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v9" value="11" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="640" y="124" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v10" value="D1, D9" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="860" y="124" width="660" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v11" value="Estación de caja ×2" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="148" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v12" value="Supervisor" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="148" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v13" value="4" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="640" y="148" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v14" value="D2" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="860" y="148" width="660" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v15" value="Estación de caja ×2" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="172" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v16" value="Usuario interno" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="172" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v17" value="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="640" y="172" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v18" value="D13" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="860" y="172" width="660" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v19" value="Estación de contabilidad" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="196" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v20" value="Contador" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="196" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v21" value="24" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="640" y="196" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v22" value="D7, D8, D9, D10" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="860" y="196" width="660" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v23" value="Estación de gerencia y crédito" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="220" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v24" value="Oficial de crédito" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="220" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v25" value="12" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="640" y="220" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v26" value="D5, D6" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="860" y="220" width="660" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v27" value="Estación de gerencia y crédito" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="244" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v28" value="Representante legal" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="244" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v29" value="9" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="640" y="244" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v30" value="D3, D12" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="860" y="244" width="660" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v31" value="Estación de gerencia y crédito" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="268" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v32" value="Secretario" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="268" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v33" value="11" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="640" y="268" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v34" value="D3, D4" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="860" y="268" width="660" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v35" value="Estación de gerencia y crédito" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="292" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v36" value="Oficial de cumplimiento" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="292" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v37" value="6" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="640" y="292" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v38" value="D11" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="860" y="292" width="660" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v39" value="Estación de gerencia y crédito" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="316" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v40" value="Auditor" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="316" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v41" value="4" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="640" y="316" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v42" value="D14" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="860" y="316" width="660" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v43" value="Equipo principal (consola de administración)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="340" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v44" value="Administrador del sistema" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="340" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v45" value="11" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="640" y="340" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v46" value="D13, D16" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="860" y="340" width="660" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v47" value="Equipo principal · SICAFIN.Servicio (planificador)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="364" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v48" value="Reloj del sistema" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="364" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v49" value="8" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="640" y="364" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v19_v50" value="D15" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="860" y="364" width="660" height="24" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="v22" name="DP-06 Criterio de desacople">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v22_v1" value="¿Se desacopla la interfaz? Criterio para la LAN (complemento, no UML)" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v2" value="Sí. El equipo principal concentra el backend y la base; la interfaz es un programa aparte que solo conoce el contrato SICAFIN.Contratos. Desacoplar no obliga a una interfaz web: para la ventanilla conviene escritorio; el mismo backend admite después una interfaz web sin cambiar el dominio ni la base." style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v3" value="Opción" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="100" width="300" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v4" value="Cómo funciona" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="320" y="100" width="330" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v5" value="A favor" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="650" y="100" width="330" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v6" value="En contra" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="980" y="100" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v7" value="Decisión" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1340" y="100" width="180" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v8" value="A · Todo en cada estación con la base compartida" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="124" width="300" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v9" value="Cada PC abre caja.db en una carpeta de red" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="124" width="330" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v10" value="Simple de instalar" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="650" y="124" width="330" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v11" value="SQLite sobre SMB corrompe el archivo; bloqueos no confiables; cualquiera copia la base" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="980" y="124" width="360" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v12" value="Descartada" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1340" y="124" width="180" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v13" value="B · Servidor en el equipo principal + interfaz de escritorio en cada estación" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="162" width="300" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v14" value="SICAFIN.Servicio (backend) en el servidor; SICAFIN.Escritorio (solo interfaz) en cada estación; gRPC/TLS" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="162" width="330" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v15" value="Un solo dueño de la base; impresión directa de comprobantes USB; rápida en ventanilla; la interfaz se cambia sin tocar el backend" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="650" y="162" width="330" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v16" value="Hay que instalar y actualizar la interfaz en cada estación (se resuelve con instalador o MSIX desde el servidor)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="980" y="162" width="360" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v17" value="Recomendada para la V1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1340" y="162" width="180" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v18" value="C · Servidor + interfaz web en el navegador" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="214" width="300" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v19" value="El servidor publica también una aplicación web; las estaciones usan el navegador" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="214" width="330" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v20" value="Nada que instalar en las estaciones" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="650" y="214" width="330" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v21" value="Impresión de comprobantes por el diálogo del navegador; más superficie expuesta en la LAN; más trabajo de sesiones" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="980" y="214" width="360" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v22" value="Posible fase 2 para consulta (gerencia, auditor), sobre el mismo backend" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1340" y="214" width="180" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v23" value="D · Escritorio remoto al equipo principal" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="266" width="300" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v24" value="Todos trabajan en sesiones remotas del servidor" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="266" width="330" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v25" value="Un solo lugar instalado" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="650" y="266" width="330" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v26" value="Licencias de escritorio remoto; si el servidor cae, nadie trabaja; impresoras USB remotas poco confiables" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="980" y="266" width="360" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v27" value="Descartada" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1340" y="266" width="180" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v28" value="&lt;b&gt;Reglas del desacople (para quien implemente)&lt;/b&gt;&lt;br&gt;• La interfaz no referencia SICAFIN.Dominio ni SICAFIN.Infraestructura.Datos: exclusivamente SICAFIN.Contratos (toda generación de PDF/Excel ocurre en el servidor vía SICAFIN.Infraestructura.Reportes).&lt;br&gt;• Toda regla de negocio vive en el servidor; la interfaz valida formato, no negocio.&lt;br&gt;• El contrato gRPC se versiona; el servidor acepta la versión actual y la anterior durante una actualización.&lt;br&gt;• La consola de administración del servidor es un cliente más (localhost), con los mismos permisos que desde otra estación.&lt;br&gt;• El equipo principal es dedicado: no se usa como ventanilla ni para navegar; si debe usarse, solo para administración." style="shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="20" y="324" width="1500" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="v22_v29" value="&lt;b&gt;Decisión vigente&lt;/b&gt;&lt;br&gt;• Cliente-servidor en la LAN con un solo proceso que abre la base (ADR-001, aceptada)" style="shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="20" y="494" width="600" height="39" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

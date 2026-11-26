@@ -8,7 +8,7 @@
 # Gobernanza que vive en el repositorio
 /00_gobernanza/**                    @PabloC2A
 
-# Reglas de los agentes, desplegadas desde ../Planificacion/08_agentes
+# Reglas de los agentes, desplegadas desde 08_agentes
 /AGENTS.md                           @PabloC2A
 /CLAUDE.md                           @PabloC2A
 /.claude/**                          @PabloC2A
@@ -25,3 +25,12 @@
 /global.json                         @PabloC2A
 /build/**                            @PabloC2A
 /.config/**                          @PabloC2A
+
+# Paquete de planificación y diseño, trasladado al repositorio (DEC-103)
+/PLANIFICACION.md                    @PabloC2A
+/01_diagramas/**                     @PabloC2A
+/02_planificacion/**                 @PabloC2A
+/07_especificaciones_ia/**           @PabloC2A
+/08_agentes/**                       @PabloC2A
+/10_producto/**                      @PabloC2A
+/Leyes/**                            @PabloC2A

@@ -1,0 +1,950 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="m0" name="Mapa de vistas">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="m0_v1" value="Modelo 4+1 de SICAFIN · qué archivo responde a cada vista" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v2" value="Diseño anticipado del software mediante modelado UML, organizado en las vistas 4+1, y diseño de bases de datos, previo a la implementación asistida por IA. Las vistas son perspectivas complementarias, no fases. Cada diagrama está en su propio archivo; esta página solo los ubica en las vistas." style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v3" value="&lt;b style='font-size:15px'&gt;Vista lógica&lt;/b&gt;&lt;br&gt;&lt;i&gt;Analistas de negocio, diseñadores y usuarios clave · qué hace el sistema (funcionalidad)&lt;/i&gt;&lt;br&gt;&lt;br&gt;• &lt;b&gt;Clases&lt;/b&gt; — A_requisitos_y_dominio/diagrama-clases-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Objetos&lt;/b&gt; — A_requisitos_y_dominio/diagramas-objetos-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Componentes&lt;/b&gt; — B_arquitectura/diagrama-componentes-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Paquetes&lt;/b&gt; — B_arquitectura/diagramas-paquetes-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Estructura compuesta&lt;/b&gt; — A_requisitos_y_dominio/diagrama-estructura-compuesta-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Modelo lógico relacional&lt;/b&gt; — D_persistencia/modelo-logico-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Modelo entidad-relación de la base&lt;/b&gt; — D_persistencia/modelo-bd-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#fff2cc;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="20" y="110" width="750" height="189" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v4" value="&lt;b style='font-size:15px'&gt;Vista de procesos&lt;/b&gt;&lt;br&gt;&lt;i&gt;Integradores, arquitecto, desarrolladores y testers · concurrencia, rendimiento, orden de las operaciones&lt;/i&gt;&lt;br&gt;&lt;br&gt;• &lt;b&gt;Actividad&lt;/b&gt; — C_comportamiento/diagramas-actividad-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Estados&lt;/b&gt; — C_comportamiento/diagramas-estados-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Secuencia&lt;/b&gt; — C_comportamiento/diagramas-secuencia-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Tiempos&lt;/b&gt; — C_comportamiento/diagramas-tiempos-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Interacción general&lt;/b&gt; — C_comportamiento/diagramas-interaccion-general-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Despliegue&lt;/b&gt; — B_arquitectura/diagramas-despliegue-caja-ahorro.drawio (página DP-03 Procesos en ejecución)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#d5e8d4;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="790" y="110" width="750" height="172" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v5" value="&lt;b style='font-size:15px'&gt;Vista física&lt;/b&gt;&lt;br&gt;&lt;i&gt;Administrador de sistemas e ingeniero de redes · topología, instalación, comunicación, respaldo&lt;/i&gt;&lt;br&gt;&lt;br&gt;• &lt;b&gt;Despliegue&lt;/b&gt; — B_arquitectura/diagramas-despliegue-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#dae8fc;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="20" y="319" width="750" height="87" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v6" value="&lt;b style='font-size:15px'&gt;Vista de desarrollo&lt;/b&gt;&lt;br&gt;&lt;i&gt;Desarrolladores, agente de IA y jefe de proyecto · organización del código y reparto del trabajo&lt;/i&gt;&lt;br&gt;&lt;br&gt;• &lt;b&gt;Componentes&lt;/b&gt; — B_arquitectura/diagrama-componentes-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Paquetes&lt;/b&gt; — B_arquitectura/diagramas-paquetes-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#f8cecc;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="790" y="302" width="750" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v7" value="&lt;b style='font-size:15px'&gt;Vista de casos de uso (+1)&lt;/b&gt;&lt;br&gt;&lt;i&gt;Usuarios finales, analistas, testers, auditor y todos los interesados · une y valida las demás&lt;/i&gt;&lt;br&gt;&lt;br&gt;• &lt;b&gt;Casos de uso&lt;/b&gt; — A_requisitos_y_dominio/diagramas-casos-uso-caja-ahorro.drawio&lt;br&gt;• &lt;b&gt;Escenarios de arquitectura&lt;/b&gt; — 7 escenarios críticos en este archivo: cada uno nombra sus casos de uso, secuencias, clases, componentes, procesos, nodos y la prueba que lo valida" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#e6d0de;strokeColor=#996185;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="20" y="426" width="1500" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v8" value="&lt;b&gt;Matriz diagrama × vista&lt;/b&gt; (un mismo diagrama puede servir a varias vistas; está en un solo archivo)" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="566" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v9" value="Diagrama" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="592" width="300" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v10" value="Prioridad" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="320" y="592" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v11" value="Lógica" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="550" y="592" width="194" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v12" value="Procesos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="744" y="592" width="194" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v13" value="Física" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="938" y="592" width="194" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v14" value="Desarrollo" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="592" width="194" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v15" value="Casos de uso (+1)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="592" width="194" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v16" value="Casos de uso" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="616" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v17" value="Esencial" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="616" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v18" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="616" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v19" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="616" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v20" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="616" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v21" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="616" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v22" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="616" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v23" value="Clases" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="638" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v24" value="Esencial" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="638" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v25" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="638" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v26" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="638" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v27" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="638" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v28" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="638" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v29" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="638" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v30" value="Objetos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="660" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v31" value="Archivado (ADR-038)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="660" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v32" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="660" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v33" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="660" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v34" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="660" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v35" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="660" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v36" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="660" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v37" value="Estructura compuesta" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="682" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v38" value="Archivado (ADR-038)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="682" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v39" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="682" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v40" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="682" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v41" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="682" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v42" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="682" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v43" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="682" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v44" value="Paquetes" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="704" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v45" value="Esencial (Clean Architecture, ADR-034)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="704" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v46" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="704" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v47" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="704" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v48" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="704" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v49" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="704" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v50" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="704" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v51" value="Componentes" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="726" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v52" value="Esencial (arquitectura modular)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="726" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v53" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="726" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v54" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="726" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v55" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="726" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v56" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="726" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v57" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="726" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v58" value="Despliegue" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="748" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v59" value="Recomendado" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="748" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v60" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="748" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v61" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="748" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v62" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="748" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v63" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="748" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v64" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="748" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v65" value="Secuencia" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="770" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v66" value="Esencial, selectivo" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="770" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v67" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="770" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v68" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="770" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v69" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="770" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v70" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="770" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v71" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="770" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v72" value="Actividad" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="792" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v73" value="Recomendado" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="792" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v74" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="792" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v75" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="792" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v76" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="792" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v77" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="792" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v78" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="792" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v79" value="Estados" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="814" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v80" value="Según necesidad" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="814" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v81" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="814" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v82" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="814" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v83" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="814" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v84" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="814" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v85" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="814" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v86" value="Interacción general" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="836" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v87" value="Archivado (ADR-038)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="836" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v88" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="836" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v89" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="836" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v90" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="836" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v91" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="836" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v92" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="836" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v93" value="Tiempos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="858" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v94" value="Archivado (ADR-038)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="858" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v95" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="858" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v96" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="858" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v97" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="858" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v98" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="858" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v99" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="858" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v100" value="Modelo lógico relacional" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="880" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v101" value="Esencial (persistencia)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="880" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v102" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="880" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v103" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="880" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v104" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="880" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v105" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="880" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v106" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="880" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v107" value="Modelo entidad-relación de la base" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="902" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v108" value="Esencial (persistencia)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="902" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v109" value="✔" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="902" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v110" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="744" y="902" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v111" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="938" y="902" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v112" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1132" y="902" width="194" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="m0_v113" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="902" width="194" height="22" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="m1" name="Selección de diagramas">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="m1_v1" value="Qué diagramas se hacen y por qué · diseño por necesidad, no por cantidad" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v2" value="Un diagrama entra si responde una pregunta importante que ningún otro artefacto responde. La prioridad es una recomendación para SICAFIN, no una obligación de UML ni del 4+1." style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v3" value="Diagrama" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="100" width="170" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v4" value="Prioridad" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="190" y="100" width="150" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v5" value="Pregunta que responde" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="100" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v6" value="Archivo" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="720" y="100" width="400" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v7" value="Contenido" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="100" width="280" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v8" value="Vista 4+1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="100" width="130" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v9" value="Quién lo usa" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="100" width="420" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v10" value="Casos de uso" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="124" width="170" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v11" value="Esencial" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="124" width="150" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v12" value="¿Qué hace el sistema, para quién y con qué límites?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="124" width="380" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v13" value="01_diagramas/A_requisitos_y_dominio/diagramas-casos-uso-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="124" width="400" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v14" value="101 casos de uso en 16 diagramas, actores y trazabilidad central" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="124" width="280" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v15" value="Casos de uso (+1)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="124" width="130" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v16" value="Analista de negocio y dueño del producto (redactan); usuarios clave: cajero, contador, gerente, oficial de cumplimiento (validan); tester (casos de prueba); todos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="124" width="420" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v17" value="Clases" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="176" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v18" value="Esencial" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="176" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v19" value="¿Qué conceptos maneja la caja, con qué datos, relaciones y responsabilidades?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="176" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v20" value="01_diagramas/A_requisitos_y_dominio/diagrama-clases-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="176" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v21" value="12 paquetes del dominio y 16 de aplicación, con atributos y operaciones; puertos de SICAFIN.Aplicacion y estrategias del dominio (ADR-034)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="176" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v22" value="Lógica" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="176" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v23" value="Analista de negocio y arquitecto (definen); desarrollador y agente de IA (implementan); diseñador de datos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="176" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v24" value="Objetos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="214" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v25" value="Archivado (ADR-038)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="214" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v26" value="¿Cómo quedan los objetos en un caso concreto? Sirve para comprobar que el diagrama de clases admite los ejemplos reales." style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="214" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v27" value="01_diagramas/A_requisitos_y_dominio/diagramas-objetos-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="214" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v28" value="2 páginas + portada" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="214" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v29" value="Lógica" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="214" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v30" value="Analista de negocio y usuario clave (comprueban con un caso real); tester (datos de prueba); desarrollador" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="214" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v31" value="Estructura compuesta" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="252" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v32" value="Archivado (ADR-038)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="252" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v33" value="¿Qué partes internas tiene una cuenta de ahorro y qué clases colaboran para contabilizar una transacción de forma atómica?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="252" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v34" value="01_diagramas/A_requisitos_y_dominio/diagrama-estructura-compuesta-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="252" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v35" value="1 página + portada" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="252" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v36" value="Lógica" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="252" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v37" value="Arquitecto y desarrollador (implementan el agregado y la contabilización atómica)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="252" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v38" value="Paquetes" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="290" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v39" value="Esencial (Clean Architecture, ADR-034)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="290" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v40" value="¿Qué puede depender de qué? Define los límites de la solución y del dominio, sin ciclos." style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="290" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v41" value="01_diagramas/B_arquitectura/diagramas-paquetes-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="290" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v42" value="4 páginas + portada" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="290" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v43" value="Desarrollo, Lógica" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="290" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v44" value="Arquitecto (define los límites); desarrollador y agente de IA (no los cruzan); jefe de proyecto (reparte el trabajo)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="290" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v45" value="Componentes" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="328" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v46" value="Esencial (arquitectura modular)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="328" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v47" value="¿Qué piezas forman la aplicación, qué interfaz ofrece o requiere cada una y quién la implementa?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="328" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v48" value="01_diagramas/B_arquitectura/diagrama-componentes-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="328" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v49" value="1 página + portada" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="328" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v50" value="Desarrollo, Lógica" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="328" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v51" value="Arquitecto; desarrollador y agente de IA (saben dónde va el código y contra qué interfaz programar); integrador" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="328" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v52" value="Despliegue" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="366" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v53" value="Recomendado" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="366" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v54" value="¿Dónde corre cada ejecutable, dónde está la base y el respaldo, y cómo se comunican los equipos?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="366" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v55" value="01_diagramas/B_arquitectura/diagramas-despliegue-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="366" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v56" value="6 páginas + portada" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="366" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v57" value="Física, Procesos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="366" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v58" value="Administrador de sistemas e ingeniero de redes (instalan); arquitecto; auditor de TI (revisa controles); gerencia (aprueba compras)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="366" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v59" value="Secuencia" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="404" width="170" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v60" value="Esencial, selectivo" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="404" width="150" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v61" value="¿En qué orden se valida, se escribe y se contabiliza cada operación, y dónde está el límite transaccional?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="404" width="380" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v62" value="01_diagramas/C_comportamiento/diagramas-secuencia-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="404" width="400" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v63" value="106 secuencias: una por caso de uso y 5 comunes (SD-C1 a SD-C4). Las críticas: las comunes y las de los escenarios SC-1 a SC-7" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="404" width="280" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v64" value="Procesos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="404" width="130" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v65" value="Desarrollador y agente de IA (orden exacto y límite transaccional); tester; arquitecto; auditor interno (controles en cada paso)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="404" width="420" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v66" value="Actividad" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="456" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v67" value="Recomendado" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="456" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v68" value="¿Cómo fluye un proceso de negocio largo, con sus decisiones y responsables?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="456" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v69" value="01_diagramas/C_comportamiento/diagramas-actividad-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="456" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v70" value="5 flujos de negocio que cruzan varios actores" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="456" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v71" value="Procesos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="456" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v72" value="Analista de negocio y usuarios clave (validan el proceso entre roles); auditor interno; capacitador" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="456" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v73" value="Estados" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="494" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v74" value="Según necesidad" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="494" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v75" value="¿Qué transiciones puede tener cada objeto con ciclo de vida (crédito, cuenta, turno, período…)?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="494" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v76" value="01_diagramas/C_comportamiento/diagramas-estados-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="494" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v77" value="24 máquinas de estado implementadas en los agregados del dominio; la base conserva sus transiciones como disparadores de clase II (ADR-034)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="494" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v78" value="Procesos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="494" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v79" value="Analista de negocio (reglas del ciclo de vida); desarrollador (métodos del agregado y disparadores de integridad); tester (transiciones permitidas y prohibidas)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="494" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v80" value="Interacción general" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="532" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v81" value="Archivado (ADR-038)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="532" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v82" value="¿En qué orden se encadenan las secuencias en una jornada y en el cierre de mes?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="532" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v83" value="01_diagramas/C_comportamiento/diagramas-interaccion-general-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="532" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v84" value="2 páginas + portada" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="532" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v85" value="Procesos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="532" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v86" value="Integrador y desarrollador (orden de los cierres); operador del cierre; tester de punta a punta" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="532" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v87" value="Tiempos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="570" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v88" value="Archivado (ADR-038)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="570" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v89" value="¿Se cumplen los tiempos que fija la arquitectura: espera de escritura p95 ≤ 500 ms y cierre diario ≤ 5 min?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="570" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v90" value="01_diagramas/C_comportamiento/diagramas-tiempos-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="570" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v91" value="2 páginas + portada" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="570" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v92" value="Procesos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="570" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v93" value="Arquitecto y tester de rendimiento (prueba del ADR-001 y del RNF-02); administrador de sistemas" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="570" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v94" value="Modelo lógico relacional" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="608" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v95" value="Esencial (persistencia)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="608" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v96" value="¿Qué se guarda, con qué llaves y reglas de integridad?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="608" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v97" value="01_diagramas/D_persistencia/modelo-logico-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="608" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v98" value="181 entidades en 10 áreas, elementos compartidos y vista completa" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="608" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v99" value="Lógica (persistencia)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="608" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v100" value="Diseñador de datos y desarrollador; auditor (qué se guarda y por cuánto tiempo)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="608" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v101" value="Modelo entidad-relación de la base" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="646" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v102" value="Esencial (persistencia)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="646" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v103" value="¿Cómo queda la base SQLite tabla por tabla?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="646" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v104" value="01_diagramas/D_persistencia/modelo-bd-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="646" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v105" value="181 tablas físicas con sus llaves, por área" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="646" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v106" value="Lógica (persistencia)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="646" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v107" value="Diseñador de datos, desarrollador y agente de IA (tablas, llaves y restricciones reales)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="646" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v108" value="Vistas 4+1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="684" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v109" value="Integración" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="684" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v110" value="¿Qué diagrama responde a cada vista y cómo se validan juntas?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="684" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v111" value="01_diagramas/E_vistas_4mas1/vistas-4mas1-caja-ahorro.drawio" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="684" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v112" value="Mapa de vistas, selección de diagramas y escenarios" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="684" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v113" value="Todas" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="684" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v114" value="Arquitecto y jefe de proyecto (coordinan); agente de IA (punto de entrada); todos los interesados" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="684" width="420" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v122" value="Diccionario de datos y modelo físico SQLite" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="722" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v123" value="Esencial (persistencia)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="190" y="722" width="150" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v124" value="¿Qué tipo, dominio y restricción tiene cada columna? ¿Qué impone el SGBD?" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="340" y="722" width="380" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v125" value="03_datos/" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="720" y="722" width="400" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v126" value="181 tablas; scripts, disparadores, vistas, pruebas y base inicial" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="722" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v127" value="Lógica (persistencia)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="722" width="130" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m1_v128" value="Diseñador de datos, desarrollador, agente de IA, auditor" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="722" width="420" height="38" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="v20" name="Escenarios de arquitectura">
+    <mxGraphModel grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v20_v1" value="Escenarios (+1) · casos críticos que validan las cuatro vistas" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="6" width="1500" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v2" value="Cada escenario recorre las cuatro vistas: qué casos de uso y secuencias lo cubren (escenarios), qué clases participan (lógica), qué componentes lo construyen (desarrollo), cómo se ejecuta (procesos), en qué equipos (física) y con qué prueba se valida." style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="20" y="36" width="1450" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v3" value="Id" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="100" width="50" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v4" value="Escenario" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="70" y="100" width="200" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v5" value="Casos de uso" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="100" width="140" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v6" value="Secuencias" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="410" y="100" width="170" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v7" value="Lógica: clases" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="580" y="100" width="200" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v8" value="Desarrollo: componentes" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="780" y="100" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v9" value="Procesos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="100" width="210" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v10" value="Física: nodos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="100" width="200" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v11" value="Validación" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;spacingLeft=4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="100" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v12" value="SC-1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="124" width="50" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v13" value="Depósito en ventanilla con contabilización atómica" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="70" y="124" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v14" value="CU-D1.2" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="270" y="124" width="140" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v15" value="SD-D1.2, SD-C1, SD-C2, SD-C3" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="124" width="170" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v16" value="Transaccion, CuentaAhorro, TurnoCaja, AsientoContable" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="580" y="124" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v17" value="SICAFIN.Escritorio, SICAFIN.Servicio, SICAFIN.Aplicacion, SICAFIN.Dominio, SICAFIN.Infraestructura.Datos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="124" width="250" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v18" value="Escritorio → Kestrel → una transacción BEGIN IMMEDIATE" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="124" width="210" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v19" value="Estación de caja, Equipo principal (consola de administración)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="124" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v20" value="Pruebas de la base: contabilización atómica, partida doble y bitácora" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="124" width="230" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v21" value="SC-2" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="176" width="50" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v22" value="Cinco sesiones simultáneas de ventanilla" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="70" y="176" width="200" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v23" value="CU-D1.2, CU-D1.3, CU-D1.7" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="270" y="176" width="140" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v24" value="SD-D1.2, SD-D1.3, SD-D1.7" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="176" width="170" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v25" value="Transaccion, TurnoCaja" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="580" y="176" width="200" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v26" value="SICAFIN.Servicio, SICAFIN.Infraestructura.Datos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="176" width="250" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v27" value="Grupo de hilos de Kestrel; un escritor a la vez; WAL para lectores" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="176" width="210" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v28" value="Estación de caja, Estación de contabilidad, Estación de gerencia y crédito, Equipo principal (consola de administración)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="176" width="200" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v29" value="Prueba de 30 minutos con p95 de espera ≤ 500 ms (SCRUM-26)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="176" width="230" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v30" value="SC-3" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="242" width="50" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v31" value="Reportes contables básicos al corte, con vista previa y exportación" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="70" y="242" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v32" value="CU-D10.7" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="270" y="242" width="140" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v33" value="SD-D10.7, SD-C4" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="242" width="170" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v34" value="TablaReporte, IConsultasContables, IExportadorReporte, ArchivoSalida" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="580" y="242" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v35" value="SICAFIN.Escritorio, SICAFIN.Aplicacion, SICAFIN.Infraestructura.Datos, SICAFIN.Infraestructura.Reportes" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="242" width="250" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v36" value="Consulta de solo lectura (WAL) sin bloquear la ventanilla" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="242" width="210" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v37" value="Estación de contabilidad, Equipo principal (consola de administración)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="242" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v38" value="Pruebas T15 y T16 de la base: activo = pasivo + patrimonio + resultado, sumas iguales" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="242" width="230" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v39" value="SC-4" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="294" width="50" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v40" value="Cierre diario: respaldo, devengo, mora y sello" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="70" y="294" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v41" value="CU-D1.7, CU-D16.1, CU-D15.1, CU-D15.3, CU-D15.7" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="270" y="294" width="140" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v42" value="SD-D1.7, SD-D16.1, SD-D15.1, SD-D15.3, SD-D15.7" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="294" width="170" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v43" value="TurnoCaja, CuentaAhorro, Credito, IBitacora, IRespaldoBase" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="580" y="294" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v44" value="SICAFIN.Servicio, SICAFIN.Aplicacion, SICAFIN.Infraestructura.Operacion" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="294" width="250" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v45" value="Planificador de procesos y tarea de respaldo, idempotentes por fecha" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="294" width="210" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v46" value="Equipo principal (consola de administración)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="294" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v47" value="Cierre de 5.000 socios ≤ 5 min (RNF-02, SCRUM-86)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="294" width="230" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v48" value="SC-5" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="346" width="50" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v49" value="Falla del equipo principal y restauración" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="70" y="346" width="200" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v50" value="CU-D16.1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="270" y="346" width="140" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v51" value="SD-D16.1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="346" width="170" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v52" value="IRespaldoBase, IBitacora" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="580" y="346" width="200" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v53" value="SICAFIN.Servicio, SICAFIN.Infraestructura.Operacion" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="346" width="250" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v54" value="synchronous FULL + WAL; reintento con el mismo identificador" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="346" width="210" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v55" value="Equipo principal (consola de administración)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="346" width="200" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v56" value="Apagado brusco y restauración en otra PC (SCRUM-26, SCRUM-87)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="346" width="230" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v57" value="SC-6" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="384" width="50" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v58" value="Cierre de mes y archivos para los entes" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="70" y="384" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v59" value="CU-D8.3, CU-D8.4, CU-D10.7, CU-D10.4" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="270" y="384" width="140" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v60" value="SD-D8.3, SD-D8.4, SD-D10.7, SD-D10.4" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="384" width="170" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v61" value="PeriodoContable, ReporteEmitido, IGeneradorEstructura" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="580" y="384" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v62" value="SICAFIN.Aplicacion, SICAFIN.Dominio, SICAFIN.Infraestructura.Datos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="384" width="250" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v63" value="Planificador y servicios del contador" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="384" width="210" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v64" value="Estación de contabilidad, Equipo principal (consola de administración)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="384" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v65" value="El archivo se genera y se sube a mano al portal; el sistema no se conecta" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="384" width="230" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v66" value="SC-7" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="20" y="436" width="50" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v67" value="Carga del plan de cuentas como dato semilla" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="70" y="436" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v68" value="CU-D8.8" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="270" y="436" width="140" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v69" value="SD-D8.8" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="436" width="170" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v70" value="CuentaContable, IImportadorApertura" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="580" y="436" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v71" value="SICAFIN.Aplicacion, SICAFIN.Infraestructura.Operacion, SICAFIN.Infraestructura.Datos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="780" y="436" width="250" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v72" value="Una sola transacción; si una fila falla no se carga nada" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="436" width="210" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v73" value="Estación de contabilidad, Equipo principal (consola de administración)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="436" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="v20_v74" value="Prueba T16: 686 cuentas en 6 niveles con códigos con puntos" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=3;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="436" width="230" height="52" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
