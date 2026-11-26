@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio;
@@ -46,6 +47,13 @@ public static class Program
         var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration, ensambladosAdicionales);
 
         var aplicacion = builder.Build();
+
+        // Verifica cifrado e integridad de la base al arrancar, antes de abrir el puerto de escucha.
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["Datos:RutaBase"]))
+        {
+            _ = aplicacion.Services.GetRequiredService<FabricaConexiones>();
+        }
+
         aplicacion.UseRateLimiter();
         RegistroServicios.Mapear(aplicacion, modulos);
         return aplicacion;
@@ -75,6 +83,23 @@ public static class Program
         {
             throw new InvalidOperationException(
                 "Los puntos de conexión de Kestrel:Endpoints deben tener Url: " + string.Join(", ", sinUrl) + ".");
+        }
+
+        var tieneBaseConfigurada = !string.IsNullOrWhiteSpace(configuracion["Datos:RutaBase"]);
+        foreach (var punto in puntos)
+        {
+            var url = punto["Url"]!;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            {
+                throw new InvalidOperationException($"El punto de conexión '{punto.Key}' no tiene una Url válida.");
+            }
+
+            var esHumoSinBase = !tieneBaseConfigurada && uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback && uri.Port == 0;
+            if (uri.Scheme != Uri.UriSchemeHttps && !esHumoSinBase)
+            {
+                throw new InvalidOperationException(
+                    $"El punto de conexión '{punto.Key}' debe usar HTTPS/TLS (ADR-032).");
+            }
         }
     }
 }

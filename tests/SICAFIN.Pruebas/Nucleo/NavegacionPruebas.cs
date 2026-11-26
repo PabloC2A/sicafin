@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using System.Net.Http;
+using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Navegacion;
@@ -15,7 +16,9 @@ public sealed class NavegacionPruebas
     [Trait("Criterio", "U-01/CA-12")]
     public async Task CatalogoPantallas_DescubrePantallasYMainWindowMuestraLaSeleccionada()
     {
-        using var composicion = new Composicion(ensambladosAdicionales: typeof(NavegacionPruebas).Assembly);
+        using var composicion = new Composicion(
+            manejadorHttp: new SocketsHttpHandler(),
+            ensambladosAdicionales: typeof(NavegacionPruebas).Assembly);
         var pantalla = composicion.Catalogo.Pantallas.OfType<ComposicionPruebas.PantallaPruebaComposicion>().Single();
 
         composicion.ModeloPrincipal.AbrirPantallaCommand.Execute(pantalla);
@@ -38,7 +41,7 @@ public sealed class NavegacionPruebas
     [Trait("Criterio", "U-01/CA-12")]
     public void CatalogoPantallas_InyectaCanalServicioEnPantallasConConstructor()
     {
-        using var canal = new CanalServicio();
+        using var canal = new CanalServicio(manejadorHttp: new SocketsHttpHandler());
         var catalogo = new CatalogoPantallas(canal, typeof(NavegacionPruebas).Assembly);
         var pantalla = catalogo.Pantallas.OfType<ComposicionPruebas.PantallaPruebaComposicion>().Single();
 

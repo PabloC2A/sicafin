@@ -74,7 +74,7 @@ public sealed partial class ValidadorSesion : Interceptor
     public OpcionesSeguridad Opciones => _opciones.Value;
 
     /// <inheritdoc />
-    public override async Task<TResponse> UnaryServerHandler<TRequest, TResponse>(
+    public override Task<TResponse> UnaryServerHandler<TRequest, TResponse>(
         TRequest request,
         ServerCallContext context,
         UnaryServerMethod<TRequest, TResponse> continuation)
@@ -82,19 +82,11 @@ public sealed partial class ValidadorSesion : Interceptor
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(continuation);
 
-        if (EsAnonimo(context))
-        {
-            using var sinSesion = SesionActual.SinSesion();
-            return await continuation(request, context).ConfigureAwait(false);
-        }
-
-        var sesion = await ExigirSesion(context).ConfigureAwait(false);
-        using var ambito = SesionActual.Establecer(sesion.UsuarioId, sesion.NombreUsuario, sesion.SesionId, sesion.Roles);
-        return await continuation(request, context).ConfigureAwait(false);
+        return EjecutarConAmbito(context, () => continuation(request, context));
     }
 
     /// <inheritdoc />
-    public override async Task ServerStreamingServerHandler<TRequest, TResponse>(
+    public override Task ServerStreamingServerHandler<TRequest, TResponse>(
         TRequest request,
         IServerStreamWriter<TResponse> responseStream,
         ServerCallContext context,
@@ -103,16 +95,60 @@ public sealed partial class ValidadorSesion : Interceptor
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(continuation);
 
+        return EjecutarConAmbito(context, async () =>
+        {
+            await continuation(request, responseStream, context).ConfigureAwait(false);
+            return true;
+        });
+    }
+
+    /// <inheritdoc />
+    public override Task<TResponse> ClientStreamingServerHandler<TRequest, TResponse>(
+        IAsyncStreamReader<TRequest> requestStream,
+        ServerCallContext context,
+        ClientStreamingServerMethod<TRequest, TResponse> continuation)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(continuation);
+
+        return EjecutarConAmbito(context, () => continuation(requestStream, context));
+    }
+
+    /// <inheritdoc />
+    public override Task DuplexStreamingServerHandler<TRequest, TResponse>(
+        IAsyncStreamReader<TRequest> requestStream,
+        IServerStreamWriter<TResponse> responseStream,
+        ServerCallContext context,
+        DuplexStreamingServerMethod<TRequest, TResponse> continuation)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(continuation);
+
+        return EjecutarConAmbito(context, async () =>
+        {
+            await continuation(requestStream, responseStream, context).ConfigureAwait(false);
+            return true;
+        });
+    }
+
+    private async Task<TResponse> EjecutarConAmbito<TResponse>(ServerCallContext context, Func<Task<TResponse>> accion)
+    {
+        IDisposable ambito;
         if (EsAnonimo(context))
         {
-            using var sinSesion = SesionActual.SinSesion();
-            await continuation(request, responseStream, context).ConfigureAwait(false);
-            return;
+            ambito = SesionActual.SinSesion();
+        }
+        else
+        {
+            var sesion = await ExigirSesion(context).ConfigureAwait(false);
+            // SesionActual.Establecer modifica AsyncLocal en este mismo método async para que fluya hacia accion().
+            ambito = SesionActual.Establecer(sesion.UsuarioId, sesion.NombreUsuario, sesion.SesionId, sesion.Roles);
         }
 
-        var sesion = await ExigirSesion(context).ConfigureAwait(false);
-        using var ambito = SesionActual.Establecer(sesion.UsuarioId, sesion.NombreUsuario, sesion.SesionId, sesion.Roles);
-        await continuation(request, responseStream, context).ConfigureAwait(false);
+        using (ambito)
+        {
+            return await accion().ConfigureAwait(false);
+        }
     }
 
     /// <summary>

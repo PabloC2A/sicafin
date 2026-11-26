@@ -27,6 +27,9 @@ public interface ISesion
     /// <summary>
     /// Conmuta <c>ctx_sesion()</c> a la sesión técnica interna de <c>sistema</c> y restablece
     /// incondicionalmente la sesión previa al salir del bloque (<c>Dispose</c>).
+    /// Permanecen en <see cref="ISesion"/> por especificación explícita de <c>U-01</c> para que
+    /// los servicios de aplicación (por ejemplo <c>SCRUM-83</c>) ejecuten asientos automáticos
+    /// internos mientras <c>ValidadorSesion</c> bloquea su uso por red.
     /// </summary>
     IDisposable AmbitoSistema();
 }

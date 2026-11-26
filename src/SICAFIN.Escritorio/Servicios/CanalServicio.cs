@@ -16,6 +16,12 @@ public sealed class OpcionesCanalServicio
     /// <summary>Huella SHA-256 en hexadecimal minúsculo del SPKI de la CA interna o del servidor para pinning.</summary>
     public string? HuellaSpkiCaSha256 { get; init; }
 
+    /// <summary>Certificado raíz de la CA interna privada usado para validar la cadena TLS.</summary>
+    public X509Certificate2? CertificadoCaInterna { get; init; }
+
+    /// <summary>Ruta opcional al archivo de certificado de la CA interna privada (.cer/.crt/.pem).</summary>
+    public string? RutaCertificadoCaInterna { get; init; }
+
     /// <summary>Límite máximo de recepción y envío de mensajes (&gt;= 32 MB).</summary>
     public int LimiteMensajeBytes { get; init; } = 32 * 1024 * 1024;
 
@@ -60,6 +66,7 @@ public sealed class CanalServicio : IDisposable
     private readonly OpcionesCanalServicio _opciones;
     private readonly TimeProvider _reloj;
     private readonly Func<int, TimeSpan> _calculadorEspera;
+    private readonly X509Certificate2? _certificadoCaInterna;
     private readonly GrpcChannel _canal;
     private readonly CallInvoker _invocador;
     private string? _tokenSesion;
@@ -86,16 +93,30 @@ public sealed class CanalServicio : IDisposable
         _reloj = reloj ?? TimeProvider.System;
         _calculadorEspera = calculadorEspera ?? CalcularEsperaConJitter;
 
-        var opcionesCanal = new GrpcChannelOptions
+        var manejador = manejadorHttp ?? CrearManejadorTls(_opciones, out _certificadoCaInterna);
+        try
         {
-            MaxReceiveMessageSize = _opciones.LimiteMensajeBytes,
-            MaxSendMessageSize = _opciones.LimiteMensajeBytes,
-            HttpHandler = manejadorHttp ?? CrearManejadorTls(_opciones.HuellaSpkiCaSha256),
-            DisposeHttpClient = true,
-        };
+            var opcionesCanal = new GrpcChannelOptions
+            {
+                MaxReceiveMessageSize = _opciones.LimiteMensajeBytes,
+                MaxSendMessageSize = _opciones.LimiteMensajeBytes,
+                HttpHandler = manejador,
+                DisposeHttpClient = true,
+            };
 
-        _canal = GrpcChannel.ForAddress(_opciones.DireccionServidor, opcionesCanal);
-        _invocador = _canal.Intercept(new InterceptorSesionCliente(() => _tokenSesion));
+            _canal = GrpcChannel.ForAddress(_opciones.DireccionServidor, opcionesCanal);
+            _invocador = _canal.Intercept(new InterceptorSesionCliente(() => _tokenSesion));
+        }
+        catch
+        {
+            _certificadoCaInterna?.Dispose();
+            if (manejadorHttp is null)
+            {
+                manejador.Dispose();
+            }
+
+            throw;
+        }
     }
 
     /// <summary>Indica si existe un comando cuyo resultado tras un fallo transitorio aún se verifica.</summary>
@@ -145,6 +166,9 @@ public sealed class CanalServicio : IDisposable
                 "Existe una operación en verificación pendiente; no se habilita una nueva captura hasta conocer su resultado.");
         }
 
+        // Se utiliza bucle explícito en lugar de Grpc.Net.Client ServiceConfig.RetryPolicy porque
+        // CA-13 exige transicionar a «verificación pendiente», consultar aud_comando_procesado y
+        // bloquear nuevas capturas incluso cuando la falla ocurre después de recibir cabeceras.
         var intentos = 0;
         for (var intento = 1; intento <= _opciones.MaximoIntentosEscritura; intento++)
         {
@@ -167,9 +191,24 @@ public sealed class CanalServicio : IDisposable
                     continue;
                 }
             }
+            catch (RpcException ex) when (EsResultadoInciertoSinReintento(ex.StatusCode))
+            {
+                ActivarVerificacionPendiente(comandoId);
+                if (ct.IsCancellationRequested)
+                {
+                    return new ResultadoComandoEscritura<T>(
+                        EstadoComandoEscritura.VerificacionPendiente,
+                        default,
+                        "E-RED-VERIFICACION-PENDIENTE",
+                        "Verificación pendiente",
+                        intentos);
+                }
+
+                return await ConsultarYResolverPendiente(comandoId, consultarResultadoOriginal, intentos, ct).ConfigureAwait(false);
+            }
             catch (RpcException ex)
             {
-                // Un rechazo funcional o de autenticación/autorización nunca se reintenta (CA-13).
+                // Un rechazo funcional, límite de tasa (ResourceExhausted) o autenticación nunca se reintenta (CA-13).
                 var codigo = ex.Trailers.GetValue("codigo-error") ?? ex.StatusCode.ToString();
                 return new ResultadoComandoEscritura<T>(
                     EstadoComandoEscritura.RechazadoFuncional,
@@ -210,15 +249,24 @@ public sealed class CanalServicio : IDisposable
     }
 
     /// <summary>
-    /// Valida el pinning SPKI contra el certificado presentado o cualquiera de los certificados
-    /// de su cadena de confianza (CA interna privada, ADR-032).
+    /// Valida el certificado del servidor exigiendo cero errores de cadena/SAN en TLS y pinning
+    /// SPKI contra el certificado presentado o su cadena validada hacia la CA interna privada
+    /// (ADR-032).
     /// </summary>
-    public static bool ValidarPinningSpki(X509Certificate2? certificado, X509Chain? cadena, string huellaEsperada)
+    public static bool ValidarPinningSpki(
+        X509Certificate2? certificado,
+        X509Chain? cadena,
+        SslPolicyErrors erroresSsl,
+        string huellaEsperada)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(huellaEsperada);
-        var esperada = huellaEsperada.Trim().ToLowerInvariant();
+        if (erroresSsl != SslPolicyErrors.None || certificado is null)
+        {
+            return false;
+        }
 
-        if (certificado is not null && string.Equals(CalcularHuellaSpki(certificado), esperada, StringComparison.Ordinal))
+        var esperada = huellaEsperada.Trim().ToLowerInvariant();
+        if (string.Equals(CalcularHuellaSpki(certificado), esperada, StringComparison.Ordinal))
         {
             return true;
         }
@@ -248,6 +296,7 @@ public sealed class CanalServicio : IDisposable
         }
 
         _canal.Dispose();
+        _certificadoCaInterna?.Dispose();
         _liberado = true;
     }
 
@@ -271,9 +320,13 @@ public sealed class CanalServicio : IDisposable
                     intentosRealizados);
             }
         }
-        catch (RpcException ex) when (EsErrorTransitorio(ex.StatusCode))
+        catch (RpcException ex) when (EsErrorTransitorio(ex.StatusCode) || EsResultadoInciertoSinReintento(ex.StatusCode))
         {
             // Sigue en verificación pendiente: no se habilita nueva captura.
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Sigue en verificación pendiente hasta consultar el estado real.
         }
 
         return new ResultadoComandoEscritura<T>(
@@ -311,23 +364,63 @@ public sealed class CanalServicio : IDisposable
     private static bool EsErrorTransitorio(StatusCode estado) =>
         estado is StatusCode.Unavailable or StatusCode.DeadlineExceeded;
 
-    private static SocketsHttpHandler CrearManejadorTls(string? huellaSpki)
-    {
-        var manejador = new SocketsHttpHandler
-        {
-            EnableMultipleHttp2Connections = true,
-        };
+    private static bool EsResultadoInciertoSinReintento(StatusCode estado) =>
+        estado is StatusCode.Cancelled or StatusCode.Unknown;
 
-        if (!string.IsNullOrWhiteSpace(huellaSpki))
+    private static SocketsHttpHandler CrearManejadorTls(OpcionesCanalServicio opciones, out X509Certificate2 copiaCa)
+    {
+        if (string.IsNullOrWhiteSpace(opciones.HuellaSpkiCaSha256))
         {
-            manejador.SslOptions = new SslClientAuthenticationOptions
-            {
-                RemoteCertificateValidationCallback = (_, cert, chain, _) =>
-                    ValidarPinningSpki(cert as X509Certificate2 ?? (cert is null ? null : new X509Certificate2(cert)), chain, huellaSpki),
-            };
+            throw new InvalidOperationException(
+                "Debe configurar OpcionesCanalServicio.HuellaSpkiCaSha256 para habilitar el pinning TLS obligatorio (ADR-032).");
         }
 
-        return manejador;
+        if (opciones.CertificadoCaInterna is not null)
+        {
+            copiaCa = X509CertificateLoader.LoadCertificate(opciones.CertificadoCaInterna.RawData);
+        }
+        else if (!string.IsNullOrWhiteSpace(opciones.RutaCertificadoCaInterna))
+        {
+            copiaCa = X509CertificateLoader.LoadCertificateFromFile(opciones.RutaCertificadoCaInterna);
+        }
+        else
+        {
+            throw new InvalidOperationException(
+                "Debe configurar CertificadoCaInterna o RutaCertificadoCaInterna para validar la cadena TLS contra la CA interna privada (ADR-032).");
+        }
+
+        var huellaEsperada = opciones.HuellaSpkiCaSha256;
+        var politicaCadena = new X509ChainPolicy
+        {
+            TrustMode = X509ChainTrustMode.CustomRootTrust,
+            RevocationMode = X509RevocationMode.NoCheck,
+            VerificationFlags = X509VerificationFlags.NoFlag,
+        };
+        politicaCadena.CustomTrustStore.Add(copiaCa);
+
+        return new SocketsHttpHandler
+        {
+            EnableMultipleHttp2Connections = true,
+            SslOptions = new SslClientAuthenticationOptions
+            {
+                CertificateChainPolicy = politicaCadena,
+                RemoteCertificateValidationCallback = (_, cert, chain, erroresSsl) =>
+                {
+                    if (cert is null)
+                    {
+                        return false;
+                    }
+
+                    if (cert is X509Certificate2 cert2)
+                    {
+                        return ValidarPinningSpki(cert2, chain, erroresSsl, huellaEsperada);
+                    }
+
+                    using var copiaCert = X509CertificateLoader.LoadCertificate(cert.GetRawCertData());
+                    return ValidarPinningSpki(copiaCert, chain, erroresSsl, huellaEsperada);
+                },
+            },
+        };
     }
 
     private sealed class InterceptorSesionCliente(Func<string?> obtenerToken) : Interceptor
@@ -349,6 +442,16 @@ public sealed class CanalServicio : IDisposable
             ClientInterceptorContext<TRequest, TResponse> context,
             AsyncServerStreamingCallContinuation<TRequest, TResponse> continuation) =>
             continuation(request, ConEncabezadoSesion(context));
+
+        public override AsyncClientStreamingCall<TRequest, TResponse> AsyncClientStreamingCall<TRequest, TResponse>(
+            ClientInterceptorContext<TRequest, TResponse> context,
+            AsyncClientStreamingCallContinuation<TRequest, TResponse> continuation) =>
+            continuation(ConEncabezadoSesion(context));
+
+        public override AsyncDuplexStreamingCall<TRequest, TResponse> AsyncDuplexStreamingCall<TRequest, TResponse>(
+            ClientInterceptorContext<TRequest, TResponse> context,
+            AsyncDuplexStreamingCallContinuation<TRequest, TResponse> continuation) =>
+            continuation(ConEncabezadoSesion(context));
 
         private ClientInterceptorContext<TRequest, TResponse> ConEncabezadoSesion<TRequest, TResponse>(
             ClientInterceptorContext<TRequest, TResponse> context)

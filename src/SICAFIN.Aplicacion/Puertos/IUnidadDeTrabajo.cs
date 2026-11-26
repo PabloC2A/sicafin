@@ -12,6 +12,7 @@ public sealed record ComandoProcesado(
     string RegistroId,
     string ResultadoJson,
     Guid SesionUsuarioId,
+    Guid UsuarioId,
     DateTimeOffset ProcesadoEnUtc)
 {
     private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
@@ -31,8 +32,22 @@ public interface ITransaccionUnidadDeTrabajo : IAsyncDisposable
     IDbTransaction Transaccion { get; }
 
     /// <summary>
+    /// Verifica idempotencia dentro de la transacción <c>BEGIN IMMEDIATE</c> activa comprobando
+    /// coincidencia de actor (<c>usuario_id</c>), <paramref name="operacionEsperada"/> y
+    /// opcionalmente <paramref name="entidadTablaEsperada"/>. Evita condiciones de carrera entre
+    /// reintentos concurrentes sobre el mismo <paramref name="comandoId"/> (<c>U-02</c> añadirá la
+    /// columna <c>huella_intencion</c> en <c>aud_comando_procesado</c>).
+    /// </summary>
+    Task<Resultado<ComandoProcesado?>> YaProcesado(
+        Guid comandoId,
+        string operacionEsperada,
+        string? entidadTablaEsperada = null,
+        CancellationToken ct = default);
+
+    /// <summary>
     /// Registra el comando en <c>aud_comando_procesado</c> dentro de la misma unidad de trabajo y
-    /// confirma con <c>COMMIT</c>.
+    /// confirma con <c>COMMIT</c>. Si un envío concurrente del mismo actor, operación y entidad ya
+    /// lo confirmó, revierte las escrituras duplicadas y devuelve el resultado original guardado.
     /// </summary>
     Task<Resultado<T>> Confirmar<T>(
         Guid comandoId,
@@ -59,8 +74,9 @@ public interface IUnidadDeTrabajo
     Task<ComandoProcesado?> YaProcesado(Guid comandoId, CancellationToken ct = default);
 
     /// <summary>
-    /// Verifica idempotencia comprobando coincidencia de <paramref name="operacionEsperada"/>.
-    /// Rechaza si se intenta reutilizar un <paramref name="comandoId"/> para otra operación.
+    /// Verifica idempotencia de solo lectura comprobando coincidencia de actor y
+    /// <paramref name="operacionEsperada"/>. Para comandos de escritura concurrentes, verificar
+    /// mediante <see cref="ITransaccionUnidadDeTrabajo.YaProcesado"/> dentro de <c>BEGIN IMMEDIATE</c>.
     /// </summary>
     Task<Resultado<ComandoProcesado?>> YaProcesado(Guid comandoId, string operacionEsperada, CancellationToken ct = default);
 

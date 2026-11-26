@@ -1,9 +1,8 @@
-﻿using System.Net;
-using System.Net.Http;
+﻿using System.Net.Http;
+using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Grpc.Core;
-using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Pruebas.Nucleo;
@@ -142,8 +141,62 @@ public sealed class CanalServicioPruebas
     }
 
     [Fact]
+    [Trait("Criterio", "U-01/CA-13")]
+    public async Task EjecutarComandoEscritura_AnteCancelledOUnknown_PasaAVerificacionPendienteSinReintentar()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var canal = new CanalServicio(
+            new OpcionesCanalServicio { DireccionServidor = "https://localhost:5443" },
+            calculadorEspera: _ => TimeSpan.Zero,
+            manejadorHttp: new SocketsHttpHandler());
+
+        // 1. StatusCode.Unknown sin confirmación -> verificación pendiente sin reintentos y sin tratar como rechazo funcional.
+        var comandoUnknown = Guid.CreateVersion7();
+        var enviosUnknown = 0;
+        var resUnknown = await canal.EjecutarComandoEscritura<string>(
+            comandoUnknown,
+            (_, _) =>
+            {
+                enviosUnknown++;
+                throw new RpcException(new Status(StatusCode.Unknown, "Conexión interrumpida antes de recibir estado."));
+            },
+            (_, _) => Task.FromResult<string?>(null),
+            ct);
+
+        Assert.Equal(1, enviosUnknown);
+        Assert.Equal(EstadoComandoEscritura.VerificacionPendiente, resUnknown.Estado);
+        Assert.True(canal.VerificacionPendiente);
+        Assert.Equal(comandoUnknown, canal.ComandoPendienteId);
+
+        // Resolver pendiente para habilitar la siguiente prueba.
+        var resueltoUnknown = await canal.VerificarComandoPendiente<string>((_, _) => Task.FromResult<string?>("RESUELTO"), ct);
+        Assert.Equal(EstadoComandoEscritura.Confirmado, resueltoUnknown.Estado);
+
+        // 2. StatusCode.Cancelled con token del llamador ya cancelado -> mantiene verificación pendiente sin reintentar.
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        var comandoCancelado = Guid.CreateVersion7();
+        var enviosCancelado = 0;
+        var resCancelado = await canal.EjecutarComandoEscritura<string>(
+            comandoCancelado,
+            (_, _) =>
+            {
+                enviosCancelado++;
+                throw new RpcException(new Status(StatusCode.Cancelled, "Solicitud cancelada tras envío."));
+            },
+            (_, _) => Task.FromResult<string?>("NO_DEBERIA_MARCAR_RECHAZO"),
+            cts.Token);
+
+        Assert.Equal(1, enviosCancelado);
+        Assert.Equal(EstadoComandoEscritura.VerificacionPendiente, resCancelado.Estado);
+        Assert.True(canal.VerificacionPendiente);
+        Assert.Equal(comandoCancelado, canal.ComandoPendienteId);
+        Assert.False(canal.PuedeIniciarNuevaCaptura);
+    }
+
+    [Fact]
     [Trait("Criterio", "U-01/CA-9")]
-    public void ValidarPinningSpki_AceptaHuellaDeLaCaYRechazaCertificadoDistinto()
+    public void ValidarPinningSpki_ExigeCeroErroresSslYAceptaSoloHuellaDeLaCa()
     {
         using var rsaCa = RSA.Create(2048);
         var reqCa = new CertificateRequest("CN=SICAFIN CA Interna", rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -156,7 +209,18 @@ public sealed class CanalServicioPruebas
 
         var huellaCa = CanalServicio.CalcularHuellaSpki(certCa);
 
-        Assert.True(CanalServicio.ValidarPinningSpki(certCa, null, huellaCa));
-        Assert.False(CanalServicio.ValidarPinningSpki(certOtro, null, huellaCa));
+        Assert.True(CanalServicio.ValidarPinningSpki(certCa, null, SslPolicyErrors.None, huellaCa));
+        Assert.False(CanalServicio.ValidarPinningSpki(certOtro, null, SslPolicyErrors.None, huellaCa));
+        Assert.False(CanalServicio.ValidarPinningSpki(certCa, null, SslPolicyErrors.RemoteCertificateChainErrors, huellaCa));
+        Assert.False(CanalServicio.ValidarPinningSpki(certCa, null, SslPolicyErrors.RemoteCertificateNameMismatch, huellaCa));
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-9")]
+    public void Constructor_ExigePinningSpkiYCaInternaCuandoNoSeInyectaManejador()
+    {
+        Assert.Throws<InvalidOperationException>(() => new CanalServicio());
+        Assert.Throws<InvalidOperationException>(() =>
+            new CanalServicio(new OpcionesCanalServicio { HuellaSpkiCaSha256 = "abcd" }));
     }
 }

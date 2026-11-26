@@ -96,7 +96,7 @@ public sealed partial class ModuloComun : IModuloServicio
 }
 
 /// <summary>Implementación gRPC del servicio común para verificación de comandos inciertos (U-01 CA-13).</summary>
-public sealed class ServicioComunGrpc(IUnidadDeTrabajo unidadDeTrabajo) : ServicioComun.ServicioComunBase
+public sealed class ServicioComunGrpc(IUnidadDeTrabajo unidadDeTrabajo, ISesion sesion) : ServicioComun.ServicioComunBase
 {
     /// <inheritdoc />
     public override async Task<ConsultaEstadoComandoRespuesta> ConsultarEstadoComando(
@@ -121,7 +121,7 @@ public sealed class ServicioComunGrpc(IUnidadDeTrabajo unidadDeTrabajo) : Servic
         }
 
         var procesado = await unidadDeTrabajo.YaProcesado(comandoId, context.CancellationToken).ConfigureAwait(false);
-        if (procesado is null)
+        if (procesado is null || sesion.UsuarioId is not { } usuarioActual || procesado.UsuarioId != usuarioActual)
         {
             return new ConsultaEstadoComandoRespuesta { Encontrado = false };
         }

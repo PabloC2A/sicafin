@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using System.Net.Http;
+using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Grpc.Core;
 using SICAFIN.Escritorio;
@@ -30,9 +31,9 @@ public sealed class ComposicionPruebas
     public void CanalServicio_RechazaLimitesMenoresA32MbYEntregaClientesTipados()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new CanalServicio(new OpcionesCanalServicio { LimiteMensajeBytes = 4 * 1024 * 1024 }));
+            new CanalServicio(new OpcionesCanalServicio { LimiteMensajeBytes = 4 * 1024 * 1024 }, manejadorHttp: new SocketsHttpHandler()));
 
-        using var canal = new CanalServicio();
+        using var canal = new CanalServicio(manejadorHttp: new SocketsHttpHandler());
         canal.EstablecerSesion("token-de-prueba");
         var cliente = canal.Cliente<ClientePruebaCanal>();
 
@@ -43,7 +44,9 @@ public sealed class ComposicionPruebas
     [Trait("Criterio", "U-01/CA-12")]
     public async Task Composicion_ArmaManualmenteCanalCatalogoYVentanaPrincipal()
     {
-        using var composicion = new Composicion(ensambladosAdicionales: typeof(ComposicionPruebas).Assembly);
+        using var composicion = new Composicion(
+            manejadorHttp: new SocketsHttpHandler(),
+            ensambladosAdicionales: typeof(ComposicionPruebas).Assembly);
 
         Assert.NotNull(composicion.Canal);
         Assert.NotNull(composicion.Catalogo);

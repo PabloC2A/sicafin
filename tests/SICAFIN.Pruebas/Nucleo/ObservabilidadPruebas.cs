@@ -98,7 +98,8 @@ public sealed partial class ObservabilidadPruebas : BaseDePrueba
 
         await using (var txRechazo = await uow.Iniciar(ct))
         {
-            var fallo = await txRechazo.Confirmar(comandoId, "OpMetrica", "reg_parametro_normativo", paramId.ToString("D"), "duplicado", ct);
+            // Reutilizar el mismo ComandoId para otra operación produce rechazo funcional auditable.
+            var fallo = await txRechazo.Confirmar(comandoId, "OpMetricaDistinta", "reg_parametro_normativo", paramId.ToString("D"), "duplicado", ct);
             Assert.True(fallo.EsFallo);
         }
 

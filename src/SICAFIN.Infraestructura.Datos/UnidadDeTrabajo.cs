@@ -74,23 +74,25 @@ public sealed partial class TraductorErroresRespaldo : ITraductorErrores
     public Error TraducirRechazoBase(int codigoMotor, string mensajeMotor)
     {
         var texto = mensajeMotor ?? string.Empty;
-        var coincidencia = CodigoAlInicio().Match(texto);
-        var codigo = coincidencia.Success ? coincidencia.Value : codigoMotor is 5 or 6 ? "E-DAT-OCUPADO" : "E-DAT-000";
-
-        _registrarInterno?.Invoke(codigo, codigoMotor, texto);
-
         if (codigoMotor is 5 or 6)
         {
+            _registrarInterno?.Invoke("E-DAT-OCUPADO", codigoMotor, texto);
             return Error.Tecnico("E-DAT-OCUPADO", "La base de datos está ocupada atendiendo otra operación; intente nuevamente.");
         }
+
+        // Microsoft.Data.Sqlite envuelve los mensajes de RAISE(...) así: "SQLite Error 19: 'E-XXX-001: ...'."
+        var coincidencia = CodigoDeRechazo().Match(texto);
+        var codigo = coincidencia.Success ? coincidencia.Groups[1].Value : "E-DAT-000";
+
+        _registrarInterno?.Invoke(codigo, codigoMotor, texto);
 
         return Error.Funcional(
             codigo,
             "La operación fue rechazada por las reglas de integridad de la base de datos.");
     }
 
-    [GeneratedRegex(@"^E-[A-Z0-9-]+", RegexOptions.CultureInvariant)]
-    private static partial Regex CodigoAlInicio();
+    [GeneratedRegex(@"(?:^|:\s*')(E-[A-Z0-9-]+)", RegexOptions.CultureInvariant)]
+    private static partial Regex CodigoDeRechazo();
 }
 
 /// <summary>
@@ -128,20 +130,7 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
     public async Task<ComandoProcesado?> YaProcesado(Guid comandoId, CancellationToken ct = default)
     {
         await using var conexion = _fabrica.Abrir();
-        const string sql = """
-            SELECT comando_id AS ComandoId,
-                   operacion AS Operacion,
-                   entidad_tabla AS EntidadTabla,
-                   registro_id AS RegistroId,
-                   resultado_json AS ResultadoJson,
-                   sesion_usuario_id AS SesionUsuarioId,
-                   procesado_en AS ProcesadoEnUtc
-            FROM aud_comando_procesado
-            WHERE comando_id = @comandoId;
-            """;
-
-        var comando = new CommandDefinition(sql, new { comandoId }, cancellationToken: ct);
-        var existente = await conexion.QueryFirstOrDefaultAsync<ComandoProcesado>(comando).ConfigureAwait(false);
+        var existente = await BuscarComandoProcesado(conexion, transaccion: null, comandoId, ct).ConfigureAwait(false);
         if (existente is not null)
         {
             MetricasPersistencia.ComandosIdempotentesRepetidos.Add(1);
@@ -155,23 +144,33 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
     public async Task<Resultado<ComandoProcesado?>> YaProcesado(Guid comandoId, string operacionEsperada, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(operacionEsperada);
-        var existente = await YaProcesado(comandoId, ct).ConfigureAwait(false);
+        await using var conexion = _fabrica.Abrir();
+        var existente = await BuscarComandoProcesado(conexion, transaccion: null, comandoId, ct).ConfigureAwait(false);
         if (existente is null)
         {
             return Resultado<ComandoProcesado?>.Exito(null);
         }
 
-        if (!string.Equals(existente.Operacion, operacionEsperada, StringComparison.Ordinal))
+        var usuarioActual = await ObtenerUsuarioActual(conexion, transaccion: null, ct).ConfigureAwait(false);
+        if (!CoincideComando(existente, usuarioActual, operacionEsperada, entidadTablaEsperada: null))
         {
+            MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", "E-COM-IDEMPOTENCIA-CONFLICTO"));
             return Error.Funcional(
                 "E-COM-IDEMPOTENCIA-CONFLICTO",
-                "El identificador del comando ya fue utilizado para una operación distinta.");
+                "El identificador del comando ya fue utilizado por otro usuario o para una operación distinta.");
         }
 
+        MetricasPersistencia.ComandosIdempotentesRepetidos.Add(1);
+        _registrarEvento?.Invoke("Idempotencia", existente.Operacion);
         return Resultado<ComandoProcesado?>.Exito(existente);
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Abre una conexión nueva sin pool e inicia una transacción <c>BEGIN IMMEDIATE</c>.
+    /// La espera del bloqueo SQLite (<c>busy_timeout</c> de 5 s) ocurre de forma síncrona dentro
+    /// del proveedor sin cancelar a mitad de espera; su comportamiento bajo contención se evalúa
+    /// en la prueba de carga de <c>SCRUM-26</c>.
+    /// </summary>
     public async Task<ITransaccionUnidadDeTrabajo> Iniciar(CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
@@ -238,6 +237,36 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
 
         public IDbTransaction Transaccion => _transaccion;
 
+        public async Task<Resultado<ComandoProcesado?>> YaProcesado(
+            Guid comandoId,
+            string operacionEsperada,
+            string? entidadTablaEsperada = null,
+            CancellationToken ct = default)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(operacionEsperada);
+            ObjectDisposedException.ThrowIf(_liberada, this);
+
+            var existente = await BuscarComandoProcesado(_conexion, _transaccion, comandoId, ct).ConfigureAwait(false);
+            if (existente is null)
+            {
+                return Resultado<ComandoProcesado?>.Exito(null);
+            }
+
+            var usuarioActual = await ObtenerUsuarioActual(_conexion, _transaccion, ct).ConfigureAwait(false);
+            if (usuarioActual is not { } actor || !CoincideComando(existente, actor, operacionEsperada, entidadTablaEsperada))
+            {
+                MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", "E-COM-IDEMPOTENCIA-CONFLICTO"));
+                _registrarEvento?.Invoke("Rechazo", "E-COM-IDEMPOTENCIA-CONFLICTO");
+                return Error.Funcional(
+                    "E-COM-IDEMPOTENCIA-CONFLICTO",
+                    "El identificador del comando ya fue utilizado por otro usuario o para una operación distinta.");
+            }
+
+            MetricasPersistencia.ComandosIdempotentesRepetidos.Add(1);
+            _registrarEvento?.Invoke("Idempotencia", existente.Operacion);
+            return Resultado<ComandoProcesado?>.Exito(existente);
+        }
+
         public async Task<Resultado<T>> Confirmar<T>(
             Guid comandoId,
             string operacion,
@@ -262,6 +291,37 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
                     var sinSesion = Error.Funcional("E-SEG-SESION", "No existe una sesión activa para confirmar la operación.");
                     MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", sinSesion.Codigo));
                     return sinSesion;
+                }
+
+                var usuarioActual = await ObtenerUsuarioActual(_conexion, _transaccion, ct).ConfigureAwait(false);
+                if (usuarioActual is null)
+                {
+                    await Deshacer(ct).ConfigureAwait(false);
+                    var sesionDesconocida = Error.Funcional("E-SEG-SESION", "La sesión activa no corresponde a un usuario válido.");
+                    MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", sesionDesconocida.Codigo));
+                    return sesionDesconocida;
+                }
+
+                // Verificación atómica dentro de BEGIN IMMEDIATE ante reintentos concurrentes que superaron
+                // la lectura previa: si ya existe en aud_comando_procesado, revierte las escrituras
+                // duplicadas de esta transacción y devuelve el resultado original o rechaza si hay conflicto.
+                var previo = await BuscarComandoProcesado(_conexion, _transaccion, comandoId, ct).ConfigureAwait(false);
+                if (previo is not null)
+                {
+                    await Deshacer(ct).ConfigureAwait(false);
+                    if (CoincideComando(previo, usuarioActual, operacion, entidadTabla))
+                    {
+                        MetricasPersistencia.ComandosIdempotentesRepetidos.Add(1);
+                        _registrarEvento?.Invoke("Idempotencia", previo.Operacion);
+                        return Resultado<T>.Exito(previo.Como<T>());
+                    }
+
+                    var conflicto = Error.Funcional(
+                        "E-COM-IDEMPOTENCIA-CONFLICTO",
+                        "El identificador del comando ya fue utilizado por otro usuario o para una operación distinta.");
+                    MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", conflicto.Codigo));
+                    _registrarEvento?.Invoke("Rechazo", conflicto.Codigo);
+                    return conflicto;
                 }
 
                 const string sqlInsert = """
@@ -383,5 +443,70 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
                     Stopwatch.GetElapsedTime(_inicioEjecucion).TotalMilliseconds);
             }
         }
+    }
+
+    private static Task<ComandoProcesado?> BuscarComandoProcesado(
+        SqliteConnection conexion,
+        SqliteTransaction? transaccion,
+        Guid comandoId,
+        CancellationToken ct)
+    {
+        const string sql = """
+            SELECT c.comando_id AS ComandoId,
+                   c.operacion AS Operacion,
+                   c.entidad_tabla AS EntidadTabla,
+                   c.registro_id AS RegistroId,
+                   c.resultado_json AS ResultadoJson,
+                   c.sesion_usuario_id AS SesionUsuarioId,
+                   s.usuario_id AS UsuarioId,
+                   c.procesado_en AS ProcesadoEnUtc
+            FROM aud_comando_procesado c
+            JOIN aud_sesion_usuario s ON s.sesion_usuario_id = c.sesion_usuario_id
+            WHERE c.comando_id = @comandoId;
+            """;
+
+        return conexion.QueryFirstOrDefaultAsync<ComandoProcesado>(
+            new CommandDefinition(sql, new { comandoId }, transaccion, cancellationToken: ct));
+    }
+
+    private static Task<Guid?> ObtenerUsuarioActual(
+        SqliteConnection conexion,
+        SqliteTransaction? transaccion,
+        CancellationToken ct)
+    {
+        const string sql = """
+            SELECT usuario_id
+            FROM aud_sesion_usuario
+            WHERE sesion_usuario_id = ctx_sesion()
+            LIMIT 1;
+            """;
+
+        return conexion.QueryFirstOrDefaultAsync<Guid?>(
+            new CommandDefinition(sql, transaction: transaccion, cancellationToken: ct));
+    }
+
+    private static bool CoincideComando(
+        ComandoProcesado existente,
+        Guid? usuarioActual,
+        string operacionEsperada,
+        string? entidadTablaEsperada)
+    {
+        if (usuarioActual is { } actor && existente.UsuarioId != actor)
+        {
+            return false;
+        }
+
+        if (!string.Equals(existente.Operacion, operacionEsperada, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (entidadTablaEsperada is not null &&
+            !string.Equals(existente.EntidadTabla, entidadTablaEsperada, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return true;
     }
 }
