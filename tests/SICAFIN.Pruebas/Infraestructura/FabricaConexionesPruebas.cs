@@ -74,6 +74,28 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "SCRUM-80/CA-2")]
+    public void BaseCifrada_EnRutaConNumeral_ArrancaOperativaYPasaIntegridad()
+    {
+        var clave = ClaveAleatoria();
+        var ruta = CrearCopiaCifrada(Path.Combine("dir#prueba", "caja#1.db"), clave);
+        var cadena = new SqliteConnectionStringBuilder(FabricaConexiones.CadenaConexion(ruta, clave));
+
+        Assert.StartsWith("file:", cadena.DataSource, StringComparison.Ordinal);
+        Assert.EndsWith("?cipher=sqlcipher&legacy=4", cadena.DataSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("#", cadena.DataSource, StringComparison.Ordinal);
+        Assert.Contains("%23", cadena.DataSource, StringComparison.Ordinal);
+
+        var fabrica = Fabrica(ruta, clave);
+        var arranque = fabrica.VerificarArranque();
+
+        Assert.True(arranque.Estado == EstadoArranque.Operativo, string.Join(" | ", arranque.Fallas));
+        Assert.False(VerificacionArranque.CabeceraEsTextoPlano(ruta));
+        using var conexion = fabrica.Abrir();
+        Assert.Equal("ok", Escalar(conexion, "PRAGMA integrity_check;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-80/CA-2")]
     public void BaseSinCifrar_NoOpera()
     {
         // La copia de BaseDePrueba está sin cifrar: con las opciones de producción no arranca.
@@ -379,6 +401,7 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
     private string CrearCopiaCifrada(string nombre, string clave, int? versionEsquema = null)
     {
         var destino = Path.Combine(CarpetaTemporal, nombre);
+        Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
         var cadena = new SqliteConnectionStringBuilder(FabricaConexiones.CadenaConexion(destino, clave)) { Mode = SqliteOpenMode.ReadWriteCreate }.ToString();
         using var conexion = new SqliteConnection(cadena);
         conexion.Open();

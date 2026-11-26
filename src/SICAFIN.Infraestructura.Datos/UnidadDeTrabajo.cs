@@ -192,7 +192,7 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
     /// <inheritdoc />
     public async Task<Resultado<T>> EjecutarSecuencialTrasRechazo<T>(
         ITransaccionUnidadDeTrabajo transaccionRechazada,
-        Func<ITransaccionUnidadDeTrabajo, Task<Resultado<T>>> registroSecuencial,
+        Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado<T>>> registroSecuencial,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(transaccionRechazada);
@@ -200,11 +200,20 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
 
         // Con escritor único en SQLite, primero se revierte y cierra la transacción rechazada
         // antes de abrir una segunda conexión/transacción para guardar la evidencia (CA-4).
-        await transaccionRechazada.Deshacer(ct).ConfigureAwait(false);
-        await transaccionRechazada.DisposeAsync().ConfigureAwait(false);
+        // Ambos pasos y el delegado de evidencia usan CancellationToken.None para que una
+        // cancelación del cliente tras el rechazo no aborte la reversión ni la persistencia obligatoria.
+        _ = ct;
+        try
+        {
+            await transaccionRechazada.Deshacer(CancellationToken.None).ConfigureAwait(false);
+        }
+        finally
+        {
+            await transaccionRechazada.DisposeAsync().ConfigureAwait(false);
+        }
 
-        await using var segunda = await Iniciar(ct).ConfigureAwait(false);
-        return await registroSecuencial(segunda).ConfigureAwait(false);
+        await using var segunda = await Iniciar(CancellationToken.None).ConfigureAwait(false);
+        return await registroSecuencial(segunda, CancellationToken.None).ConfigureAwait(false);
     }
 
     private sealed class TransaccionSqlite : ITransaccionUnidadDeTrabajo

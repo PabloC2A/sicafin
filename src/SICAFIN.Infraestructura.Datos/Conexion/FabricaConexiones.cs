@@ -257,10 +257,14 @@ public sealed class FabricaConexiones
 
     internal static string CadenaConexion(string ruta, string? clave, bool cifrada = true)
     {
-        var rutaUri = Path.GetFullPath(ruta).Replace('\\', '/');
+        var rutaCompleta = Path.GetFullPath(ruta);
+        var origenDatos = cifrada
+            ? $"{new Uri(rutaCompleta).AbsoluteUri}?{ParametrosCifrado}"
+            : rutaCompleta;
+
         return new SqliteConnectionStringBuilder
         {
-            DataSource = cifrada ? $"file:{rutaUri}?{ParametrosCifrado}" : rutaUri,
+            DataSource = origenDatos,
             Mode = SqliteOpenMode.ReadWrite,
             Password = clave,
             Pooling = false,
