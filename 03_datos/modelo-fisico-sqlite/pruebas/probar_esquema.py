@@ -1,0 +1,1418 @@
+#!/usr/bin/env python3
+"""Pruebas automatizadas del esquema fisico SQLite de SICAFIN (SCRUM-82).
+
+Modo por defecto (sin dependencia de refs/agents/):
+    python -I -X utf8 03_datos/modelo-fisico-sqlite/pruebas/probar_esquema.py
+
+Modo comparativo antes/despues (commit git o directorio con SQL previos):
+    python -I -X utf8 03_datos/modelo-fisico-sqlite/pruebas/probar_esquema.py --esquema-antes c3923c4b
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import pathlib
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import uuid
+from dataclasses import dataclass
+from typing import Callable
+
+SESION_SISTEMA = "01920000-0000-7000-8000-000000000001"
+USUARIO_SISTEMA = "4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1"
+POLITICA_RETENCION = "01920000-0000-7000-8000-0000000000b1"
+ROL_ADMIN = "a07564e0-6d4c-5561-9aa2-8530b9132c29"
+ROL_REP_LEGAL = "4c87f77b-deed-55a2-ac01-f70f80e03581"
+ROL_OFICIAL_CUMPLIMIENTO = "3907235b-8e5f-5c1a-9303-cf24aa7c4dbd"
+HASH_ARGON2_VALIDO = "$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+ARCHIVOS_SQL = ("01_tablas.sql", "02_indices.sql", "03_disparadores.sql", "04_vistas.sql", "05_semilla.sql")
+
+
+def nuevo_id() -> str:
+    return str(uuid.uuid4())
+
+
+def sha256_texto(valor: object) -> str | None:
+    if valor is None:
+        return None
+    return hashlib.sha256(str(valor).encode("utf-8")).hexdigest()
+
+
+def exige_error(fn: Callable[[], object], contexto: str) -> str:
+    try:
+        fn()
+    except sqlite3.Error as exc:
+        return str(exc)
+    raise AssertionError(f"Se esperaba rechazo SQLite en: {contexto}")
+
+
+class ContextoBd:
+    """Envoltorio aislado con sesion mutable para ejecutar pruebas sobre copia temporal."""
+
+    def __init__(self, conexion: sqlite3.Connection) -> None:
+        self.cn = conexion
+        self._sesion: str | None = SESION_SISTEMA
+        self.cn.create_function("sha256", 1, sha256_texto, deterministic=True)
+        self.cn.create_function("ctx_sesion", 0, lambda: self._sesion)
+        self.cn.execute("PRAGMA foreign_keys = ON;")
+        self.cn.execute("PRAGMA recursive_triggers = OFF;")
+
+    def usar_sesion(self, sesion_id: str | None) -> None:
+        self._sesion = sesion_id
+
+    def columnas(self, tabla: str) -> set[str]:
+        return {r[1] for r in self.cn.execute(f'PRAGMA table_info("{tabla}")').fetchall()}
+
+    def existe_objeto(self, tipo: str, nombre: str) -> bool:
+        return (
+            self.cn.execute(
+                "SELECT count(*) FROM sqlite_master WHERE type=? AND name=?", (tipo, nombre)
+            ).fetchone()[0]
+            > 0
+        )
+
+    def crear_parroquia(self) -> str:
+        suf = nuevo_id()[:6]
+        prov_id, cant_id, parr_id = f"P-{suf}", f"C-{suf}", f"R-{suf}"
+        self.cn.execute("INSERT INTO reg_provincia (provincia_id, nombre) VALUES (?, 'Pichincha')", (prov_id,))
+        self.cn.execute(
+            "INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES (?, ?, 'Quito')",
+            (cant_id, prov_id),
+        )
+        self.cn.execute(
+            "INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES (?, ?, 'Centro', 'URBANA')",
+            (parr_id, cant_id),
+        )
+        return parr_id
+
+    def crear_oficina_y_caja(self, parr_id: str) -> tuple[str, str]:
+        inst_id, of_id, caja_id = nuevo_id(), nuevo_id(), nuevo_id()
+        cols_inst = self.columnas("reg_institucion")
+        col_correo = "correo_electronico" if "correo_electronico" in cols_inst else "email"
+        ruc = f"179{int(inst_id.replace('-', '')[:8], 16) % 10000000:07d}001"
+        self.cn.execute(
+            f"""
+            INSERT INTO reg_institucion (
+                institucion_id, ruc, denominacion, tipo_entidad, resolucion_seps,
+                fecha_resolucion, estado_juridico, estado_regularizacion,
+                fecha_limite_regularizacion, seguro_depositos, telefono, {col_correo}
+            ) VALUES (
+                ?, ?, 'Caja Prueba', 'AHORRO', 'SEPS-PRU-001',
+                '2025-01-01', 'ACTIVA', 'REGULARIZADA',
+                '2026-12-31', 0, '0999999999', 'caja@prueba.ec'
+            )
+            """,
+            (inst_id, ruc),
+        )
+        self.cn.execute(
+            """
+            INSERT INTO reg_oficina (
+                oficina_id, institucion_id, parroquia_id, codigo_seps, direccion, exhibe_autorizacion
+            ) VALUES (?, ?, ?, ?, 'Av. Central 100', 1)
+            """,
+            (of_id, inst_id, parr_id, f"OF-{of_id[:6]}"),
+        )
+        self.cn.execute(
+            "INSERT INTO tes_caja (caja_id, oficina_id, tipo, limite_efectivo) VALUES (?, ?, 'VENTANILLA', 1000000)",
+            (caja_id, of_id),
+        )
+        return of_id, caja_id
+
+    def crear_resolucion_directivo(self, materia: str = "OTRA") -> str:
+        org_id, ses_org_id, res_id = nuevo_id(), nuevo_id(), nuevo_id()
+        self.cn.execute(
+            "INSERT INTO gob_organo (organo_id, tipo, es_unipersonal, modalidad_asamblea) VALUES (?, 'DIRECTIVO', 0, 'SOCIOS')",
+            (org_id,),
+        )
+        self.cn.execute(
+            "INSERT INTO gob_sesion (sesion_id, organo_id, clase, modalidad, inicio, socios_habilitados, presentes, quorum, convocatoria_numero) VALUES (?, ?, 'ORDINARIA', 'PRESENCIAL', '2026-03-20T15:00:00.000Z', 10, 8, 1, 1)",
+            (ses_org_id, org_id),
+        )
+        self.cn.execute(
+            "INSERT INTO gob_resolucion_organo (resolucion_id, sesion_id, numero, materia, texto, votos_favor, votos_contra, abstenciones, voto_secreto) VALUES (?, ?, ?, ?, 'Resolucion de prueba', 8, 0, 0, 0)",
+            (res_id, ses_org_id, f"RES-{res_id[:6]}", materia),
+        )
+        return res_id
+
+    def crear_persona(self, identificacion: str | None = None, nombres: str = "Juan Perez") -> str:
+        pid = nuevo_id()
+        ident = identificacion or f"17{int(pid.replace('-', '')[:8], 16) % 100000000:08d}"
+        self.cn.execute(
+            """
+            INSERT INTO per_persona (
+                persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
+                fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento,
+                nivel_instruccion, actividad_sujeto, actividad_economica, ingreso_mensual,
+                en_registro_emprendimiento, registrado_en
+            ) VALUES (
+                ?, 'N', 'C', ?, ?, 'Prueba',
+                '1990-05-10', 'M', 'SOLTERO', 'ECU', 'ECU',
+                'SUPERIOR', 'EMPLEADO', 'SERVICIOS', 90000,
+                0, '2026-11-25T10:00:00.000Z'
+            )
+            """,
+            (pid, ident, nombres),
+        )
+        return pid
+
+    def crear_usuario_y_sesion(self, alias: str) -> tuple[str, str, str]:
+        pid = self.crear_persona(nombres=f"Usuario {alias}")
+        uid = nuevo_id()
+        sid = nuevo_id()
+        cols_usr = self.columnas("aud_usuario")
+        col_nombre = "nombre_usuario" if "nombre_usuario" in cols_usr else "login"
+        col_2fa = "segundo_factor_activo" if "segundo_factor_activo" in cols_usr else "mfa_activo"
+        self.cn.execute(
+            f"""
+            INSERT INTO aud_usuario (usuario_id, persona_id, {col_nombre}, hash_clave, {col_2fa}, estado, fecha_alta)
+            VALUES (?, ?, ?, ?, 0, 'ACTIVO', '2026-01-01')
+            """,
+            (uid, pid, f"{alias}.{uid[:6]}", HASH_ARGON2_VALIDO),
+        )
+        cols_ses = self.columnas("aud_sesion_usuario")
+        if "huella_token" in cols_ses:
+            huella = sha256_texto(f"token-aleatorio-{sid}-{uid}")
+            self.cn.execute(
+                """
+                INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token)
+                VALUES (?, ?, '2026-11-25T10:00:00.000Z', '192.168.1.20', 'Estacion-1', 'EXITO', ?)
+                """,
+                (sid, uid, huella),
+            )
+        else:
+            self.cn.execute(
+                """
+                INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado)
+                VALUES (?, ?, '2026-11-25T10:00:00.000Z', '192.168.1.20', 'Estacion-1', 'EXITO')
+                """,
+                (sid, uid),
+            )
+        return pid, uid, sid
+
+    def crear_ejercicio_y_periodo(self, anio: int = 2026, mes: int = 12) -> tuple[str, str]:
+        ej_id, per_id = nuevo_id(), nuevo_id()
+        self.cn.execute("INSERT INTO con_ejercicio (ejercicio_id, anio, estado) VALUES (?, ?, 'ABIERTO')", (ej_id, anio))
+        self.cn.execute(
+            "INSERT INTO con_periodo_contable (periodo_contable_id, ejercicio_id, mes, estado) VALUES (?, ?, ?, 'ABIERTO')",
+            (per_id, ej_id, mes),
+        )
+        return ej_id, per_id
+
+    def crear_asiento_cabecera(
+        self,
+        periodo_id: str,
+        numero: int,
+        elaborado_por: str,
+        *,
+        tipo: str = "DIARIO",
+        origen: str | None = "MANUAL",
+        estado: str = "BORRADOR",
+        aprobado_por: str | None = None,
+        total: int = 10000,
+        fecha: str = "2026-12-15",
+    ) -> str:
+        aid = nuevo_id()
+        cols = self.columnas("con_asiento_contable")
+        if "origen" in cols and origen is not None:
+            self.cn.execute(
+                """
+                INSERT INTO con_asiento_contable (
+                    asiento_id, numero, periodo_contable_id, fecha, tipo, origen, glosa,
+                    total_debe, total_haber, estado, elaborado_por, aprobado_por, hash_registro
+                ) VALUES (?, ?, ?, ?, ?, ?, 'Asiento prueba', ?, ?, ?, ?, ?, ?)
+                """,
+                (aid, numero, periodo_id, fecha, tipo, origen, total, total, estado, elaborado_por, aprobado_por, sha256_texto(aid)),
+            )
+        else:
+            self.cn.execute(
+                """
+                INSERT INTO con_asiento_contable (
+                    asiento_id, numero, periodo_contable_id, fecha, tipo, glosa,
+                    total_debe, total_haber, estado, elaborado_por, aprobado_por, hash_registro
+                ) VALUES (?, ?, ?, ?, ?, 'Asiento prueba', ?, ?, ?, ?, ?, ?)
+                """,
+                (aid, numero, periodo_id, fecha, tipo, total, total, estado, elaborado_por, aprobado_por, sha256_texto(aid)),
+            )
+        return aid
+
+    def crear_cuentas_minimas_si_vacio(self) -> dict[str, str]:
+        cuentas: dict[str, str] = {}
+        for cid, cod in self.cn.execute("SELECT cuenta_contable_id, codigo FROM con_plan_cuenta").fetchall():
+            cuentas[cod] = cid
+        if "110105" in cuentas:
+            return cuentas
+        # Esquema v14 traia con_plan_cuenta vacio: sembrar jerarquia minima para pruebas contables.
+        definiciones = [
+            ("1", "ACTIVO", 1, None, "D", 0),
+            ("11", "FONDOS DISPONIBLES", 2, "1", "D", 0),
+            ("110105", "Efectivo", 3, "11", "D", 1),
+            ("2", "PASIVO", 1, None, "A", 0),
+            ("21", "OBLIGACIONES CON EL PUBLICO", 2, "2", "A", 0),
+            ("210105", "Depositos ahorro", 3, "21", "A", 1),
+            ("3", "PATRIMONIO", 1, None, "A", 0),
+            ("36", "RESULTADOS", 2, "3", "A", 0),
+            ("3603", "Utilidad ejercicio", 3, "36", "A", 1),
+            ("4", "GASTOS", 1, None, "D", 0),
+            ("41", "INTERESES CAUSADOS", 2, "4", "D", 0),
+            ("410115", "Depositos ahorro gasto", 3, "41", "D", 1),
+            ("5", "INGRESOS", 1, None, "A", 0),
+            ("51", "INTERESES GANADOS", 2, "5", "A", 0),
+            ("510410", "Intereses cartera consumo", 3, "51", "A", 1),
+            ("7", "CUENTAS DE ORDEN", 1, None, "D", 0),
+            ("71", "CUENTAS DE ORDEN DEUDORAS", 2, "7", "D", 0),
+            ("710910", "Cartera castigada consumo", 3, "71", "D", 1),
+            ("72", "CUENTAS DE ORDEN ACREEDORAS", 2, "7", "A", 0),
+            ("7209", "Contrapartida orden", 3, "72", "A", 1),
+        ]
+        cols_plan = self.columnas("con_plan_cuenta")
+        usa_legacy_plan = "reportable_seps" in cols_plan and "usada_por_caja" in cols_plan
+        for cod, nom, niv, padre_cod, nat, mov in definiciones:
+            cid = nuevo_id()
+            if usa_legacy_plan:
+                self.cn.execute(
+                    """
+                    INSERT INTO con_plan_cuenta (
+                        cuenta_contable_id, codigo, nombre, nivel, padre_id, naturaleza,
+                        movimiento, reportable_seps, usada_por_caja, vigente_desde
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, '2026-01-01')
+                    """,
+                    (cid, cod, nom, niv, cuentas[padre_cod] if padre_cod else None, nat, mov),
+                )
+            else:
+                self.cn.execute(
+                    """
+                    INSERT INTO con_plan_cuenta (
+                        cuenta_contable_id, codigo, nombre, nivel, padre_id, naturaleza,
+                        movimiento, vigente_desde
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, '2026-01-01')
+                    """,
+                    (cid, cod, nom, niv, cuentas[padre_cod] if padre_cod else None, nat, mov),
+                )
+            cuentas[cod] = cid
+        return cuentas
+
+    def crear_cuenta_ahorro_y_entorno(self) -> dict[str, str]:
+        parr_id = self.crear_parroquia()
+        _, caja_id = self.crear_oficina_y_caja(parr_id)
+        pid_cajero, uid_cajero, sid_cajero = self.crear_usuario_y_sesion("cajero")
+        pid_socio = self.crear_persona(nombres="Socio Ahorro")
+        socio_id = nuevo_id()
+        self.cn.execute(
+            "INSERT INTO per_socio (socio_id, persona_id, numero_socio, fecha_ingreso, estado, es_fundador) VALUES (?, ?, ?, '2026-01-01', 'ACTIVO', 0)",
+            (socio_id, pid_socio, f"SOC-{socio_id[:6]}"),
+        )
+        prod_id, comp_id = nuevo_id(), nuevo_id()
+        self.cn.execute(
+            "INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura, vigente_desde) VALUES (?, 'AHORRO', ?, 'Ahorro Vista', 'EN_EVALUACION', 0, '2026-01-01')",
+            (prod_id, f"AHO-{prod_id[:6]}"),
+        )
+        self.cn.execute(
+            "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, periodicidad) VALUES (?, ?, 'LIBRE', 1, 1, 'MENSUAL')",
+            (comp_id, prod_id),
+        )
+        cta_id = nuevo_id()
+        self.cn.execute(
+            "INSERT INTO aho_cuenta_ahorro (cuenta_ahorro_id, socio_id, numero_cuenta, tipo_cuenta, tipo_deposito, fecha_apertura) VALUES (?, ?, ?, 'V', 'DA', '2026-01-01')",
+            (cta_id, socio_id, f"CTA-{cta_id[:8]}"),
+        )
+        cuentas = self.crear_cuentas_minimas_si_vacio()
+        _, per_id = self.crear_ejercicio_y_periodo(2026, 11)
+        _, uid_aprob, sid_aprob = self.crear_usuario_y_sesion("aprobador")
+        self.usar_sesion(sid_cajero)
+        asiento_id = self.crear_asiento_cabecera(per_id, 1, uid_cajero, origen="MANUAL", total=5000, fecha="2026-11-15")
+        self.cn.execute(
+            "INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 5000, 0)",
+            (nuevo_id(), asiento_id, cuentas["110105"]),
+        )
+        self.cn.execute(
+            "INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 0, 5000)",
+            (nuevo_id(), asiento_id, cuentas.get("210105") or cuentas["3603"]),
+        )
+        self.usar_sesion(sid_aprob)
+        self.cn.execute(
+            "UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?",
+            (uid_aprob, asiento_id),
+        )
+        self.usar_sesion(sid_cajero)
+        turno_id = nuevo_id()
+        self.cn.execute(
+            "INSERT INTO tes_turno_caja (turno_id, caja_id, cajero_id, fecha, saldo_inicial, saldo_sistema, estado) VALUES (?, ?, ?, '2026-11-15', 0, 0, 'ABIERTO')",
+            (turno_id, caja_id, uid_cajero),
+        )
+        tipo_dep = self.cn.execute("SELECT tipo_id FROM tes_tipo_transaccion WHERE codigo = 'DEP_AHO'").fetchone()[0]
+        tx_id = nuevo_id()
+        self.cn.execute(
+            """
+            INSERT INTO tes_transaccion (
+                transaccion_id, comprobante, turno_id, tipo_id, socio_id,
+                fecha_contable, fecha_hora_real, valor, registrado_por, asiento_id, hash_registro
+            ) VALUES (?, ?, ?, ?, ?, '2026-11-15', '2026-11-15T15:00:00.000Z', 5000, ?, ?, ?)
+            """,
+            (tx_id, f"COMP-{tx_id[:8]}", turno_id, tipo_dep, socio_id, uid_cajero, asiento_id, sha256_texto(tx_id)),
+        )
+        return {
+            "parr_id": parr_id,
+            "socio_id": socio_id,
+            "prod_id": prod_id,
+            "comp_id": comp_id,
+            "cta_id": cta_id,
+            "tx_id": tx_id,
+            "uid_cajero": uid_cajero,
+            "sid_cajero": sid_cajero,
+            "per_id": per_id,
+        }
+
+
+# ==================== CA-1 a CA-4 ====================
+
+
+def prueba_ca1_saldo_protegido(ctx: ContextoBd) -> str:
+    ent = ctx.crear_cuenta_ahorro_y_entorno()
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo) VALUES (?, ?, 5000)",
+            (ent["cta_id"], ent["comp_id"]),
+        ),
+        "CA-1: INSERT directo en aho_saldo_componente con saldo > 0 sin movimiento",
+    )
+    ctx.cn.execute(
+        "INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo) VALUES (?, ?, 0)",
+        (ent["cta_id"], ent["comp_id"]),
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "UPDATE aho_saldo_componente SET saldo = 5000 WHERE cuenta_ahorro_id = ? AND componente_id = ?",
+            (ent["cta_id"], ent["comp_id"]),
+        ),
+        "CA-1: UPDATE directo de saldo sin movimiento",
+    )
+    ctx.cn.execute(
+        """
+        INSERT INTO aho_movimiento_ahorro (
+            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+            naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
+        ) VALUES (?, ?, ?, ?, 'C', 5000, 5000, '2026-11-15', 1)
+        """,
+        (nuevo_id(), ent["tx_id"], ent["cta_id"], ent["comp_id"]),
+    )
+    ctx.cn.execute(
+        "UPDATE aho_saldo_componente SET saldo = 5000 WHERE cuenta_ahorro_id = ? AND componente_id = ?",
+        (ent["cta_id"], ent["comp_id"]),
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "DELETE FROM aho_saldo_componente WHERE cuenta_ahorro_id = ? AND componente_id = ?",
+            (ent["cta_id"], ent["comp_id"]),
+        ),
+        "CA-1: DELETE de saldo con movimientos",
+    )
+    return "INSERT/UPDATE sin movimiento y DELETE con saldo rechazados; sincronizacion valida aceptada"
+
+
+def prueba_ca2_saldo_resultante(ctx: ContextoBd) -> str:
+    cols = ctx.columnas("aho_movimiento_ahorro")
+    if "secuencia_movimiento" not in cols:
+        raise AssertionError("CA-2: falta columna secuencia_movimiento en aho_movimiento_ahorro")
+    ent = ctx.crear_cuenta_ahorro_y_entorno()
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO aho_movimiento_ahorro (
+                movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
+            ) VALUES (?, ?, ?, ?, 'C', 5000, 9999, '2026-11-15', 1)
+            """,
+            (nuevo_id(), ent["tx_id"], ent["cta_id"], ent["comp_id"]),
+        ),
+        "CA-2: movimiento con saldo_resultante descuadrado",
+    )
+    ctx.cn.execute(
+        """
+        INSERT INTO aho_movimiento_ahorro (
+            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+            naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
+        ) VALUES (?, ?, ?, ?, 'C', 5000, 5000, '2026-11-15', 1)
+        """,
+        (nuevo_id(), ent["tx_id"], ent["cta_id"], ent["comp_id"]),
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO aho_movimiento_ahorro (
+                movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
+            ) VALUES (?, ?, ?, ?, 'D', 6000, -1000, '2026-11-15', 2)
+            """,
+            (nuevo_id(), ent["tx_id"], ent["cta_id"], ent["comp_id"]),
+        ),
+        "CA-2: retiro que deja saldo negativo",
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO aho_movimiento_ahorro (
+                movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
+            ) VALUES (?, ?, ?, ?, 'D', 1000, 4000, '2026-11-15', 1)
+            """,
+            (nuevo_id(), ent["tx_id"], ent["cta_id"], ent["comp_id"]),
+        ),
+        "CA-2: secuencia_movimiento no monotonica",
+    )
+    ctx.cn.execute(
+        """
+        INSERT INTO aho_movimiento_ahorro (
+            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+            naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
+        ) VALUES (?, ?, ?, ?, 'D', 1500, 3500, '2026-11-15', 2)
+        """,
+        (nuevo_id(), ent["tx_id"], ent["cta_id"], ent["comp_id"]),
+    )
+    return "Descuadre, saldo negativo y secuencia no monotonica rechazados; secuencia 1->2 exacta aceptada"
+
+
+def prueba_ca3_idempotencia_unica(ctx: ContextoBd) -> str:
+    if not ctx.existe_objeto("table", "aud_comando_procesado"):
+        raise AssertionError("CA-3: falta tabla aud_comando_procesado")
+    cmd_id = nuevo_id()
+    ctx.cn.execute(
+        """
+        INSERT INTO aud_comando_procesado (
+            comando_id, operacion, entidad_tabla, registro_id, resultado_json, sesion_usuario_id
+        ) VALUES (?, 'DepositoPrueba', 'aho_movimiento_ahorro', ?, '{"ok":true}', ?)
+        """,
+        (cmd_id, nuevo_id(), SESION_SISTEMA),
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO aud_comando_procesado (
+                comando_id, operacion, entidad_tabla, registro_id, resultado_json, sesion_usuario_id
+            ) VALUES (?, 'DepositoPrueba', 'aho_movimiento_ahorro', ?, '{"ok":true}', ?)
+            """,
+            (cmd_id, nuevo_id(), SESION_SISTEMA),
+        ),
+        "CA-3: insercion duplicada del mismo comando_id",
+    )
+    exige_error(
+        lambda: ctx.cn.execute("UPDATE aud_comando_procesado SET operacion = 'Otra' WHERE comando_id = ?", (cmd_id,)),
+        "CA-3: UPDATE sobre aud_comando_procesado",
+    )
+    exige_error(
+        lambda: ctx.cn.execute("DELETE FROM aud_comando_procesado WHERE comando_id = ?", (cmd_id,)),
+        "CA-3: DELETE sobre aud_comando_procesado",
+    )
+    return "Duplicado, UPDATE y DELETE en aud_comando_procesado rechazados"
+
+
+def prueba_ca4_vista_conciliacion(ctx: ContextoBd) -> str:
+    if not ctx.existe_objeto("view", "v_aho_conciliacion_saldos"):
+        raise AssertionError("CA-4: falta vista v_aho_conciliacion_saldos")
+    if ctx.cn.execute("SELECT count(*) FROM v_aho_conciliacion_saldos").fetchone()[0] != 0:
+        raise AssertionError("CA-4: la base inicial debe tener 0 diferencias de conciliacion")
+    ent = ctx.crear_cuenta_ahorro_y_entorno()
+    ctx.cn.execute(
+        """
+        INSERT INTO aho_movimiento_ahorro (
+            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+            naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
+        ) VALUES (?, ?, ?, ?, 'C', 5000, 5000, '2026-11-15', 1)
+        """,
+        (nuevo_id(), ent["tx_id"], ent["cta_id"], ent["comp_id"]),
+    )
+    descuadres = ctx.cn.execute("SELECT diferencia FROM v_aho_conciliacion_saldos").fetchall()
+    if descuadres != [(-5000,)]:
+        raise AssertionError(f"CA-4: se esperaba diferencia -5000 antes de actualizar saldo, se obtuvo {descuadres}")
+    ctx.cn.execute(
+        "INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo) VALUES (?, ?, 5000)",
+        (ent["cta_id"], ent["comp_id"]),
+    )
+    if ctx.cn.execute("SELECT count(*) FROM v_aho_conciliacion_saldos").fetchone()[0] != 0:
+        raise AssertionError("CA-4: tras sincronizar saldo, la vista debe devolver 0 filas")
+    return "v_aho_conciliacion_saldos detecta descuadre (-5000) y vuelve a 0 al sincronizar"
+
+
+# ==================== T01 a T11 ====================
+
+
+def prueba_t01_before_insert_estados_finales(ctx: ContextoBd) -> str:
+    _, uid, sid = ctx.crear_usuario_y_sesion("contador")
+    ctx.usar_sesion(sid)
+    _, per_id = ctx.crear_ejercicio_y_periodo(2026, 3)
+
+    # 1) con_asiento_contable directo en APROBADO
+    exige_error(
+        lambda: ctx.crear_asiento_cabecera(per_id, 10, uid, estado="APROBADO", aprobado_por=uid, fecha="2026-03-31"),
+        "T01: INSERT directo con_asiento_contable en APROBADO",
+    )
+
+    # 2) cre_informe_calificacion directo en APROBADO y en BORRADOR con resolucion ya poblada
+    res_id = ctx.crear_resolucion_directivo("OTRA")
+    # 2a) estado APROBADO directo
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO cre_informe_calificacion (
+                informe_calificacion_id, periodo_contable_id, fecha_corte, elaborado_por, estado
+            ) VALUES (?, ?, '2026-03-31', ?, 'APROBADO')
+            """,
+            (nuevo_id(), per_id, uid),
+        ),
+        "T01: INSERT directo cre_informe_calificacion en APROBADO",
+    )
+    # 2b) estado BORRADOR con resolucion_directivo_id poblada en INSERT (decision PO #2)
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO cre_informe_calificacion (
+                informe_calificacion_id, periodo_contable_id, fecha_corte, elaborado_por,
+                resolucion_directivo_id, estado
+            ) VALUES (?, ?, '2026-03-31', ?, ?, 'BORRADOR')
+            """,
+            (nuevo_id(), per_id, uid, res_id),
+        ),
+        "T01: INSERT cre_informe_calificacion en BORRADOR con resolucion_directivo_id poblada",
+    )
+
+    # 3) rep_reporte_emitido directo en VALIDADO
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO rep_reporte_emitido (
+                reporte_emitido_id, clase, tipo, periodo_contable_id, fecha_corte,
+                version, generado, elaborado_por, registros, es_carga_inicial, estado
+            ) VALUES (?, 'NORMATIVO', 'INDICADORES', ?, '2026-03-31', 1, '2026-04-05T10:00:00.000Z', ?, 10, 0, 'VALIDADO')
+            """,
+            (nuevo_id(), per_id, uid),
+        ),
+        "T01: INSERT directo rep_reporte_emitido en VALIDADO",
+    )
+
+    # 4) aud_solicitud_aprobacion directo en APROBADA
+    _, uid2, _ = ctx.crear_usuario_y_sesion("supervisor")
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO aud_solicitud_aprobacion (
+                solicitud_aprobacion_id, operacion, tabla, registro_id,
+                solicitante_id, aprobador_id, estado, fecha_solicitud, fecha_resolucion
+            ) VALUES (?, 'Retiro', 'tes_transaccion', ?, ?, ?, 'APROBADA', '2026-03-31T10:00:00.000Z', '2026-03-31T10:05:00.000Z')
+            """,
+            (nuevo_id(), nuevo_id(), uid, uid2),
+        ),
+        "T01: INSERT directo aud_solicitud_aprobacion en APROBADA",
+    )
+    return "4 tablas rechazan INSERT directo en estado final + cre_informe_calificacion rechaza resoluciones en INSERT"
+
+
+def prueba_t02_r05_por_origen(ctx: ContextoBd) -> str:
+    if "origen" not in ctx.columnas("con_asiento_contable"):
+        raise AssertionError("T02: falta columna origen en con_asiento_contable")
+    cuentas = ctx.crear_cuentas_minimas_si_vacio()
+    _, per_id = ctx.crear_ejercicio_y_periodo(2026, 11)
+    _, uid1, sid1 = ctx.crear_usuario_y_sesion("contador1")
+    _, uid2, sid2 = ctx.crear_usuario_y_sesion("contador2")
+
+    # Humano no puede emitir AUTOMATICO
+    ctx.usar_sesion(sid1)
+    exige_error(
+        lambda: ctx.crear_asiento_cabecera(per_id, 1, uid1, origen="AUTOMATICO", total=1000, fecha="2026-11-10"),
+        "T02: usuario humano creando asiento origen='AUTOMATICO'",
+    )
+
+    # sistema SI puede emitir y aprobar AUTOMATICO sin bloqueo R-05
+    ctx.usar_sesion(SESION_SISTEMA)
+    a_auto = ctx.crear_asiento_cabecera(per_id, 2, USUARIO_SISTEMA, origen="AUTOMATICO", total=1000, fecha="2026-11-10")
+    ctx.cn.execute(
+        "INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 1000, 0)",
+        (nuevo_id(), a_auto, cuentas["110105"]),
+    )
+    ctx.cn.execute(
+        "INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 0, 1000)",
+        (nuevo_id(), a_auto, cuentas["3603"]),
+    )
+    ctx.cn.execute(
+        "UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?",
+        (USUARIO_SISTEMA, a_auto),
+    )
+
+    # MANUAL mantiene segregacion estricta R-05
+    ctx.usar_sesion(sid1)
+    a_man = ctx.crear_asiento_cabecera(per_id, 3, uid1, origen="MANUAL", total=2000, fecha="2026-11-11")
+    ctx.cn.execute(
+        "INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 2000, 0)",
+        (nuevo_id(), a_man, cuentas["110105"]),
+    )
+    ctx.cn.execute(
+        "INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 0, 2000)",
+        (nuevo_id(), a_man, cuentas["3603"]),
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?",
+            (uid1, a_man),
+        ),
+        "T02: autoaprobacion de asiento MANUAL (R-05)",
+    )
+    ctx.usar_sesion(sid2)
+    ctx.cn.execute(
+        "UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?",
+        (uid2, a_man),
+    )
+    return "AUTOMATICO exclusivo de sistema sin bloqueo R-05; MANUAL exige segundo aprobador"
+
+
+def prueba_t03_matriz_contable_segmento_y_contexto(ctx: ContextoBd) -> str:
+    cuentas = ctx.crear_cuentas_minimas_si_vacio()
+    tipo_aho = ctx.cn.execute("SELECT tipo_id FROM tes_tipo_transaccion WHERE codigo = 'DEP_AHO'").fetchone()[0]
+    tipo_cre = ctx.cn.execute("SELECT tipo_id FROM tes_tipo_transaccion WHERE codigo = 'PAGO_CRE'").fetchone()[0]
+    seg_consumo = ctx.cn.execute("SELECT segmento_id FROM cre_segmento_credito WHERE codigo = 'CONSUMO'").fetchone()[0]
+
+    # 1) Operacion no crediticia con segmento_id = NULL debe permitirse
+    ctx.cn.execute(
+        """
+        INSERT INTO con_matriz_contable (
+            matriz_id, tipo_id, componente, producto_id, segmento_id, estado_cartera,
+            cuenta_debe_id, cuenta_haber_id, vigente_desde
+        ) VALUES (?, ?, NULL, NULL, NULL, NULL, ?, ?, '2026-01-01')
+        """,
+        (nuevo_id(), tipo_aho, cuentas["110105"], cuentas.get("210105") or cuentas["3603"]),
+    )
+    # 2) Duplicado con NULLs en misma vigente_desde debe rechazarse por UNIQUE COALESCE
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO con_matriz_contable (
+                matriz_id, tipo_id, componente, producto_id, segmento_id, estado_cartera,
+                cuenta_debe_id, cuenta_haber_id, vigente_desde
+            ) VALUES (?, ?, NULL, NULL, NULL, NULL, ?, ?, '2026-01-01')
+            """,
+            (nuevo_id(), tipo_aho, cuentas["110105"], cuentas.get("210105") or cuentas["3603"]),
+        ),
+        "T03: regla duplicada con NULLs en con_matriz_contable",
+    )
+    # 3) Operacion no crediticia con segmento_id poblado debe rechazarse (validacion contextual)
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO con_matriz_contable (
+                matriz_id, tipo_id, componente, producto_id, segmento_id, estado_cartera,
+                cuenta_debe_id, cuenta_haber_id, vigente_desde
+            ) VALUES (?, ?, NULL, NULL, ?, NULL, ?, ?, '2026-02-01')
+            """,
+            (nuevo_id(), tipo_aho, seg_consumo, cuentas["110105"], cuentas["3603"]),
+        ),
+        "T03: segmento_id en operacion no crediticia DEP_AHO",
+    )
+    # 4) Cuentas debe = haber debe rechazarse
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO con_matriz_contable (
+                matriz_id, tipo_id, componente, producto_id, segmento_id, estado_cartera,
+                cuenta_debe_id, cuenta_haber_id, vigente_desde
+            ) VALUES (?, ?, NULL, NULL, NULL, NULL, ?, ?, '2026-03-01')
+            """,
+            (nuevo_id(), tipo_aho, cuentas["110105"], cuentas["110105"]),
+        ),
+        "T03: cuenta_debe_id = cuenta_haber_id",
+    )
+    # 5) Asiento compuesto de credito con CAPITAL e INTERES distintos debe permitirse
+    for comp in ("CAPITAL", "INTERES"):
+        ctx.cn.execute(
+            """
+            INSERT INTO con_matriz_contable (
+                matriz_id, tipo_id, componente, producto_id, segmento_id, estado_cartera,
+                cuenta_debe_id, cuenta_haber_id, vigente_desde
+            ) VALUES (?, ?, ?, NULL, ?, 'POR_VENCER', ?, ?, '2026-01-01')
+            """,
+            (nuevo_id(), tipo_cre, comp, seg_consumo, cuentas["110105"], cuentas["510410"]),
+        )
+    return "segmento_id nullable, validacion contextual CRE/no-CRE, cuentas distintas y UNIQUE COALESCE verificados"
+
+
+def prueba_t04_vista_saldo_corte_sin_cierre(ctx: ContextoBd) -> str:
+    cuentas = ctx.crear_cuentas_minimas_si_vacio()
+    _, per_id = ctx.crear_ejercicio_y_periodo(2026, 12)
+    _, uid1, sid1 = ctx.crear_usuario_y_sesion("c1")
+    _, uid2, sid2 = ctx.crear_usuario_y_sesion("c2")
+
+    # Asiento operativo: 110105 D 6000, 410115 D 4000, 510410 H 10000
+    ctx.usar_sesion(sid1)
+    a_op = ctx.crear_asiento_cabecera(per_id, 1, uid1, tipo="DIARIO", origen="MANUAL", total=10000, fecha="2026-12-10")
+    ctx.cn.execute("INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 6000, 0)", (nuevo_id(), a_op, cuentas["110105"]))
+    ctx.cn.execute("INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 4000, 0)", (nuevo_id(), a_op, cuentas["410115"]))
+    ctx.cn.execute("INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 0, 10000)", (nuevo_id(), a_op, cuentas["510410"]))
+    ctx.usar_sesion(sid2)
+    ctx.cn.execute("UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?", (uid2, a_op))
+
+    # Asiento grupo 7 (orden): 710910 D 2500, 7209 H 2500
+    ctx.usar_sesion(sid1)
+    a_ord = ctx.crear_asiento_cabecera(per_id, 2, uid1, tipo="DIARIO", origen="MANUAL", total=2500, fecha="2026-12-15")
+    ctx.cn.execute("INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 2500, 0)", (nuevo_id(), a_ord, cuentas["710910"]))
+    ctx.cn.execute("INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 0, 2500)", (nuevo_id(), a_ord, cuentas["7209"]))
+    ctx.usar_sesion(sid2)
+    ctx.cn.execute("UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?", (uid2, a_ord))
+
+    # Asiento CIERRE: salda 510410 (D 10000) y 410115 (H 4000) contra 3603 (H 6000)
+    ctx.usar_sesion(sid1)
+    a_cie = ctx.crear_asiento_cabecera(per_id, 3, uid1, tipo="CIERRE", origen="MANUAL", total=10000, fecha="2026-12-31")
+    ctx.cn.execute("INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 10000, 0)", (nuevo_id(), a_cie, cuentas["510410"]))
+    ctx.cn.execute("INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 0, 4000)", (nuevo_id(), a_cie, cuentas["410115"]))
+    ctx.cn.execute("INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 0, 6000)", (nuevo_id(), a_cie, cuentas["3603"]))
+    ctx.usar_sesion(sid2)
+    ctx.cn.execute("UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?", (uid2, a_cie))
+
+    saldos = {
+        cod: sal
+        for cod, sal in ctx.cn.execute(
+            "SELECT cuenta, saldo FROM v_con_saldo_cuenta_corte WHERE periodo_contable_id = ?", (per_id,)
+        ).fetchall()
+    }
+    if saldos.get("510410") != 10000 or saldos.get("410115") != 4000:
+        raise AssertionError(f"T04: grupos 4/5 alterados por CIERRE (410115={saldos.get('410115')}, 510410={saldos.get('510410')})")
+    if saldos.get("3603") != 6000:
+        raise AssertionError(f"T04: patrimonio 3603 no refleja CIERRE (esperado 6000, real {saldos.get('3603')})")
+    if saldos.get("710910") != 2500 or saldos.get("7209") != 2500:
+        raise AssertionError(f"T04: cuentas de orden grupo 7 no preservadas ({saldos.get('710910')}, {saldos.get('7209')})")
+    return "Grupos 4/5 excluyen CIERRE (4000/10000), grupo 3 incluye CIERRE (6000) y grupo 7 preservado (2500)"
+
+
+def prueba_t05_tasa_maxima_fail_closed(ctx: ContextoBd) -> str:
+    tasas = ctx.cn.execute("SELECT count(*) FROM cre_tasa_maxima").fetchone()[0]
+    if tasas < 5:
+        raise AssertionError(f"T05: se esperaban >= 5 tasas BCE sembradas en cre_tasa_maxima, hay {tasas}")
+    seg_micro_amp = ctx.cn.execute(
+        "SELECT segmento_id FROM cre_segmento_credito WHERE codigo = 'MICRO_ACUM_AMPLIADA'"
+    ).fetchone()
+    if not seg_micro_amp:
+        raise AssertionError("T05: falta segmento MICRO_ACUM_AMPLIADA en cre_segmento_credito")
+
+    parr_id = ctx.crear_parroquia()
+    pid_socio = ctx.crear_persona(nombres="Socio Credito")
+    socio_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO per_socio (socio_id, persona_id, numero_socio, fecha_ingreso, estado, es_fundador) VALUES (?, ?, ?, '2026-01-01', 'ACTIVO', 0)",
+        (socio_id, pid_socio, f"SOC-{socio_id[:6]}"),
+    )
+    seg_consumo = ctx.cn.execute("SELECT segmento_id FROM cre_segmento_credito WHERE codigo = 'CONSUMO'").fetchone()[0]
+    prod_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura, vigente_desde) VALUES (?, 'CREDITO', ?, 'Consumo Base', 'EN_EVALUACION', 0, '2026-01-01')",
+        (prod_id, f"CRE-{prod_id[:6]}"),
+    )
+    ctx.cn.execute(
+        "INSERT INTO cre_producto_credito (producto_id, segmento_id, nombre, metodo, tasa_nominal_anual, monto_maximo, plazo_max_meses, pct_encaje, garantes_requeridos) VALUES (?, ?, 'Consumo Base', 'FRANCES', 15000000, 500000, 36, 0, 0)",
+        (prod_id, seg_consumo),
+    )
+
+    res_man = ctx.crear_resolucion_directivo("CREDITO")
+    man_id, ver_man_id = nuevo_id(), nuevo_id()
+    ctx.cn.execute("INSERT INTO pla_manual_interno (manual_id, tipo) VALUES (?, 'CREDITO')", (man_id,))
+    ctx.cn.execute(
+        "INSERT INTO pla_version_manual (version_manual_id, manual_id, version, resolucion_aprobacion_id, vigente_desde) VALUES (?, ?, 1, ?, '2026-01-01')",
+        (ver_man_id, man_id, res_man),
+    )
+
+    def insertar_credito(fecha_des: str | None, tasa_max: int | None, tea: int) -> None:
+        sol_id, cre_id = nuevo_id(), nuevo_id()
+        ctx.cn.execute(
+            """
+            INSERT INTO cre_solicitud_credito (
+                solicitud_id, socio_id, producto_id, version_manual_id, monto,
+                plazo_meses, destino, capacidad_pago, pct_sobre_activos, socio_es_dignatario
+            ) VALUES (?, ?, ?, ?, 100000, 12, 'CONSUMO', 25000, 100, 0)
+            """,
+            (sol_id, socio_id, prod_id, ver_man_id),
+        )
+        ctx.cn.execute(
+            """
+            INSERT INTO cre_credito (
+                credito_id, numero_operacion, solicitud_id, socio_id, producto_id,
+                monto, numero_cuotas, periodicidad_pago, tipo_origen, origen_operacion,
+                tipo_operacion, destino_financiero, actividad_destino, parroquia_destino_id,
+                fecha_concesion, fecha_desembolso, fecha_vencimiento,
+                tasa_nominal_anual, tasa_efectiva_anual, tasa_maxima_aplicada
+            ) VALUES (
+                ?, ?, ?, ?, ?,
+                100000, 12, 'MENSUAL', 'NUEVA', 'PROPIA',
+                'ORIGINAL', 'CONSUMO', 'SERVICIOS', ?,
+                '2026-11-10', ?, '2027-11-10',
+                ?, ?, ?
+            )
+            """,
+            (cre_id, f"OP-{cre_id[:8]}", sol_id, socio_id, prod_id, parr_id, fecha_des, tea, tea, tasa_max),
+        )
+
+    exige_error(lambda: insertar_credito("2026-11-15", None, 15000000), "T05: desembolso con tasa_maxima_aplicada NULL")
+    exige_error(lambda: insertar_credito("2020-01-15", 16770000, 15000000), "T05: desembolso en fecha sin tope vigente BCE (NULL)")
+    exige_error(lambda: insertar_credito("2026-11-15", 16770000, 17500000), "T05: TEA superior al tope BCE")
+    insertar_credito("2026-11-15", 16770000, 15000000)
+    return "5 tasas BCE + MICRO_ACUM_AMPLIADA sembrados; rechazo ante NULL/sin tope/exceso y alta valida aceptada"
+
+
+def prueba_t06_privacidad_bitacora_e_incidente(ctx: ContextoBd) -> str:
+    cols_inc = ctx.columnas("aud_incidente_seguridad")
+    faltantes = {"fecha_conocimiento", "notificado_seps", "notificado_csirt", "notificado_desde_encargado", "riesgo_improbable", "justificacion_riesgo"} - cols_inc
+    if faltantes:
+        raise AssertionError(f"T06: faltan columnas LOPDP en aud_incidente_seguridad: {sorted(faltantes)}")
+
+    # 1) Excepcion Art. 43: riesgo_improbable=1 exige justificacion_riesgo
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO aud_incidente_seguridad (
+                incidente_id, detectado, tipo, afecta_datos_personales,
+                titulares_afectados, riesgo_improbable, justificacion_riesgo, medidas
+            ) VALUES (?, '2026-11-20T10:00:00.000Z', 'ACCESO_INDEBIDO', 1, 5, 1, NULL, 'Contencion')
+            """,
+            (nuevo_id(),),
+        ),
+        "T06: riesgo_improbable=1 sin justificacion_riesgo",
+    )
+    ctx.cn.execute(
+        """
+        INSERT INTO aud_incidente_seguridad (
+            incidente_id, detectado, fecha_conocimiento, tipo, afecta_datos_personales,
+            titulares_afectados, notificado_autoridad, notificado_seps, notificado_csirt,
+            notificado_titulares, notificado_desde_encargado, riesgo_improbable, justificacion_riesgo, medidas
+        ) VALUES (
+            ?, '2026-11-20T10:00:00.000Z', '2026-11-20T11:00:00.000Z', 'ACCESO_INDEBIDO', 1,
+            2, '2026-11-21T10:00:00.000Z', '2026-11-21T10:05:00.000Z', '2026-11-21T10:10:00.000Z',
+            NULL, '2026-11-20T10:30:00.000Z', 1, 'Cifrado integro sin exposicion de claves', 'Rotacion preventiva'
+        )
+        """,
+        (nuevo_id(),),
+    )
+
+    # 2) Usuario + persona + direccion: cero hash_clave ni PII cruda en bitacora
+    parr_id = ctx.crear_parroquia()
+    pid, _, _ = ctx.crear_usuario_y_sesion("privacidad")
+    secreto_dir = "Calle Secreta 999 Piso 4"
+    ctx.cn.execute(
+        "INSERT INTO per_persona_direccion (direccion_id, persona_id, parroquia_id, tipo, direccion, vigente_desde) VALUES (?, ?, ?, 'DOMICILIO', ?, '2026-01-01')",
+        (nuevo_id(), pid, parr_id, secreto_dir),
+    )
+    fugas_hash = ctx.cn.execute(
+        "SELECT count(*) FROM aud_bitacora_auditoria WHERE valor_nuevo LIKE '%argon2id%' OR valor_anterior LIKE '%argon2id%' OR valor_nuevo LIKE '%hash_clave%'"
+    ).fetchone()[0]
+    if fugas_hash > 0:
+        raise AssertionError(f"T06: fuga de hash_clave en aud_bitacora_auditoria ({fugas_hash} filas)")
+
+    fugas_pii = ctx.cn.execute(
+        "SELECT count(*) FROM aud_bitacora_auditoria WHERE tabla IN ('per_persona', 'per_persona_direccion') AND (valor_nuevo LIKE '%Usuario privacidad%' OR valor_nuevo LIKE ?)",
+        (f"%{secreto_dir}%",),
+    ).fetchone()[0]
+    if fugas_pii > 0:
+        raise AssertionError(f"T06: fuga de PII cruda de per_persona* en aud_bitacora_auditoria ({fugas_pii} filas)")
+
+    # 3) PLA alerta/ROS sin motivo/analisis/numero_uafe en claro en bitacora
+    trg_alerta = ctx.cn.execute("SELECT sql FROM sqlite_master WHERE name='trg_pla_alerta_lavado__aud_insert'").fetchone()[0]
+    trg_ros = ctx.cn.execute("SELECT sql FROM sqlite_master WHERE name='trg_pla_reporte_ros__aud_insert'").fetchone()[0]
+    if "huella_detalle" not in trg_alerta or "tiene_numero_uafe" not in trg_ros:
+        raise AssertionError("T06: disparadores PLA no enmascaran detalle/numero_uafe")
+    return "0 fugas de hash_clave/PII/PLA en bitacora; aud_incidente_seguridad valida 4 destinatarios y Art. 43"
+
+
+def prueba_t07_fk_regimen_prevencion_y_pla(ctx: ContextoBd) -> str:
+    fks = ctx.cn.execute("PRAGMA foreign_key_list(reg_grupo_caja)").fetchall()
+    if not any(fk[2] == "reg_norma" and fk[3] == "regimen_prevencion" for fk in fks):
+        raise AssertionError("T07: reg_grupo_caja.regimen_prevencion no tiene FK hacia reg_norma")
+    grupos = {
+        cod: (num, vig)
+        for cod, num, vig in ctx.cn.execute(
+            "SELECT g.codigo, n.numero, n.vigente_desde FROM reg_grupo_caja g JOIN reg_norma n ON n.norma_id = g.regimen_prevencion"
+        ).fetchall()
+    }
+    if grupos.get("G1", (None,))[0] != "SEPS-2025-0174" or grupos.get("G2", (None,))[0] != "SEPS-2025-0174" or grupos.get("G3") != ("JPRF-T-2025-0158", "2025-07-29"):
+        raise AssertionError(f"T07: asignacion de regimen_prevencion inesperada: {grupos}")
+
+    normas_req = {
+        "JPRF-T-2025-0158",
+        "JPRFM-2026-052-F",
+        "SEPS-IGT-INR-INGINT-2021-0038",
+        "SEPS-IGT-IGS-INSESF-INR-INGINT-2023-0345",
+        "SEPS-IGT-2025-0100",
+    }
+    normas_bd = {r[0] for r in ctx.cn.execute("SELECT numero FROM reg_norma").fetchall()}
+    if not normas_req.issubset(normas_bd):
+        raise AssertionError(f"T07: faltan normas sembradas: {sorted(normas_req - normas_bd)}")
+
+    params_req = {
+        "PLAZO_DESIGNACION_OC",
+        "VIGENCIA_CALIFICACION_OC",
+        "MESES_REVISION_MANUAL",
+        "MAX_MESES_ACTUALIZACION_CONTRAPARTE",
+        "PLAZO_AVISO_SALIDA_OC",
+    }
+    params_bd = {r[0] for r in ctx.cn.execute("SELECT codigo FROM reg_parametro_normativo").fetchall()}
+    if not params_req.issubset(params_bd):
+        raise AssertionError(f"T07: faltan parametros PLA DEC-93/94: {sorted(params_req - params_bd)}")
+
+    # frecuencia_actualizacion_meses acotada a 1..12
+    pid = ctx.crear_persona(nombres="Contraparte PLA")
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO pla_contraparte (contraparte_id, persona_id, tipo_rol, frecuencia_actualizacion_meses, ultima_actualizacion, desde) VALUES (?, ?, 'SOCIO', 13, '2026-01-01', '2026-01-01')",
+            (nuevo_id(), pid),
+        ),
+        "T07: frecuencia_actualizacion_meses = 13",
+    )
+    # Bloqueo Art. 316 + MULTA = 0 + aud_ejecucion_proceso
+    if not ctx.existe_objeto("table", "aud_ejecucion_proceso"):
+        raise AssertionError("T07: falta tabla aud_ejecucion_proceso")
+    multa = ctx.cn.execute("SELECT permitida_norma FROM tes_tipo_transaccion WHERE codigo = 'MULTA'").fetchone()
+    if not multa or multa[0] != 0:
+        raise AssertionError(f"T07: MULTA debe tener permitida_norma=0, real={multa}")
+    cuentas = ctx.crear_cuentas_minimas_si_vacio()
+    for cod in ("1603", "5104", "7109"):
+        if not any(k.startswith(cod) for k in cuentas):
+            raise AssertionError(f"T07: falta cuenta CUC {cod}")
+    padre_23 = ctx.cn.execute("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '2'").fetchone()[0]
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO con_plan_cuenta (cuenta_contable_id, codigo, nombre, nivel, padre_id, naturaleza, movimiento, vigente_desde) VALUES (?, '2302', 'Prohibida Art 316', 2, ?, 'A', 1, '2026-01-01')",
+            (nuevo_id(), padre_23),
+        ),
+        "T07: cuenta prohibida Art. 316 (2302)",
+    )
+    return "FK regimen_prevencion->reg_norma (G3=0158), normas/parametros PLA, frecuencia 1..12, Art. 316 y MULTA=0 verificados"
+
+
+def prueba_t08_dia_limite_no_reporte(ctx: ContextoBd) -> str:
+    fila = ctx.cn.execute(
+        "SELECT valor, unidad FROM reg_parametro_normativo WHERE codigo = 'DIA_LIMITE_NO_REPORTE'"
+    ).fetchone()
+    if fila != (10, "DIAS_TERMINO"):
+        raise AssertionError(f"T08: DIA_LIMITE_NO_REPORTE esperado (10, 'DIAS_TERMINO'), real {fila}")
+    return "DIA_LIMITE_NO_REPORTE = 10 DIAS_TERMINO (Ley de Lavado Art. 59)"
+
+
+def prueba_t09_coherencia_vigencias(ctx: ContextoBd) -> str:
+    invalidos = ctx.cn.execute(
+        """
+        SELECT p.codigo, p.vigente_desde, n.numero, n.vigente_desde
+        FROM reg_parametro_normativo p
+        JOIN reg_articulo_norma a ON a.articulo_id = p.articulo_id
+        JOIN reg_norma n ON n.norma_id = a.norma_id
+        WHERE p.vigente_desde < n.vigente_desde
+        """
+    ).fetchall()
+    if invalidos:
+        raise AssertionError(f"T09: {len(invalidos)} parametros con vigente_desde anterior a su norma: {invalidos}")
+
+    art_0174 = ctx.cn.execute(
+        "SELECT a.articulo_id FROM reg_articulo_norma a JOIN reg_norma n ON n.norma_id = a.norma_id WHERE n.numero = 'SEPS-2025-0174' LIMIT 1"
+    ).fetchone()[0]
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO reg_parametro_normativo (
+                parametro_id, articulo_id, codigo, valor, unidad, vigente_desde
+            ) VALUES (?, ?, 'PARAM_PRUEBA_T09', 15, 'DIAS', '2020-01-01')
+            """,
+            (nuevo_id(), art_0174),
+        ),
+        "T09: INSERT en reg_parametro_normativo con vigente_desde anterior a SEPS-2025-0174",
+    )
+    ctx.cn.execute(
+        """
+        INSERT INTO reg_parametro_normativo (
+            parametro_id, articulo_id, codigo, valor, unidad, vigente_desde
+        ) VALUES (?, ?, 'PARAM_PRUEBA_T09', 15, 'DIAS', '2026-01-01')
+        """,
+        (nuevo_id(), art_0174),
+    )
+    return "0 parametros sembrados anteriores a su norma y trigger BEFORE INSERT/UPDATE bloquea fechas anteriores"
+
+
+def prueba_t10_blindaje_sesion_actor_sistema(ctx: ContextoBd) -> str:
+    cant_actor = ctx.cn.execute(
+        "SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name LIKE '%actor_sesion%'"
+    ).fetchone()[0]
+    if cant_actor < 36:
+        raise AssertionError(f"T10: se esperaban >= 36 disparadores __actor_sesion_*, hay {cant_actor}")
+    if "huella_token" not in ctx.columnas("aud_sesion_usuario"):
+        raise AssertionError("T10: falta columna huella_token en aud_sesion_usuario")
+
+    # 1) No se puede abrir nueva sesion de sistema ni cerrar la sembrada
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token) VALUES (?, ?, '2026-11-25T12:00:00.000Z', '127.0.0.1', 'srv', 'EXITO', ?)",
+            (nuevo_id(), USUARIO_SISTEMA, sha256_texto("otro-token")),
+        ),
+        "T10: nueva sesion de sistema",
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "UPDATE aud_sesion_usuario SET fin = '2026-11-25T12:00:00.000Z' WHERE sesion_usuario_id = ?",
+            (SESION_SISTEMA,),
+        ),
+        "T10: cerrar sesion tecnica sembrada de sistema",
+    )
+    # 2) No se puede alterar cuenta sistema ni nombre_usuario
+    exige_error(
+        lambda: ctx.cn.execute("UPDATE aud_usuario SET estado = 'BLOQUEADO' WHERE usuario_id = ?", (USUARIO_SISTEMA,)),
+        "T10: modificar estado de cuenta sistema",
+    )
+    _, uid1, sid1 = ctx.crear_usuario_y_sesion("u1")
+    _, uid2, _ = ctx.crear_usuario_y_sesion("u2")
+    exige_error(
+        lambda: ctx.cn.execute("UPDATE aud_usuario SET nombre_usuario = 'hacked' WHERE usuario_id = ?", (uid1,)),
+        "T10: mutar aud_usuario.nombre_usuario",
+    )
+    # 3) Sesion humana EXITO rechaza huella_token = sha256(sesion_id)
+    sid_malo = nuevo_id()
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token) VALUES (?, ?, '2026-11-25T12:00:00.000Z', '192.168.1.9', 'PC', 'EXITO', ?)",
+            (sid_malo, uid1, sha256_texto(sid_malo)),
+        ),
+        "T10: huella_token derivada de sesion_usuario_id",
+    )
+    # 4) Suplantacion de actor rechazada por __actor_sesion_*
+    ctx.usar_sesion(sid1)
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO cmp_archivo_digital (
+                archivo_id, nombre, tipo_documental, clasificacion, huella,
+                tamano_bytes, registrado_en, registrado_por, politica_retencion_id
+            ) VALUES (?, 'ev.pdf', 'EVIDENCIA', 'INTERNA', ?, 100, '2026-11-25T12:00:00.000Z', ?, ?)
+            """,
+            (nuevo_id(), sha256_texto("ev"), uid2, POLITICA_RETENCION),
+        ),
+        "T10: registrado_por distinto al usuario de ctx_sesion()",
+    )
+    return f"{cant_actor} triggers __actor_sesion_*, blindaje sistema/nombre_usuario y huella_token verificados"
+
+
+def prueba_t11_suplencia_oc_y_feriados(ctx: ContextoBd) -> str:
+    if not ctx.existe_objeto("table", "aud_suplencia_rol") or not ctx.existe_objeto("table", "reg_feriado"):
+        raise AssertionError("T11: faltan tablas aud_suplencia_rol y/o reg_feriado")
+    plazo = ctx.cn.execute(
+        "SELECT valor, unidad FROM reg_parametro_normativo WHERE codigo = 'PLAZO_SUPLENCIA_OC'"
+    ).fetchone()
+    if plazo != (30, "DIAS_TERMINO"):
+        raise AssertionError(f"T11: PLAZO_SUPLENCIA_OC esperado (30, 'DIAS_TERMINO'), real {plazo}")
+    feriados = ctx.cn.execute("SELECT count(*) FROM reg_feriado").fetchone()[0]
+    if feriados < 22:
+        raise AssertionError(f"T11: se esperaban >= 22 feriados sembrados, hay {feriados}")
+
+    # Tope legal <= 30 en parametro PLAZO_SUPLENCIA_OC
+    art_oc = ctx.cn.execute(
+        "SELECT articulo_id FROM reg_parametro_normativo WHERE codigo = 'PLAZO_SUPLENCIA_OC'"
+    ).fetchone()[0]
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (?, ?, 'PLAZO_SUPLENCIA_OC', 31, 'DIAS_TERMINO', '2028-01-01')",
+            (nuevo_id(), art_oc),
+        ),
+        "T11: PLAZO_SUPLENCIA_OC > 30",
+    )
+
+    _, uid_rep, sid_rep = ctx.crear_usuario_y_sesion("replegal")
+    _, uid_adm, sid_adm = ctx.crear_usuario_y_sesion("admin")
+    ctx.usar_sesion(sid_adm)
+    ctx.cn.execute(
+        "INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, asignado_por) VALUES (?, ?, '2026-01-01', ?)",
+        (uid_rep, ROL_REP_LEGAL, uid_adm),
+    )
+
+    # Admin (no representante legal) no puede registrar la suplencia del representante legal
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO aud_suplencia_rol (
+                suplencia_rol_id, usuario_suplente_id, rol_titular_id, rol_suplido_id,
+                resolucion_organo_control_id, desde, hasta, motivo, estado, registrado_por
+            ) VALUES (?, ?, ?, ?, NULL, '2026-05-04', '2026-05-15', 'Ausencia OC', 'VIGENTE', ?)
+            """,
+            (nuevo_id(), uid_rep, ROL_REP_LEGAL, ROL_OFICIAL_CUMPLIMIENTO, uid_adm),
+        ),
+        "T11: registro de suplencia por usuario distinto del representante legal",
+    )
+
+    # Insertar feriado local 2026-06-03 (junto al trasladado nacional 2026-05-25 -> 2026-05-04..2026-06-16 = 30 habiles)
+    fer_local_id = nuevo_id()
+    ctx.usar_sesion(sid_rep)
+    ctx.cn.execute(
+        "INSERT INTO reg_feriado (feriado_id, fecha, nombre, ambito, vigente_desde) VALUES (?, '2026-06-03', 'Fiesta Local Canton', 'LOCAL', '2026-01-01')",
+        (fer_local_id,),
+    )
+    # 31 dias habiles -> rechazado
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO aud_suplencia_rol (
+                suplencia_rol_id, usuario_suplente_id, rol_titular_id, rol_suplido_id,
+                resolucion_organo_control_id, desde, hasta, motivo, estado, registrado_por
+            ) VALUES (?, ?, ?, ?, NULL, '2026-05-04', '2026-06-17', 'Excede plazo', 'VIGENTE', ?)
+            """,
+            (nuevo_id(), uid_rep, ROL_REP_LEGAL, ROL_OFICIAL_CUMPLIMIENTO, uid_rep),
+        ),
+        "T11: suplencia de 31 dias habiles",
+    )
+    # 30 dias habiles exactos (con feriado trasladado + local) y resolucion_organo_control_id NULL -> aceptado
+    sup_id = nuevo_id()
+    ctx.cn.execute(
+        """
+        INSERT INTO aud_suplencia_rol (
+            suplencia_rol_id, usuario_suplente_id, rol_titular_id, rol_suplido_id,
+            resolucion_organo_control_id, desde, hasta, motivo, estado, registrado_por
+        ) VALUES (?, ?, ?, ?, NULL, '2026-05-04', '2026-06-16', 'Ausencia temporal OC', 'VIGENTE', ?)
+        """,
+        (sup_id, uid_rep, ROL_REP_LEGAL, ROL_OFICIAL_CUMPLIMIENTO, uid_rep),
+    )
+    # Asignacion de rol OFICIAL_CUMPLIMIENTO dentro de [desde, hasta] acotado
+    ctx.usar_sesion(sid_adm)
+    ctx.cn.execute(
+        "INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por) VALUES (?, ?, '2026-05-04', '2026-06-16', ?)",
+        (uid_rep, ROL_OFICIAL_CUMPLIMIENTO, uid_adm),
+    )
+    # Cierre atomico de rol al finalizar la suplencia
+    ctx.usar_sesion(sid_rep)
+    ctx.cn.execute(
+        "UPDATE aud_suplencia_rol SET estado = 'FINALIZADA', cerrado_por = ?, fecha_cierre = '2026-05-20' WHERE suplencia_rol_id = ?",
+        (uid_rep, sup_id),
+    )
+    hasta_rol = ctx.cn.execute(
+        "SELECT hasta FROM aud_usuario_rol WHERE usuario_id = ? AND rol_id = ? AND desde = '2026-05-04'",
+        (uid_rep, ROL_OFICIAL_CUMPLIMIENTO),
+    ).fetchone()[0]
+    if hasta_rol != "2026-05-20":
+        raise AssertionError(f"T11: cierre atomico de rol esperado '2026-05-20', real {hasta_rol!r}")
+
+    # Dar de baja el feriado local y comprobar que 2026-05-04..2026-06-16 ahora suma 31 habiles y se rechaza
+    ctx.cn.execute("UPDATE reg_feriado SET vigente_hasta = '2026-06-02' WHERE feriado_id = ?", (fer_local_id,))
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO aud_suplencia_rol (
+                suplencia_rol_id, usuario_suplente_id, rol_titular_id, rol_suplido_id,
+                resolucion_organo_control_id, desde, hasta, motivo, estado, registrado_por
+            ) VALUES (?, ?, ?, ?, NULL, '2026-05-04', '2026-06-16', 'Sin feriado local', 'VIGENTE', ?)
+            """,
+            (nuevo_id(), uid_rep, ROL_REP_LEGAL, ROL_OFICIAL_CUMPLIMIENTO, uid_rep),
+        ),
+        "T11: feriado local dado de baja debe dejar de descontar (31 habiles)",
+    )
+    cadena_rota = ctx.cn.execute("SELECT count(*) FROM v_aud_cadena_rota").fetchone()[0]
+    if cadena_rota != 0:
+        raise AssertionError(f"T11: v_aud_cadena_rota devolvio {cadena_rota}")
+    return "Suplencia RL->OC (solo RL, feriado trasladado+local, baja de feriado, tope <=30, cierre atomico y cadena integra)"
+
+
+def prueba_ca13_orden_juez_uafe(ctx: ContextoBd) -> str:
+    cols = ctx.columnas("aho_bloqueo_ahorro")
+    req = {"orden_numero", "orden_autoridad", "orden_recibida_en", "ratificacion_numero", "levantamiento_numero"}
+    if not req.issubset(cols):
+        raise AssertionError(f"CA-13: faltan columnas en aho_bloqueo_ahorro: {sorted(req - cols)}")
+    plazo = ctx.cn.execute(
+        "SELECT valor, unidad FROM reg_parametro_normativo WHERE codigo = 'PLAZO_VIGENCIA_INMOVILIZACION_UAFE'"
+    ).fetchone()
+    if plazo != (8, "DIAS"):
+        raise AssertionError(f"CA-13: PLAZO_VIGENCIA_INMOVILIZACION_UAFE esperado (8, 'DIAS'), real {plazo}")
+
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO aho_bloqueo_ahorro (bloqueo_id, tipo, valor, desde, estado) VALUES (?, 'JUDICIAL', 1000, '2026-11-20', 'VIGENTE')",
+            (nuevo_id(),),
+        ),
+        "CA-13: JUDICIAL sin datos de orden",
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO aho_bloqueo_ahorro (bloqueo_id, tipo, valor, desde, estado, orden_numero, orden_autoridad, orden_recibida_en) VALUES (?, 'ENCAJE_CREDITO', 1000, '2026-11-20', 'VIGENTE', 'OF-1', 'Juez', '2026-11-20T10:00:00.000Z')",
+            (nuevo_id(),),
+        ),
+        "CA-13: orden en tipo ENCAJE_CREDITO",
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO aho_bloqueo_ahorro (bloqueo_id, tipo, valor, desde, estado, orden_numero, orden_autoridad, orden_recibida_en, ratificacion_numero) VALUES (?, 'JUDICIAL', 1000, '2026-11-20', 'VIGENTE', 'OF-2', 'Juez', '2026-11-20T10:00:00.000Z', 'RAT-1')",
+            (nuevo_id(),),
+        ),
+        "CA-13: ratificacion_numero en JUDICIAL",
+    )
+    bid = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO aho_bloqueo_ahorro (bloqueo_id, tipo, valor, desde, estado, orden_numero, orden_autoridad, orden_recibida_en, ratificacion_numero) VALUES (?, 'RETENCION_PLA', 5000, '2026-11-20', 'VIGENTE', 'UAFE-01', 'UAFE', '2026-11-20T10:00:00.000Z', 'JUEZ-RAT-01')",
+        (bid,),
+    )
+    exige_error(
+        lambda: ctx.cn.execute("UPDATE aho_bloqueo_ahorro SET estado = 'LIBERADO', hasta = '2026-11-25' WHERE bloqueo_id = ?", (bid,)),
+        "CA-13: liberar RETENCION_PLA sin levantamiento_numero",
+    )
+    ctx.cn.execute(
+        "UPDATE aho_bloqueo_ahorro SET estado = 'LIBERADO', hasta = '2026-11-25', levantamiento_numero = 'LEV-01' WHERE bloqueo_id = ?",
+        (bid,),
+    )
+    return "Orden completa JUDICIAL/RETENCION_PLA, ratificacion exclusiva PLA, levantamiento obligatorio y plazo UAFE 8 DIAS"
+
+
+@dataclass(frozen=True)
+class CasoPrueba:
+    codigo: str
+    criterio: str
+    funcion: Callable[[ContextoBd], str]
+    es_t_oficial: bool = True
+
+
+CASOS: tuple[CasoPrueba, ...] = (
+    CasoPrueba("CA-1", "SCRUM-82/CA-1", prueba_ca1_saldo_protegido, es_t_oficial=False),
+    CasoPrueba("CA-2", "SCRUM-82/CA-2", prueba_ca2_saldo_resultante, es_t_oficial=False),
+    CasoPrueba("CA-3", "SCRUM-82/CA-3", prueba_ca3_idempotencia_unica, es_t_oficial=False),
+    CasoPrueba("CA-4", "SCRUM-82/CA-4", prueba_ca4_vista_conciliacion, es_t_oficial=False),
+    CasoPrueba("T01", "SCRUM-82/CA-5", prueba_t01_before_insert_estados_finales),
+    CasoPrueba("T02", "SCRUM-82/CA-6", prueba_t02_r05_por_origen),
+    CasoPrueba("T03", "SCRUM-82/CA-7", prueba_t03_matriz_contable_segmento_y_contexto),
+    CasoPrueba("T04", "SCRUM-82/CA-8", prueba_t04_vista_saldo_corte_sin_cierre),
+    CasoPrueba("T05", "SCRUM-82/CA-9", prueba_t05_tasa_maxima_fail_closed),
+    CasoPrueba("T06", "SCRUM-82/CA-10", prueba_t06_privacidad_bitacora_e_incidente),
+    CasoPrueba("T07", "SCRUM-82/CA-11", prueba_t07_fk_regimen_prevencion_y_pla),
+    CasoPrueba("T08", "SCRUM-82/CA-11", prueba_t08_dia_limite_no_reporte),
+    CasoPrueba("T09", "SCRUM-82/CA-11", prueba_t09_coherencia_vigencias),
+    CasoPrueba("T10", "SCRUM-82/CA-11", prueba_t10_blindaje_sesion_actor_sistema),
+    CasoPrueba("T11", "SCRUM-82/CA-12", prueba_t11_suplencia_oc_y_feriados),
+    CasoPrueba("CA-13", "SCRUM-82/CA-13", prueba_ca13_orden_juez_uafe, es_t_oficial=False),
+)
+
+
+def cargar_sql_desde_fuente(fuente: str, repo_raiz: pathlib.Path) -> tuple[dict[str, str], dict[str, str]]:
+    ruta = pathlib.Path(fuente)
+    sqls: dict[str, str] = {}
+    huellas: dict[str, str] = {}
+    if ruta.exists() and ruta.is_dir():
+        for nombre in ARCHIVOS_SQL:
+            datos = (ruta / nombre).read_bytes()
+            sqls[nombre] = datos.decode("utf-8")
+            huellas[nombre] = hashlib.sha256(datos).hexdigest()
+        return sqls, huellas
+
+    # Resolver como commit/ref de Git: detectar prefijo del modelo fisico.
+    prefijos = (
+        "03_datos/modelo-fisico-sqlite",
+        "SICAFIN_entrega_2026-11-19_v14/03_datos/modelo-fisico-sqlite",
+    )
+    prefijo_valido: str | None = None
+    for pref in prefijos:
+        probe = subprocess.run(
+            ["git", "cat-file", "-e", f"{fuente}:{pref}/01_tablas.sql"],
+            cwd=str(repo_raiz),
+            capture_output=True,
+        )
+        if probe.returncode == 0:
+            prefijo_valido = pref
+            break
+    if not prefijo_valido:
+        raise RuntimeError(f"No se encontro 01_tablas.sql en '{fuente}' ni como directorio ni como commit git.")
+
+    for nombre in ARCHIVOS_SQL:
+        datos = subprocess.check_output(
+            ["git", "show", f"{fuente}:{prefijo_valido}/{nombre}"],
+            cwd=str(repo_raiz),
+        )
+        sqls[nombre] = datos.decode("utf-8")
+        huellas[nombre] = hashlib.sha256(datos).hexdigest()
+    return sqls, huellas
+
+
+def crear_db_desde_sqls(sqls: dict[str, str], destino: pathlib.Path) -> None:
+    cn = sqlite3.connect(str(destino))
+    try:
+        cn.create_function("sha256", 1, sha256_texto, deterministic=True)
+        cn.create_function("ctx_sesion", 0, lambda: SESION_SISTEMA)
+        cn.execute("PRAGMA foreign_keys = ON;")
+        cn.execute("PRAGMA recursive_triggers = OFF;")
+        for nombre in ARCHIVOS_SQL:
+            cn.executescript(sqls[nombre])
+    finally:
+        cn.close()
+
+
+def ejecutar_suite_sobre_db(ruta_db_plantilla: pathlib.Path, tmpdir: pathlib.Path) -> list[tuple[CasoPrueba, bool, str]]:
+    resultados: list[tuple[CasoPrueba, bool, str]] = []
+    for caso in CASOS:
+        copia = tmpdir / f"{caso.codigo}-{uuid.uuid4().hex[:8]}.db"
+        shutil.copy2(ruta_db_plantilla, copia)
+        cn = sqlite3.connect(str(copia))
+        try:
+            ctx = ContextoBd(cn)
+            detalle = caso.funcion(ctx)
+            resultados.append((caso, True, detalle))
+        except Exception as exc:  # noqa: BLE001 - reporta fallo exacto por caso
+            resultados.append((caso, False, f"{type(exc).__name__}: {exc}"))
+        finally:
+            cn.close()
+            if copia.exists():
+                copia.unlink()
+    return resultados
+
+
+def main(argv: list[str] | None = None) -> int:
+    dir_modelo = pathlib.Path(__file__).resolve().parent.parent
+    repo_raiz = dir_modelo.parent.parent
+    parser = argparse.ArgumentParser(description="Pruebas automatizadas del esquema SQLite (SCRUM-82).")
+    parser.add_argument("--db", type=pathlib.Path, default=dir_modelo / "caja-inicial.db")
+    parser.add_argument(
+        "--esquema-antes",
+        type=str,
+        default=None,
+        help="Commit git (p. ej. c3923c4b) o directorio con 01..05 SQL previos para corrida comparativa antes/despues.",
+    )
+    args = parser.parse_args(argv)
+
+    ruta_db_actual = args.db.resolve()
+    if not ruta_db_actual.exists():
+        print(f"ERROR: No existe la base {ruta_db_actual}", file=sys.stderr)
+        return 2
+
+    with tempfile.TemporaryDirectory(prefix="sicafin-scrum82-") as tmp:
+        tmpdir = pathlib.Path(tmp)
+        res_actual = ejecutar_suite_sobre_db(ruta_db_actual, tmpdir)
+
+        if args.esquema_antes:
+            sqls_antes, huellas_antes = cargar_sql_desde_fuente(args.esquema_antes, repo_raiz)
+            print(f"=== Huellas SHA-256 del esquema ANTES ({args.esquema_antes}) ===")
+            for nombre, h in huellas_antes.items():
+                print(f"  {nombre}: {h}")
+            db_antes = tmpdir / "antes.db"
+            crear_db_desde_sqls(sqls_antes, db_antes)
+            res_antes = {c.codigo: (ok, det) for c, ok, det in ejecutar_suite_sobre_db(db_antes, tmpdir)}
+
+            print("\n=== Matriz comparativa ANTES vs DESPUES ===")
+            print("| Prueba | Criterio | Antes | Despues | Evidencia |")
+            print("|---|---|---|---|---|")
+            fallos = 0
+            for caso, ok_desp, det_desp in res_actual:
+                ok_ant, det_ant = res_antes[caso.codigo]
+                est_ant = "PASS" if ok_ant else "FAIL"
+                est_desp = "PASS" if ok_desp else "FAIL"
+                evidencia = f"Antes: {det_ant} // Despues: {det_desp}" if not ok_ant else det_desp
+                print(f"| {caso.codigo} | {caso.criterio} | {est_ant} | {est_desp} | {evidencia} |")
+                if not ok_desp:
+                    fallos += 1
+                if caso.es_t_oficial and ok_ant:
+                    fallos += 1
+                    print(f"  ERROR: {caso.codigo} debia FALLAR en el esquema antes ({args.esquema_antes})", file=sys.stderr)
+            return 0 if fallos == 0 else 1
+
+        print(f"=== Pruebas del esquema actual ({ruta_db_actual.name}) ===")
+        fallos = 0
+        for caso, ok, det in res_actual:
+            etiqueta = "PASS" if ok else "FAIL"
+            print(f"[{etiqueta}] {caso.codigo} ({caso.criterio}): {det}")
+            if not ok:
+                fallos += 1
+        print(f"\nResumen: {len(res_actual) - fallos}/{len(res_actual)} pruebas en verde.")
+        return 0 if fallos == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

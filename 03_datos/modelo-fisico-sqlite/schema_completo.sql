@@ -3105,6 +3105,7 @@ CREATE INDEX ix_pla_oficial_cumplimiento__archivo_aviso_salida_uafe_id ON pla_of
 CREATE UNIQUE INDEX uq_cmp_producto_financiero_codigo_vigente ON cmp_producto_financiero (codigo) WHERE vigente_hasta IS NULL;
 CREATE UNIQUE INDEX uq_reg_norma_numero_vigente ON reg_norma (numero) WHERE vigente_hasta IS NULL;
 CREATE UNIQUE INDEX uq_con_plan_cuenta_codigo_vigente ON con_plan_cuenta (codigo) WHERE vigente_hasta IS NULL;
+CREATE UNIQUE INDEX uq_con_matriz_contable_regla_vigente ON con_matriz_contable (tipo_id, COALESCE(componente, ''), COALESCE(producto_id, ''), COALESCE(segmento_id, ''), COALESCE(estado_cartera, ''), vigente_desde);
 
 -- Modelo fisico SQLite · Caja de ahorro / caja comunal · generado desde el diccionario de datos v1.7
 CREATE TRIGGER trg_cmp_producto_financiero__no_delete BEFORE DELETE ON cmp_producto_financiero
@@ -9589,8 +9590,8 @@ WHEN NOT EXISTS (
 BEGIN SELECT RAISE(ABORT, 'cre_calificacion_activo: la categoria no corresponde al tipo de activo y a los dias de mora, o la politica no esta vigente (Arts. 46, 63, 65, 67)'); END;
 
 CREATE TRIGGER trg_cre_informe_calificacion__estado_inicial BEFORE INSERT ON cre_informe_calificacion
-WHEN NEW.estado <> 'BORRADOR'
-BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion: todo informe nace en estado BORRADOR'); END;
+WHEN NEW.estado <> 'BORRADOR' OR NEW.resolucion_directivo_id IS NOT NULL OR NEW.resolucion_control_id IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion: todo informe nace en estado BORRADOR sin resoluciones asignadas'); END;
 CREATE TRIGGER trg_cre_informe_calificacion__estado BEFORE UPDATE OF estado ON cre_informe_calificacion
 WHEN NOT ((OLD.estado = 'BORRADOR' AND NEW.estado = 'APROBADO') OR (OLD.estado = 'APROBADO' AND NEW.estado = 'PRESENTADO') OR OLD.estado = NEW.estado)
 BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion: transicion de estado no permitida'); END;
@@ -9930,7 +9931,7 @@ BEGIN
   SELECT RAISE(ABORT, 'tes_conciliacion_bancaria.revisado_por: el actor debe coincidir con el usuario de la sesion activa');
 END;
 
--- Suplencia temporal de rol (SEPS-2025-0174 Art. 25): solo Representante Legal -> Oficial de Cumplimiento, aprobada por organo de control y <= PLAZO_SUPLENCIA_OC
+-- Suplencia temporal de rol (SEPS-2025-0174 Art. 25, DEC-87 opcion a): solo Representante Legal -> Oficial de Cumplimiento, sin aprobacion previa obligatoria, registrada por el propio representante legal y <= PLAZO_SUPLENCIA_OC
 CREATE TRIGGER trg_aud_suplencia_rol__no_delete BEFORE DELETE ON aud_suplencia_rol
 BEGIN SELECT RAISE(ABORT, 'aud_suplencia_rol: registro no eliminable (V)'); END;
 
@@ -10090,6 +10091,52 @@ BEGIN
                json_object('suplencia_rol_id', OLD.suplencia_rol_id, 'estado', OLD.estado) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
+
+-- Validacion contextual de la matriz contable (SCRUM-82 CA-7): segmento, estado de cartera y mora exclusivos de CRE; producto alineado al modulo; cuentas distintas
+CREATE TRIGGER trg_con_matriz_contable__contexto_ins BEFORE INSERT ON con_matriz_contable
+WHEN NEW.cuenta_debe_id = NEW.cuenta_haber_id
+  OR ((SELECT modulo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) <> 'CRE'
+      AND (NEW.segmento_id IS NOT NULL OR NEW.estado_cartera IS NOT NULL OR NEW.componente = 'MORA'))
+  OR (NEW.producto_id IS NOT NULL AND (
+      ((SELECT tipo FROM cmp_producto_financiero WHERE producto_id = NEW.producto_id) = 'AHORRO'
+       AND (SELECT modulo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) <> 'AHO')
+      OR ((SELECT tipo FROM cmp_producto_financiero WHERE producto_id = NEW.producto_id) = 'CREDITO'
+          AND (SELECT modulo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) <> 'CRE')))
+  OR (NEW.producto_id IS NOT NULL AND NEW.segmento_id IS NOT NULL
+      AND EXISTS (SELECT 1 FROM cre_producto_credito pc WHERE pc.producto_id = NEW.producto_id AND pc.segmento_id <> NEW.segmento_id))
+BEGIN SELECT RAISE(ABORT, 'con_matriz_contable: combinacion contextual invalida entre tipo de transaccion, producto, segmento, estado de cartera o cuentas'); END;
+
+CREATE TRIGGER trg_con_matriz_contable__contexto_upd BEFORE UPDATE OF tipo_id, componente, producto_id, segmento_id, estado_cartera, cuenta_debe_id, cuenta_haber_id ON con_matriz_contable
+WHEN NEW.cuenta_debe_id = NEW.cuenta_haber_id
+  OR ((SELECT modulo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) <> 'CRE'
+      AND (NEW.segmento_id IS NOT NULL OR NEW.estado_cartera IS NOT NULL OR NEW.componente = 'MORA'))
+  OR (NEW.producto_id IS NOT NULL AND (
+      ((SELECT tipo FROM cmp_producto_financiero WHERE producto_id = NEW.producto_id) = 'AHORRO'
+       AND (SELECT modulo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) <> 'AHO')
+      OR ((SELECT tipo FROM cmp_producto_financiero WHERE producto_id = NEW.producto_id) = 'CREDITO'
+          AND (SELECT modulo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) <> 'CRE')))
+  OR (NEW.producto_id IS NOT NULL AND NEW.segmento_id IS NOT NULL
+      AND EXISTS (SELECT 1 FROM cre_producto_credito pc WHERE pc.producto_id = NEW.producto_id AND pc.segmento_id <> NEW.segmento_id))
+BEGIN SELECT RAISE(ABORT, 'con_matriz_contable: combinacion contextual invalida entre tipo de transaccion, producto, segmento, estado de cartera o cuentas'); END;
+
+-- Coherencia temporal normativa (SCRUM-82 CA-11 / T09): ningun parametro puede regir antes que su norma
+CREATE TRIGGER trg_reg_parametro_normativo__vigencia_norma_ins BEFORE INSERT ON reg_parametro_normativo
+WHEN NEW.vigente_desde < (
+  SELECT n.vigente_desde
+  FROM reg_articulo_norma a
+  JOIN reg_norma n ON n.norma_id = a.norma_id
+  WHERE a.articulo_id = NEW.articulo_id
+)
+BEGIN SELECT RAISE(ABORT, 'reg_parametro_normativo: vigente_desde no puede ser anterior al vigente_desde de su norma'); END;
+
+CREATE TRIGGER trg_reg_parametro_normativo__vigencia_norma_upd BEFORE UPDATE OF articulo_id, vigente_desde ON reg_parametro_normativo
+WHEN NEW.vigente_desde < (
+  SELECT n.vigente_desde
+  FROM reg_articulo_norma a
+  JOIN reg_norma n ON n.norma_id = a.norma_id
+  WHERE a.articulo_id = NEW.articulo_id
+)
+BEGIN SELECT RAISE(ABORT, 'reg_parametro_normativo: vigente_desde no puede ser anterior al vigente_desde de su norma'); END;
 
 -- Modelo fisico SQLite · Caja de ahorro / caja comunal · generado desde el diccionario de datos v1.7
 -- Saldo disponible de cada cuenta: suma de componentes retirables menos bloqueos vigentes
