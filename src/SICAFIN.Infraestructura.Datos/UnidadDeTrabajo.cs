@@ -200,10 +200,19 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
 
         // Con escritor único en SQLite, primero se revierte y cierra la transacción rechazada
         // antes de abrir una segunda conexión/transacción para guardar la evidencia (CA-4).
-        await transaccionRechazada.Deshacer(ct).ConfigureAwait(false);
-        await transaccionRechazada.DisposeAsync().ConfigureAwait(false);
+        // Ambos pasos usan CancellationToken.None para que una cancelación del cliente tras el
+        // rechazo no aborte la reversión ni la persistencia obligatoria de evidencia.
+        _ = ct;
+        try
+        {
+            await transaccionRechazada.Deshacer(CancellationToken.None).ConfigureAwait(false);
+        }
+        finally
+        {
+            await transaccionRechazada.DisposeAsync().ConfigureAwait(false);
+        }
 
-        await using var segunda = await Iniciar(ct).ConfigureAwait(false);
+        await using var segunda = await Iniciar(CancellationToken.None).ConfigureAwait(false);
         return await registroSecuencial(segunda).ConfigureAwait(false);
     }
 

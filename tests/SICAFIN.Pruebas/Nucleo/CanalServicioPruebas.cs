@@ -420,6 +420,106 @@ public sealed class CanalServicioPruebas
     }
 
     [Fact]
+    [Trait("Criterio", "U-01/CA-13")]
+    public async Task LimpiarVerificacionPendiente_ConsultaTardiaDeComandoA_NoLimpiaComandoBPendiente()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var canal = new CanalServicio(
+            new SocketsHttpHandler(),
+            new OpcionesCanalServicio { DireccionServidor = "https://localhost:5443" },
+            calculadorEspera: _ => TimeSpan.Zero);
+
+        var comandoA = Guid.CreateVersion7();
+        var comandoB = Guid.CreateVersion7();
+        var consultaTardiaIniciada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var liberarConsultaTardia = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // 1. Comando A entra en verificación pendiente y su consulta automática queda en vuelo.
+        var tareaA = canal.EjecutarComandoEscritura<string>(
+            comandoA,
+            (_, _) => throw new RpcException(new Status(StatusCode.DeadlineExceeded, "Tiempo de espera agotado en A.")),
+            async (id, _) =>
+            {
+                Assert.Equal(comandoA, id);
+                consultaTardiaIniciada.TrySetResult();
+                return await liberarConsultaTardia.Task.ConfigureAwait(false);
+            },
+            ct);
+
+        await consultaTardiaIniciada.Task.WaitAsync(ct);
+        Assert.True(canal.VerificacionPendiente);
+        Assert.Equal(comandoA, canal.ComandoPendienteId);
+
+        // 2. Una verificación explícita resuelve A y habilita la captura para un nuevo comando B.
+        var resueltoA = await canal.VerificarComandoPendiente<string>(
+            (id, _) =>
+            {
+                Assert.Equal(comandoA, id);
+                return Task.FromResult<string?>("CONFIRMADO-A");
+            },
+            ct);
+        Assert.Equal(EstadoComandoEscritura.Confirmado, resueltoA.Estado);
+        Assert.False(canal.VerificacionPendiente);
+
+        // 3. Comando B falla y queda en verificación pendiente.
+        var resultadoB = await canal.EjecutarComandoEscritura<string>(
+            comandoB,
+            (_, _) => throw new RpcException(new Status(StatusCode.DeadlineExceeded, "Tiempo de espera agotado en B.")),
+            (_, _) => Task.FromResult<string?>(null),
+            ct);
+        Assert.Equal(EstadoComandoEscritura.VerificacionPendiente, resultadoB.Estado);
+        Assert.True(canal.VerificacionPendiente);
+        Assert.Equal(comandoB, canal.ComandoPendienteId);
+
+        // 4. La consulta tardía de A responde después de que B ya está pendiente: B debe seguir pendiente.
+        liberarConsultaTardia.SetResult("CONFIRMADO-A-TARDIO");
+        var resultadoTardioA = await tareaA;
+        Assert.Equal(EstadoComandoEscritura.Confirmado, resultadoTardioA.Estado);
+
+        Assert.True(canal.VerificacionPendiente);
+        Assert.Equal(comandoB, canal.ComandoPendienteId);
+        Assert.Equal("Verificación pendiente", canal.MensajeEstado);
+        Assert.False(canal.PuedeIniciarNuevaCaptura);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-13")]
+    public async Task EstadoCambiado_SuscriptorQueLanzaExcepcion_NoPropagaYPermiteConsultaAutomatica()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var canal = new CanalServicio(
+            new SocketsHttpHandler(),
+            new OpcionesCanalServicio { DireccionServidor = "https://localhost:5443" },
+            calculadorEspera: _ => TimeSpan.Zero);
+
+        var estadosObservados = new List<bool>();
+        canal.EstadoCambiado += () => throw new InvalidOperationException("Falla simulada en suscriptor de interfaz.");
+        canal.EstadoCambiado += () => estadosObservados.Add(canal.VerificacionPendiente);
+
+        var comandoId = Guid.CreateVersion7();
+        var consultas = 0;
+
+        var resultado = await canal.EjecutarComandoEscritura<string>(
+            comandoId,
+            (_, _) => throw new RpcException(new Status(StatusCode.DeadlineExceeded, "Tiempo de espera agotado.")),
+            (id, _) =>
+            {
+                Assert.Equal(comandoId, id);
+                consultas++;
+                return Task.FromResult<string?>("CONFIRMADO-RESILIENCIA");
+            },
+            ct);
+
+        Assert.Equal(EstadoComandoEscritura.Confirmado, resultado.Estado);
+        Assert.Equal("CONFIRMADO-RESILIENCIA", resultado.Valor);
+        Assert.Equal(1, consultas);
+        Assert.False(canal.VerificacionPendiente);
+        Assert.Null(canal.ComandoPendienteId);
+        Assert.True(canal.PuedeIniciarNuevaCaptura);
+        Assert.Equal([true, false], estadosObservados);
+    }
+
+    [Fact]
     [Trait("Criterio", "U-01/CA-9")]
     public void ValidarPinningSpki_ExigeCeroErroresSslYAceptaSoloHuellaDeLaCa()
     {

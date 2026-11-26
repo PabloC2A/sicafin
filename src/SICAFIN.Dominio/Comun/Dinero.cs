@@ -1,4 +1,6 @@
-﻿using System.Globalization;
+﻿using System.Buffers.Binary;
+using System.Globalization;
+using System.Numerics;
 using System.Text.Json.Serialization;
 
 namespace SICAFIN.Dominio.Comun;
@@ -11,6 +13,7 @@ public readonly record struct Dinero : IComparable<Dinero>
 {
     private const decimal CentavosPorDolar = 100m;
     private const decimal MillonesimasPorUnidad = 1_000_000m;
+    private static readonly BigInteger[] PotenciasDe10 = CrearPotenciasDe10();
 
     /// <summary>Inicializa un monto exacto a partir de centavos.</summary>
     [JsonConstructor]
@@ -58,14 +61,22 @@ public readonly record struct Dinero : IComparable<Dinero>
         return new(checked((long)redondeado));
     }
 
-    /// <summary>Multiplica por un factor decimal redondeando al centavo con <see cref="MidpointRounding.AwayFromZero"/>.</summary>
+    /// <summary>Multiplica por un factor decimal exacto redondeando al centavo con <see cref="MidpointRounding.AwayFromZero"/>.</summary>
     public Dinero Multiplicar(decimal factor)
     {
-        var redondeado = Math.Round(checked(Centavos * factor), 0, MidpointRounding.AwayFromZero);
-        return new(checked((long)redondeado));
+        if (Centavos == 0 || factor == 0m)
+        {
+            return Cero;
+        }
+
+        var (mantisaAbs, escala, factorNegativo) = DescomponerDecimal(factor);
+        var numeradorAbs = BigInteger.Abs(new BigInteger(Centavos)) * mantisaAbs;
+        var denominadorAbs = PotenciasDe10[escala];
+        var esNegativo = (Centavos < 0) ^ factorNegativo;
+        return RedondearRacionalAwayFromZero(numeradorAbs, denominadorAbs, esNegativo);
     }
 
-    /// <summary>Divide por un divisor decimal distinto de cero redondeando con <see cref="MidpointRounding.AwayFromZero"/>.</summary>
+    /// <summary>Divide por un divisor decimal exacto distinto de cero redondeando con <see cref="MidpointRounding.AwayFromZero"/>.</summary>
     public Dinero Dividir(decimal divisor)
     {
         if (divisor == 0m)
@@ -73,8 +84,56 @@ public readonly record struct Dinero : IComparable<Dinero>
             throw new DivideByZeroException("El divisor monetario no puede ser cero.");
         }
 
-        var redondeado = Math.Round(Centavos / divisor, 0, MidpointRounding.AwayFromZero);
-        return new(checked((long)redondeado));
+        if (Centavos == 0)
+        {
+            return Cero;
+        }
+
+        var (mantisaAbs, escala, divisorNegativo) = DescomponerDecimal(divisor);
+        var numeradorAbs = BigInteger.Abs(new BigInteger(Centavos)) * PotenciasDe10[escala];
+        var denominadorAbs = mantisaAbs;
+        var esNegativo = (Centavos < 0) ^ divisorNegativo;
+        return RedondearRacionalAwayFromZero(numeradorAbs, denominadorAbs, esNegativo);
+    }
+
+    private static BigInteger[] CrearPotenciasDe10()
+    {
+        var potencias = new BigInteger[29];
+        var actual = BigInteger.One;
+        for (var i = 0; i < potencias.Length; i++)
+        {
+            potencias[i] = actual;
+            actual *= 10;
+        }
+
+        return potencias;
+    }
+
+    private static (BigInteger MantisaAbs, int Escala, bool EsNegativo) DescomponerDecimal(decimal valor)
+    {
+        Span<int> bits = stackalloc int[4];
+        decimal.GetBits(valor, bits);
+        Span<byte> bytes = stackalloc byte[12];
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[..4], bits[0]);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[4..8], bits[1]);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[8..12], bits[2]);
+        var mantisaAbs = new BigInteger(bytes, isUnsigned: true, isBigEndian: false);
+        return (mantisaAbs, valor.Scale, bits[3] < 0);
+    }
+
+    private static Dinero RedondearRacionalAwayFromZero(
+        BigInteger numeradorAbs,
+        BigInteger denominadorAbs,
+        bool esNegativo)
+    {
+        var (cociente, residuo) = BigInteger.DivRem(numeradorAbs, denominadorAbs);
+        if ((residuo << 1) >= denominadorAbs)
+        {
+            cociente += BigInteger.One;
+        }
+
+        var resultado = esNegativo ? -cociente : cociente;
+        return new(checked((long)resultado));
     }
 
     /// <inheritdoc />

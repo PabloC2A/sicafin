@@ -124,6 +124,49 @@ public sealed class UnidadDeTrabajoPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "U-01/CA-4")]
+    public async Task EjecutarSecuencialTrasRechazo_ConTokenClienteCancelado_ReviertePrimeraYGrabaEvidencia()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        SesionDePrueba = SesionSistema;
+        var uow = CrearUnidadDeTrabajo();
+        var intentoId = Guid.CreateVersion7();
+        var evidenciaId = Guid.CreateVersion7();
+
+        var tx1 = await uow.Iniciar(ct);
+        await tx1.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (@id, @art, 'PRUEBA_INTENTO_CANCELADO', 10, 'DIAS', '2026-01-01');",
+                new { id = intentoId, art = ArticuloSemilla },
+                tx1.Transaccion,
+                cancellationToken: ct));
+
+        // Simula desconexión o cancelación del cliente justo después del rechazo.
+        using var cancelacionCliente = new CancellationTokenSource();
+        await cancelacionCliente.CancelAsync();
+
+        var resultadoSecuencial = await uow.EjecutarSecuencialTrasRechazo(tx1, async tx2 =>
+        {
+            await tx2.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    "INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde) VALUES (@id, @art, 'PRUEBA_EVIDENCIA_CANCELADA', 99, 'DIAS', '2026-01-01');",
+                    new { id = evidenciaId, art = ArticuloSemilla },
+                    tx2.Transaccion,
+                    cancellationToken: CancellationToken.None));
+
+            var confirmacion = await tx2.Confirmar(CancellationToken.None);
+            return confirmacion.EsExito ? Resultado<Guid>.Exito(evidenciaId) : Resultado<Guid>.Fallo(confirmacion.Error);
+        }, cancelacionCliente.Token);
+
+        Assert.True(resultadoSecuencial.EsExito);
+        Assert.Equal(evidenciaId, resultadoSecuencial.Valor);
+
+        using var conexion = AbrirConexion();
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM reg_parametro_normativo WHERE parametro_id = @id;", new { id = intentoId }));
+        Assert.Equal(1L, await conexion.ExecuteScalarAsync<long>("SELECT count(*) FROM reg_parametro_normativo WHERE parametro_id = @id;", new { id = evidenciaId }));
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-4")]
     public void RespaldoBase_ExigeVerificacionDeCabeceraNoTextoPlano()
     {
         var propiedad = typeof(RespaldoVerificado).GetProperty(nameof(RespaldoVerificado.CabeceraCifradaVerificada));

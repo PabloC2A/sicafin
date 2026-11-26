@@ -1,4 +1,6 @@
-﻿using System.Net.Http;
+﻿using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Net.Http;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -177,6 +179,10 @@ public sealed class CanalServicio : IDisposable
     private readonly X509Certificate2? _certificadoCaInterna;
     private readonly GrpcChannel _canal;
     private readonly CallInvoker _invocador;
+    private readonly Lock _bloqueoEstado = new();
+    private bool _verificacionPendiente;
+    private Guid? _comandoPendienteId;
+    private string? _mensajeEstado;
     private string? _tokenSesion;
     private bool _liberado;
 
@@ -254,13 +260,40 @@ public sealed class CanalServicio : IDisposable
     }
 
     /// <summary>Indica si existe un comando cuyo resultado tras un fallo transitorio aún se verifica.</summary>
-    public bool VerificacionPendiente { get; private set; }
+    public bool VerificacionPendiente
+    {
+        get
+        {
+            lock (_bloqueoEstado)
+            {
+                return _verificacionPendiente;
+            }
+        }
+    }
 
     /// <summary>Identificador del comando pendiente de verificación, o <c>null</c> si no hay ninguno.</summary>
-    public Guid? ComandoPendienteId { get; private set; }
+    public Guid? ComandoPendienteId
+    {
+        get
+        {
+            lock (_bloqueoEstado)
+            {
+                return _comandoPendienteId;
+            }
+        }
+    }
 
     /// <summary>Texto visible de estado para la barra inferior del escritorio.</summary>
-    public string? MensajeEstado { get; private set; }
+    public string? MensajeEstado
+    {
+        get
+        {
+            lock (_bloqueoEstado)
+            {
+                return _mensajeEstado;
+            }
+        }
+    }
 
     /// <summary>Indica si el operador puede iniciar una nueva captura (bloqueado durante verificación pendiente).</summary>
     public bool PuedeIniciarNuevaCaptura => !VerificacionPendiente;
@@ -396,9 +429,15 @@ public sealed class CanalServicio : IDisposable
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(consultarResultadoOriginal);
-        if (ComandoPendienteId is not { } comandoId)
+        Guid comandoId;
+        lock (_bloqueoEstado)
         {
-            throw new InvalidOperationException("No existe ningún comando pendiente de verificación.");
+            if (!_verificacionPendiente || _comandoPendienteId is not { } pendienteId)
+            {
+                throw new InvalidOperationException("No existe ningún comando pendiente de verificación.");
+            }
+
+            comandoId = pendienteId;
         }
 
         return await ConsultarYResolverPendiente(comandoId, consultarResultadoOriginal, intentosRealizados: 0, ct).ConfigureAwait(false);
@@ -475,7 +514,7 @@ public sealed class CanalServicio : IDisposable
             var consultado = await consultarResultadoOriginal(comandoId, ct).ConfigureAwait(false);
             if (consultado is not null)
             {
-                LimpiarVerificacionPendiente();
+                LimpiarVerificacionPendiente(comandoId);
                 return new ResultadoComandoEscritura<T>(
                     EstadoComandoEscritura.Confirmado,
                     consultado,
@@ -517,18 +556,57 @@ public sealed class CanalServicio : IDisposable
 
     private void ActivarVerificacionPendiente(Guid comandoId)
     {
-        VerificacionPendiente = true;
-        ComandoPendienteId = comandoId;
-        MensajeEstado = "Verificación pendiente";
-        EstadoCambiado?.Invoke();
+        lock (_bloqueoEstado)
+        {
+            _verificacionPendiente = true;
+            _comandoPendienteId = comandoId;
+            _mensajeEstado = "Verificación pendiente";
+        }
+
+        NotificarEstadoCambiado();
     }
 
-    private void LimpiarVerificacionPendiente()
+    private void LimpiarVerificacionPendiente(Guid comandoId)
     {
-        VerificacionPendiente = false;
-        ComandoPendienteId = null;
-        MensajeEstado = null;
-        EstadoCambiado?.Invoke();
+        var limpiado = false;
+        lock (_bloqueoEstado)
+        {
+            if (_verificacionPendiente && _comandoPendienteId == comandoId)
+            {
+                _verificacionPendiente = false;
+                _comandoPendienteId = null;
+                _mensajeEstado = null;
+                limpiado = true;
+            }
+        }
+
+        if (limpiado)
+        {
+            NotificarEstadoCambiado();
+        }
+    }
+
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types",
+        Justification = "Aísla excepciones arbitrarias de suscriptores de EstadoCambiado para no interrumpir la verificación del comando.")]
+    private void NotificarEstadoCambiado()
+    {
+        var manejadores = EstadoCambiado;
+        if (manejadores is null)
+        {
+            return;
+        }
+
+        foreach (var delegado in manejadores.GetInvocationList())
+        {
+            try
+            {
+                ((Action)delegado)();
+            }
+            catch (Exception error)
+            {
+                Trace.TraceError("Error al notificar suscriptor de CanalServicio.EstadoCambiado: {0}", error);
+            }
+        }
     }
 
     private TimeSpan CalcularEsperaConJitter(int intento)

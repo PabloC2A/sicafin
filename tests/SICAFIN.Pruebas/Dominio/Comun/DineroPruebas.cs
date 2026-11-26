@@ -44,6 +44,70 @@ public sealed class DineroPruebas
         Assert.Equal(-3L, (-mitad).AplicarTasa(tasa).Centavos);
     }
 
+    [Theory]
+    [InlineData(9L, "0.9444444444444444444444444444", 8L)]
+    [InlineData(-9L, "0.9444444444444444444444444444", -8L)]
+    [InlineData(9L, "-0.9444444444444444444444444444", -8L)]
+    [InlineData(-9L, "-0.9444444444444444444444444444", 8L)]
+    [InlineData(1L, "0.5", 1L)]
+    [InlineData(-1L, "0.5", -1L)]
+    [InlineData(1L, "-0.5", -1L)]
+    [InlineData(-1L, "-0.5", 1L)]
+    [InlineData(5L, "0.5", 3L)]
+    [InlineData(-5L, "0.5", -3L)]
+    [InlineData(0L, "0.9444444444444444444444444444", 0L)]
+    [InlineData(9L, "0", 0L)]
+    [InlineData(9L, "-0.0", 0L)]
+    [Trait("Criterio", "U-01/CA-2")]
+    public void Multiplicar_RacionalExactoSinDobleRedondeo_RedondeaAwayFromZero(
+        long centavos,
+        string factorTexto,
+        long esperado)
+    {
+        var factor = decimal.Parse(factorTexto, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(esperado, Dinero.DeCentavos(centavos).Multiplicar(factor).Centavos);
+    }
+
+    [Theory]
+    [InlineData(1L, "2.0000000000000000000000000001", 0L)]
+    [InlineData(-1L, "2.0000000000000000000000000001", 0L)]
+    [InlineData(1L, "-2.0000000000000000000000000001", 0L)]
+    [InlineData(-1L, "-2.0000000000000000000000000001", 0L)]
+    [InlineData(1L, "2", 1L)]
+    [InlineData(-1L, "2", -1L)]
+    [InlineData(1L, "-2", -1L)]
+    [InlineData(-1L, "-2", 1L)]
+    [InlineData(3L, "2", 2L)]
+    [InlineData(-3L, "2", -2L)]
+    [InlineData(0L, "2.0000000000000000000000000001", 0L)]
+    [Trait("Criterio", "U-01/CA-2")]
+    public void Dividir_RacionalExactoSinDobleRedondeo_RedondeaAwayFromZero(
+        long centavos,
+        string divisorTexto,
+        long esperado)
+    {
+        var divisor = decimal.Parse(divisorTexto, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(esperado, Dinero.DeCentavos(centavos).Dividir(divisor).Centavos);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-2")]
+    public void MultiplicarYDividir_CasosBordeYDesbordamiento_SeControlanExactamente()
+    {
+        Assert.Throws<DivideByZeroException>(() => Dinero.DeCentavos(100).Dividir(0m));
+        Assert.Throws<DivideByZeroException>(() => Dinero.Cero.Dividir(0m));
+
+        Assert.Throws<OverflowException>(() => Dinero.DeCentavos(long.MaxValue).Multiplicar(2m));
+        Assert.Throws<OverflowException>(() => Dinero.DeCentavos(long.MinValue).Multiplicar(-1m));
+        Assert.Throws<OverflowException>(() => Dinero.DeCentavos(1).Dividir(0.0000000000000000000000000001m));
+
+        Assert.Equal(long.MinValue, Dinero.DeCentavos(long.MinValue).Multiplicar(1m).Centavos);
+        Assert.Equal(long.MinValue, Dinero.DeCentavos(long.MinValue).Dividir(1m).Centavos);
+        Assert.Equal(0L, Dinero.DeCentavos(long.MaxValue).Dividir(decimal.MaxValue).Centavos);
+    }
+
     [Fact]
     [Trait("Criterio", "U-01/CA-2")]
     public void Tasa_AlmacenaMillonesimasExactasDesdePorcentajeProporcionYCentesimas()
