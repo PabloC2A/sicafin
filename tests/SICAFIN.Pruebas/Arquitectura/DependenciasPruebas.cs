@@ -44,6 +44,10 @@ public sealed partial class DependenciasPruebas
     private static readonly string[] ProhibidosEnEscritorio =
         ["Microsoft.Data.Sqlite", "SQLite3MC", "SQLitePCLRaw", "Dapper", "ClosedXML", "QuestPDF", "SixLabors"];
 
+    /// <summary>Prefijos de motor SQLite y acceso a datos prohibidos en Dominio y Aplicación (SCRUM-26 CA-4).</summary>
+    private static readonly string[] PrefijosMotorDatos =
+        ["Microsoft.Data.Sqlite", "SQLite3MC", "SQLitePCLRaw", "Dapper"];
+
     /// <summary>Licencias permisivas admitidas sin condición (DEC-88). Cualquier otra exige ADR.</summary>
     private static readonly HashSet<string> LicenciasPermitidas = new(StringComparer.Ordinal)
     {
@@ -247,6 +251,155 @@ public sealed partial class DependenciasPruebas
             .Where(f => MencionSixLabors().IsMatch(File.ReadAllText(f)))
             .ToArray();
         Assert.True(usos.Length == 0, "Código que usa SixLabors: " + string.Join(", ", usos));
+    }
+
+    // ---------- SCRUM-26 CA-4 · Independencia del motor de base de datos ----------
+
+    [Theory]
+    [InlineData("SICAFIN.Dominio")]
+    [InlineData("SICAFIN.Aplicacion")]
+    [Trait("Historia", "SCRUM-26")]
+    [Trait("Criterio", "SCRUM-26/CA-4")]
+    public void DominioYAplicacion_NoReferencianMotorNiAccesoADatos(string proyecto)
+    {
+        var paquetesProhibidos = PaquetesResueltos(proyecto).Keys
+            .Where(EsPrefijoDeMotorDatos)
+            .ToArray();
+
+        Assert.True(paquetesProhibidos.Length == 0,
+            $"{proyecto} resuelve paquetes del motor o acceso a datos (SCRUM-26/CA-4): {string.Join(", ", paquetesProhibidos)}");
+
+        var ensambladosProhibidos = Assembly.Load(new AssemblyName(proyecto)).GetReferencedAssemblies()
+            .Select(a => a.Name!)
+            .Where(EsPrefijoDeMotorDatos)
+            .ToArray();
+
+        Assert.True(ensambladosProhibidos.Length == 0,
+            $"El ensamblado compilado {proyecto} referencia ensamblados del motor o acceso a datos (SCRUM-26/CA-4): {string.Join(", ", ensambladosProhibidos)}");
+    }
+
+    [Theory]
+    [InlineData("SICAFIN.Dominio")]
+    [InlineData("SICAFIN.Aplicacion")]
+    [Trait("Historia", "SCRUM-26")]
+    [Trait("Criterio", "SCRUM-26/CA-4")]
+    public void DominioYAplicacion_NoExponenTiposDeMotorNiDapperEnFirmasPublicas(string proyecto)
+    {
+        var ensamblado = Assembly.Load(new AssemblyName(proyecto));
+        var hallazgos = new List<string>();
+        const BindingFlags miembrosPublicos = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
+        foreach (var tipo in ensamblado.GetExportedTypes())
+        {
+            InspeccionarTipoEnFirma(tipo.BaseType, $"{tipo.FullName} (base)", hallazgos);
+            foreach (var interfaz in tipo.GetInterfaces())
+            {
+                InspeccionarTipoEnFirma(interfaz, $"{tipo.FullName} (interfaz)", hallazgos);
+            }
+
+            foreach (var argGenerico in tipo.GetGenericArguments())
+            {
+                foreach (var restriccion in argGenerico.GetGenericParameterConstraints())
+                {
+                    InspeccionarTipoEnFirma(restriccion, $"{tipo.FullName}<{argGenerico.Name}>", hallazgos);
+                }
+            }
+
+            foreach (var ctor in tipo.GetConstructors(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            {
+                foreach (var p in ctor.GetParameters())
+                {
+                    InspeccionarTipoEnFirma(p.ParameterType, $"{tipo.FullName}..ctor({p.Name})", hallazgos);
+                }
+            }
+
+            foreach (var metodo in tipo.GetMethods(miembrosPublicos))
+            {
+                InspeccionarTipoEnFirma(metodo.ReturnType, $"{tipo.FullName}.{metodo.Name}() retorno", hallazgos);
+                foreach (var p in metodo.GetParameters())
+                {
+                    InspeccionarTipoEnFirma(p.ParameterType, $"{tipo.FullName}.{metodo.Name}({p.Name})", hallazgos);
+                }
+
+                foreach (var arg in metodo.GetGenericArguments())
+                {
+                    foreach (var restriccion in arg.GetGenericParameterConstraints())
+                    {
+                        InspeccionarTipoEnFirma(restriccion, $"{tipo.FullName}.{metodo.Name}<{arg.Name}>", hallazgos);
+                    }
+                }
+            }
+
+            foreach (var propiedad in tipo.GetProperties(miembrosPublicos))
+            {
+                InspeccionarTipoEnFirma(propiedad.PropertyType, $"{tipo.FullName}.{propiedad.Name}", hallazgos);
+                foreach (var p in propiedad.GetIndexParameters())
+                {
+                    InspeccionarTipoEnFirma(p.ParameterType, $"{tipo.FullName}.{propiedad.Name}[{p.Name}]", hallazgos);
+                }
+            }
+
+            foreach (var campo in tipo.GetFields(miembrosPublicos))
+            {
+                InspeccionarTipoEnFirma(campo.FieldType, $"{tipo.FullName}.{campo.Name}", hallazgos);
+            }
+
+            foreach (var evento in tipo.GetEvents(miembrosPublicos))
+            {
+                InspeccionarTipoEnFirma(evento.EventHandlerType, $"{tipo.FullName}.{evento.Name}", hallazgos);
+            }
+        }
+
+        Assert.True(hallazgos.Count == 0,
+            $"{proyecto} expone tipos de SQLite/Dapper en firmas públicas (SCRUM-26/CA-4):\n" + string.Join("\n", hallazgos));
+    }
+
+    private static bool EsPrefijoDeMotorDatos(string? nombre) =>
+        !string.IsNullOrWhiteSpace(nombre)
+        && PrefijosMotorDatos.Any(p => nombre.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+
+    private static void InspeccionarTipoEnFirma(Type? tipo, string contexto, List<string> hallazgos)
+    {
+        if (tipo is null)
+        {
+            return;
+        }
+
+        var pendientes = new Stack<Type>();
+        var visitados = new HashSet<Type>();
+        pendientes.Push(tipo);
+
+        while (pendientes.TryPop(out var actual))
+        {
+            if (!visitados.Add(actual))
+            {
+                continue;
+            }
+
+            var nombreEnsamblado = actual.Assembly.GetName().Name;
+            if (EsPrefijoDeMotorDatos(nombreEnsamblado) || EsPrefijoDeMotorDatos(actual.FullName))
+            {
+                hallazgos.Add($"{contexto} → {actual.FullName} ({nombreEnsamblado})");
+            }
+
+            if (actual.HasElementType && actual.GetElementType() is { } elemento)
+            {
+                pendientes.Push(elemento);
+            }
+
+            if (actual.IsGenericType)
+            {
+                if (!actual.IsGenericTypeDefinition)
+                {
+                    pendientes.Push(actual.GetGenericTypeDefinition());
+                }
+
+                foreach (var argumento in actual.GetGenericArguments())
+                {
+                    pendientes.Push(argumento);
+                }
+            }
+        }
     }
 
     // ---------- Lectura del grafo ----------

@@ -12,3 +12,19 @@
 ---
 
 Copia de trabajo de `../Planificacion/00_gobernanza/ADR.md` (registro oficial de los ADR). Se actualiza allí y se vuelve a copiar; los ADR del código que formaliza `SCRUM-27` (ADR-10 a ADR-13) se agregan en esta carpeta.
+
+## Medición SCRUM-26
+
+- **Fecha:** `25/11/2026`
+- **Equipo:** `Intel Core i7-11800H @ 2.30 GHz`, `16 GB RAM`, SSD NVMe `WD Blue SN580 1TB`, `Windows 11 Home x64`, `.NET 10.0.15` (`Release`)
+- **Escritores:** `5` sesiones humanas concurrentes sobre base cifrada SQLite3 Multiple Ciphers (`clave cruda 256 bits`, `ADR-039`, `Pooling=False`, `WAL`, `BEGIN IMMEDIATE`, `synchronous = FULL`)
+- **Duración:** `1,5 min` (`90,1 s`, corrida corta de comprobación previa a la corrida oficial de `30 min` ejecutada por el operador con `SICAFIN_PRUEBA_CARGA=1`)
+- **p95:** `16,74 ms` (`p50 = 0,02 ms`, `p99 = 40,90 ms`, `máximo = 144,41 ms`, medido con `MeterListener` sobre `sicafin.bd.begin_immediate.espera_ms` en `784` transacciones confirmadas, `0` errores `SQLITE_BUSY`, `0` escrituras perdidas o duplicadas, `PRAGMA integrity_check = ok` y `v_aud_cadena_rota` vacía)
+
+## Criterio de migración
+
+Se activa la migración del adaptador de persistencia (`SICAFIN.Infraestructura.Datos`) hacia un servidor en la red local o PostgreSQL cuando se cumpla cualquiera de los siguientes umbrales:
+
+- Espera de bloqueo en escritura `p95 > 500 ms` de forma sostenida.
+- Más de una estación de escritura fuera de la red local.
+- Más de 5 usuarios concurrentes.
