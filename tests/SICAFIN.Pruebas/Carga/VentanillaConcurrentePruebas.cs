@@ -22,6 +22,7 @@ namespace SICAFIN.Pruebas.Carga;
 public sealed class VentanillaConcurrentePruebas : IDisposable
 {
     private const int CantidadEscritores = 5;
+    private const int FilasVolcadoWalCa2 = 120;
     private const string PoliticaRetencionSemilla = "01920000-0000-7000-8000-0000000000b1";
 
     private const string EnvCargaActiva = "SICAFIN_PRUEBA_CARGA";
@@ -300,7 +301,18 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
             await proceso.WaitForExitAsync(ct);
         }
 
-        var archivoIdInterrumpido = Guid.ParseExact((await File.ReadAllTextAsync(rutaSenal, ct)).Trim(), "D");
+        var senal = LeerSenalHijo(await File.ReadAllTextAsync(rutaSenal, ct));
+        var archivoIdInterrumpido = Guid.ParseExact(senal["archivoId"], "D");
+        var filasVolcadas = long.Parse(senal["filas"], CultureInfo.InvariantCulture);
+        var walInicial = long.Parse(senal["walInicial"], CultureInfo.InvariantCulture);
+        var walAntesDelCorte = long.Parse(senal["walActual"], CultureInfo.InvariantCulture);
+
+        Assert.Equal(FilasVolcadoWalCa2, filasVolcadas);
+        Assert.True(
+            walAntesDelCorte > walInicial && walAntesDelCorte > 0,
+            $"Las páginas sin confirmar debían crecer el archivo -wal antes del corte (inicial={walInicial}, antesDelCorte={walAntesDelCorte}).");
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"[SCRUM-26/CA-2] Filas sin confirmar={filasVolcadas} | WAL inicial={walInicial} B | WAL antes de Process.Kill={walAntesDelCorte} B");
 
         var fabrica = new FabricaConexiones(
             new OpcionesConexion { RutaBase = rutaBase, ClaveBase = claveCruda, Proteccion = ProteccionClave.Ninguna },
@@ -378,7 +390,7 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
         var rutaBase = Environment.GetEnvironmentVariable(EnvHijoBase);
         if (string.IsNullOrWhiteSpace(rutaBase))
         {
-            return;
+            Assert.Skip("Solo se ejecuta como proceso hijo de CA-2.");
         }
 
         var claveCruda = Environment.GetEnvironmentVariable(EnvHijoClave)
@@ -400,45 +412,76 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
             throw new InvalidOperationException("La base cifrada no está operativa en el proceso hijo.");
         }
 
+        var rutaWal = rutaBase + "-wal";
+        var tamanoWalInicial = ObtenerTamanoArchivo(rutaWal);
+
         var ct = TestContext.Current.CancellationToken;
         var uow = new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), TimeProvider.System);
         using var ambito = SesionActual.Establecer(usuarioId, "cajero.hijo", sesionId, ["CAJERO"]);
 
-        var archivoId = Guid.CreateVersion7();
         var tx = await uow.Iniciar(ct);
 
+        // Reduce la caché de páginas de esta conexión a 1 página para forzar el volcado de páginas
+        // sucias sin confirmar al archivo -wal antes del corte brusco.
         await tx.Conexion.ExecuteAsync(
-            new CommandDefinition(
-                """
-                INSERT INTO cmp_archivo_digital (
-                    archivo_id, nombre, tipo_documental, clasificacion, huella,
-                    tamano_bytes, registrado_en, registrado_por, politica_retencion_id
-                ) VALUES (
-                    @archivoId, 'TRANSACCION-INTERRUMPIDA', 'EVIDENCIA', 'INTERNA', @huella,
-                    2048, @registradoEn, @registradoPor, @politica
-                );
-                """,
-                new
-                {
-                    archivoId,
-                    huella = Convert.ToHexStringLower(SHA256.HashData(archivoId.ToByteArray())),
-                    registradoEn = TimeProvider.System.GetUtcNow(),
-                    registradoPor = usuarioId,
-                    politica = PoliticaRetencionSemilla,
-                },
-                tx.Transaccion,
-                cancellationToken: ct));
+            new CommandDefinition("PRAGMA cache_size = 1;", transaction: tx.Transaccion, cancellationToken: ct));
 
-        // Confirma que la escritura y su evento de bitácora existen dentro de la transacción aún sin COMMIT.
-        var visiblesEnTx = await tx.Conexion.ExecuteScalarAsync<long>(
-            new CommandDefinition("SELECT count(*) FROM cmp_archivo_digital WHERE archivo_id = @id;", new { id = archivoId }, tx.Transaccion, cancellationToken: ct));
-        if (visiblesEnTx != 1)
+        Guid primerArchivoId = default;
+        var rellenoNombre = new string('W', 150);
+        for (var i = 0; i < FilasVolcadoWalCa2; i++)
         {
-            throw new InvalidOperationException("La inserción no se reflejó en la transacción abierta.");
+            var archivoId = Guid.CreateVersion7();
+            if (i == 0)
+            {
+                primerArchivoId = archivoId;
+            }
+
+            await tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    """
+                    INSERT INTO cmp_archivo_digital (
+                        archivo_id, nombre, tipo_documental, clasificacion, huella,
+                        tamano_bytes, registrado_en, registrado_por, politica_retencion_id
+                    ) VALUES (
+                        @archivoId, @nombre, 'EVIDENCIA', 'INTERNA', @huella,
+                        4096, @registradoEn, @registradoPor, @politica
+                    );
+                    """,
+                    new
+                    {
+                        archivoId,
+                        nombre = string.Create(CultureInfo.InvariantCulture, $"TX-INTERRUMPIDA-{i:000}-{rellenoNombre}"),
+                        huella = Convert.ToHexStringLower(SHA256.HashData(archivoId.ToByteArray())),
+                        registradoEn = TimeProvider.System.GetUtcNow(),
+                        registradoPor = usuarioId,
+                        politica = PoliticaRetencionSemilla,
+                    },
+                    tx.Transaccion,
+                    cancellationToken: ct));
         }
 
+        // Confirma que las escrituras y sus eventos de bitácora existen dentro de la transacción
+        // y que las páginas sin confirmar ya crecieron físicamente el archivo -wal.
+        var visiblesEnTx = await tx.Conexion.ExecuteScalarAsync<long>(
+            new CommandDefinition("SELECT count(*) FROM cmp_archivo_digital;", transaction: tx.Transaccion, cancellationToken: ct));
+        if (visiblesEnTx != FilasVolcadoWalCa2)
+        {
+            throw new InvalidOperationException(
+                $"Las inserciones no se reflejaron en la transacción abierta (esperadas={FilasVolcadoWalCa2}, reales={visiblesEnTx}).");
+        }
+
+        var tamanoWalActual = ObtenerTamanoArchivo(rutaWal);
+        if (tamanoWalActual <= tamanoWalInicial)
+        {
+            throw new InvalidOperationException(
+                $"El archivo -wal no creció tras forzar el volcado de páginas sin confirmar (inicial={tamanoWalInicial}, actual={tamanoWalActual}).");
+        }
+
+        var contenidoSenal = string.Create(
+            CultureInfo.InvariantCulture,
+            $"archivoId={primerArchivoId:D}\nfilas={FilasVolcadoWalCa2}\nwalInicial={tamanoWalInicial}\nwalActual={tamanoWalActual}\n");
         var rutaTemporal = rutaSenal + ".tmp";
-        await File.WriteAllTextAsync(rutaTemporal, archivoId.ToString("D"), ct);
+        await File.WriteAllTextAsync(rutaTemporal, contenidoSenal, ct);
         File.Move(rutaTemporal, rutaSenal, overwrite: true);
 
         // Permanece bloqueado manteniendo BEGIN IMMEDIATE abierto hasta que el padre ejecute Process.Kill.
@@ -592,6 +635,32 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
 
         var indice = (int)Math.Ceiling(valoresOrdenados.Length * fraccion) - 1;
         return valoresOrdenados[Math.Clamp(indice, 0, valoresOrdenados.Length - 1)];
+    }
+
+    private static long ObtenerTamanoArchivo(string ruta)
+    {
+        if (!File.Exists(ruta))
+        {
+            return 0L;
+        }
+
+        using var flujo = new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        return flujo.Length;
+    }
+
+    private static Dictionary<string, string> LeerSenalHijo(string contenido)
+    {
+        var datos = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var linea in contenido.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var separador = linea.IndexOf('=', StringComparison.Ordinal);
+            if (separador > 0)
+            {
+                datos[linea[..separador]] = linea[(separador + 1)..];
+            }
+        }
+
+        return datos;
     }
 
     private static void EjecutarSql(SqliteConnection conexion, string sql)
