@@ -36,11 +36,39 @@
       "Read(**/*.pem)",
       "Edit(**/*.pem)",
       "Read(**/*.p12)",
-      "Edit(**/*.p12)"
+      "Edit(**/*.p12)",
+      "Edit(**/packages.lock.json)",
+      "Edit(**/Directory.Packages.props)"
     ]
   },
   "env": {
     "DOTNET_NOLOGO": "1",
-    "DOTNET_CLI_TELEMETRY_OPTOUT": "1"
+    "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+    "TESTINGPLATFORM_TELEMETRY_OPTOUT": "1",
+    "AVALONIA_TELEMETRY_OPTOUT": "1"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I -X utf8 .agents/hooks/guard_seguridad.py"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I -X utf8 .agents/hooks/check_encoding.py"
+          }
+        ]
+      }
+    ]
   }
 }

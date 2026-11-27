@@ -4,21 +4,14 @@ applyTo: "src/SICAFIN.Escritorio/**"
 
 # Estándares Frontend Avalonia / FluentAvalonia — SICAFIN
 
-Estas reglas aplican a todos los archivos bajo `src/SICAFIN.Escritorio/`.
+Complementa `AGENTS.md` y sigue `.agents/skills/sicafin-frontend-avalonia/SKILL.md` (y `.agents/skills/sicafin-implementacion/SKILL.md`) para todo archivo bajo `src/SICAFIN.Escritorio/`.
 
-## 1. Desacoplamiento estricto y contratos (`DEC-78`)
-- **Referencias permitidas:** `SICAFIN.Escritorio` solo referencia `SICAFIN.Contratos` y los paquetes aprobados (`Avalonia`, `Avalonia.Desktop`, `FluentAvaloniaUI`, `Grpc.Net.Client`).
-- **Prohibiciones absolutas:** nunca referenciar ni importar tipos de `SICAFIN.Infraestructura.Reportes`, `SICAFIN.Infraestructura.Datos`, `SICAFIN.Dominio`, `SICAFIN.Aplicacion`, `Dapper` o `Microsoft.Data.Sqlite`.
-- **Sin bloqueo por maquetas visuales (`DEC-78`):** implementar cada pantalla directamente a partir de los datos, reglas y flujos de su ficha de unidad en `07_especificaciones_ia/unidades/` usando el tema y controles estándar de `FluentAvaloniaUI`.
+## Desacoplamiento y contratos (`DEC-78`)
+- **Referencias permitidas:** solo `SICAFIN.Contratos`, `Avalonia`, `Avalonia.Desktop`, `FluentAvaloniaUI`, `CommunityToolkit.Mvvm` y `Grpc.Net.Client`.
+- **Prohibido:** referenciar `SICAFIN.Infraestructura.Reportes`, `SICAFIN.Infraestructura.Datos`, `SICAFIN.Dominio`, `SICAFIN.Aplicacion`, `Dapper`, `Microsoft.Data.Sqlite`, `QuestPDF` o `ClosedXML`.
+- **Sin bloqueo por maquetas:** implementar pantallas directamente desde `../Planificacion/07_especificaciones_ia/unidades/` con el tema y controles estándar de `FluentAvaloniaUI`.
 
-## 2. Arquitectura MVVM limpia y comunicación gRPC (`ADR-032`)
-- **Separación Vista / ViewModel:**
-  - Los archivos `.axaml` solo contienen enlaces declarativos (`Binding`) y comandos.
-  - Los archivos `.axaml.cs` contienen únicamente `InitializeComponent()` y el enlace mínimo de vista; prohibido escribir lógica de negocio, validaciones contables o llamadas gRPC en code-behind.
-  - Los ViewModels (`Pantalla<Modulo>ViewModel`) heredan de `ObservableObject` de `CommunityToolkit.Mvvm` (`ADR-037`), implementan `IPantalla` y no introducen otras librerías MVVM.
-- **Canal único y sesión:** toda invocación remota pasa por `CanalServicio` sobre gRPC/TLS (puerto `5443`, pinning de certificado CA interna privada) adjuntando el token opaco en el encabezado `sicafin-sesion`. Ante `E-SEG-SESION` o `E-SEG-SESION-VENCIDA`, redirigir de inmediato a la vista de inicio de sesión.
-
-## 3. Reportes y precisión monetaria en presentación
-- **PDFs y Excel desde servidor:** `SICAFIN.Escritorio` nunca instancia `QuestPDF` ni `ClosedXML`; solicita el documento al servidor vía `SICAFIN.Contratos` y recibe los bytes generados para vista previa, guardado local o impresión.
-- **Montos y fechas:** recibir y enviar montos en `long` centavos y tasas en `long` millonésimas a través del contrato `.proto`, formateando únicamente para visualización y sin realizar cálculos de redondeo en la UI ni usar `float`/`double`.
-- **Filosofía `DEC-43`:** la interfaz presenta evidencia, validaciones y parámetros vigentes para que la persona confirme o decida explícitamente cada acción.
+## MVVM, gRPC y presentación
+- **Separación estricta (`ADR-037`):** `.axaml` solo declara `Binding` y comandos; `.axaml.cs` solo `InitializeComponent()` y enlace mínimo de vista; ViewModels (`Pantalla<Modulo>ViewModel`) heredan de `ObservableObject` e implementan `IPantalla`.
+- **Canal único (`ADR-032`):** invocar el servidor mediante `CanalServicio` (gRPC/TLS puerto `5443`, pinning CA interna y encabezado `sicafin-sesion`). Ante `E-SEG-SESION` o `E-SEG-SESION-VENCIDA`, redirigir al inicio de sesión.
+- **Reportes y dinero:** solicitar PDFs y Excel al servidor por gRPC; transportar centavos y tasas en `long` sin cálculos de redondeo ni aritmética `float`/`double` en UI. Preservar `DEC-43` (la persona confirma cada acción).

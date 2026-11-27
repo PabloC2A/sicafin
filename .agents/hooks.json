@@ -1,0 +1,30 @@
+{
+  "sicafin-guard-seguridad": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|edit_file|write_file|read_file|view_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I -X utf8 hooks/guard_seguridad.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "sicafin-check-encoding": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I -X utf8 hooks/check_encoding.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
