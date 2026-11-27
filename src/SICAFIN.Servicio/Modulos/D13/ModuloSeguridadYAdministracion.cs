@@ -1,0 +1,44 @@
+﻿using Microsoft.Extensions.Options;
+using SICAFIN.Aplicacion.D13;
+using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Seguridad;
+using SICAFIN.Servicio.Host;
+using SICAFIN.Servicio.Sesion;
+
+namespace SICAFIN.Servicio.Modulos.D13;
+
+/// <summary>
+/// Registro modular de dependencias y endpoint gRPC para D13 Seguridad y administración
+/// (<c>SCRUM-31</c>, descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// </summary>
+public sealed class ModuloSeguridadYAdministracion : IModuloServicio
+{
+    /// <inheritdoc />
+    public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        ArgumentNullException.ThrowIfNull(configuracion);
+
+        servicios.AddSingleton<IDerivadorClaves, DerivadorClaves>();
+        servicios.AddScoped<IUsuarioRepositorio, UsuarioRepositorio>();
+        servicios.AddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.AddScoped(sp => new ServicioIniciarSesion(
+            sp.GetRequiredService<IUnidadDeTrabajo>(),
+            sp.GetRequiredService<IUsuarioRepositorio>(),
+            sp.GetRequiredService<ISesionUsuarioRepositorio>(),
+            sp.GetRequiredService<IDerivadorClaves>(),
+            sp.GetRequiredService<ISesion>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MaxIntentosFallidos));
+    }
+
+    /// <inheritdoc />
+    public void MapearEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        endpoints.MapGrpcService<SeguridadYAdministracionGrpc>()
+            .RequireRateLimiting(ServidorGrpc.PoliticaTasaAutenticacion);
+    }
+}

@@ -2,12 +2,18 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SICAFIN.Escritorio"
         xmlns:nav="using:SICAFIN.Escritorio.Navegacion"
+        xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
         x:Class="SICAFIN.Escritorio.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Titulo}"
         Width="1280" Height="800"
         MinWidth="1024" MinHeight="680"
         WindowStartupLocation="CenterScreen">
+  <Window.DataTemplates>
+    <DataTemplate DataType="pan:PantallaAdministracionViewModel">
+      <pan:PantallaAdministracion />
+    </DataTemplate>
+  </Window.DataTemplates>
   <!-- Ventana principal con menú del catálogo y región de contenido (U-00 CA-6, U-01 CA-12). -->
   <DockPanel>
     <Menu DockPanel.Dock="Top">

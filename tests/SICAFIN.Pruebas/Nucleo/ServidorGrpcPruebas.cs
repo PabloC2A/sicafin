@@ -246,7 +246,15 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
     {
         var ct = TestContext.Current.CancellationToken;
         var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
-        var rutaCifrada = CrearBaseCifradaConSesion("grpc-host.db", claveCruda, out var tokenValido, out var tokenOtroUsuario, out var usuarioId, out var comandoId);
+        var rutaCifrada = CrearBaseCifradaConSesion(
+            "grpc-host.db",
+            claveCruda,
+            out var tokenValido,
+            out var tokenOtroUsuario,
+            out var usuarioId,
+            out var comandoId,
+            out var sesionId,
+            out var sesionOtroUsuarioId);
 
         using var rsaCa = RSA.Create(2048);
         using var certCa = CrearCaInterna(rsaCa);
@@ -272,6 +280,10 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         await aplicacion.StartAsync(ct);
         try
         {
+            var validador = aplicacion.Services.GetRequiredService<ValidadorSesion>();
+            validador.RegistrarActividad(sesionId);
+            validador.RegistrarActividad(sesionOtroUsuarioId);
+
             // Descubrimiento automático del módulo de prueba en ensamblado adicional (CA-11)
             Assert.NotNull(aplicacion.Services.GetRequiredService<MarcadorModuloPrueba>());
 
@@ -483,7 +495,15 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
     {
         var ct = TestContext.Current.CancellationToken;
         var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
-        var rutaCifrada = CrearBaseCifradaConSesion("grpc-ratelimit.db", claveCruda, out var tokenValido, out _, out _, out var comandoId);
+        var rutaCifrada = CrearBaseCifradaConSesion(
+            "grpc-ratelimit.db",
+            claveCruda,
+            out var tokenValido,
+            out _,
+            out _,
+            out var comandoId,
+            out var sesionId,
+            out _);
 
         using var rsaCa = RSA.Create(2048);
         using var certCa = CrearCaInterna(rsaCa);
@@ -511,6 +531,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             await appPolitica.StartAsync(ct);
             try
             {
+                appPolitica.Services.GetRequiredService<ValidadorSesion>().RegistrarActividad(sesionId);
                 var direccion = appPolitica.Services.GetRequiredService<IServer>()
                     .Features.GetRequiredFeature<IServerAddressesFeature>()
                     .Addresses.Single();
@@ -566,6 +587,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         await appGlobal.StartAsync(ct);
         try
         {
+            appGlobal.Services.GetRequiredService<ValidadorSesion>().RegistrarActividad(sesionId);
             var direccion = appGlobal.Services.GetRequiredService<IServer>()
                 .Features.GetRequiredFeature<IServerAddressesFeature>()
                 .Addresses.Single();
@@ -998,7 +1020,26 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         out string tokenOpaco,
         out string tokenOtroUsuario,
         out Guid usuarioIdSalida,
-        out Guid comandoId)
+        out Guid comandoId) =>
+        CrearBaseCifradaConSesion(
+            nombre,
+            clave,
+            out tokenOpaco,
+            out tokenOtroUsuario,
+            out usuarioIdSalida,
+            out comandoId,
+            out _,
+            out _);
+
+    private string CrearBaseCifradaConSesion(
+        string nombre,
+        string clave,
+        out string tokenOpaco,
+        out string tokenOtroUsuario,
+        out Guid usuarioIdSalida,
+        out Guid comandoId,
+        out Guid sesionIdSalida,
+        out Guid sesionBIdSalida)
     {
         var destino = Path.Combine(CarpetaTemporal, nombre);
         var cadena = new SqliteConnectionStringBuilder(FabricaConexiones.CadenaConexion(destino, clave))
@@ -1036,6 +1077,8 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         var usuarioBId = Guid.CreateVersion7();
         var sesionId = Guid.CreateVersion7();
         var sesionBId = Guid.CreateVersion7();
+        sesionIdSalida = sesionId;
+        sesionBIdSalida = sesionBId;
         comandoId = Guid.CreateVersion7();
         tokenOpaco = SesionActual.GenerarTokenOpaco();
         tokenOtroUsuario = SesionActual.GenerarTokenOpaco();
