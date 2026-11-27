@@ -2056,6 +2056,9 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
+CREATE TRIGGER trg_cre_credito__no_delete BEFORE DELETE ON cre_credito
+BEGIN SELECT RAISE(ABORT, 'cre_credito: operacion financiera no eliminable (DEC-05)'); END;
+
 CREATE TRIGGER trg_cre_credito__aud_insert AFTER INSERT ON cre_credito
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -3500,6 +3503,18 @@ BEGIN SELECT RAISE(ABORT, 'tes_turno_caja: registro no eliminable (I)'); END;
 CREATE TRIGGER trg_tes_turno_caja__solo_insercion BEFORE UPDATE OF turno_id, caja_id, cajero_id, fecha, saldo_inicial ON tes_turno_caja
 BEGIN SELECT RAISE(ABORT, 'tes_turno_caja: registro inmutable; corregir con reverso o ajuste'); END;
 
+CREATE TRIGGER trg_tes_turno_caja__cerrado_inmutable BEFORE UPDATE ON tes_turno_caja
+WHEN OLD.estado = 'CERRADO'
+BEGIN SELECT RAISE(ABORT, 'tes_turno_caja: un turno CERRADO es inmutable y no puede reabrirse ni modificarse'); END;
+
+CREATE TRIGGER trg_tes_turno_caja__un_turno_por_caja_upd BEFORE UPDATE OF estado, caja_id ON tes_turno_caja
+WHEN NEW.estado = 'ABIERTO' AND EXISTS (SELECT 1 FROM tes_turno_caja t WHERE t.caja_id = NEW.caja_id AND t.estado = 'ABIERTO' AND t.turno_id <> NEW.turno_id)
+BEGIN SELECT RAISE(ABORT, 'tes_turno_caja: la caja ya tiene un turno abierto'); END;
+
+CREATE TRIGGER trg_tes_turno_caja__un_turno_por_cajero_upd BEFORE UPDATE OF estado, cajero_id ON tes_turno_caja
+WHEN NEW.estado = 'ABIERTO' AND EXISTS (SELECT 1 FROM tes_turno_caja t WHERE t.cajero_id = NEW.cajero_id AND t.estado = 'ABIERTO' AND t.turno_id <> NEW.turno_id)
+BEGIN SELECT RAISE(ABORT, 'tes_turno_caja: el cajero ya tiene un turno abierto en otra caja'); END;
+
 CREATE TRIGGER trg_tes_turno_caja__aud_insert AFTER INSERT ON tes_turno_caja
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4546,9 +4561,9 @@ END;
 CREATE TRIGGER trg_aud_usuario__nombre_usuario_inmutable BEFORE UPDATE OF nombre_usuario ON aud_usuario
 WHEN NEW.nombre_usuario IS NOT OLD.nombre_usuario
 BEGIN SELECT RAISE(ABORT, 'aud_usuario: el nombre_usuario es inmutable'); END;
-CREATE TRIGGER trg_aud_usuario__sistema_inmutable BEFORE UPDATE OF nombre_usuario, hash_clave, estado, fecha_baja ON aud_usuario
+CREATE TRIGGER trg_aud_usuario__sistema_inmutable BEFORE UPDATE OF usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta, fecha_baja ON aud_usuario
 WHEN OLD.usuario_id = '4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1'
-BEGIN SELECT RAISE(ABORT, 'aud_usuario: la cuenta tecnica sistema no admite cambios en nombre_usuario, hash_clave, estado ni fecha_baja'); END;
+BEGIN SELECT RAISE(ABORT, 'aud_usuario: la cuenta tecnica sistema es completamente inmutable'); END;
 CREATE TRIGGER trg_aud_usuario__aud_insert AFTER INSERT ON aud_usuario
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6344,7 +6359,7 @@ CREATE TRIGGER trg_reg_vinculo_comun__tipo_entidad BEFORE INSERT ON reg_vinculo_
 WHEN ((SELECT tipo_entidad FROM reg_institucion WHERE institucion_id = NEW.institucion_id) = 'COMUNAL') <> (NEW.tipo = 'GEOGRAFICO')
 BEGIN SELECT RAISE(ABORT, 'reg_vinculo_comun: la caja comunal tiene vinculo geografico y la caja de ahorro gremial, institucional, laboral, familiar o barrial (SEPS-2025-0148 Arts. 4 y 5)'); END;
 
-CREATE TRIGGER trg_cre_credito__tasa_maxima_desembolso BEFORE UPDATE OF fecha_desembolso, tasa_maxima_aplicada, tasa_efectiva_anual ON cre_credito
+CREATE TRIGGER trg_cre_credito__tasa_maxima_desembolso BEFORE UPDATE OF producto_id, fecha_desembolso, tasa_maxima_aplicada, tasa_efectiva_anual ON cre_credito
 WHEN NEW.fecha_desembolso IS NOT NULL AND (
   (SELECT tm.tasa_efectiva_maxima FROM cre_tasa_maxima tm JOIN cre_producto_credito p ON p.segmento_id = tm.segmento_id
    WHERE p.producto_id = NEW.producto_id AND tm.vigente_desde <= NEW.fecha_desembolso AND (tm.vigente_hasta IS NULL OR tm.vigente_hasta >= NEW.fecha_desembolso)
@@ -6390,7 +6405,19 @@ BEGIN SELECT RAISE(ABORT, 'pla_oficial_cumplimiento: registre antes la separacio
 
 CREATE TRIGGER trg_aud_bitacora_auditoria__con_sesion BEFORE INSERT ON aud_bitacora_auditoria
 WHEN NEW.sesion_usuario_id IS NULL
-BEGIN SELECT RAISE(ABORT, 'aud_bitacora_auditoria: toda escritura necesita la sesion del usuario que la hace (ctx_sesion)'); END;
+  OR (
+    NOT EXISTS (
+      SELECT 1 FROM aud_sesion_usuario s
+      WHERE s.sesion_usuario_id = NEW.sesion_usuario_id
+        AND s.resultado = 'EXITO'
+        AND s.fin IS NULL
+    )
+    AND NOT (
+      NEW.sesion_usuario_id = '01920000-0000-7000-8000-000000000001'
+      AND NOT EXISTS (SELECT 1 FROM aud_sesion_usuario)
+    )
+  )
+BEGIN SELECT RAISE(ABORT, 'aud_bitacora_auditoria: toda escritura necesita una sesion activa valida con resultado EXITO y fin NULL (ctx_sesion)'); END;
 
 CREATE TRIGGER trg_cre_credito_origen__mismo_socio BEFORE INSERT ON cre_credito_origen
 WHEN (SELECT socio_id FROM cre_credito WHERE credito_id = NEW.credito_id) IS NOT (SELECT socio_id FROM cre_credito WHERE credito_id = NEW.credito_anterior_id)
@@ -6899,6 +6926,23 @@ BEGIN SELECT RAISE(ABORT, 'aud_suplencia_rol: la duracion excede el parametro vi
 
 CREATE TRIGGER trg_reg_feriado__no_delete BEFORE DELETE ON reg_feriado
 BEGIN SELECT RAISE(ABORT, 'reg_feriado: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_feriado__versionado BEFORE UPDATE OF feriado_id, fecha, nombre, ambito, vigente_desde, norma_id ON reg_feriado
+BEGIN SELECT RAISE(ABORT, 'reg_feriado: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_reg_feriado__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON reg_feriado
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'reg_feriado: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_reg_feriado__sin_duplicado_vigente BEFORE INSERT ON reg_feriado
+WHEN EXISTS (
+  SELECT 1 FROM reg_feriado f
+  WHERE f.fecha = NEW.fecha
+    AND f.ambito = NEW.ambito
+    AND f.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31')
+    AND NEW.vigente_desde <= COALESCE(f.vigente_hasta, '9999-12-31')
+)
+BEGIN SELECT RAISE(ABORT, 'reg_feriado: ya existe un feriado vigente para la misma fecha y ambito con vigencia solapada'); END;
 
 CREATE TRIGGER trg_reg_feriado__aud_insert AFTER INSERT ON reg_feriado
 BEGIN

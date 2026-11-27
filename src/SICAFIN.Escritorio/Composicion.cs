@@ -67,6 +67,7 @@ public sealed class Composicion : IDisposable
             return;
         }
 
+        ModeloPrincipal.Dispose();
         Canal.Dispose();
         _liberada = true;
     }

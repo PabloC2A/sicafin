@@ -76,14 +76,106 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verificar esquema SQLite y pruebas de disparadores
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -I -X utf8 database/sqlite/pruebas/verificar_entrega.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -I -X utf8 database/sqlite/pruebas/probar_esquema.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Restaurar con los packages.lock.json versionados (CA-4, CA-5)
         run: dotnet restore SICAFIN.slnx --locked-mode
       - name: Formato conforme a .editorconfig
         run: dotnet format SICAFIN.slnx --verify-no-changes --no-restore
       - name: Compilar sin advertencias (CA-1)
         run: dotnet build SICAFIN.slnx --configuration Release --no-restore -warnaserror
-      - name: Pruebas de arquitectura, licencias y humo (CA-2, CA-3, CA-5, CA-6, CA-9)
-        run: dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build
+      - name: Pruebas de arquitectura, licencias, humo y cobertura (CA-2, CA-3, CA-5, CA-6, CA-9)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dirHerramientas = Join-Path $env:RUNNER_TEMP 'herramientas'
+          $dirCobertura = Join-Path $env:RUNNER_TEMP 'cobertura'
+          New-Item -ItemType Directory -Force -Path $dirHerramientas, $dirCobertura | Out-Null
+
+          dotnet tool install dotnet-coverage --tool-path $dirHerramientas --version 18.12.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $archivoConfig = Join-Path $dirCobertura 'cobertura.settings.xml'
+          $archivoCobertura = Join-Path $dirCobertura 'coverage.cobertura.xml'
+          $configXml = @'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Configuration>
+            <CodeCoverage>
+              <ModulePaths>
+                <Include>
+                  <ModulePath>.*\\SICAFIN\.[^\\]+\.dll$</ModulePath>
+                </Include>
+                <Exclude>
+                  <ModulePath>.*\\SICAFIN\.Pruebas\.dll$</ModulePath>
+                </Exclude>
+              </ModulePaths>
+              <Functions>
+                <Exclude>
+                  <Function>^CompiledAvaloniaXaml\..*</Function>
+                  <Function>^NamespaceInfo:.*</Function>
+                  <Function>.*[\x01-\x1F].*</Function>
+                  <Function>.*________________.*</Function>
+                </Exclude>
+              </Functions>
+              <Sources>
+                <Exclude>
+                  <Source>.*\.axaml$</Source>
+                  <Source>.*\.g\.cs$</Source>
+                </Exclude>
+              </Sources>
+            </CodeCoverage>
+          </Configuration>
+          '@
+          [System.IO.File]::WriteAllText($archivoConfig, $configXml, [System.Text.UTF8Encoding]::new($false))
+
+          & (Join-Path $dirHerramientas 'dotnet-coverage.exe') collect --nologo -s $archivoConfig -f cobertura -o $archivoCobertura -- dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build
+          $codigoPruebas = $LASTEXITCODE
+
+          if (Test-Path -LiteralPath $archivoCobertura) {
+            [xml]$xml = Get-Content -LiteralPath $archivoCobertura -Encoding UTF8
+            $cov = $xml.coverage
+            $inv = [System.Globalization.CultureInfo]::InvariantCulture
+            $pctLineas = ([double]::Parse($cov.'line-rate', $inv) * 100).ToString('F2', $inv)
+            $pctRamas = ([double]::Parse($cov.'branch-rate', $inv) * 100).ToString('F2', $inv)
+            $resumen = @(
+              '### Cobertura de código (.NET)',
+              '',
+              '| Métrica | Porcentaje | Cubierto / Válido |',
+              '| :--- | ---: | ---: |',
+              ('| Líneas (`line-rate`) | {0} % | {1} / {2} |' -f $pctLineas, $cov.'lines-covered', $cov.'lines-valid'),
+              ('| Ramas (`branch-rate`) | {0} % | {1} / {2} |' -f $pctRamas, $cov.'branches-covered', $cov.'branches-valid'),
+              '',
+              '| Ensamblado | Líneas | Ramas |',
+              '| :--- | ---: | ---: |'
+            )
+            foreach ($paquete in ($cov.packages.package | Sort-Object name)) {
+              $pLineas = ([double]::Parse($paquete.'line-rate', $inv) * 100).ToString('F2', $inv)
+              $pRamas = ([double]::Parse($paquete.'branch-rate', $inv) * 100).ToString('F2', $inv)
+              $resumen += ('| `{0}` | {1} % | {2} % |' -f $paquete.name, $pLineas, $pRamas)
+            }
+            $resumen | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          } elseif ($codigoPruebas -eq 0) {
+            Write-Error "No se generó el archivo de cobertura en $archivoCobertura."
+          }
+
+          if ($codigoPruebas -ne 0) { exit $codigoPruebas }
+      - name: Publicar artefacto de cobertura
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-dotnet
+          path: ${{ runner.temp }}/cobertura/coverage.cobertura.xml
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Sin rutas legadas y etiqueta legado (CA-7)
         shell: pwsh
         run: |

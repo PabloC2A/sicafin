@@ -61,7 +61,8 @@ public sealed partial class TraductorErroresRespaldo : ITraductorErrores
     {
         ArgumentNullException.ThrowIfNull(excepcion);
 
-        if (excepcion is SqliteException sql)
+        var sql = BuscarSqliteException(excepcion);
+        if (sql is not null)
         {
             return TraducirRechazoBase(sql.SqliteErrorCode, sql.Message);
         }
@@ -74,21 +75,41 @@ public sealed partial class TraductorErroresRespaldo : ITraductorErrores
     public Error TraducirRechazoBase(int codigoMotor, string mensajeMotor)
     {
         var texto = mensajeMotor ?? string.Empty;
+        var detalle = string.IsNullOrWhiteSpace(texto) ? $"SQLite Error {codigoMotor}" : texto;
         if (codigoMotor is 5 or 6)
         {
-            _registrarInterno?.Invoke("E-DAT-OCUPADO", codigoMotor, texto);
+            _registrarInterno?.Invoke("E-DAT-OCUPADO", codigoMotor, detalle);
             return Error.Tecnico("E-DAT-OCUPADO", "La base de datos está ocupada atendiendo otra operación; intente nuevamente.");
         }
 
         // Microsoft.Data.Sqlite envuelve los mensajes de RAISE(...) así: "SQLite Error 19: 'E-XXX-001: ...'."
         var coincidencia = CodigoDeRechazo().Match(texto);
-        var codigo = coincidencia.Success ? coincidencia.Groups[1].Value : "E-DAT-000";
+        if (coincidencia.Success || codigoMotor == 19)
+        {
+            var codigo = coincidencia.Success ? coincidencia.Groups[1].Value : "E-DAT-000";
+            _registrarInterno?.Invoke(codigo, codigoMotor, detalle);
+            return Error.Funcional(
+                codigo,
+                "La operación fue rechazada por las reglas de integridad de la base de datos.");
+        }
 
-        _registrarInterno?.Invoke(codigo, codigoMotor, texto);
+        _registrarInterno?.Invoke("E-DAT-MOTOR", codigoMotor, detalle);
+        return Error.Tecnico(
+            "E-DAT-MOTOR",
+            "No se pudo completar la operación por un error técnico del motor de base de datos.");
+    }
 
-        return Error.Funcional(
-            codigo,
-            "La operación fue rechazada por las reglas de integridad de la base de datos.");
+    private static SqliteException? BuscarSqliteException(Exception excepcion)
+    {
+        for (var actual = excepcion; actual is not null; actual = actual.InnerException)
+        {
+            if (actual is SqliteException sql)
+            {
+                return sql;
+            }
+        }
+
+        return null;
     }
 
     [GeneratedRegex(@"(?:^|:\s*')(E-[A-Z0-9-]+)", RegexOptions.CultureInvariant)]

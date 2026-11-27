@@ -4,7 +4,7 @@ CREATE VIEW v_aho_saldo_disponible AS
 SELECT c.cuenta_ahorro_id, c.socio_id,
        COALESCE((SELECT sum(sc.saldo) FROM aho_saldo_componente sc JOIN aho_componente_ahorro ca ON ca.componente_id = sc.componente_id
                  WHERE sc.cuenta_ahorro_id = c.cuenta_ahorro_id AND ca.retirable = 1), 0)
-     - COALESCE((SELECT sum(b.valor) FROM aho_bloqueo_ahorro b WHERE b.cuenta_ahorro_id = c.cuenta_ahorro_id AND b.hasta IS NULL), 0) AS saldo_disponible
+     - COALESCE((SELECT sum(b.valor) FROM aho_bloqueo_ahorro b WHERE b.cuenta_ahorro_id = c.cuenta_ahorro_id AND b.estado = 'VIGENTE' AND b.hasta IS NULL), 0) AS saldo_disponible
 FROM aho_cuenta_ahorro c;
 
 -- Control de deteccion (proceso 40): transacciones sin asiento aprobado que las respalde. Con contabilizacion atomica debe estar vacia
