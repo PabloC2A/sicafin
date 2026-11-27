@@ -102,7 +102,7 @@ public sealed partial class PantallaAdministracionViewModel : ObservableObject, 
 
             var respuesta = await cliente.IniciarSesionAsync(
                 solicitud,
-                deadline: DateTime.UtcNow.AddSeconds(15),
+                deadline: _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)),
                 cancellationToken: ct);
             if (!respuesta.Exito)
             {
@@ -129,7 +129,7 @@ public sealed partial class PantallaAdministracionViewModel : ObservableObject, 
         }
         catch (RpcException ex) when (ex.StatusCode is StatusCode.Unavailable or StatusCode.DeadlineExceeded)
         {
-            MensajeError = "No se pudo completar el inicio de sesión. Comprueba la conexión con el servidor e intenta nuevamente.";
+            MensajeError = "No se pudo completar el inicio de sesión. Compruebe la conexión con el servidor e intente nuevamente.";
         }
         catch (RpcException ex)
         {
