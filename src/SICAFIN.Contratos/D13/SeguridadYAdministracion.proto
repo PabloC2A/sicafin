@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package sicafin.d13.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.D13";
+
+import "Comun/comun.proto";
+
+// Solicitud de inicio de sesión interactivo (SCRUM-31 / CU-D13.1).
+message IniciarSesionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string nombre_usuario = 2;
+  string contrasenia = 3;
+  string ip = 4;
+  string dispositivo = 5;
+}
+
+// Resultado del inicio de sesión con roles, permisos y token opaco emitido una única vez sobre TLS.
+message IniciarSesionRespuesta {
+  bool exito = 1;
+  string sesion_usuario_id = 2;
+  string usuario_id = 3;
+  string nombre_usuario = 4;
+  string token_sesion = 5;
+  repeated string roles = 6;
+  repeated string permisos = 7;
+  string inicio_utc = 8;
+  sicafin.comun.v1.Error error = 9;
+}
+
+// Servicio gRPC de seguridad y administración (D13).
+service ServicioSeguridadYAdministracion {
+  rpc IniciarSesion (IniciarSesionSolicitud) returns (IniciarSesionRespuesta);
+}

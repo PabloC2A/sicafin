@@ -1,12 +1,12 @@
 ﻿using System.Collections.Concurrent;
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Dapper;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Options;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Persistencia;
@@ -58,6 +58,7 @@ public sealed record ResultadoValidacionSesion(
 public sealed partial class ValidadorSesion : Interceptor
 {
     private const string CodigoSesionInvalida = "E-SEG-SESION";
+    private const string CodigoSesionVencida = "E-SEG-SESION-VENCIDA";
 
     private readonly FabricaConexiones _fabrica;
     private readonly IOptions<OpcionesSeguridad> _opciones;
@@ -85,6 +86,18 @@ public sealed partial class ValidadorSesion : Interceptor
 
     /// <summary>Opciones vigentes de expiración e intentos.</summary>
     public OpcionesSeguridad Opciones => _opciones.Value;
+
+    /// <summary>Registra la actividad inicial o reciente de una sesión humana abierta (SCRUM-31 CA-3).</summary>
+    public void RegistrarActividad(Guid sesionId)
+    {
+        if (sesionId == Guid.Empty || sesionId == SesionActual.SesionTecnicaSistemaId)
+        {
+            return;
+        }
+
+        var ahora = _reloj.GetUtcNow();
+        _ultimaActividad.AddOrUpdate(sesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
+    }
 
     /// <inheritdoc />
     public override Task<TResponse> UnaryServerHandler<TRequest, TResponse>(
@@ -184,77 +197,109 @@ public sealed partial class ValidadorSesion : Interceptor
 
         var huella = SesionActual.CalcularHuellaToken(limpio);
 
-        await using var conexion = _fabrica.Abrir();
-        const string sqlSesion = """
-            SELECT s.sesion_usuario_id AS SesionId,
-                   s.usuario_id AS UsuarioId,
-                   u.nombre_usuario AS NombreUsuario,
-                   s.huella_token AS HuellaToken,
-                   s.inicio AS InicioUtc
-            FROM aud_sesion_usuario s
-            JOIN aud_usuario u ON u.usuario_id = s.usuario_id
-            WHERE s.huella_token = @huella
-              AND s.resultado = 'EXITO'
-              AND s.fin IS NULL
-              AND u.estado = 'ACTIVO'
-              AND u.fecha_baja IS NULL
-              AND s.usuario_id <> @usuarioSistema
-              AND s.sesion_usuario_id <> @sesionSistema
-            LIMIT 1;
-            """;
-
-        var fila = await conexion.QueryFirstOrDefaultAsync<FilaSesion>(
-            new CommandDefinition(
-                sqlSesion,
-                new
-                {
-                    huella,
-                    usuarioSistema = SesionActual.UsuarioSistemaId,
-                    sesionSistema = SesionActual.SesionTecnicaSistemaId,
-                },
-                cancellationToken: ct)).ConfigureAwait(false);
-
-        if (fila is null ||
-            string.IsNullOrWhiteSpace(fila.HuellaToken) ||
-            !HuellasCoinciden(huella, fila.HuellaToken))
+        FilaSesion? fila;
+        IReadOnlyList<string> roles;
+        await using (var conexion = _fabrica.Abrir())
         {
-            return ResultadoValidacionSesion.Rechazada(CodigoSesionInvalida, "La sesión es inválida, expiró o fue cerrada.");
-        }
+            const string sqlSesion = """
+                SELECT s.sesion_usuario_id AS SesionId,
+                       s.usuario_id AS UsuarioId,
+                       u.nombre_usuario AS NombreUsuario,
+                       s.huella_token AS HuellaToken
+                FROM aud_sesion_usuario s
+                JOIN aud_usuario u ON u.usuario_id = s.usuario_id
+                WHERE s.huella_token = @huella
+                  AND s.resultado = 'EXITO'
+                  AND s.fin IS NULL
+                  AND u.estado = 'ACTIVO'
+                  AND u.fecha_baja IS NULL
+                  AND s.usuario_id <> @usuarioSistema
+                  AND s.sesion_usuario_id <> @sesionSistema
+                LIMIT 1;
+                """;
 
-        DateTimeOffset ultimaActividad;
-        if (_ultimaActividad.TryGetValue(fila.SesionId, out var registrada))
-        {
-            ultimaActividad = registrada;
-        }
-        else if (!DateTimeOffset.TryParse(
-                     fila.InicioUtc,
-                     CultureInfo.InvariantCulture,
-                     DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
-                     out ultimaActividad))
-        {
-            return ResultadoValidacionSesion.Rechazada(CodigoSesionInvalida, "La sesión es inválida, expiró o fue cerrada.");
-        }
-        var ahora = _reloj.GetUtcNow();
-        if (ahora - ultimaActividad > TimeSpan.FromMinutes(Opciones.MinutosInactividad))
-        {
-            _ultimaActividad.TryRemove(fila.SesionId, out _);
-            return ResultadoValidacionSesion.Rechazada(CodigoSesionInvalida, "La sesión expiró por inactividad.");
-        }
+            fila = await conexion.QueryFirstOrDefaultAsync<FilaSesion>(
+                new CommandDefinition(
+                    sqlSesion,
+                    new
+                    {
+                        huella,
+                        usuarioSistema = SesionActual.UsuarioSistemaId,
+                        sesionSistema = SesionActual.SesionTecnicaSistemaId,
+                    },
+                    cancellationToken: ct)).ConfigureAwait(false);
 
-        _ultimaActividad.AddOrUpdate(fila.SesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
+            if (fila is null ||
+                string.IsNullOrWhiteSpace(fila.HuellaToken) ||
+                !HuellasCoinciden(huella, fila.HuellaToken))
+            {
+                return ResultadoValidacionSesion.Rechazada(CodigoSesionInvalida, "La sesión es inválida, expiró o fue cerrada.");
+            }
 
-        const string sqlRoles = """
-            SELECT r.nombre
-            FROM aud_usuario_rol ur
-            JOIN aud_rol r ON r.rol_id = ur.rol_id
-            WHERE ur.usuario_id = @usuarioId;
-            """;
+            var ahora = _reloj.GetUtcNow();
+            if (!_ultimaActividad.TryGetValue(fila.SesionId, out var ultimaActividad)
+                || ahora - ultimaActividad > TimeSpan.FromMinutes(Opciones.MinutosInactividad))
+            {
+                _ultimaActividad.TryRemove(fila.SesionId, out _);
+                await CerrarSesionPorVencimiento(fila.SesionId, fila.UsuarioId, fila.NombreUsuario, ahora).ConfigureAwait(false);
+                return ResultadoValidacionSesion.Rechazada(
+                    CodigoSesionVencida,
+                    "La sesión expiró por inactividad o reinicio del servicio; inicie sesión nuevamente.");
+            }
 
-        var roles = (await conexion.QueryAsync<string>(
-            new CommandDefinition(sqlRoles, new { usuarioId = fila.UsuarioId }, cancellationToken: ct)).ConfigureAwait(false))
-            .AsList();
+            _ultimaActividad.AddOrUpdate(fila.SesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
+
+            const string sqlRoles = """
+                SELECT DISTINCT r.nombre
+                FROM aud_usuario_rol ur
+                JOIN aud_rol r ON r.rol_id = ur.rol_id
+                WHERE ur.usuario_id = @usuarioId
+                  AND COALESCE(
+                      (SELECT fecha_negocio FROM reg_fecha_operativa ORDER BY fecha_negocio DESC LIMIT 1),
+                      ur.desde
+                  ) BETWEEN ur.desde AND COALESCE(ur.hasta, '9999-12-31');
+                """;
+
+            roles = (await conexion.QueryAsync<string>(
+                new CommandDefinition(sqlRoles, new { usuarioId = fila.UsuarioId }, cancellationToken: ct)).ConfigureAwait(false))
+                .AsList();
+        }
 
         return ResultadoValidacionSesion.Valida(new DatosSesionValidada(fila.SesionId, fila.UsuarioId, fila.NombreUsuario, roles));
+    }
+
+    private async Task CerrarSesionPorVencimiento(
+        Guid sesionId,
+        Guid usuarioId,
+        string nombreUsuario,
+        DateTimeOffset finUtc)
+    {
+        try
+        {
+            using var ambito = SesionActual.Establecer(usuarioId, nombreUsuario, sesionId, []);
+            await using var conexion = _fabrica.Abrir();
+            await using var tx = conexion.BeginTransaction(deferred: false);
+
+            const string sqlCerrar = """
+                UPDATE aud_sesion_usuario
+                SET fin = @finUtc
+                WHERE sesion_usuario_id = @sesionId
+                  AND fin IS NULL;
+                """;
+
+            await conexion.ExecuteAsync(
+                new CommandDefinition(
+                    sqlCerrar,
+                    new { sesionId, finUtc = finUtc.ToUniversalTime() },
+                    tx,
+                    cancellationToken: CancellationToken.None)).ConfigureAwait(false);
+
+            await tx.CommitAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (SqliteException ex)
+        {
+            LogCierreSesionVencidaFallido(_logger, sesionId, ex.SqliteErrorCode);
+        }
     }
 
     private async Task<DatosSesionValidada> ExigirSesion(ServerCallContext context)
@@ -290,10 +335,12 @@ public sealed partial class ValidadorSesion : Interceptor
     [LoggerMessage(EventId = 1001, Level = LogLevel.Warning, Message = "Llamada gRPC rechazada en {Metodo} con código {Codigo}.")]
     private static partial void LogSesionRechazada(ILogger logger, string metodo, string codigo);
 
+    [LoggerMessage(EventId = 1003, Level = LogLevel.Warning, Message = "No se pudo registrar el cierre de la sesión vencida {SesionId} (SQLite {CodigoMotor}).")]
+    private static partial void LogCierreSesionVencidaFallido(ILogger logger, Guid sesionId, int codigoMotor);
+
     private sealed record FilaSesion(
         Guid SesionId,
         Guid UsuarioId,
         string NombreUsuario,
-        string? HuellaToken,
-        string InicioUtc);
+        string? HuellaToken);
 }

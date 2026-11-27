@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaAdministracion"
+             x:DataType="pan:PantallaAdministracionViewModel">
+  <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Width="380">
+    <Border BorderThickness="1" CornerRadius="8" Padding="24">
+      <StackPanel Spacing="14">
+        <TextBlock Text="SICAFIN · Iniciar sesión" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Text="Ingrese sus credenciales institucionales para abrir su sesión de trabajo."
+                   TextWrapping="Wrap" Opacity="0.8" />
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Usuario" />
+          <TextBox Text="{Binding NombreUsuario, Mode=TwoWay}"
+                   PlaceholderText="Nombre de usuario"
+                   IsEnabled="{Binding !Ocupado}" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Contraseña" />
+          <TextBox Text="{Binding Contrasenia, Mode=TwoWay}"
+                   PasswordChar="•"
+                   PlaceholderText="Contraseña"
+                   IsEnabled="{Binding !Ocupado}" />
+        </StackPanel>
+
+        <TextBlock Text="{Binding MensajeError}"
+                   Foreground="#B42318"
+                   TextWrapping="Wrap"
+                   IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <Button Content="Iniciar sesión"
+                Command="{Binding IniciarSesionCommand}"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center"
+                IsDefault="True" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

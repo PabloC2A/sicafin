@@ -92,6 +92,7 @@ public sealed class SesionPruebas : BaseDePrueba
         var fabrica = CrearFabrica();
         var (usuarioId, sesionId, token) = SembrarUsuarioYSesion();
         var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance);
+        validador.RegistrarActividad(sesionId);
 
         var resultado = await validador.ValidarToken(token, ct);
 
@@ -170,18 +171,19 @@ public sealed class SesionPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "U-01/CA-6")]
-    public async Task ValidarToken_CuandoSuperaMinutosInactividad_ExpiraConESegSesion()
+    public async Task ValidarToken_CuandoSuperaMinutosInactividad_ExpiraYGrabaFinEnBase()
     {
         var ct = TestContext.Current.CancellationToken;
         var fabrica = CrearFabrica();
         var inicio = new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
         var reloj = new FakeTimeProvider(inicio);
-        var (_, _, token) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
+        var (_, sesionId, token) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
         var validador = new ValidadorSesion(
             fabrica,
             Options.Create(new OpcionesSeguridad { MinutosInactividad = 30 }),
             NullLogger<ValidadorSesion>.Instance,
             reloj);
+        validador.RegistrarActividad(sesionId);
 
         var inicial = await validador.ValidarToken(token, ct);
         Assert.True(inicial.EsValida);
@@ -190,8 +192,14 @@ public sealed class SesionPruebas : BaseDePrueba
 
         var expirada = await validador.ValidarToken(token, ct);
         Assert.False(expirada.EsValida);
-        Assert.Equal("E-SEG-SESION", expirada.CodigoError);
+        Assert.Equal("E-SEG-SESION-VENCIDA", expirada.CodigoError);
         Assert.Contains("inactividad", expirada.MensajeError, StringComparison.Ordinal);
+
+        using var conexion = AbrirConexion();
+        var fin = await conexion.ExecuteScalarAsync<string?>(
+            "SELECT fin FROM aud_sesion_usuario WHERE sesion_usuario_id = @id;",
+            new { id = sesionId.ToString("D") });
+        Assert.False(string.IsNullOrWhiteSpace(fin));
     }
 
     [Fact]
@@ -202,12 +210,13 @@ public sealed class SesionPruebas : BaseDePrueba
         var fabrica = CrearFabrica();
         var inicio = new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
         var reloj = new FakeTimeProvider(inicio);
-        var (_, _, token) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
+        var (_, sesionId, token) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
         var validador = new ValidadorSesion(
             fabrica,
             Options.Create(new OpcionesSeguridad { MinutosInactividad = 30 }),
             NullLogger<ValidadorSesion>.Instance,
             reloj);
+        validador.RegistrarActividad(sesionId);
 
         Assert.True((await validador.ValidarToken(token, ct)).EsValida);
 
@@ -221,36 +230,37 @@ public sealed class SesionPruebas : BaseDePrueba
         reloj.Advance(TimeSpan.FromMinutes(31));
         var expirada = await validador.ValidarToken(token, ct);
         Assert.False(expirada.EsValida);
-        Assert.Equal("E-SEG-SESION", expirada.CodigoError);
+        Assert.Equal("E-SEG-SESION-VENCIDA", expirada.CodigoError);
     }
 
     [Fact]
     [Trait("Criterio", "U-01/CA-6")]
-    public async Task ValidarToken_TrasReinicioDeValidador_UsaInicioDeBaseComoLineaBase()
+    public async Task ValidarToken_TrasReinicioDeValidador_TrataSesionSinActividadEnMemoriaComoVencida()
     {
         var ct = TestContext.Current.CancellationToken;
         var fabrica = CrearFabrica();
         var inicio = new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
         var reloj = new FakeTimeProvider(inicio);
-        var (_, _, tokenAntiguo) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
-        var (_, _, tokenReciente) = SembrarUsuarioYSesion(inicioUtc: inicio.AddMinutes(25).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
+        var (_, sesionId, token) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
 
         var opciones = Options.Create(new OpcionesSeguridad { MinutosInactividad = 30 });
         var primerValidador = new ValidadorSesion(fabrica, opciones, NullLogger<ValidadorSesion>.Instance, reloj);
+        primerValidador.RegistrarActividad(sesionId);
+        Assert.True((await primerValidador.ValidarToken(token, ct)).EsValida);
 
-        reloj.Advance(TimeSpan.FromMinutes(20));
-        Assert.True((await primerValidador.ValidarToken(tokenAntiguo, ct)).EsValida);
-
-        // Reinicio del servicio a t0 + 35m: la nueva instancia sin memoria usa s.inicio.
-        reloj.Advance(TimeSpan.FromMinutes(15));
+        // Reinicio del servicio: la nueva instancia sin actividad en memoria vence la sesión y graba fin.
+        reloj.Advance(TimeSpan.FromMinutes(5));
         var validadorReiniciado = new ValidadorSesion(fabrica, opciones, NullLogger<ValidadorSesion>.Instance, reloj);
 
-        var expirada = await validadorReiniciado.ValidarToken(tokenAntiguo, ct);
+        var expirada = await validadorReiniciado.ValidarToken(token, ct);
         Assert.False(expirada.EsValida);
-        Assert.Equal("E-SEG-SESION", expirada.CodigoError);
+        Assert.Equal("E-SEG-SESION-VENCIDA", expirada.CodigoError);
 
-        var vigente = await validadorReiniciado.ValidarToken(tokenReciente, ct);
-        Assert.True(vigente.EsValida);
+        using var conexion = AbrirConexion();
+        var fin = await conexion.ExecuteScalarAsync<string?>(
+            "SELECT fin FROM aud_sesion_usuario WHERE sesion_usuario_id = @id;",
+            new { id = sesionId.ToString("D") });
+        Assert.False(string.IsNullOrWhiteSpace(fin));
     }
 
     [Fact]
@@ -259,7 +269,7 @@ public sealed class SesionPruebas : BaseDePrueba
     {
         var ct = TestContext.Current.CancellationToken;
         var fabrica = CrearFabrica();
-        var (usuarioId, _, token) = SembrarUsuarioYSesion();
+        var (usuarioId, sesionId, token) = SembrarUsuarioYSesion();
 
         using (var conexion = AbrirConexion())
         {
@@ -280,6 +290,7 @@ public sealed class SesionPruebas : BaseDePrueba
         }
 
         var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance);
+        validador.RegistrarActividad(sesionId);
         var resultado = await validador.ValidarToken(token, ct);
 
         Assert.True(resultado.EsValida);
@@ -293,8 +304,9 @@ public sealed class SesionPruebas : BaseDePrueba
     {
         var ct = TestContext.Current.CancellationToken;
         var fabrica = CrearFabrica();
-        var (usuarioId, _, tokenConBaja) = SembrarUsuarioYSesion(estadoUsuario: "ACTIVO");
+        var (usuarioId, sesionId, tokenConBaja) = SembrarUsuarioYSesion(estadoUsuario: "ACTIVO");
         var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance);
+        validador.RegistrarActividad(sesionId);
 
         Assert.True((await validador.ValidarToken(tokenConBaja, ct)).EsValida);
 
