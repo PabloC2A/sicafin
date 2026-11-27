@@ -1,8 +1,8 @@
 -- Modelo fisico SQLite · Caja de ahorro / caja comunal · generado desde el diccionario de datos v1.7
 -- Consultas de los cuatro reportes contables basicos (CU-D10.7). Se piden siempre AL CORTE ELEGIDO y no se guardan.
 -- Parametros con nombre: :corte (fecha AAAA-MM-DD), :nivel (nivel de detalle 1..9, o NULL para todos), :desde (inicio del mayor),
--- :cuenta (cuenta_contable_id o NULL para todas). Todas leen v_con_movimiento_cuenta: solo asientos APROBADO con fecha <= corte.
--- Convencion: el saldo sigue la naturaleza de la cuenta (D: debe - haber; A: haber - debe). Una cuenta de grupo suma las cuentas de
+-- :cuenta (cuenta_contable_id o NULL para todas). Balance general, estado de resultados, comprobacion y mayor leen v_con_movimiento_cuenta (asientos APROBADO con fecha <= corte). [FLUJO_EFECTIVO] lee v_con_flujo_efectivo a granularidad de periodo contable completo.
+-- Convencion: el saldo sigue la naturaleza de la cuenta (D: debe - haber, A: haber - debe). Una cuenta de grupo suma las cuentas de
 -- movimiento que cuelgan de ella por la jerarquia (v_con_cuenta_ancestro), asi que sirve con codigos del CUC (1101) o con puntos (1.1.01.).
 -- Grupos del Catalogo Unico de Cuentas: 1 activo, 2 pasivo, 3 patrimonio, 4 gastos, 5 ingresos, 6 contingentes, 7 de orden.
 
@@ -15,11 +15,11 @@ LEFT JOIN v_con_movimiento_cuenta m ON m.cuenta_contable_id = h.cuenta_contable_
 WHERE substr(pc.codigo, 1, 1) IN ('1', '2', '3') AND (:nivel IS NULL OR pc.nivel <= :nivel)
 GROUP BY pc.cuenta_contable_id
 ORDER BY pc.codigo;
--- [BALANCE_GENERAL · resultado] Linea de patrimonio calculada del ejercicio vigente: ingresos menos gastos (grupos 4 y 5) sin asiento de cierre.
--- Con ella activo = pasivo + patrimonio + resultado aunque el ejercicio no se haya cerrado con su asiento de cierre.
+-- [BALANCE_GENERAL · resultado] Resultado del ejercicio pendiente de cierre (grupos 4 y 5 incluyendo asientos CIERRE hasta :corte).
+-- Antes del asiento de cierre refleja ingresos menos gastos; tras el cierre queda en 0 porque el resultado ya consta en patrimonio (grupo 3), manteniendo activo = pasivo + patrimonio + resultado sin doble conteo.
 SELECT COALESCE(sum(m.haber - m.debe), 0) AS resultado_del_ejercicio
 FROM v_con_movimiento_cuenta m
-WHERE m.grupo IN ('4', '5') AND m.tipo_asiento <> 'CIERRE' AND m.fecha BETWEEN substr(:corte, 1, 4) || '-01-01' AND :corte;
+WHERE m.grupo IN ('4', '5') AND m.fecha <= :corte;
 
 -- [ESTADO_RESULTADOS] Del primer dia del ejercicio del corte al corte, grupos 4 y 5 hasta el nivel pedido, sin el asiento de cierre.
 SELECT pc.codigo, pc.nombre, pc.nivel, pc.naturaleza,
@@ -62,10 +62,15 @@ FROM v_con_movimiento_cuenta m
 WHERE m.fecha BETWEEN :desde AND :corte AND (:cuenta IS NULL OR m.cuenta_contable_id = :cuenta)
 ORDER BY m.cuenta, m.fecha, m.numero, m.detalle_id;
 
--- [FLUJO_EFECTIVO] Variacion monetaria del periodo al corte por actividad (NIC 7), depurando depreciacion, provision y cierre.
+-- [FLUJO_EFECTIVO] Variacion monetaria a granularidad de periodo contable completo desde v_con_flujo_efectivo hasta el periodo de :corte por actividad (NIC 7), depurando depreciacion, provision y cierre.
 SELECT f.actividad, f.cuenta, f.nombre_cuenta, f.saldo_inicial, f.saldo_final, f.variacion
 FROM v_con_flujo_efectivo f
-WHERE f.fecha_corte = :corte
+WHERE f.fecha_corte = (
+  SELECT max(date(printf('%04d-%02d-01', e.anio, p.mes), '+1 month', '-1 day'))
+  FROM con_periodo_contable p
+  JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id
+  WHERE date(printf('%04d-%02d-01', e.anio, p.mes), '+1 month', '-1 day') <= date(:corte, 'start of month', '+1 month', '-1 day')
+)
 ORDER BY f.actividad, f.cuenta;
 
 -- [PRELIMINAR] El reporte es preliminar si el periodo del corte no esta cerrado (se imprime con la marca "PRELIMINAR").

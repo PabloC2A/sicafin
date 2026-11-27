@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using System.Collections.Concurrent;
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Dapper;
@@ -60,12 +62,15 @@ public sealed partial class ValidadorSesion : Interceptor
     private readonly FabricaConexiones _fabrica;
     private readonly IOptions<OpcionesSeguridad> _opciones;
     private readonly ILogger<ValidadorSesion> _logger;
+    private readonly TimeProvider _reloj;
+    private readonly ConcurrentDictionary<Guid, DateTimeOffset> _ultimaActividad = new();
 
     /// <summary>Inicializa el validador de sesión gRPC.</summary>
     public ValidadorSesion(
         FabricaConexiones fabrica,
         IOptions<OpcionesSeguridad> opciones,
-        ILogger<ValidadorSesion> logger)
+        ILogger<ValidadorSesion> logger,
+        TimeProvider? reloj = null)
     {
         ArgumentNullException.ThrowIfNull(fabrica);
         ArgumentNullException.ThrowIfNull(opciones);
@@ -75,6 +80,7 @@ public sealed partial class ValidadorSesion : Interceptor
         _fabrica = fabrica;
         _opciones = opciones;
         _logger = logger;
+        _reloj = reloj ?? TimeProvider.System;
     }
 
     /// <summary>Opciones vigentes de expiración e intentos.</summary>
@@ -183,7 +189,8 @@ public sealed partial class ValidadorSesion : Interceptor
             SELECT s.sesion_usuario_id AS SesionId,
                    s.usuario_id AS UsuarioId,
                    u.nombre_usuario AS NombreUsuario,
-                   s.huella_token AS HuellaToken
+                   s.huella_token AS HuellaToken,
+                   s.inicio AS InicioUtc
             FROM aud_sesion_usuario s
             JOIN aud_usuario u ON u.usuario_id = s.usuario_id
             WHERE s.huella_token = @huella
@@ -213,6 +220,28 @@ public sealed partial class ValidadorSesion : Interceptor
         {
             return ResultadoValidacionSesion.Rechazada(CodigoSesionInvalida, "La sesión es inválida, expiró o fue cerrada.");
         }
+
+        DateTimeOffset ultimaActividad;
+        if (_ultimaActividad.TryGetValue(fila.SesionId, out var registrada))
+        {
+            ultimaActividad = registrada;
+        }
+        else if (!DateTimeOffset.TryParse(
+                     fila.InicioUtc,
+                     CultureInfo.InvariantCulture,
+                     DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                     out ultimaActividad))
+        {
+            return ResultadoValidacionSesion.Rechazada(CodigoSesionInvalida, "La sesión es inválida, expiró o fue cerrada.");
+        }
+        var ahora = _reloj.GetUtcNow();
+        if (ahora - ultimaActividad > TimeSpan.FromMinutes(Opciones.MinutosInactividad))
+        {
+            _ultimaActividad.TryRemove(fila.SesionId, out _);
+            return ResultadoValidacionSesion.Rechazada(CodigoSesionInvalida, "La sesión expiró por inactividad.");
+        }
+
+        _ultimaActividad.AddOrUpdate(fila.SesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
 
         const string sqlRoles = """
             SELECT r.nombre
@@ -261,5 +290,10 @@ public sealed partial class ValidadorSesion : Interceptor
     [LoggerMessage(EventId = 1001, Level = LogLevel.Warning, Message = "Llamada gRPC rechazada en {Metodo} con código {Codigo}.")]
     private static partial void LogSesionRechazada(ILogger logger, string metodo, string codigo);
 
-    private sealed record FilaSesion(Guid SesionId, Guid UsuarioId, string NombreUsuario, string? HuellaToken);
+    private sealed record FilaSesion(
+        Guid SesionId,
+        Guid UsuarioId,
+        string NombreUsuario,
+        string? HuellaToken,
+        string InicioUtc);
 }

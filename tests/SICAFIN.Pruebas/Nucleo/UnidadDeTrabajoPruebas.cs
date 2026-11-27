@@ -1,11 +1,16 @@
-﻿using Dapper;
+﻿using System.Collections.Concurrent;
+using Dapper;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Servicio.Modulos.Comun;
 
 namespace SICAFIN.Pruebas.Nucleo;
 
@@ -347,6 +352,133 @@ public sealed class UnidadDeTrabajoPruebas : BaseDePrueba
             var conflicto = await txOtroUsuario.YaProcesado(comandoId, "CrearPorActor", "reg_parametro_normativo", ct);
             Assert.True(conflicto.EsFallo);
             Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflicto.Error.Codigo);
+        }
+    }
+
+    [Theory]
+    [InlineData(10, "E-DAT-MOTOR", TipoError.Tecnico)]
+    [InlineData(11, "E-DAT-MOTOR", TipoError.Tecnico)]
+    [InlineData(13, "E-DAT-MOTOR", TipoError.Tecnico)]
+    [InlineData(14, "E-DAT-MOTOR", TipoError.Tecnico)]
+    [InlineData(8, "E-DAT-MOTOR", TipoError.Tecnico)]
+    [InlineData(1, "E-DAT-MOTOR", TipoError.Tecnico)]
+    [InlineData(26, "E-DAT-MOTOR", TipoError.Tecnico)]
+    [InlineData(5, "E-DAT-OCUPADO", TipoError.Tecnico)]
+    [InlineData(6, "E-DAT-OCUPADO", TipoError.Tecnico)]
+    [InlineData(19, "E-DAT-000", TipoError.Funcional)]
+    [Trait("Criterio", "U-01/CA-4")]
+    public void TraductorErroresRespaldo_ClasificaErroresTecnicosYFuncionalesSegunCodigoMotor(
+        int codigoMotor,
+        string codigoEsperado,
+        TipoError tipoEsperado)
+    {
+        var registros = new List<(string Codigo, int CodigoMotor, string Detalle)>();
+        var traductor = new TraductorErroresRespaldo((codigo, motor, detalle) => registros.Add((codigo, motor, detalle)));
+
+        var error = traductor.TraducirRechazoBase(codigoMotor, $"SQLite Error {codigoMotor}: 'detalle interno'.");
+
+        Assert.Equal(tipoEsperado, error.Tipo);
+        Assert.Equal(codigoEsperado, error.Codigo);
+        var registrado = Assert.Single(registros);
+        Assert.Equal(codigoEsperado, registrado.Codigo);
+        Assert.Equal(codigoMotor, registrado.CodigoMotor);
+        Assert.False(string.IsNullOrWhiteSpace(registrado.Detalle));
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-4")]
+    public void TraductorErroresRespaldo_DesempaquetaSqliteExceptionEnInnerException()
+    {
+        var registros = new List<(string Codigo, int CodigoMotor, string Detalle)>();
+        var traductor = new TraductorErroresRespaldo((codigo, motor, detalle) => registros.Add((codigo, motor, detalle)));
+
+        var envueltaTecnica = new InvalidOperationException(
+            "Error en capa intermedia",
+            new SqliteException("SQLite Error 10: 'disk I/O error'.", 10));
+        var errorTecnico = traductor.Traducir(envueltaTecnica);
+
+        Assert.Equal(TipoError.Tecnico, errorTecnico.Tipo);
+        Assert.Equal("E-DAT-MOTOR", errorTecnico.Codigo);
+        Assert.Equal(10, registros[0].CodigoMotor);
+        Assert.Contains("disk I/O error", registros[0].Detalle, StringComparison.Ordinal);
+
+        var envueltaFuncional = new InvalidOperationException(
+            "Error en capa intermedia",
+            new SqliteException("SQLite Error 19: 'E-PRB-009: Regla violada'.", 19));
+        var errorFuncional = traductor.Traducir(envueltaFuncional);
+
+        Assert.Equal(TipoError.Funcional, errorFuncional.Tipo);
+        Assert.Equal("E-PRB-009", errorFuncional.Codigo);
+        Assert.Equal(19, registros[1].CodigoMotor);
+        Assert.Contains("E-PRB-009", registros[1].Detalle, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-4")]
+    public void ModuloComun_LogRechazoTraducido_PasaDetalleSanitizadoSinDatosSensibles()
+    {
+        var mensajes = new ConcurrentQueue<string>();
+        var servicios = new ServiceCollection();
+        servicios.AddLogging(b => b.AddProvider(new ProveedorLogsCaptura(mensajes)));
+        var configuracion = new ConfigurationBuilder().Build();
+
+        new ModuloComun().RegistrarServicios(servicios, configuracion);
+        using var proveedor = servicios.BuildServiceProvider();
+        var traductor = proveedor.GetRequiredService<ITraductorErrores>();
+
+        var error = traductor.Traducir(new SqliteException(
+            "SQLite Error 10: 'disk I/O error\r\nsicafin-sesion=token_secreto Password=clave_oculta x'0123456789abcdef0123456789abcdef' $argon2id$v=19$hash_secreto'.",
+            10));
+
+        Assert.Equal(TipoError.Tecnico, error.Tipo);
+        Assert.Equal("E-DAT-MOTOR", error.Codigo);
+        Assert.True(mensajes.TryDequeue(out var log));
+        Assert.Contains("E-DAT-MOTOR", log, StringComparison.Ordinal);
+        Assert.Contains("10", log, StringComparison.Ordinal);
+        Assert.Contains("disk I/O error", log, StringComparison.Ordinal);
+        Assert.DoesNotContain("token_secreto", log, StringComparison.Ordinal);
+        Assert.DoesNotContain("clave_oculta", log, StringComparison.Ordinal);
+        Assert.DoesNotContain("0123456789abcdef", log, StringComparison.Ordinal);
+        Assert.DoesNotContain("hash_secreto", log, StringComparison.Ordinal);
+        Assert.DoesNotContain("\r", log, StringComparison.Ordinal);
+        Assert.DoesNotContain("\n", log, StringComparison.Ordinal);
+
+        const string detalleConComillasYMayusculas =
+            "Fallo SQLite Password='secreto123' Password=\"secreto456\" ClaveBase=\"mi clave secreta\" " +
+            "sicafin-sesion: 'tok_secreto_123' {\"Token\":\"json_tok_789\"} " +
+            "X'0123456789ABCDEF0123456789ABCDEF' Password='sin_cerrar";
+        var sanitizado = ModuloComun.SanitizarDetalle(detalleConComillasYMayusculas);
+
+        Assert.Contains("Password=[REDACTADO]", sanitizado, StringComparison.Ordinal);
+        Assert.Contains("ClaveBase=[REDACTADO]", sanitizado, StringComparison.Ordinal);
+        Assert.Contains("sicafin-sesion=[REDACTADO]", sanitizado, StringComparison.Ordinal);
+        Assert.Contains("Token=[REDACTADO]", sanitizado, StringComparison.Ordinal);
+        Assert.Contains("[REDACTADO]", sanitizado, StringComparison.Ordinal);
+        Assert.DoesNotContain("secreto123", sanitizado, StringComparison.Ordinal);
+        Assert.DoesNotContain("secreto456", sanitizado, StringComparison.Ordinal);
+        Assert.DoesNotContain("mi clave secreta", sanitizado, StringComparison.Ordinal);
+        Assert.DoesNotContain("tok_secreto_123", sanitizado, StringComparison.Ordinal);
+        Assert.DoesNotContain("json_tok_789", sanitizado, StringComparison.Ordinal);
+        Assert.DoesNotContain("0123456789ABCDEF", sanitizado, StringComparison.Ordinal);
+        Assert.DoesNotContain("sin_cerrar", sanitizado, StringComparison.Ordinal);
+    }
+
+    private sealed class ProveedorLogsCaptura(ConcurrentQueue<string> destino) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => new LoggerCaptura(destino);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class LoggerCaptura(ConcurrentQueue<string> destino) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+                destino.Enqueue(formatter(state, exception));
         }
     }
 

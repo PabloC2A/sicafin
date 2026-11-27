@@ -1,5 +1,7 @@
 ﻿using System.Globalization;
+using System.Text.RegularExpressions;
 using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Contratos.Comun;
@@ -26,7 +28,7 @@ public sealed partial class ModuloComun : IModuloServicio
 
         ManejadoresDeTipo.Registrar();
 
-        servicios.AddSingleton(TimeProvider.System);
+        servicios.TryAddSingleton(TimeProvider.System);
         servicios.AddSingleton<IValidateOptions<OpcionesSeguridad>, ValidadorOpcionesSeguridad>();
         servicios.AddOptions<OpcionesSeguridad>()
             .Bind(configuracion.GetSection("Seguridad"))
@@ -37,8 +39,8 @@ public sealed partial class ModuloComun : IModuloServicio
         servicios.AddSingleton<ITraductorErrores>(sp =>
         {
             var logger = sp.GetRequiredService<ILogger<TraductorErroresRespaldo>>();
-            return new TraductorErroresRespaldo((codigo, codigoMotor, _) =>
-                LogRechazoTraducido(logger, codigo, codigoMotor));
+            return new TraductorErroresRespaldo((codigo, codigoMotor, detalle) =>
+                LogRechazoTraducido(logger, codigo, codigoMotor, SanitizarDetalle(detalle)));
         });
 
         servicios.AddSingleton(sp =>
@@ -50,9 +52,13 @@ public sealed partial class ModuloComun : IModuloServicio
                 throw new ErrorConexion("Falta configurar Datos:RutaBase para abrir la base de datos.");
             }
 
-            var proteccion = Enum.TryParse<ProteccionClave>(seccion["Proteccion"], ignoreCase: true, out var parsed)
-                ? parsed
-                : ProteccionClave.Dpapi;
+            var proteccion = ResolverProteccionClave(seccion["Proteccion"]);
+            var entorno = sp.GetService<IHostEnvironment>();
+            if (proteccion == ProteccionClave.Ninguna && entorno?.IsDevelopment() != true)
+            {
+                throw new InvalidOperationException(
+                    "No se permite Datos:Proteccion=Ninguna fuera del entorno Development; proteja Datos:ClaveBase con DPAPI (ADR-031).");
+            }
 
             var opciones = new OpcionesConexion
             {
@@ -92,11 +98,54 @@ public sealed partial class ModuloComun : IModuloServicio
         endpoints.MapGrpcService<ServicioComunGrpc>().RequireRateLimiting(ServidorGrpc.PoliticaTasaCriticos);
     }
 
-    [LoggerMessage(EventId = 2001, Level = LogLevel.Warning, Message = "Rechazo de base de datos traducido al código {Codigo} (motor {CodigoMotor}).")]
-    private static partial void LogRechazoTraducido(ILogger logger, string codigo, int codigoMotor);
+    private static ProteccionClave ResolverProteccionClave(string? valorConfigurado)
+    {
+        if (valorConfigurado is null)
+        {
+            return ProteccionClave.Dpapi;
+        }
+
+        var limpio = valorConfigurado.Trim();
+        if (string.IsNullOrEmpty(limpio)
+            || !Enum.TryParse<ProteccionClave>(limpio, ignoreCase: true, out var parsed)
+            || !Enum.IsDefined(parsed)
+            || !string.Equals(parsed.ToString(), limpio, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Valor no válido en Datos:Proteccion; use 'Dpapi' o 'Ninguna'.");
+        }
+
+        return parsed;
+    }
+
+    internal static string SanitizarDetalle(string? detalle)
+    {
+        if (string.IsNullOrWhiteSpace(detalle))
+        {
+            return "(sin detalle)";
+        }
+
+        var sinControles = new string(detalle.Select(static c => char.IsControl(c) ? ' ' : c).ToArray()).Trim();
+        var redactado = DatosSensibles().Replace(sinControles, "${clave}=[REDACTADO]");
+        redactado = HashesYClaves().Replace(redactado, "[REDACTADO]");
+
+        const int longitudMaxima = 512;
+        return redactado.Length <= longitudMaxima
+            ? redactado
+            : string.Concat(redactado.AsSpan(0, longitudMaxima), "...");
+    }
+
+    [LoggerMessage(EventId = 2001, Level = LogLevel.Warning, Message = "Rechazo de base de datos traducido al código {Codigo} (motor {CodigoMotor}): {Detalle}.")]
+    private static partial void LogRechazoTraducido(ILogger logger, string codigo, int codigoMotor, string detalle);
 
     [LoggerMessage(EventId = 2002, Level = LogLevel.Information, Message = "Evento de persistencia {Tipo}: {Detalle}.")]
     private static partial void LogEventoPersistencia(ILogger logger, string tipo, string detalle);
+
+    [GeneratedRegex(@"(?<clave>Password|Pwd|ClaveBase|Contrasenia|Token|sicafin-sesion)[""']?\s*[:=]\s*(?:'[^']*(?:'|$)|""[^""]*(?:""|$)|[^\s;,}'""]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DatosSensibles();
+
+    [GeneratedRegex(@"\$argon2id\$[^\s'""]+|x'[0-9a-fA-F]{16,}'", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex HashesYClaves();
 }
 
 /// <summary>Implementación gRPC del servicio común para verificación de comandos inciertos (U-01 CA-13).</summary>

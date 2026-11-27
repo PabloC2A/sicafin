@@ -155,6 +155,9 @@ public enum EstadoComandoEscritura
     ErrorTecnico,
 }
 
+/// <summary>Instantánea atómica del estado operativo visible de <see cref="CanalServicio"/>.</summary>
+public readonly record struct EstadoCanalServicio(string? MensajeEstado, bool PuedeIniciarNuevaCaptura);
+
 /// <summary>Detalle del resultado de un comando de escritura enviado por <see cref="CanalServicio"/>.</summary>
 public sealed record ResultadoComandoEscritura<T>(
     EstadoComandoEscritura Estado,
@@ -297,6 +300,15 @@ public sealed class CanalServicio : IDisposable
 
     /// <summary>Indica si el operador puede iniciar una nueva captura (bloqueado durante verificación pendiente).</summary>
     public bool PuedeIniciarNuevaCaptura => !VerificacionPendiente;
+
+    /// <summary>Obtiene de forma atómica el estado visible del canal bajo un único bloqueo.</summary>
+    public EstadoCanalServicio ObtenerEstadoActual()
+    {
+        lock (_bloqueoEstado)
+        {
+            return new EstadoCanalServicio(_mensajeEstado, !_verificacionPendiente);
+        }
+    }
 
     /// <summary>Se dispara cuando cambia el estado de «verificación pendiente» o la disponibilidad de captura.</summary>
     public event Action? EstadoCambiado;

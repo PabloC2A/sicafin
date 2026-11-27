@@ -8,6 +8,7 @@ using System.Text;
 using Dapper;
 using Grpc.AspNetCore.Server;
 using Grpc.Core;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -62,6 +63,20 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         MarshallerTexto,
         MarshallerTexto);
 
+    private static readonly Method<string, string> MetodoServerStreaming = new(
+        MethodType.ServerStreaming,
+        "sicafin.prueba.v1.ServicioEstadoPrueba",
+        "EscucharEventos",
+        MarshallerTexto,
+        MarshallerTexto);
+
+    private static readonly Method<string, string> MetodoPublico = new(
+        MethodType.Unary,
+        "sicafin.prueba.v1.ServicioEstadoPrueba",
+        "PingPublico",
+        MarshallerTexto,
+        MarshallerTexto);
+
     private static readonly Method<byte[], byte[]> MetodoServicioComunConsultarEstado = new(
         MethodType.Unary,
         "sicafin.comun.v1.ServicioComun",
@@ -85,6 +100,12 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             binder.AddMethod(
                 MetodoDuplexStreaming,
                 servicio is null ? null : new DuplexStreamingServerMethod<string, string>(servicio.CanalBidireccional));
+            binder.AddMethod(
+                MetodoServerStreaming,
+                servicio is null ? null : new ServerStreamingServerMethod<string, string>(servicio.EscucharEventos));
+            binder.AddMethod(
+                MetodoPublico,
+                servicio is null ? null : new UnaryServerMethod<string, string>(servicio.PingPublico));
         }
 
         public virtual Task<string> ConsultarComando(string comandoTexto, ServerCallContext context) =>
@@ -97,6 +118,15 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             IAsyncStreamReader<string> requestStream,
             IServerStreamWriter<string> responseStream,
             ServerCallContext context) =>
+            throw new RpcException(new Status(StatusCode.Unimplemented, string.Empty));
+
+        public virtual Task EscucharEventos(
+            string filtro,
+            IServerStreamWriter<string> responseStream,
+            ServerCallContext context) =>
+            throw new RpcException(new Status(StatusCode.Unimplemented, string.Empty));
+
+        public virtual Task<string> PingPublico(string entrada, ServerCallContext context) =>
             throw new RpcException(new Status(StatusCode.Unimplemented, string.Empty));
     }
 
@@ -130,6 +160,19 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                 await responseStream.WriteAsync($"ECO:{sesion.UsuarioId:D}:{requestStream.Current}", context.CancellationToken).ConfigureAwait(false);
             }
         }
+
+        public override async Task EscucharEventos(
+            string filtro,
+            IServerStreamWriter<string> responseStream,
+            ServerCallContext context)
+        {
+            await responseStream.WriteAsync($"EVT:{sesion.UsuarioId:D}:{filtro}:1", context.CancellationToken).ConfigureAwait(false);
+            await responseStream.WriteAsync($"EVT:{sesion.UsuarioId:D}:{filtro}:2", context.CancellationToken).ConfigureAwait(false);
+        }
+
+        [AllowAnonymous]
+        public override Task<string> PingPublico(string entrada, ServerCallContext context) =>
+            Task.FromResult($"{sesion.Autenticada}:{entrada}");
     }
 
     public sealed class ClienteEstadoPrueba : ClientBase<ClienteEstadoPrueba>
@@ -155,6 +198,12 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
 
         public AsyncDuplexStreamingCall<string, string> CanalBidireccional(CancellationToken ct = default) =>
             CallInvoker.AsyncDuplexStreamingCall(MetodoDuplexStreaming, null, new CallOptions(cancellationToken: ct));
+
+        public AsyncServerStreamingCall<string> EscucharEventos(string filtro, CancellationToken ct = default) =>
+            CallInvoker.AsyncServerStreamingCall(MetodoServerStreaming, null, new CallOptions(cancellationToken: ct), filtro);
+
+        public Task<string> PingPublicoAsync(string entrada, CancellationToken ct = default) =>
+            CallInvoker.AsyncUnaryCall(MetodoPublico, null, new CallOptions(cancellationToken: ct), entrada).ResponseAsync;
 
         public byte[] ConsultarEstadoServicioComun(Guid comandoId, CancellationToken ct = default)
         {
@@ -209,6 +258,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
 
         await using var aplicacion = Program.CrearAplicacion(
             [
+                "--environment=Development",
                 "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
                 "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
                 $"--Servidor:Certificado:Ruta={rutaPfx}",
@@ -243,7 +293,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
 
             var cliente = canal.Cliente<ClienteEstadoPrueba>();
 
-            // 1. Sin sesión -> E-SEG-SESION en unario, client-streaming y duplex-streaming
+            // 1. Sin sesión -> E-SEG-SESION en unario, client-streaming, server-streaming y duplex-streaming
             var sinSesion = Assert.Throws<RpcException>(() => cliente.ConsultarComando(comandoId.ToString("D"), ct));
             Assert.Equal(StatusCode.Unauthenticated, sinSesion.StatusCode);
             Assert.Equal("E-SEG-SESION", sinSesion.Trailers.GetValue("codigo-error"));
@@ -256,6 +306,14 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             Assert.Equal(StatusCode.Unauthenticated, clientStreamSinSesion.StatusCode);
             Assert.Equal("E-SEG-SESION", clientStreamSinSesion.Trailers.GetValue("codigo-error"));
 
+            var serverStreamSinSesion = await Assert.ThrowsAsync<RpcException>(async () =>
+            {
+                using var llamada = cliente.EscucharEventos("caja", ct);
+                await llamada.ResponseStream.MoveNext(ct);
+            });
+            Assert.Equal(StatusCode.Unauthenticated, serverStreamSinSesion.StatusCode);
+            Assert.Equal("E-SEG-SESION", serverStreamSinSesion.Trailers.GetValue("codigo-error"));
+
             var duplexSinSesion = await Assert.ThrowsAsync<RpcException>(async () =>
             {
                 using var llamada = cliente.CanalBidireccional(ct);
@@ -264,13 +322,17 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             Assert.Equal(StatusCode.Unauthenticated, duplexSinSesion.StatusCode);
             Assert.Equal("E-SEG-SESION", duplexSinSesion.Trailers.GetValue("codigo-error"));
 
+            // 1b. Endpoint [AllowAnonymous] permite acceso sin sesión con ISesion.Autenticada = false
+            var publico = await cliente.PingPublicoAsync("salud", ct);
+            Assert.Equal("False:salud", publico);
+
             // 2. Con sesión técnica de sistema por red -> E-SEG-SESION
             canal.EstablecerSesion(SesionActual.SesionTecnicaSistemaId.ToString("D"));
             var conSistema = Assert.Throws<RpcException>(() => cliente.ConsultarComando(comandoId.ToString("D"), ct));
             Assert.Equal(StatusCode.Unauthenticated, conSistema.StatusCode);
             Assert.Equal("E-SEG-SESION", conSistema.Trailers.GetValue("codigo-error"));
 
-            // 3. Con token opaco válido -> unario, client-streaming y duplex-streaming (con ISesion.UsuarioId propagado)
+            // 3. Con token opaco válido -> unario, client-streaming, server-streaming y duplex-streaming (con ISesion.UsuarioId propagado)
             canal.EstablecerSesion(tokenValido);
             var operacion = cliente.ConsultarComando(comandoId.ToString("D"), ct);
             Assert.Equal("OperacionPruebaGrpc", operacion);
@@ -281,6 +343,17 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                 await lote.RequestStream.WriteAsync("B", ct);
                 await lote.RequestStream.CompleteAsync();
                 Assert.Equal("A,B", await lote.ResponseAsync);
+            }
+
+            using (var eventos = cliente.EscucharEventos("caja", ct))
+            {
+                var recibidos = new List<string>();
+                while (await eventos.ResponseStream.MoveNext(ct))
+                {
+                    recibidos.Add(eventos.ResponseStream.Current);
+                }
+
+                Assert.Equal([$"EVT:{usuarioId:D}:caja:1", $"EVT:{usuarioId:D}:caja:2"], recibidos);
             }
 
             using (var duplex = cliente.CanalBidireccional(ct))
@@ -423,6 +496,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         // 1. Límite por política de críticos = 1/minuto
         await using (var appPolitica = Program.CrearAplicacion(
             [
+                "--environment=Development",
                 "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
                 "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
                 $"--Servidor:Certificado:Ruta={rutaPfx}",
@@ -477,6 +551,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         // 2. Límite global = 1/minuto
         await using var appGlobal = Program.CrearAplicacion(
             [
+                "--environment=Development",
                 "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
                 "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
                 $"--Servidor:Certificado:Ruta={rutaPfx}",
@@ -599,8 +674,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                 $"--Servidor:Certificado:Ruta={rutaPfx}",
                 $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
                 $"--Datos:RutaBase={rutaDanada}",
-                "--Datos:ClaveBase=cualquiera",
-                "--Datos:Proteccion=Ninguna",
+                $"--Datos:ClaveBase={ProtegerParaPrueba("cualquiera")}",
             ]));
 
         // Alerta al arrancar y repetición diaria si el certificado vence en menos de 30 días
@@ -657,6 +731,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
 
         await using var aplicacion = Program.CrearAplicacion(
             [
+                "--environment=Development",
                 "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
                 "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
                 $"--Servidor:Certificado:Ruta={rutaPfx}",
@@ -718,6 +793,73 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         await Assert.ThrowsAsync<OptionsValidationException>(() => aplicacion.StartAsync(ct));
     }
 
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    [Trait("Criterio", "U-01/CA-7")]
+    public void ModuloComun_DatosProteccionNingunaFueraDeDevelopment_EsRechazada(string entorno)
+    {
+        var rutaBase = Path.Combine(CarpetaTemporal, $"prot-ninguna-{entorno}.db");
+        File.WriteAllText(rutaBase, "archivo-prueba");
+
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa);
+        using var rsaSrv = RSA.Create(2048);
+        using var certSrv = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, incluirIp: true);
+        var rutaPfx = Path.Combine(CarpetaTemporal, $"prot-ninguna-{entorno}.pfx");
+        const string clavePfx = "clave-prot";
+        File.WriteAllBytes(rutaPfx, certSrv.Export(X509ContentType.Pfx, clavePfx));
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            Program.CrearAplicacion(
+            [
+                $"--environment={entorno}",
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                $"--Servidor:Certificado:Ruta={rutaPfx}",
+                $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+                $"--Datos:RutaBase={rutaBase}",
+                "--Datos:ClaveBase=cualquiera",
+                "--Datos:Proteccion=Ninguna",
+            ]));
+
+        Assert.Contains("Datos:Proteccion=Ninguna", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Invalida")]
+    [InlineData("0")]
+    [InlineData("1")]
+    [InlineData("")]
+    [InlineData("   ")]
+    [Trait("Criterio", "U-01/CA-7")]
+    public void ModuloComun_DatosProteccionValorInvalido_EsRechazadoExplicitamente(string valorInvalido)
+    {
+        var rutaBase = Path.Combine(CarpetaTemporal, $"prot-invalida-{Guid.CreateVersion7():N}.db");
+        File.WriteAllText(rutaBase, "archivo-prueba");
+
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa);
+        using var rsaSrv = RSA.Create(2048);
+        using var certSrv = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, incluirIp: true);
+        var rutaPfx = Path.Combine(CarpetaTemporal, $"prot-invalida-{Guid.CreateVersion7():N}.pfx");
+        const string clavePfx = "clave-prot-inv";
+        File.WriteAllBytes(rutaPfx, certSrv.Export(X509ContentType.Pfx, clavePfx));
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            Program.CrearAplicacion(
+            [
+                "--environment=Development",
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                $"--Servidor:Certificado:Ruta={rutaPfx}",
+                $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+                $"--Datos:RutaBase={rutaBase}",
+                "--Datos:ClaveBase=cualquiera",
+                $"--Datos:Proteccion={valorInvalido}",
+            ]));
+
+        Assert.Contains("Datos:Proteccion", error.Message, StringComparison.Ordinal);
+    }
+
     private static async Task ExigirRechazoTlsReal(
         string rutaPfx,
         string clavePfx,
@@ -731,6 +873,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
     {
         await using var aplicacion = Program.CrearAplicacion(
             [
+                "--environment=Development",
                 "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
                 "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
                 $"--Servidor:Certificado:Ruta={rutaPfx}",
@@ -904,6 +1047,8 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             () => SesionActual.SesionTecnicaSistemaId);
         Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
 
+        var inicioUtc = DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
+
         using var conexion = fabrica.Abrir();
         using var tx = conexion.BeginTransaction(deferred: false);
         conexion.Execute(
@@ -926,7 +1071,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             INSERT INTO aud_sesion_usuario (
                 sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token
             ) VALUES (
-                @sesionId, @usuarioId, '2026-11-25T10:00:00.000Z', '127.0.0.1', 'Caja-1', 'EXITO', @huella
+                @sesionId, @usuarioId, @inicioUtc, '127.0.0.1', 'Caja-1', 'EXITO', @huella
             );
             INSERT INTO per_persona (
                 persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
@@ -946,7 +1091,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             INSERT INTO aud_sesion_usuario (
                 sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token
             ) VALUES (
-                @sesionBId, @usuarioBId, '2026-11-25T10:00:00.000Z', '127.0.0.1', 'Caja-2', 'EXITO', @huellaB
+                @sesionBId, @usuarioBId, @inicioUtc, '127.0.0.1', 'Caja-2', 'EXITO', @huellaB
             );
             INSERT INTO aud_comando_procesado (
                 comando_id, operacion, entidad_tabla, registro_id, resultado_json, sesion_usuario_id, procesado_en
@@ -962,6 +1107,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                 usuarioBId = usuarioBId.ToString("D"),
                 sesionId = sesionId.ToString("D"),
                 sesionBId = sesionBId.ToString("D"),
+                inicioUtc,
                 huella,
                 huellaB,
                 comandoId = comandoId.ToString("D"),

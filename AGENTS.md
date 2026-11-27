@@ -51,7 +51,7 @@ Toda regla incorporada por integración se parametriza en `reg_parametro_normati
 
 ### 3.1 Modelo físico SQLite (`database/sqlite/`)
 El modelo físico constituye un contrato inmutable desde la capa de código:
-- **181 tablas `STRICT`** (incluidas 24 `WITHOUT ROWID`), **27 vistas**, **947 disparadores**, **358 índices explícitos** (incluidos `3` únicos parciales vigentes en `cmp_producto_financiero.codigo`, `reg_norma.numero` y `con_plan_cuenta.codigo`, más `1` único contextual con `COALESCE` en `con_matriz_contable`), **553 eventos iniciales de bitácora** y **1107 filas semilla**.
+- **181 tablas `STRICT`** (incluidas 24 `WITHOUT ROWID`), **27 vistas**, **954 disparadores**, **358 índices explícitos** (incluidos `3` únicos parciales vigentes en `cmp_producto_financiero.codigo`, `reg_norma.numero` y `con_plan_cuenta.codigo`, más `1` único contextual con `COALESCE` en `con_matriz_contable`), **553 eventos iniciales de bitácora** y **1107 filas semilla**.
 - Toda conexión emitida por la fábrica única (`SCRUM-80`) ejecuta `00_pragmas.sql`: `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = FULL`, `PRAGMA busy_timeout = 5000`, `PRAGMA temp_store = MEMORY`, `PRAGMA cache_size = -16000` y `PRAGMA recursive_triggers = OFF`.
 - Toda conexión registra las funciones nativas `sha256()` y `ctx_sesion()`.
 - **Control de sesiones y conexiones:** configurar `Pooling=False` en la cadena de conexión SQLite y propagar la sesión activa en `ctx_sesion()` mediante `AsyncLocal`, evitando contaminación cruzada de contexto entre hilos o peticiones concurrentes.
