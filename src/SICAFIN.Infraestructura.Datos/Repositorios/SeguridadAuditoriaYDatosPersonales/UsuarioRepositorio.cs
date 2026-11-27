@@ -9,9 +9,9 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPer
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para la raíz de agregado <see cref="Usuario"/>
-/// (<c>aud_usuario</c>; SCRUM-31, ADR-035).
+/// (<c>aud_usuario</c>, <c>aud_usuario_rol</c>; SCRUM-31, SCRUM-32, ADR-035).
 /// </summary>
-public sealed class UsuarioRepositorio : IUsuarioRepositorio
+public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio
 {
     private const string SqlObtenerPorNombreUsuario = """
         SELECT u.usuario_id AS UsuarioId,
@@ -29,10 +29,116 @@ public sealed class UsuarioRepositorio : IUsuarioRepositorio
         LIMIT 1;
         """;
 
+    private const string SqlObtenerPorId = """
+        SELECT u.usuario_id AS UsuarioId,
+               u.persona_id AS PersonaId,
+               u.nombre_usuario AS NombreUsuario,
+               u.hash_clave AS HashClave,
+               u.segundo_factor_activo AS SegundoFactorActivo,
+               u.estado AS EstadoTexto,
+               u.fecha_alta AS FechaAlta,
+               u.fecha_baja AS FechaBajaTexto,
+               CASE WHEN p.tipo_persona = 'N' THEN 1 ELSE 0 END AS EsPersonaNatural
+        FROM aud_usuario u
+        JOIN per_persona p ON p.persona_id = u.persona_id
+        WHERE u.usuario_id = @usuarioId
+        LIMIT 1;
+        """;
+
+    private const string SqlListarRolesUsuario = """
+        SELECT rol_id AS RolId,
+               desde AS Desde,
+               hasta AS HastaTexto,
+               asignado_por AS AsignadoPor
+        FROM aud_usuario_rol
+        WHERE usuario_id = @usuarioId
+        ORDER BY desde, rol_id;
+        """;
+
+    private const string SqlEsPersonaNatural = """
+        SELECT CASE WHEN tipo_persona = 'N' THEN 1 ELSE 0 END
+        FROM per_persona
+        WHERE persona_id = @personaId
+        LIMIT 1;
+        """;
+
+    private const string SqlInsertarUsuario = """
+        INSERT INTO aud_usuario (
+            usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta, fecha_baja
+        ) VALUES (
+            @usuarioId, @personaId, @nombreUsuario, @hashClave, @segundoFactorActivo, @estado, @fechaAlta, @fechaBaja
+        );
+        """;
+
+    private const string SqlExisteRolUsuario = """
+        SELECT COUNT(*)
+        FROM aud_usuario_rol
+        WHERE usuario_id = @usuarioId
+          AND rol_id = @rolId;
+        """;
+
+    private const string SqlInsertarRolUsuario = """
+        INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+        VALUES (@usuarioId, @rolId, @desde, @hasta, @asignadoPor);
+        """;
+
+    private const string SqlActualizarRolUsuario = """
+        UPDATE aud_usuario_rol
+        SET desde = @desde,
+            hasta = @hasta,
+            asignado_por = @asignadoPor
+        WHERE usuario_id = @usuarioId
+          AND rol_id = @rolId;
+        """;
+
+    private const string SqlActualizarCierreRol = """
+        UPDATE aud_usuario_rol
+        SET hasta = @fechaRetiro
+        WHERE usuario_id = @usuarioId
+          AND rol_id = @rolId;
+        """;
+
     private const string SqlActualizarEstado = """
         UPDATE aud_usuario
         SET estado = @estado
         WHERE usuario_id = @usuarioId;
+        """;
+
+    private const string SqlEsAdministradorVigente = """
+        SELECT CASE WHEN EXISTS (
+            SELECT 1
+            FROM aud_usuario_rol ur
+            JOIN aud_rol r ON r.rol_id = ur.rol_id
+            WHERE ur.usuario_id = @usuarioId
+              AND r.nombre = @rolAdmin
+              AND COALESCE(
+                  (SELECT fecha_negocio FROM reg_fecha_operativa ORDER BY fecha_negocio DESC LIMIT 1),
+                  ur.desde
+              ) BETWEEN ur.desde AND COALESCE(ur.hasta, '9999-12-31')
+        ) OR (
+            EXISTS (
+                SELECT 1
+                FROM aud_usuario_rol ur
+                JOIN aud_rol_permiso rp ON rp.rol_id = ur.rol_id
+                WHERE ur.usuario_id = @usuarioId
+                  AND rp.permiso IN (@permisoAdmin, @permisoAdminLegacy)
+                  AND COALESCE(
+                      (SELECT fecha_negocio FROM reg_fecha_operativa ORDER BY fecha_negocio DESC LIMIT 1),
+                      ur.desde
+                  ) BETWEEN ur.desde AND COALESCE(ur.hasta, '9999-12-31')
+            )
+            AND NOT EXISTS (
+                SELECT 1
+                FROM aud_usuario_rol ur
+                JOIN aud_rol r ON r.rol_id = ur.rol_id
+                WHERE ur.usuario_id = @usuarioId
+                  AND r.nombre = @rolAuditor
+                  AND COALESCE(
+                      (SELECT fecha_negocio FROM reg_fecha_operativa ORDER BY fecha_negocio DESC LIMIT 1),
+                      ur.desde
+                  ) BETWEEN ur.desde AND COALESCE(ur.hasta, '9999-12-31')
+            )
+        ) THEN 1 ELSE 0 END;
         """;
 
     private readonly ConsultaSql _consultas;
@@ -118,6 +224,157 @@ public sealed class UsuarioRepositorio : IUsuarioRepositorio
                 cancellationToken: ct));
     }
 
+    /// <inheritdoc />
+    public async Task<Usuario?> ObtenerPorId(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaUsuario>(
+            transaccion,
+            SqlObtenerPorId,
+            new { usuarioId },
+            ct).ConfigureAwait(false);
+
+        var usuario = MapearUsuario(fila);
+        if (usuario is null)
+        {
+            return null;
+        }
+
+        var roles = await ConsultaSql.ConsultarEnTransaccion<FilaUsuarioRol>(
+            transaccion,
+            SqlListarRolesUsuario,
+            new { usuarioId },
+            ct).ConfigureAwait(false);
+
+        usuario.CargarAsignaciones(roles.Select(r => new AsignacionRolUsuario(
+            r.RolId,
+            r.Desde,
+            string.IsNullOrWhiteSpace(r.HastaTexto)
+                ? null
+                : DateOnly.ParseExact(r.HastaTexto, "yyyy-MM-dd", CultureInfo.InvariantCulture),
+            r.AsignadoPor)));
+
+        return usuario;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool?> EsPersonaNatural(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid personaId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<long?>(
+            transaccion,
+            SqlEsPersonaNatural,
+            new { personaId },
+            ct).ConfigureAwait(false);
+
+        return fila is null ? null : fila.Value != 0;
+    }
+
+    /// <inheritdoc />
+    public Task Insertar(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Usuario usuario,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(usuario);
+
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlInsertarUsuario,
+                new
+                {
+                    usuarioId = usuario.UsuarioId,
+                    personaId = usuario.PersonaId,
+                    nombreUsuario = usuario.NombreUsuario,
+                    hashClave = usuario.HashClave,
+                    segundoFactorActivo = usuario.SegundoFactorActivo ? 1L : 0L,
+                    estado = usuario.EstadoComoTexto(),
+                    fechaAlta = usuario.FechaAlta,
+                    fechaBaja = usuario.FechaBaja?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct));
+    }
+
+    /// <inheritdoc />
+    public async Task GuardarAsignacionRol(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        AsignacionRolUsuario asignacion,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(asignacion);
+
+        var existe = await ConsultaSql.ConsultarEscalarEnTransaccion<long>(
+            transaccion,
+            SqlExisteRolUsuario,
+            new { usuarioId, rolId = asignacion.RolId },
+            ct).ConfigureAwait(false);
+
+        var sql = existe > 0 ? SqlActualizarRolUsuario : SqlInsertarRolUsuario;
+        await transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sql,
+                new
+                {
+                    usuarioId,
+                    rolId = asignacion.RolId,
+                    desde = asignacion.Desde,
+                    hasta = asignacion.Hasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    asignadoPor = asignacion.AsignadoPor,
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public Task ActualizarCierreRol(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        Guid rolId,
+        DateOnly fechaRetiro,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlActualizarCierreRol,
+                new { usuarioId, rolId, fechaRetiro },
+                transaccion.Transaccion,
+                cancellationToken: ct));
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> EsAdministradorVigente(
+        Guid usuarioId,
+        CancellationToken ct = default)
+    {
+        var autorizado = await _consultas.ConsultarEscalar<long>(
+            SqlEsAdministradorVigente,
+            new
+            {
+                usuarioId,
+                rolAdmin = Rol.NombreAdministradorSistema,
+                rolAuditor = Rol.NombreAuditor,
+                permisoAdmin = Rol.PermisoAdministrarUsuariosYRoles,
+                permisoAdminLegacy = "d13.administrar_usuarios",
+            },
+            ct).ConfigureAwait(false);
+
+        return autorizado != 0;
+    }
+
     private sealed record FilaUsuario(
         Guid UsuarioId,
         Guid PersonaId,
@@ -128,4 +385,10 @@ public sealed class UsuarioRepositorio : IUsuarioRepositorio
         DateOnly FechaAlta,
         string? FechaBajaTexto,
         long EsPersonaNatural);
+
+    private sealed record FilaUsuarioRol(
+        Guid RolId,
+        DateOnly Desde,
+        string? HastaTexto,
+        Guid AsignadoPor);
 }

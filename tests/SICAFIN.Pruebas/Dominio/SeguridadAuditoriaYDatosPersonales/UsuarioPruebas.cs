@@ -124,4 +124,199 @@ public sealed class UsuarioPruebas
             new DateOnly(2026, 1, 10),
             fechaBaja,
             esPersonaNatural);
+
+    [Fact]
+    [Trait("Historia", "SCRUM-32")]
+    [Trait("Criterio", "SCRUM-32/CA-1")]
+    public void Crear_UsuarioValidoYAutorizacionCuentaSistema_CumpleReglas()
+    {
+        var creado = Usuario.Crear(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            "maria.lopez",
+            HashEjemplo,
+            new DateOnly(2026, 3, 1));
+
+        Assert.True(creado.EsExito);
+        Assert.Equal("maria.lopez", creado.Valor.NombreUsuario);
+        Assert.Equal(EstadoUsuario.Activo, creado.Valor.Estado);
+
+        var cuentaSistema = Usuario.Crear(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            "sistema",
+            HashEjemplo,
+            new DateOnly(2026, 3, 1));
+        Assert.True(cuentaSistema.EsFallo);
+        Assert.Equal("E-SEG-CUENTA-TECNICA", cuentaSistema.Error.Codigo);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-32")]
+    [Trait("Criterio", "SCRUM-32/CA-4")]
+    public void AsignarRol_IncompatibleSinSuplenciaYExcepcionOcTemporal_CumpleSegregacion()
+    {
+        var adminId = Guid.CreateVersion7();
+        var usuario = CrearUsuario();
+        var rolSecretarioId = Guid.Parse("9ebd01bb-dc09-51e1-a43c-21ce36f442ea");
+
+        var primera = usuario.AsignarRol(
+            Rol.RepresentanteLegalId,
+            new DateOnly(2026, 1, 1),
+            hasta: null,
+            adminId,
+            new HashSet<Guid> { Rol.AuditorId, Rol.OficialCumplimientoId });
+        Assert.True(primera.EsExito);
+
+        // Rol incompatible sin suplencia debe rechazarse con E-AUD-012.
+        var incompatible = usuario.AsignarRol(
+            Rol.OficialCumplimientoId,
+            new DateOnly(2026, 3, 2),
+            new DateOnly(2026, 3, 10),
+            adminId,
+            new HashSet<Guid> { Rol.RepresentanteLegalId });
+        Assert.True(incompatible.EsFallo);
+        Assert.Equal("E-AUD-012", incompatible.Error.Codigo);
+
+        // Con suplencia vigente: rechaza si hasta es nulo o sale del rango; acepta dentro de [sr.Desde, sr.Hasta].
+        var suplencia = SuplenciaRol.Registrar(
+            Guid.CreateVersion7(),
+            usuario.UsuarioId,
+            Rol.RepresentanteLegalId,
+            Rol.OficialCumplimientoId,
+            null,
+            new DateOnly(2026, 3, 2),
+            new DateOnly(2026, 3, 13),
+            "Suplencia autorizada",
+            usuario.UsuarioId,
+            usuario.AsignacionesRol,
+            [],
+            30).Valor;
+
+        var sinFin = usuario.AsignarRol(
+            Rol.OficialCumplimientoId,
+            new DateOnly(2026, 3, 2),
+            hasta: null,
+            usuario.UsuarioId,
+            new HashSet<Guid> { Rol.RepresentanteLegalId },
+            [suplencia]);
+        Assert.True(sinFin.EsFallo);
+        Assert.Equal("E-AUD-012", sinFin.Error.Codigo);
+
+        var fueraRango = usuario.AsignarRol(
+            Rol.OficialCumplimientoId,
+            new DateOnly(2026, 3, 2),
+            new DateOnly(2026, 3, 14),
+            usuario.UsuarioId,
+            new HashSet<Guid> { Rol.RepresentanteLegalId },
+            [suplencia]);
+        Assert.True(fueraRango.EsFallo);
+        Assert.Equal("E-AUD-012", fueraRango.Error.Codigo);
+
+        var temporalValido = usuario.AsignarRol(
+            Rol.OficialCumplimientoId,
+            new DateOnly(2026, 3, 2),
+            new DateOnly(2026, 3, 13),
+            usuario.UsuarioId,
+            new HashSet<Guid> { Rol.RepresentanteLegalId },
+            [suplencia]);
+        Assert.True(temporalValido.EsExito);
+
+        // Rol compatible (Secretario) funciona normalmente y solape de mismo rol rechaza E-DAT-006.
+        var secretario = usuario.AsignarRol(
+            rolSecretarioId,
+            new DateOnly(2026, 1, 1),
+            null,
+            adminId,
+            new HashSet<Guid> { Rol.AuditorId });
+        Assert.True(secretario.EsExito);
+
+        var solapado = usuario.AsignarRol(
+            rolSecretarioId,
+            new DateOnly(2026, 2, 1),
+            null,
+            adminId,
+            new HashSet<Guid>());
+        Assert.True(solapado.EsFallo);
+        Assert.Equal("E-DAT-006", solapado.Error.Codigo);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-32")]
+    [Trait("Criterio", "SCRUM-32/CA-2")]
+    public void RetirarRol_RegistraFechaCierreEImpideReExtenderSuplenciaCerrada()
+    {
+        var usuario = CrearUsuario();
+        usuario.AsignarRol(
+            Rol.RepresentanteLegalId,
+            new DateOnly(2026, 1, 1),
+            null,
+            Guid.CreateVersion7(),
+            new HashSet<Guid>());
+
+        var suplencia = SuplenciaRol.Registrar(
+            Guid.CreateVersion7(),
+            usuario.UsuarioId,
+            Rol.RepresentanteLegalId,
+            Rol.OficialCumplimientoId,
+            null,
+            new DateOnly(2026, 3, 2),
+            new DateOnly(2026, 3, 13),
+            "Suplencia temporal",
+            usuario.UsuarioId,
+            usuario.AsignacionesRol,
+            [],
+            30).Valor;
+
+        usuario.AsignarRol(
+            Rol.OficialCumplimientoId,
+            new DateOnly(2026, 3, 2),
+            new DateOnly(2026, 3, 13),
+            usuario.UsuarioId,
+            new HashSet<Guid> { Rol.RepresentanteLegalId },
+            [suplencia]);
+
+        Assert.True(suplencia.Finalizar(usuario.UsuarioId, new DateOnly(2026, 3, 10)).EsExito);
+        var retiroValido = usuario.RetirarRol(Rol.OficialCumplimientoId, new DateOnly(2026, 3, 10), [suplencia]);
+        Assert.True(retiroValido.EsExito);
+        Assert.Equal(new DateOnly(2026, 3, 10), retiroValido.Valor.Hasta);
+
+        var reExtension = usuario.RetirarRol(Rol.OficialCumplimientoId, new DateOnly(2026, 3, 12), [suplencia]);
+        Assert.True(reExtension.EsFallo);
+        Assert.Equal("E-AUD-013", reExtension.Error.Codigo);
+
+        var retiroAnterior = usuario.RetirarRol(Rol.RepresentanteLegalId, new DateOnly(2025, 12, 31));
+        Assert.True(retiroAnterior.EsFallo);
+        Assert.Equal("E-AUD-014", retiroAnterior.Error.Codigo);
+
+        // Una suplencia posterior vigente permite retirar/acortar el rol actual aunque exista una suplencia anterior cerrada.
+        var suplenciaPosterior = SuplenciaRol.Registrar(
+            Guid.CreateVersion7(),
+            usuario.UsuarioId,
+            Rol.RepresentanteLegalId,
+            Rol.OficialCumplimientoId,
+            null,
+            new DateOnly(2026, 4, 1),
+            new DateOnly(2026, 4, 15),
+            "Segunda suplencia",
+            usuario.UsuarioId,
+            usuario.AsignacionesRol,
+            [suplencia],
+            30).Valor;
+
+        Assert.True(usuario.AsignarRol(
+            Rol.OficialCumplimientoId,
+            new DateOnly(2026, 4, 1),
+            new DateOnly(2026, 4, 15),
+            usuario.UsuarioId,
+            new HashSet<Guid> { Rol.RepresentanteLegalId },
+            [suplenciaPosterior]).EsExito);
+
+        var retiroEnSegundaSuplencia = usuario.RetirarRol(
+            Rol.OficialCumplimientoId,
+            new DateOnly(2026, 4, 5),
+            [suplencia, suplenciaPosterior]);
+        Assert.True(retiroEnSegundaSuplencia.EsExito);
+        Assert.Equal(new DateOnly(2026, 4, 5), retiroEnSegundaSuplencia.Valor.Hasta);
+    }
 }

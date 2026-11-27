@@ -2,6 +2,13 @@
 
 namespace SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
 
+/// <summary>Asignación de rol con vigencia y trazabilidad de actor (<c>aud_usuario_rol</c>, SCRUM-32).</summary>
+public sealed record AsignacionRolUsuario(
+    Guid RolId,
+    DateOnly Desde,
+    DateOnly? Hasta,
+    Guid AsignadoPor);
+
 /// <summary>Estados válidos del ciclo de vida del usuario en el sistema (ES-10).</summary>
 public enum EstadoUsuario
 {
@@ -29,7 +36,10 @@ public sealed class Usuario
     {
         "d13.desbloquear_usuario",
         "d13.administrar_usuarios",
+        "d13.administrar_usuarios_y_roles",
     };
+
+    private readonly List<AsignacionRolUsuario> _asignacionesRol = [];
 
     /// <summary>Inicializa la entidad usuario con su estado persistido y naturaleza de persona.</summary>
     public Usuario(
@@ -93,6 +103,9 @@ public sealed class Usuario
 
     /// <summary>Indica si corresponde a una persona natural habilitada para acceso interactivo.</summary>
     public bool EsPersonaNatural { get; }
+
+    /// <summary>Asignaciones de rol vigentes o históricas cargadas para este usuario.</summary>
+    public IReadOnlyList<AsignacionRolUsuario> AsignacionesRol => _asignacionesRol.AsReadOnly();
 
     /// <summary>Determina si corresponde a una cuenta técnica no humana (<c>sistema</c> o persona jurídica).</summary>
     public bool EsCuentaTecnica =>
@@ -218,5 +231,237 @@ public sealed class Usuario
 
         Estado = EstadoUsuario.Activo;
         return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Crea un usuario humano o de servicio en estado <see cref="EstadoUsuario.Activo"/> validando
+    /// que no invada la cuenta técnica <c>sistema</c> y posea resumen Argon2id PHC válido (SCRUM-32 CA-1).
+    /// </summary>
+    public static Resultado<Usuario> Crear(
+        Guid usuarioId,
+        Guid personaId,
+        string nombreUsuario,
+        string hashClave,
+        DateOnly fechaAlta,
+        bool esPersonaNatural = true,
+        bool segundoFactorActivo = false)
+    {
+        if (usuarioId == Guid.Empty || personaId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-AUD-010",
+                "Los identificadores de usuario y persona son obligatorios.");
+        }
+
+        if (string.IsNullOrWhiteSpace(nombreUsuario) || nombreUsuario.Trim().Length > 50)
+        {
+            return Error.Funcional(
+                "E-AUD-010",
+                "El nombre de usuario es obligatorio y no puede superar 50 caracteres.");
+        }
+
+        var nombreLimpio = nombreUsuario.Trim();
+        if (usuarioId == UsuarioSistemaId || string.Equals(nombreLimpio, "sistema", StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.Funcional(
+                "E-SEG-CUENTA-TECNICA",
+                "La cuenta técnica sistema es única y reservada por el núcleo.");
+        }
+
+        if (string.IsNullOrWhiteSpace(hashClave)
+            || hashClave.Length > 255
+            || !hashClave.StartsWith("$argon2id$v=19$", StringComparison.Ordinal))
+        {
+            return Error.Funcional(
+                "E-SEG-CREDENCIALES",
+                "La clave inicial debe almacenarse derivada en formato Argon2id PHC válido.");
+        }
+
+        return new Usuario(
+            usuarioId,
+            personaId,
+            nombreLimpio,
+            hashClave,
+            segundoFactorActivo,
+            EstadoUsuario.Activo,
+            fechaAlta,
+            fechaBaja: null,
+            esPersonaNatural);
+    }
+
+    /// <summary>Reemplaza en memoria las asignaciones cargadas desde <c>aud_usuario_rol</c>.</summary>
+    public void CargarAsignaciones(IEnumerable<AsignacionRolUsuario> asignaciones)
+    {
+        ArgumentNullException.ThrowIfNull(asignaciones);
+        _asignacionesRol.Clear();
+        _asignacionesRol.AddRange(asignaciones);
+    }
+
+    /// <summary>
+    /// Asigna un rol al usuario validando segregación de funciones (<c>aud_incompatibilidad_rol</c>),
+    /// no solapamiento y excepción temporal acotada por suplencia OC vigente
+    /// (operación <c>Usuario.asignarRol</c>; CA-1, CA-4, CA-8).
+    /// </summary>
+    public Resultado<AsignacionRolUsuario> AsignarRol(
+        Guid rolId,
+        DateOnly desde,
+        DateOnly? hasta,
+        Guid asignadoPor,
+        IReadOnlySet<Guid> rolesIncompatibles,
+        IReadOnlyCollection<SuplenciaRol>? suplenciasVigentes = null)
+    {
+        if (EsCuentaTecnica)
+        {
+            return Error.Funcional(
+                "E-SEG-CUENTA-TECNICA",
+                "No se permite modificar roles sobre la cuenta técnica sistema ni sobre personas jurídicas.");
+        }
+
+        if (Estado == EstadoUsuario.Baja || FechaBaja is not null)
+        {
+            return Error.Funcional(
+                "E-SEG-USUARIO-INACTIVO",
+                "No se pueden asignar roles a un usuario dado de baja.");
+        }
+
+        if (rolId == Guid.Empty || asignadoPor == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-AUD-014",
+                "El rol y el usuario que realiza la asignación son obligatorios.");
+        }
+
+        if (hasta is not null && hasta.Value < desde)
+        {
+            return Error.Funcional(
+                "E-AUD-014",
+                "La fecha de fin de la asignación de rol no puede ser anterior a la fecha de inicio.");
+        }
+
+        ArgumentNullException.ThrowIfNull(rolesIncompatibles);
+
+        var limiteNuevo = hasta ?? DateOnly.MaxValue;
+        foreach (var existente in _asignacionesRol)
+        {
+            if (existente.RolId == rolId)
+            {
+                continue;
+            }
+
+            var limiteExistente = existente.Hasta ?? DateOnly.MaxValue;
+            var periodosSolapados = existente.Desde <= limiteNuevo && desde <= limiteExistente;
+            if (!periodosSolapados || !rolesIncompatibles.Contains(existente.RolId))
+            {
+                continue;
+            }
+
+            var autorizadoPorSuplencia = existente.RolId == Rol.RepresentanteLegalId
+                && rolId == Rol.OficialCumplimientoId
+                && suplenciasVigentes is not null
+                && suplenciasVigentes.Any(s => s.PermiteAsignacionTemporal(
+                    UsuarioId,
+                    Rol.RepresentanteLegalId,
+                    Rol.OficialCumplimientoId,
+                    desde,
+                    hasta));
+
+            if (!autorizadoPorSuplencia)
+            {
+                return Error.Funcional(
+                    "E-AUD-012",
+                    "El usuario ya posee un rol incompatible vigente en el mismo período.");
+            }
+        }
+
+        var indicePrevio = _asignacionesRol.FindIndex(a => a.RolId == rolId);
+        if (indicePrevio >= 0)
+        {
+            var previa = _asignacionesRol[indicePrevio];
+            var limitePrevio = previa.Hasta ?? DateOnly.MaxValue;
+            if (previa.Desde <= limiteNuevo && desde <= limitePrevio)
+            {
+                return Error.Funcional(
+                    "E-DAT-006",
+                    "El rol ya se encuentra asignado al usuario en un período solapado.");
+            }
+
+            var reemplazo = new AsignacionRolUsuario(rolId, desde, hasta, asignadoPor);
+            _asignacionesRol[indicePrevio] = reemplazo;
+            return reemplazo;
+        }
+
+        var nueva = new AsignacionRolUsuario(rolId, desde, hasta, asignadoPor);
+        _asignacionesRol.Add(nueva);
+        return nueva;
+    }
+
+    /// <summary>
+    /// Cierra la vigencia de un rol asignado registrando su fecha de retiro e impidiendo
+    /// re-extender roles cerrados por suplencia (operación <c>Usuario.retirarRol</c>; CA-2, CA-9).
+    /// </summary>
+    public Resultado<AsignacionRolUsuario> RetirarRol(
+        Guid rolId,
+        DateOnly fechaRetiro,
+        IReadOnlyCollection<SuplenciaRol>? suplenciasRelacionadas = null)
+    {
+        if (EsCuentaTecnica)
+        {
+            return Error.Funcional(
+                "E-SEG-CUENTA-TECNICA",
+                "No se permite retirar roles de la cuenta técnica del sistema.");
+        }
+
+        if (rolId == Guid.Empty)
+        {
+            return Error.Funcional("E-AUD-011", "El identificador del rol a retirar es obligatorio.");
+        }
+
+        var indice = _asignacionesRol.FindIndex(a => a.RolId == rolId);
+        if (indice < 0)
+        {
+            return Error.Funcional("E-AUD-011", "El usuario no tiene asignado el rol indicado.");
+        }
+
+        var actual = _asignacionesRol[indice];
+        if (fechaRetiro < actual.Desde)
+        {
+            return Error.Funcional(
+                "E-AUD-014",
+                "La fecha de retiro del rol no puede ser anterior a su fecha de inicio.");
+        }
+
+        if (rolId == Rol.OficialCumplimientoId && suplenciasRelacionadas is not null)
+        {
+            var autorizadaVigente = suplenciasRelacionadas.Any(s =>
+                s.PermiteAsignacionTemporal(
+                    UsuarioId,
+                    Rol.RepresentanteLegalId,
+                    Rol.OficialCumplimientoId,
+                    actual.Desde,
+                    fechaRetiro));
+
+            if (!autorizadaVigente)
+            {
+                var suplenciaCerradaExcedida = suplenciasRelacionadas.Any(s =>
+                    s.Estado != EstadoSuplenciaRol.Vigente
+                    && s.UsuarioSuplenteId == UsuarioId
+                    && s.RolSuplidoId == Rol.OficialCumplimientoId
+                    && s.FechaCierre is not null
+                    && s.Desde <= actual.Desde
+                    && actual.Desde <= s.Hasta
+                    && (fechaRetiro > s.FechaCierre.Value || (actual.Hasta is not null && fechaRetiro > actual.Hasta.Value)));
+
+                if (suplenciaCerradaExcedida)
+                {
+                    return Error.Funcional(
+                        "E-AUD-013",
+                        "No se puede re-extender un rol temporal cuya suplencia ya fue finalizada o revocada.");
+                }
+            }
+        }
+
+        var actualizada = actual with { Hasta = fechaRetiro };
+        _asignacionesRol[indice] = actualizada;
+        return actualizada;
     }
 }

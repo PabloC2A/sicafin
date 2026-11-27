@@ -25,3 +25,51 @@ public interface IUsuarioRepositorio
         Usuario usuario,
         CancellationToken ct = default);
 }
+
+/// <summary>
+/// Puerto de administración completa de <see cref="Usuario"/> y sus asignaciones en
+/// <c>aud_usuario_rol</c> (SCRUM-32, ADR-035), segregado de <see cref="IUsuarioRepositorio"/>.
+/// </summary>
+public interface IUsuarioAdministracionRepositorio : IUsuarioRepositorio
+{
+    /// <summary>Obtiene un usuario y sus asignaciones de rol por identificador dentro de la transacción activa.</summary>
+    Task<Usuario?> ObtenerPorId(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        CancellationToken ct = default);
+
+    /// <summary>Verifica si la persona existe en <c>per_persona</c> e informa si corresponde a persona natural.</summary>
+    Task<bool?> EsPersonaNatural(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid personaId,
+        CancellationToken ct = default);
+
+    /// <summary>Inserta un nuevo usuario en <c>aud_usuario</c> dentro de la transacción activa.</summary>
+    Task Insertar(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Usuario usuario,
+        CancellationToken ct = default);
+
+    /// <summary>Registra o reactiva una asignación en <c>aud_usuario_rol</c> cuando su período previo ya venció.</summary>
+    Task GuardarAsignacionRol(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        AsignacionRolUsuario asignacion,
+        CancellationToken ct = default);
+
+    /// <summary>Actualiza la fecha de retiro (<c>hasta</c>) de un rol asignado al usuario.</summary>
+    Task ActualizarCierreRol(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        Guid rolId,
+        DateOnly fechaRetiro,
+        CancellationToken ct = default);
+
+    /// <summary>
+    /// Verifica en solo lectura si el actor posee un rol o permiso administrativo vigente sin
+    /// adquirir bloqueo de escritura (evita deriva KDF o contención previa a autorización).
+    /// </summary>
+    Task<bool> EsAdministradorVigente(
+        Guid usuarioId,
+        CancellationToken ct = default);
+}
