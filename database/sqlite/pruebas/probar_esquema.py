@@ -14,6 +14,7 @@ import argparse
 import hashlib
 import json
 import pathlib
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -1649,6 +1650,363 @@ def prueba_r08_consultas_reportes_basicos(ctx: ContextoBd) -> str:
     return "BALANCE_GENERAL cuadra pre/post CIERRE sin doble conteo, FLUJO_EFECTIVO responde intra-mes y linea 5 sin ';'"
 
 
+def prueba_u02_ca3_codigos_raise(ctx: ContextoBd) -> str:
+    re_raise = re.compile(r"RAISE\s*\(\s*(ABORT|FAIL|ROLLBACK)\s*,\s*'([^']*)'\s*\)", re.I)
+    re_cod = re.compile(r"^E-[A-Z]{3}-[0-9]{3}:\s+")
+    sin_cod: list[tuple[str, str]] = []
+    total_raises = 0
+    for nombre, sql in ctx.cn.execute(
+        "SELECT name, sql FROM sqlite_master WHERE type='trigger' AND sql IS NOT NULL ORDER BY name"
+    ).fetchall():
+        for m in re_raise.finditer(sql):
+            total_raises += 1
+            if not re_cod.match(m.group(2)):
+                sin_cod.append((nombre, m.group(2)))
+    if sin_cod:
+        raise AssertionError(f"U02-CA3: {len(sin_cod)} RAISE sin codigo E-XXX-NNN: {sin_cod[:5]}")
+
+    # Ejecucion real de rechazo Clase I (E-DAT-001) y Clase II (E-REG-012)
+    cmd_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO aud_comando_procesado (comando_id, operacion, entidad_tabla, registro_id, resultado_json, sesion_usuario_id) VALUES (?, 'U02CA3', 'aud_rol', ?, '{\"ok\":true}', ?)",
+        (cmd_id, nuevo_id(), SESION_SISTEMA),
+    )
+    msg_del = exige_error(
+        lambda: ctx.cn.execute("DELETE FROM aud_comando_procesado WHERE comando_id = ?", (cmd_id,)),
+        "U02-CA3: DELETE fisico en aud_comando_procesado",
+    )
+    if "E-DAT-001:" not in msg_del:
+        raise AssertionError(f"U02-CA3: se esperaba E-DAT-001 en rechazo, real={msg_del}")
+
+    msg_est = exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO reg_fecha_operativa (fecha_operativa_id, fecha_negocio, estado, abierta_en, abierta_por) VALUES (?, '2026-11-28', 'CERRADA', '2026-11-28T00:00:00.000Z', ?)",
+            (nuevo_id(), USUARIO_SISTEMA),
+        ),
+        "U02-CA3: INSERT en reg_fecha_operativa con estado CERRADA",
+    )
+    if "E-REG-012:" not in msg_est:
+        raise AssertionError(f"U02-CA3: se esperaba E-REG-012 en rechazo, real={msg_est}")
+    return f"{total_raises}/{total_raises} RAISE en sqlite_master con codigo E-XXX-NNN y rechazos reales verificados"
+
+
+def prueba_u02_ca4_fecha_operativa_y_vistas(ctx: ContextoBd) -> str:
+    activas = ctx.cn.execute(
+        "SELECT fecha_operativa_id, fecha_negocio, estado FROM reg_fecha_operativa"
+    ).fetchall()
+    if len(activas) != 1 or activas[0][2] != "ABIERTA":
+        raise AssertionError(f"U02-CA4: semilla esperada con 1 fecha ABIERTA, real={activas}")
+    fo_id_ini, fecha_ini, _ = activas[0]
+
+    for vnombre, vsql in ctx.cn.execute(
+        "SELECT name, sql FROM sqlite_master WHERE type='view' AND sql IS NOT NULL"
+    ).fetchall():
+        bajo = vsql.lower()
+        if "'now'" in bajo or "current_date" in bajo or "current_timestamp" in bajo:
+            raise AssertionError(f"U02-CA4: vista {vnombre} aun usa reloj del sistema")
+
+    for vista in ("v_gob_requisitos_pendientes", "v_reg_parametro_vigente", "v_rep_vencimiento", "v_pla_tope_resu"):
+        conteo = ctx.cn.execute(f"SELECT count(*) FROM {vista}").fetchone()[0]
+        if vista == "v_reg_parametro_vigente" and conteo <= 0:
+            raise AssertionError("U02-CA4: v_reg_parametro_vigente debe devolver parametros vigentes desde el arranque")
+
+    # Unicidad de fecha abierta/en cierre y validacion de transiciones
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO reg_fecha_operativa (fecha_operativa_id, fecha_negocio, estado, abierta_en, abierta_por) VALUES (?, '2026-11-27', 'ABIERTA', '2026-11-27T00:00:00.000Z', ?)",
+            (nuevo_id(), USUARIO_SISTEMA),
+        ),
+        "U02-CA4: segunda fecha ABIERTA simultanea",
+    )
+    msg_dir = exige_error(
+        lambda: ctx.cn.execute(
+            "UPDATE reg_fecha_operativa SET estado = 'CERRADA', cerrada_en = '2026-11-26T23:59:00.000Z' WHERE fecha_operativa_id = ?",
+            (fo_id_ini,),
+        ),
+        "U02-CA4: paso directo ABIERTA -> CERRADA sin EN_CIERRE",
+    )
+    if "E-REG-013:" not in msg_dir:
+        raise AssertionError(f"U02-CA4: se esperaba E-REG-013, real={msg_dir}")
+
+    ctx.cn.execute(
+        "UPDATE reg_fecha_operativa SET estado = 'EN_CIERRE' WHERE fecha_operativa_id = ?",
+        (fo_id_ini,),
+    )
+    ctx.cn.execute(
+        "UPDATE reg_fecha_operativa SET estado = 'CERRADA', cerrada_en = '2026-11-26T23:59:00.000Z' WHERE fecha_operativa_id = ?",
+        (fo_id_ini,),
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "UPDATE reg_fecha_operativa SET estado = 'ABIERTA', cerrada_en = NULL WHERE fecha_operativa_id = ?",
+            (fo_id_ini,),
+        ),
+        "U02-CA4: reabrir fecha CERRADA",
+    )
+    exige_error(
+        lambda: ctx.cn.execute("DELETE FROM reg_fecha_operativa WHERE fecha_operativa_id = ?", (fo_id_ini,)),
+        "U02-CA4: borrar reg_fecha_operativa",
+    )
+
+    sig_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO reg_fecha_operativa (fecha_operativa_id, fecha_negocio, estado, abierta_en, abierta_por) VALUES (?, '2026-11-27', 'ABIERTA', '2026-11-27T00:00:00.000Z', ?)",
+        (sig_id, USUARIO_SISTEMA),
+    )
+    if ctx.cn.execute("SELECT count(*) FROM v_reg_parametro_vigente").fetchone()[0] <= 0:
+        raise AssertionError("U02-CA4: v_reg_parametro_vigente debe seguir operando tras abrir dia siguiente")
+    return f"reg_fecha_operativa inicial ({fecha_ini}) -> EN_CIERRE -> CERRADA -> 2026-11-27 y 0 vistas con 'now'"
+
+
+def prueba_u02_ca5_integridad_y_version(ctx: ContextoBd) -> str:
+    if ctx.cn.execute("PRAGMA user_version;").fetchone()[0] != 2:
+        raise AssertionError("U02-CA5: PRAGMA user_version debe mantenerse en 2")
+    if ctx.cn.execute("PRAGMA application_id;").fetchone()[0] != 1129463873:
+        raise AssertionError("U02-CA5: PRAGMA application_id invalido")
+    if ctx.cn.execute("PRAGMA auto_vacuum;").fetchone()[0] != 2:
+        raise AssertionError("U02-CA5: PRAGMA auto_vacuum debe ser 2 (INCREMENTAL)")
+    if ctx.cn.execute("PRAGMA integrity_check;").fetchone()[0] != "ok":
+        raise AssertionError("U02-CA5: PRAGMA integrity_check fallo")
+    if ctx.cn.execute("PRAGMA foreign_key_check;").fetchall():
+        raise AssertionError("U02-CA5: PRAGMA foreign_key_check no esta vacio")
+    if ctx.cn.execute("SELECT count(*) FROM v_aud_cadena_rota;").fetchone()[0] != 0:
+        raise AssertionError("U02-CA5: v_aud_cadena_rota no esta vacia")
+
+    tablas = ctx.cn.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0]
+    vistas = ctx.cn.execute("SELECT count(*) FROM sqlite_master WHERE type='view'").fetchone()[0]
+    disparadores = ctx.cn.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
+    if tablas < 183 or vistas < 27 or disparadores < 972:
+        raise AssertionError(f"U02-CA5: conteos inesperados tablas={tablas}, vistas={vistas}, disparadores={disparadores}")
+
+    # Regresion corte_congelado: ninguna tabla sin periodo_contable_id debe referenciar OLD.periodo_contable_id
+    ctx.usar_sesion(SESION_SISTEMA)
+    grupo_id = ctx.cn.execute("SELECT grupo_id FROM reg_grupo_caja WHERE codigo = 'G1' LIMIT 1").fetchone()[0]
+    parr_id = ctx.crear_parroquia()
+    inst_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO reg_institucion (institucion_id, ruc, denominacion, tipo_entidad, resolucion_seps, fecha_resolucion, estado_juridico, estado_regularizacion, fecha_limite_regularizacion, seguro_depositos, telefono, correo_electronico) VALUES (?, ?, 'Caja Corte', 'AHORRO', 'SEPS-CORTE', '2025-01-01', 'ACTIVA', 'REGULARIZADA', '2026-12-31', 0, '0999999998', 'corte@prueba.ec')",
+        (inst_id, f"179{int(inst_id.replace('-', '')[:8], 16) % 10000000:07d}001"),
+    )
+    ctx.cn.execute(
+        "INSERT INTO reg_historial_grupo (institucion_id, fecha_corte, activos_totales, grupo_id) VALUES (?, '2026-11-26', 100000, ?)",
+        (inst_id, grupo_id),
+    )
+    pid_cp = ctx.crear_persona(nombres="Contraparte Corte")
+    cp_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO pla_contraparte (contraparte_id, persona_id, tipo_rol, frecuencia_actualizacion_meses, ultima_actualizacion, desde) VALUES (?, ?, 'SOCIO', 12, '2026-01-01', '2026-01-01')",
+        (cp_id, pid_cp),
+    )
+    pr_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO pla_perfil_riesgo (perfil_riesgo_id, contraparte_id, fecha, puntaje_total, nivel, metodologia_version) VALUES (?, ?, '2026-11-26', 10, 'BAJO', 1)",
+        (pr_id, cp_id),
+    )
+    fac_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO pla_factor_riesgo (factor_id, dimension, descripcion, peso, metodologia_version) VALUES (?, 'CONTRAPARTE', 'Factor Corte', 1000, 1)",
+        (fac_id,),
+    )
+    ctx.cn.execute(
+        "INSERT INTO pla_perfil_riesgo_detalle (perfil_riesgo_id, factor_id, probabilidad, impacto, valor_ponderado) VALUES (?, ?, 1, 1, 10)",
+        (pr_id, fac_id),
+    )
+    ctx.cn.execute(
+        "INSERT INTO pla_perfil_transaccional (contraparte_id, periodo, monto_promedio, numero_transacciones, monto_maximo_esperado, desviacion) VALUES (?, '2026-11', 10000, 5, 20000, 0)",
+        (cp_id,),
+    )
+    cortes_fijos = (
+        ("reg_historial_grupo", "UPDATE reg_historial_grupo SET activos_totales = 200000 WHERE institucion_id = ?", (inst_id,)),
+        ("pla_perfil_riesgo", "UPDATE pla_perfil_riesgo SET puntaje_total = 20 WHERE perfil_riesgo_id = ?", (pr_id,)),
+        ("pla_perfil_riesgo_detalle", "UPDATE pla_perfil_riesgo_detalle SET valor_ponderado = 20 WHERE perfil_riesgo_id = ?", (pr_id,)),
+        ("pla_perfil_transaccional", "UPDATE pla_perfil_transaccional SET numero_transacciones = 8 WHERE contraparte_id = ?", (cp_id,)),
+    )
+    for tbl, sql_upd, params in cortes_fijos:
+        try:
+            ctx.cn.execute(sql_upd, params)
+            raise AssertionError(f"U02-CA5: UPDATE en {tbl} debio fallar con IntegrityError E-DAT-005")
+        except sqlite3.IntegrityError as exc:
+            if "E-DAT-005:" not in str(exc):
+                raise AssertionError(f"U02-CA5: {tbl} debio emitir E-DAT-005, real={exc}")
+    _ = parr_id
+    return f"Integridad ok, user_version=2, {tablas} tablas, {vistas} vistas, {disparadores} disparadores, cortes congelados E-DAT-005 y cadena integra"
+
+
+def prueba_u02_ca6_nucleo_financiero(ctx: ContextoBd) -> str:
+    ent = ctx.crear_cuenta_ahorro_y_entorno()
+    cuentas = ctx.crear_cuentas_minimas_si_vacio()
+    _, uid_aprob, sid_aprob = ctx.crear_usuario_y_sesion("aprob_ca6")
+    turno_id = ctx.cn.execute("SELECT turno_id FROM tes_turno_caja LIMIT 1").fetchone()[0]
+    tipo_ef = ctx.cn.execute("SELECT tipo_id FROM tes_tipo_transaccion WHERE codigo = 'DEP_AHO'").fetchone()[0]
+    tipo_no_ef = ctx.cn.execute("SELECT tipo_id FROM tes_tipo_transaccion WHERE codigo = 'DESEMB'").fetchone()[0]
+
+    def _asiento_aprobado(num: int, valor: int) -> str:
+        ctx.usar_sesion(ent["sid_cajero"])
+        aid = ctx.crear_asiento_cabecera(ent["per_id"], num, ent["uid_cajero"], origen="MANUAL", total=valor, fecha="2026-11-15")
+        ctx.cn.execute("INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, ?, 0)", (nuevo_id(), aid, cuentas["110105"], valor))
+        ctx.cn.execute("INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 0, ?)", (nuevo_id(), aid, cuentas["3603"], valor))
+        ctx.usar_sesion(sid_aprob)
+        ctx.cn.execute("UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?", (uid_aprob, aid))
+        ctx.usar_sesion(ent["sid_cajero"])
+        return aid
+
+    # 1) aud_intencion_financiera inmutable y vinculada 1:1
+    ctx.usar_sesion(ent["sid_cajero"])
+    int_id = nuevo_id()
+    payload = '{"tipo":"DESEMB","monto":10000}'
+    huella = sha256_texto(payload)
+    ctx.cn.execute(
+        """
+        INSERT INTO aud_intencion_financiera (
+            intencion_financiera_id, version, tipo_operacion, cuenta_id, monto_centavos,
+            turno_id, fecha_operativa, solicitante_id, payload_canonico_json, huella_intencion, creada_en
+        ) VALUES (?, 1, 'DESEMB', ?, 10000, NULL, '2026-11-26', ?, ?, ?, '2026-11-26T12:00:00.000Z')
+        """,
+        (int_id, ent["cta_id"], ent["uid_cajero"], payload, huella),
+    )
+    msg_int_upd = exige_error(
+        lambda: ctx.cn.execute("UPDATE aud_intencion_financiera SET monto_centavos = 20000 WHERE intencion_financiera_id = ?", (int_id,)),
+        "U02-CA6: UPDATE sobre aud_intencion_financiera",
+    )
+    if "E-DAT-002:" not in msg_int_upd:
+        raise AssertionError(f"U02-CA6: esperado E-DAT-002 en UPDATE intencion, real={msg_int_upd}")
+    exige_error(
+        lambda: ctx.cn.execute("DELETE FROM aud_intencion_financiera WHERE intencion_financiera_id = ?", (int_id,)),
+        "U02-CA6: DELETE sobre aud_intencion_financiera",
+    )
+
+    sol_aprob_id = nuevo_id()
+    ctx.cn.execute(
+        """
+        INSERT INTO aud_solicitud_aprobacion (
+            solicitud_aprobacion_id, operacion, tabla, registro_id, solicitante_id,
+            estado, fecha_solicitud, intencion_financiera_id
+        ) VALUES (?, 'DESEMB', 'tes_transaccion', ?, ?, 'PENDIENTE', '2026-11-26T12:00:00.000Z', ?)
+        """,
+        (sol_aprob_id, nuevo_id(), ent["uid_cajero"], int_id),
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO aud_solicitud_aprobacion (
+                solicitud_aprobacion_id, operacion, tabla, registro_id, solicitante_id,
+                estado, fecha_solicitud, intencion_financiera_id
+            ) VALUES (?, 'DESEMB', 'tes_transaccion', ?, ?, 'PENDIENTE', '2026-11-26T12:01:00.000Z', ?)
+            """,
+            (nuevo_id(), nuevo_id(), ent["uid_cajero"], int_id),
+        ),
+        "U02-CA6: segunda solicitud con misma intencion_financiera_id",
+    )
+    msg_mut_int = exige_error(
+        lambda: ctx.cn.execute("UPDATE aud_solicitud_aprobacion SET intencion_financiera_id = NULL WHERE solicitud_aprobacion_id = ?", (sol_aprob_id,)),
+        "U02-CA6: mutar intencion_financiera_id en aud_solicitud_aprobacion",
+    )
+    if "E-AUD-019:" not in msg_mut_int:
+        raise AssertionError(f"U02-CA6: esperado E-AUD-019, real={msg_mut_int}")
+
+    # Aprobar sol_aprob_id y crear otra solicitud PENDIENTE
+    ctx.usar_sesion(sid_aprob)
+    ctx.cn.execute(
+        "UPDATE aud_solicitud_aprobacion SET estado = 'APROBADA', aprobador_id = ?, fecha_resolucion = '2026-11-26T12:02:00.000Z' WHERE solicitud_aprobacion_id = ?",
+        (uid_aprob, sol_aprob_id),
+    )
+    ctx.usar_sesion(ent["sid_cajero"])
+    sol_pend_id = nuevo_id()
+    ctx.cn.execute(
+        """
+        INSERT INTO aud_solicitud_aprobacion (
+            solicitud_aprobacion_id, operacion, tabla, registro_id, solicitante_id,
+            estado, fecha_solicitud
+        ) VALUES (?, 'RET_AHO', 'tes_transaccion', ?, ?, 'PENDIENTE', '2026-11-26T12:03:00.000Z')
+        """,
+        (sol_pend_id, nuevo_id(), ent["uid_cajero"]),
+    )
+
+    # 2) turno_id nullable segun afecta_efectivo + solicitud APROBADA unica e inmutable
+    aid1 = _asiento_aprobado(201, 3000)
+    msg_t_ef = exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO tes_transaccion (
+                transaccion_id, comprobante, turno_id, tipo_id, socio_id,
+                fecha_contable, fecha_hora_real, valor, registrado_por, asiento_id, hash_registro
+            ) VALUES (?, 'COMP-EF-NULL', NULL, ?, ?, '2026-11-15', '2026-11-15T16:00:00.000Z', 3000, ?, ?, ?)
+            """,
+            (nuevo_id(), tipo_ef, ent["socio_id"], ent["uid_cajero"], aid1, sha256_texto(aid1)),
+        ),
+        "U02-CA6: DEP_AHO (afecta_efectivo=1) con turno_id NULL",
+    )
+    if "E-TES-012:" not in msg_t_ef:
+        raise AssertionError(f"U02-CA6: esperado E-TES-012, real={msg_t_ef}")
+
+    msg_sol_p = exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO tes_transaccion (
+                transaccion_id, comprobante, turno_id, tipo_id, socio_id,
+                fecha_contable, fecha_hora_real, valor, registrado_por, asiento_id, hash_registro, solicitud_aprobacion_id
+            ) VALUES (?, 'COMP-SOL-PEND', NULL, ?, ?, '2026-11-15', '2026-11-15T16:01:00.000Z', 3000, ?, ?, ?, ?)
+            """,
+            (nuevo_id(), tipo_no_ef, ent["socio_id"], ent["uid_cajero"], aid1, sha256_texto(aid1), sol_pend_id),
+        ),
+        "U02-CA6: transaccion con solicitud PENDIENTE",
+    )
+    if "E-TES-013:" not in msg_sol_p:
+        raise AssertionError(f"U02-CA6: esperado E-TES-013, real={msg_sol_p}")
+
+    tx_no_ef_id = nuevo_id()
+    ctx.cn.execute(
+        """
+        INSERT INTO tes_transaccion (
+            transaccion_id, comprobante, turno_id, tipo_id, socio_id,
+            fecha_contable, fecha_hora_real, valor, registrado_por, asiento_id, hash_registro, solicitud_aprobacion_id
+        ) VALUES (?, 'COMP-DESEMB-OK', NULL, ?, ?, '2026-11-15', '2026-11-15T16:02:00.000Z', 3000, ?, ?, ?, ?)
+        """,
+        (tx_no_ef_id, tipo_no_ef, ent["socio_id"], ent["uid_cajero"], aid1, sha256_texto(aid1), sol_aprob_id),
+    )
+
+    aid2 = _asiento_aprobado(202, 4000)
+    exige_error(
+        lambda: ctx.cn.execute(
+            """
+            INSERT INTO tes_transaccion (
+                transaccion_id, comprobante, turno_id, tipo_id, socio_id,
+                fecha_contable, fecha_hora_real, valor, registrado_por, asiento_id, hash_registro, solicitud_aprobacion_id
+            ) VALUES (?, 'COMP-SOL-DUP', NULL, ?, ?, '2026-11-15', '2026-11-15T16:03:00.000Z', 4000, ?, ?, ?, ?)
+            """,
+            (nuevo_id(), tipo_no_ef, ent["socio_id"], ent["uid_cajero"], aid2, sha256_texto(aid2), sol_aprob_id),
+        ),
+        "U02-CA6: segundo consumo de la misma solicitud aprobada",
+    )
+    msg_mut_tx = exige_error(
+        lambda: ctx.cn.execute("UPDATE tes_transaccion SET turno_id = ? WHERE transaccion_id = ?", (turno_id, tx_no_ef_id)),
+        "U02-CA6: mutar turno_id en tes_transaccion",
+    )
+    if "E-TES-014:" not in msg_mut_tx:
+        raise AssertionError(f"U02-CA6: esperado E-TES-014, real={msg_mut_tx}")
+
+    # 3) aud_comando_procesado.huella_intencion nullable + validacion CHECK
+    ctx.cn.execute(
+        "INSERT INTO aud_comando_procesado (comando_id, operacion, entidad_tabla, registro_id, resultado_json, sesion_usuario_id) VALUES (?, 'OpNull', 'tes_transaccion', ?, '{\"ok\":true}', ?)",
+        (nuevo_id(), tx_no_ef_id, ent["sid_cajero"]),
+    )
+    ctx.cn.execute(
+        "INSERT INTO aud_comando_procesado (comando_id, operacion, entidad_tabla, registro_id, resultado_json, sesion_usuario_id, huella_intencion) VALUES (?, 'OpHuella', 'tes_transaccion', ?, '{\"ok\":true}', ?, ?)",
+        (nuevo_id(), tx_no_ef_id, ent["sid_cajero"], huella),
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO aud_comando_procesado (comando_id, operacion, entidad_tabla, registro_id, resultado_json, sesion_usuario_id, huella_intencion) VALUES (?, 'OpMala', 'tes_transaccion', ?, '{\"ok\":true}', ?, 'huella-invalida')",
+            (nuevo_id(), tx_no_ef_id, ent["sid_cajero"]),
+        ),
+        "U02-CA6: huella_intencion con formato invalido",
+    )
+
+    if ctx.cn.execute("SELECT count(*) FROM v_aud_cadena_rota;").fetchone()[0] != 0:
+        raise AssertionError("U02-CA6: v_aud_cadena_rota no esta vacia al finalizar")
+    return "Intencion inmutable 1:1, turno segun afecta_efectivo, consumo unico de aprobacion y huella_intencion nullable verificados"
+
+
 @dataclass(frozen=True)
 class CasoPrueba:
     codigo: str
@@ -1682,6 +2040,10 @@ CASOS: tuple[CasoPrueba, ...] = (
     CasoPrueba("R06", "FASE-3.1/D6", prueba_r06_reg_feriado_versionado_y_duplicado, es_t_oficial=False),
     CasoPrueba("R07", "FASE-3.1/D7", prueba_r07_aud_usuario_sistema_totalmente_inmutable, es_t_oficial=False),
     CasoPrueba("R08", "FASE-3.1/D8", prueba_r08_consultas_reportes_basicos, es_t_oficial=False),
+    CasoPrueba("U02-CA3", "U-02/CA-3", prueba_u02_ca3_codigos_raise, es_t_oficial=False),
+    CasoPrueba("U02-CA4", "U-02/CA-4", prueba_u02_ca4_fecha_operativa_y_vistas, es_t_oficial=False),
+    CasoPrueba("U02-CA5", "U-02/CA-5", prueba_u02_ca5_integridad_y_version, es_t_oficial=False),
+    CasoPrueba("U02-CA6", "U-02/CA-6", prueba_u02_ca6_nucleo_financiero, es_t_oficial=False),
 )
 
 

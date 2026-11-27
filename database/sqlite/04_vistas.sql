@@ -27,7 +27,8 @@ SELECT d.dignatario_id, d.socio_id, d.cargo, o.tipo AS organo, g.codigo AS grupo
 FROM gob_dignatario d JOIN gob_organo o ON o.organo_id = d.organo_id
 LEFT JOIN (SELECT grupo_id FROM reg_historial_grupo ORDER BY fecha_corte DESC LIMIT 1) h ON 1 = 1
 JOIN reg_grupo_caja g ON g.grupo_id = COALESCE(h.grupo_id, (SELECT grupo_id FROM reg_grupo_caja WHERE codigo = 'G1' LIMIT 1))
-JOIN reg_requisito_cargo r ON r.grupo_id = g.grupo_id AND r.vigente_desde <= date('now', '-5 hours') AND (r.vigente_hasta IS NULL OR r.vigente_hasta >= date('now', '-5 hours'))
+JOIN reg_fecha_operativa fo ON fo.estado IN ('ABIERTA', 'EN_CIERRE')
+JOIN reg_requisito_cargo r ON r.grupo_id = g.grupo_id AND r.vigente_desde <= fo.fecha_negocio AND (r.vigente_hasta IS NULL OR r.vigente_hasta >= fo.fecha_negocio)
 WHERE d.cese IS NULL AND ((r.cargo = 'REPRESENTANTE_LEGAL' AND d.cargo = 'REPRESENTANTE_LEGAL') OR (r.cargo = 'VOCAL' AND o.tipo IN ('DIRECTIVO', 'CONTROL') AND d.cargo IN ('PRESIDENTE', 'VICEPRESIDENTE', 'SECRETARIO', 'VOCAL')))
   AND COALESCE((SELECT v.cumple FROM gob_verificacion_requisito v WHERE v.dignatario_id = d.dignatario_id AND v.requisito_id = r.requisito_id
                 ORDER BY v.fecha DESC LIMIT 1), 0) = 0;
@@ -155,9 +156,9 @@ SELECT o.obligacion_id, o.codigo, p.periodo_contable_id, printf('%04d-%02d', e.a
        date(printf('%04d-%02d-01', e.anio, p.mes), '+1 month', '+' || (COALESCE(o.dia_limite, 1) - 1) || ' days') AS fecha_limite,
        CASE WHEN EXISTS (SELECT 1 FROM rep_reporte_emitido r WHERE r.obligacion_id = o.obligacion_id AND r.periodo_contable_id = p.periodo_contable_id
                          AND r.estado IN ('ENVIADO', 'ACEPTADO')) THEN 'CUMPLIDO'
-            WHEN date('now', '-5 hours') > date(printf('%04d-%02d-01', e.anio, p.mes), '+1 month', '+' || (COALESCE(o.dia_limite, 1) - 1) || ' days') THEN 'VENCIDO'
+            WHEN fo.fecha_negocio > date(printf('%04d-%02d-01', e.anio, p.mes), '+1 month', '+' || (COALESCE(o.dia_limite, 1) - 1) || ' days') THEN 'VENCIDO'
             ELSE 'PENDIENTE' END AS estado
-FROM rep_obligacion_reporte o CROSS JOIN con_periodo_contable p JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id
+FROM rep_obligacion_reporte o CROSS JOIN con_periodo_contable p JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id JOIN reg_fecha_operativa fo ON fo.estado IN ('ABIERTA', 'EN_CIERRE')
 WHERE o.periodicidad = 'MENSUAL' OR (o.periodicidad = 'TRIMESTRAL' AND p.mes IN (3, 6, 9, 12)) OR (o.periodicidad = 'ANUAL' AND p.mes = 12);
 
 -- Saldo de cada cuenta de ahorro al cierre de cada dia con movimientos, ordenado por secuencia_movimiento monotona
@@ -192,18 +193,20 @@ WHERE saldo_guardado <> saldo_movimientos;
 -- Valor vigente de cada parametro normativo
 CREATE VIEW v_reg_parametro_vigente AS
 SELECT p.* FROM reg_parametro_normativo p
-WHERE p.vigente_desde <= date('now', '-5 hours') AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= date('now', '-5 hours'));
+JOIN reg_fecha_operativa fo ON fo.estado IN ('ABIERTA', 'EN_CIERRE')
+WHERE p.vigente_desde <= fo.fecha_negocio AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= fo.fecha_negocio);
 
 -- Tope del RESU de cada cuenta de ahorro (DEC-42; JPRF Art. 316 num. 6; Ley de Lavado Art. 58): saldo actual y creditos a favor del socio
 -- en la ventana vigente (DIAS_ACUMULADO_UMBRAL dias hasta hoy; los debitos no suman) frente a UMBRAL_RESU, con la comparacion de TOPE_RESU_INCLUSIVO. El servicio suma la operacion nueva.
 CREATE VIEW v_pla_tope_resu AS
 WITH par AS (SELECT (SELECT valor FROM v_reg_parametro_vigente WHERE codigo = 'UMBRAL_RESU') AS umbral,
                     (SELECT valor FROM v_reg_parametro_vigente WHERE codigo = 'DIAS_ACUMULADO_UMBRAL') AS dias,
-                    (SELECT valor FROM v_reg_parametro_vigente WHERE codigo = 'TOPE_RESU_INCLUSIVO') AS inclusivo),
+                    (SELECT valor FROM v_reg_parametro_vigente WHERE codigo = 'TOPE_RESU_INCLUSIVO') AS inclusivo,
+                    (SELECT fecha_negocio FROM reg_fecha_operativa WHERE estado IN ('ABIERTA', 'EN_CIERRE') LIMIT 1) AS fecha_op),
 c AS (SELECT a.cuenta_ahorro_id, a.socio_id,
              COALESCE((SELECT sum(CASE WHEN m.naturaleza = 'C' THEN m.valor ELSE -m.valor END) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = a.cuenta_ahorro_id), 0) AS saldo,
              COALESCE((SELECT sum(m.valor) FROM aho_movimiento_ahorro m, par WHERE m.cuenta_ahorro_id = a.cuenta_ahorro_id AND m.naturaleza = 'C'
-                        AND m.fecha_valor > date('now', '-5 hours', '-' || par.dias || ' days')), 0) AS creditos_ventana
+                        AND m.fecha_valor > date(par.fecha_op, '-' || par.dias || ' days')), 0) AS creditos_ventana
       FROM aho_cuenta_ahorro a)
 SELECT c.cuenta_ahorro_id, c.socio_id, c.saldo, c.creditos_ventana, par.umbral, par.dias, par.inclusivo,
        CASE WHEN par.inclusivo = 1 THEN (c.saldo >= par.umbral OR c.creditos_ventana >= par.umbral)

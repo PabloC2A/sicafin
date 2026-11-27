@@ -1,5 +1,4 @@
 -- Modelo fisico SQLite · Caja de ahorro / caja comunal · generado desde el diccionario de datos v1.7
--- PRODUCTO_FINANCIERO · MAESTRO · V · Supertipo de todo producto que la caja ofrece a sus socios: componentes de ahorro y productos de crédito. Concentra la aprobación, la evaluación de riesgo previa y la vigencia.
 CREATE TABLE cmp_producto_financiero (
     producto_id TEXT PRIMARY KEY CHECK (length(producto_id) = 36),
     tipo TEXT NOT NULL CHECK (tipo IN ('AHORRO', 'CREDITO')),
@@ -16,8 +15,6 @@ CREATE TABLE cmp_producto_financiero (
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (evaluacion_riesgo_id) REFERENCES pla_evaluacion_riesgo_producto (evaluacion_riesgo_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-
--- ARCHIVO_DIGITAL · DOCUMENTAL · I · Repositorio único de documentos (actas, pagarés, contratos, evidencias, informes, manuales, reportes) con su huella criptográfica, clasificación y política de retención.
 CREATE TABLE cmp_archivo_digital (
     archivo_id TEXT PRIMARY KEY CHECK (length(archivo_id) = 36),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200),
@@ -32,8 +29,6 @@ CREATE TABLE cmp_archivo_digital (
     FOREIGN KEY (registrado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (politica_retencion_id) REFERENCES aud_politica_retencion (politica_retencion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CATALOGO_EXTERNO · CATALOGO · V · Tabla de códigos publicada por un ente regulador, por ejemplo una tabla del Manual de Tablas SEPS, con la versión de la fuente.
 CREATE TABLE cmp_catalogo_externo (
     catalogo_id TEXT PRIMARY KEY CHECK (length(catalogo_id) = 36),
     ente_id TEXT NOT NULL CHECK (length(ente_id) = 36),
@@ -44,8 +39,6 @@ CREATE TABLE cmp_catalogo_externo (
     UNIQUE (ente_id, numero, version_fuente),
     FOREIGN KEY (ente_id) REFERENCES reg_ente_regulador (ente_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- VALOR_CATALOGO · CATALOGO · V · Cada código de un catálogo externo con su descripción y vigencia.
 CREATE TABLE cmp_valor_catalogo (
     valor_id TEXT PRIMARY KEY CHECK (length(valor_id) = 36),
     catalogo_id TEXT NOT NULL CHECK (length(catalogo_id) = 36),
@@ -57,8 +50,6 @@ CREATE TABLE cmp_valor_catalogo (
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     FOREIGN KEY (catalogo_id) REFERENCES cmp_catalogo_externo (catalogo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- HOMOLOGACION_CODIGO · PARAMETRO · V · Traducción de un valor de una lista interna al código externo vigente en una fecha. Para el tipo de crédito se usa la fecha de concesión.
 CREATE TABLE cmp_homologacion_codigo (
     homologacion_id TEXT PRIMARY KEY CHECK (length(homologacion_id) = 36),
     lista_interna TEXT NOT NULL CHECK (length(trim(lista_interna)) > 0 AND length(lista_interna) <= 200),
@@ -69,8 +60,6 @@ CREATE TABLE cmp_homologacion_codigo (
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     FOREIGN KEY (valor_id) REFERENCES cmp_valor_catalogo (valor_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- INSTITUCION · MAESTRO · E · La caja comunal o caja de ahorro: identidad legal, resolución SEPS, catastro, código UAFE y estado de regularización.
 CREATE TABLE reg_institucion (
     institucion_id TEXT PRIMARY KEY CHECK (length(institucion_id) = 36),
     ruc TEXT NOT NULL UNIQUE CHECK (length(trim(ruc)) > 0 AND length(ruc) <= 13),
@@ -92,8 +81,6 @@ CREATE TABLE reg_institucion (
     exige_testigo_arqueo INTEGER NOT NULL DEFAULT 1 CHECK (exige_testigo_arqueo IN (0, 1)),
     CHECK (seguro_depositos = 0)
 ) STRICT;
-
--- OFICINA · MAESTRO · E · La única oficina de la caja, con su ubicación y código de punto de atención SEPS.
 CREATE TABLE reg_oficina (
     oficina_id TEXT PRIMARY KEY CHECK (length(oficina_id) = 36),
     institucion_id TEXT NOT NULL UNIQUE CHECK (length(institucion_id) = 36),
@@ -105,22 +92,16 @@ CREATE TABLE reg_oficina (
     FOREIGN KEY (institucion_id) REFERENCES reg_institucion (institucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (parroquia_id) REFERENCES reg_parroquia (parroquia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PROVINCIA · CATALOGO · V · Provincias del Ecuador según la división político-administrativa del INEC.
 CREATE TABLE reg_provincia (
     provincia_id TEXT PRIMARY KEY CHECK (length(provincia_id) <= 30),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200)
 ) STRICT;
-
--- CANTON · CATALOGO · V · Cantones del Ecuador con su código INEC; agrupan parroquias y pertenecen a una provincia.
 CREATE TABLE reg_canton (
     canton_id TEXT PRIMARY KEY CHECK (length(canton_id) <= 30),
     provincia_id TEXT NOT NULL CHECK (length(provincia_id) <= 30),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200),
     FOREIGN KEY (provincia_id) REFERENCES reg_provincia (provincia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PARROQUIA · CATALOGO · V · Parroquias urbanas y rurales del Ecuador.
 CREATE TABLE reg_parroquia (
     parroquia_id TEXT PRIMARY KEY CHECK (length(parroquia_id) <= 30),
     canton_id TEXT NOT NULL CHECK (length(canton_id) <= 30),
@@ -128,8 +109,6 @@ CREATE TABLE reg_parroquia (
     tipo TEXT NOT NULL CHECK (tipo IN ('URBANA', 'RURAL')),
     FOREIGN KEY (canton_id) REFERENCES reg_canton (canton_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- GRUPO_CAJA · PARAMETRO · V · Grupos 1, 2 y 3 por activos totales, con el número de vocales que exige cada uno.
 CREATE TABLE reg_grupo_caja (
     grupo_id TEXT PRIMARY KEY CHECK (length(grupo_id) = 36),
     codigo TEXT NOT NULL CHECK (codigo IN ('G1', 'G2', 'G3')),
@@ -143,8 +122,6 @@ CREATE TABLE reg_grupo_caja (
     FOREIGN KEY (regimen_prevencion) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- HISTORIAL_GRUPO · CORTE · C · Grupo asignado a la caja en cada cierre mensual según sus activos, con el asiento que lo evidencia.
 CREATE TABLE reg_historial_grupo (
     institucion_id TEXT NOT NULL CHECK (length(institucion_id) = 36),
     fecha_corte TEXT NOT NULL CHECK (date(fecha_corte) IS fecha_corte),
@@ -157,8 +134,6 @@ CREATE TABLE reg_historial_grupo (
     FOREIGN KEY (grupo_id) REFERENCES reg_grupo_caja (grupo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_cierre_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- REQUISITO_CARGO · PARAMETRO · V · Requisito que la norma exige a un cargo según el grupo de la caja (SEPS 0148 Arts. 52 y 55), con su vigencia.
 CREATE TABLE reg_requisito_cargo (
     requisito_id TEXT PRIMARY KEY CHECK (length(requisito_id) = 36),
     grupo_id TEXT NOT NULL CHECK (length(grupo_id) = 36),
@@ -172,8 +147,6 @@ CREATE TABLE reg_requisito_cargo (
     FOREIGN KEY (grupo_id) REFERENCES reg_grupo_caja (grupo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- VINCULO_COMUN · MAESTRO · E · Vínculo común que une a los socios (geográfico, gremio, empleador, familiar, barrial) y el documento legal que lo acredita.
 CREATE TABLE reg_vinculo_comun (
     vinculo_id TEXT PRIMARY KEY CHECK (length(vinculo_id) = 36),
     institucion_id TEXT NOT NULL CHECK (length(institucion_id) = 36),
@@ -185,22 +158,16 @@ CREATE TABLE reg_vinculo_comun (
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     FOREIGN KEY (institucion_id) REFERENCES reg_institucion (institucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ENTE_REGULADOR · CATALOGO · V · Entes que emiten normas o reciben reportes: Asamblea, Presidencia, JPRF, SEPS, BCE, UAFE, SRI y la propia caja.
 CREATE TABLE reg_ente_regulador (
     ente_id TEXT PRIMARY KEY CHECK (length(ente_id) = 36),
     codigo TEXT NOT NULL UNIQUE CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200)
 ) STRICT;
-
--- JERARQUIA_NORMATIVA · CATALOGO · V · Los siete niveles de prelación normativa, de la Constitución a la norma interna.
 CREATE TABLE reg_jerarquia_normativa (
     nivel INTEGER PRIMARY KEY CHECK (nivel >= 0),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200),
     ejemplo TEXT NOT NULL CHECK (length(trim(ejemplo)) > 0 AND length(ejemplo) <= 2000)
 ) STRICT;
-
--- CONFLICTO_NORMATIVO · TRANSACCIONAL · I · Choque entre dos normas, la que prevalece y el criterio aplicado (jerarquía, competencia, especialidad, posterioridad).
 CREATE TABLE reg_conflicto_normativo (
     conflicto_id TEXT PRIMARY KEY CHECK (length(conflicto_id) = 36),
     norma_a_id TEXT NOT NULL CHECK (length(norma_a_id) = 36),
@@ -217,8 +184,6 @@ CREATE TABLE reg_conflicto_normativo (
     FOREIGN KEY (norma_prevalece_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (analizado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- VALIDACION_JERARQUICA · BITACORA · I · Resultado de comparar un parámetro interno con el parámetro superior de la misma materia al aprobar un manual o estatuto.
 CREATE TABLE reg_validacion_jerarquica (
     validacion_id TEXT PRIMARY KEY CHECK (length(validacion_id) = 36),
     parametro_inferior_id TEXT NOT NULL CHECK (length(parametro_inferior_id) = 36),
@@ -229,8 +194,6 @@ CREATE TABLE reg_validacion_jerarquica (
     FOREIGN KEY (parametro_inferior_id) REFERENCES reg_parametro_normativo (parametro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (parametro_superior_id) REFERENCES reg_parametro_normativo (parametro_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- NORMA · MAESTRO · V · Norma aplicable con su nivel jerárquico, norma superior que desarrolla, registro oficial y ubicación en la Codificación SEPS.
 CREATE TABLE reg_norma (
     norma_id TEXT PRIMARY KEY CHECK (length(norma_id) = 36),
     ente_id TEXT NOT NULL CHECK (length(ente_id) = 36),
@@ -250,8 +213,6 @@ CREATE TABLE reg_norma (
     FOREIGN KEY (nivel_jerarquico) REFERENCES reg_jerarquia_normativa (nivel) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (norma_superior_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-
--- ARTICULO_NORMA · MAESTRO · V · Artículo de una norma que fundamenta parámetros y reglas.
 CREATE TABLE reg_articulo_norma (
     articulo_id TEXT PRIMARY KEY CHECK (length(articulo_id) = 36),
     norma_id TEXT NOT NULL CHECK (length(norma_id) = 36),
@@ -267,8 +228,6 @@ CREATE TABLE reg_articulo_norma (
     FOREIGN KEY (norma_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (norma_derogatoria_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PARAMETRO_NORMATIVO · PARAMETRO · V · Valor fijado por un artículo (topes, porcentajes, umbrales, plazos) con vigencia y fecha de registro.
 CREATE TABLE reg_parametro_normativo (
     parametro_id TEXT PRIMARY KEY CHECK (length(parametro_id) = 36),
     articulo_id TEXT NOT NULL CHECK (length(articulo_id) = 36),
@@ -281,8 +240,6 @@ CREATE TABLE reg_parametro_normativo (
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- FERIADO · PARAMETRO · V · Calendario versionado de feriados nacionales para el cómputo de días hábiles en términos (COMYF Disp. Gen. Décima Octava; Código Civil Art. 35; DEC-92).
 CREATE TABLE reg_feriado (
     feriado_id TEXT PRIMARY KEY CHECK (length(feriado_id) = 36),
     fecha TEXT NOT NULL CHECK (date(fecha) IS fecha),
@@ -294,8 +251,6 @@ CREATE TABLE reg_feriado (
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     FOREIGN KEY (norma_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REGLA_CUMPLIMIENTO · PARAMETRO · V · Control preventivo o detectivo que aplica un parámetro normativo en una transacción o en un cierre.
 CREATE TABLE reg_regla_cumplimiento (
     regla_id TEXT PRIMARY KEY CHECK (length(regla_id) = 36),
     articulo_id TEXT NOT NULL CHECK (length(articulo_id) = 36),
@@ -311,8 +266,6 @@ CREATE TABLE reg_regla_cumplimiento (
     FOREIGN KEY (parametro_id) REFERENCES reg_parametro_normativo (parametro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (grupo_id) REFERENCES reg_grupo_caja (grupo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EVALUACION_CUMPLIMIENTO · BITACORA · I · Cada ejecución de una regla, con el valor medido, el límite y el resultado. Es la evidencia de cumplimiento.
 CREATE TABLE reg_evaluacion_cumplimiento (
     evaluacion_id TEXT PRIMARY KEY CHECK (length(evaluacion_id) = 36),
     regla_id TEXT NOT NULL CHECK (length(regla_id) = 36),
@@ -324,8 +277,6 @@ CREATE TABLE reg_evaluacion_cumplimiento (
     FOREIGN KEY (regla_id) REFERENCES reg_regla_cumplimiento (regla_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ALERTA_CUMPLIMIENTO · TRANSACCIONAL · E · Alerta generada por un incumplimiento y su gestión hasta el cierre.
 CREATE TABLE reg_alerta_cumplimiento (
     alerta_cumplimiento_id TEXT PRIMARY KEY CHECK (length(alerta_cumplimiento_id) = 36),
     evaluacion_id TEXT NOT NULL CHECK (length(evaluacion_id) = 36),
@@ -336,16 +287,12 @@ CREATE TABLE reg_alerta_cumplimiento (
     FOREIGN KEY (evaluacion_id) REFERENCES reg_evaluacion_cumplimiento (evaluacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (responsable_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ORGANO · MAESTRO · E · Órganos de la caja: gobierno, directivo, control, comité de crédito, electoral y de cumplimiento.
 CREATE TABLE gob_organo (
     organo_id TEXT PRIMARY KEY CHECK (length(organo_id) = 36),
     tipo TEXT NOT NULL CHECK (tipo IN ('GOBIERNO', 'DIRECTIVO', 'CONTROL', 'COMITE_CREDITO', 'ELECTORAL', 'CUMPLIMIENTO')),
     es_unipersonal INTEGER NOT NULL CHECK (es_unipersonal IN (0, 1)),
     modalidad_asamblea TEXT NOT NULL CHECK (modalidad_asamblea IN ('SOCIOS', 'REPRESENTANTES'))
 ) STRICT;
-
--- DIGNATARIO · MAESTRO · E · Socio que ocupa un cargo en un órgano, con calidad de principal o suplente y fechas de posesión y cese.
 CREATE TABLE gob_dignatario (
     dignatario_id TEXT PRIMARY KEY CHECK (length(dignatario_id) = 36),
     organo_id TEXT NOT NULL CHECK (length(organo_id) = 36),
@@ -360,8 +307,6 @@ CREATE TABLE gob_dignatario (
     FOREIGN KEY (organo_id) REFERENCES gob_organo (organo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- VERIFICACION_REQUISITO · TRANSACCIONAL · I · Constancia de que un dignatario cumple o no un requisito de su cargo, con fecha, respaldo y quién verificó.
 CREATE TABLE gob_verificacion_requisito (
     verificacion_id TEXT PRIMARY KEY CHECK (length(verificacion_id) = 36),
     dignatario_id TEXT NOT NULL CHECK (length(dignatario_id) = 36),
@@ -377,8 +322,6 @@ CREATE TABLE gob_verificacion_requisito (
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (responsable_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SESION · TRANSACCIONAL · I · Asamblea o sesión de un órgano, con clase, modalidad y quórum.
 CREATE TABLE gob_sesion (
     sesion_id TEXT PRIMARY KEY CHECK (length(sesion_id) = 36),
     organo_id TEXT NOT NULL CHECK (length(organo_id) = 36),
@@ -393,8 +336,6 @@ CREATE TABLE gob_sesion (
     CHECK (fin IS NULL OR fin >= inicio),
     FOREIGN KEY (organo_id) REFERENCES gob_organo (organo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- RESOLUCION_ORGANO · TRANSACCIONAL · I · Decisión adoptada en una sesión, con su resultado de votación. Respalda créditos, tasas, castigos, excedentes y nombramientos.
 CREATE TABLE gob_resolucion_organo (
     resolucion_id TEXT PRIMARY KEY CHECK (length(resolucion_id) = 36),
     sesion_id TEXT NOT NULL CHECK (length(sesion_id) = 36),
@@ -409,8 +350,6 @@ CREATE TABLE gob_resolucion_organo (
     FOREIGN KEY (sesion_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PERSONA · MAESTRO · E · Supertipo de toda persona natural o jurídica con la que la caja se relaciona. Se identifica una sola vez y sirve a todos sus roles.
 CREATE TABLE per_persona (
     persona_id TEXT PRIMARY KEY CHECK (length(persona_id) = 36),
     tipo_persona TEXT NOT NULL CHECK (tipo_persona IN ('N', 'J')),
@@ -438,8 +377,6 @@ CREATE TABLE per_persona (
     CHECK (tipo_identificacion <> 'R' OR (length(identificacion) = 13 AND identificacion NOT GLOB '*[^0-9]*')),
     CHECK (tipo_identificacion NOT IN ('P','F') OR length(identificacion) BETWEEN 3 AND 15)
 ) STRICT;
-
--- SOCIO · MAESTRO · E · Rol de una persona natural como socia de la caja.
 CREATE TABLE per_socio (
     socio_id TEXT PRIMARY KEY CHECK (length(socio_id) = 36),
     persona_id TEXT NOT NULL UNIQUE CHECK (length(persona_id) = 36),
@@ -451,8 +388,6 @@ CREATE TABLE per_socio (
     es_fundador INTEGER NOT NULL CHECK (es_fundador IN (0, 1)),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EMPLEADO · MAESTRO · E · Rol de una persona como empleada de la caja; base de la nómina contable.
 CREATE TABLE per_empleado (
     empleado_id TEXT PRIMARY KEY CHECK (length(empleado_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -463,8 +398,6 @@ CREATE TABLE per_empleado (
     fecha_salida TEXT CHECK (date(fecha_salida) IS fecha_salida),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PROVEEDOR · MAESTRO · E · Rol de una persona como proveedora de bienes, servicios o fondos.
 CREATE TABLE per_proveedor (
     proveedor_id TEXT PRIMARY KEY CHECK (length(proveedor_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -473,8 +406,6 @@ CREATE TABLE per_proveedor (
     estado TEXT NOT NULL CHECK (estado IN ('ACTIVO', 'INACTIVO')),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PERSONA_DIRECCION · MAESTRO · V · Domicilio o lugar de trabajo de una persona.
 CREATE TABLE per_persona_direccion (
     direccion_id TEXT PRIMARY KEY CHECK (length(direccion_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -488,8 +419,6 @@ CREATE TABLE per_persona_direccion (
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (parroquia_id) REFERENCES reg_parroquia (parroquia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PERSONA_CONTACTO · MAESTRO · E · Teléfonos y correos de una persona.
 CREATE TABLE per_persona_contacto (
     contacto_id TEXT PRIMARY KEY CHECK (length(contacto_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -498,15 +427,11 @@ CREATE TABLE per_persona_contacto (
     principal INTEGER NOT NULL CHECK (principal IN (0, 1)),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- TIPO_RELACION · CATALOGO · V · Tipos de relación entre personas: cónyuge, parentesco, beneficiario, beneficiario final, representante.
 CREATE TABLE per_tipo_relacion (
     tipo_relacion_id TEXT PRIMARY KEY CHECK (length(tipo_relacion_id) = 36),
     codigo TEXT NOT NULL CHECK (length(codigo) <= 30),
     grado_maximo INTEGER NOT NULL CHECK (grado_maximo >= 0)
 ) STRICT;
-
--- PERSONA_RELACION · ASOCIATIVA · V · Relación entre dos personas con su tipo, grado y porcentaje.
 CREATE TABLE per_persona_relacion (
     relacion_id TEXT PRIMARY KEY CHECK (length(relacion_id) = 36),
     persona_origen_id TEXT NOT NULL CHECK (length(persona_origen_id) = 36),
@@ -522,8 +447,6 @@ CREATE TABLE per_persona_relacion (
     FOREIGN KEY (persona_destino_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (tipo_relacion_id) REFERENCES per_tipo_relacion (tipo_relacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CONSENTIMIENTO_DATOS · TRANSACCIONAL · I · Consentimiento de la persona para cada finalidad de tratamiento de sus datos.
 CREATE TABLE per_consentimiento_datos (
     consentimiento_id TEXT PRIMARY KEY CHECK (length(consentimiento_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -534,8 +457,6 @@ CREATE TABLE per_consentimiento_datos (
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- VERIFICACION_VINCULO · TRANSACCIONAL · I · Comprobación, certificada por el secretario, de que un socio cumple el vínculo común.
 CREATE TABLE per_verificacion_vinculo (
     verificacion_vinculo_id TEXT PRIMARY KEY CHECK (length(verificacion_vinculo_id) = 36),
     socio_id TEXT NOT NULL CHECK (length(socio_id) = 36),
@@ -550,8 +471,6 @@ CREATE TABLE per_verificacion_vinculo (
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (certificado_por) REFERENCES gob_dignatario (dignatario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SOCIO_ESTADO_HIST · BITACORA · I · Historia de los cambios de estado del socio: retiro, exclusión, fallecimiento.
 CREATE TABLE per_socio_estado_hist (
     hist_id TEXT PRIMARY KEY CHECK (length(hist_id) = 36),
     socio_id TEXT NOT NULL CHECK (length(socio_id) = 36),
@@ -564,8 +483,6 @@ CREATE TABLE per_socio_estado_hist (
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CONCEPTO_CARGO · PARAMETRO · V · Cuotas y multas que la caja cobra a sus socios, aprobadas por el órgano directivo.
 CREATE TABLE per_concepto_cargo (
     concepto_id TEXT PRIMARY KEY CHECK (length(concepto_id) = 36),
     codigo TEXT NOT NULL CHECK (length(codigo) <= 30),
@@ -577,8 +494,6 @@ CREATE TABLE per_concepto_cargo (
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CARGO_SOCIO · TRANSACCIONAL · I · Cargo aplicado a un socio: cuota ordinaria, extraordinaria o multa por inasistencia.
 CREATE TABLE per_cargo_socio (
     cargo_socio_id TEXT PRIMARY KEY CHECK (length(cargo_socio_id) = 36),
     socio_id TEXT CHECK (length(socio_id) = 36),
@@ -592,8 +507,6 @@ CREATE TABLE per_cargo_socio (
     FOREIGN KEY (concepto_id) REFERENCES per_concepto_cargo (concepto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (sesion_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- LIQUIDACION_HABERES · TRANSACCIONAL · I · Liquidación de lo que se debe al socio que pierde su calidad, pagadera en el plazo que fija el estatuto.
 CREATE TABLE per_liquidacion_haberes (
     liquidacion_id TEXT PRIMARY KEY CHECK (length(liquidacion_id) = 36),
     socio_id TEXT NOT NULL UNIQUE CHECK (length(socio_id) = 36),
@@ -608,8 +521,6 @@ CREATE TABLE per_liquidacion_haberes (
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CUENTA_AHORRO · MAESTRO · E · La cuenta de ahorro única e individual de cada socio.
 CREATE TABLE aho_cuenta_ahorro (
     cuenta_ahorro_id TEXT PRIMARY KEY CHECK (length(cuenta_ahorro_id) = 36),
     socio_id TEXT NOT NULL UNIQUE CHECK (length(socio_id) = 36),
@@ -627,8 +538,6 @@ CREATE TABLE aho_cuenta_ahorro (
     causal_cierre TEXT CHECK (length(causal_cierre) <= 30),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- COMPONENTE_AHORRO · PARAMETRO · V · Subdivisión interna de la cuenta: ahorro obligatorio, voluntario, encaje. Es subtipo de producto financiero.
 CREATE TABLE aho_componente_ahorro (
     componente_id TEXT PRIMARY KEY CHECK (length(componente_id) = 36),
     producto_id TEXT NOT NULL UNIQUE CHECK (length(producto_id) = 36),
@@ -641,8 +550,6 @@ CREATE TABLE aho_componente_ahorro (
     FOREIGN KEY (producto_id) REFERENCES cmp_producto_financiero (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SALDO_COMPONENTE · CORTE · E · Saldo de cada componente dentro de la cuenta del socio. Valor derivado de los movimientos.
 CREATE TABLE aho_saldo_componente (
     cuenta_ahorro_id TEXT NOT NULL CHECK (length(cuenta_ahorro_id) = 36),
     componente_id TEXT NOT NULL CHECK (length(componente_id) = 36),
@@ -651,8 +558,6 @@ CREATE TABLE aho_saldo_componente (
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (componente_id) REFERENCES aho_componente_ahorro (componente_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- TASA_AHORRO · PARAMETRO · V · Tasa nominal anual de cada componente, aprobada por resolución.
 CREATE TABLE aho_tasa_ahorro (
     tasa_id TEXT PRIMARY KEY CHECK (length(tasa_id) = 36),
     componente_id TEXT NOT NULL CHECK (length(componente_id) = 36),
@@ -665,8 +570,6 @@ CREATE TABLE aho_tasa_ahorro (
     FOREIGN KEY (componente_id) REFERENCES aho_componente_ahorro (componente_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- MOVIMIENTO_AHORRO · TRANSACCIONAL · I · Crédito o débito a un componente de la cuenta. Fuente de verdad del saldo; no tiene estado: un error se compensa con un movimiento contrario.
 CREATE TABLE aho_movimiento_ahorro (
     movimiento_id TEXT PRIMARY KEY CHECK (length(movimiento_id) = 36),
     transaccion_id TEXT NOT NULL CHECK (length(transaccion_id) = 36),
@@ -686,8 +589,6 @@ CREATE TABLE aho_movimiento_ahorro (
     FOREIGN KEY (componente_id) REFERENCES aho_componente_ahorro (componente_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (revierte_movimiento_id) REFERENCES aho_movimiento_ahorro (movimiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-
--- INTERES_AHORRO_DIARIO · TRANSACCIONAL · I · Interés devengado cada día sobre el saldo base.
 CREATE TABLE aho_interes_ahorro_diario (
     devengo_id TEXT PRIMARY KEY CHECK (length(devengo_id) = 36),
     cuenta_ahorro_id TEXT NOT NULL CHECK (length(cuenta_ahorro_id) = 36),
@@ -702,8 +603,6 @@ CREATE TABLE aho_interes_ahorro_diario (
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (capitalizacion_id) REFERENCES aho_capitalizacion_ahorro (capitalizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CAPITALIZACION_AHORRO · TRANSACCIONAL · I · Acreditación mensual de los intereses devengados.
 CREATE TABLE aho_capitalizacion_ahorro (
     capitalizacion_id TEXT PRIMARY KEY CHECK (length(capitalizacion_id) = 36),
     cuenta_ahorro_id TEXT NOT NULL CHECK (length(cuenta_ahorro_id) = 36),
@@ -714,8 +613,6 @@ CREATE TABLE aho_capitalizacion_ahorro (
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (movimiento_id) REFERENCES aho_movimiento_ahorro (movimiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CORTE_CUENTA_AHORRO · CORTE · C · Foto mensual de cada cuenta al cierre del período contable. Origen de la estructura D01.
 CREATE TABLE aho_corte_cuenta_ahorro (
     cuenta_ahorro_id TEXT NOT NULL CHECK (length(cuenta_ahorro_id) = 36),
     fecha_corte TEXT NOT NULL CHECK (date(fecha_corte) IS fecha_corte),
@@ -736,8 +633,6 @@ CREATE TABLE aho_corte_cuenta_ahorro (
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (periodo_contable_id) REFERENCES con_periodo_contable (periodo_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- BLOQUEO_AHORRO · TRANSACCIONAL · E · Retención de saldo por encaje, garantía de un crédito u orden de autoridad (juez o UAFE).
 CREATE TABLE aho_bloqueo_ahorro (
     bloqueo_id TEXT PRIMARY KEY CHECK (length(bloqueo_id) = 36),
     cuenta_ahorro_id TEXT CHECK (length(cuenta_ahorro_id) = 36),
@@ -761,15 +656,11 @@ CREATE TABLE aho_bloqueo_ahorro (
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SEGMENTO_CREDITO · CATALOGO · V · Segmentos de crédito de la JPRF (consumo, microcrédito, educativo), homologados a la Tabla 13.
 CREATE TABLE cre_segmento_credito (
     segmento_id TEXT PRIMARY KEY CHECK (length(segmento_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200)
 ) STRICT;
-
--- TASA_MAXIMA · PARAMETRO · V · Tasa activa efectiva máxima vigente por segmento, publicada por el BCE.
 CREATE TABLE cre_tasa_maxima (
     tasa_maxima_id TEXT PRIMARY KEY CHECK (length(tasa_maxima_id) = 36),
     segmento_id TEXT NOT NULL CHECK (length(segmento_id) = 36),
@@ -782,8 +673,6 @@ CREATE TABLE cre_tasa_maxima (
     FOREIGN KEY (segmento_id) REFERENCES cre_segmento_credito (segmento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (norma_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PRODUCTO_CREDITO · PARAMETRO · V · Producto de crédito de la caja con sus condiciones. Es subtipo de producto financiero.
 CREATE TABLE cre_producto_credito (
     producto_id TEXT PRIMARY KEY CHECK (length(producto_id) = 36),
     segmento_id TEXT NOT NULL CHECK (length(segmento_id) = 36),
@@ -799,14 +688,10 @@ CREATE TABLE cre_producto_credito (
     FOREIGN KEY (segmento_id) REFERENCES cre_segmento_credito (segmento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CANAL_PAGO · CATALOGO · V · Canales por los que la caja recibe pagos: ventanilla, débito a la cuenta, reunión.
 CREATE TABLE cre_canal_pago (
     canal_id TEXT PRIMARY KEY CHECK (length(canal_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200)
 ) STRICT;
-
--- ORDEN_IMPUTACION · PARAMETRO · V · Orden en que un pago cubre el interés de mora, el interés corriente y el capital, por producto de crédito y canal; sin multa ni cargos por crédito. Los intereses se cubren antes que el capital.
 CREATE TABLE cre_orden_imputacion (
     producto_id TEXT NOT NULL CHECK (length(producto_id) = 36),
     canal_id TEXT NOT NULL CHECK (length(canal_id) = 36),
@@ -816,8 +701,6 @@ CREATE TABLE cre_orden_imputacion (
     FOREIGN KEY (producto_id) REFERENCES cre_producto_credito (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (canal_id) REFERENCES cre_canal_pago (canal_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- SOLICITUD_CREDITO · TRANSACCIONAL · I · Solicitud de crédito de un socio hasta su resolución.
 CREATE TABLE cre_solicitud_credito (
     solicitud_id TEXT PRIMARY KEY CHECK (length(solicitud_id) = 36),
     socio_id TEXT NOT NULL CHECK (length(socio_id) = 36),
@@ -836,8 +719,6 @@ CREATE TABLE cre_solicitud_credito (
     FOREIGN KEY (version_manual_id) REFERENCES pla_version_manual (version_manual_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CREDITO · MAESTRO · E · Operación de crédito concedida. Origen de la estructura C01.
 CREATE TABLE cre_credito (
     credito_id TEXT PRIMARY KEY CHECK (length(credito_id) = 36),
     numero_operacion TEXT NOT NULL UNIQUE CHECK (length(trim(numero_operacion)) > 0 AND length(numero_operacion) <= 32),
@@ -881,8 +762,6 @@ CREATE TABLE cre_credito (
     FOREIGN KEY (financiamiento_id) REFERENCES tes_financiamiento (financiamiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (parroquia_destino_id) REFERENCES reg_parroquia (parroquia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- TITULO_CREDITO · DOCUMENTAL · I · Pagaré o letra que instrumenta el crédito y su custodia.
 CREATE TABLE cre_titulo_credito (
     titulo_id TEXT PRIMARY KEY CHECK (length(titulo_id) = 36),
     credito_id TEXT NOT NULL UNIQUE CHECK (length(credito_id) = 36),
@@ -895,8 +774,6 @@ CREATE TABLE cre_titulo_credito (
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- GARANTE_CREDITO · ASOCIATIVA · E · Socio que garantiza personalmente un crédito, con su porcentaje de bloqueo.
 CREATE TABLE cre_garante_credito (
     garante_id TEXT PRIMARY KEY CHECK (length(garante_id) = 36),
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
@@ -905,8 +782,6 @@ CREATE TABLE cre_garante_credito (
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (socio_garante_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CUOTA_CREDITO · TRANSACCIONAL · E · Cuota de la tabla de amortización. Los valores pagados son derivados.
 CREATE TABLE cre_cuota_credito (
     cuota_id TEXT PRIMARY KEY CHECK (length(cuota_id) = 36),
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
@@ -920,8 +795,6 @@ CREATE TABLE cre_cuota_credito (
     UNIQUE (credito_id, numero),
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CARGO_CREDITO · TRANSACCIONAL · I · Interés de mora generado sobre el capital vencido de una cuota; no hay multa por mora.
 CREATE TABLE cre_cargo_credito (
     cargo_id TEXT PRIMARY KEY CHECK (length(cargo_id) = 36),
     cuota_id TEXT NOT NULL CHECK (length(cuota_id) = 36),
@@ -934,8 +807,6 @@ CREATE TABLE cre_cargo_credito (
     FOREIGN KEY (cuota_id) REFERENCES cre_cuota_credito (cuota_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- GESTION_COBRANZA · TRANSACCIONAL · I · Acción de cobranza preventiva, extrajudicial o judicial.
 CREATE TABLE cre_gestion_cobranza (
     gestion_id TEXT PRIMARY KEY CHECK (length(gestion_id) = 36),
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
@@ -949,8 +820,6 @@ CREATE TABLE cre_gestion_cobranza (
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (gestor_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- LIMITE_EXPOSICION · PARAMETRO · V · Límite de exposición por deudor, actividad, producto o mora tolerada, según el manual de crédito.
 CREATE TABLE cre_limite_exposicion (
     limite_id TEXT PRIMARY KEY CHECK (length(limite_id) = 36),
     version_manual_id TEXT NOT NULL CHECK (length(version_manual_id) = 36),
@@ -964,8 +833,6 @@ CREATE TABLE cre_limite_exposicion (
     FOREIGN KEY (version_manual_id) REFERENCES pla_version_manual (version_manual_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CRITERIO_TASA · PARAMETRO · V · Tasa aplicable según monto, plazo, garantía y destino.
 CREATE TABLE cre_criterio_tasa (
     criterio_id TEXT PRIMARY KEY CHECK (length(criterio_id) = 36),
     producto_id TEXT NOT NULL CHECK (length(producto_id) = 36),
@@ -983,8 +850,6 @@ CREATE TABLE cre_criterio_tasa (
     FOREIGN KEY (producto_id) REFERENCES cre_producto_credito (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (version_manual_id) REFERENCES pla_version_manual (version_manual_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PERFIL_SUJETO_CREDITO · PARAMETRO · V · Perfil de socio al que se dirige un producto.
 CREATE TABLE cre_perfil_sujeto_credito (
     perfil_sujeto_id TEXT PRIMARY KEY CHECK (length(perfil_sujeto_id) = 36),
     producto_id TEXT NOT NULL CHECK (length(producto_id) = 36),
@@ -996,8 +861,6 @@ CREATE TABLE cre_perfil_sujeto_credito (
     CHECK (edad_max IS NULL OR edad_max >= edad_min),
     FOREIGN KEY (producto_id) REFERENCES cre_producto_credito (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REQUISITO_DOCUMENTAL · PARAMETRO · V · Documento exigido por un producto al socio o al garante.
 CREATE TABLE cre_requisito_documental (
     requisito_documental_id TEXT PRIMARY KEY CHECK (length(requisito_documental_id) = 36),
     producto_id TEXT NOT NULL CHECK (length(producto_id) = 36),
@@ -1006,8 +869,6 @@ CREATE TABLE cre_requisito_documental (
     aplica_garante INTEGER NOT NULL CHECK (aplica_garante IN (0, 1)),
     FOREIGN KEY (producto_id) REFERENCES cre_producto_credito (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ANALISIS_CREDITO · TRANSACCIONAL · I · Análisis de capacidad de pago, endeudamiento y puntaje de las 5 C.
 CREATE TABLE cre_analisis_credito (
     analisis_id TEXT PRIMARY KEY CHECK (length(analisis_id) = 36),
     solicitud_id TEXT NOT NULL UNIQUE CHECK (length(solicitud_id) = 36),
@@ -1027,8 +888,6 @@ CREATE TABLE cre_analisis_credito (
     FOREIGN KEY (solicitud_id) REFERENCES cre_solicitud_credito (solicitud_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (analista_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CONSULTA_BURO · TRANSACCIONAL · I · Consulta a un buró de crédito con la autorización del socio.
 CREATE TABLE cre_consulta_buro (
     consulta_buro_id TEXT PRIMARY KEY CHECK (length(consulta_buro_id) = 36),
     analisis_id TEXT NOT NULL CHECK (length(analisis_id) = 36),
@@ -1043,8 +902,6 @@ CREATE TABLE cre_consulta_buro (
     FOREIGN KEY (consentimiento_id) REFERENCES per_consentimiento_datos (consentimiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- NIVEL_APROBACION · PARAMETRO · V · Órgano que aprueba según monto y riesgo.
 CREATE TABLE cre_nivel_aprobacion (
     nivel_id TEXT PRIMARY KEY CHECK (length(nivel_id) = 36),
     version_manual_id TEXT NOT NULL CHECK (length(version_manual_id) = 36),
@@ -1058,8 +915,6 @@ CREATE TABLE cre_nivel_aprobacion (
     FOREIGN KEY (version_manual_id) REFERENCES pla_version_manual (version_manual_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (organo_id) REFERENCES gob_organo (organo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- APROBACION_CREDITO · TRANSACCIONAL · I · Decisión de cada aprobador sobre una solicitud, con control de conflicto de interés.
 CREATE TABLE cre_aprobacion_credito (
     aprobacion_credito_id TEXT PRIMARY KEY CHECK (length(aprobacion_credito_id) = 36),
     solicitud_id TEXT NOT NULL CHECK (length(solicitud_id) = 36),
@@ -1074,8 +929,6 @@ CREATE TABLE cre_aprobacion_credito (
     FOREIGN KEY (dignatario_id) REFERENCES gob_dignatario (dignatario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EXCEPCION_CREDITO · TRANSACCIONAL · I · Excepción a una política, aprobada por un nivel superior.
 CREATE TABLE cre_excepcion_credito (
     excepcion_id TEXT PRIMARY KEY CHECK (length(excepcion_id) = 36),
     solicitud_id TEXT NOT NULL CHECK (length(solicitud_id) = 36),
@@ -1087,8 +940,6 @@ CREATE TABLE cre_excepcion_credito (
     FOREIGN KEY (aprobado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EXPEDIENTE_CREDITO · DOCUMENTAL · E · Expediente con toda la documentación del deudor.
 CREATE TABLE cre_expediente_credito (
     expediente_credito_id TEXT PRIMARY KEY CHECK (length(expediente_credito_id) = 36),
     solicitud_id TEXT NOT NULL UNIQUE CHECK (length(solicitud_id) = 36),
@@ -1097,8 +948,6 @@ CREATE TABLE cre_expediente_credito (
     fecha_cierre TEXT CHECK (date(fecha_cierre) IS fecha_cierre),
     FOREIGN KEY (solicitud_id) REFERENCES cre_solicitud_credito (solicitud_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- DOCUMENTO_CREDITO · ASOCIATIVA · I · Documento que integra un expediente de crédito.
 CREATE TABLE cre_documento_credito (
     documento_credito_id TEXT PRIMARY KEY CHECK (length(documento_credito_id) = 36),
     expediente_credito_id TEXT CHECK (length(expediente_credito_id) = 36),
@@ -1110,8 +959,6 @@ CREATE TABLE cre_documento_credito (
     FOREIGN KEY (requisito_documental_id) REFERENCES cre_requisito_documental (requisito_documental_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- GARANTIA_REAL · MAESTRO · E · Garantía prendaria, hipotecaria o autoliquidable, con su valor de realización.
 CREATE TABLE cre_garantia_real (
     garantia_id TEXT PRIMARY KEY CHECK (length(garantia_id) = 36),
     tipo TEXT NOT NULL CHECK (tipo IN ('A12', 'A13', 'A22')),
@@ -1124,8 +971,6 @@ CREATE TABLE cre_garantia_real (
     perito TEXT CHECK (length(perito) <= 200),
     FOREIGN KEY (persona_propietaria_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CREDITO_GARANTIA · ASOCIATIVA · V · Relación de muchos a muchos entre créditos y garantías.
 CREATE TABLE cre_credito_garantia (
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
     garantia_id TEXT NOT NULL CHECK (length(garantia_id) = 36),
@@ -1137,8 +982,6 @@ CREATE TABLE cre_credito_garantia (
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (garantia_id) REFERENCES cre_garantia_real (garantia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- CREDITO_ORIGEN · ASOCIATIVA · I · Operaciones anteriores que dieron origen a una novación, refinanciamiento o reestructuración.
 CREATE TABLE cre_credito_origen (
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
     credito_anterior_id TEXT NOT NULL CHECK (length(credito_anterior_id) = 36),
@@ -1149,8 +992,6 @@ CREATE TABLE cre_credito_origen (
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (credito_anterior_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- DESEMBOLSO · TRANSACCIONAL · I · Entrega del crédito a la cuenta del socio, con retenciones y descuentos.
 CREATE TABLE cre_desembolso (
     desembolso_id TEXT PRIMARY KEY CHECK (length(desembolso_id) = 36),
     credito_id TEXT NOT NULL UNIQUE CHECK (length(credito_id) = 36),
@@ -1167,8 +1008,6 @@ CREATE TABLE cre_desembolso (
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- MEDIDA_ALIVIO · PARAMETRO · V · Medida de alivio financiero dictada por la JPRF, con sus fechas de aplicación y de reporte.
 CREATE TABLE cre_medida_alivio (
     medida_id TEXT PRIMARY KEY CHECK (length(medida_id) = 36),
     norma_id TEXT NOT NULL CHECK (length(norma_id) = 36),
@@ -1178,8 +1017,6 @@ CREATE TABLE cre_medida_alivio (
     reportar_hasta TEXT CHECK (date(reportar_hasta) IS reportar_hasta),
     FOREIGN KEY (norma_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- MEDIDA_ALIVIO_TERRITORIO · PARAMETRO · V · Territorio en el que una medida de alivio es aplicable.
 CREATE TABLE cre_medida_alivio_territorio (
     medida_id TEXT NOT NULL CHECK (length(medida_id) = 36),
     provincia_id TEXT NOT NULL CHECK (length(provincia_id) <= 30),
@@ -1191,8 +1028,6 @@ CREATE TABLE cre_medida_alivio_territorio (
     FOREIGN KEY (canton_id) REFERENCES reg_canton (canton_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (parroquia_id) REFERENCES reg_parroquia (parroquia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- CREDITO_ALIVIO · ASOCIATIVA · I · Aplicación de una medida de alivio a un crédito, con períodos de gracia y condonaciones.
 CREATE TABLE cre_credito_alivio (
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
     medida_id TEXT NOT NULL CHECK (length(medida_id) = 36),
@@ -1210,8 +1045,6 @@ CREATE TABLE cre_credito_alivio (
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- CANCELACION_ANTICIPADA · TRANSACCIONAL · I · Pago anticipado total o parcial y su efecto en la tabla.
 CREATE TABLE cre_cancelacion_anticipada (
     precancelacion_id TEXT PRIMARY KEY CHECK (length(precancelacion_id) = 36),
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
@@ -1221,8 +1054,6 @@ CREATE TABLE cre_cancelacion_anticipada (
     recalculo TEXT NOT NULL CHECK (recalculo IN ('REDUCE_PLAZO', 'REDUCE_CUOTA')),
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REVISION_CARTERA · TRANSACCIONAL · I · Revisión periódica de la cartera por el órgano de control.
 CREATE TABLE cre_revision_cartera (
     revision_cartera_id TEXT PRIMARY KEY CHECK (length(revision_cartera_id) = 36),
     periodicidad TEXT NOT NULL CHECK (periodicidad IN ('MENSUAL', 'TRIMESTRAL')),
@@ -1233,8 +1064,6 @@ CREATE TABLE cre_revision_cartera (
     revisado_por TEXT CHECK (length(revisado_por) = 36),
     FOREIGN KEY (revisado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REVISION_EXPEDIENTE · ASOCIATIVA · I · Expedientes revisados en una revisión de cartera.
 CREATE TABLE cre_revision_expediente (
     revision_cartera_id TEXT NOT NULL CHECK (length(revision_cartera_id) = 36),
     expediente_credito_id TEXT NOT NULL CHECK (length(expediente_credito_id) = 36),
@@ -1244,8 +1073,6 @@ CREATE TABLE cre_revision_expediente (
     FOREIGN KEY (revision_cartera_id) REFERENCES cre_revision_cartera (revision_cartera_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (expediente_credito_id) REFERENCES cre_expediente_credito (expediente_credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- DACION_PAGO · TRANSACCIONAL · I · Extinción de deuda mediante la entrega de un bien.
 CREATE TABLE cre_dacion_pago (
     dacion_id TEXT PRIMARY KEY CHECK (length(dacion_id) = 36),
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
@@ -1266,8 +1093,6 @@ CREATE TABLE cre_dacion_pago (
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REMATE_GARANTIA · TRANSACCIONAL · I · Ejecución judicial de una garantía.
 CREATE TABLE cre_remate_garantia (
     remate_id TEXT PRIMARY KEY CHECK (length(remate_id) = 36),
     garantia_id TEXT NOT NULL CHECK (length(garantia_id) = 36),
@@ -1278,8 +1103,6 @@ CREATE TABLE cre_remate_garantia (
     FOREIGN KEY (garantia_id) REFERENCES cre_garantia_real (garantia_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CASTIGO_CREDITO · TRANSACCIONAL · I · Castigo contable de un crédito aprobado por el órgano directivo.
 CREATE TABLE cre_castigo_credito (
     castigo_id TEXT PRIMARY KEY CHECK (length(castigo_id) = 36),
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
@@ -1292,8 +1115,6 @@ CREATE TABLE cre_castigo_credito (
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PAGO_CREDITO · TRANSACCIONAL · I · Pago recibido para un crédito.
 CREATE TABLE cre_pago_credito (
     pago_id TEXT PRIMARY KEY CHECK (length(pago_id) = 36),
     transaccion_id TEXT NOT NULL CHECK (length(transaccion_id) = 36),
@@ -1304,8 +1125,6 @@ CREATE TABLE cre_pago_credito (
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (canal_id) REFERENCES cre_canal_pago (canal_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PAGO_DETALLE · TRANSACCIONAL · I · Imputación del pago a cada cuota y componente, en el orden del canal.
 CREATE TABLE cre_pago_detalle (
     pago_detalle_id TEXT PRIMARY KEY CHECK (length(pago_detalle_id) = 36),
     pago_id TEXT NOT NULL CHECK (length(pago_id) = 36),
@@ -1317,8 +1136,6 @@ CREATE TABLE cre_pago_detalle (
     FOREIGN KEY (cuota_id) REFERENCES cre_cuota_credito (cuota_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cargo_id) REFERENCES cre_cargo_credito (cargo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- MATRIZ_CALIFICACION · PARAMETRO · V · Bandas de calificación por tipo de activo y segmento de crédito, con el rango mínimo y máximo de provisión de cada categoría.
 CREATE TABLE cre_matriz_calificacion (
     matriz_calificacion_id TEXT PRIMARY KEY CHECK (length(matriz_calificacion_id) = 36),
     articulo_id TEXT NOT NULL CHECK (length(articulo_id) = 36),
@@ -1347,8 +1164,6 @@ CREATE TABLE cre_matriz_calificacion (
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (segmento_id) REFERENCES cre_segmento_credito (segmento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- POLITICA_PROVISION · PARAMETRO · V · Porcentaje de provisión que aplica la caja en cada banda, elegido por el órgano directivo dentro del rango de la matriz.
 CREATE TABLE cre_politica_provision (
     politica_provision_id TEXT PRIMARY KEY CHECK (length(politica_provision_id) = 36),
     matriz_calificacion_id TEXT NOT NULL CHECK (length(matriz_calificacion_id) = 36),
@@ -1362,8 +1177,6 @@ CREATE TABLE cre_politica_provision (
     FOREIGN KEY (matriz_calificacion_id) REFERENCES cre_matriz_calificacion (matriz_calificacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CORTE_CREDITO · CORTE · C · Foto mensual de cada crédito al cierre del período contable. Origen de la estructura C02.
 CREATE TABLE cre_corte_credito (
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
     fecha_corte TEXT NOT NULL CHECK (date(fecha_corte) IS fecha_corte),
@@ -1402,8 +1215,6 @@ CREATE TABLE cre_corte_credito (
     FOREIGN KEY (periodo_contable_id) REFERENCES con_periodo_contable (periodo_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (politica_provision_id) REFERENCES cre_politica_provision (politica_provision_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- CALIFICACION_ACTIVO · CORTE · C · Calificación trimestral de cuentas por cobrar, otros activos, inversiones y bienes adjudicados, con su provisión.
 CREATE TABLE cre_calificacion_activo (
     calificacion_activo_id TEXT PRIMARY KEY CHECK (length(calificacion_activo_id) = 36),
     periodo_contable_id TEXT NOT NULL CHECK (length(periodo_contable_id) = 36),
@@ -1436,8 +1247,6 @@ CREATE TABLE cre_calificacion_activo (
     FOREIGN KEY (dacion_id) REFERENCES cre_dacion_pago (dacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (politica_provision_id) REFERENCES cre_politica_provision (politica_provision_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- INFORME_CALIFICACION · DOCUMENTAL · I · Informe trimestral de calificación de activos de riesgo y constitución de provisiones, aprobado por el órgano directivo y el de control.
 CREATE TABLE cre_informe_calificacion (
     informe_calificacion_id TEXT PRIMARY KEY CHECK (length(informe_calificacion_id) = 36),
     periodo_contable_id TEXT NOT NULL CHECK (length(periodo_contable_id) = 36),
@@ -1464,8 +1273,6 @@ CREATE TABLE cre_informe_calificacion (
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- INFORME_CALIFICACION_LINEA · DOCUMENTAL · I · Renglón del informe trimestral: saldo, provisión requerida, constituida y diferencia por tipo de activo y categoría.
 CREATE TABLE cre_informe_calificacion_linea (
     informe_calificacion_id TEXT NOT NULL CHECK (length(informe_calificacion_id) = 36),
     renglon INTEGER NOT NULL CHECK (renglon >= 0),
@@ -1488,8 +1295,6 @@ CREATE TABLE cre_informe_calificacion_linea (
     FOREIGN KEY (informe_calificacion_id) REFERENCES cre_informe_calificacion (informe_calificacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (segmento_id) REFERENCES cre_segmento_credito (segmento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- TIPO_TRANSACCION · CATALOGO · V · Tipos de transacción permitidos por la norma, con su control de doble firma.
 CREATE TABLE tes_tipo_transaccion (
     tipo_id TEXT PRIMARY KEY CHECK (length(tipo_id) = 36),
     codigo TEXT NOT NULL UNIQUE CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
@@ -1500,12 +1305,10 @@ CREATE TABLE tes_tipo_transaccion (
     requiere_doble_firma INTEGER NOT NULL CHECK (requiere_doble_firma IN (0, 1)),
     monto_doble_firma INTEGER NOT NULL DEFAULT 0 CHECK (monto_doble_firma >= 0 AND abs(monto_doble_firma) <= 999999999999999)
 ) STRICT;
-
--- TRANSACCION · TRANSACCIONAL · I · Cabecera de todo hecho económico: comprobante, turno, usuario, aprobador, asiento y reverso.
 CREATE TABLE tes_transaccion (
     transaccion_id TEXT PRIMARY KEY CHECK (length(transaccion_id) = 36),
     comprobante TEXT NOT NULL UNIQUE CHECK (length(trim(comprobante)) > 0 AND length(comprobante) <= 200),
-    turno_id TEXT NOT NULL CHECK (length(turno_id) = 36),
+    turno_id TEXT CHECK (length(turno_id) = 36),
     tipo_id TEXT NOT NULL CHECK (length(tipo_id) = 36),
     socio_id TEXT CHECK (length(socio_id) = 36),
     proveedor_id TEXT CHECK (length(proveedor_id) = 36),
@@ -1520,6 +1323,7 @@ CREATE TABLE tes_transaccion (
     aprobado_por TEXT CHECK (length(aprobado_por) = 36),
     asiento_id TEXT NOT NULL UNIQUE CHECK (length(asiento_id) = 36),
     hash_registro TEXT NOT NULL CHECK (length(hash_registro) = 64 AND hash_registro NOT GLOB '*[^0-9a-f]*'),
+    solicitud_aprobacion_id TEXT CHECK (length(solicitud_aprobacion_id) = 36),
     CHECK (aprobado_por IS NULL OR aprobado_por <> registrado_por),
     CHECK ((reversa_de_id IS NULL) = (motivo_reverso IS NULL)),
     CHECK (reversa_de_id IS NOT transaccion_id),
@@ -1532,10 +1336,9 @@ CREATE TABLE tes_transaccion (
     FOREIGN KEY (reversa_de_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED,
     FOREIGN KEY (registrado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (aprobado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (solicitud_aprobacion_id) REFERENCES aud_solicitud_aprobacion (solicitud_aprobacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CAJA · MAESTRO · E · Ventanilla o fondo de efectivo de la oficina.
 CREATE TABLE tes_caja (
     caja_id TEXT PRIMARY KEY CHECK (length(caja_id) = 36),
     oficina_id TEXT NOT NULL CHECK (length(oficina_id) = 36),
@@ -1543,8 +1346,6 @@ CREATE TABLE tes_caja (
     limite_efectivo INTEGER NOT NULL CHECK (limite_efectivo >= 0 AND abs(limite_efectivo) <= 999999999999999),
     FOREIGN KEY (oficina_id) REFERENCES reg_oficina (oficina_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- TURNO_CAJA · TRANSACCIONAL · I · Apertura y cierre de una caja por un cajero.
 CREATE TABLE tes_turno_caja (
     turno_id TEXT PRIMARY KEY CHECK (length(turno_id) = 36),
     caja_id TEXT NOT NULL CHECK (length(caja_id) = 36),
@@ -1556,8 +1357,6 @@ CREATE TABLE tes_turno_caja (
     FOREIGN KEY (caja_id) REFERENCES tes_caja (caja_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cajero_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ARQUEO_CAJA · TRANSACCIONAL · I · Conteo físico del efectivo frente al saldo del sistema, al cierre de turno o sorpresivo, con testigo, acta firmada y regularización de diferencias.
 CREATE TABLE tes_arqueo_caja (
     arqueo_id TEXT PRIMARY KEY CHECK (length(arqueo_id) = 36),
     caja_id TEXT NOT NULL CHECK (length(caja_id) = 36),
@@ -1585,8 +1384,6 @@ CREATE TABLE tes_arqueo_caja (
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ARQUEO_DETALLE · ASOCIATIVA · I · Cantidad por denominación en un arqueo.
 CREATE TABLE tes_arqueo_detalle (
     arqueo_id TEXT NOT NULL CHECK (length(arqueo_id) = 36),
     denominacion INTEGER NOT NULL CHECK (denominacion >= 0 AND abs(denominacion) <= 999999999999999),
@@ -1594,8 +1391,6 @@ CREATE TABLE tes_arqueo_detalle (
     PRIMARY KEY (arqueo_id, denominacion),
     FOREIGN KEY (arqueo_id) REFERENCES tes_arqueo_caja (arqueo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- ENTIDAD_SFN · MAESTRO · E · Entidad del sistema financiero nacional donde la caja mantiene cuentas o inversiones.
 CREATE TABLE tes_entidad_sfn (
     entidad_sfn_id TEXT PRIMARY KEY CHECK (length(entidad_sfn_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -1603,8 +1398,6 @@ CREATE TABLE tes_entidad_sfn (
     codigo_entidad TEXT NOT NULL CHECK (length(trim(codigo_entidad)) > 0 AND length(codigo_entidad) <= 10),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CUENTA_INSTITUCIONAL · MAESTRO · E · Cuenta de la caja en una entidad del sistema financiero nacional.
 CREATE TABLE tes_cuenta_institucional (
     cuenta_inst_id TEXT PRIMARY KEY CHECK (length(cuenta_inst_id) = 36),
     entidad_sfn_id TEXT NOT NULL CHECK (length(entidad_sfn_id) = 36),
@@ -1615,8 +1408,6 @@ CREATE TABLE tes_cuenta_institucional (
     FOREIGN KEY (entidad_sfn_id) REFERENCES tes_entidad_sfn (entidad_sfn_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cuenta_contable_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- MOVIMIENTO_BANCARIO · TRANSACCIONAL · I · Movimiento en una cuenta institucional.
 CREATE TABLE tes_movimiento_bancario (
     mov_banco_id TEXT PRIMARY KEY CHECK (length(mov_banco_id) = 36),
     tipo TEXT NOT NULL CHECK (tipo IN ('TRANSFERENCIA_ENTRANTE', 'TRANSFERENCIA_SALIENTE', 'DEPOSITO', 'RETIRO', 'NOTA_DEBITO', 'NOTA_CREDITO')),
@@ -1628,8 +1419,6 @@ CREATE TABLE tes_movimiento_bancario (
     FOREIGN KEY (cuenta_inst_id) REFERENCES tes_cuenta_institucional (cuenta_inst_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CONCILIACION_BANCARIA · TRANSACCIONAL · I · Conciliación mensual del estado de cuenta con los libros.
 CREATE TABLE tes_conciliacion_bancaria (
     conciliacion_id TEXT PRIMARY KEY CHECK (length(conciliacion_id) = 36),
     cuenta_inst_id TEXT NOT NULL CHECK (length(cuenta_inst_id) = 36),
@@ -1643,8 +1432,6 @@ CREATE TABLE tes_conciliacion_bancaria (
     FOREIGN KEY (elaborado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (revisado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- INVERSION · TRANSACCIONAL · E · Cuenta de ahorro o depósito a plazo de la caja en el sistema financiero nacional.
 CREATE TABLE tes_inversion (
     inversion_id TEXT PRIMARY KEY CHECK (length(inversion_id) = 36),
     entidad_sfn_id TEXT NOT NULL CHECK (length(entidad_sfn_id) = 36),
@@ -1666,8 +1453,6 @@ CREATE TABLE tes_inversion (
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- FINANCIAMIENTO · TRANSACCIONAL · E · Financiamiento recibido de un fondeador calificado. Origen de OF01.
 CREATE TABLE tes_financiamiento (
     financiamiento_id TEXT PRIMARY KEY CHECK (length(financiamiento_id) = 36),
     proveedor_id TEXT NOT NULL CHECK (length(proveedor_id) = 36),
@@ -1684,8 +1469,6 @@ CREATE TABLE tes_financiamiento (
     FOREIGN KEY (proveedor_id) REFERENCES per_proveedor (proveedor_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ACTIVO_FIJO · MAESTRO · E · Bien de uso de la caja, sujeto al tope del 10 % de activos.
 CREATE TABLE tes_activo_fijo (
     activo_id TEXT PRIMARY KEY CHECK (length(activo_id) = 36),
     descripcion TEXT NOT NULL CHECK (length(trim(descripcion)) > 0 AND length(descripcion) <= 2000),
@@ -1709,8 +1492,6 @@ CREATE TABLE tes_activo_fijo (
     FOREIGN KEY (cuenta_dep_acum_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- DEPRECIACION · TRANSACCIONAL · I · Depreciación mensual de un activo fijo.
 CREATE TABLE tes_depreciacion (
     activo_id TEXT NOT NULL CHECK (length(activo_id) = 36),
     periodo TEXT NOT NULL CHECK (length(periodo) <= 30),
@@ -1720,8 +1501,6 @@ CREATE TABLE tes_depreciacion (
     FOREIGN KEY (activo_id) REFERENCES tes_activo_fijo (activo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- PLAN_CUENTA · CATALOGO · V · Catálogo Único de Cuentas de la SEPS con los auxiliares de la caja.
 CREATE TABLE con_plan_cuenta (
     cuenta_contable_id TEXT PRIMARY KEY CHECK (length(cuenta_contable_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
@@ -1740,15 +1519,11 @@ CREATE TABLE con_plan_cuenta (
     CHECK (codigo NOT GLOB '*[^0-9.]*' AND substr(codigo, 1, 1) BETWEEN '1' AND '9'),
     FOREIGN KEY (padre_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-
--- EJERCICIO · MAESTRO · E · Ejercicio económico anual.
 CREATE TABLE con_ejercicio (
     ejercicio_id TEXT PRIMARY KEY CHECK (length(ejercicio_id) = 36),
     anio INTEGER NOT NULL UNIQUE CHECK (anio >= 0),
     estado TEXT NOT NULL CHECK (estado IN ('ABIERTO', 'CERRADO'))
 ) STRICT;
-
--- PERIODO_CONTABLE · MAESTRO · E · Mes contable y su estado: abierto, cerrado, B11 validado, reportes enviados.
 CREATE TABLE con_periodo_contable (
     periodo_contable_id TEXT PRIMARY KEY CHECK (length(periodo_contable_id) = 36),
     ejercicio_id TEXT NOT NULL CHECK (length(ejercicio_id) = 36),
@@ -1762,8 +1537,6 @@ CREATE TABLE con_periodo_contable (
     FOREIGN KEY (ejercicio_id) REFERENCES con_ejercicio (ejercicio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cerrado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ASIENTO_CONTABLE · TRANSACCIONAL · I · Asiento de partida doble con su elaborador y aprobador; un asiento aprobado se corrige con su reverso.
 CREATE TABLE con_asiento_contable (
     asiento_id TEXT PRIMARY KEY CHECK (length(asiento_id) = 36),
     numero TEXT NOT NULL UNIQUE CHECK (length(trim(numero)) > 0 AND length(numero) <= 200),
@@ -1789,8 +1562,6 @@ CREATE TABLE con_asiento_contable (
     FOREIGN KEY (elaborado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (aprobado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ASIENTO_DETALLE · TRANSACCIONAL · I · Línea de un asiento con su cuenta y auxiliar.
 CREATE TABLE con_asiento_detalle (
     detalle_id TEXT PRIMARY KEY CHECK (length(detalle_id) = 36),
     asiento_id TEXT NOT NULL CHECK (length(asiento_id) = 36),
@@ -1804,8 +1575,6 @@ CREATE TABLE con_asiento_detalle (
     FOREIGN KEY (cuenta_contable_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- MATRIZ_CONTABLE · PARAMETRO · V · Cuentas de débito y crédito por tipo de transacción, componente, producto y estado de cartera.
 CREATE TABLE con_matriz_contable (
     matriz_id TEXT PRIMARY KEY CHECK (length(matriz_id) = 36),
     tipo_id TEXT NOT NULL CHECK (length(tipo_id) = 36),
@@ -1823,8 +1592,6 @@ CREATE TABLE con_matriz_contable (
     FOREIGN KEY (cuenta_debe_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cuenta_haber_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SALDO_CONTABLE · CORTE · C · Saldo de cada cuenta en cada período. Origen del B11.
 CREATE TABLE con_saldo_contable (
     cuenta_contable_id TEXT NOT NULL CHECK (length(cuenta_contable_id) = 36),
     periodo_contable_id TEXT NOT NULL CHECK (length(periodo_contable_id) = 36),
@@ -1836,8 +1603,6 @@ CREATE TABLE con_saldo_contable (
     FOREIGN KEY (cuenta_contable_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (periodo_contable_id) REFERENCES con_periodo_contable (periodo_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- CIERRE_EJERCICIO · TRANSACCIONAL · I · Cierre anual con su resultado, informe del órgano de control y aprobación de la asamblea.
 CREATE TABLE con_cierre_ejercicio (
     cierre_id TEXT PRIMARY KEY CHECK (length(cierre_id) = 36),
     ejercicio_id TEXT NOT NULL CHECK (length(ejercicio_id) = 36),
@@ -1852,8 +1617,6 @@ CREATE TABLE con_cierre_ejercicio (
     FOREIGN KEY (resolucion_asamblea_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (auditoria_control_id) REFERENCES aud_auditoria (auditoria_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- RESERVA_LEGAL · TRANSACCIONAL · I · Incremento del Fondo Irrepartible de Reserva Legal.
 CREATE TABLE con_reserva_legal (
     reserva_id TEXT PRIMARY KEY CHECK (length(reserva_id) = 36),
     cierre_id TEXT CHECK (length(cierre_id) = 36),
@@ -1864,8 +1627,6 @@ CREATE TABLE con_reserva_legal (
     FOREIGN KEY (cierre_id) REFERENCES con_cierre_ejercicio (cierre_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- DISTRIBUCION_EXCEDENTE · TRANSACCIONAL · I · Distribución de excedentes aprobada por la asamblea.
 CREATE TABLE con_distribucion_excedente (
     distribucion_id TEXT PRIMARY KEY CHECK (length(distribucion_id) = 36),
     cierre_id TEXT CHECK (length(cierre_id) = 36),
@@ -1875,8 +1636,6 @@ CREATE TABLE con_distribucion_excedente (
     FOREIGN KEY (cierre_id) REFERENCES con_cierre_ejercicio (cierre_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EXCEDENTE_SOCIO · ASOCIATIVA · I · Excedente asignado a cada socio.
 CREATE TABLE con_excedente_socio (
     distribucion_id TEXT NOT NULL CHECK (length(distribucion_id) = 36),
     socio_id TEXT NOT NULL CHECK (length(socio_id) = 36),
@@ -1888,8 +1647,6 @@ CREATE TABLE con_excedente_socio (
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- PRESUPUESTO · PARAMETRO · V · Presupuesto mensual por cuenta, aprobado por resolución.
 CREATE TABLE con_presupuesto (
     presupuesto_id TEXT PRIMARY KEY CHECK (length(presupuesto_id) = 36),
     ejercicio_id TEXT NOT NULL CHECK (length(ejercicio_id) = 36),
@@ -1901,8 +1658,6 @@ CREATE TABLE con_presupuesto (
     FOREIGN KEY (cuenta_contable_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CONCEPTO_NOMINA · PARAMETRO · V · Concepto de nómina (ingreso, descuento, aporte patronal o provisión) con su forma de cálculo y las cuentas del CUC que afecta.
 CREATE TABLE con_concepto_nomina (
     concepto_nomina_id TEXT PRIMARY KEY CHECK (length(concepto_nomina_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
@@ -1923,8 +1678,6 @@ CREATE TABLE con_concepto_nomina (
     FOREIGN KEY (cuenta_haber_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ROL_PAGOS · TRANSACCIONAL · I · Rol de pagos mensual: se elabora, se aprueba por otra persona, se contabiliza y se paga.
 CREATE TABLE con_rol_pagos (
     rol_pagos_id TEXT PRIMARY KEY CHECK (length(rol_pagos_id) = 36),
     periodo_contable_id TEXT NOT NULL CHECK (length(periodo_contable_id) = 36),
@@ -1945,8 +1698,6 @@ CREATE TABLE con_rol_pagos (
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ROL_PAGOS_DETALLE · TRANSACCIONAL · I · Valor de cada concepto de nómina para cada empleado en un rol.
 CREATE TABLE con_rol_pagos_detalle (
     rol_pagos_id TEXT NOT NULL CHECK (length(rol_pagos_id) = 36),
     empleado_id TEXT NOT NULL CHECK (length(empleado_id) = 36),
@@ -1959,8 +1710,6 @@ CREATE TABLE con_rol_pagos_detalle (
     FOREIGN KEY (empleado_id) REFERENCES per_empleado (empleado_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (concepto_nomina_id) REFERENCES con_concepto_nomina (concepto_nomina_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- INCIDENTE_SEGURIDAD · TRANSACCIONAL · I · Incidente de seguridad y sus notificaciones LOPDP (Autoridad, SEPS, CSIRT, titulares y encargado) con excepción de riesgo improbable (Art. 43).
 CREATE TABLE aud_incidente_seguridad (
     incidente_id TEXT PRIMARY KEY CHECK (length(incidente_id) = 36),
     detectado TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%S', detectado) IS substr(detectado, 1, 19) AND detectado LIKE '%Z'),
@@ -1978,8 +1727,6 @@ CREATE TABLE aud_incidente_seguridad (
     medidas TEXT NOT NULL CHECK (length(trim(medidas)) > 0 AND length(medidas) <= 2000),
     CHECK (riesgo_improbable = 0 OR justificacion_riesgo IS NOT NULL)
 ) STRICT;
-
--- EVIDENCIA_INCIDENTE · ASOCIATIVA · I · Evidencias de un incidente.
 CREATE TABLE aud_evidencia_incidente (
     incidente_id TEXT NOT NULL CHECK (length(incidente_id) = 36),
     evidencia_id TEXT NOT NULL CHECK (length(evidencia_id) = 36),
@@ -1988,8 +1735,6 @@ CREATE TABLE aud_evidencia_incidente (
     FOREIGN KEY (incidente_id) REFERENCES aud_incidente_seguridad (incidente_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- SOLICITUD_DERECHO_DATOS · TRANSACCIONAL · I · Solicitud de un socio para ejercer sus derechos sobre sus datos.
 CREATE TABLE aud_solicitud_derecho_datos (
     solicitud_derecho_id TEXT PRIMARY KEY CHECK (length(solicitud_derecho_id) = 36),
     socio_id TEXT NOT NULL CHECK (length(socio_id) = 36),
@@ -2000,8 +1745,6 @@ CREATE TABLE aud_solicitud_derecho_datos (
     resultado TEXT NOT NULL CHECK (resultado IN ('ATENDIDA', 'NEGADA')),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- VERIFICACION_INDEPENDIENTE_PLA · TRANSACCIONAL · I · Verificación independiente anual del programa de prevención de lavado.
 CREATE TABLE aud_verificacion_independiente_pla (
     verificacion_pla_id TEXT PRIMARY KEY CHECK (length(verificacion_pla_id) = 36),
     auditoria_id TEXT NOT NULL CHECK (length(auditoria_id) = 36),
@@ -2009,8 +1752,6 @@ CREATE TABLE aud_verificacion_independiente_pla (
     conclusion TEXT NOT NULL CHECK (length(trim(conclusion)) > 0 AND length(conclusion) <= 2000),
     FOREIGN KEY (auditoria_id) REFERENCES aud_auditoria (auditoria_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- USUARIO · MAESTRO · E · Rol de una persona como usuaria del sistema.
 CREATE TABLE aud_usuario (
     usuario_id TEXT PRIMARY KEY CHECK (length(usuario_id) = 36),
     persona_id TEXT NOT NULL UNIQUE CHECK (length(persona_id) = 36),
@@ -2022,14 +1763,10 @@ CREATE TABLE aud_usuario (
     fecha_baja TEXT CHECK (date(fecha_baja) IS fecha_baja),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ROL · CATALOGO · V · Rol de seguridad con los permisos que otorga; base de la segregación de funciones entre usuarios.
 CREATE TABLE aud_rol (
     rol_id TEXT PRIMARY KEY CHECK (length(rol_id) = 36),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200)
 ) STRICT;
-
--- USUARIO_ROL · ASOCIATIVA · V · Asignación de roles a usuarios con su vigencia.
 CREATE TABLE aud_usuario_rol (
     usuario_id TEXT NOT NULL CHECK (length(usuario_id) = 36),
     rol_id TEXT NOT NULL CHECK (length(rol_id) = 36),
@@ -2042,8 +1779,6 @@ CREATE TABLE aud_usuario_rol (
     FOREIGN KEY (rol_id) REFERENCES aud_rol (rol_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asignado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- ROL_PERMISO · PARAMETRO · V · Permisos y montos límite de cada rol.
 CREATE TABLE aud_rol_permiso (
     rol_id TEXT NOT NULL CHECK (length(rol_id) = 36),
     permiso TEXT NOT NULL CHECK (length(permiso) <= 200),
@@ -2051,8 +1786,6 @@ CREATE TABLE aud_rol_permiso (
     PRIMARY KEY (rol_id, permiso),
     FOREIGN KEY (rol_id) REFERENCES aud_rol (rol_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- INCOMPATIBILIDAD_ROL · PARAMETRO · V · Pares de roles que una misma persona no puede tener.
 CREATE TABLE aud_incompatibilidad_rol (
     rol_id TEXT NOT NULL CHECK (length(rol_id) = 36),
     rol_incompatible_id TEXT NOT NULL CHECK (length(rol_incompatible_id) = 36),
@@ -2062,7 +1795,6 @@ CREATE TABLE aud_incompatibilidad_rol (
     FOREIGN KEY (rol_id) REFERENCES aud_rol (rol_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (rol_incompatible_id) REFERENCES aud_rol (rol_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
 CREATE TABLE aud_suplencia_rol (
     suplencia_rol_id TEXT PRIMARY KEY CHECK (length(suplencia_rol_id) = 36),
     usuario_suplente_id TEXT NOT NULL CHECK (length(usuario_suplente_id) = 36),
@@ -2088,8 +1820,6 @@ CREATE TABLE aud_suplencia_rol (
     FOREIGN KEY (registrado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cerrado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SESION_USUARIO · BITACORA · I · Inicio y fin de cada sesión de usuario.
 CREATE TABLE aud_sesion_usuario (
     sesion_usuario_id TEXT PRIMARY KEY CHECK (length(sesion_usuario_id) = 36),
     usuario_id TEXT NOT NULL CHECK (length(usuario_id) = 36),
@@ -2107,8 +1837,6 @@ CREATE TABLE aud_sesion_usuario (
     ),
     FOREIGN KEY (usuario_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- BITACORA_AUDITORIA · BITACORA · I · Registro encadenado por huellas de cada cambio y consulta sensible.
 CREATE TABLE aud_bitacora_auditoria (
     evento_id INTEGER PRIMARY KEY AUTOINCREMENT,
     sesion_usuario_id TEXT NOT NULL CHECK (length(sesion_usuario_id) = 36),
@@ -2127,8 +1855,6 @@ CREATE TABLE aud_bitacora_auditoria (
     FOREIGN KEY (politica_retencion_id) REFERENCES aud_politica_retencion (politica_retencion_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED,
     FOREIGN KEY (sello_id) REFERENCES aud_sello_bitacora (sello_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-
--- SELLO_BITACORA · BITACORA · I · Huella raíz diaria de la bitácora, anotada en el acta del órgano de control.
 CREATE TABLE aud_sello_bitacora (
     sello_id TEXT PRIMARY KEY CHECK (length(sello_id) = 36),
     fecha TEXT NOT NULL CHECK (date(fecha) IS fecha),
@@ -2138,8 +1864,6 @@ CREATE TABLE aud_sello_bitacora (
     archivo_id TEXT CHECK (length(archivo_id) = 36),
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- COMANDO_PROCESADO · BITACORA · I · Registro unico de idempotencia por identificador de comando de escritura (U-01 / SCRUM-82).
 CREATE TABLE aud_comando_procesado (
     comando_id TEXT PRIMARY KEY CHECK (length(comando_id) = 36),
     operacion TEXT NOT NULL CHECK (length(trim(operacion)) > 0 AND length(operacion) <= 200),
@@ -2148,10 +1872,9 @@ CREATE TABLE aud_comando_procesado (
     resultado_json TEXT NOT NULL CHECK (length(trim(resultado_json)) > 0),
     sesion_usuario_id TEXT NOT NULL CHECK (length(sesion_usuario_id) = 36),
     procesado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')) CHECK (strftime('%Y-%m-%dT%H:%M:%S', procesado_en) IS substr(procesado_en, 1, 19) AND procesado_en LIKE '%Z'),
+    huella_intencion TEXT CHECK (huella_intencion IS NULL OR (length(huella_intencion) = 64 AND huella_intencion NOT GLOB '*[^0-9a-f]*')),
     FOREIGN KEY (sesion_usuario_id) REFERENCES aud_sesion_usuario (sesion_usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EJECUCION_PROCESO · BITACORA · I · Historial de procesos programados D15 con reintentos, respaldo previo y punto de reanudacion (SCRUM-86).
 CREATE TABLE aud_ejecucion_proceso (
     ejecucion_id TEXT PRIMARY KEY CHECK (length(ejecucion_id) = 36),
     proceso_codigo TEXT NOT NULL CHECK (length(trim(proceso_codigo)) > 0 AND length(proceso_codigo) <= 100),
@@ -2169,8 +1892,6 @@ CREATE TABLE aud_ejecucion_proceso (
     UNIQUE (proceso_codigo, fecha_negocio),
     FOREIGN KEY (usuario_sistema_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- LOG_ACCESO_DATO · BITACORA · I · Acceso a datos personales o reservados con su finalidad.
 CREATE TABLE aud_log_acceso_dato (
     acceso_id TEXT PRIMARY KEY CHECK (length(acceso_id) = 36),
     sesion_usuario_id TEXT NOT NULL CHECK (length(sesion_usuario_id) = 36),
@@ -2181,8 +1902,6 @@ CREATE TABLE aud_log_acceso_dato (
     FOREIGN KEY (sesion_usuario_id) REFERENCES aud_sesion_usuario (sesion_usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SOLICITUD_APROBACION · TRANSACCIONAL · I · Flujo de doble control para anulaciones, ajustes, condonaciones y cambios de parámetros.
 CREATE TABLE aud_solicitud_aprobacion (
     solicitud_aprobacion_id TEXT PRIMARY KEY CHECK (length(solicitud_aprobacion_id) = 36),
     operacion TEXT NOT NULL CHECK (length(trim(operacion)) > 0 AND length(operacion) <= 200),
@@ -2193,12 +1912,12 @@ CREATE TABLE aud_solicitud_aprobacion (
     estado TEXT NOT NULL DEFAULT 'PENDIENTE' CHECK (estado IN ('PENDIENTE', 'APROBADA', 'RECHAZADA')),
     fecha_solicitud TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%S', fecha_solicitud) IS substr(fecha_solicitud, 1, 19) AND fecha_solicitud LIKE '%Z'),
     fecha_resolucion TEXT CHECK (strftime('%Y-%m-%dT%H:%M:%S', fecha_resolucion) IS substr(fecha_resolucion, 1, 19) AND fecha_resolucion LIKE '%Z'),
+    intencion_financiera_id TEXT CHECK (length(intencion_financiera_id) = 36),
     CHECK (aprobador_id IS NULL OR aprobador_id <> solicitante_id),
     FOREIGN KEY (solicitante_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (aprobador_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (aprobador_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (intencion_financiera_id) REFERENCES aud_intencion_financiera (intencion_financiera_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- AUDITOR · MAESTRO · E · Rol de una persona como auditora externa, interna, del órgano de control o de la SEPS.
 CREATE TABLE aud_auditor (
     auditor_id TEXT PRIMARY KEY CHECK (length(auditor_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -2206,8 +1925,6 @@ CREATE TABLE aud_auditor (
     registro_calificacion_seps TEXT NOT NULL CHECK (length(trim(registro_calificacion_seps)) > 0 AND length(registro_calificacion_seps) <= 200),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PLAN_TRABAJO_CONTROL · TRANSACCIONAL · I · Plan anual del órgano de control.
 CREATE TABLE aud_plan_trabajo_control (
     plan_control_id TEXT PRIMARY KEY CHECK (length(plan_control_id) = 36),
     anio INTEGER NOT NULL CHECK (anio >= 0),
@@ -2215,8 +1932,6 @@ CREATE TABLE aud_plan_trabajo_control (
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- AUDITORIA · TRANSACCIONAL · I · Auditoría, arqueo, revisión o inspección con su opinión e informe.
 CREATE TABLE aud_auditoria (
     auditoria_id TEXT PRIMARY KEY CHECK (length(auditoria_id) = 36),
     auditor_id TEXT NOT NULL CHECK (length(auditor_id) = 36),
@@ -2233,8 +1948,6 @@ CREATE TABLE aud_auditoria (
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_informe_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- HALLAZGO · TRANSACCIONAL · I · Hallazgo de una auditoría ligado al artículo incumplido.
 CREATE TABLE aud_hallazgo (
     hallazgo_id TEXT PRIMARY KEY CHECK (length(hallazgo_id) = 36),
     auditoria_id TEXT NOT NULL CHECK (length(auditoria_id) = 36),
@@ -2247,8 +1960,6 @@ CREATE TABLE aud_hallazgo (
     FOREIGN KEY (auditoria_id) REFERENCES aud_auditoria (auditoria_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PLAN_ACCION · TRANSACCIONAL · E · Acción correctiva comprometida para un hallazgo.
 CREATE TABLE aud_plan_accion (
     plan_accion_id TEXT PRIMARY KEY CHECK (length(plan_accion_id) = 36),
     hallazgo_id TEXT NOT NULL CHECK (length(hallazgo_id) = 36),
@@ -2259,8 +1970,6 @@ CREATE TABLE aud_plan_accion (
     FOREIGN KEY (hallazgo_id) REFERENCES aud_hallazgo (hallazgo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (responsable_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SEGUIMIENTO · TRANSACCIONAL · I · Verificación del avance de un plan de acción.
 CREATE TABLE aud_seguimiento (
     seguimiento_id TEXT PRIMARY KEY CHECK (length(seguimiento_id) = 36),
     plan_accion_id TEXT NOT NULL CHECK (length(plan_accion_id) = 36),
@@ -2270,8 +1979,6 @@ CREATE TABLE aud_seguimiento (
     FOREIGN KEY (plan_accion_id) REFERENCES aud_plan_accion (plan_accion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (verificado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EVIDENCIA · ASOCIATIVA · I · Evidencia que sustenta un hallazgo.
 CREATE TABLE aud_evidencia (
     evidencia_id TEXT PRIMARY KEY CHECK (length(evidencia_id) = 36),
     hallazgo_id TEXT NOT NULL CHECK (length(hallazgo_id) = 36),
@@ -2279,8 +1986,6 @@ CREATE TABLE aud_evidencia (
     FOREIGN KEY (hallazgo_id) REFERENCES aud_hallazgo (hallazgo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- POLITICA_RETENCION · PARAMETRO · V · Años de conservación por tipo de registro y su evento de inicio.
 CREATE TABLE aud_politica_retencion (
     politica_retencion_id TEXT PRIMARY KEY CHECK (length(politica_retencion_id) = 36),
     tipo_registro TEXT NOT NULL CHECK (length(trim(tipo_registro)) > 0 AND length(tipo_registro) <= 200),
@@ -2290,8 +1995,6 @@ CREATE TABLE aud_politica_retencion (
     articulo_id TEXT NOT NULL CHECK (length(articulo_id) = 36),
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EVALUACION_RIESGO_PRODUCTO · TRANSACCIONAL · I · Evaluación de riesgo de lavado previa al lanzamiento de un producto.
 CREATE TABLE pla_evaluacion_riesgo_producto (
     evaluacion_riesgo_id TEXT PRIMARY KEY CHECK (length(evaluacion_riesgo_id) = 36),
     producto_id TEXT NOT NULL CHECK (length(producto_id) = 36),
@@ -2303,8 +2006,6 @@ CREATE TABLE pla_evaluacion_riesgo_producto (
     FOREIGN KEY (producto_id) REFERENCES cmp_producto_financiero (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- RETENCION_FONDOS · TRANSACCIONAL · I · Fondos retenidos por presunta actividad ilícita y su transferencia al BCE.
 CREATE TABLE pla_retencion_fondos (
     retencion_id TEXT PRIMARY KEY CHECK (length(retencion_id) = 36),
     alerta_lavado_id TEXT NOT NULL CHECK (length(alerta_lavado_id) = 36),
@@ -2316,8 +2017,6 @@ CREATE TABLE pla_retencion_fondos (
     FOREIGN KEY (alerta_lavado_id) REFERENCES pla_alerta_lavado (alerta_lavado_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- DATOS_TRANSFERENCIA · TRANSACCIONAL · I · Originador y beneficiario de una transferencia.
 CREATE TABLE pla_datos_transferencia (
     mov_banco_id TEXT PRIMARY KEY CHECK (length(mov_banco_id) = 36),
     originador_nombre TEXT NOT NULL CHECK (length(trim(originador_nombre)) > 0 AND length(originador_nombre) <= 200),
@@ -2328,8 +2027,6 @@ CREATE TABLE pla_datos_transferencia (
     referencia_unica TEXT NOT NULL CHECK (length(trim(referencia_unica)) > 0 AND length(referencia_unica) <= 200),
     FOREIGN KEY (mov_banco_id) REFERENCES tes_movimiento_bancario (mov_banco_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CONTRAPARTE · MAESTRO · E · Rol de una persona sujeto a debida diligencia: socio, dignatario, empleado o proveedor.
 CREATE TABLE pla_contraparte (
     contraparte_id TEXT PRIMARY KEY CHECK (length(contraparte_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -2342,8 +2039,6 @@ CREATE TABLE pla_contraparte (
     CHECK (hasta IS NULL OR hasta >= desde),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- FORMULARIO_CONOZCA · DOCUMENTAL · I · Formulario conozca a su contraparte.
 CREATE TABLE pla_formulario_conozca (
     formulario_id TEXT PRIMARY KEY CHECK (length(formulario_id) = 36),
     contraparte_id TEXT NOT NULL CHECK (length(contraparte_id) = 36),
@@ -2356,8 +2051,6 @@ CREATE TABLE pla_formulario_conozca (
     FOREIGN KEY (contraparte_id) REFERENCES pla_contraparte (contraparte_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- DECLARACION_PEP · TRANSACCIONAL · V · Declaración de persona expuesta políticamente y su aprobación.
 CREATE TABLE pla_declaracion_pep (
     pep_id TEXT PRIMARY KEY CHECK (length(pep_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -2373,15 +2066,11 @@ CREATE TABLE pla_declaracion_pep (
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (aprobado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- LISTA_CONTROL · CATALOGO · V · Listas nacionales e internacionales contra las que se verifica a las personas.
 CREATE TABLE pla_lista_control (
     lista_id TEXT PRIMARY KEY CHECK (length(lista_id) = 36),
     fuente TEXT NOT NULL CHECK (length(trim(fuente)) > 0 AND length(fuente) <= 200),
     fecha_version TEXT NOT NULL CHECK (date(fecha_version) IS fecha_version)
 ) STRICT;
-
--- CONSULTA_LISTA · BITACORA · I · Constancia de cada consulta a listas, con su resultado.
 CREATE TABLE pla_consulta_lista (
     consulta_lista_id TEXT PRIMARY KEY CHECK (length(consulta_lista_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -2396,8 +2085,6 @@ CREATE TABLE pla_consulta_lista (
     FOREIGN KEY (responsable_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- FACTOR_RIESGO · PARAMETRO · V · Factores de la matriz de riesgo de lavado y sus pesos.
 CREATE TABLE pla_factor_riesgo (
     factor_id TEXT PRIMARY KEY CHECK (length(factor_id) = 36),
     dimension TEXT NOT NULL CHECK (dimension IN ('CONTRAPARTE', 'PRODUCTO', 'CANAL', 'GEOGRAFIA')),
@@ -2405,8 +2092,6 @@ CREATE TABLE pla_factor_riesgo (
     peso INTEGER NOT NULL CHECK (abs(peso) <= 999999999),
     metodologia_version INTEGER NOT NULL CHECK (metodologia_version >= 0)
 ) STRICT;
-
--- PERFIL_RIESGO · CORTE · C · Perfil de riesgo total de una contraparte en una fecha.
 CREATE TABLE pla_perfil_riesgo (
     perfil_riesgo_id TEXT PRIMARY KEY CHECK (length(perfil_riesgo_id) = 36),
     contraparte_id TEXT NOT NULL CHECK (length(contraparte_id) = 36),
@@ -2416,8 +2101,6 @@ CREATE TABLE pla_perfil_riesgo (
     metodologia_version INTEGER NOT NULL CHECK (metodologia_version >= 0),
     FOREIGN KEY (contraparte_id) REFERENCES pla_contraparte (contraparte_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PERFIL_RIESGO_DETALLE · ASOCIATIVA · C · Valor de cada factor en un perfil de riesgo.
 CREATE TABLE pla_perfil_riesgo_detalle (
     perfil_riesgo_id TEXT NOT NULL CHECK (length(perfil_riesgo_id) = 36),
     factor_id TEXT NOT NULL CHECK (length(factor_id) = 36),
@@ -2428,8 +2111,6 @@ CREATE TABLE pla_perfil_riesgo_detalle (
     FOREIGN KEY (perfil_riesgo_id) REFERENCES pla_perfil_riesgo (perfil_riesgo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (factor_id) REFERENCES pla_factor_riesgo (factor_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- PERFIL_TRANSACCIONAL · CORTE · C · Comportamiento transaccional mensual de una contraparte.
 CREATE TABLE pla_perfil_transaccional (
     contraparte_id TEXT NOT NULL CHECK (length(contraparte_id) = 36),
     periodo TEXT NOT NULL CHECK (length(periodo) <= 30),
@@ -2440,8 +2121,6 @@ CREATE TABLE pla_perfil_transaccional (
     PRIMARY KEY (contraparte_id, periodo),
     FOREIGN KEY (contraparte_id) REFERENCES pla_contraparte (contraparte_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- DEBIDA_DILIGENCIA · TRANSACCIONAL · I · Debida diligencia simplificada o reforzada y sus etapas.
 CREATE TABLE pla_debida_diligencia (
     dd_id TEXT PRIMARY KEY CHECK (length(dd_id) = 36),
     contraparte_id TEXT NOT NULL CHECK (length(contraparte_id) = 36),
@@ -2457,8 +2136,6 @@ CREATE TABLE pla_debida_diligencia (
     FOREIGN KEY (contraparte_id) REFERENCES pla_contraparte (contraparte_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (analista_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- FORMULARIO_LICITUD · DOCUMENTAL · I · Formulario de licitud de fondos desde USD 5.000 en efectivo al mes.
 CREATE TABLE pla_formulario_licitud (
     licitud_id TEXT PRIMARY KEY CHECK (length(licitud_id) = 36),
     transaccion_id TEXT NOT NULL UNIQUE CHECK (length(transaccion_id) = 36),
@@ -2475,16 +2152,12 @@ CREATE TABLE pla_formulario_licitud (
     FOREIGN KEY (contraparte_id) REFERENCES pla_contraparte (contraparte_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SENAL_ALERTA · CATALOGO · V · Señales de alerta y tipologías.
 CREATE TABLE pla_senal_alerta (
     senal_id TEXT PRIMARY KEY CHECK (length(senal_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
     descripcion TEXT NOT NULL CHECK (length(trim(descripcion)) > 0 AND length(descripcion) <= 2000),
     tipologia TEXT NOT NULL CHECK (length(trim(tipologia)) > 0 AND length(tipologia) <= 2000)
 ) STRICT;
-
--- ALERTA_LAVADO · TRANSACCIONAL · E · Alerta de posible lavado, su revisión y la decisión documentada del oficial de cumplimiento. Acceso reservado al oficial de cumplimiento.
 CREATE TABLE pla_alerta_lavado (
     alerta_lavado_id TEXT PRIMARY KEY CHECK (length(alerta_lavado_id) = 36),
     contraparte_id TEXT CHECK (length(contraparte_id) = 36),
@@ -2503,8 +2176,6 @@ CREATE TABLE pla_alerta_lavado (
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (oficial_id) REFERENCES pla_oficial_cumplimiento (oficial_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REPORTE_ROS · TRANSACCIONAL · I · Reporte de operación sospechosa enviado a la UAFE. Acceso reservado.
 CREATE TABLE pla_reporte_ros (
     ros_id TEXT PRIMARY KEY CHECK (length(ros_id) = 36),
     alerta_lavado_id TEXT NOT NULL CHECK (length(alerta_lavado_id) = 36),
@@ -2519,8 +2190,6 @@ CREATE TABLE pla_reporte_ros (
     FOREIGN KEY (sesion_comite_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (reporte_emitido_id) REFERENCES rep_reporte_emitido (reporte_emitido_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- OFICIAL_CUMPLIMIENTO · MAESTRO · E · Oficial de cumplimiento calificado por la SEPS, con su código UAFE.
 CREATE TABLE pla_oficial_cumplimiento (
     oficial_id TEXT PRIMARY KEY CHECK (length(oficial_id) = 36),
     contraparte_id TEXT NOT NULL CHECK (length(contraparte_id) = 36),
@@ -2545,8 +2214,6 @@ CREATE TABLE pla_oficial_cumplimiento (
     FOREIGN KEY (archivo_aviso_salida_seps_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_aviso_salida_uafe_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PLAN_ANUAL_PLA · TRANSACCIONAL · I · Plan e informe anual del oficial de cumplimiento.
 CREATE TABLE pla_plan_anual_pla (
     plan_pla_id TEXT PRIMARY KEY CHECK (length(plan_pla_id) = 36),
     anio INTEGER NOT NULL CHECK (anio >= 0),
@@ -2557,8 +2224,6 @@ CREATE TABLE pla_plan_anual_pla (
     FOREIGN KEY (resolucion_aprobacion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_informe_anual_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CAPACITACION_PLA · TRANSACCIONAL · I · Capacitación en prevención de lavado.
 CREATE TABLE pla_capacitacion_pla (
     capacitacion_id TEXT PRIMARY KEY CHECK (length(capacitacion_id) = 36),
     plan_pla_id TEXT NOT NULL CHECK (length(plan_pla_id) = 36),
@@ -2567,8 +2232,6 @@ CREATE TABLE pla_capacitacion_pla (
     horas INTEGER NOT NULL CHECK (horas >= 0),
     FOREIGN KEY (plan_pla_id) REFERENCES pla_plan_anual_pla (plan_pla_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ASISTENCIA_CAPACITACION · ASOCIATIVA · I · Asistencia a una capacitación.
 CREATE TABLE pla_asistencia_capacitacion (
     capacitacion_id TEXT NOT NULL CHECK (length(capacitacion_id) = 36),
     contraparte_id TEXT NOT NULL CHECK (length(contraparte_id) = 36),
@@ -2577,14 +2240,10 @@ CREATE TABLE pla_asistencia_capacitacion (
     FOREIGN KEY (capacitacion_id) REFERENCES pla_capacitacion_pla (capacitacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (contraparte_id) REFERENCES pla_contraparte (contraparte_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- MANUAL_INTERNO · MAESTRO · E · Manuales internos: prevención de lavado, captaciones, crédito, código de ética.
 CREATE TABLE pla_manual_interno (
     manual_id TEXT PRIMARY KEY CHECK (length(manual_id) = 36),
     tipo TEXT NOT NULL CHECK (tipo IN ('PLA', 'CAPTACIONES', 'CREDITO', 'CODIGO_ETICA'))
 ) STRICT;
-
--- VERSION_MANUAL · DOCUMENTAL · V · Versión aprobada de un manual y su envío a la SEPS.
 CREATE TABLE pla_version_manual (
     version_manual_id TEXT PRIMARY KEY CHECK (length(version_manual_id) = 36),
     manual_id TEXT NOT NULL CHECK (length(manual_id) = 36),
@@ -2599,8 +2258,6 @@ CREATE TABLE pla_version_manual (
     FOREIGN KEY (resolucion_aprobacion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ESTRUCTURA_REPORTE · PARAMETRO · V · Estructura de información de un ente (B11, D01, S01, C01, C02, OF01, RESU) con su versión y formato.
 CREATE TABLE rep_estructura_reporte (
     estructura_id TEXT PRIMARY KEY CHECK (length(estructura_id) = 36),
     ente_id TEXT NOT NULL CHECK (length(ente_id) = 36),
@@ -2618,8 +2275,6 @@ CREATE TABLE rep_estructura_reporte (
     FOREIGN KEY (ente_id) REFERENCES reg_ente_regulador (ente_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (requiere_estructura_id) REFERENCES rep_estructura_reporte (estructura_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-
--- CAMPO_ESTRUCTURA · PARAMETRO · V · Campo de una estructura y el atributo del modelo que lo alimenta.
 CREATE TABLE rep_campo_estructura (
     campo_id TEXT PRIMARY KEY CHECK (length(campo_id) = 36),
     estructura_id TEXT NOT NULL CHECK (length(estructura_id) = 36),
@@ -2634,8 +2289,6 @@ CREATE TABLE rep_campo_estructura (
     FOREIGN KEY (estructura_id) REFERENCES rep_estructura_reporte (estructura_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (catalogo_id) REFERENCES cmp_catalogo_externo (catalogo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REGLA_CUADRE · PARAMETRO · V · Comparación de un reporte contra cuentas contables.
 CREATE TABLE rep_regla_cuadre (
     regla_cuadre_id TEXT PRIMARY KEY CHECK (length(regla_cuadre_id) = 36),
     estructura_id TEXT NOT NULL CHECK (length(estructura_id) = 36),
@@ -2646,8 +2299,6 @@ CREATE TABLE rep_regla_cuadre (
     FOREIGN KEY (estructura_id) REFERENCES rep_estructura_reporte (estructura_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cuenta_contable_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- OBLIGACION_REPORTE · PARAMETRO · V · Obligación de reporte con su periodicidad y plazo.
 CREATE TABLE rep_obligacion_reporte (
     obligacion_id TEXT PRIMARY KEY CHECK (length(obligacion_id) = 36),
     ente_id TEXT NOT NULL CHECK (length(ente_id) = 36),
@@ -2662,8 +2313,6 @@ CREATE TABLE rep_obligacion_reporte (
     FOREIGN KEY (norma_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (estructura_id) REFERENCES rep_estructura_reporte (estructura_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REPORTE_EMITIDO · DOCUMENTAL · I · Emisión de un reporte normativo o de una instantánea gerencial: estructura enviada, estado financiero firmado o indicadores de un corte. No se modifica; una corrección es una emisión nueva que la reemplaza.
 CREATE TABLE rep_reporte_emitido (
     reporte_emitido_id TEXT PRIMARY KEY CHECK (length(reporte_emitido_id) = 36),
     clase TEXT NOT NULL CHECK (clase IN ('NORMATIVO', 'GERENCIAL')),
@@ -2707,8 +2356,6 @@ CREATE TABLE rep_reporte_emitido (
     FOREIGN KEY (sesion_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (acuse_archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REPORTE_EMITIDO_LINEA · ASOCIATIVA · I · Renglón de una emisión: saldo de una cuenta, valor de un indicador, operación del RESU o resultado de un cuadre.
 CREATE TABLE rep_reporte_emitido_linea (
     reporte_emitido_id TEXT NOT NULL CHECK (length(reporte_emitido_id) = 36),
     linea INTEGER NOT NULL CHECK (linea >= 0),
@@ -2739,11 +2386,37 @@ CREATE TABLE rep_reporte_emitido_linea (
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- INDICADOR · PARAMETRO · V · Indicador gerencial o normativo, su fórmula y la vista que lo calcula.
 CREATE TABLE rep_indicador (
     indicador_id TEXT PRIMARY KEY CHECK (length(indicador_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
     formula TEXT NOT NULL CHECK (length(trim(formula)) > 0 AND length(formula) <= 2000),
     umbral_alerta INTEGER CHECK (abs(umbral_alerta) <= 999999999)
+) STRICT;
+CREATE TABLE reg_fecha_operativa (
+    fecha_operativa_id TEXT PRIMARY KEY CHECK (length(fecha_operativa_id) = 36),
+    fecha_negocio TEXT NOT NULL UNIQUE CHECK (date(fecha_negocio) IS fecha_negocio),
+    estado TEXT NOT NULL DEFAULT 'ABIERTA' CHECK (estado IN ('ABIERTA', 'EN_CIERRE', 'CERRADA')),
+    abierta_en TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%S', abierta_en) IS substr(abierta_en, 1, 19) AND abierta_en LIKE '%Z'),
+    cerrada_en TEXT CHECK (strftime('%Y-%m-%dT%H:%M:%S', cerrada_en) IS substr(cerrada_en, 1, 19) AND cerrada_en LIKE '%Z'),
+    ejecucion_cierre_id TEXT CHECK (length(ejecucion_cierre_id) = 36),
+    abierta_por TEXT NOT NULL CHECK (length(abierta_por) = 36),
+    CHECK (cerrada_en IS NULL OR estado = 'CERRADA'),
+    FOREIGN KEY (ejecucion_cierre_id) REFERENCES aud_ejecucion_proceso (ejecucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (abierta_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+) STRICT;
+CREATE TABLE aud_intencion_financiera (
+    intencion_financiera_id TEXT PRIMARY KEY CHECK (length(intencion_financiera_id) = 36),
+    version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+    tipo_operacion TEXT NOT NULL CHECK (length(trim(tipo_operacion)) > 0 AND length(tipo_operacion) <= 100),
+    cuenta_id TEXT CHECK (length(cuenta_id) = 36),
+    componente_id TEXT CHECK (length(componente_id) = 36),
+    monto_centavos INTEGER NOT NULL CHECK (monto_centavos > 0 AND abs(monto_centavos) <= 999999999999999),
+    turno_id TEXT CHECK (length(turno_id) = 36),
+    fecha_operativa TEXT NOT NULL CHECK (date(fecha_operativa) IS fecha_operativa),
+    solicitante_id TEXT NOT NULL CHECK (length(solicitante_id) = 36),
+    payload_canonico_json TEXT NOT NULL CHECK (length(trim(payload_canonico_json)) > 0),
+    huella_intencion TEXT NOT NULL CHECK (length(huella_intencion) = 64 AND huella_intencion NOT GLOB '*[^0-9a-f]*'),
+    creada_en TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%S', creada_en) IS substr(creada_en, 1, 19) AND creada_en LIKE '%Z'),
+    FOREIGN KEY (turno_id) REFERENCES tes_turno_caja (turno_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (solicitante_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;

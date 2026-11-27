@@ -1,0 +1,4432 @@
+{
+  "cabecera": "-- Modelo fisico SQLite · Caja de ahorro / caja comunal · generado desde el diccionario de datos v1.7",
+  "politica_retencion_auditoria": "01920000-0000-7000-8000-0000000000b1",
+  "no_delete": [
+    {
+      "tabla": "cmp_producto_financiero",
+      "regla": "V"
+    },
+    {
+      "tabla": "cmp_archivo_digital",
+      "regla": "I"
+    },
+    {
+      "tabla": "cmp_catalogo_externo",
+      "regla": "V"
+    },
+    {
+      "tabla": "cmp_valor_catalogo",
+      "regla": "V"
+    },
+    {
+      "tabla": "cmp_homologacion_codigo",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_provincia",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_canton",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_parroquia",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_grupo_caja",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_historial_grupo",
+      "regla": "C"
+    },
+    {
+      "tabla": "reg_requisito_cargo",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_ente_regulador",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_jerarquia_normativa",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_conflicto_normativo",
+      "regla": "I"
+    },
+    {
+      "tabla": "reg_validacion_jerarquica",
+      "regla": "I"
+    },
+    {
+      "tabla": "reg_norma",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_articulo_norma",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_parametro_normativo",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_regla_cumplimiento",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_evaluacion_cumplimiento",
+      "regla": "I"
+    },
+    {
+      "tabla": "gob_verificacion_requisito",
+      "regla": "I"
+    },
+    {
+      "tabla": "gob_sesion",
+      "regla": "I"
+    },
+    {
+      "tabla": "gob_resolucion_organo",
+      "regla": "I"
+    },
+    {
+      "tabla": "per_persona_direccion",
+      "regla": "V"
+    },
+    {
+      "tabla": "per_tipo_relacion",
+      "regla": "V"
+    },
+    {
+      "tabla": "per_persona_relacion",
+      "regla": "V"
+    },
+    {
+      "tabla": "per_consentimiento_datos",
+      "regla": "I"
+    },
+    {
+      "tabla": "per_verificacion_vinculo",
+      "regla": "I"
+    },
+    {
+      "tabla": "per_socio_estado_hist",
+      "regla": "I"
+    },
+    {
+      "tabla": "per_concepto_cargo",
+      "regla": "V"
+    },
+    {
+      "tabla": "per_cargo_socio",
+      "regla": "I"
+    },
+    {
+      "tabla": "per_liquidacion_haberes",
+      "regla": "I"
+    },
+    {
+      "tabla": "aho_componente_ahorro",
+      "regla": "V"
+    },
+    {
+      "tabla": "aho_tasa_ahorro",
+      "regla": "V"
+    },
+    {
+      "tabla": "aho_movimiento_ahorro",
+      "regla": "I"
+    },
+    {
+      "tabla": "aho_interes_ahorro_diario",
+      "regla": "I"
+    },
+    {
+      "tabla": "aho_capitalizacion_ahorro",
+      "regla": "I"
+    },
+    {
+      "tabla": "aho_corte_cuenta_ahorro",
+      "regla": "C"
+    },
+    {
+      "tabla": "cre_segmento_credito",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_tasa_maxima",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_producto_credito",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_canal_pago",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_orden_imputacion",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_solicitud_credito",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_credito",
+      "regla": "I",
+      "mensaje": "cre_credito: operacion financiera no eliminable (DEC-05)"
+    },
+    {
+      "tabla": "cre_titulo_credito",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_cargo_credito",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_gestion_cobranza",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_limite_exposicion",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_criterio_tasa",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_perfil_sujeto_credito",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_requisito_documental",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_analisis_credito",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_consulta_buro",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_nivel_aprobacion",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_aprobacion_credito",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_excepcion_credito",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_documento_credito",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_credito_garantia",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_credito_origen",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_desembolso",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_medida_alivio",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_medida_alivio_territorio",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_credito_alivio",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_cancelacion_anticipada",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_revision_cartera",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_revision_expediente",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_dacion_pago",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_remate_garantia",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_castigo_credito",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_pago_credito",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_pago_detalle",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_matriz_calificacion",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_politica_provision",
+      "regla": "V"
+    },
+    {
+      "tabla": "cre_corte_credito",
+      "regla": "C"
+    },
+    {
+      "tabla": "cre_calificacion_activo",
+      "regla": "C"
+    },
+    {
+      "tabla": "cre_informe_calificacion",
+      "regla": "I"
+    },
+    {
+      "tabla": "cre_informe_calificacion_linea",
+      "regla": "I"
+    },
+    {
+      "tabla": "tes_tipo_transaccion",
+      "regla": "V"
+    },
+    {
+      "tabla": "tes_transaccion",
+      "regla": "I"
+    },
+    {
+      "tabla": "tes_turno_caja",
+      "regla": "I"
+    },
+    {
+      "tabla": "tes_arqueo_caja",
+      "regla": "I"
+    },
+    {
+      "tabla": "tes_arqueo_detalle",
+      "regla": "I"
+    },
+    {
+      "tabla": "tes_movimiento_bancario",
+      "regla": "I"
+    },
+    {
+      "tabla": "tes_conciliacion_bancaria",
+      "regla": "I"
+    },
+    {
+      "tabla": "tes_depreciacion",
+      "regla": "I"
+    },
+    {
+      "tabla": "con_plan_cuenta",
+      "regla": "V"
+    },
+    {
+      "tabla": "con_asiento_contable",
+      "regla": "I"
+    },
+    {
+      "tabla": "con_asiento_detalle",
+      "regla": "I"
+    },
+    {
+      "tabla": "con_matriz_contable",
+      "regla": "V"
+    },
+    {
+      "tabla": "con_saldo_contable",
+      "regla": "C"
+    },
+    {
+      "tabla": "con_cierre_ejercicio",
+      "regla": "I"
+    },
+    {
+      "tabla": "con_reserva_legal",
+      "regla": "I"
+    },
+    {
+      "tabla": "con_distribucion_excedente",
+      "regla": "I"
+    },
+    {
+      "tabla": "con_excedente_socio",
+      "regla": "I"
+    },
+    {
+      "tabla": "con_presupuesto",
+      "regla": "V"
+    },
+    {
+      "tabla": "con_concepto_nomina",
+      "regla": "V"
+    },
+    {
+      "tabla": "con_rol_pagos",
+      "regla": "I"
+    },
+    {
+      "tabla": "con_rol_pagos_detalle",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_incidente_seguridad",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_evidencia_incidente",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_solicitud_derecho_datos",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_verificacion_independiente_pla",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_rol",
+      "regla": "V"
+    },
+    {
+      "tabla": "aud_usuario_rol",
+      "regla": "V"
+    },
+    {
+      "tabla": "aud_rol_permiso",
+      "regla": "V"
+    },
+    {
+      "tabla": "aud_incompatibilidad_rol",
+      "regla": "V"
+    },
+    {
+      "tabla": "aud_sesion_usuario",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_bitacora_auditoria",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_sello_bitacora",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_log_acceso_dato",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_solicitud_aprobacion",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_plan_trabajo_control",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_auditoria",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_hallazgo",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_seguimiento",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_evidencia",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_politica_retencion",
+      "regla": "V"
+    },
+    {
+      "tabla": "pla_evaluacion_riesgo_producto",
+      "regla": "I"
+    },
+    {
+      "tabla": "pla_retencion_fondos",
+      "regla": "I"
+    },
+    {
+      "tabla": "pla_datos_transferencia",
+      "regla": "I"
+    },
+    {
+      "tabla": "pla_formulario_conozca",
+      "regla": "I"
+    },
+    {
+      "tabla": "pla_declaracion_pep",
+      "regla": "V"
+    },
+    {
+      "tabla": "pla_lista_control",
+      "regla": "V"
+    },
+    {
+      "tabla": "pla_consulta_lista",
+      "regla": "I"
+    },
+    {
+      "tabla": "pla_factor_riesgo",
+      "regla": "V"
+    },
+    {
+      "tabla": "pla_perfil_riesgo",
+      "regla": "C"
+    },
+    {
+      "tabla": "pla_perfil_riesgo_detalle",
+      "regla": "C"
+    },
+    {
+      "tabla": "pla_perfil_transaccional",
+      "regla": "C"
+    },
+    {
+      "tabla": "pla_debida_diligencia",
+      "regla": "I"
+    },
+    {
+      "tabla": "pla_formulario_licitud",
+      "regla": "I"
+    },
+    {
+      "tabla": "pla_senal_alerta",
+      "regla": "V"
+    },
+    {
+      "tabla": "pla_reporte_ros",
+      "regla": "I"
+    },
+    {
+      "tabla": "pla_plan_anual_pla",
+      "regla": "I"
+    },
+    {
+      "tabla": "pla_capacitacion_pla",
+      "regla": "I"
+    },
+    {
+      "tabla": "pla_asistencia_capacitacion",
+      "regla": "I"
+    },
+    {
+      "tabla": "pla_version_manual",
+      "regla": "V"
+    },
+    {
+      "tabla": "rep_estructura_reporte",
+      "regla": "V"
+    },
+    {
+      "tabla": "rep_campo_estructura",
+      "regla": "V"
+    },
+    {
+      "tabla": "rep_regla_cuadre",
+      "regla": "V"
+    },
+    {
+      "tabla": "rep_obligacion_reporte",
+      "regla": "V"
+    },
+    {
+      "tabla": "rep_reporte_emitido",
+      "regla": "I"
+    },
+    {
+      "tabla": "rep_reporte_emitido_linea",
+      "regla": "I"
+    },
+    {
+      "tabla": "rep_indicador",
+      "regla": "V"
+    },
+    {
+      "tabla": "aho_saldo_componente",
+      "regla": "I",
+      "when": "OLD.saldo <> 0 OR EXISTS (SELECT 1 FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = OLD.cuenta_ahorro_id AND m.componente_id = OLD.componente_id)",
+      "mensaje": "aho_saldo_componente: no eliminable mientras registre saldo o movimientos"
+    },
+    {
+      "tabla": "aud_comando_procesado",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_ejecucion_proceso",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_suplencia_rol",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_feriado",
+      "regla": "V"
+    },
+    {
+      "tabla": "reg_fecha_operativa",
+      "regla": "I"
+    },
+    {
+      "tabla": "aud_intencion_financiera",
+      "regla": "I"
+    }
+  ],
+  "aud_bitacora": [
+    {
+      "tabla": "cmp_producto_financiero",
+      "pk": [
+        "producto_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cmp_archivo_digital",
+      "pk": [
+        "archivo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cmp_catalogo_externo",
+      "pk": [
+        "catalogo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cmp_valor_catalogo",
+      "pk": [
+        "valor_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cmp_homologacion_codigo",
+      "pk": [
+        "homologacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_institucion",
+      "pk": [
+        "institucion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_oficina",
+      "pk": [
+        "oficina_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_provincia",
+      "pk": [
+        "provincia_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_canton",
+      "pk": [
+        "canton_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_parroquia",
+      "pk": [
+        "parroquia_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_grupo_caja",
+      "pk": [
+        "grupo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_historial_grupo",
+      "pk": [
+        "institucion_id",
+        "fecha_corte"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_requisito_cargo",
+      "pk": [
+        "requisito_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_vinculo_comun",
+      "pk": [
+        "vinculo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_ente_regulador",
+      "pk": [
+        "ente_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_jerarquia_normativa",
+      "pk": [
+        "nivel"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_conflicto_normativo",
+      "pk": [
+        "conflicto_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_validacion_jerarquica",
+      "pk": [
+        "validacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_norma",
+      "pk": [
+        "norma_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_articulo_norma",
+      "pk": [
+        "articulo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_parametro_normativo",
+      "pk": [
+        "parametro_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_regla_cumplimiento",
+      "pk": [
+        "regla_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_evaluacion_cumplimiento",
+      "pk": [
+        "evaluacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "reg_alerta_cumplimiento",
+      "pk": [
+        "alerta_cumplimiento_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "gob_organo",
+      "pk": [
+        "organo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "gob_dignatario",
+      "pk": [
+        "dignatario_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "gob_verificacion_requisito",
+      "pk": [
+        "verificacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "gob_sesion",
+      "pk": [
+        "sesion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "gob_resolucion_organo",
+      "pk": [
+        "resolucion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "per_persona",
+      "pk": [
+        "persona_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ],
+      "campos_json": [
+        {
+          "clave": "persona_id",
+          "expr": "{P}.persona_id"
+        },
+        {
+          "clave": "tipo_persona",
+          "expr": "{P}.tipo_persona"
+        },
+        {
+          "clave": "tipo_identificacion",
+          "expr": "{P}.tipo_identificacion"
+        },
+        {
+          "clave": "huella_identificacion",
+          "expr": "sha256(COALESCE({P}.identificacion, ''))"
+        },
+        {
+          "clave": "en_registro_emprendimiento",
+          "expr": "{P}.en_registro_emprendimiento"
+        },
+        {
+          "clave": "es_pep",
+          "expr": "{P}.es_pep"
+        },
+        {
+          "clave": "registrado_en",
+          "expr": "{P}.registrado_en"
+        }
+      ]
+    },
+    {
+      "tabla": "per_socio",
+      "pk": [
+        "socio_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "per_empleado",
+      "pk": [
+        "empleado_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "per_proveedor",
+      "pk": [
+        "proveedor_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "per_persona_direccion",
+      "pk": [
+        "direccion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ],
+      "campos_json": [
+        {
+          "clave": "direccion_id",
+          "expr": "{P}.direccion_id"
+        },
+        {
+          "clave": "persona_id",
+          "expr": "{P}.persona_id"
+        },
+        {
+          "clave": "parroquia_id",
+          "expr": "{P}.parroquia_id"
+        },
+        {
+          "clave": "tipo",
+          "expr": "{P}.tipo"
+        },
+        {
+          "clave": "huella_direccion",
+          "expr": "sha256(COALESCE({P}.direccion, ''))"
+        },
+        {
+          "clave": "vigente_desde",
+          "expr": "{P}.vigente_desde"
+        },
+        {
+          "clave": "vigente_hasta",
+          "expr": "{P}.vigente_hasta"
+        }
+      ]
+    },
+    {
+      "tabla": "per_persona_contacto",
+      "pk": [
+        "contacto_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ],
+      "campos_json": [
+        {
+          "clave": "contacto_id",
+          "expr": "{P}.contacto_id"
+        },
+        {
+          "clave": "persona_id",
+          "expr": "{P}.persona_id"
+        },
+        {
+          "clave": "tipo",
+          "expr": "{P}.tipo"
+        },
+        {
+          "clave": "huella_valor",
+          "expr": "sha256(COALESCE({P}.valor, ''))"
+        },
+        {
+          "clave": "principal",
+          "expr": "{P}.principal"
+        }
+      ]
+    },
+    {
+      "tabla": "per_tipo_relacion",
+      "pk": [
+        "tipo_relacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "per_persona_relacion",
+      "pk": [
+        "relacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "per_consentimiento_datos",
+      "pk": [
+        "consentimiento_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "per_verificacion_vinculo",
+      "pk": [
+        "verificacion_vinculo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "per_socio_estado_hist",
+      "pk": [
+        "hist_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "per_concepto_cargo",
+      "pk": [
+        "concepto_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "per_cargo_socio",
+      "pk": [
+        "cargo_socio_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "per_liquidacion_haberes",
+      "pk": [
+        "liquidacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aho_cuenta_ahorro",
+      "pk": [
+        "cuenta_ahorro_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aho_componente_ahorro",
+      "pk": [
+        "componente_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aho_saldo_componente",
+      "pk": [
+        "cuenta_ahorro_id",
+        "componente_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aho_tasa_ahorro",
+      "pk": [
+        "tasa_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aho_movimiento_ahorro",
+      "pk": [
+        "movimiento_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aho_interes_ahorro_diario",
+      "pk": [
+        "devengo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aho_capitalizacion_ahorro",
+      "pk": [
+        "capitalizacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aho_corte_cuenta_ahorro",
+      "pk": [
+        "cuenta_ahorro_id",
+        "fecha_corte"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aho_bloqueo_ahorro",
+      "pk": [
+        "bloqueo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_segmento_credito",
+      "pk": [
+        "segmento_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_tasa_maxima",
+      "pk": [
+        "tasa_maxima_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_producto_credito",
+      "pk": [
+        "producto_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_canal_pago",
+      "pk": [
+        "canal_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_orden_imputacion",
+      "pk": [
+        "producto_id",
+        "canal_id",
+        "componente"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_solicitud_credito",
+      "pk": [
+        "solicitud_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_credito",
+      "pk": [
+        "credito_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_titulo_credito",
+      "pk": [
+        "titulo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_garante_credito",
+      "pk": [
+        "garante_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_cuota_credito",
+      "pk": [
+        "cuota_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_cargo_credito",
+      "pk": [
+        "cargo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_gestion_cobranza",
+      "pk": [
+        "gestion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_limite_exposicion",
+      "pk": [
+        "limite_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_criterio_tasa",
+      "pk": [
+        "criterio_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_perfil_sujeto_credito",
+      "pk": [
+        "perfil_sujeto_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_requisito_documental",
+      "pk": [
+        "requisito_documental_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_analisis_credito",
+      "pk": [
+        "analisis_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_consulta_buro",
+      "pk": [
+        "consulta_buro_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_nivel_aprobacion",
+      "pk": [
+        "nivel_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_aprobacion_credito",
+      "pk": [
+        "aprobacion_credito_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_excepcion_credito",
+      "pk": [
+        "excepcion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_expediente_credito",
+      "pk": [
+        "expediente_credito_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_documento_credito",
+      "pk": [
+        "documento_credito_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_garantia_real",
+      "pk": [
+        "garantia_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_credito_garantia",
+      "pk": [
+        "credito_id",
+        "garantia_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_credito_origen",
+      "pk": [
+        "credito_id",
+        "credito_anterior_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_desembolso",
+      "pk": [
+        "desembolso_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_medida_alivio",
+      "pk": [
+        "medida_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_medida_alivio_territorio",
+      "pk": [
+        "medida_id",
+        "provincia_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_credito_alivio",
+      "pk": [
+        "credito_id",
+        "medida_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_cancelacion_anticipada",
+      "pk": [
+        "precancelacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_revision_cartera",
+      "pk": [
+        "revision_cartera_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_revision_expediente",
+      "pk": [
+        "revision_cartera_id",
+        "expediente_credito_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_dacion_pago",
+      "pk": [
+        "dacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_remate_garantia",
+      "pk": [
+        "remate_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_castigo_credito",
+      "pk": [
+        "castigo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_pago_credito",
+      "pk": [
+        "pago_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_pago_detalle",
+      "pk": [
+        "pago_detalle_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_matriz_calificacion",
+      "pk": [
+        "matriz_calificacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_politica_provision",
+      "pk": [
+        "politica_provision_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_corte_credito",
+      "pk": [
+        "credito_id",
+        "fecha_corte"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_calificacion_activo",
+      "pk": [
+        "calificacion_activo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_informe_calificacion",
+      "pk": [
+        "informe_calificacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_informe_calificacion_linea",
+      "pk": [
+        "informe_calificacion_id",
+        "renglon"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_tipo_transaccion",
+      "pk": [
+        "tipo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_transaccion",
+      "pk": [
+        "transaccion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_caja",
+      "pk": [
+        "caja_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_turno_caja",
+      "pk": [
+        "turno_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_arqueo_caja",
+      "pk": [
+        "arqueo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_arqueo_detalle",
+      "pk": [
+        "arqueo_id",
+        "denominacion"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_entidad_sfn",
+      "pk": [
+        "entidad_sfn_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_cuenta_institucional",
+      "pk": [
+        "cuenta_inst_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_movimiento_bancario",
+      "pk": [
+        "mov_banco_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_conciliacion_bancaria",
+      "pk": [
+        "conciliacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_inversion",
+      "pk": [
+        "inversion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_financiamiento",
+      "pk": [
+        "financiamiento_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_activo_fijo",
+      "pk": [
+        "activo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "tes_depreciacion",
+      "pk": [
+        "activo_id",
+        "periodo"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_plan_cuenta",
+      "pk": [
+        "cuenta_contable_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_ejercicio",
+      "pk": [
+        "ejercicio_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_periodo_contable",
+      "pk": [
+        "periodo_contable_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_asiento_contable",
+      "pk": [
+        "asiento_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_asiento_detalle",
+      "pk": [
+        "detalle_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_matriz_contable",
+      "pk": [
+        "matriz_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_saldo_contable",
+      "pk": [
+        "cuenta_contable_id",
+        "periodo_contable_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_cierre_ejercicio",
+      "pk": [
+        "cierre_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_reserva_legal",
+      "pk": [
+        "reserva_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_distribucion_excedente",
+      "pk": [
+        "distribucion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_excedente_socio",
+      "pk": [
+        "distribucion_id",
+        "socio_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_presupuesto",
+      "pk": [
+        "presupuesto_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_concepto_nomina",
+      "pk": [
+        "concepto_nomina_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_rol_pagos",
+      "pk": [
+        "rol_pagos_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "con_rol_pagos_detalle",
+      "pk": [
+        "rol_pagos_id",
+        "empleado_id",
+        "concepto_nomina_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_incidente_seguridad",
+      "pk": [
+        "incidente_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_evidencia_incidente",
+      "pk": [
+        "incidente_id",
+        "evidencia_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_solicitud_derecho_datos",
+      "pk": [
+        "solicitud_derecho_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_verificacion_independiente_pla",
+      "pk": [
+        "verificacion_pla_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_usuario",
+      "pk": [
+        "usuario_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ],
+      "campos_json": [
+        {
+          "clave": "usuario_id",
+          "expr": "{P}.usuario_id"
+        },
+        {
+          "clave": "persona_id",
+          "expr": "{P}.persona_id"
+        },
+        {
+          "clave": "nombre_usuario",
+          "expr": "{P}.nombre_usuario"
+        },
+        {
+          "clave": "clave_modificada",
+          "expr": "0",
+          "expr_insert_nue": "1",
+          "expr_update_nue": "CASE WHEN OLD.hash_clave IS NOT NEW.hash_clave THEN 1 ELSE 0 END"
+        },
+        {
+          "clave": "segundo_factor_activo",
+          "expr": "{P}.segundo_factor_activo"
+        },
+        {
+          "clave": "estado",
+          "expr": "{P}.estado"
+        },
+        {
+          "clave": "fecha_alta",
+          "expr": "{P}.fecha_alta"
+        },
+        {
+          "clave": "fecha_baja",
+          "expr": "{P}.fecha_baja"
+        }
+      ]
+    },
+    {
+      "tabla": "aud_rol",
+      "pk": [
+        "rol_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_usuario_rol",
+      "pk": [
+        "usuario_id",
+        "rol_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_rol_permiso",
+      "pk": [
+        "rol_id",
+        "permiso"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_incompatibilidad_rol",
+      "pk": [
+        "rol_id",
+        "rol_incompatible_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_sello_bitacora",
+      "pk": [
+        "sello_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_solicitud_aprobacion",
+      "pk": [
+        "solicitud_aprobacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_auditor",
+      "pk": [
+        "auditor_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_plan_trabajo_control",
+      "pk": [
+        "plan_control_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_auditoria",
+      "pk": [
+        "auditoria_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_hallazgo",
+      "pk": [
+        "hallazgo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_plan_accion",
+      "pk": [
+        "plan_accion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_seguimiento",
+      "pk": [
+        "seguimiento_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_evidencia",
+      "pk": [
+        "evidencia_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_politica_retencion",
+      "pk": [
+        "politica_retencion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_evaluacion_riesgo_producto",
+      "pk": [
+        "evaluacion_riesgo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_retencion_fondos",
+      "pk": [
+        "retencion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_datos_transferencia",
+      "pk": [
+        "mov_banco_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_contraparte",
+      "pk": [
+        "contraparte_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_formulario_conozca",
+      "pk": [
+        "formulario_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_declaracion_pep",
+      "pk": [
+        "pep_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_lista_control",
+      "pk": [
+        "lista_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_consulta_lista",
+      "pk": [
+        "consulta_lista_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_factor_riesgo",
+      "pk": [
+        "factor_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_perfil_riesgo",
+      "pk": [
+        "perfil_riesgo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_perfil_riesgo_detalle",
+      "pk": [
+        "perfil_riesgo_id",
+        "factor_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_perfil_transaccional",
+      "pk": [
+        "contraparte_id",
+        "periodo"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_debida_diligencia",
+      "pk": [
+        "dd_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_formulario_licitud",
+      "pk": [
+        "licitud_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_senal_alerta",
+      "pk": [
+        "senal_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_alerta_lavado",
+      "pk": [
+        "alerta_lavado_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ],
+      "campos_json": [
+        {
+          "clave": "alerta_lavado_id",
+          "expr": "{P}.alerta_lavado_id"
+        },
+        {
+          "clave": "huella_contraparte",
+          "expr": "sha256(COALESCE({P}.contraparte_id, ''))"
+        },
+        {
+          "clave": "senal_id",
+          "expr": "{P}.senal_id"
+        },
+        {
+          "clave": "transaccion_id",
+          "expr": "{P}.transaccion_id"
+        },
+        {
+          "clave": "fecha",
+          "expr": "{P}.fecha"
+        },
+        {
+          "clave": "monto",
+          "expr": "{P}.monto"
+        },
+        {
+          "clave": "estado",
+          "expr": "{P}.estado"
+        },
+        {
+          "clave": "fecha_revision",
+          "expr": "{P}.fecha_revision"
+        },
+        {
+          "clave": "decision",
+          "expr": "{P}.decision"
+        },
+        {
+          "clave": "oficial_id",
+          "expr": "{P}.oficial_id"
+        },
+        {
+          "clave": "huella_detalle",
+          "expr": "sha256(COALESCE({P}.motivo, '') || '|' || COALESCE({P}.analisis, ''))"
+        }
+      ]
+    },
+    {
+      "tabla": "pla_reporte_ros",
+      "pk": [
+        "ros_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ],
+      "campos_json": [
+        {
+          "clave": "ros_id",
+          "expr": "{P}.ros_id"
+        },
+        {
+          "clave": "alerta_lavado_id",
+          "expr": "{P}.alerta_lavado_id"
+        },
+        {
+          "clave": "fecha_conocimiento",
+          "expr": "{P}.fecha_conocimiento"
+        },
+        {
+          "clave": "fecha_envio",
+          "expr": "{P}.fecha_envio"
+        },
+        {
+          "clave": "tiene_numero_uafe",
+          "expr": "CASE WHEN {P}.numero_uafe IS NOT NULL THEN 1 ELSE 0 END"
+        },
+        {
+          "clave": "oficial_id",
+          "expr": "{P}.oficial_id"
+        },
+        {
+          "clave": "sesion_comite_id",
+          "expr": "{P}.sesion_comite_id"
+        },
+        {
+          "clave": "reporte_emitido_id",
+          "expr": "{P}.reporte_emitido_id"
+        }
+      ]
+    },
+    {
+      "tabla": "pla_oficial_cumplimiento",
+      "pk": [
+        "oficial_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_plan_anual_pla",
+      "pk": [
+        "plan_pla_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_capacitacion_pla",
+      "pk": [
+        "capacitacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_asistencia_capacitacion",
+      "pk": [
+        "capacitacion_id",
+        "contraparte_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_manual_interno",
+      "pk": [
+        "manual_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "pla_version_manual",
+      "pk": [
+        "version_manual_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "rep_estructura_reporte",
+      "pk": [
+        "estructura_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "rep_campo_estructura",
+      "pk": [
+        "campo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "rep_regla_cuadre",
+      "pk": [
+        "regla_cuadre_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "rep_obligacion_reporte",
+      "pk": [
+        "obligacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "rep_reporte_emitido",
+      "pk": [
+        "reporte_emitido_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "rep_reporte_emitido_linea",
+      "pk": [
+        "reporte_emitido_id",
+        "linea"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "rep_indicador",
+      "pk": [
+        "indicador_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_ejecucion_proceso",
+      "pk": [
+        "ejecucion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE"
+      ],
+      "cols_subset": [
+        "ejecucion_id",
+        "proceso_codigo",
+        "fecha_negocio",
+        "usuario_sistema_id",
+        "estado",
+        "reintentos",
+        "respaldo_verificado"
+      ]
+    },
+    {
+      "tabla": "reg_feriado",
+      "pk": [
+        "feriado_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ],
+      "raw_pk": true
+    },
+    {
+      "tabla": "aud_suplencia_rol",
+      "pk": [
+        "suplencia_rol_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ],
+      "raw_pk": true
+    },
+    {
+      "tabla": "reg_fecha_operativa",
+      "pk": [
+        "fecha_operativa_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "aud_intencion_financiera",
+      "pk": [
+        "intencion_financiera_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    }
+  ],
+  "solo_insercion": [
+    {
+      "tabla": "cmp_archivo_digital",
+      "columnas": [
+        "archivo_id",
+        "nombre",
+        "tipo_documental",
+        "clasificacion",
+        "huella",
+        "tamano_bytes",
+        "registrado_en",
+        "registrado_por",
+        "politica_retencion_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "reg_conflicto_normativo",
+      "columnas": [
+        "conflicto_id",
+        "norma_a_id",
+        "norma_b_id",
+        "materia",
+        "criterio",
+        "norma_prevalece_id",
+        "fundamento",
+        "fecha_analisis",
+        "analizado_por"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "reg_validacion_jerarquica",
+      "columnas": [
+        "validacion_id",
+        "parametro_inferior_id",
+        "parametro_superior_id",
+        "sentido",
+        "resultado",
+        "fecha"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "reg_evaluacion_cumplimiento",
+      "columnas": [
+        "evaluacion_id",
+        "regla_id",
+        "transaccion_id",
+        "fecha_corte",
+        "valor_medido",
+        "valor_limite",
+        "resultado"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "gob_verificacion_requisito",
+      "columnas": [
+        "verificacion_id",
+        "dignatario_id",
+        "requisito_id",
+        "fecha",
+        "cumple",
+        "archivo_id",
+        "responsable_id",
+        "observacion"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "gob_sesion",
+      "columnas": [
+        "sesion_id",
+        "organo_id",
+        "clase",
+        "modalidad",
+        "inicio",
+        "socios_habilitados",
+        "convocatoria_numero"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "gob_resolucion_organo",
+      "columnas": [
+        "resolucion_id",
+        "sesion_id",
+        "numero",
+        "materia",
+        "texto",
+        "votos_favor",
+        "votos_contra",
+        "abstenciones",
+        "voto_secreto"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "per_consentimiento_datos",
+      "columnas": [
+        "consentimiento_id",
+        "persona_id",
+        "finalidad",
+        "otorgado",
+        "fecha",
+        "archivo_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "per_verificacion_vinculo",
+      "columnas": [
+        "verificacion_vinculo_id",
+        "socio_id",
+        "vinculo_id",
+        "evidencia",
+        "archivo_id",
+        "certificado_por",
+        "fecha",
+        "proxima_revision"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "per_socio_estado_hist",
+      "columnas": [
+        "hist_id",
+        "socio_id",
+        "estado_anterior",
+        "estado_nuevo",
+        "causa",
+        "fecha_solicitud",
+        "fecha_efecto",
+        "resolucion_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "per_cargo_socio",
+      "columnas": [
+        "cargo_socio_id",
+        "socio_id",
+        "concepto_id",
+        "sesion_id",
+        "fecha",
+        "valor"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "per_liquidacion_haberes",
+      "columnas": [
+        "liquidacion_id",
+        "socio_id",
+        "fecha_perdida_calidad",
+        "saldo_ahorro",
+        "interes_pendiente",
+        "deudas_compensadas",
+        "valor_neto",
+        "fecha_limite"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aho_movimiento_ahorro",
+      "columnas": [
+        "movimiento_id",
+        "transaccion_id",
+        "cuenta_ahorro_id",
+        "componente_id",
+        "naturaleza",
+        "valor",
+        "saldo_resultante",
+        "fecha_valor",
+        "secuencia_movimiento",
+        "revierte_movimiento_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aho_interes_ahorro_diario",
+      "columnas": [
+        "devengo_id",
+        "cuenta_ahorro_id",
+        "fecha",
+        "saldo_base",
+        "tasa",
+        "base_dias",
+        "interes"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aho_capitalizacion_ahorro",
+      "columnas": [
+        "capitalizacion_id",
+        "cuenta_ahorro_id",
+        "periodo",
+        "interes_total",
+        "movimiento_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_solicitud_credito",
+      "columnas": [
+        "solicitud_id",
+        "socio_id",
+        "producto_id",
+        "version_manual_id",
+        "monto",
+        "plazo_meses",
+        "destino",
+        "capacidad_pago",
+        "pct_sobre_activos",
+        "socio_es_dignatario"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_titulo_credito",
+      "columnas": [
+        "titulo_id",
+        "credito_id",
+        "tipo",
+        "numero",
+        "fecha_suscripcion",
+        "archivo_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_cargo_credito",
+      "columnas": [
+        "cargo_id",
+        "cuota_id",
+        "tipo",
+        "base_capital_vencido",
+        "valor"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_gestion_cobranza",
+      "columnas": [
+        "gestion_id",
+        "credito_id",
+        "etapa",
+        "fecha",
+        "medio",
+        "resultado",
+        "compromiso_pago",
+        "numero_juicio",
+        "gestor_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_analisis_credito",
+      "columnas": [
+        "analisis_id",
+        "solicitud_id",
+        "ingresos",
+        "gastos",
+        "capacidad_pago",
+        "cuota_propuesta",
+        "ratio_endeudamiento",
+        "sobreendeudado",
+        "puntaje_caracter",
+        "puntaje_capacidad",
+        "puntaje_capital",
+        "puntaje_colateral",
+        "puntaje_condiciones",
+        "recomendacion",
+        "analista_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_consulta_buro",
+      "columnas": [
+        "consulta_buro_id",
+        "analisis_id",
+        "buro",
+        "fecha",
+        "puntaje",
+        "deuda_sistema",
+        "max_dias_mora",
+        "consentimiento_id",
+        "archivo_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_aprobacion_credito",
+      "columnas": [
+        "aprobacion_credito_id",
+        "solicitud_id",
+        "nivel_id",
+        "dignatario_id",
+        "decision",
+        "resolucion_id",
+        "fecha",
+        "conflicto_interes"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_excepcion_credito",
+      "columnas": [
+        "excepcion_id",
+        "solicitud_id",
+        "politica_exceptuada",
+        "justificacion",
+        "aprobado_por",
+        "resolucion_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_documento_credito",
+      "columnas": [
+        "documento_credito_id",
+        "expediente_credito_id",
+        "requisito_documental_id",
+        "tipo",
+        "archivo_id",
+        "fecha"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_credito_origen",
+      "columnas": [
+        "credito_id",
+        "credito_anterior_id",
+        "saldo_cancelado",
+        "fecha"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_desembolso",
+      "columnas": [
+        "desembolso_id",
+        "credito_id",
+        "transaccion_id",
+        "cuenta_ahorro_id",
+        "valor_bruto",
+        "pct_retencion_reserva",
+        "valor_retenido_reserva",
+        "monto_adicional_novacion",
+        "otros_descuentos",
+        "valor_neto",
+        "fecha"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_credito_alivio",
+      "columnas": [
+        "credito_id",
+        "medida_id",
+        "periodo_gracia",
+        "numero_periodos_gracia",
+        "condonacion_interes",
+        "condonacion_mora",
+        "condonacion_gastos_legales",
+        "condonacion_demanda_judicial",
+        "resolucion_id",
+        "archivo_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_cancelacion_anticipada",
+      "columnas": [
+        "precancelacion_id",
+        "credito_id",
+        "fecha",
+        "capital_pagado",
+        "total",
+        "recalculo"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_revision_cartera",
+      "columnas": [
+        "revision_cartera_id",
+        "periodicidad",
+        "fecha_corte",
+        "morosidad_ampliada",
+        "cobertura_provisiones",
+        "conclusiones",
+        "revisado_por"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_revision_expediente",
+      "columnas": [
+        "revision_cartera_id",
+        "expediente_credito_id",
+        "resultado",
+        "observaciones"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_dacion_pago",
+      "columnas": [
+        "dacion_id",
+        "credito_id",
+        "bien",
+        "fecha_recepcion",
+        "valor_avaluo",
+        "deuda_extinguida",
+        "valor_libros",
+        "fecha_limite_tenencia",
+        "resolucion_id",
+        "asiento_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_remate_garantia",
+      "columnas": [
+        "remate_id",
+        "garantia_id",
+        "fecha",
+        "valor_adjudicado",
+        "juicio",
+        "asiento_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_castigo_credito",
+      "columnas": [
+        "castigo_id",
+        "credito_id",
+        "fecha",
+        "capital",
+        "intereses",
+        "resolucion_id",
+        "asiento_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_pago_credito",
+      "columnas": [
+        "pago_id",
+        "transaccion_id",
+        "credito_id",
+        "canal_id",
+        "valor"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_pago_detalle",
+      "columnas": [
+        "pago_detalle_id",
+        "pago_id",
+        "cuota_id",
+        "cargo_id",
+        "componente",
+        "valor"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_informe_calificacion",
+      "columnas": [
+        "informe_calificacion_id",
+        "periodo_contable_id",
+        "fecha_corte",
+        "elaborado_por"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_informe_calificacion_linea",
+      "columnas": [
+        "informe_calificacion_id",
+        "renglon",
+        "tipo_activo",
+        "segmento_id",
+        "categoria",
+        "agrupacion",
+        "saldo",
+        "provision_requerida",
+        "provision_minima",
+        "provision_constituida",
+        "ajuste_requerido",
+        "diferencia"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "tes_transaccion",
+      "columnas": [
+        "transaccion_id",
+        "comprobante",
+        "turno_id",
+        "tipo_id",
+        "socio_id",
+        "proveedor_id",
+        "documento_soporte",
+        "fecha_contable",
+        "fecha_hora_real",
+        "valor",
+        "reversa_de_id",
+        "motivo_reverso",
+        "registrado_por",
+        "aprobado_por",
+        "asiento_id",
+        "hash_registro"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "tes_turno_caja",
+      "columnas": [
+        "turno_id",
+        "caja_id",
+        "cajero_id",
+        "fecha",
+        "saldo_inicial"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "tes_arqueo_caja",
+      "columnas": [
+        "arqueo_id",
+        "caja_id",
+        "turno_id",
+        "tipo",
+        "fecha_hora",
+        "total_sistema",
+        "total_fisico",
+        "diferencia",
+        "resultado",
+        "realizado_por",
+        "testigo_id",
+        "justificacion"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "tes_arqueo_detalle",
+      "columnas": [
+        "arqueo_id",
+        "denominacion",
+        "cantidad"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "tes_movimiento_bancario",
+      "columnas": [
+        "mov_banco_id",
+        "tipo",
+        "cuenta_inst_id",
+        "transaccion_id",
+        "fecha",
+        "valor",
+        "referencia"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "tes_conciliacion_bancaria",
+      "columnas": [
+        "conciliacion_id",
+        "cuenta_inst_id",
+        "periodo",
+        "saldo_estado_cuenta",
+        "saldo_libros",
+        "diferencia",
+        "elaborado_por"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "tes_depreciacion",
+      "columnas": [
+        "activo_id",
+        "periodo",
+        "valor",
+        "asiento_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "con_asiento_contable",
+      "columnas": [
+        "asiento_id",
+        "numero",
+        "periodo_contable_id",
+        "fecha",
+        "tipo",
+        "origen",
+        "glosa",
+        "total_debe",
+        "total_haber",
+        "revierte_asiento_id",
+        "motivo_reverso",
+        "elaborado_por",
+        "hash_registro"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "con_asiento_detalle",
+      "columnas": [
+        "detalle_id",
+        "asiento_id",
+        "cuenta_contable_id",
+        "socio_id",
+        "debe",
+        "haber",
+        "referencia"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "con_cierre_ejercicio",
+      "columnas": [
+        "cierre_id",
+        "ejercicio_id",
+        "resultado",
+        "excedente_socios",
+        "utilidad_terceros",
+        "es_excedente"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "con_reserva_legal",
+      "columnas": [
+        "reserva_id",
+        "cierre_id",
+        "pct_excedente",
+        "valor",
+        "origen",
+        "asiento_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "con_distribucion_excedente",
+      "columnas": [
+        "distribucion_id",
+        "cierre_id",
+        "monto",
+        "base",
+        "resolucion_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "con_excedente_socio",
+      "columnas": [
+        "distribucion_id",
+        "socio_id",
+        "base_socio",
+        "valor"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "con_rol_pagos",
+      "columnas": [
+        "rol_pagos_id",
+        "periodo_contable_id",
+        "periodo",
+        "elaborado_por"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "con_rol_pagos_detalle",
+      "columnas": [
+        "rol_pagos_id",
+        "empleado_id",
+        "concepto_nomina_id",
+        "base",
+        "valor"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_incidente_seguridad",
+      "columnas": [
+        "incidente_id",
+        "detectado",
+        "tipo",
+        "afecta_datos_personales",
+        "titulares_afectados"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_evidencia_incidente",
+      "columnas": [
+        "incidente_id",
+        "evidencia_id",
+        "archivo_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_solicitud_derecho_datos",
+      "columnas": [
+        "solicitud_derecho_id",
+        "socio_id",
+        "derecho",
+        "recibida",
+        "fecha_limite"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_verificacion_independiente_pla",
+      "columnas": [
+        "verificacion_pla_id",
+        "auditoria_id",
+        "anio",
+        "conclusion"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_sesion_usuario",
+      "columnas": [
+        "sesion_usuario_id",
+        "usuario_id",
+        "inicio",
+        "ip",
+        "dispositivo",
+        "resultado",
+        "huella_token"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_bitacora_auditoria",
+      "columnas": [
+        "evento_id",
+        "sesion_usuario_id",
+        "politica_retencion_id",
+        "fecha_hora_utc",
+        "tabla",
+        "registro_id",
+        "accion",
+        "valor_anterior",
+        "valor_nuevo",
+        "motivo",
+        "hash_anterior",
+        "hash_actual"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_sello_bitacora",
+      "columnas": [
+        "sello_id",
+        "fecha",
+        "evento_desde",
+        "evento_hasta",
+        "hash_raiz"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_log_acceso_dato",
+      "columnas": [
+        "acceso_id",
+        "sesion_usuario_id",
+        "socio_id",
+        "dato",
+        "finalidad",
+        "fecha"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_solicitud_aprobacion",
+      "columnas": [
+        "solicitud_aprobacion_id",
+        "operacion",
+        "tabla",
+        "registro_id",
+        "solicitante_id",
+        "fecha_solicitud"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_plan_trabajo_control",
+      "columnas": [
+        "plan_control_id",
+        "anio",
+        "actividades",
+        "resolucion_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_auditoria",
+      "columnas": [
+        "auditoria_id",
+        "auditor_id",
+        "plan_control_id",
+        "resolucion_id",
+        "tipo",
+        "periodo_desde"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_hallazgo",
+      "columnas": [
+        "hallazgo_id",
+        "auditoria_id",
+        "titulo",
+        "condicion",
+        "criterio",
+        "articulo_id",
+        "riesgo",
+        "recomendacion"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_seguimiento",
+      "columnas": [
+        "seguimiento_id",
+        "plan_accion_id",
+        "fecha",
+        "avance",
+        "verificado_por"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_evidencia",
+      "columnas": [
+        "evidencia_id",
+        "hallazgo_id",
+        "archivo_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "pla_evaluacion_riesgo_producto",
+      "columnas": [
+        "evaluacion_riesgo_id",
+        "producto_id",
+        "riesgos_identificados",
+        "nivel_riesgo",
+        "controles",
+        "fecha"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "pla_retencion_fondos",
+      "columnas": [
+        "retencion_id",
+        "alerta_lavado_id",
+        "cuenta_ahorro_id",
+        "monto",
+        "fecha_retencion",
+        "fecha_limite_transferencia"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "pla_datos_transferencia",
+      "columnas": [
+        "mov_banco_id",
+        "originador_nombre",
+        "originador_identificacion",
+        "originador_cuenta",
+        "beneficiario_nombre",
+        "beneficiario_cuenta",
+        "referencia_unica"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "pla_formulario_conozca",
+      "columnas": [
+        "formulario_id",
+        "contraparte_id",
+        "tipo",
+        "version_formato",
+        "datos",
+        "declara_conflicto_interes",
+        "firmado",
+        "archivo_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "pla_consulta_lista",
+      "columnas": [
+        "consulta_lista_id",
+        "persona_id",
+        "lista_id",
+        "fecha_lista",
+        "fecha_consulta",
+        "coincidencia",
+        "responsable_id",
+        "archivo_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "pla_debida_diligencia",
+      "columnas": [
+        "dd_id",
+        "contraparte_id",
+        "tipo",
+        "fecha_limite_verificacion",
+        "bloquea_operaciones",
+        "disparador",
+        "medidas",
+        "fecha",
+        "analista_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "pla_formulario_licitud",
+      "columnas": [
+        "licitud_id",
+        "transaccion_id",
+        "contraparte_id",
+        "periodo",
+        "efectivo_acumulado_mes",
+        "beneficiario_final",
+        "origen_fondos",
+        "destino_fondos",
+        "forma",
+        "firmado",
+        "archivo_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "pla_reporte_ros",
+      "columnas": [
+        "ros_id",
+        "alerta_lavado_id",
+        "fecha_conocimiento",
+        "oficial_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "pla_plan_anual_pla",
+      "columnas": [
+        "plan_pla_id",
+        "anio",
+        "oficial_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "pla_capacitacion_pla",
+      "columnas": [
+        "capacitacion_id",
+        "plan_pla_id",
+        "tema",
+        "fecha",
+        "horas"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "pla_asistencia_capacitacion",
+      "columnas": [
+        "capacitacion_id",
+        "contraparte_id",
+        "aprobada"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "rep_reporte_emitido",
+      "columnas": [
+        "reporte_emitido_id",
+        "clase",
+        "tipo",
+        "estructura_id",
+        "tipo_estado",
+        "obligacion_id",
+        "periodo_contable_id",
+        "fecha_corte",
+        "version",
+        "reemplaza_emision_id",
+        "generado",
+        "elaborado_por",
+        "registros",
+        "es_carga_inicial",
+        "archivo_id",
+        "sesion_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "rep_reporte_emitido_linea",
+      "columnas": [
+        "reporte_emitido_id",
+        "linea",
+        "tipo",
+        "cuenta_contable_id",
+        "indicador_id",
+        "regla_cuadre_id",
+        "transaccion_id",
+        "socio_id",
+        "valor",
+        "numerador",
+        "denominador",
+        "tasa",
+        "valor_contable",
+        "diferencia",
+        "umbral_aplicado",
+        "resultado"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "aud_comando_procesado",
+      "columnas": null,
+      "modo": "inmutable"
+    },
+    {
+      "tabla": "reg_fecha_operativa",
+      "columnas": [
+        "fecha_operativa_id",
+        "fecha_negocio",
+        "abierta_en",
+        "abierta_por"
+      ],
+      "modo": "inmutable"
+    },
+    {
+      "tabla": "aud_intencion_financiera",
+      "columnas": null,
+      "modo": "inmutable"
+    }
+  ],
+  "versionado": [
+    {
+      "tabla": "cmp_producto_financiero",
+      "columnas": [
+        "producto_id",
+        "tipo",
+        "codigo",
+        "nombre",
+        "monto_minimo_apertura",
+        "vigente_desde"
+      ]
+    },
+    {
+      "tabla": "cmp_valor_catalogo",
+      "columnas": [
+        "valor_id",
+        "catalogo_id",
+        "codigo",
+        "descripcion",
+        "vigente_desde"
+      ]
+    },
+    {
+      "tabla": "cmp_homologacion_codigo",
+      "columnas": [
+        "homologacion_id",
+        "lista_interna",
+        "valor_interno",
+        "valor_id",
+        "vigente_desde"
+      ]
+    },
+    {
+      "tabla": "reg_requisito_cargo",
+      "columnas": [
+        "requisito_id",
+        "grupo_id",
+        "cargo",
+        "requisito",
+        "articulo_id",
+        "vigente_desde",
+        "registrado_en"
+      ]
+    },
+    {
+      "tabla": "reg_norma",
+      "columnas": [
+        "norma_id",
+        "ente_id",
+        "nivel_jerarquico",
+        "tipo_norma",
+        "norma_superior_id",
+        "ubicacion_codificacion",
+        "numero",
+        "titulo",
+        "fecha_expedicion",
+        "vigente_desde",
+        "registro_oficial",
+        "url_fuente"
+      ]
+    },
+    {
+      "tabla": "reg_parametro_normativo",
+      "columnas": [
+        "parametro_id",
+        "articulo_id",
+        "codigo",
+        "valor",
+        "unidad",
+        "vigente_desde",
+        "registrado_en"
+      ]
+    },
+    {
+      "tabla": "per_persona_direccion",
+      "columnas": [
+        "direccion_id",
+        "persona_id",
+        "parroquia_id",
+        "tipo",
+        "direccion",
+        "referencia",
+        "vigente_desde"
+      ]
+    },
+    {
+      "tabla": "per_persona_relacion",
+      "columnas": [
+        "relacion_id",
+        "persona_origen_id",
+        "persona_destino_id",
+        "tipo_relacion_id",
+        "grado",
+        "porcentaje",
+        "vigente_desde"
+      ]
+    },
+    {
+      "tabla": "per_concepto_cargo",
+      "columnas": [
+        "concepto_id",
+        "codigo",
+        "tipo_valor",
+        "valor",
+        "vigente_desde",
+        "resolucion_id"
+      ]
+    },
+    {
+      "tabla": "aho_tasa_ahorro",
+      "columnas": [
+        "tasa_id",
+        "componente_id",
+        "tasa_nominal_anual",
+        "vigente_desde",
+        "resolucion_id",
+        "registrado_en"
+      ]
+    },
+    {
+      "tabla": "cre_tasa_maxima",
+      "columnas": [
+        "tasa_maxima_id",
+        "segmento_id",
+        "norma_id",
+        "tasa_efectiva_maxima",
+        "vigente_desde",
+        "registrado_en"
+      ]
+    },
+    {
+      "tabla": "cre_matriz_calificacion",
+      "columnas": [
+        "matriz_calificacion_id",
+        "articulo_id",
+        "tipo_activo",
+        "segmento_id",
+        "categoria",
+        "metodo",
+        "dias_desde",
+        "dias_hasta",
+        "pct_minimo",
+        "pct_maximo",
+        "vigente_desde",
+        "registrado_en"
+      ]
+    },
+    {
+      "tabla": "cre_politica_provision",
+      "columnas": [
+        "politica_provision_id",
+        "matriz_calificacion_id",
+        "pct_provision",
+        "resolucion_id",
+        "vigente_desde",
+        "registrado_en"
+      ]
+    },
+    {
+      "tabla": "con_plan_cuenta",
+      "columnas": [
+        "cuenta_contable_id",
+        "codigo",
+        "nivel",
+        "padre_id",
+        "naturaleza",
+        "movimiento",
+        "vigente_desde"
+      ]
+    },
+    {
+      "tabla": "con_concepto_nomina",
+      "columnas": [
+        "concepto_nomina_id",
+        "codigo",
+        "nombre",
+        "tipo",
+        "calculo",
+        "porcentaje",
+        "cuenta_debe_id",
+        "cuenta_haber_id",
+        "articulo_id",
+        "vigente_desde",
+        "registrado_en"
+      ]
+    },
+    {
+      "tabla": "rep_estructura_reporte",
+      "columnas": [
+        "estructura_id",
+        "ente_id",
+        "codigo",
+        "version_manual",
+        "formato",
+        "patron_nombre",
+        "aplicabilidad",
+        "requiere_estructura_id",
+        "vigente_desde"
+      ]
+    },
+    {
+      "tabla": "reg_feriado",
+      "columnas": [
+        "feriado_id",
+        "fecha",
+        "nombre",
+        "ambito",
+        "vigente_desde",
+        "norma_id"
+      ]
+    }
+  ],
+  "corte_congelado": [
+    "reg_historial_grupo",
+    "aho_corte_cuenta_ahorro",
+    "cre_corte_credito",
+    "cre_calificacion_activo",
+    "con_saldo_contable",
+    "pla_perfil_riesgo",
+    "pla_perfil_riesgo_detalle",
+    "pla_perfil_transaccional"
+  ],
+  "sin_solape": [
+    {
+      "nombre": "trg_cmp_valor_catalogo__sin_solape",
+      "tabla": "cmp_valor_catalogo",
+      "when": "EXISTS (SELECT 1 FROM cmp_valor_catalogo t WHERE t.catalogo_id IS NEW.catalogo_id AND t.codigo IS NEW.codigo\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "cmp_valor_catalogo: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_cmp_homologacion_codigo__sin_solape",
+      "tabla": "cmp_homologacion_codigo",
+      "when": "EXISTS (SELECT 1 FROM cmp_homologacion_codigo t WHERE t.lista_interna IS NEW.lista_interna AND t.valor_interno IS NEW.valor_interno\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "cmp_homologacion_codigo: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_reg_requisito_cargo__sin_solape",
+      "tabla": "reg_requisito_cargo",
+      "when": "EXISTS (SELECT 1 FROM reg_requisito_cargo t WHERE t.grupo_id IS NEW.grupo_id AND t.cargo IS NEW.cargo AND t.requisito IS NEW.requisito\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "reg_requisito_cargo: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_reg_norma__sin_solape",
+      "tabla": "reg_norma",
+      "when": "EXISTS (SELECT 1 FROM reg_norma t WHERE t.numero IS NEW.numero\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "reg_norma: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_reg_parametro_normativo__sin_solape",
+      "tabla": "reg_parametro_normativo",
+      "when": "EXISTS (SELECT 1 FROM reg_parametro_normativo t WHERE t.codigo IS NEW.codigo\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "reg_parametro_normativo: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_per_persona_direccion__sin_solape",
+      "tabla": "per_persona_direccion",
+      "when": "EXISTS (SELECT 1 FROM per_persona_direccion t WHERE t.persona_id IS NEW.persona_id AND t.tipo IS NEW.tipo\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "per_persona_direccion: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_per_persona_relacion__sin_solape",
+      "tabla": "per_persona_relacion",
+      "when": "EXISTS (SELECT 1 FROM per_persona_relacion t WHERE t.persona_origen_id IS NEW.persona_origen_id AND t.persona_destino_id IS NEW.persona_destino_id AND t.tipo_relacion_id IS NEW.tipo_relacion_id\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "per_persona_relacion: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_aho_tasa_ahorro__sin_solape",
+      "tabla": "aho_tasa_ahorro",
+      "when": "EXISTS (SELECT 1 FROM aho_tasa_ahorro t WHERE t.componente_id IS NEW.componente_id\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "aho_tasa_ahorro: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_cre_tasa_maxima__sin_solape",
+      "tabla": "cre_tasa_maxima",
+      "when": "EXISTS (SELECT 1 FROM cre_tasa_maxima t WHERE t.segmento_id IS NEW.segmento_id\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "cre_tasa_maxima: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_cre_credito_garantia__sin_solape",
+      "tabla": "cre_credito_garantia",
+      "when": "EXISTS (SELECT 1 FROM cre_credito_garantia t WHERE t.credito_id IS NEW.credito_id AND t.garantia_id IS NEW.garantia_id\n  AND t.desde <= COALESCE(NEW.hasta, '9999-12-31') AND NEW.desde <= COALESCE(t.hasta, '9999-12-31'))",
+      "mensaje": "cre_credito_garantia: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_cre_matriz_calificacion__sin_solape",
+      "tabla": "cre_matriz_calificacion",
+      "when": "EXISTS (SELECT 1 FROM cre_matriz_calificacion t WHERE t.tipo_activo IS NEW.tipo_activo AND t.segmento_id IS NEW.segmento_id AND t.categoria IS NEW.categoria\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "cre_matriz_calificacion: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_cre_politica_provision__sin_solape",
+      "tabla": "cre_politica_provision",
+      "when": "EXISTS (SELECT 1 FROM cre_politica_provision t WHERE t.matriz_calificacion_id IS NEW.matriz_calificacion_id\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "cre_politica_provision: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_con_concepto_nomina__sin_solape",
+      "tabla": "con_concepto_nomina",
+      "when": "EXISTS (SELECT 1 FROM con_concepto_nomina t WHERE t.codigo IS NEW.codigo\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "con_concepto_nomina: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_aud_usuario_rol__sin_solape",
+      "tabla": "aud_usuario_rol",
+      "when": "EXISTS (SELECT 1 FROM aud_usuario_rol t WHERE t.usuario_id IS NEW.usuario_id AND t.rol_id IS NEW.rol_id\n  AND t.desde <= COALESCE(NEW.hasta, '9999-12-31') AND NEW.desde <= COALESCE(t.hasta, '9999-12-31'))",
+      "mensaje": "aud_usuario_rol: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_rep_estructura_reporte__sin_solape",
+      "tabla": "rep_estructura_reporte",
+      "when": "EXISTS (SELECT 1 FROM rep_estructura_reporte t WHERE t.codigo IS NEW.codigo\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "mensaje": "rep_estructura_reporte: la vigencia se solapa con otra version"
+    },
+    {
+      "nombre": "trg_aud_suplencia_rol__sin_solape",
+      "tabla": "aud_suplencia_rol",
+      "when": "EXISTS (\n  SELECT 1 FROM aud_suplencia_rol s\n  WHERE s.usuario_suplente_id = NEW.usuario_suplente_id\n    AND s.rol_suplido_id = NEW.rol_suplido_id\n    AND s.estado = 'VIGENTE'\n    AND s.desde <= NEW.hasta\n    AND NEW.desde <= s.hasta\n)",
+      "mensaje": "aud_suplencia_rol: ya existe una suplencia VIGENTE solapada para el mismo suplente"
+    }
+  ],
+  "actor_sesion": [
+    {
+      "tabla": "aud_ejecucion_proceso",
+      "columna": "usuario_sistema_id",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": true,
+      "sufijo_ins": "actor_sesion_usuario_sistema_id_ins"
+    },
+    {
+      "tabla": "aud_solicitud_aprobacion",
+      "columna": "solicitante_id",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_solicitante_id_ins"
+    },
+    {
+      "tabla": "aud_usuario_rol",
+      "columna": "asignado_por",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": true,
+      "sufijo_ins": "actor_sesion_asignado_por_ins"
+    },
+    {
+      "tabla": "cmp_archivo_digital",
+      "columna": "registrado_por",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_registrado_por_ins"
+    },
+    {
+      "tabla": "con_asiento_contable",
+      "columna": "elaborado_por",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_elaborado_por_ins"
+    },
+    {
+      "tabla": "con_rol_pagos",
+      "columna": "elaborado_por",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_elaborado_por_ins"
+    },
+    {
+      "tabla": "cre_informe_calificacion",
+      "columna": "elaborado_por",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_elaborado_por_ins"
+    },
+    {
+      "tabla": "reg_conflicto_normativo",
+      "columna": "analizado_por",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_analizado_por_ins"
+    },
+    {
+      "tabla": "rep_reporte_emitido",
+      "columna": "elaborado_por",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_elaborado_por_ins"
+    },
+    {
+      "tabla": "tes_arqueo_caja",
+      "columna": "realizado_por",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_realizado_por_ins"
+    },
+    {
+      "tabla": "tes_conciliacion_bancaria",
+      "columna": "elaborado_por",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_elaborado_por_ins"
+    },
+    {
+      "tabla": "tes_transaccion",
+      "columna": "registrado_por",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_registrado_por_ins"
+    },
+    {
+      "tabla": "aud_seguimiento",
+      "columna": "verificado_por",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_verificado_por_ins"
+    },
+    {
+      "tabla": "aud_solicitud_aprobacion",
+      "columna": "aprobador_id",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": true,
+      "sufijo_ins": "actor_sesion_aprobador_id_ins"
+    },
+    {
+      "tabla": "con_asiento_contable",
+      "columna": "aprobado_por",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": true,
+      "sufijo_ins": "actor_sesion_aprobado_por_ins"
+    },
+    {
+      "tabla": "con_periodo_contable",
+      "columna": "cerrado_por",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": true,
+      "sufijo_ins": "actor_sesion_cerrado_por_ins"
+    },
+    {
+      "tabla": "con_rol_pagos",
+      "columna": "aprobado_por",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": true,
+      "sufijo_ins": "actor_sesion_aprobado_por_ins"
+    },
+    {
+      "tabla": "cre_analisis_credito",
+      "columna": "analista_id",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_analista_id_ins"
+    },
+    {
+      "tabla": "cre_excepcion_credito",
+      "columna": "aprobado_por",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_aprobado_por_ins"
+    },
+    {
+      "tabla": "cre_revision_cartera",
+      "columna": "revisado_por",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_revisado_por_ins"
+    },
+    {
+      "tabla": "pla_debida_diligencia",
+      "columna": "analista_id",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_analista_id_ins"
+    },
+    {
+      "tabla": "pla_declaracion_pep",
+      "columna": "aprobado_por",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": true,
+      "sufijo_ins": "actor_sesion_aprobado_por_ins"
+    },
+    {
+      "tabla": "rep_reporte_emitido",
+      "columna": "firmado_contador",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": true,
+      "sufijo_ins": "actor_sesion_firmado_contador_ins"
+    },
+    {
+      "tabla": "tes_conciliacion_bancaria",
+      "columna": "revisado_por",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": true,
+      "sufijo_ins": "actor_sesion_revisado_por_ins"
+    },
+    {
+      "tabla": "tes_transaccion",
+      "columna": "aprobado_por",
+      "nullable": true,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_aprobado_por_ins"
+    },
+    {
+      "tabla": "aud_suplencia_rol",
+      "columna": "registrado_por",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_registrado_por_ins"
+    },
+    {
+      "tabla": "aud_suplencia_rol",
+      "columna": "cerrado_por",
+      "nullable": true,
+      "en_insert": false,
+      "en_update": true,
+      "sufijo_ins": "actor_sesion_cerrado_por_ins"
+    },
+    {
+      "tabla": "reg_fecha_operativa",
+      "columna": "abierta_por",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_abierta_por_ins"
+    },
+    {
+      "tabla": "aud_intencion_financiera",
+      "columna": "solicitante_id",
+      "nullable": false,
+      "en_insert": true,
+      "en_update": false,
+      "sufijo_ins": "actor_sesion_solicitante_id_ins"
+    }
+  ]
+}

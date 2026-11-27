@@ -1,0 +1,24 @@
+{
+  "unidad": "U-02",
+  "user_version": 2,
+  "application_id": 1129463873,
+  "conteos": {
+    "tablas": 183,
+    "without_rowid": 24,
+    "vistas": 27,
+    "disparadores": 972,
+    "indices_explicitos": 366,
+    "bitacora_inicial": 554,
+    "filas_maestras": 555,
+    "filas_totales": 1109
+  },
+  "sha256": {
+    "00_pragmas.sql": "600e0471ad2148c9458602086c96f296218a382ca2e879e2742a2131f744fa3a",
+    "01_tablas.sql": "6e1e5264b4108ead3995a07c83cb3065b260bd073bfe9d8dda5c179acbcf9b19",
+    "02_indices.sql": "d75aa52356ffe2182cdf8d8a49f55c22a3c1b4e665b53487e0d745bd30dbef2d",
+    "03_disparadores.sql": "80619d556d5e123b83829216913a530caadb9d7799fd4afbbfd779749db3fe15",
+    "04_vistas.sql": "9f45ec60b4e8e1619dd675edbfe7a0e16b71ffbeb64c67b15857f7d6132224e4",
+    "05_semilla.sql": "0d4c362e8b196db4715c9c57b70e0fb5f700e6d7d98fe6cc4c1d77401bf4a875",
+    "schema_completo.sql": "52d797b47ea3290fdcac6f8bbfee756aa370bd4f4a181713d9020044cd7feba2"
+  }
+}

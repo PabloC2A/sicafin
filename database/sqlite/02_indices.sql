@@ -357,3 +357,11 @@ CREATE UNIQUE INDEX uq_cmp_producto_financiero_codigo_vigente ON cmp_producto_fi
 CREATE UNIQUE INDEX uq_reg_norma_numero_vigente ON reg_norma (numero) WHERE vigente_hasta IS NULL;
 CREATE UNIQUE INDEX uq_con_plan_cuenta_codigo_vigente ON con_plan_cuenta (codigo) WHERE vigente_hasta IS NULL;
 CREATE UNIQUE INDEX uq_con_matriz_contable_regla_vigente ON con_matriz_contable (tipo_id, COALESCE(componente, ''), COALESCE(producto_id, ''), COALESCE(segmento_id, ''), COALESCE(estado_cartera, ''), vigente_desde);
+CREATE UNIQUE INDEX uq_reg_fecha_operativa_vigente ON reg_fecha_operativa (1) WHERE estado IN ('ABIERTA', 'EN_CIERRE');
+CREATE INDEX ix_reg_fecha_operativa__ejecucion_cierre_id ON reg_fecha_operativa (ejecucion_cierre_id);
+CREATE INDEX ix_reg_fecha_operativa__abierta_por ON reg_fecha_operativa (abierta_por);
+CREATE INDEX ix_aud_intencion_financiera__turno_id ON aud_intencion_financiera (turno_id);
+CREATE INDEX ix_aud_intencion_financiera__solicitante_id ON aud_intencion_financiera (solicitante_id);
+CREATE INDEX ix_aud_intencion_financiera__fecha_operativa ON aud_intencion_financiera (fecha_operativa);
+CREATE UNIQUE INDEX uq_tes_transaccion_solicitud_aprobacion ON tes_transaccion (solicitud_aprobacion_id) WHERE solicitud_aprobacion_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_aud_solicitud_aprobacion_intencion ON aud_solicitud_aprobacion (intencion_financiera_id) WHERE intencion_financiera_id IS NOT NULL;
