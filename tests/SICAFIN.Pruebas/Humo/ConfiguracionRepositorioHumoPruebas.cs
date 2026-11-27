@@ -30,14 +30,56 @@ public sealed class ConfiguracionRepositorioHumoPruebas
     [InlineData("AGENTS.md")]
     [InlineData("CLAUDE.md")]
     [InlineData(".claude/settings.json")]
+    [InlineData(".claude/agents/producto.md")]
+    [InlineData(".claude/agents/normativo.md")]
     [InlineData(".claude/agents/arquitecto.md")]
+    [InlineData(".claude/agents/backend.md")]
+    [InlineData(".claude/agents/sqlite-datos.md")]
+    [InlineData(".claude/agents/frontend.md")]
+    [InlineData(".claude/agents/qa.md")]
+    [InlineData(".claude/agents/devops-release.md")]
     [InlineData(".claude/agents/revisor-critico.md")]
+    [InlineData(".claude/commands/refinar-unidad.md")]
+    [InlineData(".claude/commands/implementar-unidad.md")]
+    [InlineData(".claude/commands/verificar-compuerta.md")]
+    [InlineData(".claude/commands/auditar-pr.md")]
+    [InlineData(".claude/commands/preparar-release-pr.md")]
     [InlineData(".agents/rules/sicafin-core.md")]
-    [InlineData(".agents/rules/sicafin-egm-calidad.md")]
+    [InlineData(".agents/hooks.json")]
+    [InlineData(".agents/hooks/guard_seguridad.py")]
+    [InlineData(".agents/hooks/check_encoding.py")]
+    [InlineData(".agents/hooks/probar_hooks.py")]
+    [InlineData(".agents/references/herramientas-mcp.md")]
+    [InlineData(".mcp.example.json")]
+    [InlineData(".agents/skills/sicafin-producto-normativo/SKILL.md")]
     [InlineData(".agents/skills/sicafin-implementacion/SKILL.md")]
+    [InlineData(".agents/skills/sicafin-dotnet-hardening/SKILL.md")]
+    [InlineData(".agents/skills/sicafin-dotnet-hardening/references/gotchas.md")]
+    [InlineData(".agents/skills/sicafin-sqlite-regulatorio/SKILL.md")]
+    [InlineData(".agents/skills/sicafin-frontend-avalonia/SKILL.md")]
+    [InlineData(".agents/skills/sicafin-qa-pruebas/SKILL.md")]
+    [InlineData(".agents/skills/sicafin-qa-pruebas/scripts/compuerta.ps1")]
+    [InlineData(".agents/skills/sicafin-auditoria-adversarial/SKILL.md")]
+    [InlineData(".agents/skills/sicafin-devops-operacion/SKILL.md")]
     [InlineData(".github/copilot-instructions.md")]
     [InlineData(".github/instructions/backend-dotnet.instructions.md")]
+    [InlineData(".github/instructions/frontend-avalonia.instructions.md")]
+    [InlineData(".github/instructions/sqlite-esquema.instructions.md")]
+    [InlineData(".github/instructions/pruebas-xunit.instructions.md")]
+    [InlineData(".github/agents/producto.agent.md")]
+    [InlineData(".github/agents/normativo.agent.md")]
+    [InlineData(".github/agents/arquitecto.agent.md")]
+    [InlineData(".github/agents/backend.agent.md")]
+    [InlineData(".github/agents/sqlite-datos.agent.md")]
+    [InlineData(".github/agents/frontend.agent.md")]
+    [InlineData(".github/agents/qa.agent.md")]
+    [InlineData(".github/agents/devops-release.agent.md")]
     [InlineData(".github/agents/revisor-critico.agent.md")]
+    [InlineData(".github/prompts/refinar-unidad.prompt.md")]
+    [InlineData(".github/prompts/implementar-unidad.prompt.md")]
+    [InlineData(".github/prompts/verificar-compuerta.prompt.md")]
+    [InlineData(".github/prompts/auditar-pr.prompt.md")]
+    [InlineData(".github/prompts/preparar-release-pr.prompt.md")]
     [InlineData(".gitignore")]
     [InlineData("sqlite/LEEME.md")]
     [InlineData("database/sqlite/caja-inicial.db")]
@@ -108,5 +150,101 @@ public sealed class ConfiguracionRepositorioHumoPruebas
 
         Assert.Contains("AGENTS.md", readme, StringComparison.Ordinal);
         Assert.Contains("07_especificaciones_ia", readme, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public void ConfiguracionAgentes_RespetaPresupuestoDeContexto()
+    {
+        var agentsBytes = new FileInfo(RutasRepositorio.Ruta("AGENTS.md")).Length;
+        Assert.InRange(agentsBytes, 1, 6_000);
+
+        var carpetaReglas = RutasRepositorio.Ruta(".agents", "rules");
+        var totalReglas = Directory.EnumerateFiles(carpetaReglas, "*.md", SearchOption.TopDirectoryOnly)
+            .Sum(static ruta => new FileInfo(ruta).Length);
+
+        Assert.InRange(agentsBytes + totalReglas, 1, 9_000);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public void ConfiguracionMcp_NoIncluyePuertosLocalesNiTransporteSse()
+    {
+        Assert.False(File.Exists(RutasRepositorio.Ruta(".agents", "mcp_config.json")));
+
+        var archivosMcp = Directory.EnumerateFiles(RutasRepositorio.Raiz, ".mcp*.json", SearchOption.TopDirectoryOnly)
+            .Concat(Directory.EnumerateFiles(RutasRepositorio.Ruta(".agents"), "*mcp*.json", SearchOption.AllDirectories))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        Assert.NotEmpty(archivosMcp);
+        foreach (var ruta in archivosMcp)
+        {
+            var contenido = File.ReadAllText(ruta);
+            using var json = JsonDocument.Parse(contenido);
+            Assert.Equal(JsonValueKind.Object, json.RootElement.ValueKind);
+            Assert.DoesNotContain("127.0.0.1", contenido, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("localhost:", contenido, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("/sse", contenido, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public void HooksAgentes_SonJsonValidosYRegistranGuardas()
+    {
+        var hooksAntigravity = File.ReadAllText(RutasRepositorio.Ruta(".agents", "hooks.json"));
+        using (var doc = JsonDocument.Parse(hooksAntigravity))
+        {
+            Assert.Equal(JsonValueKind.Object, doc.RootElement.ValueKind);
+        }
+
+        Assert.Contains("guard_seguridad.py", hooksAntigravity, StringComparison.Ordinal);
+        Assert.Contains("check_encoding.py", hooksAntigravity, StringComparison.Ordinal);
+
+        var settingsClaude = File.ReadAllText(RutasRepositorio.Ruta(".claude", "settings.json"));
+        using (var doc = JsonDocument.Parse(settingsClaude))
+        {
+            var hooks = doc.RootElement.GetProperty("hooks");
+            Assert.True(hooks.TryGetProperty("PreToolUse", out _));
+            Assert.True(hooks.TryGetProperty("PostToolUse", out _));
+        }
+
+        Assert.Contains("guard_seguridad.py", settingsClaude, StringComparison.Ordinal);
+        Assert.Contains("check_encoding.py", settingsClaude, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public void SkillsDelProyecto_TienenFrontmatterValidoYVersionado()
+    {
+        var carpetaSkills = RutasRepositorio.Ruta(".agents", "skills");
+        var directorios = Directory.GetDirectories(carpetaSkills);
+        Assert.NotEmpty(directorios);
+
+        foreach (var dir in directorios)
+        {
+            var nombre = Path.GetFileName(dir);
+            var rutaSkill = Path.Combine(dir, "SKILL.md");
+            Assert.True(File.Exists(rutaSkill), $"Falta SKILL.md en {nombre}.");
+
+            var lineas = File.ReadAllLines(rutaSkill);
+            Assert.True(lineas.Length >= 5 && lineas[0].Trim() == "---", $"{nombre} debe iniciar con frontmatter YAML.");
+
+            var cierre = Array.FindIndex(lineas, 1, static l => l.Trim() == "---");
+            Assert.True(cierre > 1, $"{nombre} no cierra su frontmatter YAML.");
+
+            var frontmatter = string.Join('\n', lineas[1..cierre]);
+            Assert.Contains($"name: {nombre}", frontmatter, StringComparison.Ordinal);
+            Assert.Contains("description:", frontmatter, StringComparison.Ordinal);
+
+            if (nombre.StartsWith("sicafin-", StringComparison.Ordinal))
+            {
+                var lineaDesc = lineas[1..cierre].FirstOrDefault(static l => l.StartsWith("description:", StringComparison.Ordinal));
+                Assert.NotNull(lineaDesc);
+                Assert.StartsWith("description: \"Trigger:", lineaDesc, StringComparison.Ordinal);
+                Assert.Contains("version:", frontmatter, StringComparison.Ordinal);
+            }
+        }
     }
 }
