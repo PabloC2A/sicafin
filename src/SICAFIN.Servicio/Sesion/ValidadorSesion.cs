@@ -65,6 +65,7 @@ public sealed partial class ValidadorSesion : Interceptor
     private readonly ILogger<ValidadorSesion> _logger;
     private readonly TimeProvider _reloj;
     private readonly ConcurrentDictionary<Guid, DateTimeOffset> _ultimaActividad = new();
+    private long _ultimaPodaTicks;
 
     /// <summary>Inicializa el validador de sesión gRPC.</summary>
     public ValidadorSesion(
@@ -87,6 +88,9 @@ public sealed partial class ValidadorSesion : Interceptor
     /// <summary>Opciones vigentes de expiración e intentos.</summary>
     public OpcionesSeguridad Opciones => _opciones.Value;
 
+    /// <summary>Cantidad de sesiones rastreadas en memoria (diagnóstico y pruebas).</summary>
+    internal int CantidadSesionesRastreadas => _ultimaActividad.Count;
+
     /// <summary>Registra la actividad inicial o reciente de una sesión humana abierta (SCRUM-31 CA-3).</summary>
     public void RegistrarActividad(Guid sesionId)
     {
@@ -97,6 +101,35 @@ public sealed partial class ValidadorSesion : Interceptor
 
         var ahora = _reloj.GetUtcNow();
         _ultimaActividad.AddOrUpdate(sesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
+        PodarVencidasSiCorresponde(ahora);
+    }
+
+    private void PodarVencidasSiCorresponde(DateTimeOffset ahora)
+    {
+        if (_ultimaActividad.IsEmpty)
+        {
+            return;
+        }
+
+        var vigencia = TimeSpan.FromMinutes(Opciones.MinutosInactividad);
+        var ultimaPoda = Interlocked.Read(ref _ultimaPodaTicks);
+        if (ultimaPoda != 0 && ahora.UtcTicks - ultimaPoda < vigencia.Ticks)
+        {
+            return;
+        }
+
+        if (Interlocked.CompareExchange(ref _ultimaPodaTicks, ahora.UtcTicks, ultimaPoda) != ultimaPoda)
+        {
+            return;
+        }
+
+        foreach (var entrada in _ultimaActividad)
+        {
+            if (ahora - entrada.Value > vigencia)
+            {
+                _ultimaActividad.TryRemove(entrada);
+            }
+        }
     }
 
     /// <inheritdoc />

@@ -235,6 +235,47 @@ public sealed class SesionPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "U-01/CA-6")]
+    public async Task RegistrarActividad_TrasAvanzarInactividad_PodaSesionesAbandonadasYMantieneActivas()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fabrica = CrearFabrica();
+        var inicio = new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
+        var reloj = new FakeTimeProvider(inicio);
+
+        var (_, abandonada1, tokenAbandonado1) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
+        var (_, abandonada2, _) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
+        var (_, reciente, tokenReciente) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
+        var (_, nueva, tokenNuevo) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
+
+        var validador = new ValidadorSesion(
+            fabrica,
+            Options.Create(new OpcionesSeguridad { MinutosInactividad = 30 }),
+            NullLogger<ValidadorSesion>.Instance,
+            reloj);
+
+        validador.RegistrarActividad(abandonada1);
+        validador.RegistrarActividad(abandonada2);
+        Assert.Equal(2, validador.CantidadSesionesRastreadas);
+
+        reloj.Advance(TimeSpan.FromMinutes(20));
+        validador.RegistrarActividad(reciente);
+        Assert.Equal(3, validador.CantidadSesionesRastreadas);
+
+        // A los 35 min ambas sesiones abandonadas llevan >30 min sin uso y se podan al registrar actividad.
+        reloj.Advance(TimeSpan.FromMinutes(15));
+        validador.RegistrarActividad(nueva);
+        Assert.Equal(2, validador.CantidadSesionesRastreadas);
+
+        Assert.True((await validador.ValidarToken(tokenReciente, ct)).EsValida);
+        Assert.True((await validador.ValidarToken(tokenNuevo, ct)).EsValida);
+
+        var vencida = await validador.ValidarToken(tokenAbandonado1, ct);
+        Assert.False(vencida.EsValida);
+        Assert.Equal("E-SEG-SESION-VENCIDA", vencida.CodigoError);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-6")]
     public async Task ValidarToken_TrasReinicioDeValidador_TrataSesionSinActividadEnMemoriaComoVencida()
     {
         var ct = TestContext.Current.CancellationToken;

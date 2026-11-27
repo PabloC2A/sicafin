@@ -20,6 +20,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Navegacion;
@@ -673,6 +674,251 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
         Assert.Equal("E-SEG-SESION", (await validador.ValidarToken(SesionActual.SesionTecnicaSistemaId.ToString("D"), ct)).CodigoError);
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-2")]
+    public async Task IniciarSesion_SiUsuarioCambiaABajaAntesDeTransaccionSecuencial_RechazaConEstadoActualYNoSobrescribe()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var derivador = new DerivadorClaves();
+        var usuarioId = SembrarUsuario("usuario.concurrencia.baja", derivador.Derivar("ClaveConc#1"), "0102030422");
+
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 27, 14, 0, 0, TimeSpan.Zero));
+        var fabrica = CrearFabricaSinCifrado();
+        var uowReal = new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), reloj);
+        var uowConConcurrencia = new UnidadDeTrabajoConCambioEnSecuencial(
+            uowReal,
+            () =>
+            {
+                // Simula otro escritor que confirma la baja entre el ROLLBACK de tx y BEGIN IMMEDIATE de txSecuencial.
+                SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+                using var cnOtro = AbrirConexion();
+                using var txOtro = cnOtro.BeginTransaction(deferred: false);
+                cnOtro.Execute(
+                    "UPDATE aud_usuario SET estado = 'BAJA', fecha_baja = '2026-11-27' WHERE usuario_id = @id;",
+                    new { id = usuarioId.ToString("D") },
+                    txOtro);
+                txOtro.Commit();
+            });
+        var repoReal = new UsuarioRepositorio(new ConsultaSql(fabrica));
+        var servicio = new ServicioIniciarSesion(
+            uowConConcurrencia,
+            repoReal,
+            new SesionUsuarioRepositorio(),
+            derivador,
+            new SesionActual(),
+            reloj,
+            maxIntentosFallidos: 1);
+
+        var resultado = await servicio.IniciarSesion(
+            new IniciarSesionComando(Guid.CreateVersion7(), "usuario.concurrencia.baja", "clave-erronea", "127.0.0.1", "Caja-6"),
+            ct);
+
+        Assert.True(resultado.EsFallo);
+        Assert.Equal("E-SEG-USUARIO-INACTIVO", resultado.Error.Codigo);
+
+        using var cn = AbrirConexion();
+        Assert.Equal("BAJA", await cn.ExecuteScalarAsync<string>(
+            "SELECT estado FROM aud_usuario WHERE usuario_id = @id;",
+            new { id = usuarioId.ToString("D") }));
+        Assert.Equal(0L, await cn.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM aud_sesion_usuario WHERE usuario_id = @id AND resultado IN ('FALLO', 'BLOQUEO');",
+            new { id = usuarioId.ToString("D") }));
+        Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public async Task IniciarSesion_SiHashCambiaEntreLecturaYTransaccion_RecalculaArgon2idFueraDeTransaccion()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string claveVieja = "ClaveVieja#1";
+        const string claveNueva = "ClaveNueva#2";
+        var derivadorReal = new DerivadorClaves();
+        var hashViejo = derivadorReal.Derivar(claveVieja);
+        var hashNuevo = derivadorReal.Derivar(claveNueva);
+        var hashOtro = derivadorReal.Derivar("ClaveOtra#3");
+
+        SembrarUsuario("usuario.cambiohash", hashNuevo, "0102030423");
+
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 27, 14, 15, 0, TimeSpan.Zero));
+        var fabrica = CrearFabricaSinCifrado();
+        var uow = new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), reloj);
+        var repoReal = new UsuarioRepositorio(new ConsultaSql(fabrica));
+        var traza = new List<string>();
+        var derivadorEspia = new DerivadorEspia(derivadorReal, traza);
+
+        var repoCambioSimple = new RepositorioUsuarioCambioHash(
+            repoReal,
+            traza,
+            hashesPorLectura: [hashViejo, hashNuevo, hashNuevo, hashNuevo]);
+        var servicioExito = new ServicioIniciarSesion(
+            uow,
+            repoCambioSimple,
+            new SesionUsuarioRepositorio(),
+            derivadorEspia,
+            new SesionActual(),
+            reloj,
+            maxIntentosFallidos: 5);
+
+        var resExito = await servicioExito.IniciarSesion(
+            new IniciarSesionComando(Guid.CreateVersion7(), "usuario.cambiohash", claveNueva, "127.0.0.1", "Caja-7"),
+            ct);
+
+        Assert.True(resExito.EsExito);
+        Assert.Equal(
+            ["ObtenerSinTx", "Verificar", "ObtenerEnTx", "ObtenerSinTx", "Verificar", "ObtenerEnTx"],
+            traza);
+
+        // Si el hash vuelve a cambiar en el reintento, rechaza sin ejecutar KDF dentro de tx
+        traza.Clear();
+        var repoDobleCambio = new RepositorioUsuarioCambioHash(
+            repoReal,
+            traza,
+            hashesPorLectura: [hashViejo, hashNuevo, hashNuevo, hashOtro]);
+        var servicioConcurrencia = new ServicioIniciarSesion(
+            uow,
+            repoDobleCambio,
+            new SesionUsuarioRepositorio(),
+            derivadorEspia,
+            new SesionActual(),
+            reloj,
+            maxIntentosFallidos: 5);
+
+        var resConcurrencia = await servicioConcurrencia.IniciarSesion(
+            new IniciarSesionComando(Guid.CreateVersion7(), "usuario.cambiohash", claveNueva, "127.0.0.1", "Caja-7"),
+            ct);
+
+        Assert.True(resConcurrencia.EsFallo);
+        Assert.Equal(SICAFIN.Dominio.Comun.TipoError.Tecnico, resConcurrencia.Error.Tipo);
+        Assert.Equal("E-SEG-CONCURRENCIA-CLAVE", resConcurrencia.Error.Codigo);
+        Assert.Equal(
+            ["ObtenerSinTx", "Verificar", "ObtenerEnTx", "ObtenerSinTx", "Verificar", "ObtenerEnTx"],
+            traza);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-7")]
+    public async Task IniciarSesionGrpcAnonimo_RechazosDeCuenta_UnificaRespuestaPublicaYRegistraCausaInternaEnLog()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string clavePrueba = "ClaveAnonima#2026";
+        var derivador = new DerivadorClaves();
+        var hashPrueba = derivador.Derivar(clavePrueba);
+
+        var logs = new ConcurrentQueue<string>();
+        var claveCifrado = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
+        var (rutaCifrada, _) = CrearBaseCifradaConUsuario(
+            "login-uniforme.db",
+            claveCifrado,
+            nombreUsuario: "cajero.bloqueado",
+            hashClave: hashPrueba,
+            cedula: "0102030424",
+            rolId: RolCajeroId,
+            permisosRol: ["d1.abrir_turno"]);
+
+        var fabricaSiembra = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = rutaCifrada, ClaveBase = claveCifrado, Proteccion = ProteccionClave.Ninguna },
+            () => SesionActual.SesionTecnicaSistemaId);
+        Assert.Equal(EstadoArranque.Operativo, fabricaSiembra.VerificarArranque().Estado);
+        using (var cn = fabricaSiembra.Abrir())
+        {
+            using (var txBloq = cn.BeginTransaction(deferred: false))
+            {
+                cn.Execute(
+                    "UPDATE aud_usuario SET estado = 'BLOQUEADO' WHERE nombre_usuario = 'cajero.bloqueado';",
+                    transaction: txBloq);
+                txBloq.Commit();
+            }
+
+            SembrarUsuarioEnConexion(
+                cn,
+                nombreUsuario: "cajero.baja",
+                hashClave: hashPrueba,
+                cedula: "0102030425",
+                tipoPersona: "N",
+                estado: "BAJA",
+                rolId: null,
+                permisosRol: null);
+        }
+
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa);
+        using var rsaSrv = RSA.Create(2048);
+        using var certSrv = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa);
+        var rutaPfx = Path.Combine(CarpetaTemporal, "login-uniforme.pfx");
+        const string clavePfx = "pfx-uniforme";
+        File.WriteAllBytes(rutaPfx, certSrv.Export(X509ContentType.Pfx, clavePfx));
+
+        await using var aplicacion = SICAFIN.Servicio.Program.CrearAplicacion(
+            [
+                "--environment=Development",
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
+                $"--Servidor:Certificado:Ruta={rutaPfx}",
+                $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+                $"--Datos:RutaBase={rutaCifrada}",
+                $"--Datos:ClaveBase={claveCifrado}",
+                "--Datos:Proteccion=Ninguna",
+                "--Seguridad:LimiteTasa:AutenticacionPorMinuto=25",
+            ]);
+        aplicacion.Services.GetRequiredService<ILoggerFactory>().AddProvider(new ProveedorLogsTexto(logs));
+
+        await aplicacion.StartAsync(ct);
+        try
+        {
+            var direccion = aplicacion.Services.GetRequiredService<IServer>()
+                .Features.GetRequiredFeature<IServerAddressesFeature>()
+                .Addresses.Single();
+
+            using var canal = new CanalServicio(new OpcionesCanalServicio
+            {
+                DireccionServidor = direccion,
+                CertificadoCaInterna = certCa,
+                HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
+            });
+
+            const string mensajeEsperado =
+                "No se pudo iniciar sesión. Verifique sus credenciales. Si el problema persiste, contacte al administrador.";
+            string[] usuariosPrueba = ["usuario.inexistente", "cajero.bloqueado", "cajero.baja", "sistema"];
+            var clienteCrudo = canal.Cliente<ClienteSeguridadCrudo>();
+            var loginVm = new PantallaAdministracionViewModel(canal);
+
+            foreach (var nombre in usuariosPrueba)
+            {
+                loginVm.NombreUsuario = nombre;
+                loginVm.Contrasenia = clavePrueba;
+                await loginVm.IniciarSesionCommand.ExecuteAsync(null);
+                Assert.Equal(mensajeEsperado, loginVm.MensajeError);
+
+                var bytesRespuesta = clienteCrudo.IniciarSesion(Guid.CreateVersion7(), nombre, clavePrueba, "Estacion-UI");
+                var textoWire = Encoding.UTF8.GetString(bytesRespuesta);
+                Assert.Contains("E-SEG-CREDENCIALES", textoWire, StringComparison.Ordinal);
+                Assert.Contains(mensajeEsperado, textoWire, StringComparison.Ordinal);
+                Assert.DoesNotContain("E-SEG-USUARIO-BLOQUEADO", textoWire, StringComparison.Ordinal);
+                Assert.DoesNotContain("E-SEG-USUARIO-INACTIVO", textoWire, StringComparison.Ordinal);
+                Assert.DoesNotContain("E-SEG-CUENTA-TECNICA", textoWire, StringComparison.Ordinal);
+            }
+
+            var bytesInyeccionLog = clienteCrudo.IniciarSesion(Guid.CreateVersion7(), "malicioso\r\nFAKE_ENTRY", clavePrueba, "Estacion-UI");
+            Assert.Contains("E-SEG-CREDENCIALES", Encoding.UTF8.GetString(bytesInyeccionLog), StringComparison.Ordinal);
+
+            Assert.Contains(logs, m => m.Contains("usuario.inexistente", StringComparison.Ordinal) && m.Contains("E-SEG-CREDENCIALES", StringComparison.Ordinal));
+            Assert.Contains(logs, m => m.Contains("cajero.bloqueado", StringComparison.Ordinal) && m.Contains("E-SEG-USUARIO-BLOQUEADO", StringComparison.Ordinal));
+            Assert.Contains(logs, m => m.Contains("cajero.baja", StringComparison.Ordinal) && m.Contains("E-SEG-USUARIO-INACTIVO", StringComparison.Ordinal));
+            Assert.Contains(logs, m => m.Contains("sistema", StringComparison.Ordinal) && m.Contains("E-SEG-CUENTA-TECNICA", StringComparison.Ordinal));
+            var entradaMaliciosa = Assert.Single(logs, m => m.Contains("malicioso", StringComparison.Ordinal));
+            Assert.Contains("malicioso  FAKE_ENTRY", entradaMaliciosa, StringComparison.Ordinal);
+            Assert.DoesNotContain("\r", entradaMaliciosa, StringComparison.Ordinal);
+            Assert.DoesNotContain("\n", entradaMaliciosa, StringComparison.Ordinal);
+            Assert.DoesNotContain(logs, m => m.Contains(clavePrueba, StringComparison.Ordinal));
+            Assert.DoesNotContain(logs, m => m.Contains("$argon2id$", StringComparison.Ordinal));
+        }
+        finally
+        {
+            await aplicacion.StopAsync(ct);
+        }
+    }
+
     private FabricaConexiones CrearFabricaSinCifrado()
     {
         var fabrica = new FabricaConexiones(
@@ -906,6 +1152,143 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
             carga[3] = (byte)uuid.Length;
             Buffer.BlockCopy(uuid, 0, carga, 4, uuid.Length);
             return CallInvoker.BlockingUnaryCall(MetodoConsultarEstadoComun, null, new CallOptions(cancellationToken: ct), carga);
+        }
+    }
+
+    private sealed class UnidadDeTrabajoConCambioEnSecuencial(
+        IUnidadDeTrabajo interno,
+        Action alEntrarASecuencial) : IUnidadDeTrabajo
+    {
+        public Task<ComandoProcesado?> YaProcesado(Guid comandoId, CancellationToken ct = default) =>
+            interno.YaProcesado(comandoId, ct);
+
+        public Task<SICAFIN.Dominio.Comun.Resultado<ComandoProcesado?>> YaProcesado(
+            Guid comandoId,
+            string operacionEsperada,
+            CancellationToken ct = default) =>
+            interno.YaProcesado(comandoId, operacionEsperada, ct);
+
+        public Task<ITransaccionUnidadDeTrabajo> Iniciar(CancellationToken ct = default) =>
+            interno.Iniciar(ct);
+
+        public async Task<SICAFIN.Dominio.Comun.Resultado<T>> EjecutarSecuencialTrasRechazo<T>(
+            ITransaccionUnidadDeTrabajo transaccionRechazada,
+            Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<SICAFIN.Dominio.Comun.Resultado<T>>> registroSecuencial,
+            CancellationToken ct = default)
+        {
+            await transaccionRechazada.Deshacer(CancellationToken.None);
+            await transaccionRechazada.DisposeAsync();
+            alEntrarASecuencial();
+            await using var txSecuencial = await interno.Iniciar(CancellationToken.None);
+            return await registroSecuencial(txSecuencial, CancellationToken.None);
+        }
+    }
+
+    private sealed class RepositorioUsuarioCambioHash(
+        IUsuarioRepositorio interno,
+        List<string> traza,
+        IReadOnlyList<string> hashesPorLectura) : IUsuarioRepositorio
+    {
+        private int _indice;
+
+        public async Task<Usuario?> ObtenerPorNombreUsuario(string nombreUsuario, CancellationToken ct = default)
+        {
+            traza.Add("ObtenerSinTx");
+            var real = await interno.ObtenerPorNombreUsuario(nombreUsuario, ct);
+            return ClonarConHash(real);
+        }
+
+        public async Task<Usuario?> ObtenerPorNombreUsuario(
+            ITransaccionUnidadDeTrabajo transaccion,
+            string nombreUsuario,
+            CancellationToken ct = default)
+        {
+            traza.Add("ObtenerEnTx");
+            var real = await interno.ObtenerPorNombreUsuario(transaccion, nombreUsuario, ct);
+            return ClonarConHash(real);
+        }
+
+        public Task ActualizarEstado(ITransaccionUnidadDeTrabajo transaccion, Usuario usuario, CancellationToken ct = default) =>
+            interno.ActualizarEstado(transaccion, usuario, ct);
+
+        private Usuario? ClonarConHash(Usuario? original)
+        {
+            if (original is null)
+            {
+                return null;
+            }
+
+            var idx = Math.Min(Interlocked.Increment(ref _indice) - 1, hashesPorLectura.Count - 1);
+            return new Usuario(
+                original.UsuarioId,
+                original.PersonaId,
+                original.NombreUsuario,
+                hashesPorLectura[idx],
+                original.SegundoFactorActivo,
+                original.Estado,
+                original.FechaAlta,
+                original.FechaBaja,
+                original.EsPersonaNatural);
+        }
+    }
+
+    private sealed class DerivadorEspia(IDerivadorClaves interno, List<string> traza) : IDerivadorClaves
+    {
+        public string Derivar(string contrasenia) => interno.Derivar(contrasenia);
+
+        public bool Verificar(string contrasenia, string hashAlmacenado)
+        {
+            traza.Add("Verificar");
+            return interno.Verificar(contrasenia, hashAlmacenado);
+        }
+    }
+
+    private static readonly Method<byte[], byte[]> MetodoIniciarSesion = new(
+        MethodType.Unary,
+        "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+        "IniciarSesion",
+        Marshallers.Create(static b => b, static b => b),
+        Marshallers.Create(static b => b, static b => b));
+
+    private sealed class ClienteSeguridadCrudo : ClientBase<ClienteSeguridadCrudo>
+    {
+        public ClienteSeguridadCrudo(CallInvoker invocador) : base(invocador)
+        {
+        }
+
+        private ClienteSeguridadCrudo(ClientBaseConfiguration configuration) : base(configuration)
+        {
+        }
+
+        protected override ClienteSeguridadCrudo NewInstance(ClientBaseConfiguration configuration) => new(configuration);
+
+        public byte[] IniciarSesion(Guid comandoId, string usuario, string contrasenia, string dispositivo)
+        {
+            var uuid = Encoding.UTF8.GetBytes(comandoId.ToString("D"));
+            var userBytes = Encoding.UTF8.GetBytes(usuario);
+            var passBytes = Encoding.UTF8.GetBytes(contrasenia);
+            var dispBytes = Encoding.UTF8.GetBytes(dispositivo);
+
+            using var ms = new MemoryStream();
+            ms.WriteByte(0x0A);
+            ms.WriteByte((byte)(2 + uuid.Length));
+            ms.WriteByte(0x0A);
+            ms.WriteByte((byte)uuid.Length);
+            ms.Write(uuid);
+
+            ms.WriteByte(0x12);
+            ms.WriteByte((byte)userBytes.Length);
+            ms.Write(userBytes);
+
+            ms.WriteByte(0x1A);
+            ms.WriteByte((byte)passBytes.Length);
+            ms.Write(passBytes);
+
+            ms.WriteByte(0x2A);
+            ms.WriteByte((byte)dispBytes.Length);
+            ms.Write(dispBytes);
+
+            return CallInvoker.BlockingUnaryCall(MetodoIniciarSesion, null, new CallOptions(), ms.ToArray());
         }
     }
 

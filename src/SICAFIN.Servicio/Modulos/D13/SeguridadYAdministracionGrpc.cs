@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using SICAFIN.Aplicacion.D13;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D13;
+using SICAFIN.Servicio.Modulos.Comun;
 using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Servicio.Modulos.D13;
@@ -13,10 +14,15 @@ namespace SICAFIN.Servicio.Modulos.D13;
 /// lógica de negocio en <see cref="ServicioIniciarSesion"/> y registra la actividad inicial de la
 /// sesión abierta en <see cref="ValidadorSesion"/>.
 /// </summary>
-public sealed class SeguridadYAdministracionGrpc(
+public sealed partial class SeguridadYAdministracionGrpc(
     ServicioIniciarSesion servicioIniciarSesion,
-    ValidadorSesion validadorSesion) : ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionBase
+    ValidadorSesion validadorSesion,
+    ILogger<SeguridadYAdministracionGrpc> logger) : ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionBase
 {
+    private const string CodigoCredenciales = "E-SEG-CREDENCIALES";
+    private const string MensajeCredencialesUniforme =
+        "No se pudo iniciar sesión. Verifique sus credenciales. Si el problema persiste, contacte al administrador.";
+
     /// <summary>Inicia sesión sin token previo (<c>[AllowAnonymous]</c>, CA-1).</summary>
     [AllowAnonymous]
     public override async Task<IniciarSesionRespuesta> IniciarSesion(
@@ -56,12 +62,32 @@ public sealed class SeguridadYAdministracionGrpc(
 
         if (!resultado.Exito || resultado.Sesion is null)
         {
+            if (DebeProyectarseComoCredenciales(resultado))
+            {
+                LogInicioSesionRechazado(
+                    logger,
+                    ModuloComun.SanitizarDetalle(request.NombreUsuario),
+                    ip,
+                    resultado.CodigoError ?? CodigoCredenciales);
+
+                return new IniciarSesionRespuesta
+                {
+                    Exito = false,
+                    Error = new Error
+                    {
+                        Codigo = CodigoCredenciales,
+                        Mensaje = MensajeCredencialesUniforme,
+                        Tipo = TipoError.Funcional,
+                    },
+                };
+            }
+
             return new IniciarSesionRespuesta
             {
                 Exito = false,
                 Error = new Error
                 {
-                    Codigo = resultado.CodigoError ?? "E-SEG-CREDENCIALES",
+                    Codigo = resultado.CodigoError ?? CodigoCredenciales,
                     Mensaje = resultado.MensajeError ?? "No se pudo iniciar sesión.",
                     Tipo = resultado.EsErrorTecnico ? TipoError.Tecnico : TipoError.Funcional,
                 },
@@ -87,4 +113,22 @@ public sealed class SeguridadYAdministracionGrpc(
         respuesta.Permisos.AddRange(sesion.Permisos);
         return respuesta;
     }
+
+    private static bool DebeProyectarseComoCredenciales(RespuestaIniciarSesion resultado) =>
+        !resultado.EsErrorTecnico && resultado.CodigoError is null
+            or ""
+            or CodigoCredenciales
+            or "E-SEG-USUARIO-BLOQUEADO"
+            or "E-SEG-USUARIO-INACTIVO"
+            or "E-SEG-CUENTA-TECNICA";
+
+    [LoggerMessage(
+        EventId = 1004,
+        Level = LogLevel.Warning,
+        Message = "Inicio de sesión rechazado para {NombreUsuario} desde {Ip} por {CodigoInterno}.")]
+    private static partial void LogInicioSesionRechazado(
+        ILogger logger,
+        string nombreUsuario,
+        string ip,
+        string codigoInterno);
 }
