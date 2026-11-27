@@ -1,13 +1,13 @@
 <Project>
 
   <!-- U-00 CA-10 (DEC-88, ADR-033): genera AVISOS_TERCEROS.txt de cada ejecutable desde
-       00_gobernanza/LICENCIAS_TERCEROS.md, el packages.lock.json del proyecto, los manifiestos
+       docs/LICENCIAS_TERCEROS.md, el packages.lock.json del proyecto, los manifiestos
        .nuspec y los archivos de licencia que trae cada paquete. Se copia a la salida y a la
        publicación; el escritorio lo incrusta además para el diálogo «Acerca de SICAFIN».
        Solo lista lo que el ejecutable distribuye: paquetes resueltos, fuentes de su carpeta
        fonts/ y avisos nativos de los paquetes padre que usa. -->
   <PropertyGroup>
-    <AvisosTercerosInventario>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', '00_gobernanza', 'LICENCIAS_TERCEROS.md'))</AvisosTercerosInventario>
+    <AvisosTercerosInventario>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'docs', 'LICENCIAS_TERCEROS.md'))</AvisosTercerosInventario>
     <AvisosTercerosLicencias>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', 'licencias'))</AvisosTercerosLicencias>
     <AvisosTercerosArchivo>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', '$(Configuration)', 'AVISOS_TERCEROS.txt'))</AvisosTercerosArchivo>
   </PropertyGroup>
@@ -37,7 +37,7 @@ var linea = new string('-', 78);
 var sb = new StringBuilder();
 sb.AppendLine("SICAFIN · Avisos de software de terceros");
 sb.AppendLine("Componente: " + Proyecto);
-sb.AppendLine("Generado desde 00_gobernanza/LICENCIAS_TERCEROS.md (DEC-88, ADR-033).");
+sb.AppendLine("Generado desde docs/LICENCIAS_TERCEROS.md (DEC-88, ADR-033).");
 sb.AppendLine(new string('=', 78));
 
 // Paquetes que distribuye este proyecto (packages.lock.json). Se lee con una expresión

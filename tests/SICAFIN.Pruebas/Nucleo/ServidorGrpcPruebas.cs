@@ -874,12 +874,12 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             using (var cmdSchema = conexionCreacion.CreateCommand())
             {
                 cmdSchema.Transaction = txSchema;
-                cmdSchema.CommandText = File.ReadAllText(RutasRepositorio.Ruta("03_datos", "modelo-fisico-sqlite", "schema_completo.sql"));
+                cmdSchema.CommandText = File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql"));
                 cmdSchema.ExecuteNonQuery();
                 txSchema.Commit();
             }
 
-            Ejecutar(conexionCreacion, File.ReadAllText(RutasRepositorio.Ruta("03_datos", "modelo-fisico-sqlite", "05_semilla.sql")));
+            Ejecutar(conexionCreacion, File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
 
             Ejecutar(conexionCreacion, "PRAGMA auto_vacuum = INCREMENTAL;");
             Ejecutar(conexionCreacion, "VACUUM;");

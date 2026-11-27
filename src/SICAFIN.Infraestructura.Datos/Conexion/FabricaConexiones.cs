@@ -75,11 +75,11 @@ public sealed class ErrorConexion : Exception
 /// </summary>
 public sealed class FabricaConexiones
 {
-    /// <summary>Versión del esquema que entrega <c>03_datos/modelo-fisico-sqlite/</c>.</summary>
+    /// <summary>Versión del esquema que entrega <c>database/sqlite/</c>.</summary>
     public const int VersionEsquemaActual = 2;
 
     /// <summary>
-    /// Pragmas de cada conexión, en el orden de <c>03_datos/modelo-fisico-sqlite/00_pragmas.sql</c>
+    /// Pragmas de cada conexión, en el orden de <c>database/sqlite/00_pragmas.sql</c>
     /// (una prueba exige que coincidan con ese archivo, que es la fuente única).
     /// </summary>
     internal static readonly string[] Pragmas =

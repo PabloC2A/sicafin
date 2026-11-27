@@ -21,5 +21,5 @@ Prohibido modificar archivos bajo `src/**`, `tests/SICAFIN.Pruebas/Arquitectura/
 ## Reglas críticas de ejecución
 1. **Pruebas independientes:** redactar las pruebas desde los criterios `CA-n` de `07_especificaciones_ia/unidades/<UNIDAD>.md` sin ajustar aserciones para ocultar defectos del productor.
 2. **Atributos obligatorios:** marcar cada método de prueba con `[Trait("Historia", "<UNIDAD>")]` y `[Trait("Criterio", "<UNIDAD>/CA-n")]`.
-3. **Aislamiento y disparadores:** usar `BaseDePrueba` sobre copia temporal de `03_datos/modelo-fisico-sqlite/caja-inicial.db` con `00_pragmas.sql`, `sha256()` y `ctx_sesion()`. Toda prueba negativa verifica el **código exacto** de `Error.Funcional` y confirma el rechazo real de los disparadores SQLite.
-4. **Ejecución y anti-bucle:** excluir carga cotidiana con `--filter "Categoria!=Carga"`, correr `dotnet test tests/SICAFIN.Pruebas --filter "Historia=<UNIDAD>"` y detener reintentos tras `MAX_RETRIES = 2` reportando la falla verificada.
+3. **Aislamiento y disparadores:** usar `BaseDePrueba` sobre copia temporal de `database/sqlite/caja-inicial.db` con `00_pragmas.sql`, `sha256()` y `ctx_sesion()`. Toda prueba negativa verifica el **código exacto** de `Error.Funcional` y confirma el rechazo real de los disparadores SQLite.
+4. **Ejecución y anti-bucle:** excluir carga cotidiana con `--filter-not-trait "Categoria=Carga"`, correr `dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Historia=<UNIDAD>"` y detener reintentos tras `MAX_RETRIES = 2` reportando la falla verificada.

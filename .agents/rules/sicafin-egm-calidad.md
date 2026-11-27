@@ -28,7 +28,7 @@ Todo flujo multi-agente o individual sobre **SICAFIN** cumple estas reglas de in
 ## 4. Propiedad de archivos y verificación mínima
 - **Propiedad compartida (`DEC-81`):** respetar estrictamente la etiqueta **crea** vs **extiende** de cada unidad. Queda prohibido reescribir o eliminar código aportado por unidades previas al extender archivos compartidos (`Program.cs`, `RegistroServicios.cs`, `ModuloComun.cs`, `MainWindow`, `ManejadoresDeTipo`).
 - **Compuerta de calidad local:** antes de entregar cualquier cambio para revisión crítica, verificar:
-  - `dotnet build SICAFIN.sln -warnaserror` (cero advertencias)
-  - `dotnet test tests/SICAFIN.Pruebas --filter "Historia=<UNIDAD>"` (100 % en verde, con `[Trait("Historia", ...)]` y `[Trait("Criterio", ...)]`)
-  - `dotnet test tests/SICAFIN.Pruebas --filter "Categoria=Arquitectura"`
-  - `dotnet format SICAFIN.sln --verify-no-changes`
+  - `dotnet build SICAFIN.slnx -warnaserror` (cero advertencias)
+  - `dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Historia=<UNIDAD>"` (100 % en verde, con `[Trait("Historia", ...)]` y `[Trait("Criterio", ...)]`)
+  - `dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Categoria=Arquitectura"`
+  - `dotnet format SICAFIN.slnx --verify-no-changes`

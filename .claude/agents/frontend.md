@@ -25,4 +25,4 @@ Eres el **Frontend Developer** de SICAFIN (responde Denis Ruiz). Construyes la i
    - `.axaml.cs` contiene exclusivamente `InitializeComponent()` y enlace básico de vista; cero lógica de negocio o llamadas de red en code-behind.
    - Los ViewModels heredan de `ObservableObject`, declaran propiedades con `[ObservableProperty]` y comandos con `[RelayCommand]`, implementan `IPantalla` y nunca realizan cálculos financieros de redondeo ni decisiones normativas (`DEC-43`).
 4. **Formato monetario en UI:** recibe/envía centavos `long` hacia el contrato gRPC y muestra montos formateados sin introducir aritmética `float` o `double`.
-5. **Control EGM:** verificar compilación con `dotnet build SICAFIN.sln -warnaserror`, respetar `crea`/`extiende` y detener tras `MAX_RETRIES = 2` ante bloqueos en el contrato gRPC para escalar al `arquitecto`.
+5. **Control EGM:** verificar compilación con `dotnet build SICAFIN.slnx -warnaserror`, respetar `crea`/`extiende` y detener tras `MAX_RETRIES = 2` ante bloqueos en el contrato gRPC para escalar al `arquitecto`.

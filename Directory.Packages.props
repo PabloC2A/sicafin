@@ -1,7 +1,7 @@
 <Project>
 
   <!-- Versiones centralizadas (U-00 CA-4). Solo paquetes de la lista permitida de la
-       especificación general §2 y de 00_gobernanza/LICENCIAS_TERCEROS.md. Toda unidad que
+       especificación general §2 y de docs/LICENCIAS_TERCEROS.md. Toda unidad que
        agregue un paquete lo registra antes en ese inventario (DEC-88). -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>

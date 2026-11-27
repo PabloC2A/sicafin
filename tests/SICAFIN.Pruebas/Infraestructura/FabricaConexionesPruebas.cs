@@ -412,12 +412,12 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         using (var comando = conexion.CreateCommand())
         {
             comando.Transaction = transaccion;
-            comando.CommandText = File.ReadAllText(RutasRepositorio.Ruta("03_datos", "modelo-fisico-sqlite", "schema_completo.sql"));
+            comando.CommandText = File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql"));
             comando.ExecuteNonQuery();
             transaccion.Commit();
         }
 
-        Ejecutar(conexion, File.ReadAllText(RutasRepositorio.Ruta("03_datos", "modelo-fisico-sqlite", "05_semilla.sql")));
+        Ejecutar(conexion, File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
         Ejecutar(conexion, "PRAGMA auto_vacuum = INCREMENTAL;");
         Ejecutar(conexion, "VACUUM;");
         Ejecutar(conexion, "PRAGMA journal_mode = WAL;");

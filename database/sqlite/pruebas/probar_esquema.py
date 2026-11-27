@@ -2,10 +2,10 @@
 """Pruebas automatizadas del esquema fisico SQLite de SICAFIN (SCRUM-82).
 
 Modo por defecto (sin dependencia de refs/agents/):
-    python -I -X utf8 03_datos/modelo-fisico-sqlite/pruebas/probar_esquema.py
+    python -I -X utf8 database/sqlite/pruebas/probar_esquema.py
 
 Modo comparativo antes/despues (commit git o directorio con SQL previos):
-    python -I -X utf8 03_datos/modelo-fisico-sqlite/pruebas/probar_esquema.py --esquema-antes c3923c4b
+    python -I -X utf8 database/sqlite/pruebas/probar_esquema.py --esquema-antes c3923c4b
 """
 
 from __future__ import annotations
@@ -1297,6 +1297,7 @@ def cargar_sql_desde_fuente(fuente: str, repo_raiz: pathlib.Path) -> tuple[dict[
 
     # Resolver como commit/ref de Git: detectar prefijo del modelo fisico.
     prefijos = (
+        "database/sqlite",
         "03_datos/modelo-fisico-sqlite",
         "SICAFIN_entrega_2026-11-19_v14/03_datos/modelo-fisico-sqlite",
     )

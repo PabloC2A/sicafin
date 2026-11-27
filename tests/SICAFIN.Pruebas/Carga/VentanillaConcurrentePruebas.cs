@@ -550,12 +550,12 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
             using (var cmdSchema = conexionCreacion.CreateCommand())
             {
                 cmdSchema.Transaction = txSchema;
-                cmdSchema.CommandText = File.ReadAllText(RutasRepositorio.Ruta("03_datos", "modelo-fisico-sqlite", "schema_completo.sql"));
+                cmdSchema.CommandText = File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql"));
                 cmdSchema.ExecuteNonQuery();
                 txSchema.Commit();
             }
 
-            EjecutarSql(conexionCreacion, File.ReadAllText(RutasRepositorio.Ruta("03_datos", "modelo-fisico-sqlite", "05_semilla.sql")));
+            EjecutarSql(conexionCreacion, File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
             EjecutarSql(conexionCreacion, "PRAGMA auto_vacuum = INCREMENTAL;");
             EjecutarSql(conexionCreacion, "VACUUM;");
             EjecutarSql(conexionCreacion, "PRAGMA journal_mode = WAL;");

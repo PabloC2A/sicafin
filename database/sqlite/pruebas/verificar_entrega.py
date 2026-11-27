@@ -2,7 +2,7 @@
 """Verificacion integral de paridad SQLite <-> .xlsx <-> .drawio <-> documentacion y CA-13 (SCRUM-82).
 
 Uso recomendado (aislado y UTF-8, solo biblioteca estandar de Python):
-    python -I -X utf8 03_datos/modelo-fisico-sqlite/pruebas/verificar_entrega.py
+    python -I -X utf8 database/sqlite/pruebas/verificar_entrega.py
 """
 
 from __future__ import annotations

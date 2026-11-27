@@ -92,7 +92,7 @@ public sealed class ConsultaSql
 
     /// <summary>
     /// Extrae las consultas nombradas (<c>-- [CLAVE]</c>) desde
-    /// <c>03_datos/modelo-fisico-sqlite/06_consultas_reportes_basicos.sql</c>.
+    /// <c>database/sqlite/06_consultas_reportes_basicos.sql</c>.
     /// </summary>
     public static IReadOnlyDictionary<string, string> CargarConsultasReportesBasicos(string rutaArchivo)
     {

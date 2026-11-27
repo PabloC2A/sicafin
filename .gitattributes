@@ -1,0 +1,13 @@
+# Archivos binarios del repositorio (evitan conversión de fines de línea)
+*.db binary
+*.xlsx binary
+*.png binary
+*.ico binary
+*.ttf binary
+*.otf binary
+
+# Scripts POSIX siempre con LF
+*.sh text eol=lf
+
+# Archivos SQL siempre con LF
+*.sql text eol=lf
