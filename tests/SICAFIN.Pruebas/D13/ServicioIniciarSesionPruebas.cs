@@ -121,8 +121,21 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
                 HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
             });
 
+            using var canalHuellaIncorrecta = new CanalServicio(new OpcionesCanalServicio
+            {
+                DireccionServidor = direccion,
+                CertificadoCaInterna = certCa,
+                HuellaSpkiCaSha256 = new string('0', 64),
+            });
+            var diagnosticoTls = new PantallaAdministracionViewModel(canalHuellaIncorrecta).Conexion;
+            await diagnosticoTls.VerificarConexionCommand.ExecuteAsync(null);
+            Assert.Contains("No se pudo validar la conexión segura", diagnosticoTls.Estado, StringComparison.Ordinal);
+
             // Llamada anónima ([AllowAnonymous]): no lleva token previo en sicafin-sesion
             var loginVm = new PantallaAdministracionViewModel(canal);
+            await loginVm.Conexion.VerificarConexionCommand.ExecuteAsync(null);
+            Assert.Contains("respondió mediante gRPC sobre TLS", loginVm.Conexion.Estado, StringComparison.Ordinal);
+
             ResultadoInicioSesionCliente? respuesta = null;
             loginVm.SesionIniciada += s => respuesta = s;
             loginVm.NombreUsuario = "cajero.prueba";
@@ -141,6 +154,9 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
 
             // Llamada autenticada posterior con sicafin-sesion
             canal.EstablecerSesion(respuesta.TokenSesion);
+            await loginVm.Conexion.VerificarConexionCommand.ExecuteAsync(null);
+            Assert.Contains("respondió mediante gRPC sobre TLS", loginVm.Conexion.Estado, StringComparison.Ordinal);
+
             var respuestaComun = canal.Cliente<ClienteComunCrudo>().ConsultarEstado(Guid.CreateVersion7(), ct);
             Assert.Empty(respuestaComun);
 
@@ -351,7 +367,13 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
                     .OfType<ContentControl>()
                     .First(c => ReferenceEquals(c.Content, loginVm));
                 Assert.Same(loginVm, contenido.Content);
-                Assert.Single(ventana.GetLogicalDescendants().OfType<PantallaAdministracion>());
+                var pantallaLogin = Assert.Single(ventana.GetLogicalDescendants().OfType<PantallaAdministracion>());
+                var panelConexion = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<Expander>());
+                panelConexion.IsExpanded = true;
+                Dispatcher.UIThread.RunJobs();
+                var botonConexion = Assert.Single(panelConexion.GetLogicalDescendants().OfType<Button>());
+                Assert.Same(loginVm.Conexion.VerificarConexionCommand, botonConexion.Command);
+                Assert.NotNull(Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<Image>()).Source);
 
                 loginVm.NombreUsuario = "operador.ui";
                 loginVm.Contrasenia = claveUi;

@@ -1,41 +1,76 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:conexion="using:SICAFIN.Escritorio.Conexion"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAdministracion"
              x:DataType="pan:PantallaAdministracionViewModel">
-  <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Width="380">
-    <Border BorderThickness="1" CornerRadius="8" Padding="24">
-      <StackPanel Spacing="14">
-        <TextBlock Text="SICAFIN · Iniciar sesión" FontSize="20" FontWeight="SemiBold" />
-        <TextBlock Text="Ingrese sus credenciales institucionales para abrir su sesión de trabajo."
-                   TextWrapping="Wrap" Opacity="0.8" />
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <Grid ColumnDefinitions="*,1.2*" ColumnSpacing="24" Margin="24">
+      <Border MinHeight="420" MaxHeight="600" CornerRadius="16" ClipToBounds="True" Background="#123E58">
+        <Grid>
+          <Image Source="/Assets/Conexion/sicafin_fondo_loja.png"
+                 Stretch="UniformToFill" IsHitTestVisible="False" />
+          <Border>
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,48%" EndPoint="0%,100%">
+                <GradientStop Color="#00305264" Offset="0" />
+                <GradientStop Color="#F0102F44" Offset="1" />
+              </LinearGradientBrush>
+            </Border.Background>
+          </Border>
+          <StackPanel Margin="24" Spacing="8" VerticalAlignment="Bottom">
+            <TextBlock Text="SICAFIN" Foreground="White" FontSize="34" FontWeight="Bold" />
+            <TextBlock Text="Gestión financiera para cajas de ahorro" Foreground="White"
+                       FontSize="15" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+      </Border>
 
-        <StackPanel Spacing="6">
-          <TextBlock Text="Usuario" />
-          <TextBox Text="{Binding NombreUsuario, Mode=TwoWay}"
-                   PlaceholderText="Nombre de usuario"
-                   IsEnabled="{Binding !Ocupado}" />
+      <Border Grid.Column="1" MaxWidth="500" Padding="24" CornerRadius="16"
+              VerticalAlignment="Center" HorizontalAlignment="Stretch"
+              Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+              BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1">
+        <StackPanel Spacing="16">
+          <TextBlock Text="Iniciar sesión" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" />
+
+          <StackPanel Spacing="6">
+            <TextBlock Text="Usuario" FontWeight="SemiBold" />
+            <TextBox Text="{Binding NombreUsuario, Mode=TwoWay}"
+                     PlaceholderText="Nombre de usuario"
+                     AutomationProperties.Name="Nombre de usuario"
+                     IsEnabled="{Binding !Ocupado}" />
+          </StackPanel>
+
+          <StackPanel Spacing="6">
+            <TextBlock Text="Contraseña" FontWeight="SemiBold" />
+            <TextBox Text="{Binding Contrasenia, Mode=TwoWay}"
+                     PasswordChar="•" PlaceholderText="Contraseña"
+                     AutomationProperties.Name="Contraseña"
+                     IsEnabled="{Binding !Ocupado}" />
+          </StackPanel>
+
+          <TextBlock Text="{Binding MensajeError}" Foreground="#B42318" TextWrapping="Wrap"
+                     AutomationProperties.LiveSetting="Polite"
+                     IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+
+          <Button Classes="accent" Content="Iniciar sesión" Command="{Binding IniciarSesionCommand}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsDefault="True" />
+
+          <Expander Header="Conexión al servidor" HorizontalAlignment="Stretch">
+            <Border DataContext="{Binding Conexion}" Margin="0,8,0,0">
+              <StackPanel x:DataType="conexion:ConexionViewModel" Spacing="8">
+                <TextBlock Text="Servidor configurado" FontWeight="SemiBold" />
+                <SelectableTextBlock Text="{Binding DireccionServidor}" TextWrapping="Wrap"
+                                     AutomationProperties.Name="Dirección del servidor configurado" />
+                <Button Content="Comprobar conexión" Command="{Binding VerificarConexionCommand}" />
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding VerificarConexionCommand.IsRunning}" />
+                <TextBlock Text="{Binding Estado}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+              </StackPanel>
+            </Border>
+          </Expander>
         </StackPanel>
-
-        <StackPanel Spacing="6">
-          <TextBlock Text="Contraseña" />
-          <TextBox Text="{Binding Contrasenia, Mode=TwoWay}"
-                   PasswordChar="•"
-                   PlaceholderText="Contraseña"
-                   IsEnabled="{Binding !Ocupado}" />
-        </StackPanel>
-
-        <TextBlock Text="{Binding MensajeError}"
-                   Foreground="#B42318"
-                   TextWrapping="Wrap"
-                   IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-
-        <Button Content="Iniciar sesión"
-                Command="{Binding IniciarSesionCommand}"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Center"
-                IsDefault="True" />
-      </StackPanel>
-    </Border>
-  </Grid>
+      </Border>
+    </Grid>
+  </ScrollViewer>
 </UserControl>

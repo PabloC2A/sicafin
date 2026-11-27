@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D13;
+using SICAFIN.Escritorio.Conexion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -30,7 +31,11 @@ public sealed partial class PantallaAdministracionViewModel : ObservableObject, 
     {
         ArgumentNullException.ThrowIfNull(canal);
         _canal = canal;
+        Conexion = new ConexionViewModel(canal);
     }
+
+    /// <summary>Diagnóstico de conexión disponible antes de autenticarse.</summary>
+    public ConexionViewModel Conexion { get; }
 
     /// <inheritdoc />
     public string Titulo => "Iniciar sesión";
@@ -95,7 +100,10 @@ public sealed partial class PantallaAdministracionViewModel : ObservableObject, 
                 Dispositivo = Environment.MachineName,
             };
 
-            var respuesta = await cliente.IniciarSesionAsync(solicitud, cancellationToken: ct);
+            var respuesta = await cliente.IniciarSesionAsync(
+                solicitud,
+                deadline: DateTime.UtcNow.AddSeconds(15),
+                cancellationToken: ct);
             if (!respuesta.Exito)
             {
                 MensajeError = respuesta.Error?.Mensaje ?? "No se pudo iniciar sesión con las credenciales ingresadas.";
@@ -118,6 +126,10 @@ public sealed partial class PantallaAdministracionViewModel : ObservableObject, 
                 respuesta.TokenSesion,
                 respuesta.Roles.ToArray(),
                 respuesta.Permisos.ToArray()));
+        }
+        catch (RpcException ex) when (ex.StatusCode is StatusCode.Unavailable or StatusCode.DeadlineExceeded)
+        {
+            MensajeError = "No se pudo completar el inicio de sesión. Comprueba la conexión con el servidor e intenta nuevamente.";
         }
         catch (RpcException ex)
         {
