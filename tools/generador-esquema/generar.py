@@ -589,6 +589,9 @@ def verificar_reproducibilidad(raiz: pathlib.Path) -> int:
 
         for nombre in ("00_pragmas.sql", "schema_completo.sql", "manifiesto.json", "catalogo_disparadores.json"):
             b_repo = (dir_despliegue_repo / nombre).read_bytes()
+            if nombre.endswith(".json"):
+                # Git en Windows (core.autocrlf=true) puede convertir JSON a CRLF al hacer checkout.
+                b_repo = b_repo.replace(b"\r\n", b"\n")
             b_gen = (dir_desp_tmp / nombre).read_bytes()
             if b_repo != b_gen:
                 raise AssertionError(f"Divergencia en sqlite/{nombre} frente al generador")
