@@ -1,5 +1,4 @@
 -- Modelo fisico SQLite · Caja de ahorro / caja comunal · generado desde el diccionario de datos v1.7
--- PRODUCTO_FINANCIERO · MAESTRO · V · Supertipo de todo producto que la caja ofrece a sus socios: componentes de ahorro y productos de crédito. Concentra la aprobación, la evaluación de riesgo previa y la vigencia.
 CREATE TABLE cmp_producto_financiero (
     producto_id TEXT PRIMARY KEY CHECK (length(producto_id) = 36),
     tipo TEXT NOT NULL CHECK (tipo IN ('AHORRO', 'CREDITO')),
@@ -16,8 +15,6 @@ CREATE TABLE cmp_producto_financiero (
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (evaluacion_riesgo_id) REFERENCES pla_evaluacion_riesgo_producto (evaluacion_riesgo_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-
--- ARCHIVO_DIGITAL · DOCUMENTAL · I · Repositorio único de documentos (actas, pagarés, contratos, evidencias, informes, manuales, reportes) con su huella criptográfica, clasificación y política de retención.
 CREATE TABLE cmp_archivo_digital (
     archivo_id TEXT PRIMARY KEY CHECK (length(archivo_id) = 36),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200),
@@ -32,8 +29,6 @@ CREATE TABLE cmp_archivo_digital (
     FOREIGN KEY (registrado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (politica_retencion_id) REFERENCES aud_politica_retencion (politica_retencion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CATALOGO_EXTERNO · CATALOGO · V · Tabla de códigos publicada por un ente regulador, por ejemplo una tabla del Manual de Tablas SEPS, con la versión de la fuente.
 CREATE TABLE cmp_catalogo_externo (
     catalogo_id TEXT PRIMARY KEY CHECK (length(catalogo_id) = 36),
     ente_id TEXT NOT NULL CHECK (length(ente_id) = 36),
@@ -44,8 +39,6 @@ CREATE TABLE cmp_catalogo_externo (
     UNIQUE (ente_id, numero, version_fuente),
     FOREIGN KEY (ente_id) REFERENCES reg_ente_regulador (ente_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- VALOR_CATALOGO · CATALOGO · V · Cada código de un catálogo externo con su descripción y vigencia.
 CREATE TABLE cmp_valor_catalogo (
     valor_id TEXT PRIMARY KEY CHECK (length(valor_id) = 36),
     catalogo_id TEXT NOT NULL CHECK (length(catalogo_id) = 36),
@@ -57,8 +50,6 @@ CREATE TABLE cmp_valor_catalogo (
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     FOREIGN KEY (catalogo_id) REFERENCES cmp_catalogo_externo (catalogo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- HOMOLOGACION_CODIGO · PARAMETRO · V · Traducción de un valor de una lista interna al código externo vigente en una fecha. Para el tipo de crédito se usa la fecha de concesión.
 CREATE TABLE cmp_homologacion_codigo (
     homologacion_id TEXT PRIMARY KEY CHECK (length(homologacion_id) = 36),
     lista_interna TEXT NOT NULL CHECK (length(trim(lista_interna)) > 0 AND length(lista_interna) <= 200),
@@ -69,8 +60,6 @@ CREATE TABLE cmp_homologacion_codigo (
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     FOREIGN KEY (valor_id) REFERENCES cmp_valor_catalogo (valor_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- INSTITUCION · MAESTRO · E · La caja comunal o caja de ahorro: identidad legal, resolución SEPS, catastro, código UAFE y estado de regularización.
 CREATE TABLE reg_institucion (
     institucion_id TEXT PRIMARY KEY CHECK (length(institucion_id) = 36),
     ruc TEXT NOT NULL UNIQUE CHECK (length(trim(ruc)) > 0 AND length(ruc) <= 13),
@@ -92,8 +81,6 @@ CREATE TABLE reg_institucion (
     exige_testigo_arqueo INTEGER NOT NULL DEFAULT 1 CHECK (exige_testigo_arqueo IN (0, 1)),
     CHECK (seguro_depositos = 0)
 ) STRICT;
-
--- OFICINA · MAESTRO · E · La única oficina de la caja, con su ubicación y código de punto de atención SEPS.
 CREATE TABLE reg_oficina (
     oficina_id TEXT PRIMARY KEY CHECK (length(oficina_id) = 36),
     institucion_id TEXT NOT NULL UNIQUE CHECK (length(institucion_id) = 36),
@@ -105,22 +92,16 @@ CREATE TABLE reg_oficina (
     FOREIGN KEY (institucion_id) REFERENCES reg_institucion (institucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (parroquia_id) REFERENCES reg_parroquia (parroquia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PROVINCIA · CATALOGO · V · Provincias del Ecuador según la división político-administrativa del INEC.
 CREATE TABLE reg_provincia (
     provincia_id TEXT PRIMARY KEY CHECK (length(provincia_id) <= 30),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200)
 ) STRICT;
-
--- CANTON · CATALOGO · V · Cantones del Ecuador con su código INEC; agrupan parroquias y pertenecen a una provincia.
 CREATE TABLE reg_canton (
     canton_id TEXT PRIMARY KEY CHECK (length(canton_id) <= 30),
     provincia_id TEXT NOT NULL CHECK (length(provincia_id) <= 30),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200),
     FOREIGN KEY (provincia_id) REFERENCES reg_provincia (provincia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PARROQUIA · CATALOGO · V · Parroquias urbanas y rurales del Ecuador.
 CREATE TABLE reg_parroquia (
     parroquia_id TEXT PRIMARY KEY CHECK (length(parroquia_id) <= 30),
     canton_id TEXT NOT NULL CHECK (length(canton_id) <= 30),
@@ -128,8 +109,6 @@ CREATE TABLE reg_parroquia (
     tipo TEXT NOT NULL CHECK (tipo IN ('URBANA', 'RURAL')),
     FOREIGN KEY (canton_id) REFERENCES reg_canton (canton_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- GRUPO_CAJA · PARAMETRO · V · Grupos 1, 2 y 3 por activos totales, con el número de vocales que exige cada uno.
 CREATE TABLE reg_grupo_caja (
     grupo_id TEXT PRIMARY KEY CHECK (length(grupo_id) = 36),
     codigo TEXT NOT NULL CHECK (codigo IN ('G1', 'G2', 'G3')),
@@ -143,8 +122,6 @@ CREATE TABLE reg_grupo_caja (
     FOREIGN KEY (regimen_prevencion) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- HISTORIAL_GRUPO · CORTE · C · Grupo asignado a la caja en cada cierre mensual según sus activos, con el asiento que lo evidencia.
 CREATE TABLE reg_historial_grupo (
     institucion_id TEXT NOT NULL CHECK (length(institucion_id) = 36),
     fecha_corte TEXT NOT NULL CHECK (date(fecha_corte) IS fecha_corte),
@@ -157,8 +134,6 @@ CREATE TABLE reg_historial_grupo (
     FOREIGN KEY (grupo_id) REFERENCES reg_grupo_caja (grupo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_cierre_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- REQUISITO_CARGO · PARAMETRO · V · Requisito que la norma exige a un cargo según el grupo de la caja (SEPS 0148 Arts. 52 y 55), con su vigencia.
 CREATE TABLE reg_requisito_cargo (
     requisito_id TEXT PRIMARY KEY CHECK (length(requisito_id) = 36),
     grupo_id TEXT NOT NULL CHECK (length(grupo_id) = 36),
@@ -172,8 +147,6 @@ CREATE TABLE reg_requisito_cargo (
     FOREIGN KEY (grupo_id) REFERENCES reg_grupo_caja (grupo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- VINCULO_COMUN · MAESTRO · E · Vínculo común que une a los socios (geográfico, gremio, empleador, familiar, barrial) y el documento legal que lo acredita.
 CREATE TABLE reg_vinculo_comun (
     vinculo_id TEXT PRIMARY KEY CHECK (length(vinculo_id) = 36),
     institucion_id TEXT NOT NULL CHECK (length(institucion_id) = 36),
@@ -185,22 +158,16 @@ CREATE TABLE reg_vinculo_comun (
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     FOREIGN KEY (institucion_id) REFERENCES reg_institucion (institucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ENTE_REGULADOR · CATALOGO · V · Entes que emiten normas o reciben reportes: Asamblea, Presidencia, JPRF, SEPS, BCE, UAFE, SRI y la propia caja.
 CREATE TABLE reg_ente_regulador (
     ente_id TEXT PRIMARY KEY CHECK (length(ente_id) = 36),
     codigo TEXT NOT NULL UNIQUE CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200)
 ) STRICT;
-
--- JERARQUIA_NORMATIVA · CATALOGO · V · Los siete niveles de prelación normativa, de la Constitución a la norma interna.
 CREATE TABLE reg_jerarquia_normativa (
     nivel INTEGER PRIMARY KEY CHECK (nivel >= 0),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200),
     ejemplo TEXT NOT NULL CHECK (length(trim(ejemplo)) > 0 AND length(ejemplo) <= 2000)
 ) STRICT;
-
--- CONFLICTO_NORMATIVO · TRANSACCIONAL · I · Choque entre dos normas, la que prevalece y el criterio aplicado (jerarquía, competencia, especialidad, posterioridad).
 CREATE TABLE reg_conflicto_normativo (
     conflicto_id TEXT PRIMARY KEY CHECK (length(conflicto_id) = 36),
     norma_a_id TEXT NOT NULL CHECK (length(norma_a_id) = 36),
@@ -217,8 +184,6 @@ CREATE TABLE reg_conflicto_normativo (
     FOREIGN KEY (norma_prevalece_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (analizado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- VALIDACION_JERARQUICA · BITACORA · I · Resultado de comparar un parámetro interno con el parámetro superior de la misma materia al aprobar un manual o estatuto.
 CREATE TABLE reg_validacion_jerarquica (
     validacion_id TEXT PRIMARY KEY CHECK (length(validacion_id) = 36),
     parametro_inferior_id TEXT NOT NULL CHECK (length(parametro_inferior_id) = 36),
@@ -229,8 +194,6 @@ CREATE TABLE reg_validacion_jerarquica (
     FOREIGN KEY (parametro_inferior_id) REFERENCES reg_parametro_normativo (parametro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (parametro_superior_id) REFERENCES reg_parametro_normativo (parametro_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- NORMA · MAESTRO · V · Norma aplicable con su nivel jerárquico, norma superior que desarrolla, registro oficial y ubicación en la Codificación SEPS.
 CREATE TABLE reg_norma (
     norma_id TEXT PRIMARY KEY CHECK (length(norma_id) = 36),
     ente_id TEXT NOT NULL CHECK (length(ente_id) = 36),
@@ -250,8 +213,6 @@ CREATE TABLE reg_norma (
     FOREIGN KEY (nivel_jerarquico) REFERENCES reg_jerarquia_normativa (nivel) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (norma_superior_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-
--- ARTICULO_NORMA · MAESTRO · V · Artículo de una norma que fundamenta parámetros y reglas.
 CREATE TABLE reg_articulo_norma (
     articulo_id TEXT PRIMARY KEY CHECK (length(articulo_id) = 36),
     norma_id TEXT NOT NULL CHECK (length(norma_id) = 36),
@@ -267,8 +228,6 @@ CREATE TABLE reg_articulo_norma (
     FOREIGN KEY (norma_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (norma_derogatoria_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PARAMETRO_NORMATIVO · PARAMETRO · V · Valor fijado por un artículo (topes, porcentajes, umbrales, plazos) con vigencia y fecha de registro.
 CREATE TABLE reg_parametro_normativo (
     parametro_id TEXT PRIMARY KEY CHECK (length(parametro_id) = 36),
     articulo_id TEXT NOT NULL CHECK (length(articulo_id) = 36),
@@ -281,8 +240,6 @@ CREATE TABLE reg_parametro_normativo (
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- FERIADO · PARAMETRO · V · Calendario versionado de feriados nacionales para el cómputo de días hábiles en términos (COMYF Disp. Gen. Décima Octava; Código Civil Art. 35; DEC-92).
 CREATE TABLE reg_feriado (
     feriado_id TEXT PRIMARY KEY CHECK (length(feriado_id) = 36),
     fecha TEXT NOT NULL CHECK (date(fecha) IS fecha),
@@ -294,8 +251,6 @@ CREATE TABLE reg_feriado (
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     FOREIGN KEY (norma_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REGLA_CUMPLIMIENTO · PARAMETRO · V · Control preventivo o detectivo que aplica un parámetro normativo en una transacción o en un cierre.
 CREATE TABLE reg_regla_cumplimiento (
     regla_id TEXT PRIMARY KEY CHECK (length(regla_id) = 36),
     articulo_id TEXT NOT NULL CHECK (length(articulo_id) = 36),
@@ -311,8 +266,6 @@ CREATE TABLE reg_regla_cumplimiento (
     FOREIGN KEY (parametro_id) REFERENCES reg_parametro_normativo (parametro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (grupo_id) REFERENCES reg_grupo_caja (grupo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EVALUACION_CUMPLIMIENTO · BITACORA · I · Cada ejecución de una regla, con el valor medido, el límite y el resultado. Es la evidencia de cumplimiento.
 CREATE TABLE reg_evaluacion_cumplimiento (
     evaluacion_id TEXT PRIMARY KEY CHECK (length(evaluacion_id) = 36),
     regla_id TEXT NOT NULL CHECK (length(regla_id) = 36),
@@ -324,8 +277,6 @@ CREATE TABLE reg_evaluacion_cumplimiento (
     FOREIGN KEY (regla_id) REFERENCES reg_regla_cumplimiento (regla_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ALERTA_CUMPLIMIENTO · TRANSACCIONAL · E · Alerta generada por un incumplimiento y su gestión hasta el cierre.
 CREATE TABLE reg_alerta_cumplimiento (
     alerta_cumplimiento_id TEXT PRIMARY KEY CHECK (length(alerta_cumplimiento_id) = 36),
     evaluacion_id TEXT NOT NULL CHECK (length(evaluacion_id) = 36),
@@ -336,16 +287,12 @@ CREATE TABLE reg_alerta_cumplimiento (
     FOREIGN KEY (evaluacion_id) REFERENCES reg_evaluacion_cumplimiento (evaluacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (responsable_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ORGANO · MAESTRO · E · Órganos de la caja: gobierno, directivo, control, comité de crédito, electoral y de cumplimiento.
 CREATE TABLE gob_organo (
     organo_id TEXT PRIMARY KEY CHECK (length(organo_id) = 36),
     tipo TEXT NOT NULL CHECK (tipo IN ('GOBIERNO', 'DIRECTIVO', 'CONTROL', 'COMITE_CREDITO', 'ELECTORAL', 'CUMPLIMIENTO')),
     es_unipersonal INTEGER NOT NULL CHECK (es_unipersonal IN (0, 1)),
     modalidad_asamblea TEXT NOT NULL CHECK (modalidad_asamblea IN ('SOCIOS', 'REPRESENTANTES'))
 ) STRICT;
-
--- DIGNATARIO · MAESTRO · E · Socio que ocupa un cargo en un órgano, con calidad de principal o suplente y fechas de posesión y cese.
 CREATE TABLE gob_dignatario (
     dignatario_id TEXT PRIMARY KEY CHECK (length(dignatario_id) = 36),
     organo_id TEXT NOT NULL CHECK (length(organo_id) = 36),
@@ -360,8 +307,6 @@ CREATE TABLE gob_dignatario (
     FOREIGN KEY (organo_id) REFERENCES gob_organo (organo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- VERIFICACION_REQUISITO · TRANSACCIONAL · I · Constancia de que un dignatario cumple o no un requisito de su cargo, con fecha, respaldo y quién verificó.
 CREATE TABLE gob_verificacion_requisito (
     verificacion_id TEXT PRIMARY KEY CHECK (length(verificacion_id) = 36),
     dignatario_id TEXT NOT NULL CHECK (length(dignatario_id) = 36),
@@ -377,8 +322,6 @@ CREATE TABLE gob_verificacion_requisito (
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (responsable_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SESION · TRANSACCIONAL · I · Asamblea o sesión de un órgano, con clase, modalidad y quórum.
 CREATE TABLE gob_sesion (
     sesion_id TEXT PRIMARY KEY CHECK (length(sesion_id) = 36),
     organo_id TEXT NOT NULL CHECK (length(organo_id) = 36),
@@ -393,8 +336,6 @@ CREATE TABLE gob_sesion (
     CHECK (fin IS NULL OR fin >= inicio),
     FOREIGN KEY (organo_id) REFERENCES gob_organo (organo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- RESOLUCION_ORGANO · TRANSACCIONAL · I · Decisión adoptada en una sesión, con su resultado de votación. Respalda créditos, tasas, castigos, excedentes y nombramientos.
 CREATE TABLE gob_resolucion_organo (
     resolucion_id TEXT PRIMARY KEY CHECK (length(resolucion_id) = 36),
     sesion_id TEXT NOT NULL CHECK (length(sesion_id) = 36),
@@ -409,8 +350,6 @@ CREATE TABLE gob_resolucion_organo (
     FOREIGN KEY (sesion_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PERSONA · MAESTRO · E · Supertipo de toda persona natural o jurídica con la que la caja se relaciona. Se identifica una sola vez y sirve a todos sus roles.
 CREATE TABLE per_persona (
     persona_id TEXT PRIMARY KEY CHECK (length(persona_id) = 36),
     tipo_persona TEXT NOT NULL CHECK (tipo_persona IN ('N', 'J')),
@@ -438,8 +377,6 @@ CREATE TABLE per_persona (
     CHECK (tipo_identificacion <> 'R' OR (length(identificacion) = 13 AND identificacion NOT GLOB '*[^0-9]*')),
     CHECK (tipo_identificacion NOT IN ('P','F') OR length(identificacion) BETWEEN 3 AND 15)
 ) STRICT;
-
--- SOCIO · MAESTRO · E · Rol de una persona natural como socia de la caja.
 CREATE TABLE per_socio (
     socio_id TEXT PRIMARY KEY CHECK (length(socio_id) = 36),
     persona_id TEXT NOT NULL UNIQUE CHECK (length(persona_id) = 36),
@@ -451,8 +388,6 @@ CREATE TABLE per_socio (
     es_fundador INTEGER NOT NULL CHECK (es_fundador IN (0, 1)),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EMPLEADO · MAESTRO · E · Rol de una persona como empleada de la caja; base de la nómina contable.
 CREATE TABLE per_empleado (
     empleado_id TEXT PRIMARY KEY CHECK (length(empleado_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -463,8 +398,6 @@ CREATE TABLE per_empleado (
     fecha_salida TEXT CHECK (date(fecha_salida) IS fecha_salida),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PROVEEDOR · MAESTRO · E · Rol de una persona como proveedora de bienes, servicios o fondos.
 CREATE TABLE per_proveedor (
     proveedor_id TEXT PRIMARY KEY CHECK (length(proveedor_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -473,8 +406,6 @@ CREATE TABLE per_proveedor (
     estado TEXT NOT NULL CHECK (estado IN ('ACTIVO', 'INACTIVO')),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PERSONA_DIRECCION · MAESTRO · V · Domicilio o lugar de trabajo de una persona.
 CREATE TABLE per_persona_direccion (
     direccion_id TEXT PRIMARY KEY CHECK (length(direccion_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -488,8 +419,6 @@ CREATE TABLE per_persona_direccion (
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (parroquia_id) REFERENCES reg_parroquia (parroquia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PERSONA_CONTACTO · MAESTRO · E · Teléfonos y correos de una persona.
 CREATE TABLE per_persona_contacto (
     contacto_id TEXT PRIMARY KEY CHECK (length(contacto_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -498,15 +427,11 @@ CREATE TABLE per_persona_contacto (
     principal INTEGER NOT NULL CHECK (principal IN (0, 1)),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- TIPO_RELACION · CATALOGO · V · Tipos de relación entre personas: cónyuge, parentesco, beneficiario, beneficiario final, representante.
 CREATE TABLE per_tipo_relacion (
     tipo_relacion_id TEXT PRIMARY KEY CHECK (length(tipo_relacion_id) = 36),
     codigo TEXT NOT NULL CHECK (length(codigo) <= 30),
     grado_maximo INTEGER NOT NULL CHECK (grado_maximo >= 0)
 ) STRICT;
-
--- PERSONA_RELACION · ASOCIATIVA · V · Relación entre dos personas con su tipo, grado y porcentaje.
 CREATE TABLE per_persona_relacion (
     relacion_id TEXT PRIMARY KEY CHECK (length(relacion_id) = 36),
     persona_origen_id TEXT NOT NULL CHECK (length(persona_origen_id) = 36),
@@ -522,8 +447,6 @@ CREATE TABLE per_persona_relacion (
     FOREIGN KEY (persona_destino_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (tipo_relacion_id) REFERENCES per_tipo_relacion (tipo_relacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CONSENTIMIENTO_DATOS · TRANSACCIONAL · I · Consentimiento de la persona para cada finalidad de tratamiento de sus datos.
 CREATE TABLE per_consentimiento_datos (
     consentimiento_id TEXT PRIMARY KEY CHECK (length(consentimiento_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -534,8 +457,6 @@ CREATE TABLE per_consentimiento_datos (
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- VERIFICACION_VINCULO · TRANSACCIONAL · I · Comprobación, certificada por el secretario, de que un socio cumple el vínculo común.
 CREATE TABLE per_verificacion_vinculo (
     verificacion_vinculo_id TEXT PRIMARY KEY CHECK (length(verificacion_vinculo_id) = 36),
     socio_id TEXT NOT NULL CHECK (length(socio_id) = 36),
@@ -550,8 +471,6 @@ CREATE TABLE per_verificacion_vinculo (
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (certificado_por) REFERENCES gob_dignatario (dignatario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SOCIO_ESTADO_HIST · BITACORA · I · Historia de los cambios de estado del socio: retiro, exclusión, fallecimiento.
 CREATE TABLE per_socio_estado_hist (
     hist_id TEXT PRIMARY KEY CHECK (length(hist_id) = 36),
     socio_id TEXT NOT NULL CHECK (length(socio_id) = 36),
@@ -564,8 +483,6 @@ CREATE TABLE per_socio_estado_hist (
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CONCEPTO_CARGO · PARAMETRO · V · Cuotas y multas que la caja cobra a sus socios, aprobadas por el órgano directivo.
 CREATE TABLE per_concepto_cargo (
     concepto_id TEXT PRIMARY KEY CHECK (length(concepto_id) = 36),
     codigo TEXT NOT NULL CHECK (length(codigo) <= 30),
@@ -577,8 +494,6 @@ CREATE TABLE per_concepto_cargo (
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CARGO_SOCIO · TRANSACCIONAL · I · Cargo aplicado a un socio: cuota ordinaria, extraordinaria o multa por inasistencia.
 CREATE TABLE per_cargo_socio (
     cargo_socio_id TEXT PRIMARY KEY CHECK (length(cargo_socio_id) = 36),
     socio_id TEXT CHECK (length(socio_id) = 36),
@@ -592,8 +507,6 @@ CREATE TABLE per_cargo_socio (
     FOREIGN KEY (concepto_id) REFERENCES per_concepto_cargo (concepto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (sesion_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- LIQUIDACION_HABERES · TRANSACCIONAL · I · Liquidación de lo que se debe al socio que pierde su calidad, pagadera en el plazo que fija el estatuto.
 CREATE TABLE per_liquidacion_haberes (
     liquidacion_id TEXT PRIMARY KEY CHECK (length(liquidacion_id) = 36),
     socio_id TEXT NOT NULL UNIQUE CHECK (length(socio_id) = 36),
@@ -608,8 +521,6 @@ CREATE TABLE per_liquidacion_haberes (
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CUENTA_AHORRO · MAESTRO · E · La cuenta de ahorro única e individual de cada socio.
 CREATE TABLE aho_cuenta_ahorro (
     cuenta_ahorro_id TEXT PRIMARY KEY CHECK (length(cuenta_ahorro_id) = 36),
     socio_id TEXT NOT NULL UNIQUE CHECK (length(socio_id) = 36),
@@ -627,8 +538,6 @@ CREATE TABLE aho_cuenta_ahorro (
     causal_cierre TEXT CHECK (length(causal_cierre) <= 30),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- COMPONENTE_AHORRO · PARAMETRO · V · Subdivisión interna de la cuenta: ahorro obligatorio, voluntario, encaje. Es subtipo de producto financiero.
 CREATE TABLE aho_componente_ahorro (
     componente_id TEXT PRIMARY KEY CHECK (length(componente_id) = 36),
     producto_id TEXT NOT NULL UNIQUE CHECK (length(producto_id) = 36),
@@ -641,8 +550,6 @@ CREATE TABLE aho_componente_ahorro (
     FOREIGN KEY (producto_id) REFERENCES cmp_producto_financiero (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SALDO_COMPONENTE · CORTE · E · Saldo de cada componente dentro de la cuenta del socio. Valor derivado de los movimientos.
 CREATE TABLE aho_saldo_componente (
     cuenta_ahorro_id TEXT NOT NULL CHECK (length(cuenta_ahorro_id) = 36),
     componente_id TEXT NOT NULL CHECK (length(componente_id) = 36),
@@ -651,8 +558,6 @@ CREATE TABLE aho_saldo_componente (
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (componente_id) REFERENCES aho_componente_ahorro (componente_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- TASA_AHORRO · PARAMETRO · V · Tasa nominal anual de cada componente, aprobada por resolución.
 CREATE TABLE aho_tasa_ahorro (
     tasa_id TEXT PRIMARY KEY CHECK (length(tasa_id) = 36),
     componente_id TEXT NOT NULL CHECK (length(componente_id) = 36),
@@ -665,8 +570,6 @@ CREATE TABLE aho_tasa_ahorro (
     FOREIGN KEY (componente_id) REFERENCES aho_componente_ahorro (componente_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- MOVIMIENTO_AHORRO · TRANSACCIONAL · I · Crédito o débito a un componente de la cuenta. Fuente de verdad del saldo; no tiene estado: un error se compensa con un movimiento contrario.
 CREATE TABLE aho_movimiento_ahorro (
     movimiento_id TEXT PRIMARY KEY CHECK (length(movimiento_id) = 36),
     transaccion_id TEXT NOT NULL CHECK (length(transaccion_id) = 36),
@@ -686,8 +589,6 @@ CREATE TABLE aho_movimiento_ahorro (
     FOREIGN KEY (componente_id) REFERENCES aho_componente_ahorro (componente_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (revierte_movimiento_id) REFERENCES aho_movimiento_ahorro (movimiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-
--- INTERES_AHORRO_DIARIO · TRANSACCIONAL · I · Interés devengado cada día sobre el saldo base.
 CREATE TABLE aho_interes_ahorro_diario (
     devengo_id TEXT PRIMARY KEY CHECK (length(devengo_id) = 36),
     cuenta_ahorro_id TEXT NOT NULL CHECK (length(cuenta_ahorro_id) = 36),
@@ -702,8 +603,6 @@ CREATE TABLE aho_interes_ahorro_diario (
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (capitalizacion_id) REFERENCES aho_capitalizacion_ahorro (capitalizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CAPITALIZACION_AHORRO · TRANSACCIONAL · I · Acreditación mensual de los intereses devengados.
 CREATE TABLE aho_capitalizacion_ahorro (
     capitalizacion_id TEXT PRIMARY KEY CHECK (length(capitalizacion_id) = 36),
     cuenta_ahorro_id TEXT NOT NULL CHECK (length(cuenta_ahorro_id) = 36),
@@ -714,8 +613,6 @@ CREATE TABLE aho_capitalizacion_ahorro (
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (movimiento_id) REFERENCES aho_movimiento_ahorro (movimiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CORTE_CUENTA_AHORRO · CORTE · C · Foto mensual de cada cuenta al cierre del período contable. Origen de la estructura D01.
 CREATE TABLE aho_corte_cuenta_ahorro (
     cuenta_ahorro_id TEXT NOT NULL CHECK (length(cuenta_ahorro_id) = 36),
     fecha_corte TEXT NOT NULL CHECK (date(fecha_corte) IS fecha_corte),
@@ -736,8 +633,6 @@ CREATE TABLE aho_corte_cuenta_ahorro (
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (periodo_contable_id) REFERENCES con_periodo_contable (periodo_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- BLOQUEO_AHORRO · TRANSACCIONAL · E · Retención de saldo por encaje, garantía de un crédito u orden de autoridad (juez o UAFE).
 CREATE TABLE aho_bloqueo_ahorro (
     bloqueo_id TEXT PRIMARY KEY CHECK (length(bloqueo_id) = 36),
     cuenta_ahorro_id TEXT CHECK (length(cuenta_ahorro_id) = 36),
@@ -761,15 +656,11 @@ CREATE TABLE aho_bloqueo_ahorro (
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SEGMENTO_CREDITO · CATALOGO · V · Segmentos de crédito de la JPRF (consumo, microcrédito, educativo), homologados a la Tabla 13.
 CREATE TABLE cre_segmento_credito (
     segmento_id TEXT PRIMARY KEY CHECK (length(segmento_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200)
 ) STRICT;
-
--- TASA_MAXIMA · PARAMETRO · V · Tasa activa efectiva máxima vigente por segmento, publicada por el BCE.
 CREATE TABLE cre_tasa_maxima (
     tasa_maxima_id TEXT PRIMARY KEY CHECK (length(tasa_maxima_id) = 36),
     segmento_id TEXT NOT NULL CHECK (length(segmento_id) = 36),
@@ -782,8 +673,6 @@ CREATE TABLE cre_tasa_maxima (
     FOREIGN KEY (segmento_id) REFERENCES cre_segmento_credito (segmento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (norma_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PRODUCTO_CREDITO · PARAMETRO · V · Producto de crédito de la caja con sus condiciones. Es subtipo de producto financiero.
 CREATE TABLE cre_producto_credito (
     producto_id TEXT PRIMARY KEY CHECK (length(producto_id) = 36),
     segmento_id TEXT NOT NULL CHECK (length(segmento_id) = 36),
@@ -799,14 +688,10 @@ CREATE TABLE cre_producto_credito (
     FOREIGN KEY (segmento_id) REFERENCES cre_segmento_credito (segmento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CANAL_PAGO · CATALOGO · V · Canales por los que la caja recibe pagos: ventanilla, débito a la cuenta, reunión.
 CREATE TABLE cre_canal_pago (
     canal_id TEXT PRIMARY KEY CHECK (length(canal_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200)
 ) STRICT;
-
--- ORDEN_IMPUTACION · PARAMETRO · V · Orden en que un pago cubre el interés de mora, el interés corriente y el capital, por producto de crédito y canal; sin multa ni cargos por crédito. Los intereses se cubren antes que el capital.
 CREATE TABLE cre_orden_imputacion (
     producto_id TEXT NOT NULL CHECK (length(producto_id) = 36),
     canal_id TEXT NOT NULL CHECK (length(canal_id) = 36),
@@ -816,8 +701,6 @@ CREATE TABLE cre_orden_imputacion (
     FOREIGN KEY (producto_id) REFERENCES cre_producto_credito (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (canal_id) REFERENCES cre_canal_pago (canal_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- SOLICITUD_CREDITO · TRANSACCIONAL · I · Solicitud de crédito de un socio hasta su resolución.
 CREATE TABLE cre_solicitud_credito (
     solicitud_id TEXT PRIMARY KEY CHECK (length(solicitud_id) = 36),
     socio_id TEXT NOT NULL CHECK (length(socio_id) = 36),
@@ -836,8 +719,6 @@ CREATE TABLE cre_solicitud_credito (
     FOREIGN KEY (version_manual_id) REFERENCES pla_version_manual (version_manual_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CREDITO · MAESTRO · E · Operación de crédito concedida. Origen de la estructura C01.
 CREATE TABLE cre_credito (
     credito_id TEXT PRIMARY KEY CHECK (length(credito_id) = 36),
     numero_operacion TEXT NOT NULL UNIQUE CHECK (length(trim(numero_operacion)) > 0 AND length(numero_operacion) <= 32),
@@ -881,8 +762,6 @@ CREATE TABLE cre_credito (
     FOREIGN KEY (financiamiento_id) REFERENCES tes_financiamiento (financiamiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (parroquia_destino_id) REFERENCES reg_parroquia (parroquia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- TITULO_CREDITO · DOCUMENTAL · I · Pagaré o letra que instrumenta el crédito y su custodia.
 CREATE TABLE cre_titulo_credito (
     titulo_id TEXT PRIMARY KEY CHECK (length(titulo_id) = 36),
     credito_id TEXT NOT NULL UNIQUE CHECK (length(credito_id) = 36),
@@ -895,8 +774,6 @@ CREATE TABLE cre_titulo_credito (
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- GARANTE_CREDITO · ASOCIATIVA · E · Socio que garantiza personalmente un crédito, con su porcentaje de bloqueo.
 CREATE TABLE cre_garante_credito (
     garante_id TEXT PRIMARY KEY CHECK (length(garante_id) = 36),
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
@@ -905,8 +782,6 @@ CREATE TABLE cre_garante_credito (
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (socio_garante_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CUOTA_CREDITO · TRANSACCIONAL · E · Cuota de la tabla de amortización. Los valores pagados son derivados.
 CREATE TABLE cre_cuota_credito (
     cuota_id TEXT PRIMARY KEY CHECK (length(cuota_id) = 36),
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
@@ -920,8 +795,6 @@ CREATE TABLE cre_cuota_credito (
     UNIQUE (credito_id, numero),
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CARGO_CREDITO · TRANSACCIONAL · I · Interés de mora generado sobre el capital vencido de una cuota; no hay multa por mora.
 CREATE TABLE cre_cargo_credito (
     cargo_id TEXT PRIMARY KEY CHECK (length(cargo_id) = 36),
     cuota_id TEXT NOT NULL CHECK (length(cuota_id) = 36),
@@ -934,8 +807,6 @@ CREATE TABLE cre_cargo_credito (
     FOREIGN KEY (cuota_id) REFERENCES cre_cuota_credito (cuota_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- GESTION_COBRANZA · TRANSACCIONAL · I · Acción de cobranza preventiva, extrajudicial o judicial.
 CREATE TABLE cre_gestion_cobranza (
     gestion_id TEXT PRIMARY KEY CHECK (length(gestion_id) = 36),
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
@@ -949,8 +820,6 @@ CREATE TABLE cre_gestion_cobranza (
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (gestor_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- LIMITE_EXPOSICION · PARAMETRO · V · Límite de exposición por deudor, actividad, producto o mora tolerada, según el manual de crédito.
 CREATE TABLE cre_limite_exposicion (
     limite_id TEXT PRIMARY KEY CHECK (length(limite_id) = 36),
     version_manual_id TEXT NOT NULL CHECK (length(version_manual_id) = 36),
@@ -964,8 +833,6 @@ CREATE TABLE cre_limite_exposicion (
     FOREIGN KEY (version_manual_id) REFERENCES pla_version_manual (version_manual_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CRITERIO_TASA · PARAMETRO · V · Tasa aplicable según monto, plazo, garantía y destino.
 CREATE TABLE cre_criterio_tasa (
     criterio_id TEXT PRIMARY KEY CHECK (length(criterio_id) = 36),
     producto_id TEXT NOT NULL CHECK (length(producto_id) = 36),
@@ -983,8 +850,6 @@ CREATE TABLE cre_criterio_tasa (
     FOREIGN KEY (producto_id) REFERENCES cre_producto_credito (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (version_manual_id) REFERENCES pla_version_manual (version_manual_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PERFIL_SUJETO_CREDITO · PARAMETRO · V · Perfil de socio al que se dirige un producto.
 CREATE TABLE cre_perfil_sujeto_credito (
     perfil_sujeto_id TEXT PRIMARY KEY CHECK (length(perfil_sujeto_id) = 36),
     producto_id TEXT NOT NULL CHECK (length(producto_id) = 36),
@@ -996,8 +861,6 @@ CREATE TABLE cre_perfil_sujeto_credito (
     CHECK (edad_max IS NULL OR edad_max >= edad_min),
     FOREIGN KEY (producto_id) REFERENCES cre_producto_credito (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REQUISITO_DOCUMENTAL · PARAMETRO · V · Documento exigido por un producto al socio o al garante.
 CREATE TABLE cre_requisito_documental (
     requisito_documental_id TEXT PRIMARY KEY CHECK (length(requisito_documental_id) = 36),
     producto_id TEXT NOT NULL CHECK (length(producto_id) = 36),
@@ -1006,8 +869,6 @@ CREATE TABLE cre_requisito_documental (
     aplica_garante INTEGER NOT NULL CHECK (aplica_garante IN (0, 1)),
     FOREIGN KEY (producto_id) REFERENCES cre_producto_credito (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ANALISIS_CREDITO · TRANSACCIONAL · I · Análisis de capacidad de pago, endeudamiento y puntaje de las 5 C.
 CREATE TABLE cre_analisis_credito (
     analisis_id TEXT PRIMARY KEY CHECK (length(analisis_id) = 36),
     solicitud_id TEXT NOT NULL UNIQUE CHECK (length(solicitud_id) = 36),
@@ -1027,8 +888,6 @@ CREATE TABLE cre_analisis_credito (
     FOREIGN KEY (solicitud_id) REFERENCES cre_solicitud_credito (solicitud_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (analista_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CONSULTA_BURO · TRANSACCIONAL · I · Consulta a un buró de crédito con la autorización del socio.
 CREATE TABLE cre_consulta_buro (
     consulta_buro_id TEXT PRIMARY KEY CHECK (length(consulta_buro_id) = 36),
     analisis_id TEXT NOT NULL CHECK (length(analisis_id) = 36),
@@ -1043,8 +902,6 @@ CREATE TABLE cre_consulta_buro (
     FOREIGN KEY (consentimiento_id) REFERENCES per_consentimiento_datos (consentimiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- NIVEL_APROBACION · PARAMETRO · V · Órgano que aprueba según monto y riesgo.
 CREATE TABLE cre_nivel_aprobacion (
     nivel_id TEXT PRIMARY KEY CHECK (length(nivel_id) = 36),
     version_manual_id TEXT NOT NULL CHECK (length(version_manual_id) = 36),
@@ -1058,8 +915,6 @@ CREATE TABLE cre_nivel_aprobacion (
     FOREIGN KEY (version_manual_id) REFERENCES pla_version_manual (version_manual_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (organo_id) REFERENCES gob_organo (organo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- APROBACION_CREDITO · TRANSACCIONAL · I · Decisión de cada aprobador sobre una solicitud, con control de conflicto de interés.
 CREATE TABLE cre_aprobacion_credito (
     aprobacion_credito_id TEXT PRIMARY KEY CHECK (length(aprobacion_credito_id) = 36),
     solicitud_id TEXT NOT NULL CHECK (length(solicitud_id) = 36),
@@ -1074,8 +929,6 @@ CREATE TABLE cre_aprobacion_credito (
     FOREIGN KEY (dignatario_id) REFERENCES gob_dignatario (dignatario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EXCEPCION_CREDITO · TRANSACCIONAL · I · Excepción a una política, aprobada por un nivel superior.
 CREATE TABLE cre_excepcion_credito (
     excepcion_id TEXT PRIMARY KEY CHECK (length(excepcion_id) = 36),
     solicitud_id TEXT NOT NULL CHECK (length(solicitud_id) = 36),
@@ -1087,8 +940,6 @@ CREATE TABLE cre_excepcion_credito (
     FOREIGN KEY (aprobado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EXPEDIENTE_CREDITO · DOCUMENTAL · E · Expediente con toda la documentación del deudor.
 CREATE TABLE cre_expediente_credito (
     expediente_credito_id TEXT PRIMARY KEY CHECK (length(expediente_credito_id) = 36),
     solicitud_id TEXT NOT NULL UNIQUE CHECK (length(solicitud_id) = 36),
@@ -1097,8 +948,6 @@ CREATE TABLE cre_expediente_credito (
     fecha_cierre TEXT CHECK (date(fecha_cierre) IS fecha_cierre),
     FOREIGN KEY (solicitud_id) REFERENCES cre_solicitud_credito (solicitud_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- DOCUMENTO_CREDITO · ASOCIATIVA · I · Documento que integra un expediente de crédito.
 CREATE TABLE cre_documento_credito (
     documento_credito_id TEXT PRIMARY KEY CHECK (length(documento_credito_id) = 36),
     expediente_credito_id TEXT CHECK (length(expediente_credito_id) = 36),
@@ -1110,8 +959,6 @@ CREATE TABLE cre_documento_credito (
     FOREIGN KEY (requisito_documental_id) REFERENCES cre_requisito_documental (requisito_documental_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- GARANTIA_REAL · MAESTRO · E · Garantía prendaria, hipotecaria o autoliquidable, con su valor de realización.
 CREATE TABLE cre_garantia_real (
     garantia_id TEXT PRIMARY KEY CHECK (length(garantia_id) = 36),
     tipo TEXT NOT NULL CHECK (tipo IN ('A12', 'A13', 'A22')),
@@ -1124,8 +971,6 @@ CREATE TABLE cre_garantia_real (
     perito TEXT CHECK (length(perito) <= 200),
     FOREIGN KEY (persona_propietaria_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CREDITO_GARANTIA · ASOCIATIVA · V · Relación de muchos a muchos entre créditos y garantías.
 CREATE TABLE cre_credito_garantia (
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
     garantia_id TEXT NOT NULL CHECK (length(garantia_id) = 36),
@@ -1137,8 +982,6 @@ CREATE TABLE cre_credito_garantia (
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (garantia_id) REFERENCES cre_garantia_real (garantia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- CREDITO_ORIGEN · ASOCIATIVA · I · Operaciones anteriores que dieron origen a una novación, refinanciamiento o reestructuración.
 CREATE TABLE cre_credito_origen (
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
     credito_anterior_id TEXT NOT NULL CHECK (length(credito_anterior_id) = 36),
@@ -1149,8 +992,6 @@ CREATE TABLE cre_credito_origen (
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (credito_anterior_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- DESEMBOLSO · TRANSACCIONAL · I · Entrega del crédito a la cuenta del socio, con retenciones y descuentos.
 CREATE TABLE cre_desembolso (
     desembolso_id TEXT PRIMARY KEY CHECK (length(desembolso_id) = 36),
     credito_id TEXT NOT NULL UNIQUE CHECK (length(credito_id) = 36),
@@ -1167,8 +1008,6 @@ CREATE TABLE cre_desembolso (
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- MEDIDA_ALIVIO · PARAMETRO · V · Medida de alivio financiero dictada por la JPRF, con sus fechas de aplicación y de reporte.
 CREATE TABLE cre_medida_alivio (
     medida_id TEXT PRIMARY KEY CHECK (length(medida_id) = 36),
     norma_id TEXT NOT NULL CHECK (length(norma_id) = 36),
@@ -1178,8 +1017,6 @@ CREATE TABLE cre_medida_alivio (
     reportar_hasta TEXT CHECK (date(reportar_hasta) IS reportar_hasta),
     FOREIGN KEY (norma_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- MEDIDA_ALIVIO_TERRITORIO · PARAMETRO · V · Territorio en el que una medida de alivio es aplicable.
 CREATE TABLE cre_medida_alivio_territorio (
     medida_id TEXT NOT NULL CHECK (length(medida_id) = 36),
     provincia_id TEXT NOT NULL CHECK (length(provincia_id) <= 30),
@@ -1191,8 +1028,6 @@ CREATE TABLE cre_medida_alivio_territorio (
     FOREIGN KEY (canton_id) REFERENCES reg_canton (canton_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (parroquia_id) REFERENCES reg_parroquia (parroquia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- CREDITO_ALIVIO · ASOCIATIVA · I · Aplicación de una medida de alivio a un crédito, con períodos de gracia y condonaciones.
 CREATE TABLE cre_credito_alivio (
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
     medida_id TEXT NOT NULL CHECK (length(medida_id) = 36),
@@ -1210,8 +1045,6 @@ CREATE TABLE cre_credito_alivio (
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- CANCELACION_ANTICIPADA · TRANSACCIONAL · I · Pago anticipado total o parcial y su efecto en la tabla.
 CREATE TABLE cre_cancelacion_anticipada (
     precancelacion_id TEXT PRIMARY KEY CHECK (length(precancelacion_id) = 36),
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
@@ -1221,8 +1054,6 @@ CREATE TABLE cre_cancelacion_anticipada (
     recalculo TEXT NOT NULL CHECK (recalculo IN ('REDUCE_PLAZO', 'REDUCE_CUOTA')),
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REVISION_CARTERA · TRANSACCIONAL · I · Revisión periódica de la cartera por el órgano de control.
 CREATE TABLE cre_revision_cartera (
     revision_cartera_id TEXT PRIMARY KEY CHECK (length(revision_cartera_id) = 36),
     periodicidad TEXT NOT NULL CHECK (periodicidad IN ('MENSUAL', 'TRIMESTRAL')),
@@ -1233,8 +1064,6 @@ CREATE TABLE cre_revision_cartera (
     revisado_por TEXT CHECK (length(revisado_por) = 36),
     FOREIGN KEY (revisado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REVISION_EXPEDIENTE · ASOCIATIVA · I · Expedientes revisados en una revisión de cartera.
 CREATE TABLE cre_revision_expediente (
     revision_cartera_id TEXT NOT NULL CHECK (length(revision_cartera_id) = 36),
     expediente_credito_id TEXT NOT NULL CHECK (length(expediente_credito_id) = 36),
@@ -1244,8 +1073,6 @@ CREATE TABLE cre_revision_expediente (
     FOREIGN KEY (revision_cartera_id) REFERENCES cre_revision_cartera (revision_cartera_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (expediente_credito_id) REFERENCES cre_expediente_credito (expediente_credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- DACION_PAGO · TRANSACCIONAL · I · Extinción de deuda mediante la entrega de un bien.
 CREATE TABLE cre_dacion_pago (
     dacion_id TEXT PRIMARY KEY CHECK (length(dacion_id) = 36),
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
@@ -1266,8 +1093,6 @@ CREATE TABLE cre_dacion_pago (
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REMATE_GARANTIA · TRANSACCIONAL · I · Ejecución judicial de una garantía.
 CREATE TABLE cre_remate_garantia (
     remate_id TEXT PRIMARY KEY CHECK (length(remate_id) = 36),
     garantia_id TEXT NOT NULL CHECK (length(garantia_id) = 36),
@@ -1278,8 +1103,6 @@ CREATE TABLE cre_remate_garantia (
     FOREIGN KEY (garantia_id) REFERENCES cre_garantia_real (garantia_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CASTIGO_CREDITO · TRANSACCIONAL · I · Castigo contable de un crédito aprobado por el órgano directivo.
 CREATE TABLE cre_castigo_credito (
     castigo_id TEXT PRIMARY KEY CHECK (length(castigo_id) = 36),
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
@@ -1292,8 +1115,6 @@ CREATE TABLE cre_castigo_credito (
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PAGO_CREDITO · TRANSACCIONAL · I · Pago recibido para un crédito.
 CREATE TABLE cre_pago_credito (
     pago_id TEXT PRIMARY KEY CHECK (length(pago_id) = 36),
     transaccion_id TEXT NOT NULL CHECK (length(transaccion_id) = 36),
@@ -1304,8 +1125,6 @@ CREATE TABLE cre_pago_credito (
     FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (canal_id) REFERENCES cre_canal_pago (canal_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PAGO_DETALLE · TRANSACCIONAL · I · Imputación del pago a cada cuota y componente, en el orden del canal.
 CREATE TABLE cre_pago_detalle (
     pago_detalle_id TEXT PRIMARY KEY CHECK (length(pago_detalle_id) = 36),
     pago_id TEXT NOT NULL CHECK (length(pago_id) = 36),
@@ -1317,8 +1136,6 @@ CREATE TABLE cre_pago_detalle (
     FOREIGN KEY (cuota_id) REFERENCES cre_cuota_credito (cuota_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cargo_id) REFERENCES cre_cargo_credito (cargo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- MATRIZ_CALIFICACION · PARAMETRO · V · Bandas de calificación por tipo de activo y segmento de crédito, con el rango mínimo y máximo de provisión de cada categoría.
 CREATE TABLE cre_matriz_calificacion (
     matriz_calificacion_id TEXT PRIMARY KEY CHECK (length(matriz_calificacion_id) = 36),
     articulo_id TEXT NOT NULL CHECK (length(articulo_id) = 36),
@@ -1347,8 +1164,6 @@ CREATE TABLE cre_matriz_calificacion (
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (segmento_id) REFERENCES cre_segmento_credito (segmento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- POLITICA_PROVISION · PARAMETRO · V · Porcentaje de provisión que aplica la caja en cada banda, elegido por el órgano directivo dentro del rango de la matriz.
 CREATE TABLE cre_politica_provision (
     politica_provision_id TEXT PRIMARY KEY CHECK (length(politica_provision_id) = 36),
     matriz_calificacion_id TEXT NOT NULL CHECK (length(matriz_calificacion_id) = 36),
@@ -1362,8 +1177,6 @@ CREATE TABLE cre_politica_provision (
     FOREIGN KEY (matriz_calificacion_id) REFERENCES cre_matriz_calificacion (matriz_calificacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CORTE_CREDITO · CORTE · C · Foto mensual de cada crédito al cierre del período contable. Origen de la estructura C02.
 CREATE TABLE cre_corte_credito (
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
     fecha_corte TEXT NOT NULL CHECK (date(fecha_corte) IS fecha_corte),
@@ -1402,8 +1215,6 @@ CREATE TABLE cre_corte_credito (
     FOREIGN KEY (periodo_contable_id) REFERENCES con_periodo_contable (periodo_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (politica_provision_id) REFERENCES cre_politica_provision (politica_provision_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- CALIFICACION_ACTIVO · CORTE · C · Calificación trimestral de cuentas por cobrar, otros activos, inversiones y bienes adjudicados, con su provisión.
 CREATE TABLE cre_calificacion_activo (
     calificacion_activo_id TEXT PRIMARY KEY CHECK (length(calificacion_activo_id) = 36),
     periodo_contable_id TEXT NOT NULL CHECK (length(periodo_contable_id) = 36),
@@ -1436,8 +1247,6 @@ CREATE TABLE cre_calificacion_activo (
     FOREIGN KEY (dacion_id) REFERENCES cre_dacion_pago (dacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (politica_provision_id) REFERENCES cre_politica_provision (politica_provision_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- INFORME_CALIFICACION · DOCUMENTAL · I · Informe trimestral de calificación de activos de riesgo y constitución de provisiones, aprobado por el órgano directivo y el de control.
 CREATE TABLE cre_informe_calificacion (
     informe_calificacion_id TEXT PRIMARY KEY CHECK (length(informe_calificacion_id) = 36),
     periodo_contable_id TEXT NOT NULL CHECK (length(periodo_contable_id) = 36),
@@ -1464,8 +1273,6 @@ CREATE TABLE cre_informe_calificacion (
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- INFORME_CALIFICACION_LINEA · DOCUMENTAL · I · Renglón del informe trimestral: saldo, provisión requerida, constituida y diferencia por tipo de activo y categoría.
 CREATE TABLE cre_informe_calificacion_linea (
     informe_calificacion_id TEXT NOT NULL CHECK (length(informe_calificacion_id) = 36),
     renglon INTEGER NOT NULL CHECK (renglon >= 0),
@@ -1488,8 +1295,6 @@ CREATE TABLE cre_informe_calificacion_linea (
     FOREIGN KEY (informe_calificacion_id) REFERENCES cre_informe_calificacion (informe_calificacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (segmento_id) REFERENCES cre_segmento_credito (segmento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- TIPO_TRANSACCION · CATALOGO · V · Tipos de transacción permitidos por la norma, con su control de doble firma.
 CREATE TABLE tes_tipo_transaccion (
     tipo_id TEXT PRIMARY KEY CHECK (length(tipo_id) = 36),
     codigo TEXT NOT NULL UNIQUE CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
@@ -1500,12 +1305,10 @@ CREATE TABLE tes_tipo_transaccion (
     requiere_doble_firma INTEGER NOT NULL CHECK (requiere_doble_firma IN (0, 1)),
     monto_doble_firma INTEGER NOT NULL DEFAULT 0 CHECK (monto_doble_firma >= 0 AND abs(monto_doble_firma) <= 999999999999999)
 ) STRICT;
-
--- TRANSACCION · TRANSACCIONAL · I · Cabecera de todo hecho económico: comprobante, turno, usuario, aprobador, asiento y reverso.
 CREATE TABLE tes_transaccion (
     transaccion_id TEXT PRIMARY KEY CHECK (length(transaccion_id) = 36),
     comprobante TEXT NOT NULL UNIQUE CHECK (length(trim(comprobante)) > 0 AND length(comprobante) <= 200),
-    turno_id TEXT NOT NULL CHECK (length(turno_id) = 36),
+    turno_id TEXT CHECK (length(turno_id) = 36),
     tipo_id TEXT NOT NULL CHECK (length(tipo_id) = 36),
     socio_id TEXT CHECK (length(socio_id) = 36),
     proveedor_id TEXT CHECK (length(proveedor_id) = 36),
@@ -1520,6 +1323,7 @@ CREATE TABLE tes_transaccion (
     aprobado_por TEXT CHECK (length(aprobado_por) = 36),
     asiento_id TEXT NOT NULL UNIQUE CHECK (length(asiento_id) = 36),
     hash_registro TEXT NOT NULL CHECK (length(hash_registro) = 64 AND hash_registro NOT GLOB '*[^0-9a-f]*'),
+    solicitud_aprobacion_id TEXT CHECK (length(solicitud_aprobacion_id) = 36),
     CHECK (aprobado_por IS NULL OR aprobado_por <> registrado_por),
     CHECK ((reversa_de_id IS NULL) = (motivo_reverso IS NULL)),
     CHECK (reversa_de_id IS NOT transaccion_id),
@@ -1532,10 +1336,9 @@ CREATE TABLE tes_transaccion (
     FOREIGN KEY (reversa_de_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED,
     FOREIGN KEY (registrado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (aprobado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (solicitud_aprobacion_id) REFERENCES aud_solicitud_aprobacion (solicitud_aprobacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CAJA · MAESTRO · E · Ventanilla o fondo de efectivo de la oficina.
 CREATE TABLE tes_caja (
     caja_id TEXT PRIMARY KEY CHECK (length(caja_id) = 36),
     oficina_id TEXT NOT NULL CHECK (length(oficina_id) = 36),
@@ -1543,8 +1346,6 @@ CREATE TABLE tes_caja (
     limite_efectivo INTEGER NOT NULL CHECK (limite_efectivo >= 0 AND abs(limite_efectivo) <= 999999999999999),
     FOREIGN KEY (oficina_id) REFERENCES reg_oficina (oficina_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- TURNO_CAJA · TRANSACCIONAL · I · Apertura y cierre de una caja por un cajero.
 CREATE TABLE tes_turno_caja (
     turno_id TEXT PRIMARY KEY CHECK (length(turno_id) = 36),
     caja_id TEXT NOT NULL CHECK (length(caja_id) = 36),
@@ -1556,8 +1357,6 @@ CREATE TABLE tes_turno_caja (
     FOREIGN KEY (caja_id) REFERENCES tes_caja (caja_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cajero_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ARQUEO_CAJA · TRANSACCIONAL · I · Conteo físico del efectivo frente al saldo del sistema, al cierre de turno o sorpresivo, con testigo, acta firmada y regularización de diferencias.
 CREATE TABLE tes_arqueo_caja (
     arqueo_id TEXT PRIMARY KEY CHECK (length(arqueo_id) = 36),
     caja_id TEXT NOT NULL CHECK (length(caja_id) = 36),
@@ -1585,8 +1384,6 @@ CREATE TABLE tes_arqueo_caja (
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ARQUEO_DETALLE · ASOCIATIVA · I · Cantidad por denominación en un arqueo.
 CREATE TABLE tes_arqueo_detalle (
     arqueo_id TEXT NOT NULL CHECK (length(arqueo_id) = 36),
     denominacion INTEGER NOT NULL CHECK (denominacion >= 0 AND abs(denominacion) <= 999999999999999),
@@ -1594,8 +1391,6 @@ CREATE TABLE tes_arqueo_detalle (
     PRIMARY KEY (arqueo_id, denominacion),
     FOREIGN KEY (arqueo_id) REFERENCES tes_arqueo_caja (arqueo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- ENTIDAD_SFN · MAESTRO · E · Entidad del sistema financiero nacional donde la caja mantiene cuentas o inversiones.
 CREATE TABLE tes_entidad_sfn (
     entidad_sfn_id TEXT PRIMARY KEY CHECK (length(entidad_sfn_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -1603,8 +1398,6 @@ CREATE TABLE tes_entidad_sfn (
     codigo_entidad TEXT NOT NULL CHECK (length(trim(codigo_entidad)) > 0 AND length(codigo_entidad) <= 10),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CUENTA_INSTITUCIONAL · MAESTRO · E · Cuenta de la caja en una entidad del sistema financiero nacional.
 CREATE TABLE tes_cuenta_institucional (
     cuenta_inst_id TEXT PRIMARY KEY CHECK (length(cuenta_inst_id) = 36),
     entidad_sfn_id TEXT NOT NULL CHECK (length(entidad_sfn_id) = 36),
@@ -1615,8 +1408,6 @@ CREATE TABLE tes_cuenta_institucional (
     FOREIGN KEY (entidad_sfn_id) REFERENCES tes_entidad_sfn (entidad_sfn_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cuenta_contable_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- MOVIMIENTO_BANCARIO · TRANSACCIONAL · I · Movimiento en una cuenta institucional.
 CREATE TABLE tes_movimiento_bancario (
     mov_banco_id TEXT PRIMARY KEY CHECK (length(mov_banco_id) = 36),
     tipo TEXT NOT NULL CHECK (tipo IN ('TRANSFERENCIA_ENTRANTE', 'TRANSFERENCIA_SALIENTE', 'DEPOSITO', 'RETIRO', 'NOTA_DEBITO', 'NOTA_CREDITO')),
@@ -1628,8 +1419,6 @@ CREATE TABLE tes_movimiento_bancario (
     FOREIGN KEY (cuenta_inst_id) REFERENCES tes_cuenta_institucional (cuenta_inst_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CONCILIACION_BANCARIA · TRANSACCIONAL · I · Conciliación mensual del estado de cuenta con los libros.
 CREATE TABLE tes_conciliacion_bancaria (
     conciliacion_id TEXT PRIMARY KEY CHECK (length(conciliacion_id) = 36),
     cuenta_inst_id TEXT NOT NULL CHECK (length(cuenta_inst_id) = 36),
@@ -1643,8 +1432,6 @@ CREATE TABLE tes_conciliacion_bancaria (
     FOREIGN KEY (elaborado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (revisado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- INVERSION · TRANSACCIONAL · E · Cuenta de ahorro o depósito a plazo de la caja en el sistema financiero nacional.
 CREATE TABLE tes_inversion (
     inversion_id TEXT PRIMARY KEY CHECK (length(inversion_id) = 36),
     entidad_sfn_id TEXT NOT NULL CHECK (length(entidad_sfn_id) = 36),
@@ -1666,8 +1453,6 @@ CREATE TABLE tes_inversion (
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- FINANCIAMIENTO · TRANSACCIONAL · E · Financiamiento recibido de un fondeador calificado. Origen de OF01.
 CREATE TABLE tes_financiamiento (
     financiamiento_id TEXT PRIMARY KEY CHECK (length(financiamiento_id) = 36),
     proveedor_id TEXT NOT NULL CHECK (length(proveedor_id) = 36),
@@ -1684,8 +1469,6 @@ CREATE TABLE tes_financiamiento (
     FOREIGN KEY (proveedor_id) REFERENCES per_proveedor (proveedor_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ACTIVO_FIJO · MAESTRO · E · Bien de uso de la caja, sujeto al tope del 10 % de activos.
 CREATE TABLE tes_activo_fijo (
     activo_id TEXT PRIMARY KEY CHECK (length(activo_id) = 36),
     descripcion TEXT NOT NULL CHECK (length(trim(descripcion)) > 0 AND length(descripcion) <= 2000),
@@ -1709,8 +1492,6 @@ CREATE TABLE tes_activo_fijo (
     FOREIGN KEY (cuenta_dep_acum_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- DEPRECIACION · TRANSACCIONAL · I · Depreciación mensual de un activo fijo.
 CREATE TABLE tes_depreciacion (
     activo_id TEXT NOT NULL CHECK (length(activo_id) = 36),
     periodo TEXT NOT NULL CHECK (length(periodo) <= 30),
@@ -1720,8 +1501,6 @@ CREATE TABLE tes_depreciacion (
     FOREIGN KEY (activo_id) REFERENCES tes_activo_fijo (activo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- PLAN_CUENTA · CATALOGO · V · Catálogo Único de Cuentas de la SEPS con los auxiliares de la caja.
 CREATE TABLE con_plan_cuenta (
     cuenta_contable_id TEXT PRIMARY KEY CHECK (length(cuenta_contable_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
@@ -1740,15 +1519,11 @@ CREATE TABLE con_plan_cuenta (
     CHECK (codigo NOT GLOB '*[^0-9.]*' AND substr(codigo, 1, 1) BETWEEN '1' AND '9'),
     FOREIGN KEY (padre_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-
--- EJERCICIO · MAESTRO · E · Ejercicio económico anual.
 CREATE TABLE con_ejercicio (
     ejercicio_id TEXT PRIMARY KEY CHECK (length(ejercicio_id) = 36),
     anio INTEGER NOT NULL UNIQUE CHECK (anio >= 0),
     estado TEXT NOT NULL CHECK (estado IN ('ABIERTO', 'CERRADO'))
 ) STRICT;
-
--- PERIODO_CONTABLE · MAESTRO · E · Mes contable y su estado: abierto, cerrado, B11 validado, reportes enviados.
 CREATE TABLE con_periodo_contable (
     periodo_contable_id TEXT PRIMARY KEY CHECK (length(periodo_contable_id) = 36),
     ejercicio_id TEXT NOT NULL CHECK (length(ejercicio_id) = 36),
@@ -1762,8 +1537,6 @@ CREATE TABLE con_periodo_contable (
     FOREIGN KEY (ejercicio_id) REFERENCES con_ejercicio (ejercicio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cerrado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ASIENTO_CONTABLE · TRANSACCIONAL · I · Asiento de partida doble con su elaborador y aprobador; un asiento aprobado se corrige con su reverso.
 CREATE TABLE con_asiento_contable (
     asiento_id TEXT PRIMARY KEY CHECK (length(asiento_id) = 36),
     numero TEXT NOT NULL UNIQUE CHECK (length(trim(numero)) > 0 AND length(numero) <= 200),
@@ -1789,8 +1562,6 @@ CREATE TABLE con_asiento_contable (
     FOREIGN KEY (elaborado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (aprobado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ASIENTO_DETALLE · TRANSACCIONAL · I · Línea de un asiento con su cuenta y auxiliar.
 CREATE TABLE con_asiento_detalle (
     detalle_id TEXT PRIMARY KEY CHECK (length(detalle_id) = 36),
     asiento_id TEXT NOT NULL CHECK (length(asiento_id) = 36),
@@ -1804,8 +1575,6 @@ CREATE TABLE con_asiento_detalle (
     FOREIGN KEY (cuenta_contable_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- MATRIZ_CONTABLE · PARAMETRO · V · Cuentas de débito y crédito por tipo de transacción, componente, producto y estado de cartera.
 CREATE TABLE con_matriz_contable (
     matriz_id TEXT PRIMARY KEY CHECK (length(matriz_id) = 36),
     tipo_id TEXT NOT NULL CHECK (length(tipo_id) = 36),
@@ -1823,8 +1592,6 @@ CREATE TABLE con_matriz_contable (
     FOREIGN KEY (cuenta_debe_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cuenta_haber_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SALDO_CONTABLE · CORTE · C · Saldo de cada cuenta en cada período. Origen del B11.
 CREATE TABLE con_saldo_contable (
     cuenta_contable_id TEXT NOT NULL CHECK (length(cuenta_contable_id) = 36),
     periodo_contable_id TEXT NOT NULL CHECK (length(periodo_contable_id) = 36),
@@ -1836,8 +1603,6 @@ CREATE TABLE con_saldo_contable (
     FOREIGN KEY (cuenta_contable_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (periodo_contable_id) REFERENCES con_periodo_contable (periodo_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- CIERRE_EJERCICIO · TRANSACCIONAL · I · Cierre anual con su resultado, informe del órgano de control y aprobación de la asamblea.
 CREATE TABLE con_cierre_ejercicio (
     cierre_id TEXT PRIMARY KEY CHECK (length(cierre_id) = 36),
     ejercicio_id TEXT NOT NULL CHECK (length(ejercicio_id) = 36),
@@ -1852,8 +1617,6 @@ CREATE TABLE con_cierre_ejercicio (
     FOREIGN KEY (resolucion_asamblea_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (auditoria_control_id) REFERENCES aud_auditoria (auditoria_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- RESERVA_LEGAL · TRANSACCIONAL · I · Incremento del Fondo Irrepartible de Reserva Legal.
 CREATE TABLE con_reserva_legal (
     reserva_id TEXT PRIMARY KEY CHECK (length(reserva_id) = 36),
     cierre_id TEXT CHECK (length(cierre_id) = 36),
@@ -1864,8 +1627,6 @@ CREATE TABLE con_reserva_legal (
     FOREIGN KEY (cierre_id) REFERENCES con_cierre_ejercicio (cierre_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- DISTRIBUCION_EXCEDENTE · TRANSACCIONAL · I · Distribución de excedentes aprobada por la asamblea.
 CREATE TABLE con_distribucion_excedente (
     distribucion_id TEXT PRIMARY KEY CHECK (length(distribucion_id) = 36),
     cierre_id TEXT CHECK (length(cierre_id) = 36),
@@ -1875,8 +1636,6 @@ CREATE TABLE con_distribucion_excedente (
     FOREIGN KEY (cierre_id) REFERENCES con_cierre_ejercicio (cierre_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EXCEDENTE_SOCIO · ASOCIATIVA · I · Excedente asignado a cada socio.
 CREATE TABLE con_excedente_socio (
     distribucion_id TEXT NOT NULL CHECK (length(distribucion_id) = 36),
     socio_id TEXT NOT NULL CHECK (length(socio_id) = 36),
@@ -1888,8 +1647,6 @@ CREATE TABLE con_excedente_socio (
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- PRESUPUESTO · PARAMETRO · V · Presupuesto mensual por cuenta, aprobado por resolución.
 CREATE TABLE con_presupuesto (
     presupuesto_id TEXT PRIMARY KEY CHECK (length(presupuesto_id) = 36),
     ejercicio_id TEXT NOT NULL CHECK (length(ejercicio_id) = 36),
@@ -1901,8 +1658,6 @@ CREATE TABLE con_presupuesto (
     FOREIGN KEY (cuenta_contable_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CONCEPTO_NOMINA · PARAMETRO · V · Concepto de nómina (ingreso, descuento, aporte patronal o provisión) con su forma de cálculo y las cuentas del CUC que afecta.
 CREATE TABLE con_concepto_nomina (
     concepto_nomina_id TEXT PRIMARY KEY CHECK (length(concepto_nomina_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
@@ -1923,8 +1678,6 @@ CREATE TABLE con_concepto_nomina (
     FOREIGN KEY (cuenta_haber_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ROL_PAGOS · TRANSACCIONAL · I · Rol de pagos mensual: se elabora, se aprueba por otra persona, se contabiliza y se paga.
 CREATE TABLE con_rol_pagos (
     rol_pagos_id TEXT PRIMARY KEY CHECK (length(rol_pagos_id) = 36),
     periodo_contable_id TEXT NOT NULL CHECK (length(periodo_contable_id) = 36),
@@ -1945,8 +1698,6 @@ CREATE TABLE con_rol_pagos (
     FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ROL_PAGOS_DETALLE · TRANSACCIONAL · I · Valor de cada concepto de nómina para cada empleado en un rol.
 CREATE TABLE con_rol_pagos_detalle (
     rol_pagos_id TEXT NOT NULL CHECK (length(rol_pagos_id) = 36),
     empleado_id TEXT NOT NULL CHECK (length(empleado_id) = 36),
@@ -1959,8 +1710,6 @@ CREATE TABLE con_rol_pagos_detalle (
     FOREIGN KEY (empleado_id) REFERENCES per_empleado (empleado_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (concepto_nomina_id) REFERENCES con_concepto_nomina (concepto_nomina_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- INCIDENTE_SEGURIDAD · TRANSACCIONAL · I · Incidente de seguridad y sus notificaciones LOPDP (Autoridad, SEPS, CSIRT, titulares y encargado) con excepción de riesgo improbable (Art. 43).
 CREATE TABLE aud_incidente_seguridad (
     incidente_id TEXT PRIMARY KEY CHECK (length(incidente_id) = 36),
     detectado TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%S', detectado) IS substr(detectado, 1, 19) AND detectado LIKE '%Z'),
@@ -1978,8 +1727,6 @@ CREATE TABLE aud_incidente_seguridad (
     medidas TEXT NOT NULL CHECK (length(trim(medidas)) > 0 AND length(medidas) <= 2000),
     CHECK (riesgo_improbable = 0 OR justificacion_riesgo IS NOT NULL)
 ) STRICT;
-
--- EVIDENCIA_INCIDENTE · ASOCIATIVA · I · Evidencias de un incidente.
 CREATE TABLE aud_evidencia_incidente (
     incidente_id TEXT NOT NULL CHECK (length(incidente_id) = 36),
     evidencia_id TEXT NOT NULL CHECK (length(evidencia_id) = 36),
@@ -1988,8 +1735,6 @@ CREATE TABLE aud_evidencia_incidente (
     FOREIGN KEY (incidente_id) REFERENCES aud_incidente_seguridad (incidente_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- SOLICITUD_DERECHO_DATOS · TRANSACCIONAL · I · Solicitud de un socio para ejercer sus derechos sobre sus datos.
 CREATE TABLE aud_solicitud_derecho_datos (
     solicitud_derecho_id TEXT PRIMARY KEY CHECK (length(solicitud_derecho_id) = 36),
     socio_id TEXT NOT NULL CHECK (length(socio_id) = 36),
@@ -2000,8 +1745,6 @@ CREATE TABLE aud_solicitud_derecho_datos (
     resultado TEXT NOT NULL CHECK (resultado IN ('ATENDIDA', 'NEGADA')),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- VERIFICACION_INDEPENDIENTE_PLA · TRANSACCIONAL · I · Verificación independiente anual del programa de prevención de lavado.
 CREATE TABLE aud_verificacion_independiente_pla (
     verificacion_pla_id TEXT PRIMARY KEY CHECK (length(verificacion_pla_id) = 36),
     auditoria_id TEXT NOT NULL CHECK (length(auditoria_id) = 36),
@@ -2009,8 +1752,6 @@ CREATE TABLE aud_verificacion_independiente_pla (
     conclusion TEXT NOT NULL CHECK (length(trim(conclusion)) > 0 AND length(conclusion) <= 2000),
     FOREIGN KEY (auditoria_id) REFERENCES aud_auditoria (auditoria_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- USUARIO · MAESTRO · E · Rol de una persona como usuaria del sistema.
 CREATE TABLE aud_usuario (
     usuario_id TEXT PRIMARY KEY CHECK (length(usuario_id) = 36),
     persona_id TEXT NOT NULL UNIQUE CHECK (length(persona_id) = 36),
@@ -2022,14 +1763,10 @@ CREATE TABLE aud_usuario (
     fecha_baja TEXT CHECK (date(fecha_baja) IS fecha_baja),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ROL · CATALOGO · V · Rol de seguridad con los permisos que otorga; base de la segregación de funciones entre usuarios.
 CREATE TABLE aud_rol (
     rol_id TEXT PRIMARY KEY CHECK (length(rol_id) = 36),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200)
 ) STRICT;
-
--- USUARIO_ROL · ASOCIATIVA · V · Asignación de roles a usuarios con su vigencia.
 CREATE TABLE aud_usuario_rol (
     usuario_id TEXT NOT NULL CHECK (length(usuario_id) = 36),
     rol_id TEXT NOT NULL CHECK (length(rol_id) = 36),
@@ -2042,8 +1779,6 @@ CREATE TABLE aud_usuario_rol (
     FOREIGN KEY (rol_id) REFERENCES aud_rol (rol_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (asignado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- ROL_PERMISO · PARAMETRO · V · Permisos y montos límite de cada rol.
 CREATE TABLE aud_rol_permiso (
     rol_id TEXT NOT NULL CHECK (length(rol_id) = 36),
     permiso TEXT NOT NULL CHECK (length(permiso) <= 200),
@@ -2051,8 +1786,6 @@ CREATE TABLE aud_rol_permiso (
     PRIMARY KEY (rol_id, permiso),
     FOREIGN KEY (rol_id) REFERENCES aud_rol (rol_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- INCOMPATIBILIDAD_ROL · PARAMETRO · V · Pares de roles que una misma persona no puede tener.
 CREATE TABLE aud_incompatibilidad_rol (
     rol_id TEXT NOT NULL CHECK (length(rol_id) = 36),
     rol_incompatible_id TEXT NOT NULL CHECK (length(rol_incompatible_id) = 36),
@@ -2062,7 +1795,6 @@ CREATE TABLE aud_incompatibilidad_rol (
     FOREIGN KEY (rol_id) REFERENCES aud_rol (rol_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (rol_incompatible_id) REFERENCES aud_rol (rol_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
 CREATE TABLE aud_suplencia_rol (
     suplencia_rol_id TEXT PRIMARY KEY CHECK (length(suplencia_rol_id) = 36),
     usuario_suplente_id TEXT NOT NULL CHECK (length(usuario_suplente_id) = 36),
@@ -2088,8 +1820,6 @@ CREATE TABLE aud_suplencia_rol (
     FOREIGN KEY (registrado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cerrado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SESION_USUARIO · BITACORA · I · Inicio y fin de cada sesión de usuario.
 CREATE TABLE aud_sesion_usuario (
     sesion_usuario_id TEXT PRIMARY KEY CHECK (length(sesion_usuario_id) = 36),
     usuario_id TEXT NOT NULL CHECK (length(usuario_id) = 36),
@@ -2107,8 +1837,6 @@ CREATE TABLE aud_sesion_usuario (
     ),
     FOREIGN KEY (usuario_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- BITACORA_AUDITORIA · BITACORA · I · Registro encadenado por huellas de cada cambio y consulta sensible.
 CREATE TABLE aud_bitacora_auditoria (
     evento_id INTEGER PRIMARY KEY AUTOINCREMENT,
     sesion_usuario_id TEXT NOT NULL CHECK (length(sesion_usuario_id) = 36),
@@ -2127,8 +1855,6 @@ CREATE TABLE aud_bitacora_auditoria (
     FOREIGN KEY (politica_retencion_id) REFERENCES aud_politica_retencion (politica_retencion_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED,
     FOREIGN KEY (sello_id) REFERENCES aud_sello_bitacora (sello_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-
--- SELLO_BITACORA · BITACORA · I · Huella raíz diaria de la bitácora, anotada en el acta del órgano de control.
 CREATE TABLE aud_sello_bitacora (
     sello_id TEXT PRIMARY KEY CHECK (length(sello_id) = 36),
     fecha TEXT NOT NULL CHECK (date(fecha) IS fecha),
@@ -2138,8 +1864,6 @@ CREATE TABLE aud_sello_bitacora (
     archivo_id TEXT CHECK (length(archivo_id) = 36),
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- COMANDO_PROCESADO · BITACORA · I · Registro unico de idempotencia por identificador de comando de escritura (U-01 / SCRUM-82).
 CREATE TABLE aud_comando_procesado (
     comando_id TEXT PRIMARY KEY CHECK (length(comando_id) = 36),
     operacion TEXT NOT NULL CHECK (length(trim(operacion)) > 0 AND length(operacion) <= 200),
@@ -2148,10 +1872,9 @@ CREATE TABLE aud_comando_procesado (
     resultado_json TEXT NOT NULL CHECK (length(trim(resultado_json)) > 0),
     sesion_usuario_id TEXT NOT NULL CHECK (length(sesion_usuario_id) = 36),
     procesado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')) CHECK (strftime('%Y-%m-%dT%H:%M:%S', procesado_en) IS substr(procesado_en, 1, 19) AND procesado_en LIKE '%Z'),
+    huella_intencion TEXT CHECK (huella_intencion IS NULL OR (length(huella_intencion) = 64 AND huella_intencion NOT GLOB '*[^0-9a-f]*')),
     FOREIGN KEY (sesion_usuario_id) REFERENCES aud_sesion_usuario (sesion_usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EJECUCION_PROCESO · BITACORA · I · Historial de procesos programados D15 con reintentos, respaldo previo y punto de reanudacion (SCRUM-86).
 CREATE TABLE aud_ejecucion_proceso (
     ejecucion_id TEXT PRIMARY KEY CHECK (length(ejecucion_id) = 36),
     proceso_codigo TEXT NOT NULL CHECK (length(trim(proceso_codigo)) > 0 AND length(proceso_codigo) <= 100),
@@ -2169,8 +1892,6 @@ CREATE TABLE aud_ejecucion_proceso (
     UNIQUE (proceso_codigo, fecha_negocio),
     FOREIGN KEY (usuario_sistema_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- LOG_ACCESO_DATO · BITACORA · I · Acceso a datos personales o reservados con su finalidad.
 CREATE TABLE aud_log_acceso_dato (
     acceso_id TEXT PRIMARY KEY CHECK (length(acceso_id) = 36),
     sesion_usuario_id TEXT NOT NULL CHECK (length(sesion_usuario_id) = 36),
@@ -2181,8 +1902,6 @@ CREATE TABLE aud_log_acceso_dato (
     FOREIGN KEY (sesion_usuario_id) REFERENCES aud_sesion_usuario (sesion_usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SOLICITUD_APROBACION · TRANSACCIONAL · I · Flujo de doble control para anulaciones, ajustes, condonaciones y cambios de parámetros.
 CREATE TABLE aud_solicitud_aprobacion (
     solicitud_aprobacion_id TEXT PRIMARY KEY CHECK (length(solicitud_aprobacion_id) = 36),
     operacion TEXT NOT NULL CHECK (length(trim(operacion)) > 0 AND length(operacion) <= 200),
@@ -2193,12 +1912,12 @@ CREATE TABLE aud_solicitud_aprobacion (
     estado TEXT NOT NULL DEFAULT 'PENDIENTE' CHECK (estado IN ('PENDIENTE', 'APROBADA', 'RECHAZADA')),
     fecha_solicitud TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%S', fecha_solicitud) IS substr(fecha_solicitud, 1, 19) AND fecha_solicitud LIKE '%Z'),
     fecha_resolucion TEXT CHECK (strftime('%Y-%m-%dT%H:%M:%S', fecha_resolucion) IS substr(fecha_resolucion, 1, 19) AND fecha_resolucion LIKE '%Z'),
+    intencion_financiera_id TEXT CHECK (length(intencion_financiera_id) = 36),
     CHECK (aprobador_id IS NULL OR aprobador_id <> solicitante_id),
     FOREIGN KEY (solicitante_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (aprobador_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (aprobador_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (intencion_financiera_id) REFERENCES aud_intencion_financiera (intencion_financiera_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- AUDITOR · MAESTRO · E · Rol de una persona como auditora externa, interna, del órgano de control o de la SEPS.
 CREATE TABLE aud_auditor (
     auditor_id TEXT PRIMARY KEY CHECK (length(auditor_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -2206,8 +1925,6 @@ CREATE TABLE aud_auditor (
     registro_calificacion_seps TEXT NOT NULL CHECK (length(trim(registro_calificacion_seps)) > 0 AND length(registro_calificacion_seps) <= 200),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PLAN_TRABAJO_CONTROL · TRANSACCIONAL · I · Plan anual del órgano de control.
 CREATE TABLE aud_plan_trabajo_control (
     plan_control_id TEXT PRIMARY KEY CHECK (length(plan_control_id) = 36),
     anio INTEGER NOT NULL CHECK (anio >= 0),
@@ -2215,8 +1932,6 @@ CREATE TABLE aud_plan_trabajo_control (
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- AUDITORIA · TRANSACCIONAL · I · Auditoría, arqueo, revisión o inspección con su opinión e informe.
 CREATE TABLE aud_auditoria (
     auditoria_id TEXT PRIMARY KEY CHECK (length(auditoria_id) = 36),
     auditor_id TEXT NOT NULL CHECK (length(auditor_id) = 36),
@@ -2233,8 +1948,6 @@ CREATE TABLE aud_auditoria (
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_informe_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- HALLAZGO · TRANSACCIONAL · I · Hallazgo de una auditoría ligado al artículo incumplido.
 CREATE TABLE aud_hallazgo (
     hallazgo_id TEXT PRIMARY KEY CHECK (length(hallazgo_id) = 36),
     auditoria_id TEXT NOT NULL CHECK (length(auditoria_id) = 36),
@@ -2247,8 +1960,6 @@ CREATE TABLE aud_hallazgo (
     FOREIGN KEY (auditoria_id) REFERENCES aud_auditoria (auditoria_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PLAN_ACCION · TRANSACCIONAL · E · Acción correctiva comprometida para un hallazgo.
 CREATE TABLE aud_plan_accion (
     plan_accion_id TEXT PRIMARY KEY CHECK (length(plan_accion_id) = 36),
     hallazgo_id TEXT NOT NULL CHECK (length(hallazgo_id) = 36),
@@ -2259,8 +1970,6 @@ CREATE TABLE aud_plan_accion (
     FOREIGN KEY (hallazgo_id) REFERENCES aud_hallazgo (hallazgo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (responsable_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SEGUIMIENTO · TRANSACCIONAL · I · Verificación del avance de un plan de acción.
 CREATE TABLE aud_seguimiento (
     seguimiento_id TEXT PRIMARY KEY CHECK (length(seguimiento_id) = 36),
     plan_accion_id TEXT NOT NULL CHECK (length(plan_accion_id) = 36),
@@ -2270,8 +1979,6 @@ CREATE TABLE aud_seguimiento (
     FOREIGN KEY (plan_accion_id) REFERENCES aud_plan_accion (plan_accion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (verificado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EVIDENCIA · ASOCIATIVA · I · Evidencia que sustenta un hallazgo.
 CREATE TABLE aud_evidencia (
     evidencia_id TEXT PRIMARY KEY CHECK (length(evidencia_id) = 36),
     hallazgo_id TEXT NOT NULL CHECK (length(hallazgo_id) = 36),
@@ -2279,8 +1986,6 @@ CREATE TABLE aud_evidencia (
     FOREIGN KEY (hallazgo_id) REFERENCES aud_hallazgo (hallazgo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- POLITICA_RETENCION · PARAMETRO · V · Años de conservación por tipo de registro y su evento de inicio.
 CREATE TABLE aud_politica_retencion (
     politica_retencion_id TEXT PRIMARY KEY CHECK (length(politica_retencion_id) = 36),
     tipo_registro TEXT NOT NULL CHECK (length(trim(tipo_registro)) > 0 AND length(tipo_registro) <= 200),
@@ -2290,8 +1995,6 @@ CREATE TABLE aud_politica_retencion (
     articulo_id TEXT NOT NULL CHECK (length(articulo_id) = 36),
     FOREIGN KEY (articulo_id) REFERENCES reg_articulo_norma (articulo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- EVALUACION_RIESGO_PRODUCTO · TRANSACCIONAL · I · Evaluación de riesgo de lavado previa al lanzamiento de un producto.
 CREATE TABLE pla_evaluacion_riesgo_producto (
     evaluacion_riesgo_id TEXT PRIMARY KEY CHECK (length(evaluacion_riesgo_id) = 36),
     producto_id TEXT NOT NULL CHECK (length(producto_id) = 36),
@@ -2303,8 +2006,6 @@ CREATE TABLE pla_evaluacion_riesgo_producto (
     FOREIGN KEY (producto_id) REFERENCES cmp_producto_financiero (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- RETENCION_FONDOS · TRANSACCIONAL · I · Fondos retenidos por presunta actividad ilícita y su transferencia al BCE.
 CREATE TABLE pla_retencion_fondos (
     retencion_id TEXT PRIMARY KEY CHECK (length(retencion_id) = 36),
     alerta_lavado_id TEXT NOT NULL CHECK (length(alerta_lavado_id) = 36),
@@ -2316,8 +2017,6 @@ CREATE TABLE pla_retencion_fondos (
     FOREIGN KEY (alerta_lavado_id) REFERENCES pla_alerta_lavado (alerta_lavado_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- DATOS_TRANSFERENCIA · TRANSACCIONAL · I · Originador y beneficiario de una transferencia.
 CREATE TABLE pla_datos_transferencia (
     mov_banco_id TEXT PRIMARY KEY CHECK (length(mov_banco_id) = 36),
     originador_nombre TEXT NOT NULL CHECK (length(trim(originador_nombre)) > 0 AND length(originador_nombre) <= 200),
@@ -2328,8 +2027,6 @@ CREATE TABLE pla_datos_transferencia (
     referencia_unica TEXT NOT NULL CHECK (length(trim(referencia_unica)) > 0 AND length(referencia_unica) <= 200),
     FOREIGN KEY (mov_banco_id) REFERENCES tes_movimiento_bancario (mov_banco_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CONTRAPARTE · MAESTRO · E · Rol de una persona sujeto a debida diligencia: socio, dignatario, empleado o proveedor.
 CREATE TABLE pla_contraparte (
     contraparte_id TEXT PRIMARY KEY CHECK (length(contraparte_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -2342,8 +2039,6 @@ CREATE TABLE pla_contraparte (
     CHECK (hasta IS NULL OR hasta >= desde),
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- FORMULARIO_CONOZCA · DOCUMENTAL · I · Formulario conozca a su contraparte.
 CREATE TABLE pla_formulario_conozca (
     formulario_id TEXT PRIMARY KEY CHECK (length(formulario_id) = 36),
     contraparte_id TEXT NOT NULL CHECK (length(contraparte_id) = 36),
@@ -2356,8 +2051,6 @@ CREATE TABLE pla_formulario_conozca (
     FOREIGN KEY (contraparte_id) REFERENCES pla_contraparte (contraparte_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- DECLARACION_PEP · TRANSACCIONAL · V · Declaración de persona expuesta políticamente y su aprobación.
 CREATE TABLE pla_declaracion_pep (
     pep_id TEXT PRIMARY KEY CHECK (length(pep_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -2373,15 +2066,11 @@ CREATE TABLE pla_declaracion_pep (
     FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (aprobado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- LISTA_CONTROL · CATALOGO · V · Listas nacionales e internacionales contra las que se verifica a las personas.
 CREATE TABLE pla_lista_control (
     lista_id TEXT PRIMARY KEY CHECK (length(lista_id) = 36),
     fuente TEXT NOT NULL CHECK (length(trim(fuente)) > 0 AND length(fuente) <= 200),
     fecha_version TEXT NOT NULL CHECK (date(fecha_version) IS fecha_version)
 ) STRICT;
-
--- CONSULTA_LISTA · BITACORA · I · Constancia de cada consulta a listas, con su resultado.
 CREATE TABLE pla_consulta_lista (
     consulta_lista_id TEXT PRIMARY KEY CHECK (length(consulta_lista_id) = 36),
     persona_id TEXT NOT NULL CHECK (length(persona_id) = 36),
@@ -2396,8 +2085,6 @@ CREATE TABLE pla_consulta_lista (
     FOREIGN KEY (responsable_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- FACTOR_RIESGO · PARAMETRO · V · Factores de la matriz de riesgo de lavado y sus pesos.
 CREATE TABLE pla_factor_riesgo (
     factor_id TEXT PRIMARY KEY CHECK (length(factor_id) = 36),
     dimension TEXT NOT NULL CHECK (dimension IN ('CONTRAPARTE', 'PRODUCTO', 'CANAL', 'GEOGRAFIA')),
@@ -2405,8 +2092,6 @@ CREATE TABLE pla_factor_riesgo (
     peso INTEGER NOT NULL CHECK (abs(peso) <= 999999999),
     metodologia_version INTEGER NOT NULL CHECK (metodologia_version >= 0)
 ) STRICT;
-
--- PERFIL_RIESGO · CORTE · C · Perfil de riesgo total de una contraparte en una fecha.
 CREATE TABLE pla_perfil_riesgo (
     perfil_riesgo_id TEXT PRIMARY KEY CHECK (length(perfil_riesgo_id) = 36),
     contraparte_id TEXT NOT NULL CHECK (length(contraparte_id) = 36),
@@ -2416,8 +2101,6 @@ CREATE TABLE pla_perfil_riesgo (
     metodologia_version INTEGER NOT NULL CHECK (metodologia_version >= 0),
     FOREIGN KEY (contraparte_id) REFERENCES pla_contraparte (contraparte_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PERFIL_RIESGO_DETALLE · ASOCIATIVA · C · Valor de cada factor en un perfil de riesgo.
 CREATE TABLE pla_perfil_riesgo_detalle (
     perfil_riesgo_id TEXT NOT NULL CHECK (length(perfil_riesgo_id) = 36),
     factor_id TEXT NOT NULL CHECK (length(factor_id) = 36),
@@ -2428,8 +2111,6 @@ CREATE TABLE pla_perfil_riesgo_detalle (
     FOREIGN KEY (perfil_riesgo_id) REFERENCES pla_perfil_riesgo (perfil_riesgo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (factor_id) REFERENCES pla_factor_riesgo (factor_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- PERFIL_TRANSACCIONAL · CORTE · C · Comportamiento transaccional mensual de una contraparte.
 CREATE TABLE pla_perfil_transaccional (
     contraparte_id TEXT NOT NULL CHECK (length(contraparte_id) = 36),
     periodo TEXT NOT NULL CHECK (length(periodo) <= 30),
@@ -2440,8 +2121,6 @@ CREATE TABLE pla_perfil_transaccional (
     PRIMARY KEY (contraparte_id, periodo),
     FOREIGN KEY (contraparte_id) REFERENCES pla_contraparte (contraparte_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- DEBIDA_DILIGENCIA · TRANSACCIONAL · I · Debida diligencia simplificada o reforzada y sus etapas.
 CREATE TABLE pla_debida_diligencia (
     dd_id TEXT PRIMARY KEY CHECK (length(dd_id) = 36),
     contraparte_id TEXT NOT NULL CHECK (length(contraparte_id) = 36),
@@ -2457,8 +2136,6 @@ CREATE TABLE pla_debida_diligencia (
     FOREIGN KEY (contraparte_id) REFERENCES pla_contraparte (contraparte_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (analista_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- FORMULARIO_LICITUD · DOCUMENTAL · I · Formulario de licitud de fondos desde USD 5.000 en efectivo al mes.
 CREATE TABLE pla_formulario_licitud (
     licitud_id TEXT PRIMARY KEY CHECK (length(licitud_id) = 36),
     transaccion_id TEXT NOT NULL UNIQUE CHECK (length(transaccion_id) = 36),
@@ -2475,16 +2152,12 @@ CREATE TABLE pla_formulario_licitud (
     FOREIGN KEY (contraparte_id) REFERENCES pla_contraparte (contraparte_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- SENAL_ALERTA · CATALOGO · V · Señales de alerta y tipologías.
 CREATE TABLE pla_senal_alerta (
     senal_id TEXT PRIMARY KEY CHECK (length(senal_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
     descripcion TEXT NOT NULL CHECK (length(trim(descripcion)) > 0 AND length(descripcion) <= 2000),
     tipologia TEXT NOT NULL CHECK (length(trim(tipologia)) > 0 AND length(tipologia) <= 2000)
 ) STRICT;
-
--- ALERTA_LAVADO · TRANSACCIONAL · E · Alerta de posible lavado, su revisión y la decisión documentada del oficial de cumplimiento. Acceso reservado al oficial de cumplimiento.
 CREATE TABLE pla_alerta_lavado (
     alerta_lavado_id TEXT PRIMARY KEY CHECK (length(alerta_lavado_id) = 36),
     contraparte_id TEXT CHECK (length(contraparte_id) = 36),
@@ -2503,8 +2176,6 @@ CREATE TABLE pla_alerta_lavado (
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (oficial_id) REFERENCES pla_oficial_cumplimiento (oficial_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REPORTE_ROS · TRANSACCIONAL · I · Reporte de operación sospechosa enviado a la UAFE. Acceso reservado.
 CREATE TABLE pla_reporte_ros (
     ros_id TEXT PRIMARY KEY CHECK (length(ros_id) = 36),
     alerta_lavado_id TEXT NOT NULL CHECK (length(alerta_lavado_id) = 36),
@@ -2519,8 +2190,6 @@ CREATE TABLE pla_reporte_ros (
     FOREIGN KEY (sesion_comite_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (reporte_emitido_id) REFERENCES rep_reporte_emitido (reporte_emitido_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- OFICIAL_CUMPLIMIENTO · MAESTRO · E · Oficial de cumplimiento calificado por la SEPS, con su código UAFE.
 CREATE TABLE pla_oficial_cumplimiento (
     oficial_id TEXT PRIMARY KEY CHECK (length(oficial_id) = 36),
     contraparte_id TEXT NOT NULL CHECK (length(contraparte_id) = 36),
@@ -2545,8 +2214,6 @@ CREATE TABLE pla_oficial_cumplimiento (
     FOREIGN KEY (archivo_aviso_salida_seps_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_aviso_salida_uafe_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- PLAN_ANUAL_PLA · TRANSACCIONAL · I · Plan e informe anual del oficial de cumplimiento.
 CREATE TABLE pla_plan_anual_pla (
     plan_pla_id TEXT PRIMARY KEY CHECK (length(plan_pla_id) = 36),
     anio INTEGER NOT NULL CHECK (anio >= 0),
@@ -2557,8 +2224,6 @@ CREATE TABLE pla_plan_anual_pla (
     FOREIGN KEY (resolucion_aprobacion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_informe_anual_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- CAPACITACION_PLA · TRANSACCIONAL · I · Capacitación en prevención de lavado.
 CREATE TABLE pla_capacitacion_pla (
     capacitacion_id TEXT PRIMARY KEY CHECK (length(capacitacion_id) = 36),
     plan_pla_id TEXT NOT NULL CHECK (length(plan_pla_id) = 36),
@@ -2567,8 +2232,6 @@ CREATE TABLE pla_capacitacion_pla (
     horas INTEGER NOT NULL CHECK (horas >= 0),
     FOREIGN KEY (plan_pla_id) REFERENCES pla_plan_anual_pla (plan_pla_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ASISTENCIA_CAPACITACION · ASOCIATIVA · I · Asistencia a una capacitación.
 CREATE TABLE pla_asistencia_capacitacion (
     capacitacion_id TEXT NOT NULL CHECK (length(capacitacion_id) = 36),
     contraparte_id TEXT NOT NULL CHECK (length(contraparte_id) = 36),
@@ -2577,14 +2240,10 @@ CREATE TABLE pla_asistencia_capacitacion (
     FOREIGN KEY (capacitacion_id) REFERENCES pla_capacitacion_pla (capacitacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (contraparte_id) REFERENCES pla_contraparte (contraparte_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- MANUAL_INTERNO · MAESTRO · E · Manuales internos: prevención de lavado, captaciones, crédito, código de ética.
 CREATE TABLE pla_manual_interno (
     manual_id TEXT PRIMARY KEY CHECK (length(manual_id) = 36),
     tipo TEXT NOT NULL CHECK (tipo IN ('PLA', 'CAPTACIONES', 'CREDITO', 'CODIGO_ETICA'))
 ) STRICT;
-
--- VERSION_MANUAL · DOCUMENTAL · V · Versión aprobada de un manual y su envío a la SEPS.
 CREATE TABLE pla_version_manual (
     version_manual_id TEXT PRIMARY KEY CHECK (length(version_manual_id) = 36),
     manual_id TEXT NOT NULL CHECK (length(manual_id) = 36),
@@ -2599,8 +2258,6 @@ CREATE TABLE pla_version_manual (
     FOREIGN KEY (resolucion_aprobacion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- ESTRUCTURA_REPORTE · PARAMETRO · V · Estructura de información de un ente (B11, D01, S01, C01, C02, OF01, RESU) con su versión y formato.
 CREATE TABLE rep_estructura_reporte (
     estructura_id TEXT PRIMARY KEY CHECK (length(estructura_id) = 36),
     ente_id TEXT NOT NULL CHECK (length(ente_id) = 36),
@@ -2618,8 +2275,6 @@ CREATE TABLE rep_estructura_reporte (
     FOREIGN KEY (ente_id) REFERENCES reg_ente_regulador (ente_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (requiere_estructura_id) REFERENCES rep_estructura_reporte (estructura_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-
--- CAMPO_ESTRUCTURA · PARAMETRO · V · Campo de una estructura y el atributo del modelo que lo alimenta.
 CREATE TABLE rep_campo_estructura (
     campo_id TEXT PRIMARY KEY CHECK (length(campo_id) = 36),
     estructura_id TEXT NOT NULL CHECK (length(estructura_id) = 36),
@@ -2634,8 +2289,6 @@ CREATE TABLE rep_campo_estructura (
     FOREIGN KEY (estructura_id) REFERENCES rep_estructura_reporte (estructura_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (catalogo_id) REFERENCES cmp_catalogo_externo (catalogo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REGLA_CUADRE · PARAMETRO · V · Comparación de un reporte contra cuentas contables.
 CREATE TABLE rep_regla_cuadre (
     regla_cuadre_id TEXT PRIMARY KEY CHECK (length(regla_cuadre_id) = 36),
     estructura_id TEXT NOT NULL CHECK (length(estructura_id) = 36),
@@ -2646,8 +2299,6 @@ CREATE TABLE rep_regla_cuadre (
     FOREIGN KEY (estructura_id) REFERENCES rep_estructura_reporte (estructura_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cuenta_contable_id) REFERENCES con_plan_cuenta (cuenta_contable_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- OBLIGACION_REPORTE · PARAMETRO · V · Obligación de reporte con su periodicidad y plazo.
 CREATE TABLE rep_obligacion_reporte (
     obligacion_id TEXT PRIMARY KEY CHECK (length(obligacion_id) = 36),
     ente_id TEXT NOT NULL CHECK (length(ente_id) = 36),
@@ -2662,8 +2313,6 @@ CREATE TABLE rep_obligacion_reporte (
     FOREIGN KEY (norma_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (estructura_id) REFERENCES rep_estructura_reporte (estructura_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REPORTE_EMITIDO · DOCUMENTAL · I · Emisión de un reporte normativo o de una instantánea gerencial: estructura enviada, estado financiero firmado o indicadores de un corte. No se modifica; una corrección es una emisión nueva que la reemplaza.
 CREATE TABLE rep_reporte_emitido (
     reporte_emitido_id TEXT PRIMARY KEY CHECK (length(reporte_emitido_id) = 36),
     clase TEXT NOT NULL CHECK (clase IN ('NORMATIVO', 'GERENCIAL')),
@@ -2707,8 +2356,6 @@ CREATE TABLE rep_reporte_emitido (
     FOREIGN KEY (sesion_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (acuse_archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-
--- REPORTE_EMITIDO_LINEA · ASOCIATIVA · I · Renglón de una emisión: saldo de una cuenta, valor de un indicador, operación del RESU o resultado de un cuadre.
 CREATE TABLE rep_reporte_emitido_linea (
     reporte_emitido_id TEXT NOT NULL CHECK (length(reporte_emitido_id) = 36),
     linea INTEGER NOT NULL CHECK (linea >= 0),
@@ -2739,13 +2386,39 @@ CREATE TABLE rep_reporte_emitido_linea (
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-
--- INDICADOR · PARAMETRO · V · Indicador gerencial o normativo, su fórmula y la vista que lo calcula.
 CREATE TABLE rep_indicador (
     indicador_id TEXT PRIMARY KEY CHECK (length(indicador_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
     formula TEXT NOT NULL CHECK (length(trim(formula)) > 0 AND length(formula) <= 2000),
     umbral_alerta INTEGER CHECK (abs(umbral_alerta) <= 999999999)
+) STRICT;
+CREATE TABLE reg_fecha_operativa (
+    fecha_operativa_id TEXT PRIMARY KEY CHECK (length(fecha_operativa_id) = 36),
+    fecha_negocio TEXT NOT NULL UNIQUE CHECK (date(fecha_negocio) IS fecha_negocio),
+    estado TEXT NOT NULL DEFAULT 'ABIERTA' CHECK (estado IN ('ABIERTA', 'EN_CIERRE', 'CERRADA')),
+    abierta_en TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%S', abierta_en) IS substr(abierta_en, 1, 19) AND abierta_en LIKE '%Z'),
+    cerrada_en TEXT CHECK (strftime('%Y-%m-%dT%H:%M:%S', cerrada_en) IS substr(cerrada_en, 1, 19) AND cerrada_en LIKE '%Z'),
+    ejecucion_cierre_id TEXT CHECK (length(ejecucion_cierre_id) = 36),
+    abierta_por TEXT NOT NULL CHECK (length(abierta_por) = 36),
+    CHECK (cerrada_en IS NULL OR estado = 'CERRADA'),
+    FOREIGN KEY (ejecucion_cierre_id) REFERENCES aud_ejecucion_proceso (ejecucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (abierta_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+) STRICT;
+CREATE TABLE aud_intencion_financiera (
+    intencion_financiera_id TEXT PRIMARY KEY CHECK (length(intencion_financiera_id) = 36),
+    version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+    tipo_operacion TEXT NOT NULL CHECK (length(trim(tipo_operacion)) > 0 AND length(tipo_operacion) <= 100),
+    cuenta_id TEXT CHECK (length(cuenta_id) = 36),
+    componente_id TEXT CHECK (length(componente_id) = 36),
+    monto_centavos INTEGER NOT NULL CHECK (monto_centavos > 0 AND abs(monto_centavos) <= 999999999999999),
+    turno_id TEXT CHECK (length(turno_id) = 36),
+    fecha_operativa TEXT NOT NULL CHECK (date(fecha_operativa) IS fecha_operativa),
+    solicitante_id TEXT NOT NULL CHECK (length(solicitante_id) = 36),
+    payload_canonico_json TEXT NOT NULL CHECK (length(trim(payload_canonico_json)) > 0),
+    huella_intencion TEXT NOT NULL CHECK (length(huella_intencion) = 64 AND huella_intencion NOT GLOB '*[^0-9a-f]*'),
+    creada_en TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%S', creada_en) IS substr(creada_en, 1, 19) AND creada_en LIKE '%Z'),
+    FOREIGN KEY (turno_id) REFERENCES tes_turno_caja (turno_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (solicitante_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 
 -- Modelo fisico SQLite · Caja de ahorro / caja comunal · generado desde el diccionario de datos v1.7
@@ -3107,23 +2780,472 @@ CREATE UNIQUE INDEX uq_cmp_producto_financiero_codigo_vigente ON cmp_producto_fi
 CREATE UNIQUE INDEX uq_reg_norma_numero_vigente ON reg_norma (numero) WHERE vigente_hasta IS NULL;
 CREATE UNIQUE INDEX uq_con_plan_cuenta_codigo_vigente ON con_plan_cuenta (codigo) WHERE vigente_hasta IS NULL;
 CREATE UNIQUE INDEX uq_con_matriz_contable_regla_vigente ON con_matriz_contable (tipo_id, COALESCE(componente, ''), COALESCE(producto_id, ''), COALESCE(segmento_id, ''), COALESCE(estado_cartera, ''), vigente_desde);
+CREATE UNIQUE INDEX uq_reg_fecha_operativa_vigente ON reg_fecha_operativa (1) WHERE estado IN ('ABIERTA', 'EN_CIERRE');
+CREATE INDEX ix_reg_fecha_operativa__ejecucion_cierre_id ON reg_fecha_operativa (ejecucion_cierre_id);
+CREATE INDEX ix_reg_fecha_operativa__abierta_por ON reg_fecha_operativa (abierta_por);
+CREATE INDEX ix_aud_intencion_financiera__turno_id ON aud_intencion_financiera (turno_id);
+CREATE INDEX ix_aud_intencion_financiera__solicitante_id ON aud_intencion_financiera (solicitante_id);
+CREATE INDEX ix_aud_intencion_financiera__fecha_operativa ON aud_intencion_financiera (fecha_operativa);
+CREATE UNIQUE INDEX uq_tes_transaccion_solicitud_aprobacion ON tes_transaccion (solicitud_aprobacion_id) WHERE solicitud_aprobacion_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_aud_solicitud_aprobacion_intencion ON aud_solicitud_aprobacion (intencion_financiera_id) WHERE intencion_financiera_id IS NOT NULL;
 
 -- Modelo fisico SQLite · Caja de ahorro / caja comunal · generado desde el diccionario de datos v1.7
+
+-- ===== Clase I · Integridad generica generada desde clase_i.json =====
+
 CREATE TRIGGER trg_cmp_producto_financiero__no_delete BEFORE DELETE ON cmp_producto_financiero
-BEGIN SELECT RAISE(ABORT, 'cmp_producto_financiero: registro no eliminable (V)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cmp_producto_financiero: registro no eliminable (V)'); END;
 
-CREATE TRIGGER trg_cmp_producto_financiero__versionado BEFORE UPDATE OF producto_id, tipo, codigo, nombre, monto_minimo_apertura, vigente_desde ON cmp_producto_financiero
-BEGIN SELECT RAISE(ABORT, 'cmp_producto_financiero: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+CREATE TRIGGER trg_cmp_archivo_digital__no_delete BEFORE DELETE ON cmp_archivo_digital
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cmp_archivo_digital: registro no eliminable (I)'); END;
 
-CREATE TRIGGER trg_cmp_producto_financiero__estado BEFORE UPDATE OF estado ON cmp_producto_financiero
-WHEN NOT ((OLD.estado = 'EN_EVALUACION' AND NEW.estado = 'ACTIVO')
-       OR (OLD.estado = 'ACTIVO' AND NEW.estado IN ('SUSPENDIDO', 'RETIRADO'))
-       OR (OLD.estado = 'SUSPENDIDO' AND NEW.estado IN ('ACTIVO', 'RETIRADO')))
-BEGIN SELECT RAISE(ABORT, 'cmp_producto_financiero: transicion de estado no permitida (ES-14)'); END;
+CREATE TRIGGER trg_cmp_catalogo_externo__no_delete BEFORE DELETE ON cmp_catalogo_externo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cmp_catalogo_externo: registro no eliminable (V)'); END;
 
-CREATE TRIGGER trg_cmp_producto_financiero__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON cmp_producto_financiero
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'cmp_producto_financiero: la vigencia ya estaba cerrada'); END;
+CREATE TRIGGER trg_cmp_valor_catalogo__no_delete BEFORE DELETE ON cmp_valor_catalogo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cmp_valor_catalogo: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cmp_homologacion_codigo__no_delete BEFORE DELETE ON cmp_homologacion_codigo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cmp_homologacion_codigo: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_provincia__no_delete BEFORE DELETE ON reg_provincia
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_provincia: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_canton__no_delete BEFORE DELETE ON reg_canton
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_canton: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_parroquia__no_delete BEFORE DELETE ON reg_parroquia
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_parroquia: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_grupo_caja__no_delete BEFORE DELETE ON reg_grupo_caja
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_grupo_caja: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_historial_grupo__no_delete BEFORE DELETE ON reg_historial_grupo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_historial_grupo: registro no eliminable (C)'); END;
+
+CREATE TRIGGER trg_reg_requisito_cargo__no_delete BEFORE DELETE ON reg_requisito_cargo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_requisito_cargo: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_ente_regulador__no_delete BEFORE DELETE ON reg_ente_regulador
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_ente_regulador: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_jerarquia_normativa__no_delete BEFORE DELETE ON reg_jerarquia_normativa
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_jerarquia_normativa: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_conflicto_normativo__no_delete BEFORE DELETE ON reg_conflicto_normativo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_conflicto_normativo: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_reg_validacion_jerarquica__no_delete BEFORE DELETE ON reg_validacion_jerarquica
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_validacion_jerarquica: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_reg_norma__no_delete BEFORE DELETE ON reg_norma
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_norma: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_articulo_norma__no_delete BEFORE DELETE ON reg_articulo_norma
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_articulo_norma: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_parametro_normativo__no_delete BEFORE DELETE ON reg_parametro_normativo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_parametro_normativo: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_regla_cumplimiento__no_delete BEFORE DELETE ON reg_regla_cumplimiento
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_regla_cumplimiento: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_evaluacion_cumplimiento__no_delete BEFORE DELETE ON reg_evaluacion_cumplimiento
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_evaluacion_cumplimiento: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_gob_verificacion_requisito__no_delete BEFORE DELETE ON gob_verificacion_requisito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: gob_verificacion_requisito: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_gob_sesion__no_delete BEFORE DELETE ON gob_sesion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: gob_sesion: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_gob_resolucion_organo__no_delete BEFORE DELETE ON gob_resolucion_organo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: gob_resolucion_organo: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_per_persona_direccion__no_delete BEFORE DELETE ON per_persona_direccion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: per_persona_direccion: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_per_tipo_relacion__no_delete BEFORE DELETE ON per_tipo_relacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: per_tipo_relacion: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_per_persona_relacion__no_delete BEFORE DELETE ON per_persona_relacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: per_persona_relacion: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_per_consentimiento_datos__no_delete BEFORE DELETE ON per_consentimiento_datos
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: per_consentimiento_datos: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_per_verificacion_vinculo__no_delete BEFORE DELETE ON per_verificacion_vinculo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: per_verificacion_vinculo: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_per_socio_estado_hist__no_delete BEFORE DELETE ON per_socio_estado_hist
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: per_socio_estado_hist: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_per_concepto_cargo__no_delete BEFORE DELETE ON per_concepto_cargo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: per_concepto_cargo: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_per_cargo_socio__no_delete BEFORE DELETE ON per_cargo_socio
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: per_cargo_socio: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_per_liquidacion_haberes__no_delete BEFORE DELETE ON per_liquidacion_haberes
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: per_liquidacion_haberes: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aho_componente_ahorro__no_delete BEFORE DELETE ON aho_componente_ahorro
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aho_componente_ahorro: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_aho_tasa_ahorro__no_delete BEFORE DELETE ON aho_tasa_ahorro
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aho_tasa_ahorro: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_aho_movimiento_ahorro__no_delete BEFORE DELETE ON aho_movimiento_ahorro
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aho_movimiento_ahorro: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aho_interes_ahorro_diario__no_delete BEFORE DELETE ON aho_interes_ahorro_diario
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aho_interes_ahorro_diario: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aho_capitalizacion_ahorro__no_delete BEFORE DELETE ON aho_capitalizacion_ahorro
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aho_capitalizacion_ahorro: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aho_corte_cuenta_ahorro__no_delete BEFORE DELETE ON aho_corte_cuenta_ahorro
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aho_corte_cuenta_ahorro: registro no eliminable (C)'); END;
+
+CREATE TRIGGER trg_cre_segmento_credito__no_delete BEFORE DELETE ON cre_segmento_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_segmento_credito: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_tasa_maxima__no_delete BEFORE DELETE ON cre_tasa_maxima
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_tasa_maxima: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_producto_credito__no_delete BEFORE DELETE ON cre_producto_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_producto_credito: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_canal_pago__no_delete BEFORE DELETE ON cre_canal_pago
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_canal_pago: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_orden_imputacion__no_delete BEFORE DELETE ON cre_orden_imputacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_orden_imputacion: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_solicitud_credito__no_delete BEFORE DELETE ON cre_solicitud_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_solicitud_credito: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_credito__no_delete BEFORE DELETE ON cre_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_credito: operacion financiera no eliminable (DEC-05)'); END;
+
+CREATE TRIGGER trg_cre_titulo_credito__no_delete BEFORE DELETE ON cre_titulo_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_titulo_credito: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_cargo_credito__no_delete BEFORE DELETE ON cre_cargo_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_cargo_credito: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_gestion_cobranza__no_delete BEFORE DELETE ON cre_gestion_cobranza
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_gestion_cobranza: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_limite_exposicion__no_delete BEFORE DELETE ON cre_limite_exposicion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_limite_exposicion: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_criterio_tasa__no_delete BEFORE DELETE ON cre_criterio_tasa
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_criterio_tasa: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_perfil_sujeto_credito__no_delete BEFORE DELETE ON cre_perfil_sujeto_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_perfil_sujeto_credito: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_requisito_documental__no_delete BEFORE DELETE ON cre_requisito_documental
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_requisito_documental: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_analisis_credito__no_delete BEFORE DELETE ON cre_analisis_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_analisis_credito: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_consulta_buro__no_delete BEFORE DELETE ON cre_consulta_buro
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_consulta_buro: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_nivel_aprobacion__no_delete BEFORE DELETE ON cre_nivel_aprobacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_nivel_aprobacion: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_aprobacion_credito__no_delete BEFORE DELETE ON cre_aprobacion_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_aprobacion_credito: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_excepcion_credito__no_delete BEFORE DELETE ON cre_excepcion_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_excepcion_credito: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_documento_credito__no_delete BEFORE DELETE ON cre_documento_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_documento_credito: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_credito_garantia__no_delete BEFORE DELETE ON cre_credito_garantia
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_credito_garantia: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_credito_origen__no_delete BEFORE DELETE ON cre_credito_origen
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_credito_origen: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_desembolso__no_delete BEFORE DELETE ON cre_desembolso
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_desembolso: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_medida_alivio__no_delete BEFORE DELETE ON cre_medida_alivio
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_medida_alivio: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_medida_alivio_territorio__no_delete BEFORE DELETE ON cre_medida_alivio_territorio
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_medida_alivio_territorio: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_credito_alivio__no_delete BEFORE DELETE ON cre_credito_alivio
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_credito_alivio: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_cancelacion_anticipada__no_delete BEFORE DELETE ON cre_cancelacion_anticipada
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_cancelacion_anticipada: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_revision_cartera__no_delete BEFORE DELETE ON cre_revision_cartera
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_revision_cartera: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_revision_expediente__no_delete BEFORE DELETE ON cre_revision_expediente
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_revision_expediente: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_dacion_pago__no_delete BEFORE DELETE ON cre_dacion_pago
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_dacion_pago: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_remate_garantia__no_delete BEFORE DELETE ON cre_remate_garantia
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_remate_garantia: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_castigo_credito__no_delete BEFORE DELETE ON cre_castigo_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_castigo_credito: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_pago_credito__no_delete BEFORE DELETE ON cre_pago_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_pago_credito: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_pago_detalle__no_delete BEFORE DELETE ON cre_pago_detalle
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_pago_detalle: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_matriz_calificacion__no_delete BEFORE DELETE ON cre_matriz_calificacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_matriz_calificacion: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_politica_provision__no_delete BEFORE DELETE ON cre_politica_provision
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_politica_provision: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_cre_corte_credito__no_delete BEFORE DELETE ON cre_corte_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_corte_credito: registro no eliminable (C)'); END;
+
+CREATE TRIGGER trg_cre_calificacion_activo__no_delete BEFORE DELETE ON cre_calificacion_activo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_calificacion_activo: registro no eliminable (C)'); END;
+
+CREATE TRIGGER trg_cre_informe_calificacion__no_delete BEFORE DELETE ON cre_informe_calificacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_informe_calificacion: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_cre_informe_calificacion_linea__no_delete BEFORE DELETE ON cre_informe_calificacion_linea
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_informe_calificacion_linea: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_tes_tipo_transaccion__no_delete BEFORE DELETE ON tes_tipo_transaccion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: tes_tipo_transaccion: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_tes_transaccion__no_delete BEFORE DELETE ON tes_transaccion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: tes_transaccion: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_tes_turno_caja__no_delete BEFORE DELETE ON tes_turno_caja
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: tes_turno_caja: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_tes_arqueo_caja__no_delete BEFORE DELETE ON tes_arqueo_caja
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: tes_arqueo_caja: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_tes_arqueo_detalle__no_delete BEFORE DELETE ON tes_arqueo_detalle
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: tes_arqueo_detalle: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_tes_movimiento_bancario__no_delete BEFORE DELETE ON tes_movimiento_bancario
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: tes_movimiento_bancario: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_tes_conciliacion_bancaria__no_delete BEFORE DELETE ON tes_conciliacion_bancaria
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: tes_conciliacion_bancaria: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_tes_depreciacion__no_delete BEFORE DELETE ON tes_depreciacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: tes_depreciacion: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_con_plan_cuenta__no_delete BEFORE DELETE ON con_plan_cuenta
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_plan_cuenta: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_con_asiento_contable__no_delete BEFORE DELETE ON con_asiento_contable
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_asiento_contable: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_con_asiento_detalle__no_delete BEFORE DELETE ON con_asiento_detalle
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_asiento_detalle: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_con_matriz_contable__no_delete BEFORE DELETE ON con_matriz_contable
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_matriz_contable: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_con_saldo_contable__no_delete BEFORE DELETE ON con_saldo_contable
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_saldo_contable: registro no eliminable (C)'); END;
+
+CREATE TRIGGER trg_con_cierre_ejercicio__no_delete BEFORE DELETE ON con_cierre_ejercicio
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_cierre_ejercicio: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_con_reserva_legal__no_delete BEFORE DELETE ON con_reserva_legal
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_reserva_legal: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_con_distribucion_excedente__no_delete BEFORE DELETE ON con_distribucion_excedente
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_distribucion_excedente: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_con_excedente_socio__no_delete BEFORE DELETE ON con_excedente_socio
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_excedente_socio: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_con_presupuesto__no_delete BEFORE DELETE ON con_presupuesto
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_presupuesto: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_con_concepto_nomina__no_delete BEFORE DELETE ON con_concepto_nomina
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_concepto_nomina: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_con_rol_pagos__no_delete BEFORE DELETE ON con_rol_pagos
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_rol_pagos: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_con_rol_pagos_detalle__no_delete BEFORE DELETE ON con_rol_pagos_detalle
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: con_rol_pagos_detalle: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_incidente_seguridad__no_delete BEFORE DELETE ON aud_incidente_seguridad
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_incidente_seguridad: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_evidencia_incidente__no_delete BEFORE DELETE ON aud_evidencia_incidente
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_evidencia_incidente: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_solicitud_derecho_datos__no_delete BEFORE DELETE ON aud_solicitud_derecho_datos
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_solicitud_derecho_datos: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_verificacion_independiente_pla__no_delete BEFORE DELETE ON aud_verificacion_independiente_pla
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_verificacion_independiente_pla: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_rol__no_delete BEFORE DELETE ON aud_rol
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_rol: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_aud_usuario_rol__no_delete BEFORE DELETE ON aud_usuario_rol
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_usuario_rol: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_aud_rol_permiso__no_delete BEFORE DELETE ON aud_rol_permiso
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_rol_permiso: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_aud_incompatibilidad_rol__no_delete BEFORE DELETE ON aud_incompatibilidad_rol
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_incompatibilidad_rol: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_aud_sesion_usuario__no_delete BEFORE DELETE ON aud_sesion_usuario
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_sesion_usuario: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_bitacora_auditoria__no_delete BEFORE DELETE ON aud_bitacora_auditoria
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_bitacora_auditoria: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_sello_bitacora__no_delete BEFORE DELETE ON aud_sello_bitacora
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_sello_bitacora: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_log_acceso_dato__no_delete BEFORE DELETE ON aud_log_acceso_dato
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_log_acceso_dato: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_solicitud_aprobacion__no_delete BEFORE DELETE ON aud_solicitud_aprobacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_solicitud_aprobacion: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_plan_trabajo_control__no_delete BEFORE DELETE ON aud_plan_trabajo_control
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_plan_trabajo_control: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_auditoria__no_delete BEFORE DELETE ON aud_auditoria
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_auditoria: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_hallazgo__no_delete BEFORE DELETE ON aud_hallazgo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_hallazgo: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_seguimiento__no_delete BEFORE DELETE ON aud_seguimiento
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_seguimiento: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_evidencia__no_delete BEFORE DELETE ON aud_evidencia
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_evidencia: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_politica_retencion__no_delete BEFORE DELETE ON aud_politica_retencion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_politica_retencion: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_pla_evaluacion_riesgo_producto__no_delete BEFORE DELETE ON pla_evaluacion_riesgo_producto
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_evaluacion_riesgo_producto: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_pla_retencion_fondos__no_delete BEFORE DELETE ON pla_retencion_fondos
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_retencion_fondos: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_pla_datos_transferencia__no_delete BEFORE DELETE ON pla_datos_transferencia
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_datos_transferencia: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_pla_formulario_conozca__no_delete BEFORE DELETE ON pla_formulario_conozca
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_formulario_conozca: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_pla_declaracion_pep__no_delete BEFORE DELETE ON pla_declaracion_pep
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_declaracion_pep: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_pla_lista_control__no_delete BEFORE DELETE ON pla_lista_control
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_lista_control: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_pla_consulta_lista__no_delete BEFORE DELETE ON pla_consulta_lista
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_consulta_lista: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_pla_factor_riesgo__no_delete BEFORE DELETE ON pla_factor_riesgo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_factor_riesgo: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_pla_perfil_riesgo__no_delete BEFORE DELETE ON pla_perfil_riesgo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_perfil_riesgo: registro no eliminable (C)'); END;
+
+CREATE TRIGGER trg_pla_perfil_riesgo_detalle__no_delete BEFORE DELETE ON pla_perfil_riesgo_detalle
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_perfil_riesgo_detalle: registro no eliminable (C)'); END;
+
+CREATE TRIGGER trg_pla_perfil_transaccional__no_delete BEFORE DELETE ON pla_perfil_transaccional
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_perfil_transaccional: registro no eliminable (C)'); END;
+
+CREATE TRIGGER trg_pla_debida_diligencia__no_delete BEFORE DELETE ON pla_debida_diligencia
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_debida_diligencia: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_pla_formulario_licitud__no_delete BEFORE DELETE ON pla_formulario_licitud
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_formulario_licitud: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_pla_senal_alerta__no_delete BEFORE DELETE ON pla_senal_alerta
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_senal_alerta: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_pla_reporte_ros__no_delete BEFORE DELETE ON pla_reporte_ros
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_reporte_ros: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_pla_plan_anual_pla__no_delete BEFORE DELETE ON pla_plan_anual_pla
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_plan_anual_pla: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_pla_capacitacion_pla__no_delete BEFORE DELETE ON pla_capacitacion_pla
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_capacitacion_pla: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_pla_asistencia_capacitacion__no_delete BEFORE DELETE ON pla_asistencia_capacitacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_asistencia_capacitacion: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_pla_version_manual__no_delete BEFORE DELETE ON pla_version_manual
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: pla_version_manual: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_rep_estructura_reporte__no_delete BEFORE DELETE ON rep_estructura_reporte
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: rep_estructura_reporte: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_rep_campo_estructura__no_delete BEFORE DELETE ON rep_campo_estructura
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: rep_campo_estructura: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_rep_regla_cuadre__no_delete BEFORE DELETE ON rep_regla_cuadre
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: rep_regla_cuadre: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_rep_obligacion_reporte__no_delete BEFORE DELETE ON rep_obligacion_reporte
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: rep_obligacion_reporte: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_rep_reporte_emitido__no_delete BEFORE DELETE ON rep_reporte_emitido
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: rep_reporte_emitido: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_rep_reporte_emitido_linea__no_delete BEFORE DELETE ON rep_reporte_emitido_linea
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: rep_reporte_emitido_linea: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_rep_indicador__no_delete BEFORE DELETE ON rep_indicador
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: rep_indicador: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_aho_saldo_componente__no_delete BEFORE DELETE ON aho_saldo_componente
+WHEN OLD.saldo <> 0 OR EXISTS (SELECT 1 FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = OLD.cuenta_ahorro_id AND m.componente_id = OLD.componente_id)
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aho_saldo_componente: no eliminable mientras registre saldo o movimientos'); END;
+
+CREATE TRIGGER trg_aud_comando_procesado__no_delete BEFORE DELETE ON aud_comando_procesado
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_comando_procesado: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_ejecucion_proceso__no_delete BEFORE DELETE ON aud_ejecucion_proceso
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_ejecucion_proceso: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_suplencia_rol__no_delete BEFORE DELETE ON aud_suplencia_rol
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_suplencia_rol: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_feriado__no_delete BEFORE DELETE ON reg_feriado
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_feriado: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_reg_fecha_operativa__no_delete BEFORE DELETE ON reg_fecha_operativa
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: reg_fecha_operativa: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_aud_intencion_financiera__no_delete BEFORE DELETE ON aud_intencion_financiera
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: aud_intencion_financiera: registro no eliminable (I)'); END;
 
 CREATE TRIGGER trg_cmp_producto_financiero__aud_insert AFTER INSERT ON cmp_producto_financiero
 BEGIN
@@ -3155,12 +3277,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cmp_archivo_digital__no_delete BEFORE DELETE ON cmp_archivo_digital
-BEGIN SELECT RAISE(ABORT, 'cmp_archivo_digital: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cmp_archivo_digital__solo_insercion BEFORE UPDATE OF archivo_id, nombre, tipo_documental, clasificacion, huella, tamano_bytes, registrado_en, registrado_por, politica_retencion_id ON cmp_archivo_digital
-BEGIN SELECT RAISE(ABORT, 'cmp_archivo_digital: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_cmp_archivo_digital__aud_insert AFTER INSERT ON cmp_archivo_digital
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -3190,9 +3306,6 @@ BEGIN
                json_object('archivo_id', OLD.archivo_id, 'nombre', OLD.nombre, 'tipo_documental', OLD.tipo_documental, 'clasificacion', OLD.clasificacion, 'huella', OLD.huella, 'tamano_bytes', OLD.tamano_bytes, 'registrado_en', OLD.registrado_en, 'registrado_por', OLD.registrado_por, 'politica_retencion_id', OLD.politica_retencion_id, 'conservar_hasta', OLD.conservar_hasta) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cmp_catalogo_externo__no_delete BEFORE DELETE ON cmp_catalogo_externo
-BEGIN SELECT RAISE(ABORT, 'cmp_catalogo_externo: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_cmp_catalogo_externo__aud_insert AFTER INSERT ON cmp_catalogo_externo
 BEGIN
@@ -3224,21 +3337,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cmp_valor_catalogo__no_delete BEFORE DELETE ON cmp_valor_catalogo
-BEGIN SELECT RAISE(ABORT, 'cmp_valor_catalogo: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_cmp_valor_catalogo__versionado BEFORE UPDATE OF valor_id, catalogo_id, codigo, descripcion, vigente_desde ON cmp_valor_catalogo
-BEGIN SELECT RAISE(ABORT, 'cmp_valor_catalogo: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_cmp_valor_catalogo__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON cmp_valor_catalogo
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'cmp_valor_catalogo: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_cmp_valor_catalogo__sin_solape BEFORE INSERT ON cmp_valor_catalogo
-WHEN EXISTS (SELECT 1 FROM cmp_valor_catalogo t WHERE t.catalogo_id IS NEW.catalogo_id AND t.codigo IS NEW.codigo
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'cmp_valor_catalogo: la vigencia se solapa con otra version'); END;
-
 CREATE TRIGGER trg_cmp_valor_catalogo__aud_insert AFTER INSERT ON cmp_valor_catalogo
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -3268,21 +3366,6 @@ BEGIN
                json_object('valor_id', OLD.valor_id, 'catalogo_id', OLD.catalogo_id, 'codigo', OLD.codigo, 'descripcion', OLD.descripcion, 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cmp_homologacion_codigo__no_delete BEFORE DELETE ON cmp_homologacion_codigo
-BEGIN SELECT RAISE(ABORT, 'cmp_homologacion_codigo: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_cmp_homologacion_codigo__versionado BEFORE UPDATE OF homologacion_id, lista_interna, valor_interno, valor_id, vigente_desde ON cmp_homologacion_codigo
-BEGIN SELECT RAISE(ABORT, 'cmp_homologacion_codigo: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_cmp_homologacion_codigo__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON cmp_homologacion_codigo
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'cmp_homologacion_codigo: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_cmp_homologacion_codigo__sin_solape BEFORE INSERT ON cmp_homologacion_codigo
-WHEN EXISTS (SELECT 1 FROM cmp_homologacion_codigo t WHERE t.lista_interna IS NEW.lista_interna AND t.valor_interno IS NEW.valor_interno
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'cmp_homologacion_codigo: la vigencia se solapa con otra version'); END;
 
 CREATE TRIGGER trg_cmp_homologacion_codigo__aud_insert AFTER INSERT ON cmp_homologacion_codigo
 BEGIN
@@ -3374,9 +3457,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_reg_provincia__no_delete BEFORE DELETE ON reg_provincia
-BEGIN SELECT RAISE(ABORT, 'reg_provincia: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_reg_provincia__aud_insert AFTER INSERT ON reg_provincia
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -3406,9 +3486,6 @@ BEGIN
                json_object('provincia_id', OLD.provincia_id, 'nombre', OLD.nombre) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_reg_canton__no_delete BEFORE DELETE ON reg_canton
-BEGIN SELECT RAISE(ABORT, 'reg_canton: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_reg_canton__aud_insert AFTER INSERT ON reg_canton
 BEGIN
@@ -3440,9 +3517,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_reg_parroquia__no_delete BEFORE DELETE ON reg_parroquia
-BEGIN SELECT RAISE(ABORT, 'reg_parroquia: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_reg_parroquia__aud_insert AFTER INSERT ON reg_parroquia
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -3472,9 +3546,6 @@ BEGIN
                json_object('parroquia_id', OLD.parroquia_id, 'canton_id', OLD.canton_id, 'nombre', OLD.nombre, 'tipo', OLD.tipo) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_reg_grupo_caja__no_delete BEFORE DELETE ON reg_grupo_caja
-BEGIN SELECT RAISE(ABORT, 'reg_grupo_caja: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_reg_grupo_caja__aud_insert AFTER INSERT ON reg_grupo_caja
 BEGIN
@@ -3506,12 +3577,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_reg_historial_grupo__no_delete BEFORE DELETE ON reg_historial_grupo
-BEGIN SELECT RAISE(ABORT, 'reg_historial_grupo: registro no eliminable (C)'); END;
-
-CREATE TRIGGER trg_reg_historial_grupo__corte_congelado BEFORE UPDATE ON reg_historial_grupo
-BEGIN SELECT RAISE(ABORT, 'reg_historial_grupo: foto de corte congelada'); END;
-
 CREATE TRIGGER trg_reg_historial_grupo__aud_insert AFTER INSERT ON reg_historial_grupo
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -3541,21 +3606,6 @@ BEGIN
                json_object('institucion_id', OLD.institucion_id, 'fecha_corte', OLD.fecha_corte, 'grupo_id', OLD.grupo_id, 'activos_totales', OLD.activos_totales, 'segmento_sfps', OLD.segmento_sfps, 'asiento_cierre_id', OLD.asiento_cierre_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_reg_requisito_cargo__no_delete BEFORE DELETE ON reg_requisito_cargo
-BEGIN SELECT RAISE(ABORT, 'reg_requisito_cargo: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_reg_requisito_cargo__versionado BEFORE UPDATE OF requisito_id, grupo_id, cargo, requisito, articulo_id, vigente_desde, registrado_en ON reg_requisito_cargo
-BEGIN SELECT RAISE(ABORT, 'reg_requisito_cargo: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_reg_requisito_cargo__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON reg_requisito_cargo
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'reg_requisito_cargo: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_reg_requisito_cargo__sin_solape BEFORE INSERT ON reg_requisito_cargo
-WHEN EXISTS (SELECT 1 FROM reg_requisito_cargo t WHERE t.grupo_id IS NEW.grupo_id AND t.cargo IS NEW.cargo AND t.requisito IS NEW.requisito
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'reg_requisito_cargo: la vigencia se solapa con otra version'); END;
 
 CREATE TRIGGER trg_reg_requisito_cargo__aud_insert AFTER INSERT ON reg_requisito_cargo
 BEGIN
@@ -3617,9 +3667,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_reg_ente_regulador__no_delete BEFORE DELETE ON reg_ente_regulador
-BEGIN SELECT RAISE(ABORT, 'reg_ente_regulador: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_reg_ente_regulador__aud_insert AFTER INSERT ON reg_ente_regulador
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -3649,9 +3696,6 @@ BEGIN
                json_object('ente_id', OLD.ente_id, 'codigo', OLD.codigo, 'nombre', OLD.nombre) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_reg_jerarquia_normativa__no_delete BEFORE DELETE ON reg_jerarquia_normativa
-BEGIN SELECT RAISE(ABORT, 'reg_jerarquia_normativa: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_reg_jerarquia_normativa__aud_insert AFTER INSERT ON reg_jerarquia_normativa
 BEGIN
@@ -3683,12 +3727,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_reg_conflicto_normativo__no_delete BEFORE DELETE ON reg_conflicto_normativo
-BEGIN SELECT RAISE(ABORT, 'reg_conflicto_normativo: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_reg_conflicto_normativo__solo_insercion BEFORE UPDATE OF conflicto_id, norma_a_id, norma_b_id, materia, criterio, norma_prevalece_id, fundamento, fecha_analisis, analizado_por ON reg_conflicto_normativo
-BEGIN SELECT RAISE(ABORT, 'reg_conflicto_normativo: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_reg_conflicto_normativo__aud_insert AFTER INSERT ON reg_conflicto_normativo
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -3718,12 +3756,6 @@ BEGIN
                json_object('conflicto_id', OLD.conflicto_id, 'norma_a_id', OLD.norma_a_id, 'norma_b_id', OLD.norma_b_id, 'materia', OLD.materia, 'criterio', OLD.criterio, 'norma_prevalece_id', OLD.norma_prevalece_id, 'fundamento', OLD.fundamento, 'fecha_analisis', OLD.fecha_analisis, 'analizado_por', OLD.analizado_por) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_reg_validacion_jerarquica__no_delete BEFORE DELETE ON reg_validacion_jerarquica
-BEGIN SELECT RAISE(ABORT, 'reg_validacion_jerarquica: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_reg_validacion_jerarquica__solo_insercion BEFORE UPDATE OF validacion_id, parametro_inferior_id, parametro_superior_id, sentido, resultado, fecha ON reg_validacion_jerarquica
-BEGIN SELECT RAISE(ABORT, 'reg_validacion_jerarquica: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_reg_validacion_jerarquica__aud_insert AFTER INSERT ON reg_validacion_jerarquica
 BEGIN
@@ -3755,21 +3787,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_reg_norma__no_delete BEFORE DELETE ON reg_norma
-BEGIN SELECT RAISE(ABORT, 'reg_norma: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_reg_norma__versionado BEFORE UPDATE OF norma_id, ente_id, nivel_jerarquico, tipo_norma, norma_superior_id, ubicacion_codificacion, numero, titulo, fecha_expedicion, vigente_desde, registro_oficial, url_fuente ON reg_norma
-BEGIN SELECT RAISE(ABORT, 'reg_norma: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_reg_norma__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON reg_norma
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'reg_norma: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_reg_norma__sin_solape BEFORE INSERT ON reg_norma
-WHEN EXISTS (SELECT 1 FROM reg_norma t WHERE t.numero IS NEW.numero
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'reg_norma: la vigencia se solapa con otra version'); END;
-
 CREATE TRIGGER trg_reg_norma__aud_insert AFTER INSERT ON reg_norma
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -3799,9 +3816,6 @@ BEGIN
                json_object('norma_id', OLD.norma_id, 'ente_id', OLD.ente_id, 'nivel_jerarquico', OLD.nivel_jerarquico, 'tipo_norma', OLD.tipo_norma, 'norma_superior_id', OLD.norma_superior_id, 'ubicacion_codificacion', OLD.ubicacion_codificacion, 'numero', OLD.numero, 'titulo', OLD.titulo, 'fecha_expedicion', OLD.fecha_expedicion, 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta, 'registro_oficial', OLD.registro_oficial, 'url_fuente', OLD.url_fuente) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_reg_articulo_norma__no_delete BEFORE DELETE ON reg_articulo_norma
-BEGIN SELECT RAISE(ABORT, 'reg_articulo_norma: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_reg_articulo_norma__aud_insert AFTER INSERT ON reg_articulo_norma
 BEGIN
@@ -3833,21 +3847,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_reg_parametro_normativo__no_delete BEFORE DELETE ON reg_parametro_normativo
-BEGIN SELECT RAISE(ABORT, 'reg_parametro_normativo: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_reg_parametro_normativo__versionado BEFORE UPDATE OF parametro_id, articulo_id, codigo, valor, unidad, vigente_desde, registrado_en ON reg_parametro_normativo
-BEGIN SELECT RAISE(ABORT, 'reg_parametro_normativo: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_reg_parametro_normativo__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON reg_parametro_normativo
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'reg_parametro_normativo: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_reg_parametro_normativo__sin_solape BEFORE INSERT ON reg_parametro_normativo
-WHEN EXISTS (SELECT 1 FROM reg_parametro_normativo t WHERE t.codigo IS NEW.codigo
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'reg_parametro_normativo: la vigencia se solapa con otra version'); END;
-
 CREATE TRIGGER trg_reg_parametro_normativo__aud_insert AFTER INSERT ON reg_parametro_normativo
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -3878,9 +3877,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_reg_regla_cumplimiento__no_delete BEFORE DELETE ON reg_regla_cumplimiento
-BEGIN SELECT RAISE(ABORT, 'reg_regla_cumplimiento: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_reg_regla_cumplimiento__aud_insert AFTER INSERT ON reg_regla_cumplimiento
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -3910,12 +3906,6 @@ BEGIN
                json_object('regla_id', OLD.regla_id, 'articulo_id', OLD.articulo_id, 'parametro_id', OLD.parametro_id, 'grupo_id', OLD.grupo_id, 'codigo', OLD.codigo, 'descripcion', OLD.descripcion, 'tipo_control', OLD.tipo_control, 'momento', OLD.momento, 'expresion', OLD.expresion, 'severidad', OLD.severidad) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_reg_evaluacion_cumplimiento__no_delete BEFORE DELETE ON reg_evaluacion_cumplimiento
-BEGIN SELECT RAISE(ABORT, 'reg_evaluacion_cumplimiento: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_reg_evaluacion_cumplimiento__solo_insercion BEFORE UPDATE OF evaluacion_id, regla_id, transaccion_id, fecha_corte, valor_medido, valor_limite, resultado ON reg_evaluacion_cumplimiento
-BEGIN SELECT RAISE(ABORT, 'reg_evaluacion_cumplimiento: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_reg_evaluacion_cumplimiento__aud_insert AFTER INSERT ON reg_evaluacion_cumplimiento
 BEGIN
@@ -4037,12 +4027,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_gob_verificacion_requisito__no_delete BEFORE DELETE ON gob_verificacion_requisito
-BEGIN SELECT RAISE(ABORT, 'gob_verificacion_requisito: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_gob_verificacion_requisito__solo_insercion BEFORE UPDATE OF verificacion_id, dignatario_id, requisito_id, fecha, cumple, archivo_id, responsable_id, observacion ON gob_verificacion_requisito
-BEGIN SELECT RAISE(ABORT, 'gob_verificacion_requisito: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_gob_verificacion_requisito__aud_insert AFTER INSERT ON gob_verificacion_requisito
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4073,12 +4057,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_gob_sesion__no_delete BEFORE DELETE ON gob_sesion
-BEGIN SELECT RAISE(ABORT, 'gob_sesion: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_gob_sesion__solo_insercion BEFORE UPDATE OF sesion_id, organo_id, clase, modalidad, inicio, socios_habilitados, convocatoria_numero ON gob_sesion
-BEGIN SELECT RAISE(ABORT, 'gob_sesion: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_gob_sesion__aud_insert AFTER INSERT ON gob_sesion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4108,12 +4086,6 @@ BEGIN
                json_object('sesion_id', OLD.sesion_id, 'organo_id', OLD.organo_id, 'clase', OLD.clase, 'modalidad', OLD.modalidad, 'inicio', OLD.inicio, 'fin', OLD.fin, 'socios_habilitados', OLD.socios_habilitados, 'presentes', OLD.presentes, 'quorum', OLD.quorum, 'convocatoria_numero', OLD.convocatoria_numero) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_gob_resolucion_organo__no_delete BEFORE DELETE ON gob_resolucion_organo
-BEGIN SELECT RAISE(ABORT, 'gob_resolucion_organo: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_gob_resolucion_organo__solo_insercion BEFORE UPDATE OF resolucion_id, sesion_id, numero, materia, texto, votos_favor, votos_contra, abstenciones, voto_secreto ON gob_resolucion_organo
-BEGIN SELECT RAISE(ABORT, 'gob_resolucion_organo: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_gob_resolucion_organo__aud_insert AFTER INSERT ON gob_resolucion_organo
 BEGIN
@@ -4161,8 +4133,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'per_persona', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|per_persona|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.persona_id AS TEXT) AS rid,
-               json_object('persona_id', OLD.persona_id, 'tipo_persona', OLD.tipo_persona, 'tipo_identificacion', OLD.tipo_identificacion, 'huella_identificacion', sha256(COALESCE(OLD.identificacion, '')), 'en_registro_emprendimiento', OLD.en_registro_emprendimiento, 'es_pep', OLD.es_pep, 'registrado_en', OLD.registrado_en) AS ant,
-               json_object('persona_id', NEW.persona_id, 'tipo_persona', NEW.tipo_persona, 'tipo_identificacion', NEW.tipo_identificacion, 'huella_identificacion', sha256(COALESCE(NEW.identificacion, '')), 'en_registro_emprendimiento', NEW.en_registro_emprendimiento, 'es_pep', NEW.es_pep, 'registrado_en', NEW.registrado_en) AS nue,
+               json_object('persona_id', OLD.persona_id, 'tipo_persona', OLD.tipo_persona, 'tipo_identificacion', OLD.tipo_identificacion, 'huella_identificacion', sha256(COALESCE(OLD.identificacion, '')), 'en_registro_emprendimiento', OLD.en_registro_emprendimiento, 'es_pep', OLD.es_pep, 'registrado_en', OLD.registrado_en) AS ant, json_object('persona_id', NEW.persona_id, 'tipo_persona', NEW.tipo_persona, 'tipo_identificacion', NEW.tipo_identificacion, 'huella_identificacion', sha256(COALESCE(NEW.identificacion, '')), 'en_registro_emprendimiento', NEW.en_registro_emprendimiento, 'es_pep', NEW.es_pep, 'registrado_en', NEW.registrado_en) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -4266,21 +4237,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_per_persona_direccion__no_delete BEFORE DELETE ON per_persona_direccion
-BEGIN SELECT RAISE(ABORT, 'per_persona_direccion: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_per_persona_direccion__versionado BEFORE UPDATE OF direccion_id, persona_id, parroquia_id, tipo, direccion, referencia, vigente_desde ON per_persona_direccion
-BEGIN SELECT RAISE(ABORT, 'per_persona_direccion: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_per_persona_direccion__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON per_persona_direccion
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'per_persona_direccion: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_per_persona_direccion__sin_solape BEFORE INSERT ON per_persona_direccion
-WHEN EXISTS (SELECT 1 FROM per_persona_direccion t WHERE t.persona_id IS NEW.persona_id AND t.tipo IS NEW.tipo
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'per_persona_direccion: la vigencia se solapa con otra version'); END;
-
 CREATE TRIGGER trg_per_persona_direccion__aud_insert AFTER INSERT ON per_persona_direccion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4297,8 +4253,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'per_persona_direccion', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|per_persona_direccion|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.direccion_id AS TEXT) AS rid,
-               json_object('direccion_id', OLD.direccion_id, 'persona_id', OLD.persona_id, 'parroquia_id', OLD.parroquia_id, 'tipo', OLD.tipo, 'huella_direccion', sha256(COALESCE(OLD.direccion, '')), 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta) AS ant,
-               json_object('direccion_id', NEW.direccion_id, 'persona_id', NEW.persona_id, 'parroquia_id', NEW.parroquia_id, 'tipo', NEW.tipo, 'huella_direccion', sha256(COALESCE(NEW.direccion, '')), 'vigente_desde', NEW.vigente_desde, 'vigente_hasta', NEW.vigente_hasta) AS nue,
+               json_object('direccion_id', OLD.direccion_id, 'persona_id', OLD.persona_id, 'parroquia_id', OLD.parroquia_id, 'tipo', OLD.tipo, 'huella_direccion', sha256(COALESCE(OLD.direccion, '')), 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta) AS ant, json_object('direccion_id', NEW.direccion_id, 'persona_id', NEW.persona_id, 'parroquia_id', NEW.parroquia_id, 'tipo', NEW.tipo, 'huella_direccion', sha256(COALESCE(NEW.direccion, '')), 'vigente_desde', NEW.vigente_desde, 'vigente_hasta', NEW.vigente_hasta) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -4342,9 +4297,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_per_tipo_relacion__no_delete BEFORE DELETE ON per_tipo_relacion
-BEGIN SELECT RAISE(ABORT, 'per_tipo_relacion: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_per_tipo_relacion__aud_insert AFTER INSERT ON per_tipo_relacion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4374,21 +4326,6 @@ BEGIN
                json_object('tipo_relacion_id', OLD.tipo_relacion_id, 'codigo', OLD.codigo, 'grado_maximo', OLD.grado_maximo) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_per_persona_relacion__no_delete BEFORE DELETE ON per_persona_relacion
-BEGIN SELECT RAISE(ABORT, 'per_persona_relacion: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_per_persona_relacion__versionado BEFORE UPDATE OF relacion_id, persona_origen_id, persona_destino_id, tipo_relacion_id, grado, porcentaje, vigente_desde ON per_persona_relacion
-BEGIN SELECT RAISE(ABORT, 'per_persona_relacion: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_per_persona_relacion__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON per_persona_relacion
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'per_persona_relacion: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_per_persona_relacion__sin_solape BEFORE INSERT ON per_persona_relacion
-WHEN EXISTS (SELECT 1 FROM per_persona_relacion t WHERE t.persona_origen_id IS NEW.persona_origen_id AND t.persona_destino_id IS NEW.persona_destino_id AND t.tipo_relacion_id IS NEW.tipo_relacion_id
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'per_persona_relacion: la vigencia se solapa con otra version'); END;
 
 CREATE TRIGGER trg_per_persona_relacion__aud_insert AFTER INSERT ON per_persona_relacion
 BEGIN
@@ -4420,12 +4357,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_per_consentimiento_datos__no_delete BEFORE DELETE ON per_consentimiento_datos
-BEGIN SELECT RAISE(ABORT, 'per_consentimiento_datos: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_per_consentimiento_datos__solo_insercion BEFORE UPDATE OF consentimiento_id, persona_id, finalidad, otorgado, fecha, archivo_id ON per_consentimiento_datos
-BEGIN SELECT RAISE(ABORT, 'per_consentimiento_datos: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_per_consentimiento_datos__aud_insert AFTER INSERT ON per_consentimiento_datos
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4455,12 +4386,6 @@ BEGIN
                json_object('consentimiento_id', OLD.consentimiento_id, 'persona_id', OLD.persona_id, 'finalidad', OLD.finalidad, 'otorgado', OLD.otorgado, 'fecha', OLD.fecha, 'archivo_id', OLD.archivo_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_per_verificacion_vinculo__no_delete BEFORE DELETE ON per_verificacion_vinculo
-BEGIN SELECT RAISE(ABORT, 'per_verificacion_vinculo: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_per_verificacion_vinculo__solo_insercion BEFORE UPDATE OF verificacion_vinculo_id, socio_id, vinculo_id, evidencia, archivo_id, certificado_por, fecha, proxima_revision ON per_verificacion_vinculo
-BEGIN SELECT RAISE(ABORT, 'per_verificacion_vinculo: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_per_verificacion_vinculo__aud_insert AFTER INSERT ON per_verificacion_vinculo
 BEGIN
@@ -4492,12 +4417,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_per_socio_estado_hist__no_delete BEFORE DELETE ON per_socio_estado_hist
-BEGIN SELECT RAISE(ABORT, 'per_socio_estado_hist: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_per_socio_estado_hist__solo_insercion BEFORE UPDATE OF hist_id, socio_id, estado_anterior, estado_nuevo, causa, fecha_solicitud, fecha_efecto, resolucion_id ON per_socio_estado_hist
-BEGIN SELECT RAISE(ABORT, 'per_socio_estado_hist: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_per_socio_estado_hist__aud_insert AFTER INSERT ON per_socio_estado_hist
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4527,16 +4446,6 @@ BEGIN
                json_object('hist_id', OLD.hist_id, 'socio_id', OLD.socio_id, 'estado_anterior', OLD.estado_anterior, 'estado_nuevo', OLD.estado_nuevo, 'causa', OLD.causa, 'fecha_solicitud', OLD.fecha_solicitud, 'fecha_efecto', OLD.fecha_efecto, 'resolucion_id', OLD.resolucion_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_per_concepto_cargo__no_delete BEFORE DELETE ON per_concepto_cargo
-BEGIN SELECT RAISE(ABORT, 'per_concepto_cargo: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_per_concepto_cargo__versionado BEFORE UPDATE OF concepto_id, codigo, tipo_valor, valor, vigente_desde, resolucion_id ON per_concepto_cargo
-BEGIN SELECT RAISE(ABORT, 'per_concepto_cargo: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_per_concepto_cargo__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON per_concepto_cargo
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'per_concepto_cargo: la vigencia ya estaba cerrada'); END;
 
 CREATE TRIGGER trg_per_concepto_cargo__aud_insert AFTER INSERT ON per_concepto_cargo
 BEGIN
@@ -4568,12 +4477,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_per_cargo_socio__no_delete BEFORE DELETE ON per_cargo_socio
-BEGIN SELECT RAISE(ABORT, 'per_cargo_socio: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_per_cargo_socio__solo_insercion BEFORE UPDATE OF cargo_socio_id, socio_id, concepto_id, sesion_id, fecha, valor ON per_cargo_socio
-BEGIN SELECT RAISE(ABORT, 'per_cargo_socio: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_per_cargo_socio__aud_insert AFTER INSERT ON per_cargo_socio
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4603,12 +4506,6 @@ BEGIN
                json_object('cargo_socio_id', OLD.cargo_socio_id, 'socio_id', OLD.socio_id, 'concepto_id', OLD.concepto_id, 'sesion_id', OLD.sesion_id, 'fecha', OLD.fecha, 'valor', OLD.valor, 'pagado', OLD.pagado, 'estado', OLD.estado) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_per_liquidacion_haberes__no_delete BEFORE DELETE ON per_liquidacion_haberes
-BEGIN SELECT RAISE(ABORT, 'per_liquidacion_haberes: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_per_liquidacion_haberes__solo_insercion BEFORE UPDATE OF liquidacion_id, socio_id, fecha_perdida_calidad, saldo_ahorro, interes_pendiente, deudas_compensadas, valor_neto, fecha_limite ON per_liquidacion_haberes
-BEGIN SELECT RAISE(ABORT, 'per_liquidacion_haberes: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_per_liquidacion_haberes__aud_insert AFTER INSERT ON per_liquidacion_haberes
 BEGIN
@@ -4670,9 +4567,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aho_componente_ahorro__no_delete BEFORE DELETE ON aho_componente_ahorro
-BEGIN SELECT RAISE(ABORT, 'aho_componente_ahorro: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_aho_componente_ahorro__aud_insert AFTER INSERT ON aho_componente_ahorro
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4733,21 +4627,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aho_tasa_ahorro__no_delete BEFORE DELETE ON aho_tasa_ahorro
-BEGIN SELECT RAISE(ABORT, 'aho_tasa_ahorro: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_aho_tasa_ahorro__versionado BEFORE UPDATE OF tasa_id, componente_id, tasa_nominal_anual, vigente_desde, resolucion_id, registrado_en ON aho_tasa_ahorro
-BEGIN SELECT RAISE(ABORT, 'aho_tasa_ahorro: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_aho_tasa_ahorro__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON aho_tasa_ahorro
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'aho_tasa_ahorro: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_aho_tasa_ahorro__sin_solape BEFORE INSERT ON aho_tasa_ahorro
-WHEN EXISTS (SELECT 1 FROM aho_tasa_ahorro t WHERE t.componente_id IS NEW.componente_id
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'aho_tasa_ahorro: la vigencia se solapa con otra version'); END;
-
 CREATE TRIGGER trg_aho_tasa_ahorro__aud_insert AFTER INSERT ON aho_tasa_ahorro
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4777,12 +4656,6 @@ BEGIN
                json_object('tasa_id', OLD.tasa_id, 'componente_id', OLD.componente_id, 'tasa_nominal_anual', OLD.tasa_nominal_anual, 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta, 'resolucion_id', OLD.resolucion_id, 'registrado_en', OLD.registrado_en) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_aho_movimiento_ahorro__no_delete BEFORE DELETE ON aho_movimiento_ahorro
-BEGIN SELECT RAISE(ABORT, 'aho_movimiento_ahorro: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aho_movimiento_ahorro__solo_insercion BEFORE UPDATE OF movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id, naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento, revierte_movimiento_id ON aho_movimiento_ahorro
-BEGIN SELECT RAISE(ABORT, 'aho_movimiento_ahorro: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_aho_movimiento_ahorro__aud_insert AFTER INSERT ON aho_movimiento_ahorro
 BEGIN
@@ -4814,12 +4687,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aho_interes_ahorro_diario__no_delete BEFORE DELETE ON aho_interes_ahorro_diario
-BEGIN SELECT RAISE(ABORT, 'aho_interes_ahorro_diario: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aho_interes_ahorro_diario__solo_insercion BEFORE UPDATE OF devengo_id, cuenta_ahorro_id, fecha, saldo_base, tasa, base_dias, interes ON aho_interes_ahorro_diario
-BEGIN SELECT RAISE(ABORT, 'aho_interes_ahorro_diario: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_aho_interes_ahorro_diario__aud_insert AFTER INSERT ON aho_interes_ahorro_diario
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4850,12 +4717,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aho_capitalizacion_ahorro__no_delete BEFORE DELETE ON aho_capitalizacion_ahorro
-BEGIN SELECT RAISE(ABORT, 'aho_capitalizacion_ahorro: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aho_capitalizacion_ahorro__solo_insercion BEFORE UPDATE OF capitalizacion_id, cuenta_ahorro_id, periodo, interes_total, movimiento_id ON aho_capitalizacion_ahorro
-BEGIN SELECT RAISE(ABORT, 'aho_capitalizacion_ahorro: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_aho_capitalizacion_ahorro__aud_insert AFTER INSERT ON aho_capitalizacion_ahorro
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4885,13 +4746,6 @@ BEGIN
                json_object('capitalizacion_id', OLD.capitalizacion_id, 'cuenta_ahorro_id', OLD.cuenta_ahorro_id, 'periodo', OLD.periodo, 'interes_total', OLD.interes_total, 'movimiento_id', OLD.movimiento_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_aho_corte_cuenta_ahorro__no_delete BEFORE DELETE ON aho_corte_cuenta_ahorro
-BEGIN SELECT RAISE(ABORT, 'aho_corte_cuenta_ahorro: registro no eliminable (C)'); END;
-
-CREATE TRIGGER trg_aho_corte_cuenta_ahorro__corte_congelado BEFORE UPDATE ON aho_corte_cuenta_ahorro
-WHEN (SELECT estado FROM con_periodo_contable WHERE periodo_contable_id = OLD.periodo_contable_id) <> 'ABIERTO'
-BEGIN SELECT RAISE(ABORT, 'aho_corte_cuenta_ahorro: el periodo contable ya no esta abierto'); END;
 
 CREATE TRIGGER trg_aho_corte_cuenta_ahorro__aud_insert AFTER INSERT ON aho_corte_cuenta_ahorro
 BEGIN
@@ -4953,9 +4807,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_segmento_credito__no_delete BEFORE DELETE ON cre_segmento_credito
-BEGIN SELECT RAISE(ABORT, 'cre_segmento_credito: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_cre_segmento_credito__aud_insert AFTER INSERT ON cre_segmento_credito
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -4985,21 +4836,6 @@ BEGIN
                json_object('segmento_id', OLD.segmento_id, 'codigo', OLD.codigo, 'nombre', OLD.nombre) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_tasa_maxima__no_delete BEFORE DELETE ON cre_tasa_maxima
-BEGIN SELECT RAISE(ABORT, 'cre_tasa_maxima: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_cre_tasa_maxima__versionado BEFORE UPDATE OF tasa_maxima_id, segmento_id, norma_id, tasa_efectiva_maxima, vigente_desde, registrado_en ON cre_tasa_maxima
-BEGIN SELECT RAISE(ABORT, 'cre_tasa_maxima: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_cre_tasa_maxima__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON cre_tasa_maxima
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'cre_tasa_maxima: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_cre_tasa_maxima__sin_solape BEFORE INSERT ON cre_tasa_maxima
-WHEN EXISTS (SELECT 1 FROM cre_tasa_maxima t WHERE t.segmento_id IS NEW.segmento_id
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'cre_tasa_maxima: la vigencia se solapa con otra version'); END;
 
 CREATE TRIGGER trg_cre_tasa_maxima__aud_insert AFTER INSERT ON cre_tasa_maxima
 BEGIN
@@ -5031,9 +4867,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_producto_credito__no_delete BEFORE DELETE ON cre_producto_credito
-BEGIN SELECT RAISE(ABORT, 'cre_producto_credito: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_cre_producto_credito__aud_insert AFTER INSERT ON cre_producto_credito
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5063,9 +4896,6 @@ BEGIN
                json_object('producto_id', OLD.producto_id, 'segmento_id', OLD.segmento_id, 'nombre', OLD.nombre, 'metodo', OLD.metodo, 'tasa_nominal_anual', OLD.tasa_nominal_anual, 'monto_maximo', OLD.monto_maximo, 'plazo_max_meses', OLD.plazo_max_meses, 'pct_encaje', OLD.pct_encaje, 'garantes_requeridos', OLD.garantes_requeridos, 'resolucion_id', OLD.resolucion_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_canal_pago__no_delete BEFORE DELETE ON cre_canal_pago
-BEGIN SELECT RAISE(ABORT, 'cre_canal_pago: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_cre_canal_pago__aud_insert AFTER INSERT ON cre_canal_pago
 BEGIN
@@ -5097,9 +4927,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_orden_imputacion__no_delete BEFORE DELETE ON cre_orden_imputacion
-BEGIN SELECT RAISE(ABORT, 'cre_orden_imputacion: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_cre_orden_imputacion__aud_insert AFTER INSERT ON cre_orden_imputacion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5129,12 +4956,6 @@ BEGIN
                json_object('producto_id', OLD.producto_id, 'canal_id', OLD.canal_id, 'componente', OLD.componente, 'orden', OLD.orden) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_solicitud_credito__no_delete BEFORE DELETE ON cre_solicitud_credito
-BEGIN SELECT RAISE(ABORT, 'cre_solicitud_credito: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_solicitud_credito__solo_insercion BEFORE UPDATE OF solicitud_id, socio_id, producto_id, version_manual_id, monto, plazo_meses, destino, capacidad_pago, pct_sobre_activos, socio_es_dignatario ON cre_solicitud_credito
-BEGIN SELECT RAISE(ABORT, 'cre_solicitud_credito: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_solicitud_credito__aud_insert AFTER INSERT ON cre_solicitud_credito
 BEGIN
@@ -5166,9 +4987,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_credito__no_delete BEFORE DELETE ON cre_credito
-BEGIN SELECT RAISE(ABORT, 'cre_credito: operacion financiera no eliminable (DEC-05)'); END;
-
 CREATE TRIGGER trg_cre_credito__aud_insert AFTER INSERT ON cre_credito
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5198,12 +5016,6 @@ BEGIN
                json_object('credito_id', OLD.credito_id, 'numero_operacion', OLD.numero_operacion, 'solicitud_id', OLD.solicitud_id, 'socio_id', OLD.socio_id, 'producto_id', OLD.producto_id, 'monto', OLD.monto, 'numero_cuotas', OLD.numero_cuotas, 'periodicidad_pago', OLD.periodicidad_pago, 'tipo_origen', OLD.tipo_origen, 'financiamiento_id', OLD.financiamiento_id, 'origen_operacion', OLD.origen_operacion, 'tipo_operacion', OLD.tipo_operacion, 'condicion_mujer_emprendedora', OLD.condicion_mujer_emprendedora, 'destino_financiero', OLD.destino_financiero, 'actividad_destino', OLD.actividad_destino, 'parroquia_destino_id', OLD.parroquia_destino_id, 'causal_vinculacion', OLD.causal_vinculacion, 'clase_garantia', OLD.clase_garantia, 'fecha_concesion', OLD.fecha_concesion, 'fecha_vencimiento', OLD.fecha_vencimiento, 'tasa_nominal_anual', OLD.tasa_nominal_anual, 'tasa_efectiva_anual', OLD.tasa_efectiva_anual, 'fecha_desembolso', OLD.fecha_desembolso, 'tasa_maxima_aplicada', OLD.tasa_maxima_aplicada, 'interes_devengado', OLD.interes_devengado, 'interes_en_suspenso', OLD.interes_en_suspenso, 'saldo_capital', OLD.saldo_capital, 'capital_vencido', OLD.capital_vencido, 'dias_mora', OLD.dias_mora, 'estado_cartera', OLD.estado_cartera, 'estado', OLD.estado) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_titulo_credito__no_delete BEFORE DELETE ON cre_titulo_credito
-BEGIN SELECT RAISE(ABORT, 'cre_titulo_credito: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_titulo_credito__solo_insercion BEFORE UPDATE OF titulo_id, credito_id, tipo, numero, fecha_suscripcion, archivo_id ON cre_titulo_credito
-BEGIN SELECT RAISE(ABORT, 'cre_titulo_credito: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_titulo_credito__aud_insert AFTER INSERT ON cre_titulo_credito
 BEGIN
@@ -5295,12 +5107,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_cargo_credito__no_delete BEFORE DELETE ON cre_cargo_credito
-BEGIN SELECT RAISE(ABORT, 'cre_cargo_credito: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_cargo_credito__solo_insercion BEFORE UPDATE OF cargo_id, cuota_id, tipo, base_capital_vencido, valor ON cre_cargo_credito
-BEGIN SELECT RAISE(ABORT, 'cre_cargo_credito: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_cre_cargo_credito__aud_insert AFTER INSERT ON cre_cargo_credito
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5330,12 +5136,6 @@ BEGIN
                json_object('cargo_id', OLD.cargo_id, 'cuota_id', OLD.cuota_id, 'tipo', OLD.tipo, 'base_capital_vencido', OLD.base_capital_vencido, 'valor', OLD.valor, 'pagado', OLD.pagado, 'condonado', OLD.condonado, 'resolucion_id', OLD.resolucion_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_gestion_cobranza__no_delete BEFORE DELETE ON cre_gestion_cobranza
-BEGIN SELECT RAISE(ABORT, 'cre_gestion_cobranza: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_gestion_cobranza__solo_insercion BEFORE UPDATE OF gestion_id, credito_id, etapa, fecha, medio, resultado, compromiso_pago, numero_juicio, gestor_id ON cre_gestion_cobranza
-BEGIN SELECT RAISE(ABORT, 'cre_gestion_cobranza: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_gestion_cobranza__aud_insert AFTER INSERT ON cre_gestion_cobranza
 BEGIN
@@ -5367,9 +5167,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_limite_exposicion__no_delete BEFORE DELETE ON cre_limite_exposicion
-BEGIN SELECT RAISE(ABORT, 'cre_limite_exposicion: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_cre_limite_exposicion__aud_insert AFTER INSERT ON cre_limite_exposicion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5399,9 +5196,6 @@ BEGIN
                json_object('limite_id', OLD.limite_id, 'version_manual_id', OLD.version_manual_id, 'dimension', OLD.dimension, 'valor_dimension', OLD.valor_dimension, 'limite_pct', OLD.limite_pct, 'limite_monto', OLD.limite_monto, 'base', OLD.base, 'articulo_id', OLD.articulo_id, 'registrado_en', OLD.registrado_en) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_criterio_tasa__no_delete BEFORE DELETE ON cre_criterio_tasa
-BEGIN SELECT RAISE(ABORT, 'cre_criterio_tasa: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_cre_criterio_tasa__aud_insert AFTER INSERT ON cre_criterio_tasa
 BEGIN
@@ -5433,9 +5227,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_perfil_sujeto_credito__no_delete BEFORE DELETE ON cre_perfil_sujeto_credito
-BEGIN SELECT RAISE(ABORT, 'cre_perfil_sujeto_credito: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_cre_perfil_sujeto_credito__aud_insert AFTER INSERT ON cre_perfil_sujeto_credito
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5465,9 +5256,6 @@ BEGIN
                json_object('perfil_sujeto_id', OLD.perfil_sujeto_id, 'producto_id', OLD.producto_id, 'edad_min', OLD.edad_min, 'edad_max', OLD.edad_max, 'actividades', OLD.actividades, 'genero', OLD.genero, 'ingreso_minimo', OLD.ingreso_minimo) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_requisito_documental__no_delete BEFORE DELETE ON cre_requisito_documental
-BEGIN SELECT RAISE(ABORT, 'cre_requisito_documental: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_cre_requisito_documental__aud_insert AFTER INSERT ON cre_requisito_documental
 BEGIN
@@ -5499,12 +5287,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_analisis_credito__no_delete BEFORE DELETE ON cre_analisis_credito
-BEGIN SELECT RAISE(ABORT, 'cre_analisis_credito: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_analisis_credito__solo_insercion BEFORE UPDATE OF analisis_id, solicitud_id, ingresos, gastos, capacidad_pago, cuota_propuesta, ratio_endeudamiento, sobreendeudado, puntaje_caracter, puntaje_capacidad, puntaje_capital, puntaje_colateral, puntaje_condiciones, recomendacion, analista_id ON cre_analisis_credito
-BEGIN SELECT RAISE(ABORT, 'cre_analisis_credito: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_cre_analisis_credito__aud_insert AFTER INSERT ON cre_analisis_credito
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5534,12 +5316,6 @@ BEGIN
                json_object('analisis_id', OLD.analisis_id, 'solicitud_id', OLD.solicitud_id, 'ingresos', OLD.ingresos, 'gastos', OLD.gastos, 'capacidad_pago', OLD.capacidad_pago, 'cuota_propuesta', OLD.cuota_propuesta, 'ratio_endeudamiento', OLD.ratio_endeudamiento, 'sobreendeudado', OLD.sobreendeudado, 'puntaje_caracter', OLD.puntaje_caracter, 'puntaje_capacidad', OLD.puntaje_capacidad, 'puntaje_capital', OLD.puntaje_capital, 'puntaje_colateral', OLD.puntaje_colateral, 'puntaje_condiciones', OLD.puntaje_condiciones, 'recomendacion', OLD.recomendacion, 'analista_id', OLD.analista_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_consulta_buro__no_delete BEFORE DELETE ON cre_consulta_buro
-BEGIN SELECT RAISE(ABORT, 'cre_consulta_buro: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_consulta_buro__solo_insercion BEFORE UPDATE OF consulta_buro_id, analisis_id, buro, fecha, puntaje, deuda_sistema, max_dias_mora, consentimiento_id, archivo_id ON cre_consulta_buro
-BEGIN SELECT RAISE(ABORT, 'cre_consulta_buro: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_consulta_buro__aud_insert AFTER INSERT ON cre_consulta_buro
 BEGIN
@@ -5571,9 +5347,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_nivel_aprobacion__no_delete BEFORE DELETE ON cre_nivel_aprobacion
-BEGIN SELECT RAISE(ABORT, 'cre_nivel_aprobacion: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_cre_nivel_aprobacion__aud_insert AFTER INSERT ON cre_nivel_aprobacion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5604,12 +5377,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_aprobacion_credito__no_delete BEFORE DELETE ON cre_aprobacion_credito
-BEGIN SELECT RAISE(ABORT, 'cre_aprobacion_credito: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_aprobacion_credito__solo_insercion BEFORE UPDATE OF aprobacion_credito_id, solicitud_id, nivel_id, dignatario_id, decision, resolucion_id, fecha, conflicto_interes ON cre_aprobacion_credito
-BEGIN SELECT RAISE(ABORT, 'cre_aprobacion_credito: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_cre_aprobacion_credito__aud_insert AFTER INSERT ON cre_aprobacion_credito
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5639,12 +5406,6 @@ BEGIN
                json_object('aprobacion_credito_id', OLD.aprobacion_credito_id, 'solicitud_id', OLD.solicitud_id, 'nivel_id', OLD.nivel_id, 'dignatario_id', OLD.dignatario_id, 'decision', OLD.decision, 'resolucion_id', OLD.resolucion_id, 'fecha', OLD.fecha, 'conflicto_interes', OLD.conflicto_interes) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_excepcion_credito__no_delete BEFORE DELETE ON cre_excepcion_credito
-BEGIN SELECT RAISE(ABORT, 'cre_excepcion_credito: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_excepcion_credito__solo_insercion BEFORE UPDATE OF excepcion_id, solicitud_id, politica_exceptuada, justificacion, aprobado_por, resolucion_id ON cre_excepcion_credito
-BEGIN SELECT RAISE(ABORT, 'cre_excepcion_credito: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_excepcion_credito__aud_insert AFTER INSERT ON cre_excepcion_credito
 BEGIN
@@ -5706,12 +5467,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_documento_credito__no_delete BEFORE DELETE ON cre_documento_credito
-BEGIN SELECT RAISE(ABORT, 'cre_documento_credito: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_documento_credito__solo_insercion BEFORE UPDATE OF documento_credito_id, expediente_credito_id, requisito_documental_id, tipo, archivo_id, fecha ON cre_documento_credito
-BEGIN SELECT RAISE(ABORT, 'cre_documento_credito: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_cre_documento_credito__aud_insert AFTER INSERT ON cre_documento_credito
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5772,14 +5527,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_credito_garantia__no_delete BEFORE DELETE ON cre_credito_garantia
-BEGIN SELECT RAISE(ABORT, 'cre_credito_garantia: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_cre_credito_garantia__sin_solape BEFORE INSERT ON cre_credito_garantia
-WHEN EXISTS (SELECT 1 FROM cre_credito_garantia t WHERE t.credito_id IS NEW.credito_id AND t.garantia_id IS NEW.garantia_id
-  AND t.desde <= COALESCE(NEW.hasta, '9999-12-31') AND NEW.desde <= COALESCE(t.hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'cre_credito_garantia: la vigencia se solapa con otra version'); END;
-
 CREATE TRIGGER trg_cre_credito_garantia__aud_insert AFTER INSERT ON cre_credito_garantia
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5809,12 +5556,6 @@ BEGIN
                json_object('credito_id', OLD.credito_id, 'garantia_id', OLD.garantia_id, 'valor_cubierto', OLD.valor_cubierto, 'desde', OLD.desde, 'hasta', OLD.hasta) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_credito_origen__no_delete BEFORE DELETE ON cre_credito_origen
-BEGIN SELECT RAISE(ABORT, 'cre_credito_origen: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_credito_origen__solo_insercion BEFORE UPDATE OF credito_id, credito_anterior_id, saldo_cancelado, fecha ON cre_credito_origen
-BEGIN SELECT RAISE(ABORT, 'cre_credito_origen: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_credito_origen__aud_insert AFTER INSERT ON cre_credito_origen
 BEGIN
@@ -5846,12 +5587,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_desembolso__no_delete BEFORE DELETE ON cre_desembolso
-BEGIN SELECT RAISE(ABORT, 'cre_desembolso: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_desembolso__solo_insercion BEFORE UPDATE OF desembolso_id, credito_id, transaccion_id, cuenta_ahorro_id, valor_bruto, pct_retencion_reserva, valor_retenido_reserva, monto_adicional_novacion, otros_descuentos, valor_neto, fecha ON cre_desembolso
-BEGIN SELECT RAISE(ABORT, 'cre_desembolso: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_cre_desembolso__aud_insert AFTER INSERT ON cre_desembolso
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5881,9 +5616,6 @@ BEGIN
                json_object('desembolso_id', OLD.desembolso_id, 'credito_id', OLD.credito_id, 'transaccion_id', OLD.transaccion_id, 'cuenta_ahorro_id', OLD.cuenta_ahorro_id, 'valor_bruto', OLD.valor_bruto, 'pct_retencion_reserva', OLD.pct_retencion_reserva, 'valor_retenido_reserva', OLD.valor_retenido_reserva, 'monto_adicional_novacion', OLD.monto_adicional_novacion, 'otros_descuentos', OLD.otros_descuentos, 'valor_neto', OLD.valor_neto, 'fecha', OLD.fecha) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_medida_alivio__no_delete BEFORE DELETE ON cre_medida_alivio
-BEGIN SELECT RAISE(ABORT, 'cre_medida_alivio: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_cre_medida_alivio__aud_insert AFTER INSERT ON cre_medida_alivio
 BEGIN
@@ -5915,9 +5647,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_medida_alivio_territorio__no_delete BEFORE DELETE ON cre_medida_alivio_territorio
-BEGIN SELECT RAISE(ABORT, 'cre_medida_alivio_territorio: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_cre_medida_alivio_territorio__aud_insert AFTER INSERT ON cre_medida_alivio_territorio
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5947,12 +5676,6 @@ BEGIN
                json_object('medida_id', OLD.medida_id, 'provincia_id', OLD.provincia_id, 'canton_id', OLD.canton_id, 'parroquia_id', OLD.parroquia_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_credito_alivio__no_delete BEFORE DELETE ON cre_credito_alivio
-BEGIN SELECT RAISE(ABORT, 'cre_credito_alivio: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_credito_alivio__solo_insercion BEFORE UPDATE OF credito_id, medida_id, periodo_gracia, numero_periodos_gracia, condonacion_interes, condonacion_mora, condonacion_gastos_legales, condonacion_demanda_judicial, resolucion_id, archivo_id ON cre_credito_alivio
-BEGIN SELECT RAISE(ABORT, 'cre_credito_alivio: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_credito_alivio__aud_insert AFTER INSERT ON cre_credito_alivio
 BEGIN
@@ -5984,12 +5707,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_cancelacion_anticipada__no_delete BEFORE DELETE ON cre_cancelacion_anticipada
-BEGIN SELECT RAISE(ABORT, 'cre_cancelacion_anticipada: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_cancelacion_anticipada__solo_insercion BEFORE UPDATE OF precancelacion_id, credito_id, fecha, capital_pagado, total, recalculo ON cre_cancelacion_anticipada
-BEGIN SELECT RAISE(ABORT, 'cre_cancelacion_anticipada: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_cre_cancelacion_anticipada__aud_insert AFTER INSERT ON cre_cancelacion_anticipada
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6019,12 +5736,6 @@ BEGIN
                json_object('precancelacion_id', OLD.precancelacion_id, 'credito_id', OLD.credito_id, 'fecha', OLD.fecha, 'capital_pagado', OLD.capital_pagado, 'total', OLD.total, 'recalculo', OLD.recalculo) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_revision_cartera__no_delete BEFORE DELETE ON cre_revision_cartera
-BEGIN SELECT RAISE(ABORT, 'cre_revision_cartera: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_revision_cartera__solo_insercion BEFORE UPDATE OF revision_cartera_id, periodicidad, fecha_corte, morosidad_ampliada, cobertura_provisiones, conclusiones, revisado_por ON cre_revision_cartera
-BEGIN SELECT RAISE(ABORT, 'cre_revision_cartera: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_revision_cartera__aud_insert AFTER INSERT ON cre_revision_cartera
 BEGIN
@@ -6056,12 +5767,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_revision_expediente__no_delete BEFORE DELETE ON cre_revision_expediente
-BEGIN SELECT RAISE(ABORT, 'cre_revision_expediente: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_revision_expediente__solo_insercion BEFORE UPDATE OF revision_cartera_id, expediente_credito_id, resultado, observaciones ON cre_revision_expediente
-BEGIN SELECT RAISE(ABORT, 'cre_revision_expediente: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_cre_revision_expediente__aud_insert AFTER INSERT ON cre_revision_expediente
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6091,12 +5796,6 @@ BEGIN
                json_object('revision_cartera_id', OLD.revision_cartera_id, 'expediente_credito_id', OLD.expediente_credito_id, 'resultado', OLD.resultado, 'observaciones', OLD.observaciones) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_dacion_pago__no_delete BEFORE DELETE ON cre_dacion_pago
-BEGIN SELECT RAISE(ABORT, 'cre_dacion_pago: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_dacion_pago__solo_insercion BEFORE UPDATE OF dacion_id, credito_id, bien, fecha_recepcion, valor_avaluo, deuda_extinguida, valor_libros, fecha_limite_tenencia, resolucion_id, asiento_id ON cre_dacion_pago
-BEGIN SELECT RAISE(ABORT, 'cre_dacion_pago: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_dacion_pago__aud_insert AFTER INSERT ON cre_dacion_pago
 BEGIN
@@ -6128,12 +5827,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_remate_garantia__no_delete BEFORE DELETE ON cre_remate_garantia
-BEGIN SELECT RAISE(ABORT, 'cre_remate_garantia: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_remate_garantia__solo_insercion BEFORE UPDATE OF remate_id, garantia_id, fecha, valor_adjudicado, juicio, asiento_id ON cre_remate_garantia
-BEGIN SELECT RAISE(ABORT, 'cre_remate_garantia: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_cre_remate_garantia__aud_insert AFTER INSERT ON cre_remate_garantia
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6163,12 +5856,6 @@ BEGIN
                json_object('remate_id', OLD.remate_id, 'garantia_id', OLD.garantia_id, 'fecha', OLD.fecha, 'valor_adjudicado', OLD.valor_adjudicado, 'juicio', OLD.juicio, 'asiento_id', OLD.asiento_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_castigo_credito__no_delete BEFORE DELETE ON cre_castigo_credito
-BEGIN SELECT RAISE(ABORT, 'cre_castigo_credito: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_castigo_credito__solo_insercion BEFORE UPDATE OF castigo_id, credito_id, fecha, capital, intereses, resolucion_id, asiento_id ON cre_castigo_credito
-BEGIN SELECT RAISE(ABORT, 'cre_castigo_credito: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_castigo_credito__aud_insert AFTER INSERT ON cre_castigo_credito
 BEGIN
@@ -6200,12 +5887,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_pago_credito__no_delete BEFORE DELETE ON cre_pago_credito
-BEGIN SELECT RAISE(ABORT, 'cre_pago_credito: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_pago_credito__solo_insercion BEFORE UPDATE OF pago_id, transaccion_id, credito_id, canal_id, valor ON cre_pago_credito
-BEGIN SELECT RAISE(ABORT, 'cre_pago_credito: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_cre_pago_credito__aud_insert AFTER INSERT ON cre_pago_credito
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6235,12 +5916,6 @@ BEGIN
                json_object('pago_id', OLD.pago_id, 'transaccion_id', OLD.transaccion_id, 'credito_id', OLD.credito_id, 'canal_id', OLD.canal_id, 'valor', OLD.valor) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_pago_detalle__no_delete BEFORE DELETE ON cre_pago_detalle
-BEGIN SELECT RAISE(ABORT, 'cre_pago_detalle: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_pago_detalle__solo_insercion BEFORE UPDATE OF pago_detalle_id, pago_id, cuota_id, cargo_id, componente, valor ON cre_pago_detalle
-BEGIN SELECT RAISE(ABORT, 'cre_pago_detalle: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_pago_detalle__aud_insert AFTER INSERT ON cre_pago_detalle
 BEGIN
@@ -6272,21 +5947,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_matriz_calificacion__no_delete BEFORE DELETE ON cre_matriz_calificacion
-BEGIN SELECT RAISE(ABORT, 'cre_matriz_calificacion: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_cre_matriz_calificacion__versionado BEFORE UPDATE OF matriz_calificacion_id, articulo_id, tipo_activo, segmento_id, categoria, metodo, dias_desde, dias_hasta, pct_minimo, pct_maximo, vigente_desde, registrado_en ON cre_matriz_calificacion
-BEGIN SELECT RAISE(ABORT, 'cre_matriz_calificacion: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_cre_matriz_calificacion__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON cre_matriz_calificacion
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'cre_matriz_calificacion: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_cre_matriz_calificacion__sin_solape BEFORE INSERT ON cre_matriz_calificacion
-WHEN EXISTS (SELECT 1 FROM cre_matriz_calificacion t WHERE t.tipo_activo IS NEW.tipo_activo AND t.segmento_id IS NEW.segmento_id AND t.categoria IS NEW.categoria
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'cre_matriz_calificacion: la vigencia se solapa con otra version'); END;
-
 CREATE TRIGGER trg_cre_matriz_calificacion__aud_insert AFTER INSERT ON cre_matriz_calificacion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6316,21 +5976,6 @@ BEGIN
                json_object('matriz_calificacion_id', OLD.matriz_calificacion_id, 'articulo_id', OLD.articulo_id, 'tipo_activo', OLD.tipo_activo, 'segmento_id', OLD.segmento_id, 'categoria', OLD.categoria, 'metodo', OLD.metodo, 'dias_desde', OLD.dias_desde, 'dias_hasta', OLD.dias_hasta, 'pct_minimo', OLD.pct_minimo, 'pct_maximo', OLD.pct_maximo, 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta, 'registrado_en', OLD.registrado_en) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_politica_provision__no_delete BEFORE DELETE ON cre_politica_provision
-BEGIN SELECT RAISE(ABORT, 'cre_politica_provision: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_cre_politica_provision__versionado BEFORE UPDATE OF politica_provision_id, matriz_calificacion_id, pct_provision, resolucion_id, vigente_desde, registrado_en ON cre_politica_provision
-BEGIN SELECT RAISE(ABORT, 'cre_politica_provision: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_cre_politica_provision__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON cre_politica_provision
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'cre_politica_provision: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_cre_politica_provision__sin_solape BEFORE INSERT ON cre_politica_provision
-WHEN EXISTS (SELECT 1 FROM cre_politica_provision t WHERE t.matriz_calificacion_id IS NEW.matriz_calificacion_id
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'cre_politica_provision: la vigencia se solapa con otra version'); END;
 
 CREATE TRIGGER trg_cre_politica_provision__aud_insert AFTER INSERT ON cre_politica_provision
 BEGIN
@@ -6362,20 +6007,13 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_corte_credito__no_delete BEFORE DELETE ON cre_corte_credito
-BEGIN SELECT RAISE(ABORT, 'cre_corte_credito: registro no eliminable (C)'); END;
-
-CREATE TRIGGER trg_cre_corte_credito__corte_congelado BEFORE UPDATE ON cre_corte_credito
-WHEN (SELECT estado FROM con_periodo_contable WHERE periodo_contable_id = OLD.periodo_contable_id) <> 'ABIERTO'
-BEGIN SELECT RAISE(ABORT, 'cre_corte_credito: el periodo contable ya no esta abierto'); END;
-
 CREATE TRIGGER trg_cre_corte_credito__aud_insert AFTER INSERT ON cre_corte_credito
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cre_corte_credito', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|cre_corte_credito|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.credito_id || '|' || NEW.fecha_corte AS TEXT) AS rid,
-               NULL AS ant, json_object('credito_id', NEW.credito_id, 'fecha_corte', NEW.fecha_corte, 'periodo_contable_id', NEW.periodo_contable_id, 'dias_mora', NEW.dias_mora, 'categoria', NEW.categoria, 'politica_provision_id', NEW.politica_provision_id, 'por_vencer', NEW.por_vencer, 'no_devenga', NEW.no_devenga, 'vencido', NEW.vencido, 'saldo_total', NEW.saldo_total, 'cuota_periodo', NEW.cuota_periodo, 'tipo_operacion', NEW.tipo_operacion, 'forma_cancelacion', NEW.forma_cancelacion, 'valor_demanda_judicial', NEW.valor_demanda_judicial, 'valor_castigado', NEW.valor_castigado, 'fecha_castigo', NEW.fecha_castigo, 'cobertura_autoliquidable', NEW.cobertura_autoliquidable, 'cobertura_hipotecaria', NEW.cobertura_hipotecaria, 'interes_devengado', NEW.interes_devengado, 'interes_en_suspenso', NEW.interes_en_suspenso, 'base_provision', NEW.base_provision, 'provision_requerida', NEW.provision_requerida, 'provision_constituida', NEW.provision_constituida, 'gastos_cobranza_extrajudicial', NEW.gastos_cobranza_extrajudicial, 'gastos_cobranza_judicial', NEW.gastos_cobranza_judicial) AS nue,
+               NULL AS ant, json_object('credito_id', NEW.credito_id, 'fecha_corte', NEW.fecha_corte, 'periodo_contable_id', NEW.periodo_contable_id, 'dias_mora', NEW.dias_mora, 'categoria', NEW.categoria, 'politica_provision_id', NEW.politica_provision_id, 'por_vencer', NEW.por_vencer, 'no_devenga', NEW.no_devenga, 'vencido', NEW.vencido, 'saldo_total', NEW.saldo_total, 'cuota_periodo', NEW.cuota_periodo, 'tipo_operacion', NEW.tipo_operacion, 'forma_cancelacion', NEW.forma_cancelacion, 'valor_demanda_judicial', NEW.valor_demanda_judicial, 'valor_castigado', NEW.valor_castigado, 'fecha_castigo', NEW.fecha_castigo, 'cobertura_autoliquidable', NEW.cobertura_autoliquidable, 'base_provision', NEW.base_provision, 'provision_requerida', NEW.provision_requerida, 'provision_constituida', NEW.provision_constituida, 'interes_devengado', NEW.interes_devengado, 'interes_en_suspenso', NEW.interes_en_suspenso, 'cobertura_hipotecaria', NEW.cobertura_hipotecaria, 'gastos_cobranza_extrajudicial', NEW.gastos_cobranza_extrajudicial, 'gastos_cobranza_judicial', NEW.gastos_cobranza_judicial) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -6385,7 +6023,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cre_corte_credito', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|cre_corte_credito|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.credito_id || '|' || NEW.fecha_corte AS TEXT) AS rid,
-               json_object('credito_id', OLD.credito_id, 'fecha_corte', OLD.fecha_corte, 'periodo_contable_id', OLD.periodo_contable_id, 'dias_mora', OLD.dias_mora, 'categoria', OLD.categoria, 'politica_provision_id', OLD.politica_provision_id, 'por_vencer', OLD.por_vencer, 'no_devenga', OLD.no_devenga, 'vencido', OLD.vencido, 'saldo_total', OLD.saldo_total, 'cuota_periodo', OLD.cuota_periodo, 'tipo_operacion', OLD.tipo_operacion, 'forma_cancelacion', OLD.forma_cancelacion, 'valor_demanda_judicial', OLD.valor_demanda_judicial, 'valor_castigado', OLD.valor_castigado, 'fecha_castigo', OLD.fecha_castigo, 'cobertura_autoliquidable', OLD.cobertura_autoliquidable, 'cobertura_hipotecaria', OLD.cobertura_hipotecaria, 'interes_devengado', OLD.interes_devengado, 'interes_en_suspenso', OLD.interes_en_suspenso, 'base_provision', OLD.base_provision, 'provision_requerida', OLD.provision_requerida, 'provision_constituida', OLD.provision_constituida, 'gastos_cobranza_extrajudicial', OLD.gastos_cobranza_extrajudicial, 'gastos_cobranza_judicial', OLD.gastos_cobranza_judicial) AS ant, json_object('credito_id', NEW.credito_id, 'fecha_corte', NEW.fecha_corte, 'periodo_contable_id', NEW.periodo_contable_id, 'dias_mora', NEW.dias_mora, 'categoria', NEW.categoria, 'politica_provision_id', NEW.politica_provision_id, 'por_vencer', NEW.por_vencer, 'no_devenga', NEW.no_devenga, 'vencido', NEW.vencido, 'saldo_total', NEW.saldo_total, 'cuota_periodo', NEW.cuota_periodo, 'tipo_operacion', NEW.tipo_operacion, 'forma_cancelacion', NEW.forma_cancelacion, 'valor_demanda_judicial', NEW.valor_demanda_judicial, 'valor_castigado', NEW.valor_castigado, 'fecha_castigo', NEW.fecha_castigo, 'cobertura_autoliquidable', NEW.cobertura_autoliquidable, 'cobertura_hipotecaria', NEW.cobertura_hipotecaria, 'interes_devengado', NEW.interes_devengado, 'interes_en_suspenso', NEW.interes_en_suspenso, 'base_provision', NEW.base_provision, 'provision_requerida', NEW.provision_requerida, 'provision_constituida', NEW.provision_constituida, 'gastos_cobranza_extrajudicial', NEW.gastos_cobranza_extrajudicial, 'gastos_cobranza_judicial', NEW.gastos_cobranza_judicial) AS nue,
+               json_object('credito_id', OLD.credito_id, 'fecha_corte', OLD.fecha_corte, 'periodo_contable_id', OLD.periodo_contable_id, 'dias_mora', OLD.dias_mora, 'categoria', OLD.categoria, 'politica_provision_id', OLD.politica_provision_id, 'por_vencer', OLD.por_vencer, 'no_devenga', OLD.no_devenga, 'vencido', OLD.vencido, 'saldo_total', OLD.saldo_total, 'cuota_periodo', OLD.cuota_periodo, 'tipo_operacion', OLD.tipo_operacion, 'forma_cancelacion', OLD.forma_cancelacion, 'valor_demanda_judicial', OLD.valor_demanda_judicial, 'valor_castigado', OLD.valor_castigado, 'fecha_castigo', OLD.fecha_castigo, 'cobertura_autoliquidable', OLD.cobertura_autoliquidable, 'base_provision', OLD.base_provision, 'provision_requerida', OLD.provision_requerida, 'provision_constituida', OLD.provision_constituida, 'interes_devengado', OLD.interes_devengado, 'interes_en_suspenso', OLD.interes_en_suspenso, 'cobertura_hipotecaria', OLD.cobertura_hipotecaria, 'gastos_cobranza_extrajudicial', OLD.gastos_cobranza_extrajudicial, 'gastos_cobranza_judicial', OLD.gastos_cobranza_judicial) AS ant, json_object('credito_id', NEW.credito_id, 'fecha_corte', NEW.fecha_corte, 'periodo_contable_id', NEW.periodo_contable_id, 'dias_mora', NEW.dias_mora, 'categoria', NEW.categoria, 'politica_provision_id', NEW.politica_provision_id, 'por_vencer', NEW.por_vencer, 'no_devenga', NEW.no_devenga, 'vencido', NEW.vencido, 'saldo_total', NEW.saldo_total, 'cuota_periodo', NEW.cuota_periodo, 'tipo_operacion', NEW.tipo_operacion, 'forma_cancelacion', NEW.forma_cancelacion, 'valor_demanda_judicial', NEW.valor_demanda_judicial, 'valor_castigado', NEW.valor_castigado, 'fecha_castigo', NEW.fecha_castigo, 'cobertura_autoliquidable', NEW.cobertura_autoliquidable, 'base_provision', NEW.base_provision, 'provision_requerida', NEW.provision_requerida, 'provision_constituida', NEW.provision_constituida, 'interes_devengado', NEW.interes_devengado, 'interes_en_suspenso', NEW.interes_en_suspenso, 'cobertura_hipotecaria', NEW.cobertura_hipotecaria, 'gastos_cobranza_extrajudicial', NEW.gastos_cobranza_extrajudicial, 'gastos_cobranza_judicial', NEW.gastos_cobranza_judicial) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -6395,16 +6033,9 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cre_corte_credito', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|cre_corte_credito|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.credito_id || '|' || OLD.fecha_corte AS TEXT) AS rid,
-               json_object('credito_id', OLD.credito_id, 'fecha_corte', OLD.fecha_corte, 'periodo_contable_id', OLD.periodo_contable_id, 'dias_mora', OLD.dias_mora, 'categoria', OLD.categoria, 'politica_provision_id', OLD.politica_provision_id, 'por_vencer', OLD.por_vencer, 'no_devenga', OLD.no_devenga, 'vencido', OLD.vencido, 'saldo_total', OLD.saldo_total, 'cuota_periodo', OLD.cuota_periodo, 'tipo_operacion', OLD.tipo_operacion, 'forma_cancelacion', OLD.forma_cancelacion, 'valor_demanda_judicial', OLD.valor_demanda_judicial, 'valor_castigado', OLD.valor_castigado, 'fecha_castigo', OLD.fecha_castigo, 'cobertura_autoliquidable', OLD.cobertura_autoliquidable, 'cobertura_hipotecaria', OLD.cobertura_hipotecaria, 'interes_devengado', OLD.interes_devengado, 'interes_en_suspenso', OLD.interes_en_suspenso, 'base_provision', OLD.base_provision, 'provision_requerida', OLD.provision_requerida, 'provision_constituida', OLD.provision_constituida, 'gastos_cobranza_extrajudicial', OLD.gastos_cobranza_extrajudicial, 'gastos_cobranza_judicial', OLD.gastos_cobranza_judicial) AS ant, NULL AS nue,
+               json_object('credito_id', OLD.credito_id, 'fecha_corte', OLD.fecha_corte, 'periodo_contable_id', OLD.periodo_contable_id, 'dias_mora', OLD.dias_mora, 'categoria', OLD.categoria, 'politica_provision_id', OLD.politica_provision_id, 'por_vencer', OLD.por_vencer, 'no_devenga', OLD.no_devenga, 'vencido', OLD.vencido, 'saldo_total', OLD.saldo_total, 'cuota_periodo', OLD.cuota_periodo, 'tipo_operacion', OLD.tipo_operacion, 'forma_cancelacion', OLD.forma_cancelacion, 'valor_demanda_judicial', OLD.valor_demanda_judicial, 'valor_castigado', OLD.valor_castigado, 'fecha_castigo', OLD.fecha_castigo, 'cobertura_autoliquidable', OLD.cobertura_autoliquidable, 'base_provision', OLD.base_provision, 'provision_requerida', OLD.provision_requerida, 'provision_constituida', OLD.provision_constituida, 'interes_devengado', OLD.interes_devengado, 'interes_en_suspenso', OLD.interes_en_suspenso, 'cobertura_hipotecaria', OLD.cobertura_hipotecaria, 'gastos_cobranza_extrajudicial', OLD.gastos_cobranza_extrajudicial, 'gastos_cobranza_judicial', OLD.gastos_cobranza_judicial) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_calificacion_activo__no_delete BEFORE DELETE ON cre_calificacion_activo
-BEGIN SELECT RAISE(ABORT, 'cre_calificacion_activo: registro no eliminable (C)'); END;
-
-CREATE TRIGGER trg_cre_calificacion_activo__corte_congelado BEFORE UPDATE ON cre_calificacion_activo
-WHEN (SELECT estado FROM con_periodo_contable WHERE periodo_contable_id = OLD.periodo_contable_id) <> 'ABIERTO'
-BEGIN SELECT RAISE(ABORT, 'cre_calificacion_activo: el periodo contable ya no esta abierto'); END;
 
 CREATE TRIGGER trg_cre_calificacion_activo__aud_insert AFTER INSERT ON cre_calificacion_activo
 BEGIN
@@ -6436,12 +6067,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_cre_informe_calificacion__no_delete BEFORE DELETE ON cre_informe_calificacion
-BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_informe_calificacion__solo_insercion BEFORE UPDATE OF informe_calificacion_id, periodo_contable_id, fecha_corte, elaborado_por ON cre_informe_calificacion
-BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_cre_informe_calificacion__aud_insert AFTER INSERT ON cre_informe_calificacion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6471,12 +6096,6 @@ BEGIN
                json_object('informe_calificacion_id', OLD.informe_calificacion_id, 'periodo_contable_id', OLD.periodo_contable_id, 'fecha_corte', OLD.fecha_corte, 'elaborado_por', OLD.elaborado_por, 'firmado_representante', OLD.firmado_representante, 'resolucion_directivo_id', OLD.resolucion_directivo_id, 'resolucion_control_id', OLD.resolucion_control_id, 'archivo_id', OLD.archivo_id, 'asiento_id', OLD.asiento_id, 'estado', OLD.estado, 'fecha_presentacion', OLD.fecha_presentacion, 'recomendaciones', OLD.recomendaciones) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_cre_informe_calificacion_linea__no_delete BEFORE DELETE ON cre_informe_calificacion_linea
-BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion_linea: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_cre_informe_calificacion_linea__solo_insercion BEFORE UPDATE OF informe_calificacion_id, renglon, tipo_activo, segmento_id, categoria, agrupacion, saldo, provision_requerida, provision_minima, provision_constituida, ajuste_requerido, diferencia ON cre_informe_calificacion_linea
-BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion_linea: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_informe_calificacion_linea__aud_insert AFTER INSERT ON cre_informe_calificacion_linea
 BEGIN
@@ -6508,9 +6127,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_tes_tipo_transaccion__no_delete BEFORE DELETE ON tes_tipo_transaccion
-BEGIN SELECT RAISE(ABORT, 'tes_tipo_transaccion: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_tes_tipo_transaccion__aud_insert AFTER INSERT ON tes_tipo_transaccion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6541,19 +6157,13 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_tes_transaccion__no_delete BEFORE DELETE ON tes_transaccion
-BEGIN SELECT RAISE(ABORT, 'tes_transaccion: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_tes_transaccion__solo_insercion BEFORE UPDATE OF transaccion_id, comprobante, turno_id, tipo_id, socio_id, proveedor_id, documento_soporte, fecha_contable, fecha_hora_real, valor, reversa_de_id, motivo_reverso, registrado_por, aprobado_por, asiento_id, hash_registro ON tes_transaccion
-BEGIN SELECT RAISE(ABORT, 'tes_transaccion: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_tes_transaccion__aud_insert AFTER INSERT ON tes_transaccion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'tes_transaccion', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|tes_transaccion|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.transaccion_id AS TEXT) AS rid,
-               NULL AS ant, json_object('transaccion_id', NEW.transaccion_id, 'comprobante', NEW.comprobante, 'turno_id', NEW.turno_id, 'tipo_id', NEW.tipo_id, 'socio_id', NEW.socio_id, 'proveedor_id', NEW.proveedor_id, 'documento_soporte', NEW.documento_soporte, 'fecha_contable', NEW.fecha_contable, 'fecha_hora_real', NEW.fecha_hora_real, 'valor', NEW.valor, 'estado', NEW.estado, 'reversa_de_id', NEW.reversa_de_id, 'motivo_reverso', NEW.motivo_reverso, 'registrado_por', NEW.registrado_por, 'aprobado_por', NEW.aprobado_por, 'asiento_id', NEW.asiento_id, 'hash_registro', NEW.hash_registro) AS nue,
+               NULL AS ant, json_object('transaccion_id', NEW.transaccion_id, 'comprobante', NEW.comprobante, 'turno_id', NEW.turno_id, 'tipo_id', NEW.tipo_id, 'socio_id', NEW.socio_id, 'proveedor_id', NEW.proveedor_id, 'documento_soporte', NEW.documento_soporte, 'fecha_contable', NEW.fecha_contable, 'fecha_hora_real', NEW.fecha_hora_real, 'valor', NEW.valor, 'estado', NEW.estado, 'reversa_de_id', NEW.reversa_de_id, 'motivo_reverso', NEW.motivo_reverso, 'registrado_por', NEW.registrado_por, 'aprobado_por', NEW.aprobado_por, 'asiento_id', NEW.asiento_id, 'hash_registro', NEW.hash_registro, 'solicitud_aprobacion_id', NEW.solicitud_aprobacion_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -6563,7 +6173,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'tes_transaccion', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|tes_transaccion|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.transaccion_id AS TEXT) AS rid,
-               json_object('transaccion_id', OLD.transaccion_id, 'comprobante', OLD.comprobante, 'turno_id', OLD.turno_id, 'tipo_id', OLD.tipo_id, 'socio_id', OLD.socio_id, 'proveedor_id', OLD.proveedor_id, 'documento_soporte', OLD.documento_soporte, 'fecha_contable', OLD.fecha_contable, 'fecha_hora_real', OLD.fecha_hora_real, 'valor', OLD.valor, 'estado', OLD.estado, 'reversa_de_id', OLD.reversa_de_id, 'motivo_reverso', OLD.motivo_reverso, 'registrado_por', OLD.registrado_por, 'aprobado_por', OLD.aprobado_por, 'asiento_id', OLD.asiento_id, 'hash_registro', OLD.hash_registro) AS ant, json_object('transaccion_id', NEW.transaccion_id, 'comprobante', NEW.comprobante, 'turno_id', NEW.turno_id, 'tipo_id', NEW.tipo_id, 'socio_id', NEW.socio_id, 'proveedor_id', NEW.proveedor_id, 'documento_soporte', NEW.documento_soporte, 'fecha_contable', NEW.fecha_contable, 'fecha_hora_real', NEW.fecha_hora_real, 'valor', NEW.valor, 'estado', NEW.estado, 'reversa_de_id', NEW.reversa_de_id, 'motivo_reverso', NEW.motivo_reverso, 'registrado_por', NEW.registrado_por, 'aprobado_por', NEW.aprobado_por, 'asiento_id', NEW.asiento_id, 'hash_registro', NEW.hash_registro) AS nue,
+               json_object('transaccion_id', OLD.transaccion_id, 'comprobante', OLD.comprobante, 'turno_id', OLD.turno_id, 'tipo_id', OLD.tipo_id, 'socio_id', OLD.socio_id, 'proveedor_id', OLD.proveedor_id, 'documento_soporte', OLD.documento_soporte, 'fecha_contable', OLD.fecha_contable, 'fecha_hora_real', OLD.fecha_hora_real, 'valor', OLD.valor, 'estado', OLD.estado, 'reversa_de_id', OLD.reversa_de_id, 'motivo_reverso', OLD.motivo_reverso, 'registrado_por', OLD.registrado_por, 'aprobado_por', OLD.aprobado_por, 'asiento_id', OLD.asiento_id, 'hash_registro', OLD.hash_registro, 'solicitud_aprobacion_id', OLD.solicitud_aprobacion_id) AS ant, json_object('transaccion_id', NEW.transaccion_id, 'comprobante', NEW.comprobante, 'turno_id', NEW.turno_id, 'tipo_id', NEW.tipo_id, 'socio_id', NEW.socio_id, 'proveedor_id', NEW.proveedor_id, 'documento_soporte', NEW.documento_soporte, 'fecha_contable', NEW.fecha_contable, 'fecha_hora_real', NEW.fecha_hora_real, 'valor', NEW.valor, 'estado', NEW.estado, 'reversa_de_id', NEW.reversa_de_id, 'motivo_reverso', NEW.motivo_reverso, 'registrado_por', NEW.registrado_por, 'aprobado_por', NEW.aprobado_por, 'asiento_id', NEW.asiento_id, 'hash_registro', NEW.hash_registro, 'solicitud_aprobacion_id', NEW.solicitud_aprobacion_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -6573,7 +6183,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'tes_transaccion', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|tes_transaccion|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.transaccion_id AS TEXT) AS rid,
-               json_object('transaccion_id', OLD.transaccion_id, 'comprobante', OLD.comprobante, 'turno_id', OLD.turno_id, 'tipo_id', OLD.tipo_id, 'socio_id', OLD.socio_id, 'proveedor_id', OLD.proveedor_id, 'documento_soporte', OLD.documento_soporte, 'fecha_contable', OLD.fecha_contable, 'fecha_hora_real', OLD.fecha_hora_real, 'valor', OLD.valor, 'estado', OLD.estado, 'reversa_de_id', OLD.reversa_de_id, 'motivo_reverso', OLD.motivo_reverso, 'registrado_por', OLD.registrado_por, 'aprobado_por', OLD.aprobado_por, 'asiento_id', OLD.asiento_id, 'hash_registro', OLD.hash_registro) AS ant, NULL AS nue,
+               json_object('transaccion_id', OLD.transaccion_id, 'comprobante', OLD.comprobante, 'turno_id', OLD.turno_id, 'tipo_id', OLD.tipo_id, 'socio_id', OLD.socio_id, 'proveedor_id', OLD.proveedor_id, 'documento_soporte', OLD.documento_soporte, 'fecha_contable', OLD.fecha_contable, 'fecha_hora_real', OLD.fecha_hora_real, 'valor', OLD.valor, 'estado', OLD.estado, 'reversa_de_id', OLD.reversa_de_id, 'motivo_reverso', OLD.motivo_reverso, 'registrado_por', OLD.registrado_por, 'aprobado_por', OLD.aprobado_por, 'asiento_id', OLD.asiento_id, 'hash_registro', OLD.hash_registro, 'solicitud_aprobacion_id', OLD.solicitud_aprobacion_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -6607,24 +6217,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_tes_turno_caja__no_delete BEFORE DELETE ON tes_turno_caja
-BEGIN SELECT RAISE(ABORT, 'tes_turno_caja: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_tes_turno_caja__solo_insercion BEFORE UPDATE OF turno_id, caja_id, cajero_id, fecha, saldo_inicial ON tes_turno_caja
-BEGIN SELECT RAISE(ABORT, 'tes_turno_caja: registro inmutable; corregir con reverso o ajuste'); END;
-
-CREATE TRIGGER trg_tes_turno_caja__cerrado_inmutable BEFORE UPDATE ON tes_turno_caja
-WHEN OLD.estado = 'CERRADO'
-BEGIN SELECT RAISE(ABORT, 'tes_turno_caja: un turno CERRADO es inmutable y no puede reabrirse ni modificarse'); END;
-
-CREATE TRIGGER trg_tes_turno_caja__un_turno_por_caja_upd BEFORE UPDATE OF estado, caja_id ON tes_turno_caja
-WHEN NEW.estado = 'ABIERTO' AND EXISTS (SELECT 1 FROM tes_turno_caja t WHERE t.caja_id = NEW.caja_id AND t.estado = 'ABIERTO' AND t.turno_id <> NEW.turno_id)
-BEGIN SELECT RAISE(ABORT, 'tes_turno_caja: la caja ya tiene un turno abierto'); END;
-
-CREATE TRIGGER trg_tes_turno_caja__un_turno_por_cajero_upd BEFORE UPDATE OF estado, cajero_id ON tes_turno_caja
-WHEN NEW.estado = 'ABIERTO' AND EXISTS (SELECT 1 FROM tes_turno_caja t WHERE t.cajero_id = NEW.cajero_id AND t.estado = 'ABIERTO' AND t.turno_id <> NEW.turno_id)
-BEGIN SELECT RAISE(ABORT, 'tes_turno_caja: el cajero ya tiene un turno abierto en otra caja'); END;
-
 CREATE TRIGGER trg_tes_turno_caja__aud_insert AFTER INSERT ON tes_turno_caja
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6655,12 +6247,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_tes_arqueo_caja__no_delete BEFORE DELETE ON tes_arqueo_caja
-BEGIN SELECT RAISE(ABORT, 'tes_arqueo_caja: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_tes_arqueo_caja__solo_insercion BEFORE UPDATE OF arqueo_id, caja_id, turno_id, tipo, fecha_hora, total_sistema, total_fisico, diferencia, resultado, realizado_por, testigo_id, justificacion ON tes_arqueo_caja
-BEGIN SELECT RAISE(ABORT, 'tes_arqueo_caja: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_tes_arqueo_caja__aud_insert AFTER INSERT ON tes_arqueo_caja
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6690,12 +6276,6 @@ BEGIN
                json_object('arqueo_id', OLD.arqueo_id, 'caja_id', OLD.caja_id, 'turno_id', OLD.turno_id, 'tipo', OLD.tipo, 'fecha_hora', OLD.fecha_hora, 'total_sistema', OLD.total_sistema, 'total_fisico', OLD.total_fisico, 'diferencia', OLD.diferencia, 'resultado', OLD.resultado, 'realizado_por', OLD.realizado_por, 'testigo_id', OLD.testigo_id, 'archivo_id', OLD.archivo_id, 'asiento_id', OLD.asiento_id, 'justificacion', OLD.justificacion) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_tes_arqueo_detalle__no_delete BEFORE DELETE ON tes_arqueo_detalle
-BEGIN SELECT RAISE(ABORT, 'tes_arqueo_detalle: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_tes_arqueo_detalle__solo_insercion BEFORE UPDATE OF arqueo_id, denominacion, cantidad ON tes_arqueo_detalle
-BEGIN SELECT RAISE(ABORT, 'tes_arqueo_detalle: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_tes_arqueo_detalle__aud_insert AFTER INSERT ON tes_arqueo_detalle
 BEGIN
@@ -6787,12 +6367,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_tes_movimiento_bancario__no_delete BEFORE DELETE ON tes_movimiento_bancario
-BEGIN SELECT RAISE(ABORT, 'tes_movimiento_bancario: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_tes_movimiento_bancario__solo_insercion BEFORE UPDATE OF mov_banco_id, tipo, cuenta_inst_id, transaccion_id, fecha, valor, referencia ON tes_movimiento_bancario
-BEGIN SELECT RAISE(ABORT, 'tes_movimiento_bancario: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_tes_movimiento_bancario__aud_insert AFTER INSERT ON tes_movimiento_bancario
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6822,12 +6396,6 @@ BEGIN
                json_object('mov_banco_id', OLD.mov_banco_id, 'tipo', OLD.tipo, 'cuenta_inst_id', OLD.cuenta_inst_id, 'transaccion_id', OLD.transaccion_id, 'fecha', OLD.fecha, 'valor', OLD.valor, 'referencia', OLD.referencia) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_tes_conciliacion_bancaria__no_delete BEFORE DELETE ON tes_conciliacion_bancaria
-BEGIN SELECT RAISE(ABORT, 'tes_conciliacion_bancaria: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_tes_conciliacion_bancaria__solo_insercion BEFORE UPDATE OF conciliacion_id, cuenta_inst_id, periodo, saldo_estado_cuenta, saldo_libros, diferencia, elaborado_por ON tes_conciliacion_bancaria
-BEGIN SELECT RAISE(ABORT, 'tes_conciliacion_bancaria: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_tes_conciliacion_bancaria__aud_insert AFTER INSERT ON tes_conciliacion_bancaria
 BEGIN
@@ -6949,12 +6517,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_tes_depreciacion__no_delete BEFORE DELETE ON tes_depreciacion
-BEGIN SELECT RAISE(ABORT, 'tes_depreciacion: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_tes_depreciacion__solo_insercion BEFORE UPDATE OF activo_id, periodo, valor, asiento_id ON tes_depreciacion
-BEGIN SELECT RAISE(ABORT, 'tes_depreciacion: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_tes_depreciacion__aud_insert AFTER INSERT ON tes_depreciacion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6984,16 +6546,6 @@ BEGIN
                json_object('activo_id', OLD.activo_id, 'periodo', OLD.periodo, 'valor', OLD.valor, 'asiento_id', OLD.asiento_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_con_plan_cuenta__no_delete BEFORE DELETE ON con_plan_cuenta
-BEGIN SELECT RAISE(ABORT, 'con_plan_cuenta: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_con_plan_cuenta__versionado BEFORE UPDATE OF cuenta_contable_id, codigo, nivel, padre_id, naturaleza, movimiento, vigente_desde ON con_plan_cuenta
-BEGIN SELECT RAISE(ABORT, 'con_plan_cuenta: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_con_plan_cuenta__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON con_plan_cuenta
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'con_plan_cuenta: la vigencia ya estaba cerrada'); END;
 
 CREATE TRIGGER trg_con_plan_cuenta__aud_insert AFTER INSERT ON con_plan_cuenta
 BEGIN
@@ -7085,15 +6637,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_con_asiento_contable__no_delete BEFORE DELETE ON con_asiento_contable
-BEGIN SELECT RAISE(ABORT, 'con_asiento_contable: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_con_asiento_contable__solo_insercion BEFORE UPDATE OF asiento_id, numero, periodo_contable_id, fecha, tipo, origen, glosa, total_debe, total_haber, revierte_asiento_id, motivo_reverso, elaborado_por, hash_registro ON con_asiento_contable
-BEGIN SELECT RAISE(ABORT, 'con_asiento_contable: registro inmutable; corregir con reverso o ajuste'); END;
-CREATE TRIGGER trg_con_asiento_contable__estado_inicial BEFORE INSERT ON con_asiento_contable
-WHEN NEW.estado <> 'BORRADOR' OR NEW.aprobado_por IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'con_asiento_contable: todo asiento nace en estado BORRADOR y sin aprobador'); END;
-
 CREATE TRIGGER trg_con_asiento_contable__aud_insert AFTER INSERT ON con_asiento_contable
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -7123,12 +6666,6 @@ BEGIN
                json_object('asiento_id', OLD.asiento_id, 'numero', OLD.numero, 'periodo_contable_id', OLD.periodo_contable_id, 'fecha', OLD.fecha, 'tipo', OLD.tipo, 'origen', OLD.origen, 'glosa', OLD.glosa, 'total_debe', OLD.total_debe, 'total_haber', OLD.total_haber, 'estado', OLD.estado, 'revierte_asiento_id', OLD.revierte_asiento_id, 'motivo_reverso', OLD.motivo_reverso, 'elaborado_por', OLD.elaborado_por, 'aprobado_por', OLD.aprobado_por, 'hash_registro', OLD.hash_registro) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_con_asiento_detalle__no_delete BEFORE DELETE ON con_asiento_detalle
-BEGIN SELECT RAISE(ABORT, 'con_asiento_detalle: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_con_asiento_detalle__solo_insercion BEFORE UPDATE OF detalle_id, asiento_id, cuenta_contable_id, socio_id, debe, haber, referencia ON con_asiento_detalle
-BEGIN SELECT RAISE(ABORT, 'con_asiento_detalle: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_con_asiento_detalle__aud_insert AFTER INSERT ON con_asiento_detalle
 BEGIN
@@ -7160,9 +6697,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_con_matriz_contable__no_delete BEFORE DELETE ON con_matriz_contable
-BEGIN SELECT RAISE(ABORT, 'con_matriz_contable: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_con_matriz_contable__aud_insert AFTER INSERT ON con_matriz_contable
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -7192,13 +6726,6 @@ BEGIN
                json_object('matriz_id', OLD.matriz_id, 'tipo_id', OLD.tipo_id, 'componente', OLD.componente, 'producto_id', OLD.producto_id, 'segmento_id', OLD.segmento_id, 'estado_cartera', OLD.estado_cartera, 'cuenta_debe_id', OLD.cuenta_debe_id, 'cuenta_haber_id', OLD.cuenta_haber_id, 'vigente_desde', OLD.vigente_desde, 'registrado_en', OLD.registrado_en) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_con_saldo_contable__no_delete BEFORE DELETE ON con_saldo_contable
-BEGIN SELECT RAISE(ABORT, 'con_saldo_contable: registro no eliminable (C)'); END;
-
-CREATE TRIGGER trg_con_saldo_contable__corte_congelado BEFORE UPDATE ON con_saldo_contable
-WHEN (SELECT estado FROM con_periodo_contable WHERE periodo_contable_id = OLD.periodo_contable_id) <> 'ABIERTO'
-BEGIN SELECT RAISE(ABORT, 'con_saldo_contable: el periodo contable ya no esta abierto'); END;
 
 CREATE TRIGGER trg_con_saldo_contable__aud_insert AFTER INSERT ON con_saldo_contable
 BEGIN
@@ -7230,12 +6757,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_con_cierre_ejercicio__no_delete BEFORE DELETE ON con_cierre_ejercicio
-BEGIN SELECT RAISE(ABORT, 'con_cierre_ejercicio: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_con_cierre_ejercicio__solo_insercion BEFORE UPDATE OF cierre_id, ejercicio_id, resultado, excedente_socios, utilidad_terceros, es_excedente ON con_cierre_ejercicio
-BEGIN SELECT RAISE(ABORT, 'con_cierre_ejercicio: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_con_cierre_ejercicio__aud_insert AFTER INSERT ON con_cierre_ejercicio
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -7265,12 +6786,6 @@ BEGIN
                json_object('cierre_id', OLD.cierre_id, 'ejercicio_id', OLD.ejercicio_id, 'resultado', OLD.resultado, 'excedente_socios', OLD.excedente_socios, 'utilidad_terceros', OLD.utilidad_terceros, 'es_excedente', OLD.es_excedente, 'resolucion_asamblea_id', OLD.resolucion_asamblea_id, 'auditoria_control_id', OLD.auditoria_control_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_con_reserva_legal__no_delete BEFORE DELETE ON con_reserva_legal
-BEGIN SELECT RAISE(ABORT, 'con_reserva_legal: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_con_reserva_legal__solo_insercion BEFORE UPDATE OF reserva_id, cierre_id, pct_excedente, valor, origen, asiento_id ON con_reserva_legal
-BEGIN SELECT RAISE(ABORT, 'con_reserva_legal: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_con_reserva_legal__aud_insert AFTER INSERT ON con_reserva_legal
 BEGIN
@@ -7302,12 +6817,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_con_distribucion_excedente__no_delete BEFORE DELETE ON con_distribucion_excedente
-BEGIN SELECT RAISE(ABORT, 'con_distribucion_excedente: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_con_distribucion_excedente__solo_insercion BEFORE UPDATE OF distribucion_id, cierre_id, monto, base, resolucion_id ON con_distribucion_excedente
-BEGIN SELECT RAISE(ABORT, 'con_distribucion_excedente: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_con_distribucion_excedente__aud_insert AFTER INSERT ON con_distribucion_excedente
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -7337,12 +6846,6 @@ BEGIN
                json_object('distribucion_id', OLD.distribucion_id, 'cierre_id', OLD.cierre_id, 'monto', OLD.monto, 'base', OLD.base, 'resolucion_id', OLD.resolucion_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_con_excedente_socio__no_delete BEFORE DELETE ON con_excedente_socio
-BEGIN SELECT RAISE(ABORT, 'con_excedente_socio: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_con_excedente_socio__solo_insercion BEFORE UPDATE OF distribucion_id, socio_id, base_socio, valor ON con_excedente_socio
-BEGIN SELECT RAISE(ABORT, 'con_excedente_socio: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_con_excedente_socio__aud_insert AFTER INSERT ON con_excedente_socio
 BEGIN
@@ -7374,9 +6877,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_con_presupuesto__no_delete BEFORE DELETE ON con_presupuesto
-BEGIN SELECT RAISE(ABORT, 'con_presupuesto: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_con_presupuesto__aud_insert AFTER INSERT ON con_presupuesto
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -7406,21 +6906,6 @@ BEGIN
                json_object('presupuesto_id', OLD.presupuesto_id, 'ejercicio_id', OLD.ejercicio_id, 'cuenta_contable_id', OLD.cuenta_contable_id, 'mes', OLD.mes, 'valor', OLD.valor, 'resolucion_id', OLD.resolucion_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_con_concepto_nomina__no_delete BEFORE DELETE ON con_concepto_nomina
-BEGIN SELECT RAISE(ABORT, 'con_concepto_nomina: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_con_concepto_nomina__versionado BEFORE UPDATE OF concepto_nomina_id, codigo, nombre, tipo, calculo, porcentaje, cuenta_debe_id, cuenta_haber_id, articulo_id, vigente_desde, registrado_en ON con_concepto_nomina
-BEGIN SELECT RAISE(ABORT, 'con_concepto_nomina: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_con_concepto_nomina__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON con_concepto_nomina
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'con_concepto_nomina: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_con_concepto_nomina__sin_solape BEFORE INSERT ON con_concepto_nomina
-WHEN EXISTS (SELECT 1 FROM con_concepto_nomina t WHERE t.codigo IS NEW.codigo
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'con_concepto_nomina: la vigencia se solapa con otra version'); END;
 
 CREATE TRIGGER trg_con_concepto_nomina__aud_insert AFTER INSERT ON con_concepto_nomina
 BEGIN
@@ -7452,12 +6937,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_con_rol_pagos__no_delete BEFORE DELETE ON con_rol_pagos
-BEGIN SELECT RAISE(ABORT, 'con_rol_pagos: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_con_rol_pagos__solo_insercion BEFORE UPDATE OF rol_pagos_id, periodo_contable_id, periodo, elaborado_por ON con_rol_pagos
-BEGIN SELECT RAISE(ABORT, 'con_rol_pagos: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_con_rol_pagos__aud_insert AFTER INSERT ON con_rol_pagos
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -7487,12 +6966,6 @@ BEGIN
                json_object('rol_pagos_id', OLD.rol_pagos_id, 'periodo_contable_id', OLD.periodo_contable_id, 'periodo', OLD.periodo, 'estado', OLD.estado, 'elaborado_por', OLD.elaborado_por, 'aprobado_por', OLD.aprobado_por, 'asiento_id', OLD.asiento_id, 'transaccion_id', OLD.transaccion_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_con_rol_pagos_detalle__no_delete BEFORE DELETE ON con_rol_pagos_detalle
-BEGIN SELECT RAISE(ABORT, 'con_rol_pagos_detalle: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_con_rol_pagos_detalle__solo_insercion BEFORE UPDATE OF rol_pagos_id, empleado_id, concepto_nomina_id, base, valor ON con_rol_pagos_detalle
-BEGIN SELECT RAISE(ABORT, 'con_rol_pagos_detalle: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_con_rol_pagos_detalle__aud_insert AFTER INSERT ON con_rol_pagos_detalle
 BEGIN
@@ -7524,12 +6997,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aud_incidente_seguridad__no_delete BEFORE DELETE ON aud_incidente_seguridad
-BEGIN SELECT RAISE(ABORT, 'aud_incidente_seguridad: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_incidente_seguridad__solo_insercion BEFORE UPDATE OF incidente_id, detectado, tipo, afecta_datos_personales, titulares_afectados ON aud_incidente_seguridad
-BEGIN SELECT RAISE(ABORT, 'aud_incidente_seguridad: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_aud_incidente_seguridad__aud_insert AFTER INSERT ON aud_incidente_seguridad
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -7559,12 +7026,6 @@ BEGIN
                json_object('incidente_id', OLD.incidente_id, 'detectado', OLD.detectado, 'fecha_conocimiento', OLD.fecha_conocimiento, 'tipo', OLD.tipo, 'afecta_datos_personales', OLD.afecta_datos_personales, 'titulares_afectados', OLD.titulares_afectados, 'notificado_autoridad', OLD.notificado_autoridad, 'notificado_seps', OLD.notificado_seps, 'notificado_csirt', OLD.notificado_csirt, 'notificado_titulares', OLD.notificado_titulares, 'notificado_desde_encargado', OLD.notificado_desde_encargado, 'riesgo_improbable', OLD.riesgo_improbable, 'justificacion_riesgo', OLD.justificacion_riesgo, 'medidas', OLD.medidas) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_aud_evidencia_incidente__no_delete BEFORE DELETE ON aud_evidencia_incidente
-BEGIN SELECT RAISE(ABORT, 'aud_evidencia_incidente: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_evidencia_incidente__solo_insercion BEFORE UPDATE OF incidente_id, evidencia_id, archivo_id ON aud_evidencia_incidente
-BEGIN SELECT RAISE(ABORT, 'aud_evidencia_incidente: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_aud_evidencia_incidente__aud_insert AFTER INSERT ON aud_evidencia_incidente
 BEGIN
@@ -7596,12 +7057,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aud_solicitud_derecho_datos__no_delete BEFORE DELETE ON aud_solicitud_derecho_datos
-BEGIN SELECT RAISE(ABORT, 'aud_solicitud_derecho_datos: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_solicitud_derecho_datos__solo_insercion BEFORE UPDATE OF solicitud_derecho_id, socio_id, derecho, recibida, fecha_limite ON aud_solicitud_derecho_datos
-BEGIN SELECT RAISE(ABORT, 'aud_solicitud_derecho_datos: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_aud_solicitud_derecho_datos__aud_insert AFTER INSERT ON aud_solicitud_derecho_datos
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -7631,12 +7086,6 @@ BEGIN
                json_object('solicitud_derecho_id', OLD.solicitud_derecho_id, 'socio_id', OLD.socio_id, 'derecho', OLD.derecho, 'recibida', OLD.recibida, 'fecha_limite', OLD.fecha_limite, 'respondida', OLD.respondida, 'resultado', OLD.resultado) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_aud_verificacion_independiente_pla__no_delete BEFORE DELETE ON aud_verificacion_independiente_pla
-BEGIN SELECT RAISE(ABORT, 'aud_verificacion_independiente_pla: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_verificacion_independiente_pla__solo_insercion BEFORE UPDATE OF verificacion_pla_id, auditoria_id, anio, conclusion ON aud_verificacion_independiente_pla
-BEGIN SELECT RAISE(ABORT, 'aud_verificacion_independiente_pla: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_aud_verificacion_independiente_pla__aud_insert AFTER INSERT ON aud_verificacion_independiente_pla
 BEGIN
@@ -7668,12 +7117,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aud_usuario__nombre_usuario_inmutable BEFORE UPDATE OF nombre_usuario ON aud_usuario
-WHEN NEW.nombre_usuario IS NOT OLD.nombre_usuario
-BEGIN SELECT RAISE(ABORT, 'aud_usuario: el nombre_usuario es inmutable'); END;
-CREATE TRIGGER trg_aud_usuario__sistema_inmutable BEFORE UPDATE OF usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta, fecha_baja ON aud_usuario
-WHEN OLD.usuario_id = '4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1'
-BEGIN SELECT RAISE(ABORT, 'aud_usuario: la cuenta tecnica sistema es completamente inmutable'); END;
 CREATE TRIGGER trg_aud_usuario__aud_insert AFTER INSERT ON aud_usuario
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -7690,8 +7133,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_usuario', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_usuario|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.usuario_id AS TEXT) AS rid,
-               json_object('usuario_id', OLD.usuario_id, 'persona_id', OLD.persona_id, 'nombre_usuario', OLD.nombre_usuario, 'clave_modificada', 0, 'segundo_factor_activo', OLD.segundo_factor_activo, 'estado', OLD.estado, 'fecha_alta', OLD.fecha_alta, 'fecha_baja', OLD.fecha_baja) AS ant,
-               json_object('usuario_id', NEW.usuario_id, 'persona_id', NEW.persona_id, 'nombre_usuario', NEW.nombre_usuario, 'clave_modificada', CASE WHEN OLD.hash_clave IS NOT NEW.hash_clave THEN 1 ELSE 0 END, 'segundo_factor_activo', NEW.segundo_factor_activo, 'estado', NEW.estado, 'fecha_alta', NEW.fecha_alta, 'fecha_baja', NEW.fecha_baja) AS nue,
+               json_object('usuario_id', OLD.usuario_id, 'persona_id', OLD.persona_id, 'nombre_usuario', OLD.nombre_usuario, 'clave_modificada', 0, 'segundo_factor_activo', OLD.segundo_factor_activo, 'estado', OLD.estado, 'fecha_alta', OLD.fecha_alta, 'fecha_baja', OLD.fecha_baja) AS ant, json_object('usuario_id', NEW.usuario_id, 'persona_id', NEW.persona_id, 'nombre_usuario', NEW.nombre_usuario, 'clave_modificada', CASE WHEN OLD.hash_clave IS NOT NEW.hash_clave THEN 1 ELSE 0 END, 'segundo_factor_activo', NEW.segundo_factor_activo, 'estado', NEW.estado, 'fecha_alta', NEW.fecha_alta, 'fecha_baja', NEW.fecha_baja) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -7704,9 +7146,6 @@ BEGIN
                json_object('usuario_id', OLD.usuario_id, 'persona_id', OLD.persona_id, 'nombre_usuario', OLD.nombre_usuario, 'clave_modificada', 0, 'segundo_factor_activo', OLD.segundo_factor_activo, 'estado', OLD.estado, 'fecha_alta', OLD.fecha_alta, 'fecha_baja', OLD.fecha_baja) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_aud_rol__no_delete BEFORE DELETE ON aud_rol
-BEGIN SELECT RAISE(ABORT, 'aud_rol: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_aud_rol__aud_insert AFTER INSERT ON aud_rol
 BEGIN
@@ -7738,14 +7177,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aud_usuario_rol__no_delete BEFORE DELETE ON aud_usuario_rol
-BEGIN SELECT RAISE(ABORT, 'aud_usuario_rol: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_aud_usuario_rol__sin_solape BEFORE INSERT ON aud_usuario_rol
-WHEN EXISTS (SELECT 1 FROM aud_usuario_rol t WHERE t.usuario_id IS NEW.usuario_id AND t.rol_id IS NEW.rol_id
-  AND t.desde <= COALESCE(NEW.hasta, '9999-12-31') AND NEW.desde <= COALESCE(t.hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'aud_usuario_rol: la vigencia se solapa con otra version'); END;
-
 CREATE TRIGGER trg_aud_usuario_rol__aud_insert AFTER INSERT ON aud_usuario_rol
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -7775,9 +7206,6 @@ BEGIN
                json_object('usuario_id', OLD.usuario_id, 'rol_id', OLD.rol_id, 'desde', OLD.desde, 'hasta', OLD.hasta, 'asignado_por', OLD.asignado_por) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_aud_rol_permiso__no_delete BEFORE DELETE ON aud_rol_permiso
-BEGIN SELECT RAISE(ABORT, 'aud_rol_permiso: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_aud_rol_permiso__aud_insert AFTER INSERT ON aud_rol_permiso
 BEGIN
@@ -7809,9 +7237,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aud_incompatibilidad_rol__no_delete BEFORE DELETE ON aud_incompatibilidad_rol
-BEGIN SELECT RAISE(ABORT, 'aud_incompatibilidad_rol: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_aud_incompatibilidad_rol__aud_insert AFTER INSERT ON aud_incompatibilidad_rol
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -7841,47 +7266,6 @@ BEGIN
                json_object('rol_id', OLD.rol_id, 'rol_incompatible_id', OLD.rol_incompatible_id, 'motivo', OLD.motivo) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_aud_sesion_usuario__no_delete BEFORE DELETE ON aud_sesion_usuario
-BEGIN SELECT RAISE(ABORT, 'aud_sesion_usuario: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_sesion_usuario__solo_insercion BEFORE UPDATE OF sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token ON aud_sesion_usuario
-BEGIN SELECT RAISE(ABORT, 'aud_sesion_usuario: registro inmutable; corregir con reverso o ajuste'); END;
-CREATE TRIGGER trg_aud_sesion_usuario__cierre_unico BEFORE UPDATE OF fin ON aud_sesion_usuario
-WHEN OLD.fin IS NOT NULL OR NEW.fin IS NULL OR OLD.sesion_usuario_id = '01920000-0000-7000-8000-000000000001'
-BEGIN SELECT RAISE(ABORT, 'aud_sesion_usuario: fin solo puede pasar de NULL a una fecha una unica vez y no cierra la sesion tecnica sembrada'); END;
-CREATE TRIGGER trg_aud_sesion_usuario__exito_usuario_activo BEFORE INSERT ON aud_sesion_usuario
-WHEN NEW.resultado = 'EXITO'
-  AND NOT EXISTS (
-    SELECT 1 FROM aud_usuario u
-    WHERE u.usuario_id = NEW.usuario_id AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL
-  )
-BEGIN SELECT RAISE(ABORT, 'aud_sesion_usuario: solo un usuario ACTIVO sin fecha_baja puede abrir sesion EXITO'); END;
-CREATE TRIGGER trg_aud_sesion_usuario__sin_sesion_nueva_sistema BEFORE INSERT ON aud_sesion_usuario
-WHEN NEW.usuario_id = '4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1'
-  AND (
-    NEW.sesion_usuario_id IS NOT '01920000-0000-7000-8000-000000000001'
-    OR EXISTS (SELECT 1 FROM aud_sesion_usuario WHERE usuario_id = '4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1')
-  )
-BEGIN SELECT RAISE(ABORT, 'aud_sesion_usuario: el usuario tecnico sistema solo admite la sesion tecnica sembrada'); END;
-CREATE TRIGGER trg_aud_sesion_usuario__huella_token_valida BEFORE INSERT ON aud_sesion_usuario
-WHEN NEW.huella_token IS NOT NULL AND NEW.huella_token = sha256(NEW.sesion_usuario_id)
-BEGIN SELECT RAISE(ABORT, 'aud_sesion_usuario: huella_token debe corresponder a un secreto aleatorio de al menos 256 bits distinto de sesion_usuario_id'); END;
-
-CREATE TRIGGER trg_aud_bitacora_auditoria__no_delete BEFORE DELETE ON aud_bitacora_auditoria
-BEGIN SELECT RAISE(ABORT, 'aud_bitacora_auditoria: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_bitacora_auditoria__solo_insercion BEFORE UPDATE OF evento_id, sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, motivo, hash_anterior, hash_actual ON aud_bitacora_auditoria
-BEGIN SELECT RAISE(ABORT, 'aud_bitacora_auditoria: registro inmutable; corregir con reverso o ajuste'); END;
-
-CREATE TRIGGER trg_aud_sello_bitacora__no_delete BEFORE DELETE ON aud_sello_bitacora
-BEGIN SELECT RAISE(ABORT, 'aud_sello_bitacora: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_sello_bitacora__solo_insercion BEFORE UPDATE OF sello_id, fecha, evento_desde, evento_hasta, hash_raiz ON aud_sello_bitacora
-BEGIN SELECT RAISE(ABORT, 'aud_sello_bitacora: registro inmutable; corregir con reverso o ajuste'); END;
-CREATE TRIGGER trg_aud_sello_bitacora__archivo_inmutable BEFORE UPDATE OF archivo_id ON aud_sello_bitacora
-WHEN OLD.archivo_id IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'aud_sello_bitacora: la evidencia archivada del sello ya no se reemplaza'); END;
 
 CREATE TRIGGER trg_aud_sello_bitacora__aud_insert AFTER INSERT ON aud_sello_bitacora
 BEGIN
@@ -7913,25 +7297,13 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aud_log_acceso_dato__no_delete BEFORE DELETE ON aud_log_acceso_dato
-BEGIN SELECT RAISE(ABORT, 'aud_log_acceso_dato: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_log_acceso_dato__solo_insercion BEFORE UPDATE OF acceso_id, sesion_usuario_id, socio_id, dato, finalidad, fecha ON aud_log_acceso_dato
-BEGIN SELECT RAISE(ABORT, 'aud_log_acceso_dato: registro inmutable; corregir con reverso o ajuste'); END;
-
-CREATE TRIGGER trg_aud_solicitud_aprobacion__no_delete BEFORE DELETE ON aud_solicitud_aprobacion
-BEGIN SELECT RAISE(ABORT, 'aud_solicitud_aprobacion: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_solicitud_aprobacion__solo_insercion BEFORE UPDATE OF solicitud_aprobacion_id, operacion, tabla, registro_id, solicitante_id, fecha_solicitud ON aud_solicitud_aprobacion
-BEGIN SELECT RAISE(ABORT, 'aud_solicitud_aprobacion: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_aud_solicitud_aprobacion__aud_insert AFTER INSERT ON aud_solicitud_aprobacion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_solicitud_aprobacion', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_solicitud_aprobacion|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.solicitud_aprobacion_id AS TEXT) AS rid,
-               NULL AS ant, json_object('solicitud_aprobacion_id', NEW.solicitud_aprobacion_id, 'operacion', NEW.operacion, 'tabla', NEW.tabla, 'registro_id', NEW.registro_id, 'solicitante_id', NEW.solicitante_id, 'aprobador_id', NEW.aprobador_id, 'estado', NEW.estado, 'fecha_solicitud', NEW.fecha_solicitud, 'fecha_resolucion', NEW.fecha_resolucion) AS nue,
+               NULL AS ant, json_object('solicitud_aprobacion_id', NEW.solicitud_aprobacion_id, 'operacion', NEW.operacion, 'tabla', NEW.tabla, 'registro_id', NEW.registro_id, 'solicitante_id', NEW.solicitante_id, 'aprobador_id', NEW.aprobador_id, 'estado', NEW.estado, 'fecha_solicitud', NEW.fecha_solicitud, 'fecha_resolucion', NEW.fecha_resolucion, 'intencion_financiera_id', NEW.intencion_financiera_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -7941,7 +7313,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_solicitud_aprobacion', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_solicitud_aprobacion|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.solicitud_aprobacion_id AS TEXT) AS rid,
-               json_object('solicitud_aprobacion_id', OLD.solicitud_aprobacion_id, 'operacion', OLD.operacion, 'tabla', OLD.tabla, 'registro_id', OLD.registro_id, 'solicitante_id', OLD.solicitante_id, 'aprobador_id', OLD.aprobador_id, 'estado', OLD.estado, 'fecha_solicitud', OLD.fecha_solicitud, 'fecha_resolucion', OLD.fecha_resolucion) AS ant, json_object('solicitud_aprobacion_id', NEW.solicitud_aprobacion_id, 'operacion', NEW.operacion, 'tabla', NEW.tabla, 'registro_id', NEW.registro_id, 'solicitante_id', NEW.solicitante_id, 'aprobador_id', NEW.aprobador_id, 'estado', NEW.estado, 'fecha_solicitud', NEW.fecha_solicitud, 'fecha_resolucion', NEW.fecha_resolucion) AS nue,
+               json_object('solicitud_aprobacion_id', OLD.solicitud_aprobacion_id, 'operacion', OLD.operacion, 'tabla', OLD.tabla, 'registro_id', OLD.registro_id, 'solicitante_id', OLD.solicitante_id, 'aprobador_id', OLD.aprobador_id, 'estado', OLD.estado, 'fecha_solicitud', OLD.fecha_solicitud, 'fecha_resolucion', OLD.fecha_resolucion, 'intencion_financiera_id', OLD.intencion_financiera_id) AS ant, json_object('solicitud_aprobacion_id', NEW.solicitud_aprobacion_id, 'operacion', NEW.operacion, 'tabla', NEW.tabla, 'registro_id', NEW.registro_id, 'solicitante_id', NEW.solicitante_id, 'aprobador_id', NEW.aprobador_id, 'estado', NEW.estado, 'fecha_solicitud', NEW.fecha_solicitud, 'fecha_resolucion', NEW.fecha_resolucion, 'intencion_financiera_id', NEW.intencion_financiera_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -7951,7 +7323,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_solicitud_aprobacion', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_solicitud_aprobacion|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.solicitud_aprobacion_id AS TEXT) AS rid,
-               json_object('solicitud_aprobacion_id', OLD.solicitud_aprobacion_id, 'operacion', OLD.operacion, 'tabla', OLD.tabla, 'registro_id', OLD.registro_id, 'solicitante_id', OLD.solicitante_id, 'aprobador_id', OLD.aprobador_id, 'estado', OLD.estado, 'fecha_solicitud', OLD.fecha_solicitud, 'fecha_resolucion', OLD.fecha_resolucion) AS ant, NULL AS nue,
+               json_object('solicitud_aprobacion_id', OLD.solicitud_aprobacion_id, 'operacion', OLD.operacion, 'tabla', OLD.tabla, 'registro_id', OLD.registro_id, 'solicitante_id', OLD.solicitante_id, 'aprobador_id', OLD.aprobador_id, 'estado', OLD.estado, 'fecha_solicitud', OLD.fecha_solicitud, 'fecha_resolucion', OLD.fecha_resolucion, 'intencion_financiera_id', OLD.intencion_financiera_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -7985,12 +7357,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aud_plan_trabajo_control__no_delete BEFORE DELETE ON aud_plan_trabajo_control
-BEGIN SELECT RAISE(ABORT, 'aud_plan_trabajo_control: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_plan_trabajo_control__solo_insercion BEFORE UPDATE OF plan_control_id, anio, actividades, resolucion_id ON aud_plan_trabajo_control
-BEGIN SELECT RAISE(ABORT, 'aud_plan_trabajo_control: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_aud_plan_trabajo_control__aud_insert AFTER INSERT ON aud_plan_trabajo_control
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -8021,12 +7387,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aud_auditoria__no_delete BEFORE DELETE ON aud_auditoria
-BEGIN SELECT RAISE(ABORT, 'aud_auditoria: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_auditoria__solo_insercion BEFORE UPDATE OF auditoria_id, auditor_id, plan_control_id, resolucion_id, tipo, periodo_desde ON aud_auditoria
-BEGIN SELECT RAISE(ABORT, 'aud_auditoria: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_aud_auditoria__aud_insert AFTER INSERT ON aud_auditoria
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -8056,12 +7416,6 @@ BEGIN
                json_object('auditoria_id', OLD.auditoria_id, 'auditor_id', OLD.auditor_id, 'plan_control_id', OLD.plan_control_id, 'resolucion_id', OLD.resolucion_id, 'tipo', OLD.tipo, 'periodo_desde', OLD.periodo_desde, 'periodo_hasta', OLD.periodo_hasta, 'opinion', OLD.opinion, 'archivo_informe_id', OLD.archivo_informe_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_aud_hallazgo__no_delete BEFORE DELETE ON aud_hallazgo
-BEGIN SELECT RAISE(ABORT, 'aud_hallazgo: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_hallazgo__solo_insercion BEFORE UPDATE OF hallazgo_id, auditoria_id, titulo, condicion, criterio, articulo_id, riesgo, recomendacion ON aud_hallazgo
-BEGIN SELECT RAISE(ABORT, 'aud_hallazgo: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_aud_hallazgo__aud_insert AFTER INSERT ON aud_hallazgo
 BEGIN
@@ -8123,12 +7477,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aud_seguimiento__no_delete BEFORE DELETE ON aud_seguimiento
-BEGIN SELECT RAISE(ABORT, 'aud_seguimiento: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_seguimiento__solo_insercion BEFORE UPDATE OF seguimiento_id, plan_accion_id, fecha, avance, verificado_por ON aud_seguimiento
-BEGIN SELECT RAISE(ABORT, 'aud_seguimiento: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_aud_seguimiento__aud_insert AFTER INSERT ON aud_seguimiento
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -8158,12 +7506,6 @@ BEGIN
                json_object('seguimiento_id', OLD.seguimiento_id, 'plan_accion_id', OLD.plan_accion_id, 'fecha', OLD.fecha, 'avance', OLD.avance, 'verificado_por', OLD.verificado_por) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_aud_evidencia__no_delete BEFORE DELETE ON aud_evidencia
-BEGIN SELECT RAISE(ABORT, 'aud_evidencia: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_aud_evidencia__solo_insercion BEFORE UPDATE OF evidencia_id, hallazgo_id, archivo_id ON aud_evidencia
-BEGIN SELECT RAISE(ABORT, 'aud_evidencia: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_aud_evidencia__aud_insert AFTER INSERT ON aud_evidencia
 BEGIN
@@ -8195,9 +7537,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_aud_politica_retencion__no_delete BEFORE DELETE ON aud_politica_retencion
-BEGIN SELECT RAISE(ABORT, 'aud_politica_retencion: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_aud_politica_retencion__aud_insert AFTER INSERT ON aud_politica_retencion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -8227,12 +7566,6 @@ BEGIN
                json_object('politica_retencion_id', OLD.politica_retencion_id, 'tipo_registro', OLD.tipo_registro, 'soporte', OLD.soporte, 'evento_inicio', OLD.evento_inicio, 'anios', OLD.anios, 'articulo_id', OLD.articulo_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_pla_evaluacion_riesgo_producto__no_delete BEFORE DELETE ON pla_evaluacion_riesgo_producto
-BEGIN SELECT RAISE(ABORT, 'pla_evaluacion_riesgo_producto: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_pla_evaluacion_riesgo_producto__solo_insercion BEFORE UPDATE OF evaluacion_riesgo_id, producto_id, riesgos_identificados, nivel_riesgo, controles, fecha ON pla_evaluacion_riesgo_producto
-BEGIN SELECT RAISE(ABORT, 'pla_evaluacion_riesgo_producto: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_pla_evaluacion_riesgo_producto__aud_insert AFTER INSERT ON pla_evaluacion_riesgo_producto
 BEGIN
@@ -8264,12 +7597,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_pla_retencion_fondos__no_delete BEFORE DELETE ON pla_retencion_fondos
-BEGIN SELECT RAISE(ABORT, 'pla_retencion_fondos: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_pla_retencion_fondos__solo_insercion BEFORE UPDATE OF retencion_id, alerta_lavado_id, cuenta_ahorro_id, monto, fecha_retencion, fecha_limite_transferencia ON pla_retencion_fondos
-BEGIN SELECT RAISE(ABORT, 'pla_retencion_fondos: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_pla_retencion_fondos__aud_insert AFTER INSERT ON pla_retencion_fondos
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -8299,12 +7626,6 @@ BEGIN
                json_object('retencion_id', OLD.retencion_id, 'alerta_lavado_id', OLD.alerta_lavado_id, 'cuenta_ahorro_id', OLD.cuenta_ahorro_id, 'monto', OLD.monto, 'fecha_retencion', OLD.fecha_retencion, 'fecha_limite_transferencia', OLD.fecha_limite_transferencia, 'comprobante_bce', OLD.comprobante_bce) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_pla_datos_transferencia__no_delete BEFORE DELETE ON pla_datos_transferencia
-BEGIN SELECT RAISE(ABORT, 'pla_datos_transferencia: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_pla_datos_transferencia__solo_insercion BEFORE UPDATE OF mov_banco_id, originador_nombre, originador_identificacion, originador_cuenta, beneficiario_nombre, beneficiario_cuenta, referencia_unica ON pla_datos_transferencia
-BEGIN SELECT RAISE(ABORT, 'pla_datos_transferencia: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_pla_datos_transferencia__aud_insert AFTER INSERT ON pla_datos_transferencia
 BEGIN
@@ -8366,12 +7687,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_pla_formulario_conozca__no_delete BEFORE DELETE ON pla_formulario_conozca
-BEGIN SELECT RAISE(ABORT, 'pla_formulario_conozca: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_pla_formulario_conozca__solo_insercion BEFORE UPDATE OF formulario_id, contraparte_id, tipo, version_formato, datos, declara_conflicto_interes, firmado, archivo_id ON pla_formulario_conozca
-BEGIN SELECT RAISE(ABORT, 'pla_formulario_conozca: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_pla_formulario_conozca__aud_insert AFTER INSERT ON pla_formulario_conozca
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -8401,9 +7716,6 @@ BEGIN
                json_object('formulario_id', OLD.formulario_id, 'contraparte_id', OLD.contraparte_id, 'tipo', OLD.tipo, 'version_formato', OLD.version_formato, 'datos', OLD.datos, 'declara_conflicto_interes', OLD.declara_conflicto_interes, 'firmado', OLD.firmado, 'archivo_id', OLD.archivo_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_pla_declaracion_pep__no_delete BEFORE DELETE ON pla_declaracion_pep
-BEGIN SELECT RAISE(ABORT, 'pla_declaracion_pep: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_pla_declaracion_pep__aud_insert AFTER INSERT ON pla_declaracion_pep
 BEGIN
@@ -8435,9 +7747,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_pla_lista_control__no_delete BEFORE DELETE ON pla_lista_control
-BEGIN SELECT RAISE(ABORT, 'pla_lista_control: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_pla_lista_control__aud_insert AFTER INSERT ON pla_lista_control
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -8467,12 +7776,6 @@ BEGIN
                json_object('lista_id', OLD.lista_id, 'fuente', OLD.fuente, 'fecha_version', OLD.fecha_version) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_pla_consulta_lista__no_delete BEFORE DELETE ON pla_consulta_lista
-BEGIN SELECT RAISE(ABORT, 'pla_consulta_lista: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_pla_consulta_lista__solo_insercion BEFORE UPDATE OF consulta_lista_id, persona_id, lista_id, fecha_lista, fecha_consulta, coincidencia, responsable_id, archivo_id ON pla_consulta_lista
-BEGIN SELECT RAISE(ABORT, 'pla_consulta_lista: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_pla_consulta_lista__aud_insert AFTER INSERT ON pla_consulta_lista
 BEGIN
@@ -8504,9 +7807,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_pla_factor_riesgo__no_delete BEFORE DELETE ON pla_factor_riesgo
-BEGIN SELECT RAISE(ABORT, 'pla_factor_riesgo: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_pla_factor_riesgo__aud_insert AFTER INSERT ON pla_factor_riesgo
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -8536,12 +7836,6 @@ BEGIN
                json_object('factor_id', OLD.factor_id, 'dimension', OLD.dimension, 'descripcion', OLD.descripcion, 'peso', OLD.peso, 'metodologia_version', OLD.metodologia_version) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_pla_perfil_riesgo__no_delete BEFORE DELETE ON pla_perfil_riesgo
-BEGIN SELECT RAISE(ABORT, 'pla_perfil_riesgo: registro no eliminable (C)'); END;
-
-CREATE TRIGGER trg_pla_perfil_riesgo__corte_congelado BEFORE UPDATE ON pla_perfil_riesgo
-BEGIN SELECT RAISE(ABORT, 'pla_perfil_riesgo: foto de corte congelada'); END;
 
 CREATE TRIGGER trg_pla_perfil_riesgo__aud_insert AFTER INSERT ON pla_perfil_riesgo
 BEGIN
@@ -8573,12 +7867,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_pla_perfil_riesgo_detalle__no_delete BEFORE DELETE ON pla_perfil_riesgo_detalle
-BEGIN SELECT RAISE(ABORT, 'pla_perfil_riesgo_detalle: registro no eliminable (C)'); END;
-
-CREATE TRIGGER trg_pla_perfil_riesgo_detalle__corte_congelado BEFORE UPDATE ON pla_perfil_riesgo_detalle
-BEGIN SELECT RAISE(ABORT, 'pla_perfil_riesgo_detalle: foto de corte congelada'); END;
-
 CREATE TRIGGER trg_pla_perfil_riesgo_detalle__aud_insert AFTER INSERT ON pla_perfil_riesgo_detalle
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -8608,12 +7896,6 @@ BEGIN
                json_object('perfil_riesgo_id', OLD.perfil_riesgo_id, 'factor_id', OLD.factor_id, 'probabilidad', OLD.probabilidad, 'impacto', OLD.impacto, 'valor_ponderado', OLD.valor_ponderado) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_pla_perfil_transaccional__no_delete BEFORE DELETE ON pla_perfil_transaccional
-BEGIN SELECT RAISE(ABORT, 'pla_perfil_transaccional: registro no eliminable (C)'); END;
-
-CREATE TRIGGER trg_pla_perfil_transaccional__corte_congelado BEFORE UPDATE ON pla_perfil_transaccional
-BEGIN SELECT RAISE(ABORT, 'pla_perfil_transaccional: foto de corte congelada'); END;
 
 CREATE TRIGGER trg_pla_perfil_transaccional__aud_insert AFTER INSERT ON pla_perfil_transaccional
 BEGIN
@@ -8645,12 +7927,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_pla_debida_diligencia__no_delete BEFORE DELETE ON pla_debida_diligencia
-BEGIN SELECT RAISE(ABORT, 'pla_debida_diligencia: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_pla_debida_diligencia__solo_insercion BEFORE UPDATE OF dd_id, contraparte_id, tipo, fecha_limite_verificacion, bloquea_operaciones, disparador, medidas, fecha, analista_id ON pla_debida_diligencia
-BEGIN SELECT RAISE(ABORT, 'pla_debida_diligencia: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_pla_debida_diligencia__aud_insert AFTER INSERT ON pla_debida_diligencia
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -8681,12 +7957,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_pla_formulario_licitud__no_delete BEFORE DELETE ON pla_formulario_licitud
-BEGIN SELECT RAISE(ABORT, 'pla_formulario_licitud: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_pla_formulario_licitud__solo_insercion BEFORE UPDATE OF licitud_id, transaccion_id, contraparte_id, periodo, efectivo_acumulado_mes, beneficiario_final, origen_fondos, destino_fondos, forma, firmado, archivo_id ON pla_formulario_licitud
-BEGIN SELECT RAISE(ABORT, 'pla_formulario_licitud: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_pla_formulario_licitud__aud_insert AFTER INSERT ON pla_formulario_licitud
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -8716,9 +7986,6 @@ BEGIN
                json_object('licitud_id', OLD.licitud_id, 'transaccion_id', OLD.transaccion_id, 'contraparte_id', OLD.contraparte_id, 'periodo', OLD.periodo, 'efectivo_acumulado_mes', OLD.efectivo_acumulado_mes, 'beneficiario_final', OLD.beneficiario_final, 'origen_fondos', OLD.origen_fondos, 'destino_fondos', OLD.destino_fondos, 'forma', OLD.forma, 'firmado', OLD.firmado, 'archivo_id', OLD.archivo_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_pla_senal_alerta__no_delete BEFORE DELETE ON pla_senal_alerta
-BEGIN SELECT RAISE(ABORT, 'pla_senal_alerta: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_pla_senal_alerta__aud_insert AFTER INSERT ON pla_senal_alerta
 BEGIN
@@ -8766,8 +8033,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'pla_alerta_lavado', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|pla_alerta_lavado|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.alerta_lavado_id AS TEXT) AS rid,
-               json_object('alerta_lavado_id', OLD.alerta_lavado_id, 'huella_contraparte', sha256(COALESCE(OLD.contraparte_id, '')), 'senal_id', OLD.senal_id, 'transaccion_id', OLD.transaccion_id, 'fecha', OLD.fecha, 'monto', OLD.monto, 'estado', OLD.estado, 'fecha_revision', OLD.fecha_revision, 'decision', OLD.decision, 'oficial_id', OLD.oficial_id, 'huella_detalle', sha256(COALESCE(OLD.motivo, '') || '|' || COALESCE(OLD.analisis, ''))) AS ant,
-               json_object('alerta_lavado_id', NEW.alerta_lavado_id, 'huella_contraparte', sha256(COALESCE(NEW.contraparte_id, '')), 'senal_id', NEW.senal_id, 'transaccion_id', NEW.transaccion_id, 'fecha', NEW.fecha, 'monto', NEW.monto, 'estado', NEW.estado, 'fecha_revision', NEW.fecha_revision, 'decision', NEW.decision, 'oficial_id', NEW.oficial_id, 'huella_detalle', sha256(COALESCE(NEW.motivo, '') || '|' || COALESCE(NEW.analisis, ''))) AS nue,
+               json_object('alerta_lavado_id', OLD.alerta_lavado_id, 'huella_contraparte', sha256(COALESCE(OLD.contraparte_id, '')), 'senal_id', OLD.senal_id, 'transaccion_id', OLD.transaccion_id, 'fecha', OLD.fecha, 'monto', OLD.monto, 'estado', OLD.estado, 'fecha_revision', OLD.fecha_revision, 'decision', OLD.decision, 'oficial_id', OLD.oficial_id, 'huella_detalle', sha256(COALESCE(OLD.motivo, '') || '|' || COALESCE(OLD.analisis, ''))) AS ant, json_object('alerta_lavado_id', NEW.alerta_lavado_id, 'huella_contraparte', sha256(COALESCE(NEW.contraparte_id, '')), 'senal_id', NEW.senal_id, 'transaccion_id', NEW.transaccion_id, 'fecha', NEW.fecha, 'monto', NEW.monto, 'estado', NEW.estado, 'fecha_revision', NEW.fecha_revision, 'decision', NEW.decision, 'oficial_id', NEW.oficial_id, 'huella_detalle', sha256(COALESCE(NEW.motivo, '') || '|' || COALESCE(NEW.analisis, ''))) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -8780,12 +8046,6 @@ BEGIN
                json_object('alerta_lavado_id', OLD.alerta_lavado_id, 'huella_contraparte', sha256(COALESCE(OLD.contraparte_id, '')), 'senal_id', OLD.senal_id, 'transaccion_id', OLD.transaccion_id, 'fecha', OLD.fecha, 'monto', OLD.monto, 'estado', OLD.estado, 'fecha_revision', OLD.fecha_revision, 'decision', OLD.decision, 'oficial_id', OLD.oficial_id, 'huella_detalle', sha256(COALESCE(OLD.motivo, '') || '|' || COALESCE(OLD.analisis, ''))) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_pla_reporte_ros__no_delete BEFORE DELETE ON pla_reporte_ros
-BEGIN SELECT RAISE(ABORT, 'pla_reporte_ros: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_pla_reporte_ros__solo_insercion BEFORE UPDATE OF ros_id, alerta_lavado_id, fecha_conocimiento, oficial_id ON pla_reporte_ros
-BEGIN SELECT RAISE(ABORT, 'pla_reporte_ros: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_pla_reporte_ros__aud_insert AFTER INSERT ON pla_reporte_ros
 BEGIN
@@ -8803,8 +8063,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'pla_reporte_ros', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|pla_reporte_ros|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.ros_id AS TEXT) AS rid,
-               json_object('ros_id', OLD.ros_id, 'alerta_lavado_id', OLD.alerta_lavado_id, 'fecha_conocimiento', OLD.fecha_conocimiento, 'fecha_envio', OLD.fecha_envio, 'tiene_numero_uafe', CASE WHEN OLD.numero_uafe IS NOT NULL THEN 1 ELSE 0 END, 'oficial_id', OLD.oficial_id, 'sesion_comite_id', OLD.sesion_comite_id, 'reporte_emitido_id', OLD.reporte_emitido_id) AS ant,
-               json_object('ros_id', NEW.ros_id, 'alerta_lavado_id', NEW.alerta_lavado_id, 'fecha_conocimiento', NEW.fecha_conocimiento, 'fecha_envio', NEW.fecha_envio, 'tiene_numero_uafe', CASE WHEN NEW.numero_uafe IS NOT NULL THEN 1 ELSE 0 END, 'oficial_id', NEW.oficial_id, 'sesion_comite_id', NEW.sesion_comite_id, 'reporte_emitido_id', NEW.reporte_emitido_id) AS nue,
+               json_object('ros_id', OLD.ros_id, 'alerta_lavado_id', OLD.alerta_lavado_id, 'fecha_conocimiento', OLD.fecha_conocimiento, 'fecha_envio', OLD.fecha_envio, 'tiene_numero_uafe', CASE WHEN OLD.numero_uafe IS NOT NULL THEN 1 ELSE 0 END, 'oficial_id', OLD.oficial_id, 'sesion_comite_id', OLD.sesion_comite_id, 'reporte_emitido_id', OLD.reporte_emitido_id) AS ant, json_object('ros_id', NEW.ros_id, 'alerta_lavado_id', NEW.alerta_lavado_id, 'fecha_conocimiento', NEW.fecha_conocimiento, 'fecha_envio', NEW.fecha_envio, 'tiene_numero_uafe', CASE WHEN NEW.numero_uafe IS NOT NULL THEN 1 ELSE 0 END, 'oficial_id', NEW.oficial_id, 'sesion_comite_id', NEW.sesion_comite_id, 'reporte_emitido_id', NEW.reporte_emitido_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -8824,7 +8083,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'pla_oficial_cumplimiento', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|pla_oficial_cumplimiento|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.oficial_id AS TEXT) AS rid,
-               NULL AS ant, json_object('oficial_id', NEW.oficial_id, 'contraparte_id', NEW.contraparte_id, 'modalidad', NEW.modalidad, 'calidad', NEW.calidad, 'resolucion_designacion_id', NEW.resolucion_designacion_id, 'numero_calificacion_seps', NEW.numero_calificacion_seps, 'fecha_calificacion', NEW.fecha_calificacion, 'vigencia_hasta', NEW.vigencia_hasta, 'codigo_uafe', NEW.codigo_uafe, 'horas_capacitacion_pla', NEW.horas_capacitacion_pla, 'fecha_separacion', NEW.fecha_separacion, 'archivo_informe_fin_id', NEW.archivo_informe_fin_id) AS nue,
+               NULL AS ant, json_object('oficial_id', NEW.oficial_id, 'contraparte_id', NEW.contraparte_id, 'modalidad', NEW.modalidad, 'calidad', NEW.calidad, 'resolucion_designacion_id', NEW.resolucion_designacion_id, 'numero_calificacion_seps', NEW.numero_calificacion_seps, 'fecha_calificacion', NEW.fecha_calificacion, 'vigencia_hasta', NEW.vigencia_hasta, 'codigo_uafe', NEW.codigo_uafe, 'horas_capacitacion_pla', NEW.horas_capacitacion_pla, 'fecha_verificacion_impedimentos', NEW.fecha_verificacion_impedimentos, 'fecha_separacion', NEW.fecha_separacion, 'archivo_informe_fin_id', NEW.archivo_informe_fin_id, 'fecha_aviso_salida_seps', NEW.fecha_aviso_salida_seps, 'archivo_aviso_salida_seps_id', NEW.archivo_aviso_salida_seps_id, 'fecha_aviso_salida_uafe', NEW.fecha_aviso_salida_uafe, 'archivo_aviso_salida_uafe_id', NEW.archivo_aviso_salida_uafe_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -8834,7 +8093,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'pla_oficial_cumplimiento', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|pla_oficial_cumplimiento|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.oficial_id AS TEXT) AS rid,
-               json_object('oficial_id', OLD.oficial_id, 'contraparte_id', OLD.contraparte_id, 'modalidad', OLD.modalidad, 'calidad', OLD.calidad, 'resolucion_designacion_id', OLD.resolucion_designacion_id, 'numero_calificacion_seps', OLD.numero_calificacion_seps, 'fecha_calificacion', OLD.fecha_calificacion, 'vigencia_hasta', OLD.vigencia_hasta, 'codigo_uafe', OLD.codigo_uafe, 'horas_capacitacion_pla', OLD.horas_capacitacion_pla, 'fecha_separacion', OLD.fecha_separacion, 'archivo_informe_fin_id', OLD.archivo_informe_fin_id) AS ant, json_object('oficial_id', NEW.oficial_id, 'contraparte_id', NEW.contraparte_id, 'modalidad', NEW.modalidad, 'calidad', NEW.calidad, 'resolucion_designacion_id', NEW.resolucion_designacion_id, 'numero_calificacion_seps', NEW.numero_calificacion_seps, 'fecha_calificacion', NEW.fecha_calificacion, 'vigencia_hasta', NEW.vigencia_hasta, 'codigo_uafe', NEW.codigo_uafe, 'horas_capacitacion_pla', NEW.horas_capacitacion_pla, 'fecha_separacion', NEW.fecha_separacion, 'archivo_informe_fin_id', NEW.archivo_informe_fin_id) AS nue,
+               json_object('oficial_id', OLD.oficial_id, 'contraparte_id', OLD.contraparte_id, 'modalidad', OLD.modalidad, 'calidad', OLD.calidad, 'resolucion_designacion_id', OLD.resolucion_designacion_id, 'numero_calificacion_seps', OLD.numero_calificacion_seps, 'fecha_calificacion', OLD.fecha_calificacion, 'vigencia_hasta', OLD.vigencia_hasta, 'codigo_uafe', OLD.codigo_uafe, 'horas_capacitacion_pla', OLD.horas_capacitacion_pla, 'fecha_verificacion_impedimentos', OLD.fecha_verificacion_impedimentos, 'fecha_separacion', OLD.fecha_separacion, 'archivo_informe_fin_id', OLD.archivo_informe_fin_id, 'fecha_aviso_salida_seps', OLD.fecha_aviso_salida_seps, 'archivo_aviso_salida_seps_id', OLD.archivo_aviso_salida_seps_id, 'fecha_aviso_salida_uafe', OLD.fecha_aviso_salida_uafe, 'archivo_aviso_salida_uafe_id', OLD.archivo_aviso_salida_uafe_id) AS ant, json_object('oficial_id', NEW.oficial_id, 'contraparte_id', NEW.contraparte_id, 'modalidad', NEW.modalidad, 'calidad', NEW.calidad, 'resolucion_designacion_id', NEW.resolucion_designacion_id, 'numero_calificacion_seps', NEW.numero_calificacion_seps, 'fecha_calificacion', NEW.fecha_calificacion, 'vigencia_hasta', NEW.vigencia_hasta, 'codigo_uafe', NEW.codigo_uafe, 'horas_capacitacion_pla', NEW.horas_capacitacion_pla, 'fecha_verificacion_impedimentos', NEW.fecha_verificacion_impedimentos, 'fecha_separacion', NEW.fecha_separacion, 'archivo_informe_fin_id', NEW.archivo_informe_fin_id, 'fecha_aviso_salida_seps', NEW.fecha_aviso_salida_seps, 'archivo_aviso_salida_seps_id', NEW.archivo_aviso_salida_seps_id, 'fecha_aviso_salida_uafe', NEW.fecha_aviso_salida_uafe, 'archivo_aviso_salida_uafe_id', NEW.archivo_aviso_salida_uafe_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -8844,15 +8103,9 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'pla_oficial_cumplimiento', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|pla_oficial_cumplimiento|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.oficial_id AS TEXT) AS rid,
-               json_object('oficial_id', OLD.oficial_id, 'contraparte_id', OLD.contraparte_id, 'modalidad', OLD.modalidad, 'calidad', OLD.calidad, 'resolucion_designacion_id', OLD.resolucion_designacion_id, 'numero_calificacion_seps', OLD.numero_calificacion_seps, 'fecha_calificacion', OLD.fecha_calificacion, 'vigencia_hasta', OLD.vigencia_hasta, 'codigo_uafe', OLD.codigo_uafe, 'horas_capacitacion_pla', OLD.horas_capacitacion_pla, 'fecha_separacion', OLD.fecha_separacion, 'archivo_informe_fin_id', OLD.archivo_informe_fin_id) AS ant, NULL AS nue,
+               json_object('oficial_id', OLD.oficial_id, 'contraparte_id', OLD.contraparte_id, 'modalidad', OLD.modalidad, 'calidad', OLD.calidad, 'resolucion_designacion_id', OLD.resolucion_designacion_id, 'numero_calificacion_seps', OLD.numero_calificacion_seps, 'fecha_calificacion', OLD.fecha_calificacion, 'vigencia_hasta', OLD.vigencia_hasta, 'codigo_uafe', OLD.codigo_uafe, 'horas_capacitacion_pla', OLD.horas_capacitacion_pla, 'fecha_verificacion_impedimentos', OLD.fecha_verificacion_impedimentos, 'fecha_separacion', OLD.fecha_separacion, 'archivo_informe_fin_id', OLD.archivo_informe_fin_id, 'fecha_aviso_salida_seps', OLD.fecha_aviso_salida_seps, 'archivo_aviso_salida_seps_id', OLD.archivo_aviso_salida_seps_id, 'fecha_aviso_salida_uafe', OLD.fecha_aviso_salida_uafe, 'archivo_aviso_salida_uafe_id', OLD.archivo_aviso_salida_uafe_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_pla_plan_anual_pla__no_delete BEFORE DELETE ON pla_plan_anual_pla
-BEGIN SELECT RAISE(ABORT, 'pla_plan_anual_pla: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_pla_plan_anual_pla__solo_insercion BEFORE UPDATE OF plan_pla_id, anio, oficial_id ON pla_plan_anual_pla
-BEGIN SELECT RAISE(ABORT, 'pla_plan_anual_pla: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_pla_plan_anual_pla__aud_insert AFTER INSERT ON pla_plan_anual_pla
 BEGIN
@@ -8884,12 +8137,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_pla_capacitacion_pla__no_delete BEFORE DELETE ON pla_capacitacion_pla
-BEGIN SELECT RAISE(ABORT, 'pla_capacitacion_pla: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_pla_capacitacion_pla__solo_insercion BEFORE UPDATE OF capacitacion_id, plan_pla_id, tema, fecha, horas ON pla_capacitacion_pla
-BEGIN SELECT RAISE(ABORT, 'pla_capacitacion_pla: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_pla_capacitacion_pla__aud_insert AFTER INSERT ON pla_capacitacion_pla
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -8919,12 +8166,6 @@ BEGIN
                json_object('capacitacion_id', OLD.capacitacion_id, 'plan_pla_id', OLD.plan_pla_id, 'tema', OLD.tema, 'fecha', OLD.fecha, 'horas', OLD.horas) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_pla_asistencia_capacitacion__no_delete BEFORE DELETE ON pla_asistencia_capacitacion
-BEGIN SELECT RAISE(ABORT, 'pla_asistencia_capacitacion: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_pla_asistencia_capacitacion__solo_insercion BEFORE UPDATE OF capacitacion_id, contraparte_id, aprobada ON pla_asistencia_capacitacion
-BEGIN SELECT RAISE(ABORT, 'pla_asistencia_capacitacion: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_pla_asistencia_capacitacion__aud_insert AFTER INSERT ON pla_asistencia_capacitacion
 BEGIN
@@ -8986,16 +8227,13 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_pla_version_manual__no_delete BEFORE DELETE ON pla_version_manual
-BEGIN SELECT RAISE(ABORT, 'pla_version_manual: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_pla_version_manual__aud_insert AFTER INSERT ON pla_version_manual
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'pla_version_manual', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|pla_version_manual|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.version_manual_id AS TEXT) AS rid,
-               NULL AS ant, json_object('version_manual_id', NEW.version_manual_id, 'manual_id', NEW.manual_id, 'version', NEW.version, 'resolucion_aprobacion_id', NEW.resolucion_aprobacion_id, 'vigente_desde', NEW.vigente_desde, 'fecha_envio_seps', NEW.fecha_envio_seps, 'archivo_id', NEW.archivo_id) AS nue,
+               NULL AS ant, json_object('version_manual_id', NEW.version_manual_id, 'manual_id', NEW.manual_id, 'version', NEW.version, 'resolucion_aprobacion_id', NEW.resolucion_aprobacion_id, 'vigente_desde', NEW.vigente_desde, 'fecha_ultima_revision', NEW.fecha_ultima_revision, 'fecha_envio_seps', NEW.fecha_envio_seps, 'archivo_id', NEW.archivo_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -9005,7 +8243,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'pla_version_manual', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|pla_version_manual|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.version_manual_id AS TEXT) AS rid,
-               json_object('version_manual_id', OLD.version_manual_id, 'manual_id', OLD.manual_id, 'version', OLD.version, 'resolucion_aprobacion_id', OLD.resolucion_aprobacion_id, 'vigente_desde', OLD.vigente_desde, 'fecha_envio_seps', OLD.fecha_envio_seps, 'archivo_id', OLD.archivo_id) AS ant, json_object('version_manual_id', NEW.version_manual_id, 'manual_id', NEW.manual_id, 'version', NEW.version, 'resolucion_aprobacion_id', NEW.resolucion_aprobacion_id, 'vigente_desde', NEW.vigente_desde, 'fecha_envio_seps', NEW.fecha_envio_seps, 'archivo_id', NEW.archivo_id) AS nue,
+               json_object('version_manual_id', OLD.version_manual_id, 'manual_id', OLD.manual_id, 'version', OLD.version, 'resolucion_aprobacion_id', OLD.resolucion_aprobacion_id, 'vigente_desde', OLD.vigente_desde, 'fecha_ultima_revision', OLD.fecha_ultima_revision, 'fecha_envio_seps', OLD.fecha_envio_seps, 'archivo_id', OLD.archivo_id) AS ant, json_object('version_manual_id', NEW.version_manual_id, 'manual_id', NEW.manual_id, 'version', NEW.version, 'resolucion_aprobacion_id', NEW.resolucion_aprobacion_id, 'vigente_desde', NEW.vigente_desde, 'fecha_ultima_revision', NEW.fecha_ultima_revision, 'fecha_envio_seps', NEW.fecha_envio_seps, 'archivo_id', NEW.archivo_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -9015,24 +8253,9 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'pla_version_manual', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|pla_version_manual|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.version_manual_id AS TEXT) AS rid,
-               json_object('version_manual_id', OLD.version_manual_id, 'manual_id', OLD.manual_id, 'version', OLD.version, 'resolucion_aprobacion_id', OLD.resolucion_aprobacion_id, 'vigente_desde', OLD.vigente_desde, 'fecha_envio_seps', OLD.fecha_envio_seps, 'archivo_id', OLD.archivo_id) AS ant, NULL AS nue,
+               json_object('version_manual_id', OLD.version_manual_id, 'manual_id', OLD.manual_id, 'version', OLD.version, 'resolucion_aprobacion_id', OLD.resolucion_aprobacion_id, 'vigente_desde', OLD.vigente_desde, 'fecha_ultima_revision', OLD.fecha_ultima_revision, 'fecha_envio_seps', OLD.fecha_envio_seps, 'archivo_id', OLD.archivo_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_rep_estructura_reporte__no_delete BEFORE DELETE ON rep_estructura_reporte
-BEGIN SELECT RAISE(ABORT, 'rep_estructura_reporte: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_rep_estructura_reporte__versionado BEFORE UPDATE OF estructura_id, ente_id, codigo, version_manual, formato, patron_nombre, aplicabilidad, requiere_estructura_id, vigente_desde ON rep_estructura_reporte
-BEGIN SELECT RAISE(ABORT, 'rep_estructura_reporte: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_rep_estructura_reporte__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON rep_estructura_reporte
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'rep_estructura_reporte: la vigencia ya estaba cerrada'); END;
-
-CREATE TRIGGER trg_rep_estructura_reporte__sin_solape BEFORE INSERT ON rep_estructura_reporte
-WHEN EXISTS (SELECT 1 FROM rep_estructura_reporte t WHERE t.codigo IS NEW.codigo
-  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
-BEGIN SELECT RAISE(ABORT, 'rep_estructura_reporte: la vigencia se solapa con otra version'); END;
 
 CREATE TRIGGER trg_rep_estructura_reporte__aud_insert AFTER INSERT ON rep_estructura_reporte
 BEGIN
@@ -9064,9 +8287,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_rep_campo_estructura__no_delete BEFORE DELETE ON rep_campo_estructura
-BEGIN SELECT RAISE(ABORT, 'rep_campo_estructura: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_rep_campo_estructura__aud_insert AFTER INSERT ON rep_campo_estructura
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -9096,9 +8316,6 @@ BEGIN
                json_object('campo_id', OLD.campo_id, 'estructura_id', OLD.estructura_id, 'orden', OLD.orden, 'nombre', OLD.nombre, 'dominio', OLD.dominio, 'longitud', OLD.longitud, 'obligatorio', OLD.obligatorio, 'origen', OLD.origen, 'catalogo_id', OLD.catalogo_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_rep_regla_cuadre__no_delete BEFORE DELETE ON rep_regla_cuadre
-BEGIN SELECT RAISE(ABORT, 'rep_regla_cuadre: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_rep_regla_cuadre__aud_insert AFTER INSERT ON rep_regla_cuadre
 BEGIN
@@ -9130,9 +8347,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_rep_obligacion_reporte__no_delete BEFORE DELETE ON rep_obligacion_reporte
-BEGIN SELECT RAISE(ABORT, 'rep_obligacion_reporte: registro no eliminable (V)'); END;
-
 CREATE TRIGGER trg_rep_obligacion_reporte__aud_insert AFTER INSERT ON rep_obligacion_reporte
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -9162,12 +8376,6 @@ BEGIN
                json_object('obligacion_id', OLD.obligacion_id, 'ente_id', OLD.ente_id, 'norma_id', OLD.norma_id, 'estructura_id', OLD.estructura_id, 'codigo', OLD.codigo, 'periodicidad', OLD.periodicidad, 'dia_limite', OLD.dia_limite, 'plazo_dias_evento', OLD.plazo_dias_evento, 'formato', OLD.formato) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_rep_reporte_emitido__no_delete BEFORE DELETE ON rep_reporte_emitido
-BEGIN SELECT RAISE(ABORT, 'rep_reporte_emitido: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_rep_reporte_emitido__solo_insercion BEFORE UPDATE OF reporte_emitido_id, clase, tipo, estructura_id, tipo_estado, obligacion_id, periodo_contable_id, fecha_corte, version, reemplaza_emision_id, generado, elaborado_por, registros, es_carga_inicial, archivo_id, sesion_id ON rep_reporte_emitido
-BEGIN SELECT RAISE(ABORT, 'rep_reporte_emitido: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_rep_reporte_emitido__aud_insert AFTER INSERT ON rep_reporte_emitido
 BEGIN
@@ -9199,12 +8407,6 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
-CREATE TRIGGER trg_rep_reporte_emitido_linea__no_delete BEFORE DELETE ON rep_reporte_emitido_linea
-BEGIN SELECT RAISE(ABORT, 'rep_reporte_emitido_linea: registro no eliminable (I)'); END;
-
-CREATE TRIGGER trg_rep_reporte_emitido_linea__solo_insercion BEFORE UPDATE OF reporte_emitido_id, linea, tipo, cuenta_contable_id, indicador_id, regla_cuadre_id, transaccion_id, socio_id, valor, numerador, denominador, tasa, valor_contable, diferencia, umbral_aplicado, resultado ON rep_reporte_emitido_linea
-BEGIN SELECT RAISE(ABORT, 'rep_reporte_emitido_linea: registro inmutable; corregir con reverso o ajuste'); END;
-
 CREATE TRIGGER trg_rep_reporte_emitido_linea__aud_insert AFTER INSERT ON rep_reporte_emitido_linea
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -9234,9 +8436,6 @@ BEGIN
                json_object('reporte_emitido_id', OLD.reporte_emitido_id, 'linea', OLD.linea, 'tipo', OLD.tipo, 'cuenta_contable_id', OLD.cuenta_contable_id, 'indicador_id', OLD.indicador_id, 'regla_cuadre_id', OLD.regla_cuadre_id, 'transaccion_id', OLD.transaccion_id, 'socio_id', OLD.socio_id, 'valor', OLD.valor, 'numerador', OLD.numerador, 'denominador', OLD.denominador, 'tasa', OLD.tasa, 'valor_contable', OLD.valor_contable, 'diferencia', OLD.diferencia, 'umbral_aplicado', OLD.umbral_aplicado, 'resultado', OLD.resultado) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
-
-CREATE TRIGGER trg_rep_indicador__no_delete BEFORE DELETE ON rep_indicador
-BEGIN SELECT RAISE(ABORT, 'rep_indicador: registro no eliminable (V)'); END;
 
 CREATE TRIGGER trg_rep_indicador__aud_insert AFTER INSERT ON rep_indicador
 BEGIN
@@ -9268,38 +8467,978 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
+CREATE TRIGGER trg_aud_ejecucion_proceso__aud_insert AFTER INSERT ON aud_ejecucion_proceso
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_ejecucion_proceso', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_ejecucion_proceso|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.ejecucion_id AS TEXT) AS rid,
+               NULL AS ant, json_object('ejecucion_id', NEW.ejecucion_id, 'proceso_codigo', NEW.proceso_codigo, 'fecha_negocio', NEW.fecha_negocio, 'usuario_sistema_id', NEW.usuario_sistema_id, 'estado', NEW.estado, 'reintentos', NEW.reintentos, 'respaldo_verificado', NEW.respaldo_verificado) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_aud_ejecucion_proceso__aud_update AFTER UPDATE ON aud_ejecucion_proceso
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_ejecucion_proceso', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_ejecucion_proceso|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.ejecucion_id AS TEXT) AS rid,
+               json_object('ejecucion_id', OLD.ejecucion_id, 'proceso_codigo', OLD.proceso_codigo, 'fecha_negocio', OLD.fecha_negocio, 'usuario_sistema_id', OLD.usuario_sistema_id, 'estado', OLD.estado, 'reintentos', OLD.reintentos, 'respaldo_verificado', OLD.respaldo_verificado) AS ant, json_object('ejecucion_id', NEW.ejecucion_id, 'proceso_codigo', NEW.proceso_codigo, 'fecha_negocio', NEW.fecha_negocio, 'usuario_sistema_id', NEW.usuario_sistema_id, 'estado', NEW.estado, 'reintentos', NEW.reintentos, 'respaldo_verificado', NEW.respaldo_verificado) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_reg_feriado__aud_insert AFTER INSERT ON reg_feriado
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'reg_feriado', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|reg_feriado|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, NEW.feriado_id AS rid,
+               NULL AS ant, json_object('feriado_id', NEW.feriado_id, 'fecha', NEW.fecha, 'nombre', NEW.nombre, 'ambito', NEW.ambito, 'vigente_desde', NEW.vigente_desde, 'vigente_hasta', NEW.vigente_hasta, 'norma_id', NEW.norma_id) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_reg_feriado__aud_update AFTER UPDATE ON reg_feriado
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'reg_feriado', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|reg_feriado|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, NEW.feriado_id AS rid,
+               json_object('feriado_id', OLD.feriado_id, 'fecha', OLD.fecha, 'nombre', OLD.nombre, 'ambito', OLD.ambito, 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta, 'norma_id', OLD.norma_id) AS ant, json_object('feriado_id', NEW.feriado_id, 'fecha', NEW.fecha, 'nombre', NEW.nombre, 'ambito', NEW.ambito, 'vigente_desde', NEW.vigente_desde, 'vigente_hasta', NEW.vigente_hasta, 'norma_id', NEW.norma_id) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_reg_feriado__aud_delete AFTER DELETE ON reg_feriado
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'reg_feriado', x.rid, 'DELETE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|reg_feriado|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, OLD.feriado_id AS rid,
+               json_object('feriado_id', OLD.feriado_id, 'fecha', OLD.fecha, 'nombre', OLD.nombre, 'ambito', OLD.ambito, 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta, 'norma_id', OLD.norma_id) AS ant, NULL AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_aud_suplencia_rol__aud_insert AFTER INSERT ON aud_suplencia_rol
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_suplencia_rol', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_suplencia_rol|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, NEW.suplencia_rol_id AS rid,
+               NULL AS ant, json_object('suplencia_rol_id', NEW.suplencia_rol_id, 'usuario_suplente_id', NEW.usuario_suplente_id, 'rol_titular_id', NEW.rol_titular_id, 'rol_suplido_id', NEW.rol_suplido_id, 'resolucion_organo_control_id', NEW.resolucion_organo_control_id, 'desde', NEW.desde, 'hasta', NEW.hasta, 'motivo', NEW.motivo, 'estado', NEW.estado, 'registrado_por', NEW.registrado_por, 'cerrado_por', NEW.cerrado_por, 'fecha_cierre', NEW.fecha_cierre) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_aud_suplencia_rol__aud_update AFTER UPDATE ON aud_suplencia_rol
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_suplencia_rol', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_suplencia_rol|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, NEW.suplencia_rol_id AS rid,
+               json_object('suplencia_rol_id', OLD.suplencia_rol_id, 'usuario_suplente_id', OLD.usuario_suplente_id, 'rol_titular_id', OLD.rol_titular_id, 'rol_suplido_id', OLD.rol_suplido_id, 'resolucion_organo_control_id', OLD.resolucion_organo_control_id, 'desde', OLD.desde, 'hasta', OLD.hasta, 'motivo', OLD.motivo, 'estado', OLD.estado, 'registrado_por', OLD.registrado_por, 'cerrado_por', OLD.cerrado_por, 'fecha_cierre', OLD.fecha_cierre) AS ant, json_object('suplencia_rol_id', NEW.suplencia_rol_id, 'usuario_suplente_id', NEW.usuario_suplente_id, 'rol_titular_id', NEW.rol_titular_id, 'rol_suplido_id', NEW.rol_suplido_id, 'resolucion_organo_control_id', NEW.resolucion_organo_control_id, 'desde', NEW.desde, 'hasta', NEW.hasta, 'motivo', NEW.motivo, 'estado', NEW.estado, 'registrado_por', NEW.registrado_por, 'cerrado_por', NEW.cerrado_por, 'fecha_cierre', NEW.fecha_cierre) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_aud_suplencia_rol__aud_delete AFTER DELETE ON aud_suplencia_rol
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_suplencia_rol', x.rid, 'DELETE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_suplencia_rol|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, OLD.suplencia_rol_id AS rid,
+               json_object('suplencia_rol_id', OLD.suplencia_rol_id, 'usuario_suplente_id', OLD.usuario_suplente_id, 'rol_titular_id', OLD.rol_titular_id, 'rol_suplido_id', OLD.rol_suplido_id, 'resolucion_organo_control_id', OLD.resolucion_organo_control_id, 'desde', OLD.desde, 'hasta', OLD.hasta, 'motivo', OLD.motivo, 'estado', OLD.estado, 'registrado_por', OLD.registrado_por, 'cerrado_por', OLD.cerrado_por, 'fecha_cierre', OLD.fecha_cierre) AS ant, NULL AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_reg_fecha_operativa__aud_insert AFTER INSERT ON reg_fecha_operativa
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'reg_fecha_operativa', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|reg_fecha_operativa|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.fecha_operativa_id AS TEXT) AS rid,
+               NULL AS ant, json_object('fecha_operativa_id', NEW.fecha_operativa_id, 'fecha_negocio', NEW.fecha_negocio, 'estado', NEW.estado, 'abierta_en', NEW.abierta_en, 'cerrada_en', NEW.cerrada_en, 'ejecucion_cierre_id', NEW.ejecucion_cierre_id, 'abierta_por', NEW.abierta_por) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_reg_fecha_operativa__aud_update AFTER UPDATE ON reg_fecha_operativa
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'reg_fecha_operativa', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|reg_fecha_operativa|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.fecha_operativa_id AS TEXT) AS rid,
+               json_object('fecha_operativa_id', OLD.fecha_operativa_id, 'fecha_negocio', OLD.fecha_negocio, 'estado', OLD.estado, 'abierta_en', OLD.abierta_en, 'cerrada_en', OLD.cerrada_en, 'ejecucion_cierre_id', OLD.ejecucion_cierre_id, 'abierta_por', OLD.abierta_por) AS ant, json_object('fecha_operativa_id', NEW.fecha_operativa_id, 'fecha_negocio', NEW.fecha_negocio, 'estado', NEW.estado, 'abierta_en', NEW.abierta_en, 'cerrada_en', NEW.cerrada_en, 'ejecucion_cierre_id', NEW.ejecucion_cierre_id, 'abierta_por', NEW.abierta_por) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_reg_fecha_operativa__aud_delete AFTER DELETE ON reg_fecha_operativa
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'reg_fecha_operativa', x.rid, 'DELETE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|reg_fecha_operativa|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.fecha_operativa_id AS TEXT) AS rid,
+               json_object('fecha_operativa_id', OLD.fecha_operativa_id, 'fecha_negocio', OLD.fecha_negocio, 'estado', OLD.estado, 'abierta_en', OLD.abierta_en, 'cerrada_en', OLD.cerrada_en, 'ejecucion_cierre_id', OLD.ejecucion_cierre_id, 'abierta_por', OLD.abierta_por) AS ant, NULL AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_aud_intencion_financiera__aud_insert AFTER INSERT ON aud_intencion_financiera
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_intencion_financiera', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_intencion_financiera|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.intencion_financiera_id AS TEXT) AS rid,
+               NULL AS ant, json_object('intencion_financiera_id', NEW.intencion_financiera_id, 'version', NEW.version, 'tipo_operacion', NEW.tipo_operacion, 'cuenta_id', NEW.cuenta_id, 'componente_id', NEW.componente_id, 'monto_centavos', NEW.monto_centavos, 'turno_id', NEW.turno_id, 'fecha_operativa', NEW.fecha_operativa, 'solicitante_id', NEW.solicitante_id, 'payload_canonico_json', NEW.payload_canonico_json, 'huella_intencion', NEW.huella_intencion, 'creada_en', NEW.creada_en) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_aud_intencion_financiera__aud_update AFTER UPDATE ON aud_intencion_financiera
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_intencion_financiera', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_intencion_financiera|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.intencion_financiera_id AS TEXT) AS rid,
+               json_object('intencion_financiera_id', OLD.intencion_financiera_id, 'version', OLD.version, 'tipo_operacion', OLD.tipo_operacion, 'cuenta_id', OLD.cuenta_id, 'componente_id', OLD.componente_id, 'monto_centavos', OLD.monto_centavos, 'turno_id', OLD.turno_id, 'fecha_operativa', OLD.fecha_operativa, 'solicitante_id', OLD.solicitante_id, 'payload_canonico_json', OLD.payload_canonico_json, 'huella_intencion', OLD.huella_intencion, 'creada_en', OLD.creada_en) AS ant, json_object('intencion_financiera_id', NEW.intencion_financiera_id, 'version', NEW.version, 'tipo_operacion', NEW.tipo_operacion, 'cuenta_id', NEW.cuenta_id, 'componente_id', NEW.componente_id, 'monto_centavos', NEW.monto_centavos, 'turno_id', NEW.turno_id, 'fecha_operativa', NEW.fecha_operativa, 'solicitante_id', NEW.solicitante_id, 'payload_canonico_json', NEW.payload_canonico_json, 'huella_intencion', NEW.huella_intencion, 'creada_en', NEW.creada_en) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_aud_intencion_financiera__aud_delete AFTER DELETE ON aud_intencion_financiera
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_intencion_financiera', x.rid, 'DELETE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_intencion_financiera|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.intencion_financiera_id AS TEXT) AS rid,
+               json_object('intencion_financiera_id', OLD.intencion_financiera_id, 'version', OLD.version, 'tipo_operacion', OLD.tipo_operacion, 'cuenta_id', OLD.cuenta_id, 'componente_id', OLD.componente_id, 'monto_centavos', OLD.monto_centavos, 'turno_id', OLD.turno_id, 'fecha_operativa', OLD.fecha_operativa, 'solicitante_id', OLD.solicitante_id, 'payload_canonico_json', OLD.payload_canonico_json, 'huella_intencion', OLD.huella_intencion, 'creada_en', OLD.creada_en) AS ant, NULL AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_cmp_archivo_digital__solo_insercion BEFORE UPDATE OF archivo_id, nombre, tipo_documental, clasificacion, huella, tamano_bytes, registrado_en, registrado_por, politica_retencion_id ON cmp_archivo_digital
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cmp_archivo_digital: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_reg_conflicto_normativo__solo_insercion BEFORE UPDATE OF conflicto_id, norma_a_id, norma_b_id, materia, criterio, norma_prevalece_id, fundamento, fecha_analisis, analizado_por ON reg_conflicto_normativo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: reg_conflicto_normativo: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_reg_validacion_jerarquica__solo_insercion BEFORE UPDATE OF validacion_id, parametro_inferior_id, parametro_superior_id, sentido, resultado, fecha ON reg_validacion_jerarquica
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: reg_validacion_jerarquica: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_reg_evaluacion_cumplimiento__solo_insercion BEFORE UPDATE OF evaluacion_id, regla_id, transaccion_id, fecha_corte, valor_medido, valor_limite, resultado ON reg_evaluacion_cumplimiento
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: reg_evaluacion_cumplimiento: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_gob_verificacion_requisito__solo_insercion BEFORE UPDATE OF verificacion_id, dignatario_id, requisito_id, fecha, cumple, archivo_id, responsable_id, observacion ON gob_verificacion_requisito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: gob_verificacion_requisito: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_gob_sesion__solo_insercion BEFORE UPDATE OF sesion_id, organo_id, clase, modalidad, inicio, socios_habilitados, convocatoria_numero ON gob_sesion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: gob_sesion: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_gob_resolucion_organo__solo_insercion BEFORE UPDATE OF resolucion_id, sesion_id, numero, materia, texto, votos_favor, votos_contra, abstenciones, voto_secreto ON gob_resolucion_organo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: gob_resolucion_organo: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_per_consentimiento_datos__solo_insercion BEFORE UPDATE OF consentimiento_id, persona_id, finalidad, otorgado, fecha, archivo_id ON per_consentimiento_datos
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: per_consentimiento_datos: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_per_verificacion_vinculo__solo_insercion BEFORE UPDATE OF verificacion_vinculo_id, socio_id, vinculo_id, evidencia, archivo_id, certificado_por, fecha, proxima_revision ON per_verificacion_vinculo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: per_verificacion_vinculo: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_per_socio_estado_hist__solo_insercion BEFORE UPDATE OF hist_id, socio_id, estado_anterior, estado_nuevo, causa, fecha_solicitud, fecha_efecto, resolucion_id ON per_socio_estado_hist
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: per_socio_estado_hist: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_per_cargo_socio__solo_insercion BEFORE UPDATE OF cargo_socio_id, socio_id, concepto_id, sesion_id, fecha, valor ON per_cargo_socio
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: per_cargo_socio: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_per_liquidacion_haberes__solo_insercion BEFORE UPDATE OF liquidacion_id, socio_id, fecha_perdida_calidad, saldo_ahorro, interes_pendiente, deudas_compensadas, valor_neto, fecha_limite ON per_liquidacion_haberes
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: per_liquidacion_haberes: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aho_movimiento_ahorro__solo_insercion BEFORE UPDATE OF movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id, naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento, revierte_movimiento_id ON aho_movimiento_ahorro
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aho_movimiento_ahorro: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aho_interes_ahorro_diario__solo_insercion BEFORE UPDATE OF devengo_id, cuenta_ahorro_id, fecha, saldo_base, tasa, base_dias, interes ON aho_interes_ahorro_diario
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aho_interes_ahorro_diario: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aho_capitalizacion_ahorro__solo_insercion BEFORE UPDATE OF capitalizacion_id, cuenta_ahorro_id, periodo, interes_total, movimiento_id ON aho_capitalizacion_ahorro
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aho_capitalizacion_ahorro: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_solicitud_credito__solo_insercion BEFORE UPDATE OF solicitud_id, socio_id, producto_id, version_manual_id, monto, plazo_meses, destino, capacidad_pago, pct_sobre_activos, socio_es_dignatario ON cre_solicitud_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_solicitud_credito: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_titulo_credito__solo_insercion BEFORE UPDATE OF titulo_id, credito_id, tipo, numero, fecha_suscripcion, archivo_id ON cre_titulo_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_titulo_credito: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_cargo_credito__solo_insercion BEFORE UPDATE OF cargo_id, cuota_id, tipo, base_capital_vencido, valor ON cre_cargo_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_cargo_credito: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_gestion_cobranza__solo_insercion BEFORE UPDATE OF gestion_id, credito_id, etapa, fecha, medio, resultado, compromiso_pago, numero_juicio, gestor_id ON cre_gestion_cobranza
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_gestion_cobranza: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_analisis_credito__solo_insercion BEFORE UPDATE OF analisis_id, solicitud_id, ingresos, gastos, capacidad_pago, cuota_propuesta, ratio_endeudamiento, sobreendeudado, puntaje_caracter, puntaje_capacidad, puntaje_capital, puntaje_colateral, puntaje_condiciones, recomendacion, analista_id ON cre_analisis_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_analisis_credito: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_consulta_buro__solo_insercion BEFORE UPDATE OF consulta_buro_id, analisis_id, buro, fecha, puntaje, deuda_sistema, max_dias_mora, consentimiento_id, archivo_id ON cre_consulta_buro
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_consulta_buro: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_aprobacion_credito__solo_insercion BEFORE UPDATE OF aprobacion_credito_id, solicitud_id, nivel_id, dignatario_id, decision, resolucion_id, fecha, conflicto_interes ON cre_aprobacion_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_aprobacion_credito: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_excepcion_credito__solo_insercion BEFORE UPDATE OF excepcion_id, solicitud_id, politica_exceptuada, justificacion, aprobado_por, resolucion_id ON cre_excepcion_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_excepcion_credito: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_documento_credito__solo_insercion BEFORE UPDATE OF documento_credito_id, expediente_credito_id, requisito_documental_id, tipo, archivo_id, fecha ON cre_documento_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_documento_credito: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_credito_origen__solo_insercion BEFORE UPDATE OF credito_id, credito_anterior_id, saldo_cancelado, fecha ON cre_credito_origen
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_credito_origen: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_desembolso__solo_insercion BEFORE UPDATE OF desembolso_id, credito_id, transaccion_id, cuenta_ahorro_id, valor_bruto, pct_retencion_reserva, valor_retenido_reserva, monto_adicional_novacion, otros_descuentos, valor_neto, fecha ON cre_desembolso
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_desembolso: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_credito_alivio__solo_insercion BEFORE UPDATE OF credito_id, medida_id, periodo_gracia, numero_periodos_gracia, condonacion_interes, condonacion_mora, condonacion_gastos_legales, condonacion_demanda_judicial, resolucion_id, archivo_id ON cre_credito_alivio
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_credito_alivio: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_cancelacion_anticipada__solo_insercion BEFORE UPDATE OF precancelacion_id, credito_id, fecha, capital_pagado, total, recalculo ON cre_cancelacion_anticipada
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_cancelacion_anticipada: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_revision_cartera__solo_insercion BEFORE UPDATE OF revision_cartera_id, periodicidad, fecha_corte, morosidad_ampliada, cobertura_provisiones, conclusiones, revisado_por ON cre_revision_cartera
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_revision_cartera: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_revision_expediente__solo_insercion BEFORE UPDATE OF revision_cartera_id, expediente_credito_id, resultado, observaciones ON cre_revision_expediente
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_revision_expediente: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_dacion_pago__solo_insercion BEFORE UPDATE OF dacion_id, credito_id, bien, fecha_recepcion, valor_avaluo, deuda_extinguida, valor_libros, fecha_limite_tenencia, resolucion_id, asiento_id ON cre_dacion_pago
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_dacion_pago: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_remate_garantia__solo_insercion BEFORE UPDATE OF remate_id, garantia_id, fecha, valor_adjudicado, juicio, asiento_id ON cre_remate_garantia
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_remate_garantia: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_castigo_credito__solo_insercion BEFORE UPDATE OF castigo_id, credito_id, fecha, capital, intereses, resolucion_id, asiento_id ON cre_castigo_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_castigo_credito: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_pago_credito__solo_insercion BEFORE UPDATE OF pago_id, transaccion_id, credito_id, canal_id, valor ON cre_pago_credito
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_pago_credito: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_pago_detalle__solo_insercion BEFORE UPDATE OF pago_detalle_id, pago_id, cuota_id, cargo_id, componente, valor ON cre_pago_detalle
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_pago_detalle: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_informe_calificacion__solo_insercion BEFORE UPDATE OF informe_calificacion_id, periodo_contable_id, fecha_corte, elaborado_por ON cre_informe_calificacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_informe_calificacion: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_informe_calificacion_linea__solo_insercion BEFORE UPDATE OF informe_calificacion_id, renglon, tipo_activo, segmento_id, categoria, agrupacion, saldo, provision_requerida, provision_minima, provision_constituida, ajuste_requerido, diferencia ON cre_informe_calificacion_linea
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_informe_calificacion_linea: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_tes_transaccion__solo_insercion BEFORE UPDATE OF transaccion_id, comprobante, turno_id, tipo_id, socio_id, proveedor_id, documento_soporte, fecha_contable, fecha_hora_real, valor, reversa_de_id, motivo_reverso, registrado_por, aprobado_por, asiento_id, hash_registro ON tes_transaccion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: tes_transaccion: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_tes_turno_caja__solo_insercion BEFORE UPDATE OF turno_id, caja_id, cajero_id, fecha, saldo_inicial ON tes_turno_caja
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: tes_turno_caja: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_tes_arqueo_caja__solo_insercion BEFORE UPDATE OF arqueo_id, caja_id, turno_id, tipo, fecha_hora, total_sistema, total_fisico, diferencia, resultado, realizado_por, testigo_id, justificacion ON tes_arqueo_caja
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: tes_arqueo_caja: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_tes_arqueo_detalle__solo_insercion BEFORE UPDATE OF arqueo_id, denominacion, cantidad ON tes_arqueo_detalle
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: tes_arqueo_detalle: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_tes_movimiento_bancario__solo_insercion BEFORE UPDATE OF mov_banco_id, tipo, cuenta_inst_id, transaccion_id, fecha, valor, referencia ON tes_movimiento_bancario
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: tes_movimiento_bancario: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_tes_conciliacion_bancaria__solo_insercion BEFORE UPDATE OF conciliacion_id, cuenta_inst_id, periodo, saldo_estado_cuenta, saldo_libros, diferencia, elaborado_por ON tes_conciliacion_bancaria
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: tes_conciliacion_bancaria: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_tes_depreciacion__solo_insercion BEFORE UPDATE OF activo_id, periodo, valor, asiento_id ON tes_depreciacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: tes_depreciacion: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_con_asiento_contable__solo_insercion BEFORE UPDATE OF asiento_id, numero, periodo_contable_id, fecha, tipo, origen, glosa, total_debe, total_haber, revierte_asiento_id, motivo_reverso, elaborado_por, hash_registro ON con_asiento_contable
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: con_asiento_contable: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_con_asiento_detalle__solo_insercion BEFORE UPDATE OF detalle_id, asiento_id, cuenta_contable_id, socio_id, debe, haber, referencia ON con_asiento_detalle
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: con_asiento_detalle: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_con_cierre_ejercicio__solo_insercion BEFORE UPDATE OF cierre_id, ejercicio_id, resultado, excedente_socios, utilidad_terceros, es_excedente ON con_cierre_ejercicio
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: con_cierre_ejercicio: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_con_reserva_legal__solo_insercion BEFORE UPDATE OF reserva_id, cierre_id, pct_excedente, valor, origen, asiento_id ON con_reserva_legal
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: con_reserva_legal: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_con_distribucion_excedente__solo_insercion BEFORE UPDATE OF distribucion_id, cierre_id, monto, base, resolucion_id ON con_distribucion_excedente
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: con_distribucion_excedente: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_con_excedente_socio__solo_insercion BEFORE UPDATE OF distribucion_id, socio_id, base_socio, valor ON con_excedente_socio
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: con_excedente_socio: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_con_rol_pagos__solo_insercion BEFORE UPDATE OF rol_pagos_id, periodo_contable_id, periodo, elaborado_por ON con_rol_pagos
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: con_rol_pagos: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_con_rol_pagos_detalle__solo_insercion BEFORE UPDATE OF rol_pagos_id, empleado_id, concepto_nomina_id, base, valor ON con_rol_pagos_detalle
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: con_rol_pagos_detalle: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_incidente_seguridad__solo_insercion BEFORE UPDATE OF incidente_id, detectado, tipo, afecta_datos_personales, titulares_afectados ON aud_incidente_seguridad
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_incidente_seguridad: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_evidencia_incidente__solo_insercion BEFORE UPDATE OF incidente_id, evidencia_id, archivo_id ON aud_evidencia_incidente
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_evidencia_incidente: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_solicitud_derecho_datos__solo_insercion BEFORE UPDATE OF solicitud_derecho_id, socio_id, derecho, recibida, fecha_limite ON aud_solicitud_derecho_datos
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_solicitud_derecho_datos: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_verificacion_independiente_pla__solo_insercion BEFORE UPDATE OF verificacion_pla_id, auditoria_id, anio, conclusion ON aud_verificacion_independiente_pla
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_verificacion_independiente_pla: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_sesion_usuario__solo_insercion BEFORE UPDATE OF sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token ON aud_sesion_usuario
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_sesion_usuario: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_bitacora_auditoria__solo_insercion BEFORE UPDATE OF evento_id, sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, motivo, hash_anterior, hash_actual ON aud_bitacora_auditoria
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_bitacora_auditoria: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_sello_bitacora__solo_insercion BEFORE UPDATE OF sello_id, fecha, evento_desde, evento_hasta, hash_raiz ON aud_sello_bitacora
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_sello_bitacora: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_log_acceso_dato__solo_insercion BEFORE UPDATE OF acceso_id, sesion_usuario_id, socio_id, dato, finalidad, fecha ON aud_log_acceso_dato
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_log_acceso_dato: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_solicitud_aprobacion__solo_insercion BEFORE UPDATE OF solicitud_aprobacion_id, operacion, tabla, registro_id, solicitante_id, fecha_solicitud ON aud_solicitud_aprobacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_solicitud_aprobacion: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_plan_trabajo_control__solo_insercion BEFORE UPDATE OF plan_control_id, anio, actividades, resolucion_id ON aud_plan_trabajo_control
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_plan_trabajo_control: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_auditoria__solo_insercion BEFORE UPDATE OF auditoria_id, auditor_id, plan_control_id, resolucion_id, tipo, periodo_desde ON aud_auditoria
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_auditoria: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_hallazgo__solo_insercion BEFORE UPDATE OF hallazgo_id, auditoria_id, titulo, condicion, criterio, articulo_id, riesgo, recomendacion ON aud_hallazgo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_hallazgo: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_seguimiento__solo_insercion BEFORE UPDATE OF seguimiento_id, plan_accion_id, fecha, avance, verificado_por ON aud_seguimiento
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_seguimiento: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_evidencia__solo_insercion BEFORE UPDATE OF evidencia_id, hallazgo_id, archivo_id ON aud_evidencia
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_evidencia: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_pla_evaluacion_riesgo_producto__solo_insercion BEFORE UPDATE OF evaluacion_riesgo_id, producto_id, riesgos_identificados, nivel_riesgo, controles, fecha ON pla_evaluacion_riesgo_producto
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: pla_evaluacion_riesgo_producto: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_pla_retencion_fondos__solo_insercion BEFORE UPDATE OF retencion_id, alerta_lavado_id, cuenta_ahorro_id, monto, fecha_retencion, fecha_limite_transferencia ON pla_retencion_fondos
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: pla_retencion_fondos: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_pla_datos_transferencia__solo_insercion BEFORE UPDATE OF mov_banco_id, originador_nombre, originador_identificacion, originador_cuenta, beneficiario_nombre, beneficiario_cuenta, referencia_unica ON pla_datos_transferencia
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: pla_datos_transferencia: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_pla_formulario_conozca__solo_insercion BEFORE UPDATE OF formulario_id, contraparte_id, tipo, version_formato, datos, declara_conflicto_interes, firmado, archivo_id ON pla_formulario_conozca
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: pla_formulario_conozca: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_pla_consulta_lista__solo_insercion BEFORE UPDATE OF consulta_lista_id, persona_id, lista_id, fecha_lista, fecha_consulta, coincidencia, responsable_id, archivo_id ON pla_consulta_lista
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: pla_consulta_lista: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_pla_debida_diligencia__solo_insercion BEFORE UPDATE OF dd_id, contraparte_id, tipo, fecha_limite_verificacion, bloquea_operaciones, disparador, medidas, fecha, analista_id ON pla_debida_diligencia
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: pla_debida_diligencia: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_pla_formulario_licitud__solo_insercion BEFORE UPDATE OF licitud_id, transaccion_id, contraparte_id, periodo, efectivo_acumulado_mes, beneficiario_final, origen_fondos, destino_fondos, forma, firmado, archivo_id ON pla_formulario_licitud
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: pla_formulario_licitud: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_pla_reporte_ros__solo_insercion BEFORE UPDATE OF ros_id, alerta_lavado_id, fecha_conocimiento, oficial_id ON pla_reporte_ros
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: pla_reporte_ros: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_pla_plan_anual_pla__solo_insercion BEFORE UPDATE OF plan_pla_id, anio, oficial_id ON pla_plan_anual_pla
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: pla_plan_anual_pla: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_pla_capacitacion_pla__solo_insercion BEFORE UPDATE OF capacitacion_id, plan_pla_id, tema, fecha, horas ON pla_capacitacion_pla
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: pla_capacitacion_pla: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_pla_asistencia_capacitacion__solo_insercion BEFORE UPDATE OF capacitacion_id, contraparte_id, aprobada ON pla_asistencia_capacitacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: pla_asistencia_capacitacion: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_rep_reporte_emitido__solo_insercion BEFORE UPDATE OF reporte_emitido_id, clase, tipo, estructura_id, tipo_estado, obligacion_id, periodo_contable_id, fecha_corte, version, reemplaza_emision_id, generado, elaborado_por, registros, es_carga_inicial, archivo_id, sesion_id ON rep_reporte_emitido
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: rep_reporte_emitido: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_rep_reporte_emitido_linea__solo_insercion BEFORE UPDATE OF reporte_emitido_id, linea, tipo, cuenta_contable_id, indicador_id, regla_cuadre_id, transaccion_id, socio_id, valor, numerador, denominador, tasa, valor_contable, diferencia, umbral_aplicado, resultado ON rep_reporte_emitido_linea
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: rep_reporte_emitido_linea: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_comando_procesado__solo_insercion BEFORE UPDATE ON aud_comando_procesado
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_comando_procesado: registro inmutable'); END;
+
+CREATE TRIGGER trg_reg_fecha_operativa__solo_insercion BEFORE UPDATE OF fecha_operativa_id, fecha_negocio, abierta_en, abierta_por ON reg_fecha_operativa
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: reg_fecha_operativa: registro inmutable'); END;
+
+CREATE TRIGGER trg_aud_intencion_financiera__solo_insercion BEFORE UPDATE ON aud_intencion_financiera
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_intencion_financiera: registro inmutable'); END;
+
+CREATE TRIGGER trg_cmp_producto_financiero__versionado BEFORE UPDATE OF producto_id, tipo, codigo, nombre, monto_minimo_apertura, vigente_desde ON cmp_producto_financiero
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: cmp_producto_financiero: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_cmp_producto_financiero__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON cmp_producto_financiero
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: cmp_producto_financiero: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_cmp_valor_catalogo__versionado BEFORE UPDATE OF valor_id, catalogo_id, codigo, descripcion, vigente_desde ON cmp_valor_catalogo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: cmp_valor_catalogo: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_cmp_valor_catalogo__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON cmp_valor_catalogo
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: cmp_valor_catalogo: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_cmp_homologacion_codigo__versionado BEFORE UPDATE OF homologacion_id, lista_interna, valor_interno, valor_id, vigente_desde ON cmp_homologacion_codigo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: cmp_homologacion_codigo: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_cmp_homologacion_codigo__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON cmp_homologacion_codigo
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: cmp_homologacion_codigo: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_reg_requisito_cargo__versionado BEFORE UPDATE OF requisito_id, grupo_id, cargo, requisito, articulo_id, vigente_desde, registrado_en ON reg_requisito_cargo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: reg_requisito_cargo: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_reg_requisito_cargo__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON reg_requisito_cargo
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: reg_requisito_cargo: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_reg_norma__versionado BEFORE UPDATE OF norma_id, ente_id, nivel_jerarquico, tipo_norma, norma_superior_id, ubicacion_codificacion, numero, titulo, fecha_expedicion, vigente_desde, registro_oficial, url_fuente ON reg_norma
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: reg_norma: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_reg_norma__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON reg_norma
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: reg_norma: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_reg_parametro_normativo__versionado BEFORE UPDATE OF parametro_id, articulo_id, codigo, valor, unidad, vigente_desde, registrado_en ON reg_parametro_normativo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: reg_parametro_normativo: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_reg_parametro_normativo__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON reg_parametro_normativo
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: reg_parametro_normativo: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_per_persona_direccion__versionado BEFORE UPDATE OF direccion_id, persona_id, parroquia_id, tipo, direccion, referencia, vigente_desde ON per_persona_direccion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: per_persona_direccion: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_per_persona_direccion__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON per_persona_direccion
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: per_persona_direccion: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_per_persona_relacion__versionado BEFORE UPDATE OF relacion_id, persona_origen_id, persona_destino_id, tipo_relacion_id, grado, porcentaje, vigente_desde ON per_persona_relacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: per_persona_relacion: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_per_persona_relacion__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON per_persona_relacion
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: per_persona_relacion: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_per_concepto_cargo__versionado BEFORE UPDATE OF concepto_id, codigo, tipo_valor, valor, vigente_desde, resolucion_id ON per_concepto_cargo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: per_concepto_cargo: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_per_concepto_cargo__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON per_concepto_cargo
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: per_concepto_cargo: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_aho_tasa_ahorro__versionado BEFORE UPDATE OF tasa_id, componente_id, tasa_nominal_anual, vigente_desde, resolucion_id, registrado_en ON aho_tasa_ahorro
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: aho_tasa_ahorro: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_aho_tasa_ahorro__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON aho_tasa_ahorro
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: aho_tasa_ahorro: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_cre_tasa_maxima__versionado BEFORE UPDATE OF tasa_maxima_id, segmento_id, norma_id, tasa_efectiva_maxima, vigente_desde, registrado_en ON cre_tasa_maxima
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: cre_tasa_maxima: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_cre_tasa_maxima__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON cre_tasa_maxima
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: cre_tasa_maxima: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_cre_matriz_calificacion__versionado BEFORE UPDATE OF matriz_calificacion_id, articulo_id, tipo_activo, segmento_id, categoria, metodo, dias_desde, dias_hasta, pct_minimo, pct_maximo, vigente_desde, registrado_en ON cre_matriz_calificacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: cre_matriz_calificacion: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_cre_matriz_calificacion__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON cre_matriz_calificacion
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: cre_matriz_calificacion: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_cre_politica_provision__versionado BEFORE UPDATE OF politica_provision_id, matriz_calificacion_id, pct_provision, resolucion_id, vigente_desde, registrado_en ON cre_politica_provision
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: cre_politica_provision: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_cre_politica_provision__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON cre_politica_provision
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: cre_politica_provision: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_con_plan_cuenta__versionado BEFORE UPDATE OF cuenta_contable_id, codigo, nivel, padre_id, naturaleza, movimiento, vigente_desde ON con_plan_cuenta
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: con_plan_cuenta: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_con_plan_cuenta__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON con_plan_cuenta
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: con_plan_cuenta: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_con_concepto_nomina__versionado BEFORE UPDATE OF concepto_nomina_id, codigo, nombre, tipo, calculo, porcentaje, cuenta_debe_id, cuenta_haber_id, articulo_id, vigente_desde, registrado_en ON con_concepto_nomina
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: con_concepto_nomina: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_con_concepto_nomina__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON con_concepto_nomina
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: con_concepto_nomina: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_rep_estructura_reporte__versionado BEFORE UPDATE OF estructura_id, ente_id, codigo, version_manual, formato, patron_nombre, aplicabilidad, requiere_estructura_id, vigente_desde ON rep_estructura_reporte
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: rep_estructura_reporte: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_rep_estructura_reporte__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON rep_estructura_reporte
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: rep_estructura_reporte: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_reg_feriado__versionado BEFORE UPDATE OF feriado_id, fecha, nombre, ambito, vigente_desde, norma_id ON reg_feriado
+BEGIN SELECT RAISE(ABORT, 'E-DAT-003: reg_feriado: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
+
+CREATE TRIGGER trg_reg_feriado__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON reg_feriado
+WHEN OLD.vigente_hasta IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-004: reg_feriado: la vigencia ya estaba cerrada'); END;
+
+CREATE TRIGGER trg_reg_historial_grupo__corte_congelado BEFORE UPDATE ON reg_historial_grupo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-005: reg_historial_grupo: foto de corte congelada'); END;
+
+CREATE TRIGGER trg_aho_corte_cuenta_ahorro__corte_congelado BEFORE UPDATE ON aho_corte_cuenta_ahorro
+WHEN (SELECT estado FROM con_periodo_contable WHERE periodo_contable_id = OLD.periodo_contable_id) <> 'ABIERTO'
+BEGIN SELECT RAISE(ABORT, 'E-DAT-005: aho_corte_cuenta_ahorro: el periodo contable ya no esta abierto'); END;
+
+CREATE TRIGGER trg_cre_corte_credito__corte_congelado BEFORE UPDATE ON cre_corte_credito
+WHEN (SELECT estado FROM con_periodo_contable WHERE periodo_contable_id = OLD.periodo_contable_id) <> 'ABIERTO'
+BEGIN SELECT RAISE(ABORT, 'E-DAT-005: cre_corte_credito: el periodo contable ya no esta abierto'); END;
+
+CREATE TRIGGER trg_cre_calificacion_activo__corte_congelado BEFORE UPDATE ON cre_calificacion_activo
+WHEN (SELECT estado FROM con_periodo_contable WHERE periodo_contable_id = OLD.periodo_contable_id) <> 'ABIERTO'
+BEGIN SELECT RAISE(ABORT, 'E-DAT-005: cre_calificacion_activo: el periodo contable ya no esta abierto'); END;
+
+CREATE TRIGGER trg_con_saldo_contable__corte_congelado BEFORE UPDATE ON con_saldo_contable
+WHEN (SELECT estado FROM con_periodo_contable WHERE periodo_contable_id = OLD.periodo_contable_id) <> 'ABIERTO'
+BEGIN SELECT RAISE(ABORT, 'E-DAT-005: con_saldo_contable: el periodo contable ya no esta abierto'); END;
+
+CREATE TRIGGER trg_pla_perfil_riesgo__corte_congelado BEFORE UPDATE ON pla_perfil_riesgo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-005: pla_perfil_riesgo: foto de corte congelada'); END;
+
+CREATE TRIGGER trg_pla_perfil_riesgo_detalle__corte_congelado BEFORE UPDATE ON pla_perfil_riesgo_detalle
+BEGIN SELECT RAISE(ABORT, 'E-DAT-005: pla_perfil_riesgo_detalle: foto de corte congelada'); END;
+
+CREATE TRIGGER trg_pla_perfil_transaccional__corte_congelado BEFORE UPDATE ON pla_perfil_transaccional
+BEGIN SELECT RAISE(ABORT, 'E-DAT-005: pla_perfil_transaccional: foto de corte congelada'); END;
+
+CREATE TRIGGER trg_cmp_valor_catalogo__sin_solape BEFORE INSERT ON cmp_valor_catalogo
+WHEN EXISTS (SELECT 1 FROM cmp_valor_catalogo t WHERE t.catalogo_id IS NEW.catalogo_id AND t.codigo IS NEW.codigo
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: cmp_valor_catalogo: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_cmp_homologacion_codigo__sin_solape BEFORE INSERT ON cmp_homologacion_codigo
+WHEN EXISTS (SELECT 1 FROM cmp_homologacion_codigo t WHERE t.lista_interna IS NEW.lista_interna AND t.valor_interno IS NEW.valor_interno
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: cmp_homologacion_codigo: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_reg_requisito_cargo__sin_solape BEFORE INSERT ON reg_requisito_cargo
+WHEN EXISTS (SELECT 1 FROM reg_requisito_cargo t WHERE t.grupo_id IS NEW.grupo_id AND t.cargo IS NEW.cargo AND t.requisito IS NEW.requisito
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: reg_requisito_cargo: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_reg_norma__sin_solape BEFORE INSERT ON reg_norma
+WHEN EXISTS (SELECT 1 FROM reg_norma t WHERE t.numero IS NEW.numero
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: reg_norma: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_reg_parametro_normativo__sin_solape BEFORE INSERT ON reg_parametro_normativo
+WHEN EXISTS (SELECT 1 FROM reg_parametro_normativo t WHERE t.codigo IS NEW.codigo
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: reg_parametro_normativo: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_per_persona_direccion__sin_solape BEFORE INSERT ON per_persona_direccion
+WHEN EXISTS (SELECT 1 FROM per_persona_direccion t WHERE t.persona_id IS NEW.persona_id AND t.tipo IS NEW.tipo
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: per_persona_direccion: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_per_persona_relacion__sin_solape BEFORE INSERT ON per_persona_relacion
+WHEN EXISTS (SELECT 1 FROM per_persona_relacion t WHERE t.persona_origen_id IS NEW.persona_origen_id AND t.persona_destino_id IS NEW.persona_destino_id AND t.tipo_relacion_id IS NEW.tipo_relacion_id
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: per_persona_relacion: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_aho_tasa_ahorro__sin_solape BEFORE INSERT ON aho_tasa_ahorro
+WHEN EXISTS (SELECT 1 FROM aho_tasa_ahorro t WHERE t.componente_id IS NEW.componente_id
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: aho_tasa_ahorro: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_cre_tasa_maxima__sin_solape BEFORE INSERT ON cre_tasa_maxima
+WHEN EXISTS (SELECT 1 FROM cre_tasa_maxima t WHERE t.segmento_id IS NEW.segmento_id
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: cre_tasa_maxima: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_cre_credito_garantia__sin_solape BEFORE INSERT ON cre_credito_garantia
+WHEN EXISTS (SELECT 1 FROM cre_credito_garantia t WHERE t.credito_id IS NEW.credito_id AND t.garantia_id IS NEW.garantia_id
+  AND t.desde <= COALESCE(NEW.hasta, '9999-12-31') AND NEW.desde <= COALESCE(t.hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: cre_credito_garantia: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_cre_matriz_calificacion__sin_solape BEFORE INSERT ON cre_matriz_calificacion
+WHEN EXISTS (SELECT 1 FROM cre_matriz_calificacion t WHERE t.tipo_activo IS NEW.tipo_activo AND t.segmento_id IS NEW.segmento_id AND t.categoria IS NEW.categoria
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: cre_matriz_calificacion: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_cre_politica_provision__sin_solape BEFORE INSERT ON cre_politica_provision
+WHEN EXISTS (SELECT 1 FROM cre_politica_provision t WHERE t.matriz_calificacion_id IS NEW.matriz_calificacion_id
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: cre_politica_provision: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_con_concepto_nomina__sin_solape BEFORE INSERT ON con_concepto_nomina
+WHEN EXISTS (SELECT 1 FROM con_concepto_nomina t WHERE t.codigo IS NEW.codigo
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: con_concepto_nomina: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_aud_usuario_rol__sin_solape BEFORE INSERT ON aud_usuario_rol
+WHEN EXISTS (SELECT 1 FROM aud_usuario_rol t WHERE t.usuario_id IS NEW.usuario_id AND t.rol_id IS NEW.rol_id
+  AND t.desde <= COALESCE(NEW.hasta, '9999-12-31') AND NEW.desde <= COALESCE(t.hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: aud_usuario_rol: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_rep_estructura_reporte__sin_solape BEFORE INSERT ON rep_estructura_reporte
+WHEN EXISTS (SELECT 1 FROM rep_estructura_reporte t WHERE t.codigo IS NEW.codigo
+  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: rep_estructura_reporte: la vigencia se solapa con otra version'); END;
+
+CREATE TRIGGER trg_aud_suplencia_rol__sin_solape BEFORE INSERT ON aud_suplencia_rol
+WHEN EXISTS (
+  SELECT 1 FROM aud_suplencia_rol s
+  WHERE s.usuario_suplente_id = NEW.usuario_suplente_id
+    AND s.rol_suplido_id = NEW.rol_suplido_id
+    AND s.estado = 'VIGENTE'
+    AND s.desde <= NEW.hasta
+    AND NEW.desde <= s.hasta
+)
+BEGIN SELECT RAISE(ABORT, 'E-DAT-006: aud_suplencia_rol: ya existe una suplencia VIGENTE solapada para el mismo suplente'); END;
+
+CREATE TRIGGER trg_aud_ejecucion_proceso__actor_sesion_usuario_sistema_id_ins BEFORE INSERT ON aud_ejecucion_proceso
+WHEN NEW.usuario_sistema_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: aud_ejecucion_proceso.usuario_sistema_id: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_aud_ejecucion_proceso__actor_sesion_usuario_sistema_id_upd BEFORE UPDATE OF usuario_sistema_id ON aud_ejecucion_proceso
+WHEN NEW.usuario_sistema_id IS NOT NULL
+ AND NEW.usuario_sistema_id IS NOT OLD.usuario_sistema_id
+ AND NEW.usuario_sistema_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: aud_ejecucion_proceso.usuario_sistema_id: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_aud_solicitud_aprobacion__actor_sesion_solicitante_id_ins BEFORE INSERT ON aud_solicitud_aprobacion
+WHEN NEW.solicitante_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: aud_solicitud_aprobacion.solicitante_id: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_aud_usuario_rol__actor_sesion_asignado_por_ins BEFORE INSERT ON aud_usuario_rol
+WHEN NEW.asignado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: aud_usuario_rol.asignado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_aud_usuario_rol__actor_sesion_asignado_por_upd BEFORE UPDATE OF asignado_por ON aud_usuario_rol
+WHEN NEW.asignado_por IS NOT NULL
+ AND NEW.asignado_por IS NOT OLD.asignado_por
+ AND NEW.asignado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: aud_usuario_rol.asignado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_cmp_archivo_digital__actor_sesion_registrado_por_ins BEFORE INSERT ON cmp_archivo_digital
+WHEN NEW.registrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: cmp_archivo_digital.registrado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_con_asiento_contable__actor_sesion_elaborado_por_ins BEFORE INSERT ON con_asiento_contable
+WHEN NEW.elaborado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: con_asiento_contable.elaborado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_con_rol_pagos__actor_sesion_elaborado_por_ins BEFORE INSERT ON con_rol_pagos
+WHEN NEW.elaborado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: con_rol_pagos.elaborado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_cre_informe_calificacion__actor_sesion_elaborado_por_ins BEFORE INSERT ON cre_informe_calificacion
+WHEN NEW.elaborado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: cre_informe_calificacion.elaborado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_reg_conflicto_normativo__actor_sesion_analizado_por_ins BEFORE INSERT ON reg_conflicto_normativo
+WHEN NEW.analizado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: reg_conflicto_normativo.analizado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_rep_reporte_emitido__actor_sesion_elaborado_por_ins BEFORE INSERT ON rep_reporte_emitido
+WHEN NEW.elaborado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: rep_reporte_emitido.elaborado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_tes_arqueo_caja__actor_sesion_realizado_por_ins BEFORE INSERT ON tes_arqueo_caja
+WHEN NEW.realizado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: tes_arqueo_caja.realizado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_tes_conciliacion_bancaria__actor_sesion_elaborado_por_ins BEFORE INSERT ON tes_conciliacion_bancaria
+WHEN NEW.elaborado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: tes_conciliacion_bancaria.elaborado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_tes_transaccion__actor_sesion_registrado_por_ins BEFORE INSERT ON tes_transaccion
+WHEN NEW.registrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: tes_transaccion.registrado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_aud_seguimiento__actor_sesion_verificado_por_ins BEFORE INSERT ON aud_seguimiento
+WHEN NEW.verificado_por IS NOT NULL
+ AND NEW.verificado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: aud_seguimiento.verificado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_aud_solicitud_aprobacion__actor_sesion_aprobador_id_ins BEFORE INSERT ON aud_solicitud_aprobacion
+WHEN NEW.aprobador_id IS NOT NULL
+ AND NEW.aprobador_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: aud_solicitud_aprobacion.aprobador_id: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_aud_solicitud_aprobacion__actor_sesion_aprobador_id_upd BEFORE UPDATE OF aprobador_id ON aud_solicitud_aprobacion
+WHEN NEW.aprobador_id IS NOT NULL
+ AND NEW.aprobador_id IS NOT OLD.aprobador_id
+ AND NEW.aprobador_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: aud_solicitud_aprobacion.aprobador_id: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_con_asiento_contable__actor_sesion_aprobado_por_ins BEFORE INSERT ON con_asiento_contable
+WHEN NEW.aprobado_por IS NOT NULL
+ AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: con_asiento_contable.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_con_asiento_contable__actor_sesion_aprobado_por_upd BEFORE UPDATE OF aprobado_por ON con_asiento_contable
+WHEN NEW.aprobado_por IS NOT NULL
+ AND NEW.aprobado_por IS NOT OLD.aprobado_por
+ AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: con_asiento_contable.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_con_periodo_contable__actor_sesion_cerrado_por_ins BEFORE INSERT ON con_periodo_contable
+WHEN NEW.cerrado_por IS NOT NULL
+ AND NEW.cerrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: con_periodo_contable.cerrado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_con_periodo_contable__actor_sesion_cerrado_por_upd BEFORE UPDATE OF cerrado_por ON con_periodo_contable
+WHEN NEW.cerrado_por IS NOT NULL
+ AND NEW.cerrado_por IS NOT OLD.cerrado_por
+ AND NEW.cerrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: con_periodo_contable.cerrado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_con_rol_pagos__actor_sesion_aprobado_por_ins BEFORE INSERT ON con_rol_pagos
+WHEN NEW.aprobado_por IS NOT NULL
+ AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: con_rol_pagos.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_con_rol_pagos__actor_sesion_aprobado_por_upd BEFORE UPDATE OF aprobado_por ON con_rol_pagos
+WHEN NEW.aprobado_por IS NOT NULL
+ AND NEW.aprobado_por IS NOT OLD.aprobado_por
+ AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: con_rol_pagos.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_cre_analisis_credito__actor_sesion_analista_id_ins BEFORE INSERT ON cre_analisis_credito
+WHEN NEW.analista_id IS NOT NULL
+ AND NEW.analista_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: cre_analisis_credito.analista_id: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_cre_excepcion_credito__actor_sesion_aprobado_por_ins BEFORE INSERT ON cre_excepcion_credito
+WHEN NEW.aprobado_por IS NOT NULL
+ AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: cre_excepcion_credito.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_cre_revision_cartera__actor_sesion_revisado_por_ins BEFORE INSERT ON cre_revision_cartera
+WHEN NEW.revisado_por IS NOT NULL
+ AND NEW.revisado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: cre_revision_cartera.revisado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_pla_debida_diligencia__actor_sesion_analista_id_ins BEFORE INSERT ON pla_debida_diligencia
+WHEN NEW.analista_id IS NOT NULL
+ AND NEW.analista_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: pla_debida_diligencia.analista_id: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_pla_declaracion_pep__actor_sesion_aprobado_por_ins BEFORE INSERT ON pla_declaracion_pep
+WHEN NEW.aprobado_por IS NOT NULL
+ AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: pla_declaracion_pep.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_pla_declaracion_pep__actor_sesion_aprobado_por_upd BEFORE UPDATE OF aprobado_por ON pla_declaracion_pep
+WHEN NEW.aprobado_por IS NOT NULL
+ AND NEW.aprobado_por IS NOT OLD.aprobado_por
+ AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: pla_declaracion_pep.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_rep_reporte_emitido__actor_sesion_firmado_contador_ins BEFORE INSERT ON rep_reporte_emitido
+WHEN NEW.firmado_contador IS NOT NULL
+ AND NEW.firmado_contador IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: rep_reporte_emitido.firmado_contador: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_rep_reporte_emitido__actor_sesion_firmado_contador_upd BEFORE UPDATE OF firmado_contador ON rep_reporte_emitido
+WHEN NEW.firmado_contador IS NOT NULL
+ AND NEW.firmado_contador IS NOT OLD.firmado_contador
+ AND NEW.firmado_contador IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: rep_reporte_emitido.firmado_contador: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_tes_conciliacion_bancaria__actor_sesion_revisado_por_ins BEFORE INSERT ON tes_conciliacion_bancaria
+WHEN NEW.revisado_por IS NOT NULL
+ AND NEW.revisado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: tes_conciliacion_bancaria.revisado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_tes_conciliacion_bancaria__actor_sesion_revisado_por_upd BEFORE UPDATE OF revisado_por ON tes_conciliacion_bancaria
+WHEN NEW.revisado_por IS NOT NULL
+ AND NEW.revisado_por IS NOT OLD.revisado_por
+ AND NEW.revisado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: tes_conciliacion_bancaria.revisado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_tes_transaccion__actor_sesion_aprobado_por_ins BEFORE INSERT ON tes_transaccion
+WHEN NEW.aprobado_por IS NOT NULL
+ AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: tes_transaccion.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_aud_suplencia_rol__actor_sesion_registrado_por_ins BEFORE INSERT ON aud_suplencia_rol
+WHEN NEW.registrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: aud_suplencia_rol.registrado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_aud_suplencia_rol__actor_sesion_cerrado_por_upd BEFORE UPDATE OF cerrado_por ON aud_suplencia_rol
+WHEN NEW.cerrado_por IS NOT NULL
+ AND NEW.cerrado_por IS NOT OLD.cerrado_por
+ AND NEW.cerrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: aud_suplencia_rol.cerrado_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_reg_fecha_operativa__actor_sesion_abierta_por_ins BEFORE INSERT ON reg_fecha_operativa
+WHEN NEW.abierta_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: reg_fecha_operativa.abierta_por: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+CREATE TRIGGER trg_aud_intencion_financiera__actor_sesion_solicitante_id_ins BEFORE INSERT ON aud_intencion_financiera
+WHEN NEW.solicitante_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: aud_intencion_financiera.solicitante_id: el actor debe coincidir con el usuario de la sesion activa');
+END;
+
+-- ===== Clase II y III · Reglas especificas de integridad y negocio =====
+
+CREATE TRIGGER trg_cmp_producto_financiero__estado BEFORE UPDATE OF estado ON cmp_producto_financiero
+WHEN NOT ((OLD.estado = 'EN_EVALUACION' AND NEW.estado = 'ACTIVO')
+       OR (OLD.estado = 'ACTIVO' AND NEW.estado IN ('SUSPENDIDO', 'RETIRADO'))
+       OR (OLD.estado = 'SUSPENDIDO' AND NEW.estado IN ('ACTIVO', 'RETIRADO')))
+BEGIN SELECT RAISE(ABORT, 'E-CMP-001: cmp_producto_financiero: transicion de estado no permitida (ES-14)'); END;
+
+CREATE TRIGGER trg_tes_turno_caja__cerrado_inmutable BEFORE UPDATE ON tes_turno_caja
+WHEN OLD.estado = 'CERRADO'
+BEGIN SELECT RAISE(ABORT, 'E-TES-001: tes_turno_caja: un turno CERRADO es inmutable y no puede reabrirse ni modificarse'); END;
+
+CREATE TRIGGER trg_tes_turno_caja__un_turno_por_caja_upd BEFORE UPDATE OF estado, caja_id ON tes_turno_caja
+WHEN NEW.estado = 'ABIERTO' AND EXISTS (SELECT 1 FROM tes_turno_caja t WHERE t.caja_id = NEW.caja_id AND t.estado = 'ABIERTO' AND t.turno_id <> NEW.turno_id)
+BEGIN SELECT RAISE(ABORT, 'E-TES-002: tes_turno_caja: la caja ya tiene un turno abierto'); END;
+
+CREATE TRIGGER trg_tes_turno_caja__un_turno_por_cajero_upd BEFORE UPDATE OF estado, cajero_id ON tes_turno_caja
+WHEN NEW.estado = 'ABIERTO' AND EXISTS (SELECT 1 FROM tes_turno_caja t WHERE t.cajero_id = NEW.cajero_id AND t.estado = 'ABIERTO' AND t.turno_id <> NEW.turno_id)
+BEGIN SELECT RAISE(ABORT, 'E-TES-003: tes_turno_caja: el cajero ya tiene un turno abierto en otra caja'); END;
+
+CREATE TRIGGER trg_con_asiento_contable__estado_inicial BEFORE INSERT ON con_asiento_contable
+WHEN NEW.estado <> 'BORRADOR' OR NEW.aprobado_por IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-CON-001: con_asiento_contable: todo asiento nace en estado BORRADOR y sin aprobador'); END;
+
+CREATE TRIGGER trg_aud_usuario__nombre_usuario_inmutable BEFORE UPDATE OF nombre_usuario ON aud_usuario
+WHEN NEW.nombre_usuario IS NOT OLD.nombre_usuario
+BEGIN SELECT RAISE(ABORT, 'E-AUD-001: aud_usuario: el nombre_usuario es inmutable'); END;
+
+CREATE TRIGGER trg_aud_usuario__sistema_inmutable BEFORE UPDATE OF usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta, fecha_baja ON aud_usuario
+WHEN OLD.usuario_id = '4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1'
+BEGIN SELECT RAISE(ABORT, 'E-AUD-002: aud_usuario: la cuenta tecnica sistema es completamente inmutable'); END;
+
+CREATE TRIGGER trg_aud_sesion_usuario__cierre_unico BEFORE UPDATE OF fin ON aud_sesion_usuario
+WHEN OLD.fin IS NOT NULL OR NEW.fin IS NULL OR OLD.sesion_usuario_id = '01920000-0000-7000-8000-000000000001'
+BEGIN SELECT RAISE(ABORT, 'E-AUD-003: aud_sesion_usuario: fin solo puede pasar de NULL a una fecha una unica vez y no cierra la sesion tecnica sembrada'); END;
+
+CREATE TRIGGER trg_aud_sesion_usuario__exito_usuario_activo BEFORE INSERT ON aud_sesion_usuario
+WHEN NEW.resultado = 'EXITO'
+  AND NOT EXISTS (
+    SELECT 1 FROM aud_usuario u
+    WHERE u.usuario_id = NEW.usuario_id AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL
+  )
+BEGIN SELECT RAISE(ABORT, 'E-AUD-004: aud_sesion_usuario: solo un usuario ACTIVO sin fecha_baja puede abrir sesion EXITO'); END;
+
+CREATE TRIGGER trg_aud_sesion_usuario__sin_sesion_nueva_sistema BEFORE INSERT ON aud_sesion_usuario
+WHEN NEW.usuario_id = '4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1'
+  AND (
+    NEW.sesion_usuario_id IS NOT '01920000-0000-7000-8000-000000000001'
+    OR EXISTS (SELECT 1 FROM aud_sesion_usuario WHERE usuario_id = '4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1')
+  )
+BEGIN SELECT RAISE(ABORT, 'E-AUD-005: aud_sesion_usuario: el usuario tecnico sistema solo admite la sesion tecnica sembrada'); END;
+
+CREATE TRIGGER trg_aud_sesion_usuario__huella_token_valida BEFORE INSERT ON aud_sesion_usuario
+WHEN NEW.huella_token IS NOT NULL AND NEW.huella_token = sha256(NEW.sesion_usuario_id)
+BEGIN SELECT RAISE(ABORT, 'E-AUD-006: aud_sesion_usuario: huella_token debe corresponder a un secreto aleatorio de al menos 256 bits distinto de sesion_usuario_id'); END;
+
+CREATE TRIGGER trg_aud_sello_bitacora__archivo_inmutable BEFORE UPDATE OF archivo_id ON aud_sello_bitacora
+WHEN OLD.archivo_id IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-AUD-007: aud_sello_bitacora: la evidencia archivada del sello ya no se reemplaza'); END;
+
 CREATE TRIGGER trg_aud_bitacora_auditoria__cadena BEFORE INSERT ON aud_bitacora_auditoria
 WHEN NEW.hash_anterior IS NOT (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1)
   OR NEW.hash_actual <> sha256(COALESCE(NEW.hash_anterior, '') || '|' || NEW.fecha_hora_utc || '|' || NEW.tabla || '|' || NEW.registro_id || '|' || NEW.accion || '|' || COALESCE(NEW.valor_anterior, '') || '|' || COALESCE(NEW.valor_nuevo, ''))
-BEGIN SELECT RAISE(ABORT, 'aud_bitacora_auditoria: la cadena de huellas no coincide'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AUD-008: aud_bitacora_auditoria: la cadena de huellas no coincide'); END;
 
 CREATE TRIGGER trg_aud_bitacora_auditoria__sello_unico BEFORE UPDATE OF sello_id ON aud_bitacora_auditoria
 WHEN OLD.sello_id IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'aud_bitacora_auditoria: el evento ya fue sellado'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AUD-009: aud_bitacora_auditoria: el evento ya fue sellado'); END;
 
 CREATE TRIGGER trg_reg_institucion__unica BEFORE INSERT ON reg_institucion
 WHEN (SELECT count(*) FROM reg_institucion) > 0
-BEGIN SELECT RAISE(ABORT, 'reg_institucion: una instalacion corresponde a una sola caja'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-001: reg_institucion: una instalacion corresponde a una sola caja'); END;
 
 CREATE TRIGGER trg_per_socio__persona_natural BEFORE INSERT ON per_socio
 WHEN (SELECT tipo_persona FROM per_persona WHERE persona_id = NEW.persona_id) IS NOT 'N'
-BEGIN SELECT RAISE(ABORT, 'per_socio: solo una persona natural puede ser socia (JPRF Art. 306)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-PER-001: per_socio: solo una persona natural puede ser socia (JPRF Art. 306)'); END;
 
 CREATE TRIGGER trg_tes_transaccion__revertida BEFORE UPDATE OF estado ON tes_transaccion
 WHEN NOT (OLD.estado = 'V' AND NEW.estado = 'R' AND EXISTS (SELECT 1 FROM tes_transaccion r WHERE r.reversa_de_id = OLD.transaccion_id))
-BEGIN SELECT RAISE(ABORT, 'tes_transaccion: solo pasa a revertida una transaccion vigente que ya tiene su reverso'); END;
+BEGIN SELECT RAISE(ABORT, 'E-TES-004: tes_transaccion: solo pasa a revertida una transaccion vigente que ya tiene su reverso'); END;
 
 CREATE TRIGGER trg_tes_transaccion__contabilizacion_atomica BEFORE INSERT ON tes_transaccion
 WHEN NOT EXISTS (SELECT 1 FROM con_asiento_contable a WHERE a.asiento_id = NEW.asiento_id AND a.estado = 'APROBADO'
   AND a.total_debe = NEW.valor AND a.fecha = NEW.fecha_contable)
-BEGIN SELECT RAISE(ABORT, 'tes_transaccion: la transaccion nace con su asiento aprobado, por su valor y en su fecha contable (contabilizacion atomica)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-TES-005: tes_transaccion: la transaccion nace con su asiento aprobado, por su valor y en su fecha contable (contabilizacion atomica)'); END;
 
 CREATE TRIGGER trg_tes_transaccion__reverso BEFORE INSERT ON tes_transaccion
 WHEN NEW.reversa_de_id IS NOT NULL AND NOT EXISTS (
   SELECT 1 FROM tes_transaccion o JOIN con_asiento_contable a ON a.asiento_id = NEW.asiento_id
   WHERE o.transaccion_id = NEW.reversa_de_id AND o.estado = 'V' AND o.reversa_de_id IS NULL
     AND o.tipo_id = NEW.tipo_id AND o.valor = NEW.valor AND a.revierte_asiento_id = o.asiento_id)
-BEGIN SELECT RAISE(ABORT, 'tes_transaccion: el reverso debe ser de una transaccion vigente, del mismo tipo y valor, y su asiento debe invertir el original'); END;
+BEGIN SELECT RAISE(ABORT, 'E-TES-006: tes_transaccion: el reverso debe ser de una transaccion vigente, del mismo tipo y valor, y su asiento debe invertir el original'); END;
 
 CREATE TRIGGER trg_aho_movimiento_ahorro__reverso BEFORE INSERT ON aho_movimiento_ahorro
 WHEN NEW.revierte_movimiento_id IS NOT NULL AND NOT EXISTS (
@@ -9307,19 +9446,19 @@ WHEN NEW.revierte_movimiento_id IS NOT NULL AND NOT EXISTS (
   WHERE o.movimiento_id = NEW.revierte_movimiento_id AND o.revierte_movimiento_id IS NULL
     AND o.cuenta_ahorro_id = NEW.cuenta_ahorro_id AND o.componente_id IS NEW.componente_id AND o.valor = NEW.valor
     AND o.naturaleza <> NEW.naturaleza AND t.reversa_de_id = o.transaccion_id)
-BEGIN SELECT RAISE(ABORT, 'aho_movimiento_ahorro: el reverso compensa un movimiento original de la misma cuenta, componente y valor, con naturaleza contraria y dentro del reverso de su transaccion'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AHO-001: aho_movimiento_ahorro: el reverso compensa un movimiento original de la misma cuenta, componente y valor, con naturaleza contraria y dentro del reverso de su transaccion'); END;
 
 CREATE TRIGGER trg_aho_interes_ahorro_diario__capitalizacion BEFORE UPDATE OF capitalizacion_id ON aho_interes_ahorro_diario
 WHEN OLD.capitalizacion_id IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'aho_interes_ahorro_diario: el devengo ya fue capitalizado'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AHO-002: aho_interes_ahorro_diario: el devengo ya fue capitalizado'); END;
 
 CREATE TRIGGER trg_con_asiento_contable__estado BEFORE UPDATE OF estado ON con_asiento_contable
 WHEN NOT (OLD.estado = 'BORRADOR' AND NEW.estado IN ('APROBADO', 'ANULADO'))
-BEGIN SELECT RAISE(ABORT, 'con_asiento_contable: transicion de estado no permitida; un asiento aprobado se corrige con su reverso'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-002: con_asiento_contable: transicion de estado no permitida; un asiento aprobado se corrige con su reverso'); END;
 
 CREATE TRIGGER trg_con_asiento_contable__reverso_de_aprobado BEFORE INSERT ON con_asiento_contable
 WHEN NEW.revierte_asiento_id IS NOT NULL AND (SELECT estado FROM con_asiento_contable WHERE asiento_id = NEW.revierte_asiento_id) IS NOT 'APROBADO'
-BEGIN SELECT RAISE(ABORT, 'con_asiento_contable: solo se revierte un asiento aprobado'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-003: con_asiento_contable: solo se revierte un asiento aprobado'); END;
 
 CREATE TRIGGER trg_con_asiento_contable__reverso_espejo BEFORE UPDATE OF estado ON con_asiento_contable
 WHEN NEW.estado = 'APROBADO' AND NEW.revierte_asiento_id IS NOT NULL AND (
@@ -9328,32 +9467,32 @@ WHEN NEW.estado = 'APROBADO' AND NEW.revierte_asiento_id IS NOT NULL AND (
   OR EXISTS (SELECT cuenta_contable_id, socio_id, haber, debe FROM con_asiento_detalle WHERE asiento_id = NEW.revierte_asiento_id
           EXCEPT SELECT cuenta_contable_id, socio_id, debe, haber FROM con_asiento_detalle WHERE asiento_id = NEW.asiento_id)
   OR NEW.total_debe <> (SELECT total_haber FROM con_asiento_contable WHERE asiento_id = NEW.revierte_asiento_id))
-BEGIN SELECT RAISE(ABORT, 'con_asiento_contable: el reverso debe tener las mismas cuentas y valores del original en sentido contrario'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-004: con_asiento_contable: el reverso debe tener las mismas cuentas y valores del original en sentido contrario'); END;
 
 CREATE TRIGGER trg_con_asiento_contable__partida_doble BEFORE UPDATE OF estado ON con_asiento_contable
 WHEN NEW.estado = 'APROBADO' AND (
   (SELECT COALESCE(sum(debe), 0) FROM con_asiento_detalle WHERE asiento_id = NEW.asiento_id) <> NEW.total_debe OR
   (SELECT COALESCE(sum(haber), 0) FROM con_asiento_detalle WHERE asiento_id = NEW.asiento_id) <> NEW.total_haber OR
   NEW.total_debe <> NEW.total_haber OR NEW.total_debe = 0 OR NEW.aprobado_por IS NULL)
-BEGIN SELECT RAISE(ABORT, 'con_asiento_contable: el asiento no cuadra o no tiene aprobador'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-005: con_asiento_contable: el asiento no cuadra o no tiene aprobador'); END;
 
 CREATE TRIGGER trg_con_asiento_contable__segregacion_r05 BEFORE UPDATE OF estado, aprobado_por ON con_asiento_contable
 WHEN NEW.estado = 'APROBADO' AND NEW.origen = 'MANUAL' AND NEW.aprobado_por = NEW.elaborado_por
   AND COALESCE((SELECT exige_aprobacion_asiento FROM reg_institucion LIMIT 1), 1) = 1
-BEGIN SELECT RAISE(ABORT, 'con_asiento_contable: la configuracion institucional exige aprobacion de segunda persona en asientos manuales (R-05)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-006: con_asiento_contable: la configuracion institucional exige aprobacion de segunda persona en asientos manuales (R-05)'); END;
 
 CREATE TRIGGER trg_con_asiento_contable__origen_automatico_sistema BEFORE INSERT ON con_asiento_contable
 WHEN NEW.origen = 'AUTOMATICO'
   AND NEW.elaborado_por IS NOT '4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1'
-BEGIN SELECT RAISE(ABORT, 'con_asiento_contable: solo el usuario tecnico sistema puede emitir asientos con origen AUTOMATICO (R-05)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-007: con_asiento_contable: solo el usuario tecnico sistema puede emitir asientos con origen AUTOMATICO (R-05)'); END;
 
 CREATE TRIGGER trg_con_asiento_contable__periodo_abierto BEFORE INSERT ON con_asiento_contable
 WHEN (SELECT estado FROM con_periodo_contable WHERE periodo_contable_id = NEW.periodo_contable_id) IS NOT 'ABIERTO'
-BEGIN SELECT RAISE(ABORT, 'con_asiento_contable: el periodo contable no esta abierto'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-008: con_asiento_contable: el periodo contable no esta abierto'); END;
 
 CREATE TRIGGER trg_con_asiento_detalle__solo_borrador BEFORE INSERT ON con_asiento_detalle
 WHEN (SELECT estado FROM con_asiento_contable WHERE asiento_id = NEW.asiento_id) IS NOT 'BORRADOR'
-BEGIN SELECT RAISE(ABORT, 'con_asiento_detalle: solo se agregan lineas a un asiento en borrador'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-009: con_asiento_detalle: solo se agregan lineas a un asiento en borrador'); END;
 
 CREATE TRIGGER trg_con_plan_cuenta__art316_bloqueo BEFORE INSERT ON con_plan_cuenta
 WHEN (
@@ -9374,39 +9513,41 @@ WHEN (
       AND replace(NEW.codigo, '.', '') NOT IN ('6', '64')
       AND replace(NEW.codigo, '.', '') NOT GLOB '6404*')
 )
-BEGIN SELECT RAISE(ABORT, 'con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316 (DEC-51, DEC-53, DEC-57)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-010: con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316 (DEC-51, DEC-53, DEC-57)'); END;
+
 CREATE TRIGGER trg_con_plan_cuenta__jerarquia BEFORE INSERT ON con_plan_cuenta
 WHEN NEW.padre_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM con_plan_cuenta p WHERE p.cuenta_contable_id = NEW.padre_id
      AND p.nivel = NEW.nivel - 1 AND p.movimiento = 0 AND length(NEW.codigo) > length(p.codigo) AND substr(NEW.codigo, 1, length(p.codigo)) = p.codigo)
-BEGIN SELECT RAISE(ABORT, 'con_plan_cuenta: el padre debe ser una cuenta de grupo del nivel anterior y el codigo debe empezar con el codigo del padre'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-011: con_plan_cuenta: el padre debe ser una cuenta de grupo del nivel anterior y el codigo debe empezar con el codigo del padre'); END;
 
 CREATE TRIGGER trg_con_plan_cuenta__padre_sin_movimiento BEFORE INSERT ON con_plan_cuenta
 WHEN NEW.movimiento = 1 AND EXISTS (SELECT 1 FROM con_plan_cuenta h WHERE h.padre_id = NEW.cuenta_contable_id)
-BEGIN SELECT RAISE(ABORT, 'con_plan_cuenta: una cuenta con subcuentas no acepta movimiento'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-012: con_plan_cuenta: una cuenta con subcuentas no acepta movimiento'); END;
 
 CREATE TRIGGER trg_con_asiento_detalle__cuenta_vigente BEFORE INSERT ON con_asiento_detalle
 WHEN EXISTS (SELECT 1 FROM con_plan_cuenta pc JOIN con_asiento_contable a ON a.asiento_id = NEW.asiento_id
              WHERE pc.cuenta_contable_id = NEW.cuenta_contable_id AND (a.fecha < pc.vigente_desde OR (pc.vigente_hasta IS NOT NULL AND a.fecha > pc.vigente_hasta)))
-BEGIN SELECT RAISE(ABORT, 'con_asiento_detalle: la cuenta no esta vigente en la fecha del asiento'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-013: con_asiento_detalle: la cuenta no esta vigente en la fecha del asiento'); END;
 
 CREATE TRIGGER trg_con_asiento_detalle__cuenta_movimiento BEFORE INSERT ON con_asiento_detalle
 WHEN (SELECT movimiento FROM con_plan_cuenta WHERE cuenta_contable_id = NEW.cuenta_contable_id) IS NOT 1
-BEGIN SELECT RAISE(ABORT, 'con_asiento_detalle: la cuenta no acepta movimiento'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-014: con_asiento_detalle: la cuenta no acepta movimiento'); END;
 
 CREATE TRIGGER trg_con_periodo_contable__estado BEFORE UPDATE OF estado ON con_periodo_contable
 WHEN NOT ((OLD.estado = 'ABIERTO' AND NEW.estado = 'CERRADO') OR (OLD.estado = 'CERRADO' AND NEW.estado = 'B11_VALIDADO') OR (OLD.estado = 'B11_VALIDADO' AND NEW.estado = 'REPORTES_ENVIADOS'))
-BEGIN SELECT RAISE(ABORT, 'con_periodo_contable: transicion de estado no permitida; un periodo cerrado no se reabre'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-015: con_periodo_contable: transicion de estado no permitida; un periodo cerrado no se reabre'); END;
 
 CREATE TRIGGER trg_con_periodo_contable__sin_borradores BEFORE UPDATE OF estado ON con_periodo_contable
 WHEN NEW.estado = 'CERRADO' AND EXISTS (SELECT 1 FROM con_asiento_contable WHERE periodo_contable_id = NEW.periodo_contable_id AND estado = 'BORRADOR')
-BEGIN SELECT RAISE(ABORT, 'con_periodo_contable: hay asientos en borrador'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-016: con_periodo_contable: hay asientos en borrador'); END;
 
 CREATE TRIGGER trg_aud_solicitud_aprobacion__estado_inicial BEFORE INSERT ON aud_solicitud_aprobacion
 WHEN NEW.estado <> 'PENDIENTE' OR NEW.aprobador_id IS NOT NULL OR NEW.fecha_resolucion IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'aud_solicitud_aprobacion: toda solicitud nace en estado PENDIENTE sin resolucion'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AUD-010: aud_solicitud_aprobacion: toda solicitud nace en estado PENDIENTE sin resolucion'); END;
+
 CREATE TRIGGER trg_aud_solicitud_aprobacion__resolver BEFORE UPDATE OF estado ON aud_solicitud_aprobacion
 WHEN OLD.estado <> 'PENDIENTE' OR NEW.aprobador_id IS NULL OR NEW.fecha_resolucion IS NULL
-BEGIN SELECT RAISE(ABORT, 'aud_solicitud_aprobacion: solo se resuelve una solicitud pendiente, con aprobador y fecha'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AUD-011: aud_solicitud_aprobacion: solo se resuelve una solicitud pendiente, con aprobador y fecha'); END;
 
 CREATE TRIGGER trg_aud_usuario_rol__incompatible BEFORE INSERT ON aud_usuario_rol
 WHEN EXISTS (SELECT 1 FROM aud_usuario_rol ur JOIN aud_incompatibilidad_rol ir
@@ -9427,7 +9568,7 @@ WHEN EXISTS (SELECT 1 FROM aud_usuario_rol ur JOIN aud_incompatibilidad_rol ir
           AND sr.hasta >= NEW.hasta
       )
     ))
-BEGIN SELECT RAISE(ABORT, 'aud_usuario_rol: el usuario tiene un rol incompatible en el mismo periodo'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AUD-012: aud_usuario_rol: el usuario tiene un rol incompatible en el mismo periodo'); END;
 
 CREATE TRIGGER trg_aud_usuario_rol__incompatible_update BEFORE UPDATE OF usuario_id, rol_id, desde, hasta ON aud_usuario_rol
 WHEN EXISTS (SELECT 1 FROM aud_usuario_rol ur JOIN aud_incompatibilidad_rol ir
@@ -9459,15 +9600,15 @@ WHEN EXISTS (SELECT 1 FROM aud_usuario_rol ur JOIN aud_incompatibilidad_rol ir
             AND sr.hasta >= ur.hasta
         ))
     ))
-BEGIN SELECT RAISE(ABORT, 'aud_usuario_rol: el cambio deja al usuario con un rol incompatible en el mismo periodo'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AUD-013: aud_usuario_rol: el cambio deja al usuario con un rol incompatible en el mismo periodo'); END;
 
 CREATE TRIGGER trg_tes_arqueo_caja__testigo_exigido BEFORE INSERT ON tes_arqueo_caja
 WHEN NEW.testigo_id IS NULL AND (NEW.tipo = 'SORPRESIVO' OR (SELECT exige_testigo_arqueo FROM reg_institucion LIMIT 1) IS NOT 0)
-BEGIN SELECT RAISE(ABORT, 'tes_arqueo_caja: la caja exige testigo del arqueo (el sorpresivo siempre lo lleva)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-TES-007: tes_arqueo_caja: la caja exige testigo del arqueo (el sorpresivo siempre lo lleva)'); END;
 
 CREATE TRIGGER trg_reg_vinculo_comun__tipo_entidad BEFORE INSERT ON reg_vinculo_comun
 WHEN ((SELECT tipo_entidad FROM reg_institucion WHERE institucion_id = NEW.institucion_id) = 'COMUNAL') <> (NEW.tipo = 'GEOGRAFICO')
-BEGIN SELECT RAISE(ABORT, 'reg_vinculo_comun: la caja comunal tiene vinculo geografico y la caja de ahorro gremial, institucional, laboral, familiar o barrial (SEPS-2025-0148 Arts. 4 y 5)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-002: reg_vinculo_comun: la caja comunal tiene vinculo geografico y la caja de ahorro gremial, institucional, laboral, familiar o barrial (SEPS-2025-0148 Arts. 4 y 5)'); END;
 
 CREATE TRIGGER trg_cre_credito__tasa_maxima_desembolso BEFORE UPDATE OF producto_id, fecha_desembolso, tasa_maxima_aplicada, tasa_efectiva_anual ON cre_credito
 WHEN NEW.fecha_desembolso IS NOT NULL AND (
@@ -9479,7 +9620,7 @@ WHEN NEW.fecha_desembolso IS NOT NULL AND (
    WHERE p.producto_id = NEW.producto_id AND tm.vigente_desde <= NEW.fecha_desembolso AND (tm.vigente_hasta IS NULL OR tm.vigente_hasta >= NEW.fecha_desembolso)
    ORDER BY tm.vigente_desde DESC LIMIT 1)
   OR NEW.tasa_efectiva_anual > NEW.tasa_maxima_aplicada)
-BEGIN SELECT RAISE(ABORT, 'cre_credito: al desembolsar, debe existir tasa maxima vigente del segmento y la tasa efectiva no puede superarla (Libro I Cap. XI Arts. 9 y 12)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-001: cre_credito: al desembolsar, debe existir tasa maxima vigente del segmento y la tasa efectiva no puede superarla (Libro I Cap. XI Arts. 9 y 12)'); END;
 
 CREATE TRIGGER trg_cre_credito__tasa_maxima_alta BEFORE INSERT ON cre_credito
 WHEN NEW.fecha_desembolso IS NOT NULL AND (
@@ -9491,27 +9632,27 @@ WHEN NEW.fecha_desembolso IS NOT NULL AND (
    WHERE p.producto_id = NEW.producto_id AND tm.vigente_desde <= NEW.fecha_desembolso AND (tm.vigente_hasta IS NULL OR tm.vigente_hasta >= NEW.fecha_desembolso)
    ORDER BY tm.vigente_desde DESC LIMIT 1)
   OR NEW.tasa_efectiva_anual > NEW.tasa_maxima_aplicada)
-BEGIN SELECT RAISE(ABORT, 'cre_credito: al desembolsar, debe existir tasa maxima vigente del segmento y la tasa efectiva no puede superarla (Libro I Cap. XI Arts. 9 y 12)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-002: cre_credito: al desembolsar, debe existir tasa maxima vigente del segmento y la tasa efectiva no puede superarla (Libro I Cap. XI Arts. 9 y 12)'); END;
 
 CREATE TRIGGER trg_cre_cargo_credito__sin_anatocismo BEFORE INSERT ON cre_cargo_credito
 WHEN NEW.base_capital_vencido > (SELECT capital - capital_pagado FROM cre_cuota_credito WHERE cuota_id = NEW.cuota_id)
-BEGIN SELECT RAISE(ABORT, 'cre_cargo_credito: la mora se liquida solo sobre el capital vencido de la cuota, nunca sobre intereses (Libro I Cap. XI Art. 37; COMYF Art. 130)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-003: cre_cargo_credito: la mora se liquida solo sobre el capital vencido de la cuota, nunca sobre intereses (Libro I Cap. XI Art. 37; COMYF Art. 130)'); END;
 
 CREATE TRIGGER trg_pla_alerta_lavado__oficial_vigente BEFORE INSERT ON pla_alerta_lavado
 WHEN (SELECT fecha_separacion FROM pla_oficial_cumplimiento WHERE oficial_id = NEW.oficial_id) IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'pla_alerta_lavado: la alerta se asigna al oficial de cumplimiento vigente, no a uno separado'); END;
+BEGIN SELECT RAISE(ABORT, 'E-PLA-001: pla_alerta_lavado: la alerta se asigna al oficial de cumplimiento vigente, no a uno separado'); END;
 
 CREATE TRIGGER trg_reg_parametro_normativo__articulo_vigente BEFORE INSERT ON reg_parametro_normativo
 WHEN (SELECT estado_vigencia FROM reg_articulo_norma WHERE articulo_id = NEW.articulo_id) = 'DEROGADO'
-BEGIN SELECT RAISE(ABORT, 'reg_parametro_normativo: el articulo que lo fundamenta esta derogado (DEC-65)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-003: reg_parametro_normativo: el articulo que lo fundamenta esta derogado (DEC-65)'); END;
 
 CREATE TRIGGER trg_reg_articulo_norma__derogar_sin_parametros BEFORE UPDATE OF estado_vigencia ON reg_articulo_norma
 WHEN NEW.estado_vigencia = 'DEROGADO' AND EXISTS (SELECT 1 FROM reg_parametro_normativo p WHERE p.articulo_id = NEW.articulo_id AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= NEW.fecha_derogacion))
-BEGIN SELECT RAISE(ABORT, 'reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta (DEC-65)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-004: reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta (DEC-65)'); END;
 
 CREATE TRIGGER trg_pla_oficial_cumplimiento__uno_vigente BEFORE INSERT ON pla_oficial_cumplimiento
 WHEN NEW.fecha_separacion IS NULL AND EXISTS (SELECT 1 FROM pla_oficial_cumplimiento WHERE fecha_separacion IS NULL)
-BEGIN SELECT RAISE(ABORT, 'pla_oficial_cumplimiento: registre antes la separacion del oficial vigente; hay un solo oficial vigente (SEPS-2025-0174 Art. 25)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-PLA-002: pla_oficial_cumplimiento: registre antes la separacion del oficial vigente; hay un solo oficial vigente (SEPS-2025-0174 Art. 25)'); END;
 
 CREATE TRIGGER trg_aud_bitacora_auditoria__con_sesion BEFORE INSERT ON aud_bitacora_auditoria
 WHEN NEW.sesion_usuario_id IS NULL
@@ -9527,59 +9668,59 @@ WHEN NEW.sesion_usuario_id IS NULL
       AND NOT EXISTS (SELECT 1 FROM aud_sesion_usuario)
     )
   )
-BEGIN SELECT RAISE(ABORT, 'aud_bitacora_auditoria: toda escritura necesita una sesion activa valida con resultado EXITO y fin NULL (ctx_sesion)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AUD-014: aud_bitacora_auditoria: toda escritura necesita una sesion activa valida con resultado EXITO y fin NULL (ctx_sesion)'); END;
 
 CREATE TRIGGER trg_cre_credito_origen__mismo_socio BEFORE INSERT ON cre_credito_origen
 WHEN (SELECT socio_id FROM cre_credito WHERE credito_id = NEW.credito_id) IS NOT (SELECT socio_id FROM cre_credito WHERE credito_id = NEW.credito_anterior_id)
-BEGIN SELECT RAISE(ABORT, 'cre_credito_origen: la operacion anterior debe ser del mismo socio (C01 V20.0)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-004: cre_credito_origen: la operacion anterior debe ser del mismo socio (C01 V20.0)'); END;
 
 CREATE TRIGGER trg_aho_movimiento_ahorro__secuencia BEFORE INSERT ON aho_movimiento_ahorro
 WHEN NEW.secuencia_movimiento <= COALESCE((SELECT max(m.secuencia_movimiento) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = NEW.cuenta_ahorro_id), 0)
-BEGIN SELECT RAISE(ABORT, 'aho_movimiento_ahorro: secuencia_movimiento debe ser estrictamente creciente por cuenta'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AHO-003: aho_movimiento_ahorro: secuencia_movimiento debe ser estrictamente creciente por cuenta'); END;
+
 CREATE TRIGGER trg_aho_movimiento_ahorro__saldo_resultante BEFORE INSERT ON aho_movimiento_ahorro
 WHEN NEW.saldo_resultante IS NOT COALESCE((SELECT m.saldo_resultante FROM aho_movimiento_ahorro m
   WHERE m.cuenta_ahorro_id = NEW.cuenta_ahorro_id AND m.componente_id = NEW.componente_id ORDER BY m.secuencia_movimiento DESC LIMIT 1), 0)
   + CASE NEW.naturaleza WHEN 'C' THEN NEW.valor ELSE -NEW.valor END
-BEGIN SELECT RAISE(ABORT, 'aho_movimiento_ahorro: el saldo resultante es el saldo anterior del componente mas o menos el valor; un retiro no puede dejarlo negativo'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AHO-004: aho_movimiento_ahorro: el saldo resultante es el saldo anterior del componente mas o menos el valor; un retiro no puede dejarlo negativo'); END;
+
 CREATE TRIGGER trg_aho_saldo_componente__protegido_ins BEFORE INSERT ON aho_saldo_componente
 WHEN NEW.saldo IS NOT COALESCE((SELECT sum(CASE WHEN m.naturaleza = 'C' THEN m.valor ELSE -m.valor END) FROM aho_movimiento_ahorro m
   WHERE m.cuenta_ahorro_id = NEW.cuenta_ahorro_id AND m.componente_id = NEW.componente_id), 0)
-BEGIN SELECT RAISE(ABORT, 'aho_saldo_componente: el saldo solo se crea respaldado por movimientos en aho_movimiento_ahorro'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AHO-005: aho_saldo_componente: el saldo solo se crea respaldado por movimientos en aho_movimiento_ahorro'); END;
+
 CREATE TRIGGER trg_aho_saldo_componente__protegido_upd BEFORE UPDATE OF cuenta_ahorro_id, componente_id, saldo ON aho_saldo_componente
 WHEN NEW.saldo IS NOT COALESCE((SELECT sum(CASE WHEN m.naturaleza = 'C' THEN m.valor ELSE -m.valor END) FROM aho_movimiento_ahorro m
   WHERE m.cuenta_ahorro_id = NEW.cuenta_ahorro_id AND m.componente_id = NEW.componente_id), 0)
-BEGIN SELECT RAISE(ABORT, 'aho_saldo_componente: el saldo solo cambia respaldado por movimientos en aho_movimiento_ahorro'); END;
-CREATE TRIGGER trg_aho_saldo_componente__no_delete BEFORE DELETE ON aho_saldo_componente
-WHEN OLD.saldo <> 0 OR EXISTS (SELECT 1 FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = OLD.cuenta_ahorro_id AND m.componente_id = OLD.componente_id)
-BEGIN SELECT RAISE(ABORT, 'aho_saldo_componente: no eliminable mientras registre saldo o movimientos'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AHO-006: aho_saldo_componente: el saldo solo cambia respaldado por movimientos en aho_movimiento_ahorro'); END;
 
 CREATE TRIGGER trg_tes_turno_caja__un_turno_por_caja BEFORE INSERT ON tes_turno_caja
 WHEN NEW.estado = 'ABIERTO' AND EXISTS (SELECT 1 FROM tes_turno_caja t WHERE t.caja_id = NEW.caja_id AND t.estado = 'ABIERTO')
-BEGIN SELECT RAISE(ABORT, 'tes_turno_caja: la caja ya tiene un turno abierto'); END;
+BEGIN SELECT RAISE(ABORT, 'E-TES-008: tes_turno_caja: la caja ya tiene un turno abierto'); END;
 
 CREATE TRIGGER trg_tes_turno_caja__un_turno_por_cajero BEFORE INSERT ON tes_turno_caja
 WHEN NEW.estado = 'ABIERTO' AND EXISTS (SELECT 1 FROM tes_turno_caja t WHERE t.cajero_id = NEW.cajero_id AND t.estado = 'ABIERTO')
-BEGIN SELECT RAISE(ABORT, 'tes_turno_caja: el cajero ya tiene un turno abierto en otra caja'); END;
+BEGIN SELECT RAISE(ABORT, 'E-TES-009: tes_turno_caja: el cajero ya tiene un turno abierto en otra caja'); END;
 
 CREATE TRIGGER trg_aho_movimiento_ahorro__cuenta_cancelada BEFORE INSERT ON aho_movimiento_ahorro
 WHEN (SELECT estado FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = NEW.cuenta_ahorro_id) = 'CANCELADA'
-BEGIN SELECT RAISE(ABORT, 'aho_movimiento_ahorro: una cuenta cancelada no recibe movimientos'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AHO-007: aho_movimiento_ahorro: una cuenta cancelada no recibe movimientos'); END;
 
 CREATE TRIGGER trg_con_asiento_contable__fecha_en_periodo BEFORE INSERT ON con_asiento_contable
 WHEN NOT EXISTS (SELECT 1 FROM con_periodo_contable p JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id
   WHERE p.periodo_contable_id = NEW.periodo_contable_id
     AND CAST(strftime('%Y', NEW.fecha) AS INTEGER) = e.anio AND CAST(strftime('%m', NEW.fecha) AS INTEGER) = p.mes)
-BEGIN SELECT RAISE(ABORT, 'con_asiento_contable: la fecha del asiento debe caer en el mes y el ejercicio de su periodo contable'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-017: con_asiento_contable: la fecha del asiento debe caer en el mes y el ejercicio de su periodo contable'); END;
 
 CREATE TRIGGER trg_tes_transaccion__tipo_permitido BEFORE INSERT ON tes_transaccion
 WHEN (SELECT permitida_norma FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) IS NOT 1
-BEGIN SELECT RAISE(ABORT, 'tes_transaccion: operacion no permitida por la JPRF (Art. 316)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-TES-010: tes_transaccion: operacion no permitida por la JPRF (Art. 316)'); END;
 
 CREATE TRIGGER trg_cre_politica_provision__dentro_rango BEFORE INSERT ON cre_politica_provision
 WHEN NOT EXISTS (SELECT 1 FROM cre_matriz_calificacion m WHERE m.matriz_calificacion_id = NEW.matriz_calificacion_id
   AND NEW.pct_provision BETWEEN m.pct_minimo AND m.pct_maximo AND NEW.vigente_desde >= m.vigente_desde
   AND (m.vigente_hasta IS NULL OR NEW.vigente_desde <= m.vigente_hasta))
-BEGIN SELECT RAISE(ABORT, 'cre_politica_provision: porcentaje fuera del rango de la banda o banda no vigente (Art. 60)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-005: cre_politica_provision: porcentaje fuera del rango de la banda o banda no vigente (Art. 60)'); END;
 
 CREATE TRIGGER trg_cre_corte_credito__banda_insert BEFORE INSERT ON cre_corte_credito
 WHEN NEW.forma_cancelacion IS NULL AND NOT EXISTS (
@@ -9589,7 +9730,7 @@ WHEN NEW.forma_cancelacion IS NULL AND NOT EXISTS (
     AND m.categoria = NEW.categoria
     AND (NEW.valor_castigado > 0 OR NEW.dias_mora BETWEEN m.dias_desde AND COALESCE(m.dias_hasta, 1000000))
     AND p.vigente_desde <= NEW.fecha_corte AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= NEW.fecha_corte))
-BEGIN SELECT RAISE(ABORT, 'cre_corte_credito: la categoria no corresponde al segmento y a los dias de mora, o la politica no esta vigente (Art. 44; C02 V20.0)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-006: cre_corte_credito: la categoria no corresponde al segmento y a los dias de mora, o la politica no esta vigente (Art. 44; C02 V20.0)'); END;
 
 CREATE TRIGGER trg_cre_calificacion_activo__banda_insert BEFORE INSERT ON cre_calificacion_activo
 WHEN NOT EXISTS (
@@ -9597,7 +9738,7 @@ WHEN NOT EXISTS (
   WHERE p.politica_provision_id = NEW.politica_provision_id AND m.tipo_activo = NEW.tipo_activo AND m.categoria = NEW.categoria
     AND (m.metodo <> 'DIAS_MORA' OR NEW.dias_mora BETWEEN m.dias_desde AND COALESCE(m.dias_hasta, 1000000) OR (NEW.fecha_exigibilidad IS NULL AND m.categoria = 'E'))
     AND p.vigente_desde <= NEW.fecha_corte AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= NEW.fecha_corte))
-BEGIN SELECT RAISE(ABORT, 'cre_calificacion_activo: la categoria no corresponde al tipo de activo y a los dias de mora, o la politica no esta vigente (Arts. 46, 63, 65, 67)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-007: cre_calificacion_activo: la categoria no corresponde al tipo de activo y a los dias de mora, o la politica no esta vigente (Arts. 46, 63, 65, 67)'); END;
 
 CREATE TRIGGER trg_cre_corte_credito__banda_update BEFORE UPDATE OF categoria, dias_mora, politica_provision_id, valor_castigado, forma_cancelacion ON cre_corte_credito
 WHEN NEW.forma_cancelacion IS NULL AND NOT EXISTS (
@@ -9607,7 +9748,7 @@ WHEN NEW.forma_cancelacion IS NULL AND NOT EXISTS (
     AND m.categoria = NEW.categoria
     AND (NEW.valor_castigado > 0 OR NEW.dias_mora BETWEEN m.dias_desde AND COALESCE(m.dias_hasta, 1000000))
     AND p.vigente_desde <= NEW.fecha_corte AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= NEW.fecha_corte))
-BEGIN SELECT RAISE(ABORT, 'cre_corte_credito: la categoria no corresponde al segmento y a los dias de mora, o la politica no esta vigente (Art. 44; C02 V20.0)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-008: cre_corte_credito: la categoria no corresponde al segmento y a los dias de mora, o la politica no esta vigente (Art. 44; C02 V20.0)'); END;
 
 CREATE TRIGGER trg_cre_calificacion_activo__banda_update BEFORE UPDATE OF categoria, dias_mora, politica_provision_id, tipo_activo ON cre_calificacion_activo
 WHEN NOT EXISTS (
@@ -9615,94 +9756,97 @@ WHEN NOT EXISTS (
   WHERE p.politica_provision_id = NEW.politica_provision_id AND m.tipo_activo = NEW.tipo_activo AND m.categoria = NEW.categoria
     AND (m.metodo <> 'DIAS_MORA' OR NEW.dias_mora BETWEEN m.dias_desde AND COALESCE(m.dias_hasta, 1000000) OR (NEW.fecha_exigibilidad IS NULL AND m.categoria = 'E'))
     AND p.vigente_desde <= NEW.fecha_corte AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= NEW.fecha_corte))
-BEGIN SELECT RAISE(ABORT, 'cre_calificacion_activo: la categoria no corresponde al tipo de activo y a los dias de mora, o la politica no esta vigente (Arts. 46, 63, 65, 67)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-009: cre_calificacion_activo: la categoria no corresponde al tipo de activo y a los dias de mora, o la politica no esta vigente (Arts. 46, 63, 65, 67)'); END;
 
 CREATE TRIGGER trg_cre_informe_calificacion__estado_inicial BEFORE INSERT ON cre_informe_calificacion
 WHEN NEW.estado <> 'BORRADOR' OR NEW.resolucion_directivo_id IS NOT NULL OR NEW.resolucion_control_id IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion: todo informe nace en estado BORRADOR sin resoluciones asignadas'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-010: cre_informe_calificacion: todo informe nace en estado BORRADOR sin resoluciones asignadas'); END;
+
 CREATE TRIGGER trg_cre_informe_calificacion__estado BEFORE UPDATE OF estado ON cre_informe_calificacion
 WHEN NOT ((OLD.estado = 'BORRADOR' AND NEW.estado = 'APROBADO') OR (OLD.estado = 'APROBADO' AND NEW.estado = 'PRESENTADO') OR OLD.estado = NEW.estado)
-BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion: transicion de estado no permitida'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-011: cre_informe_calificacion: transicion de estado no permitida'); END;
 
 CREATE TRIGGER trg_cre_informe_calificacion__congelado BEFORE UPDATE OF firmado_representante, resolucion_directivo_id, resolucion_control_id, archivo_id, asiento_id, recomendaciones ON cre_informe_calificacion
 WHEN OLD.estado <> 'BORRADOR'
-BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion: un informe aprobado no se modifica'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-012: cre_informe_calificacion: un informe aprobado no se modifica'); END;
 
 CREATE TRIGGER trg_cre_informe_calificacion__organos BEFORE UPDATE OF resolucion_directivo_id, resolucion_control_id ON cre_informe_calificacion
 WHEN (NEW.resolucion_directivo_id IS NOT NULL AND (SELECT o.tipo FROM gob_resolucion_organo r JOIN gob_sesion s ON s.sesion_id = r.sesion_id JOIN gob_organo o ON o.organo_id = s.organo_id WHERE r.resolucion_id = NEW.resolucion_directivo_id) IS NOT 'DIRECTIVO')
   OR (NEW.resolucion_control_id IS NOT NULL AND (SELECT o.tipo FROM gob_resolucion_organo r JOIN gob_sesion s ON s.sesion_id = r.sesion_id JOIN gob_organo o ON o.organo_id = s.organo_id WHERE r.resolucion_id = NEW.resolucion_control_id) IS NOT 'CONTROL')
-BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion: cada resolucion debe ser del organo que corresponde (Disposicion General Segunda)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-013: cre_informe_calificacion: cada resolucion debe ser del organo que corresponde (Disposicion General Segunda)'); END;
 
 CREATE TRIGGER trg_reg_historial_grupo__segmento_g3 BEFORE INSERT ON reg_historial_grupo
 WHEN ((SELECT codigo FROM reg_grupo_caja WHERE grupo_id = NEW.grupo_id) = 'G3') <> (NEW.segmento_sfps IS NOT NULL)
-BEGIN SELECT RAISE(ABORT, 'reg_historial_grupo: el segmento de la JPRF-F-2023-074 se registra solo, y siempre, en el grupo 3 (SEPS 0174 DG 1.a)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-005: reg_historial_grupo: el segmento de la JPRF-F-2023-074 se registra solo, y siempre, en el grupo 3 (SEPS 0174 DG 1.a)'); END;
 
 CREATE TRIGGER trg_reg_historial_grupo__grupo_por_activos BEFORE INSERT ON reg_historial_grupo
 WHEN NOT EXISTS (SELECT 1 FROM reg_grupo_caja g WHERE g.grupo_id = NEW.grupo_id AND NEW.activos_totales >= g.activos_desde
   AND (g.activos_hasta IS NULL OR NEW.activos_totales <= g.activos_hasta))
-BEGIN SELECT RAISE(ABORT, 'reg_historial_grupo: el grupo no corresponde a los activos totales (SEPS 0148 Art. 14)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-006: reg_historial_grupo: el grupo no corresponde a los activos totales (SEPS 0148 Art. 14)'); END;
 
 CREATE TRIGGER trg_gob_verificacion_requisito__cargo BEFORE INSERT ON gob_verificacion_requisito
 WHEN NOT EXISTS (SELECT 1 FROM gob_dignatario d JOIN gob_organo o ON o.organo_id = d.organo_id JOIN reg_requisito_cargo r ON r.requisito_id = NEW.requisito_id
   WHERE d.dignatario_id = NEW.dignatario_id AND ((r.cargo = 'REPRESENTANTE_LEGAL' AND d.cargo = 'REPRESENTANTE_LEGAL') OR (r.cargo = 'VOCAL' AND o.tipo IN ('DIRECTIVO', 'CONTROL') AND d.cargo IN ('PRESIDENTE', 'VICEPRESIDENTE', 'SECRETARIO', 'VOCAL')))
     AND r.vigente_desde <= NEW.fecha AND (r.vigente_hasta IS NULL OR r.vigente_hasta >= NEW.fecha))
-BEGIN SELECT RAISE(ABORT, 'gob_verificacion_requisito: el requisito no corresponde al cargo del dignatario o no esta vigente a la fecha'); END;
+BEGIN SELECT RAISE(ABORT, 'E-GOB-001: gob_verificacion_requisito: el requisito no corresponde al cargo del dignatario o no esta vigente a la fecha'); END;
 
 CREATE TRIGGER trg_cre_informe_calificacion__cobertura_100 BEFORE UPDATE OF estado ON cre_informe_calificacion
 WHEN NEW.estado = 'APROBADO' AND OLD.estado = 'BORRADOR'
   AND (SELECT COALESCE(sum(ajuste_requerido), 0) FROM cre_informe_calificacion_linea WHERE informe_calificacion_id = NEW.informe_calificacion_id) > 0
   AND NOT EXISTS (SELECT 1 FROM con_asiento_contable a WHERE a.asiento_id = NEW.asiento_id AND a.estado = 'APROBADO' AND a.tipo = 'PROVISION'
     AND a.total_debe >= (SELECT sum(ajuste_requerido) FROM cre_informe_calificacion_linea WHERE informe_calificacion_id = NEW.informe_calificacion_id))
-BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion: cada categoria debe cubrir el 100 % de su provision minima; falta el asiento de provision aprobado por la suma de los ajustes'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-014: cre_informe_calificacion: cada categoria debe cubrir el 100 % de su provision minima; falta el asiento de provision aprobado por la suma de los ajustes'); END;
 
 CREATE TRIGGER trg_cre_calificacion_activo__antiguo_e BEFORE INSERT ON cre_calificacion_activo
 WHEN NEW.tipo_activo IN ('CUENTA_POR_COBRAR', 'OTRO_ACTIVO')
   AND (NEW.fecha_exigibilidad IS NULL OR NEW.dias_mora > (SELECT valor FROM reg_parametro_normativo WHERE codigo = 'DIAS_ALERTA_CASTIGO'
        AND vigente_desde <= NEW.fecha_corte AND (vigente_hasta IS NULL OR vigente_hasta >= NEW.fecha_corte)))
   AND NOT (NEW.categoria = 'E' AND NEW.provision_constituida = NEW.saldo)
-BEGIN SELECT RAISE(ABORT, 'cre_calificacion_activo: sin fecha de vencimiento o con mas de DIAS_ALERTA_CASTIGO dias va en E con provision total y se castiga'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-015: cre_calificacion_activo: sin fecha de vencimiento o con mas de DIAS_ALERTA_CASTIGO dias va en E con provision total y se castiga'); END;
 
 CREATE TRIGGER trg_rep_reporte_emitido_linea__generado BEFORE INSERT ON rep_reporte_emitido_linea
 WHEN (SELECT estado FROM rep_reporte_emitido WHERE reporte_emitido_id = NEW.reporte_emitido_id) IS NOT 'GENERADO'
-BEGIN SELECT RAISE(ABORT, 'rep_reporte_emitido_linea: solo se agregan renglones a una emision recien generada'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REP-001: rep_reporte_emitido_linea: solo se agregan renglones a una emision recien generada'); END;
 
 CREATE TRIGGER trg_rep_reporte_emitido__estado_inicial BEFORE INSERT ON rep_reporte_emitido
 WHEN NEW.estado <> 'GENERADO' OR NEW.firmado_contador IS NOT NULL OR NEW.firmado_representante IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'rep_reporte_emitido: toda emision nace en estado GENERADO y sin firmantes'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REP-002: rep_reporte_emitido: toda emision nace en estado GENERADO y sin firmantes'); END;
+
 CREATE TRIGGER trg_rep_reporte_emitido__firmantes_distintos BEFORE UPDATE OF estado, firmado_contador, firmado_representante ON rep_reporte_emitido
 WHEN NEW.firmado_contador IS NOT NULL AND NEW.firmado_representante IS NOT NULL
   AND (SELECT u.persona_id FROM aud_usuario u WHERE u.usuario_id = NEW.firmado_contador)
     = (SELECT s.persona_id FROM gob_dignatario d JOIN per_socio s ON s.socio_id = d.socio_id WHERE d.dignatario_id = NEW.firmado_representante)
-BEGIN SELECT RAISE(ABORT, 'rep_reporte_emitido: el contador y el representante legal firmantes deben ser personas distintas'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REP-003: rep_reporte_emitido: el contador y el representante legal firmantes deben ser personas distintas'); END;
+
 CREATE TRIGGER trg_rep_reporte_emitido__estado BEFORE UPDATE OF estado ON rep_reporte_emitido
 WHEN NOT (OLD.estado = NEW.estado
   OR (OLD.estado = 'GENERADO' AND NEW.estado = 'VALIDADO')
   OR (OLD.estado = 'VALIDADO' AND NEW.estado IN ('FIRMADO', 'ENVIADO'))
   OR (OLD.estado = 'ENVIADO' AND NEW.estado IN ('ACEPTADO', 'RECHAZADO'))
   OR (OLD.estado IN ('FIRMADO', 'ACEPTADO', 'RECHAZADO') AND NEW.estado = 'REEMPLAZADO'))
-BEGIN SELECT RAISE(ABORT, 'rep_reporte_emitido: transicion de estado no permitida'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REP-004: rep_reporte_emitido: transicion de estado no permitida'); END;
 
 CREATE TRIGGER trg_rep_reporte_emitido__firma_congelada BEFORE UPDATE OF firmado_contador, firmado_representante ON rep_reporte_emitido
 WHEN OLD.estado NOT IN ('GENERADO', 'VALIDADO')
-BEGIN SELECT RAISE(ABORT, 'rep_reporte_emitido: una emision firmada no cambia de firmantes'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REP-005: rep_reporte_emitido: una emision firmada no cambia de firmantes'); END;
 
 CREATE TRIGGER trg_rep_reporte_emitido__cuadre BEFORE UPDATE OF estado ON rep_reporte_emitido
 WHEN NEW.estado = 'VALIDADO' AND OLD.estado = 'GENERADO'
   AND EXISTS (SELECT 1 FROM rep_reporte_emitido_linea l WHERE l.reporte_emitido_id = NEW.reporte_emitido_id AND l.tipo = 'CUADRE' AND l.resultado = 'NO_CUADRA')
-BEGIN SELECT RAISE(ABORT, 'rep_reporte_emitido: ninguna estructura se valida si algun cuadre contra la contabilidad no cuadra'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REP-006: rep_reporte_emitido: ninguna estructura se valida si algun cuadre contra la contabilidad no cuadra'); END;
 
 CREATE TRIGGER trg_rep_reporte_emitido__dependencia BEFORE UPDATE OF estado ON rep_reporte_emitido
 WHEN NEW.estado = 'ENVIADO' AND NEW.estructura_id IS NOT NULL
   AND (SELECT requiere_estructura_id FROM rep_estructura_reporte WHERE estructura_id = NEW.estructura_id) IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM rep_reporte_emitido r WHERE r.fecha_corte = NEW.fecha_corte AND r.estado = 'ACEPTADO'
     AND r.estructura_id = (SELECT requiere_estructura_id FROM rep_estructura_reporte WHERE estructura_id = NEW.estructura_id))
-BEGIN SELECT RAISE(ABORT, 'rep_reporte_emitido: la estructura requerida del mismo corte debe estar aceptada antes de enviar esta'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REP-007: rep_reporte_emitido: la estructura requerida del mismo corte debe estar aceptada antes de enviar esta'); END;
 
 CREATE TRIGGER trg_rep_reporte_emitido__version BEFORE INSERT ON rep_reporte_emitido
 WHEN NEW.reemplaza_emision_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM rep_reporte_emitido o WHERE o.reporte_emitido_id = NEW.reemplaza_emision_id
   AND o.version + 1 = NEW.version AND o.tipo = NEW.tipo AND o.fecha_corte = NEW.fecha_corte
   AND o.estructura_id IS NEW.estructura_id AND o.tipo_estado IS NEW.tipo_estado)
-BEGIN SELECT RAISE(ABORT, 'rep_reporte_emitido: un reemplazo es del mismo reporte y corte, con la version siguiente'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REP-008: rep_reporte_emitido: un reemplazo es del mismo reporte y corte, con la version siguiente'); END;
 
 CREATE TRIGGER trg_rep_reporte_emitido__marca_reemplazada AFTER INSERT ON rep_reporte_emitido
 WHEN NEW.reemplaza_emision_id IS NOT NULL
@@ -9710,262 +9854,32 @@ BEGIN UPDATE rep_reporte_emitido SET estado = 'REEMPLAZADO' WHERE reporte_emitid
 
 CREATE TRIGGER trg_cre_informe_calificacion_linea__borrador BEFORE INSERT ON cre_informe_calificacion_linea
 WHEN (SELECT estado FROM cre_informe_calificacion WHERE informe_calificacion_id = NEW.informe_calificacion_id) IS NOT 'BORRADOR'
-BEGIN SELECT RAISE(ABORT, 'cre_informe_calificacion_linea: solo se agregan renglones a un informe en borrador'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CRE-016: cre_informe_calificacion_linea: solo se agregan renglones a un informe en borrador'); END;
 
 CREATE TRIGGER trg_con_rol_pagos__estado BEFORE UPDATE OF estado ON con_rol_pagos
 WHEN NOT ((OLD.estado = 'BORRADOR' AND NEW.estado = 'APROBADO') OR (OLD.estado = 'APROBADO' AND NEW.estado = 'PAGADO') OR OLD.estado = NEW.estado)
-BEGIN SELECT RAISE(ABORT, 'con_rol_pagos: transicion de estado no permitida'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-018: con_rol_pagos: transicion de estado no permitida'); END;
 
 CREATE TRIGGER trg_con_rol_pagos__aprobado_congelado BEFORE UPDATE OF aprobado_por ON con_rol_pagos
 WHEN OLD.estado <> 'BORRADOR'
-BEGIN SELECT RAISE(ABORT, 'con_rol_pagos: un rol aprobado no cambia de aprobador'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-019: con_rol_pagos: un rol aprobado no cambia de aprobador'); END;
 
 CREATE TRIGGER trg_con_rol_pagos_detalle__borrador BEFORE INSERT ON con_rol_pagos_detalle
 WHEN (SELECT estado FROM con_rol_pagos WHERE rol_pagos_id = NEW.rol_pagos_id) IS NOT 'BORRADOR'
-BEGIN SELECT RAISE(ABORT, 'con_rol_pagos_detalle: solo se agregan lineas a un rol en borrador'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-020: con_rol_pagos_detalle: solo se agregan lineas a un rol en borrador'); END;
 
 CREATE TRIGGER trg_aho_interes_ahorro_diario__base_360 BEFORE INSERT ON aho_interes_ahorro_diario
 WHEN NEW.base_dias IS NOT (SELECT valor FROM reg_parametro_normativo WHERE codigo = 'BASE_DIAS_ANIO'
   AND vigente_desde <= NEW.fecha AND (vigente_hasta IS NULL OR vigente_hasta >= NEW.fecha))
-BEGIN SELECT RAISE(ABORT, 'aho_interes_ahorro_diario: la base de dias debe ser la del parametro BASE_DIAS_ANIO vigente (Codificacion JPRF L. I Cap. X Art. 45)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AHO-008: aho_interes_ahorro_diario: la base de dias debe ser la del parametro BASE_DIAS_ANIO vigente (Codificacion JPRF L. I Cap. X Art. 45)'); END;
 
 CREATE TRIGGER trg_tes_arqueo_caja__testigo_distinto BEFORE INSERT ON tes_arqueo_caja
 WHEN NEW.turno_id IS NOT NULL AND NEW.testigo_id = (SELECT cajero_id FROM tes_turno_caja WHERE turno_id = NEW.turno_id)
-BEGIN SELECT RAISE(ABORT, 'tes_arqueo_caja: el testigo no puede ser el cajero del turno'); END;
-CREATE TRIGGER trg_aud_comando_procesado__no_delete BEFORE DELETE ON aud_comando_procesado
-BEGIN SELECT RAISE(ABORT, 'aud_comando_procesado: registro no eliminable (I)'); END;
-CREATE TRIGGER trg_aud_comando_procesado__solo_insercion BEFORE UPDATE ON aud_comando_procesado
-BEGIN SELECT RAISE(ABORT, 'aud_comando_procesado: registro inmutable'); END;
-CREATE TRIGGER trg_aud_ejecucion_proceso__no_delete BEFORE DELETE ON aud_ejecucion_proceso
-BEGIN SELECT RAISE(ABORT, 'aud_ejecucion_proceso: registro no eliminable (I)'); END;
-CREATE TRIGGER trg_aud_ejecucion_proceso__aud_insert AFTER INSERT ON aud_ejecucion_proceso
-BEGIN
-  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
-  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_ejecucion_proceso', x.rid, 'INSERT', x.ant, x.nue, x.prev,
-         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_ejecucion_proceso|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
-  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.ejecucion_id AS TEXT) AS rid,
-               NULL AS ant, json_object('ejecucion_id', NEW.ejecucion_id, 'proceso_codigo', NEW.proceso_codigo, 'fecha_negocio', NEW.fecha_negocio, 'usuario_sistema_id', NEW.usuario_sistema_id, 'estado', NEW.estado, 'reintentos', NEW.reintentos, 'respaldo_verificado', NEW.respaldo_verificado) AS nue,
-               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
-END;
-CREATE TRIGGER trg_aud_ejecucion_proceso__aud_update AFTER UPDATE ON aud_ejecucion_proceso
-BEGIN
-  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
-  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_ejecucion_proceso', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
-         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_ejecucion_proceso|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
-  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.ejecucion_id AS TEXT) AS rid,
-               json_object('ejecucion_id', OLD.ejecucion_id, 'proceso_codigo', OLD.proceso_codigo, 'fecha_negocio', OLD.fecha_negocio, 'usuario_sistema_id', OLD.usuario_sistema_id, 'estado', OLD.estado, 'reintentos', OLD.reintentos, 'respaldo_verificado', OLD.respaldo_verificado) AS ant,
-               json_object('ejecucion_id', NEW.ejecucion_id, 'proceso_codigo', NEW.proceso_codigo, 'fecha_negocio', NEW.fecha_negocio, 'usuario_sistema_id', NEW.usuario_sistema_id, 'estado', NEW.estado, 'reintentos', NEW.reintentos, 'respaldo_verificado', NEW.respaldo_verificado) AS nue,
-               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
-END;
-CREATE TRIGGER trg_aud_ejecucion_proceso__actor_sesion_usuario_sistema_id_ins BEFORE INSERT ON aud_ejecucion_proceso
-WHEN NEW.usuario_sistema_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'aud_ejecucion_proceso.usuario_sistema_id: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_aud_solicitud_aprobacion__actor_sesion_solicitante_id_ins BEFORE INSERT ON aud_solicitud_aprobacion
-WHEN NEW.solicitante_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'aud_solicitud_aprobacion.solicitante_id: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_aud_usuario_rol__actor_sesion_asignado_por_ins BEFORE INSERT ON aud_usuario_rol
-WHEN NEW.asignado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'aud_usuario_rol.asignado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_cmp_archivo_digital__actor_sesion_registrado_por_ins BEFORE INSERT ON cmp_archivo_digital
-WHEN NEW.registrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'cmp_archivo_digital.registrado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_con_asiento_contable__actor_sesion_elaborado_por_ins BEFORE INSERT ON con_asiento_contable
-WHEN NEW.elaborado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'con_asiento_contable.elaborado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_con_rol_pagos__actor_sesion_elaborado_por_ins BEFORE INSERT ON con_rol_pagos
-WHEN NEW.elaborado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'con_rol_pagos.elaborado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_cre_informe_calificacion__actor_sesion_elaborado_por_ins BEFORE INSERT ON cre_informe_calificacion
-WHEN NEW.elaborado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'cre_informe_calificacion.elaborado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_reg_conflicto_normativo__actor_sesion_analizado_por_ins BEFORE INSERT ON reg_conflicto_normativo
-WHEN NEW.analizado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'reg_conflicto_normativo.analizado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_rep_reporte_emitido__actor_sesion_elaborado_por_ins BEFORE INSERT ON rep_reporte_emitido
-WHEN NEW.elaborado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'rep_reporte_emitido.elaborado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_tes_arqueo_caja__actor_sesion_realizado_por_ins BEFORE INSERT ON tes_arqueo_caja
-WHEN NEW.realizado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'tes_arqueo_caja.realizado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_tes_conciliacion_bancaria__actor_sesion_elaborado_por_ins BEFORE INSERT ON tes_conciliacion_bancaria
-WHEN NEW.elaborado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'tes_conciliacion_bancaria.elaborado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_tes_transaccion__actor_sesion_registrado_por_ins BEFORE INSERT ON tes_transaccion
-WHEN NEW.registrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'tes_transaccion.registrado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_aud_seguimiento__actor_sesion_verificado_por_ins BEFORE INSERT ON aud_seguimiento
-WHEN NEW.verificado_por IS NOT NULL
- AND NEW.verificado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'aud_seguimiento.verificado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_aud_solicitud_aprobacion__actor_sesion_aprobador_id_ins BEFORE INSERT ON aud_solicitud_aprobacion
-WHEN NEW.aprobador_id IS NOT NULL
- AND NEW.aprobador_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'aud_solicitud_aprobacion.aprobador_id: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_con_asiento_contable__actor_sesion_aprobado_por_ins BEFORE INSERT ON con_asiento_contable
-WHEN NEW.aprobado_por IS NOT NULL
- AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'con_asiento_contable.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_con_periodo_contable__actor_sesion_cerrado_por_ins BEFORE INSERT ON con_periodo_contable
-WHEN NEW.cerrado_por IS NOT NULL
- AND NEW.cerrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'con_periodo_contable.cerrado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_con_rol_pagos__actor_sesion_aprobado_por_ins BEFORE INSERT ON con_rol_pagos
-WHEN NEW.aprobado_por IS NOT NULL
- AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'con_rol_pagos.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_cre_analisis_credito__actor_sesion_analista_id_ins BEFORE INSERT ON cre_analisis_credito
-WHEN NEW.analista_id IS NOT NULL
- AND NEW.analista_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'cre_analisis_credito.analista_id: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_cre_excepcion_credito__actor_sesion_aprobado_por_ins BEFORE INSERT ON cre_excepcion_credito
-WHEN NEW.aprobado_por IS NOT NULL
- AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'cre_excepcion_credito.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_cre_revision_cartera__actor_sesion_revisado_por_ins BEFORE INSERT ON cre_revision_cartera
-WHEN NEW.revisado_por IS NOT NULL
- AND NEW.revisado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'cre_revision_cartera.revisado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_pla_debida_diligencia__actor_sesion_analista_id_ins BEFORE INSERT ON pla_debida_diligencia
-WHEN NEW.analista_id IS NOT NULL
- AND NEW.analista_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'pla_debida_diligencia.analista_id: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_pla_declaracion_pep__actor_sesion_aprobado_por_ins BEFORE INSERT ON pla_declaracion_pep
-WHEN NEW.aprobado_por IS NOT NULL
- AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'pla_declaracion_pep.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_rep_reporte_emitido__actor_sesion_firmado_contador_ins BEFORE INSERT ON rep_reporte_emitido
-WHEN NEW.firmado_contador IS NOT NULL
- AND NEW.firmado_contador IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'rep_reporte_emitido.firmado_contador: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_tes_conciliacion_bancaria__actor_sesion_revisado_por_ins BEFORE INSERT ON tes_conciliacion_bancaria
-WHEN NEW.revisado_por IS NOT NULL
- AND NEW.revisado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'tes_conciliacion_bancaria.revisado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_tes_transaccion__actor_sesion_aprobado_por_ins BEFORE INSERT ON tes_transaccion
-WHEN NEW.aprobado_por IS NOT NULL
- AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'tes_transaccion.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_aud_ejecucion_proceso__actor_sesion_usuario_sistema_id_upd BEFORE UPDATE OF usuario_sistema_id ON aud_ejecucion_proceso
-WHEN NEW.usuario_sistema_id IS NOT NULL
- AND NEW.usuario_sistema_id IS NOT OLD.usuario_sistema_id
- AND NEW.usuario_sistema_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'aud_ejecucion_proceso.usuario_sistema_id: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_aud_solicitud_aprobacion__actor_sesion_aprobador_id_upd BEFORE UPDATE OF aprobador_id ON aud_solicitud_aprobacion
-WHEN NEW.aprobador_id IS NOT NULL
- AND NEW.aprobador_id IS NOT OLD.aprobador_id
- AND NEW.aprobador_id IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'aud_solicitud_aprobacion.aprobador_id: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_aud_usuario_rol__actor_sesion_asignado_por_upd BEFORE UPDATE OF asignado_por ON aud_usuario_rol
-WHEN NEW.asignado_por IS NOT NULL
- AND NEW.asignado_por IS NOT OLD.asignado_por
- AND NEW.asignado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'aud_usuario_rol.asignado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_con_asiento_contable__actor_sesion_aprobado_por_upd BEFORE UPDATE OF aprobado_por ON con_asiento_contable
-WHEN NEW.aprobado_por IS NOT NULL
- AND NEW.aprobado_por IS NOT OLD.aprobado_por
- AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'con_asiento_contable.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_con_periodo_contable__actor_sesion_cerrado_por_upd BEFORE UPDATE OF cerrado_por ON con_periodo_contable
-WHEN NEW.cerrado_por IS NOT NULL
- AND NEW.cerrado_por IS NOT OLD.cerrado_por
- AND NEW.cerrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'con_periodo_contable.cerrado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_con_rol_pagos__actor_sesion_aprobado_por_upd BEFORE UPDATE OF aprobado_por ON con_rol_pagos
-WHEN NEW.aprobado_por IS NOT NULL
- AND NEW.aprobado_por IS NOT OLD.aprobado_por
- AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'con_rol_pagos.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_pla_declaracion_pep__actor_sesion_aprobado_por_upd BEFORE UPDATE OF aprobado_por ON pla_declaracion_pep
-WHEN NEW.aprobado_por IS NOT NULL
- AND NEW.aprobado_por IS NOT OLD.aprobado_por
- AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'pla_declaracion_pep.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_rep_reporte_emitido__actor_sesion_firmado_contador_upd BEFORE UPDATE OF firmado_contador ON rep_reporte_emitido
-WHEN NEW.firmado_contador IS NOT NULL
- AND NEW.firmado_contador IS NOT OLD.firmado_contador
- AND NEW.firmado_contador IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'rep_reporte_emitido.firmado_contador: el actor debe coincidir con el usuario de la sesion activa');
-END;
-CREATE TRIGGER trg_tes_conciliacion_bancaria__actor_sesion_revisado_por_upd BEFORE UPDATE OF revisado_por ON tes_conciliacion_bancaria
-WHEN NEW.revisado_por IS NOT NULL
- AND NEW.revisado_por IS NOT OLD.revisado_por
- AND NEW.revisado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'tes_conciliacion_bancaria.revisado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-
--- Suplencia temporal de rol (SEPS-2025-0174 Art. 25, DEC-87 opcion a): solo Representante Legal -> Oficial de Cumplimiento, sin aprobacion previa obligatoria, registrada por el propio representante legal y <= PLAZO_SUPLENCIA_OC
-CREATE TRIGGER trg_aud_suplencia_rol__no_delete BEFORE DELETE ON aud_suplencia_rol
-BEGIN SELECT RAISE(ABORT, 'aud_suplencia_rol: registro no eliminable (V)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-TES-011: tes_arqueo_caja: el testigo no puede ser el cajero del turno'); END;
 
 CREATE TRIGGER trg_aud_suplencia_rol__estado_insert BEFORE INSERT ON aud_suplencia_rol
 WHEN NEW.estado <> 'VIGENTE'
-BEGIN SELECT RAISE(ABORT, 'aud_suplencia_rol: la suplencia solo puede registrarse en estado VIGENTE'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AUD-015: aud_suplencia_rol: la suplencia solo puede registrarse en estado VIGENTE'); END;
 
 CREATE TRIGGER trg_aud_suplencia_rol__transicion_estado BEFORE UPDATE ON aud_suplencia_rol
 WHEN OLD.estado <> 'VIGENTE'
@@ -9980,7 +9894,7 @@ WHEN OLD.estado <> 'VIGENTE'
   OR NEW.hasta IS NOT OLD.hasta
   OR NEW.motivo IS NOT OLD.motivo
   OR NEW.registrado_por IS NOT OLD.registrado_por
-BEGIN SELECT RAISE(ABORT, 'aud_suplencia_rol: solo se admite cerrar o revocar una suplencia VIGENTE con fecha_cierre >= desde sin alterar sus datos aprobados'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AUD-016: aud_suplencia_rol: solo se admite cerrar o revocar una suplencia VIGENTE con fecha_cierre >= desde sin alterar sus datos aprobados'); END;
 
 CREATE TRIGGER trg_aud_suplencia_rol__cierre_atomico_rol AFTER UPDATE OF estado, fecha_cierre ON aud_suplencia_rol
 WHEN OLD.estado = 'VIGENTE' AND NEW.estado IN ('FINALIZADA', 'REVOCADA')
@@ -9996,11 +9910,11 @@ END;
 
 CREATE TRIGGER trg_reg_parametro_normativo__tope_suplencia_oc_ins BEFORE INSERT ON reg_parametro_normativo
 WHEN NEW.codigo = 'PLAZO_SUPLENCIA_OC' AND NEW.valor > 30
-BEGIN SELECT RAISE(ABORT, 'reg_parametro_normativo: PLAZO_SUPLENCIA_OC no puede superar el tope legal de 30 dias termino (SEPS-2025-0174 Art. 25)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-007: reg_parametro_normativo: PLAZO_SUPLENCIA_OC no puede superar el tope legal de 30 dias termino (SEPS-2025-0174 Art. 25)'); END;
 
 CREATE TRIGGER trg_reg_parametro_normativo__tope_suplencia_oc_upd BEFORE UPDATE OF codigo, valor ON reg_parametro_normativo
 WHEN NEW.codigo = 'PLAZO_SUPLENCIA_OC' AND NEW.valor > 30
-BEGIN SELECT RAISE(ABORT, 'reg_parametro_normativo: PLAZO_SUPLENCIA_OC no puede superar el tope legal de 30 dias termino (SEPS-2025-0174 Art. 25)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-008: reg_parametro_normativo: PLAZO_SUPLENCIA_OC no puede superar el tope legal de 30 dias termino (SEPS-2025-0174 Art. 25)'); END;
 
 CREATE TRIGGER trg_aud_suplencia_rol__solo_rep_legal_oc BEFORE INSERT ON aud_suplencia_rol
 WHEN NEW.rol_titular_id <> '4c87f77b-deed-55a2-ac01-f70f80e03581'
@@ -10013,7 +9927,7 @@ WHEN NEW.rol_titular_id <> '4c87f77b-deed-55a2-ac01-f70f80e03581'
       AND COALESCE(ur.hasta, '9999-12-31') >= NEW.hasta
   )
   OR NEW.registrado_por IS NOT NEW.usuario_suplente_id
-BEGIN SELECT RAISE(ABORT, 'aud_suplencia_rol: la suplencia temporal solo aplica al Representante Legal vigente asumiendo Oficial de Cumplimiento y la registra el propio Representante Legal (SEPS-2025-0174 Arts. 24 num. 4 y 25)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AUD-017: aud_suplencia_rol: la suplencia temporal solo aplica al Representante Legal vigente asumiendo Oficial de Cumplimiento y la registra el propio Representante Legal (SEPS-2025-0174 Arts. 24 num. 4 y 25)'); END;
 
 CREATE TRIGGER trg_aud_suplencia_rol__plazo_maximo BEFORE INSERT ON aud_suplencia_rol
 WHEN (SELECT valor FROM reg_parametro_normativo
@@ -10032,17 +9946,7 @@ WHEN (SELECT valor FROM reg_parametro_normativo
         AND vigente_desde <= NEW.desde
         AND (vigente_hasta IS NULL OR vigente_hasta >= NEW.desde)
       ORDER BY vigente_desde DESC LIMIT 1)
-BEGIN SELECT RAISE(ABORT, 'aud_suplencia_rol: la duracion excede el parametro vigente PLAZO_SUPLENCIA_OC en dias termino'); END;
-
-CREATE TRIGGER trg_reg_feriado__no_delete BEFORE DELETE ON reg_feriado
-BEGIN SELECT RAISE(ABORT, 'reg_feriado: registro no eliminable (V)'); END;
-
-CREATE TRIGGER trg_reg_feriado__versionado BEFORE UPDATE OF feriado_id, fecha, nombre, ambito, vigente_desde, norma_id ON reg_feriado
-BEGIN SELECT RAISE(ABORT, 'reg_feriado: version inmutable; cerrar vigente_hasta y crear una nueva'); END;
-
-CREATE TRIGGER trg_reg_feriado__cierre_vigencia BEFORE UPDATE OF vigente_hasta ON reg_feriado
-WHEN OLD.vigente_hasta IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'reg_feriado: la vigencia ya estaba cerrada'); END;
+BEGIN SELECT RAISE(ABORT, 'E-AUD-018: aud_suplencia_rol: la duracion excede el parametro vigente PLAZO_SUPLENCIA_OC en dias termino'); END;
 
 CREATE TRIGGER trg_reg_feriado__sin_duplicado_vigente BEFORE INSERT ON reg_feriado
 WHEN EXISTS (
@@ -10052,92 +9956,8 @@ WHEN EXISTS (
     AND f.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31')
     AND NEW.vigente_desde <= COALESCE(f.vigente_hasta, '9999-12-31')
 )
-BEGIN SELECT RAISE(ABORT, 'reg_feriado: ya existe un feriado vigente para la misma fecha y ambito con vigencia solapada'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-009: reg_feriado: ya existe un feriado vigente para la misma fecha y ambito con vigencia solapada'); END;
 
-CREATE TRIGGER trg_reg_feriado__aud_insert AFTER INSERT ON reg_feriado
-BEGIN
-  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
-  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'reg_feriado', x.rid, 'INSERT', x.ant, x.nue, x.prev,
-         sha256(COALESCE(x.prev, '') || '|' || x.t || '|reg_feriado|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
-  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, NEW.feriado_id AS rid,
-               NULL AS ant, json_object('feriado_id', NEW.feriado_id, 'fecha', NEW.fecha, 'nombre', NEW.nombre, 'ambito', NEW.ambito, 'vigente_desde', NEW.vigente_desde, 'vigente_hasta', NEW.vigente_hasta, 'norma_id', NEW.norma_id) AS nue,
-               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
-END;
-
-CREATE TRIGGER trg_reg_feriado__aud_update AFTER UPDATE ON reg_feriado
-BEGIN
-  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
-  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'reg_feriado', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
-         sha256(COALESCE(x.prev, '') || '|' || x.t || '|reg_feriado|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
-  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, NEW.feriado_id AS rid,
-               json_object('fecha', OLD.fecha, 'nombre', OLD.nombre, 'ambito', OLD.ambito, 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta) AS ant,
-               json_object('fecha', NEW.fecha, 'nombre', NEW.nombre, 'ambito', NEW.ambito, 'vigente_desde', NEW.vigente_desde, 'vigente_hasta', NEW.vigente_hasta) AS nue,
-               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
-END;
-
-CREATE TRIGGER trg_reg_feriado__aud_delete AFTER DELETE ON reg_feriado
-BEGIN
-  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
-  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'reg_feriado', x.rid, 'DELETE', x.ant, x.nue, x.prev,
-         sha256(COALESCE(x.prev, '') || '|' || x.t || '|reg_feriado|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
-  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, OLD.feriado_id AS rid,
-               json_object('feriado_id', OLD.feriado_id, 'fecha', OLD.fecha) AS ant, NULL AS nue,
-               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
-END;
-
-CREATE TRIGGER trg_aud_suplencia_rol__sin_solape BEFORE INSERT ON aud_suplencia_rol
-WHEN EXISTS (
-  SELECT 1 FROM aud_suplencia_rol s
-  WHERE s.usuario_suplente_id = NEW.usuario_suplente_id
-    AND s.rol_suplido_id = NEW.rol_suplido_id
-    AND s.estado = 'VIGENTE'
-    AND s.desde <= NEW.hasta
-    AND NEW.desde <= s.hasta
-)
-BEGIN SELECT RAISE(ABORT, 'aud_suplencia_rol: ya existe una suplencia VIGENTE solapada para el mismo suplente'); END;
-
-CREATE TRIGGER trg_aud_suplencia_rol__actor_sesion_registrado_por_ins BEFORE INSERT ON aud_suplencia_rol
-WHEN NEW.registrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN SELECT RAISE(ABORT, 'aud_suplencia_rol.registrado_por: el actor debe coincidir con el usuario de la sesion activa'); END;
-
-CREATE TRIGGER trg_aud_suplencia_rol__actor_sesion_cerrado_por_upd BEFORE UPDATE OF cerrado_por ON aud_suplencia_rol
-WHEN NEW.cerrado_por IS NOT NULL
- AND NEW.cerrado_por IS NOT OLD.cerrado_por
- AND NEW.cerrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN SELECT RAISE(ABORT, 'aud_suplencia_rol.cerrado_por: el actor debe coincidir con el usuario de la sesion activa'); END;
-
-CREATE TRIGGER trg_aud_suplencia_rol__aud_insert AFTER INSERT ON aud_suplencia_rol
-BEGIN
-  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
-  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_suplencia_rol', x.rid, 'INSERT', x.ant, x.nue, x.prev,
-         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_suplencia_rol|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
-  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, NEW.suplencia_rol_id AS rid,
-               NULL AS ant, json_object('suplencia_rol_id', NEW.suplencia_rol_id, 'usuario_suplente_id', NEW.usuario_suplente_id, 'rol_titular_id', NEW.rol_titular_id, 'rol_suplido_id', NEW.rol_suplido_id, 'resolucion_organo_control_id', NEW.resolucion_organo_control_id, 'desde', NEW.desde, 'hasta', NEW.hasta, 'motivo', NEW.motivo, 'estado', NEW.estado, 'registrado_por', NEW.registrado_por) AS nue,
-               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
-END;
-
-CREATE TRIGGER trg_aud_suplencia_rol__aud_update AFTER UPDATE ON aud_suplencia_rol
-BEGIN
-  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
-  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_suplencia_rol', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
-         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_suplencia_rol|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
-  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, NEW.suplencia_rol_id AS rid,
-               json_object('estado', OLD.estado, 'cerrado_por', OLD.cerrado_por, 'fecha_cierre', OLD.fecha_cierre) AS ant,
-               json_object('estado', NEW.estado, 'cerrado_por', NEW.cerrado_por, 'fecha_cierre', NEW.fecha_cierre) AS nue,
-               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
-END;
-
-CREATE TRIGGER trg_aud_suplencia_rol__aud_delete AFTER DELETE ON aud_suplencia_rol
-BEGIN
-  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
-  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_suplencia_rol', x.rid, 'DELETE', x.ant, x.nue, x.prev,
-         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_suplencia_rol|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
-  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, OLD.suplencia_rol_id AS rid,
-               json_object('suplencia_rol_id', OLD.suplencia_rol_id, 'estado', OLD.estado) AS ant, NULL AS nue,
-               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
-END;
-
--- Validacion contextual de la matriz contable (SCRUM-82 CA-7): segmento, estado de cartera y mora exclusivos de CRE; producto alineado al modulo; cuentas distintas
 CREATE TRIGGER trg_con_matriz_contable__contexto_ins BEFORE INSERT ON con_matriz_contable
 WHEN NEW.cuenta_debe_id = NEW.cuenta_haber_id
   OR ((SELECT modulo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) <> 'CRE'
@@ -10149,7 +9969,7 @@ WHEN NEW.cuenta_debe_id = NEW.cuenta_haber_id
           AND (SELECT modulo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) <> 'CRE')))
   OR (NEW.producto_id IS NOT NULL AND NEW.segmento_id IS NOT NULL
       AND EXISTS (SELECT 1 FROM cre_producto_credito pc WHERE pc.producto_id = NEW.producto_id AND pc.segmento_id <> NEW.segmento_id))
-BEGIN SELECT RAISE(ABORT, 'con_matriz_contable: combinacion contextual invalida entre tipo de transaccion, producto, segmento, estado de cartera o cuentas'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-021: con_matriz_contable: combinacion contextual invalida entre tipo de transaccion, producto, segmento, estado de cartera o cuentas'); END;
 
 CREATE TRIGGER trg_con_matriz_contable__contexto_upd BEFORE UPDATE OF tipo_id, componente, producto_id, segmento_id, estado_cartera, cuenta_debe_id, cuenta_haber_id ON con_matriz_contable
 WHEN NEW.cuenta_debe_id = NEW.cuenta_haber_id
@@ -10162,9 +9982,10 @@ WHEN NEW.cuenta_debe_id = NEW.cuenta_haber_id
           AND (SELECT modulo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) <> 'CRE')))
   OR (NEW.producto_id IS NOT NULL AND NEW.segmento_id IS NOT NULL
       AND EXISTS (SELECT 1 FROM cre_producto_credito pc WHERE pc.producto_id = NEW.producto_id AND pc.segmento_id <> NEW.segmento_id))
-BEGIN SELECT RAISE(ABORT, 'con_matriz_contable: combinacion contextual invalida entre tipo de transaccion, producto, segmento, estado de cartera o cuentas'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-022: con_matriz_contable: combinacion contextual invalida entre tipo de transaccion, producto, segmento, estado de cartera o cuentas'); END;
 
 -- Coherencia temporal normativa (SCRUM-82 CA-11 / T09): ningun parametro puede regir antes que su norma
+
 CREATE TRIGGER trg_reg_parametro_normativo__vigencia_norma_ins BEFORE INSERT ON reg_parametro_normativo
 WHEN NEW.vigente_desde < (
   SELECT n.vigente_desde
@@ -10172,7 +9993,7 @@ WHEN NEW.vigente_desde < (
   JOIN reg_norma n ON n.norma_id = a.norma_id
   WHERE a.articulo_id = NEW.articulo_id
 )
-BEGIN SELECT RAISE(ABORT, 'reg_parametro_normativo: vigente_desde no puede ser anterior al vigente_desde de su norma'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-010: reg_parametro_normativo: vigente_desde no puede ser anterior al vigente_desde de su norma'); END;
 
 CREATE TRIGGER trg_reg_parametro_normativo__vigencia_norma_upd BEFORE UPDATE OF articulo_id, vigente_desde ON reg_parametro_normativo
 WHEN NEW.vigente_desde < (
@@ -10181,7 +10002,36 @@ WHEN NEW.vigente_desde < (
   JOIN reg_norma n ON n.norma_id = a.norma_id
   WHERE a.articulo_id = NEW.articulo_id
 )
-BEGIN SELECT RAISE(ABORT, 'reg_parametro_normativo: vigente_desde no puede ser anterior al vigente_desde de su norma'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-011: reg_parametro_normativo: vigente_desde no puede ser anterior al vigente_desde de su norma'); END;
+
+CREATE TRIGGER trg_reg_fecha_operativa__estado_inicial BEFORE INSERT ON reg_fecha_operativa
+WHEN NEW.estado <> 'ABIERTA' OR NEW.cerrada_en IS NOT NULL OR NEW.ejecucion_cierre_id IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-REG-012: reg_fecha_operativa: toda fecha operativa nace ABIERTA y sin cierre'); END;
+
+CREATE TRIGGER trg_reg_fecha_operativa__transicion_estado BEFORE UPDATE OF estado, cerrada_en, ejecucion_cierre_id ON reg_fecha_operativa
+WHEN NOT (
+  (OLD.estado = 'ABIERTA' AND NEW.estado = 'EN_CIERRE' AND NEW.cerrada_en IS NULL)
+  OR (OLD.estado = 'EN_CIERRE' AND NEW.estado = 'EN_CIERRE' AND NEW.cerrada_en IS NULL)
+  OR (OLD.estado = 'EN_CIERRE' AND NEW.estado = 'CERRADA' AND NEW.cerrada_en IS NOT NULL)
+)
+BEGIN SELECT RAISE(ABORT, 'E-REG-013: reg_fecha_operativa: transicion de estado no permitida'); END;
+
+CREATE TRIGGER trg_tes_transaccion__turno_segun_efectivo BEFORE INSERT ON tes_transaccion
+WHEN NEW.turno_id IS NULL AND (SELECT afecta_efectivo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) IS 1
+BEGIN SELECT RAISE(ABORT, 'E-TES-012: tes_transaccion: las operaciones con efecto en efectivo exigen turno_id'); END;
+
+CREATE TRIGGER trg_tes_transaccion__solicitud_aprobada BEFORE INSERT ON tes_transaccion
+WHEN NEW.solicitud_aprobacion_id IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM aud_solicitud_aprobacion s WHERE s.solicitud_aprobacion_id = NEW.solicitud_aprobacion_id AND s.estado = 'APROBADA')
+BEGIN SELECT RAISE(ABORT, 'E-TES-013: tes_transaccion: la solicitud de aprobacion referenciada debe estar APROBADA'); END;
+
+CREATE TRIGGER trg_tes_transaccion__referencias_inmutables BEFORE UPDATE OF turno_id, solicitud_aprobacion_id ON tes_transaccion
+WHEN OLD.turno_id IS NOT NEW.turno_id OR OLD.solicitud_aprobacion_id IS NOT NEW.solicitud_aprobacion_id
+BEGIN SELECT RAISE(ABORT, 'E-TES-014: tes_transaccion: turno_id y solicitud_aprobacion_id son inmutables tras el registro'); END;
+
+CREATE TRIGGER trg_aud_solicitud_aprobacion__intencion_inmutable BEFORE UPDATE OF intencion_financiera_id ON aud_solicitud_aprobacion
+WHEN OLD.intencion_financiera_id IS NOT NEW.intencion_financiera_id
+BEGIN SELECT RAISE(ABORT, 'E-AUD-019: aud_solicitud_aprobacion: intencion_financiera_id es inmutable tras el registro'); END;
 
 -- Modelo fisico SQLite · Caja de ahorro / caja comunal · generado desde el diccionario de datos v1.7
 -- Saldo disponible de cada cuenta: suma de componentes retirables menos bloqueos vigentes
@@ -10212,7 +10062,8 @@ SELECT d.dignatario_id, d.socio_id, d.cargo, o.tipo AS organo, g.codigo AS grupo
 FROM gob_dignatario d JOIN gob_organo o ON o.organo_id = d.organo_id
 LEFT JOIN (SELECT grupo_id FROM reg_historial_grupo ORDER BY fecha_corte DESC LIMIT 1) h ON 1 = 1
 JOIN reg_grupo_caja g ON g.grupo_id = COALESCE(h.grupo_id, (SELECT grupo_id FROM reg_grupo_caja WHERE codigo = 'G1' LIMIT 1))
-JOIN reg_requisito_cargo r ON r.grupo_id = g.grupo_id AND r.vigente_desde <= date('now', '-5 hours') AND (r.vigente_hasta IS NULL OR r.vigente_hasta >= date('now', '-5 hours'))
+JOIN reg_fecha_operativa fo ON fo.estado IN ('ABIERTA', 'EN_CIERRE')
+JOIN reg_requisito_cargo r ON r.grupo_id = g.grupo_id AND r.vigente_desde <= fo.fecha_negocio AND (r.vigente_hasta IS NULL OR r.vigente_hasta >= fo.fecha_negocio)
 WHERE d.cese IS NULL AND ((r.cargo = 'REPRESENTANTE_LEGAL' AND d.cargo = 'REPRESENTANTE_LEGAL') OR (r.cargo = 'VOCAL' AND o.tipo IN ('DIRECTIVO', 'CONTROL') AND d.cargo IN ('PRESIDENTE', 'VICEPRESIDENTE', 'SECRETARIO', 'VOCAL')))
   AND COALESCE((SELECT v.cumple FROM gob_verificacion_requisito v WHERE v.dignatario_id = d.dignatario_id AND v.requisito_id = r.requisito_id
                 ORDER BY v.fecha DESC LIMIT 1), 0) = 0;
@@ -10340,9 +10191,9 @@ SELECT o.obligacion_id, o.codigo, p.periodo_contable_id, printf('%04d-%02d', e.a
        date(printf('%04d-%02d-01', e.anio, p.mes), '+1 month', '+' || (COALESCE(o.dia_limite, 1) - 1) || ' days') AS fecha_limite,
        CASE WHEN EXISTS (SELECT 1 FROM rep_reporte_emitido r WHERE r.obligacion_id = o.obligacion_id AND r.periodo_contable_id = p.periodo_contable_id
                          AND r.estado IN ('ENVIADO', 'ACEPTADO')) THEN 'CUMPLIDO'
-            WHEN date('now', '-5 hours') > date(printf('%04d-%02d-01', e.anio, p.mes), '+1 month', '+' || (COALESCE(o.dia_limite, 1) - 1) || ' days') THEN 'VENCIDO'
+            WHEN fo.fecha_negocio > date(printf('%04d-%02d-01', e.anio, p.mes), '+1 month', '+' || (COALESCE(o.dia_limite, 1) - 1) || ' days') THEN 'VENCIDO'
             ELSE 'PENDIENTE' END AS estado
-FROM rep_obligacion_reporte o CROSS JOIN con_periodo_contable p JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id
+FROM rep_obligacion_reporte o CROSS JOIN con_periodo_contable p JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id JOIN reg_fecha_operativa fo ON fo.estado IN ('ABIERTA', 'EN_CIERRE')
 WHERE o.periodicidad = 'MENSUAL' OR (o.periodicidad = 'TRIMESTRAL' AND p.mes IN (3, 6, 9, 12)) OR (o.periodicidad = 'ANUAL' AND p.mes = 12);
 
 -- Saldo de cada cuenta de ahorro al cierre de cada dia con movimientos, ordenado por secuencia_movimiento monotona
@@ -10377,18 +10228,20 @@ WHERE saldo_guardado <> saldo_movimientos;
 -- Valor vigente de cada parametro normativo
 CREATE VIEW v_reg_parametro_vigente AS
 SELECT p.* FROM reg_parametro_normativo p
-WHERE p.vigente_desde <= date('now', '-5 hours') AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= date('now', '-5 hours'));
+JOIN reg_fecha_operativa fo ON fo.estado IN ('ABIERTA', 'EN_CIERRE')
+WHERE p.vigente_desde <= fo.fecha_negocio AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= fo.fecha_negocio);
 
 -- Tope del RESU de cada cuenta de ahorro (DEC-42; JPRF Art. 316 num. 6; Ley de Lavado Art. 58): saldo actual y creditos a favor del socio
 -- en la ventana vigente (DIAS_ACUMULADO_UMBRAL dias hasta hoy; los debitos no suman) frente a UMBRAL_RESU, con la comparacion de TOPE_RESU_INCLUSIVO. El servicio suma la operacion nueva.
 CREATE VIEW v_pla_tope_resu AS
 WITH par AS (SELECT (SELECT valor FROM v_reg_parametro_vigente WHERE codigo = 'UMBRAL_RESU') AS umbral,
                     (SELECT valor FROM v_reg_parametro_vigente WHERE codigo = 'DIAS_ACUMULADO_UMBRAL') AS dias,
-                    (SELECT valor FROM v_reg_parametro_vigente WHERE codigo = 'TOPE_RESU_INCLUSIVO') AS inclusivo),
+                    (SELECT valor FROM v_reg_parametro_vigente WHERE codigo = 'TOPE_RESU_INCLUSIVO') AS inclusivo,
+                    (SELECT fecha_negocio FROM reg_fecha_operativa WHERE estado IN ('ABIERTA', 'EN_CIERRE') LIMIT 1) AS fecha_op),
 c AS (SELECT a.cuenta_ahorro_id, a.socio_id,
              COALESCE((SELECT sum(CASE WHEN m.naturaleza = 'C' THEN m.valor ELSE -m.valor END) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = a.cuenta_ahorro_id), 0) AS saldo,
              COALESCE((SELECT sum(m.valor) FROM aho_movimiento_ahorro m, par WHERE m.cuenta_ahorro_id = a.cuenta_ahorro_id AND m.naturaleza = 'C'
-                        AND m.fecha_valor > date('now', '-5 hours', '-' || par.dias || ' days')), 0) AS creditos_ventana
+                        AND m.fecha_valor > date(par.fecha_op, '-' || par.dias || ' days')), 0) AS creditos_ventana
       FROM aho_cuenta_ahorro a)
 SELECT c.cuenta_ahorro_id, c.socio_id, c.saldo, c.creditos_ventana, par.umbral, par.dias, par.inclusivo,
        CASE WHEN par.inclusivo = 1 THEN (c.saldo >= par.umbral OR c.creditos_ventana >= par.umbral)

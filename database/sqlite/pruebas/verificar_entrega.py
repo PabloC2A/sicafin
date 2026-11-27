@@ -26,6 +26,17 @@ import zlib
 SESION_SISTEMA = "01920000-0000-7000-8000-000000000001"
 ARCHIVOS_ESQUEMA = ("01_tablas.sql", "02_indices.sql", "03_disparadores.sql", "04_vistas.sql")
 NS_XLSX = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+RE_COL_COORD = re.compile(r"^([A-Z]+)")
+
+
+def _indice_columna(coord: str) -> int:
+    m = RE_COL_COORD.match(coord)
+    if not m:
+        return 0
+    idx = 0
+    for ch in m.group(1):
+        idx = idx * 26 + (ord(ch) - ord("A") + 1)
+    return idx - 1
 
 
 def sha256_texto(valor: object) -> str | None:
@@ -62,6 +73,10 @@ def leer_hoja_xlsx(ruta_xlsx: pathlib.Path, nombre_hoja: str) -> list[list[str]]
         for fila_el in raiz_hoja.findall(".//m:sheetData/m:row", NS_XLSX):
             vals: list[str] = []
             for cel in fila_el.findall("m:c", NS_XLSX):
+                coord = cel.attrib.get("r", "")
+                pos = _indice_columna(coord) if coord else len(vals)
+                while len(vals) < pos:
+                    vals.append("")
                 tipo = cel.attrib.get("t")
                 v = cel.find("m:v", NS_XLSX)
                 if v is None:
@@ -177,6 +192,9 @@ def verificar_paridad_xlsx(ruta_xlsx: pathlib.Path, info_bd: dict[str, object]) 
     filas_tablas = leer_hoja_xlsx(ruta_xlsx, "Tablas")
     tablas_xlsx = {f[0].strip() for f in filas_tablas[1:] if f and f[0].strip()}
     tablas_bd: set[str] = info_bd["lista_tablas"]  # type: ignore[assignment]
+    for requerida in ("reg_fecha_operativa", "aud_intencion_financiera"):
+        if requerida not in tablas_bd:
+            raise AssertionError(f"Falta tabla requerida de U-02 en SQLite: {requerida}")
     if tablas_xlsx != tablas_bd:
         raise AssertionError(
             f"Desfase tablas SQLite vs .xlsx: solo_bd={sorted(tablas_bd - tablas_xlsx)}, solo_xlsx={sorted(tablas_xlsx - tablas_bd)}"
@@ -195,7 +213,8 @@ def verificar_paridad_xlsx(ruta_xlsx: pathlib.Path, info_bd: dict[str, object]) 
     if diferencias:
         raise AssertionError(f"Desfase de columnas SQLite vs .xlsx: {diferencias[:5]}")
     total_cols = sum(len(v) for v in cols_bd.values())
-    return f"{len(tablas_bd)}/181 tablas y {total_cols} columnas coinciden 100 % con diccionario-datos-caja-ahorro.xlsx"
+    total_tablas = len(tablas_bd)
+    return f"{total_tablas}/{total_tablas} tablas y {total_cols} columnas coinciden 100 % con diccionario-datos-caja-ahorro.xlsx"
 
 
 def verificar_paridad_documentacion(repo_raiz: pathlib.Path, dir_modelo: pathlib.Path, info_bd: dict[str, object]) -> str:
@@ -207,12 +226,17 @@ def verificar_paridad_documentacion(repo_raiz: pathlib.Path, dir_modelo: pathlib
         str(info_bd["bitacora"]),
         str(info_bd["filas_totales"]),
     )
-    for ruta in (dir_modelo / "LEEME.md", repo_raiz / "AGENTS.md"):
+    rutas_doc = (
+        dir_modelo / "LEEME.md",
+        repo_raiz / "AGENTS.md",
+        repo_raiz / ".agents" / "rules" / "sicafin-core.md",
+    )
+    for ruta in rutas_doc:
         texto = ruta.read_text(encoding="utf-8")
         for cifra in conteos:
             if not re.search(rf"\b{re.escape(cifra)}\b", texto):
                 raise AssertionError(f"{ruta.name} no refleja el conteo vigente {cifra}")
-    return f"LEEME.md y AGENTS.md reflejan los conteos vigentes ({info_bd['tablas']} tablas, {info_bd['vistas']} vistas, {info_bd['disparadores']} disparadores, {info_bd['indices']} indices, {info_bd['filas_totales']} filas)"
+    return f"LEEME.md, AGENTS.md y sicafin-core.md reflejan los conteos vigentes ({info_bd['tablas']} tablas, {info_bd['vistas']} vistas, {info_bd['disparadores']} disparadores, {info_bd['indices']} indices, {info_bd['filas_totales']} filas)"
 
 
 def verificar_ca13_orden_juez_uafe(ruta_db: pathlib.Path) -> str:

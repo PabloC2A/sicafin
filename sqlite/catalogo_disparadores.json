@@ -1,0 +1,875 @@
+{
+  "codigos_clase_i": {
+    "no_delete": "E-DAT-001",
+    "solo_insercion": "E-DAT-002",
+    "versionado": "E-DAT-003",
+    "cierre_vigencia": "E-DAT-004",
+    "corte_congelado": "E-DAT-005",
+    "sin_solape": "E-DAT-006",
+    "actor_sesion": "E-SEG-001"
+  },
+  "resumen": {
+    "clase_i": 865,
+    "clase_ii": 84,
+    "clase_iii": 23,
+    "total": 972
+  },
+  "especificos": [
+    {
+      "nombre": "trg_cmp_producto_financiero__estado",
+      "tabla": "cmp_producto_financiero",
+      "clase": "II",
+      "codigo_error": "E-CMP-001",
+      "unidad_propietaria": "SCRUM-38 / SCRUM-64",
+      "regla": "cmp_producto_financiero: transicion de estado no permitida (ES-14)"
+    },
+    {
+      "nombre": "trg_tes_turno_caja__cerrado_inmutable",
+      "tabla": "tes_turno_caja",
+      "clase": "II",
+      "codigo_error": "E-TES-001",
+      "unidad_propietaria": "SCRUM-45 / SCRUM-48",
+      "regla": "tes_turno_caja: un turno CERRADO es inmutable y no puede reabrirse ni modificarse"
+    },
+    {
+      "nombre": "trg_tes_turno_caja__un_turno_por_caja_upd",
+      "tabla": "tes_turno_caja",
+      "clase": "II",
+      "codigo_error": "E-TES-002",
+      "unidad_propietaria": "SCRUM-45 / SCRUM-48",
+      "regla": "tes_turno_caja: la caja ya tiene un turno abierto"
+    },
+    {
+      "nombre": "trg_tes_turno_caja__un_turno_por_cajero_upd",
+      "tabla": "tes_turno_caja",
+      "clase": "II",
+      "codigo_error": "E-TES-003",
+      "unidad_propietaria": "SCRUM-45 / SCRUM-48",
+      "regla": "tes_turno_caja: el cajero ya tiene un turno abierto en otra caja"
+    },
+    {
+      "nombre": "trg_con_asiento_contable__estado_inicial",
+      "tabla": "con_asiento_contable",
+      "clase": "II",
+      "codigo_error": "E-CON-001",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-53 / SCRUM-54",
+      "regla": "con_asiento_contable: todo asiento nace en estado BORRADOR y sin aprobador"
+    },
+    {
+      "nombre": "trg_aud_usuario__nombre_usuario_inmutable",
+      "tabla": "aud_usuario",
+      "clase": "II",
+      "codigo_error": "E-AUD-001",
+      "unidad_propietaria": "SCRUM-31 / SCRUM-32",
+      "regla": "aud_usuario: el nombre_usuario es inmutable"
+    },
+    {
+      "nombre": "trg_aud_usuario__sistema_inmutable",
+      "tabla": "aud_usuario",
+      "clase": "II",
+      "codigo_error": "E-AUD-002",
+      "unidad_propietaria": "SCRUM-31 / SCRUM-32",
+      "regla": "aud_usuario: la cuenta tecnica sistema es completamente inmutable"
+    },
+    {
+      "nombre": "trg_aud_sesion_usuario__cierre_unico",
+      "tabla": "aud_sesion_usuario",
+      "clase": "II",
+      "codigo_error": "E-AUD-003",
+      "unidad_propietaria": "SCRUM-31",
+      "regla": "aud_sesion_usuario: fin solo puede pasar de NULL a una fecha una unica vez y no cierra la sesion tecnica sembrada"
+    },
+    {
+      "nombre": "trg_aud_sesion_usuario__exito_usuario_activo",
+      "tabla": "aud_sesion_usuario",
+      "clase": "II",
+      "codigo_error": "E-AUD-004",
+      "unidad_propietaria": "SCRUM-31",
+      "regla": "aud_sesion_usuario: solo un usuario ACTIVO sin fecha_baja puede abrir sesion EXITO"
+    },
+    {
+      "nombre": "trg_aud_sesion_usuario__sin_sesion_nueva_sistema",
+      "tabla": "aud_sesion_usuario",
+      "clase": "II",
+      "codigo_error": "E-AUD-005",
+      "unidad_propietaria": "SCRUM-31",
+      "regla": "aud_sesion_usuario: el usuario tecnico sistema solo admite la sesion tecnica sembrada"
+    },
+    {
+      "nombre": "trg_aud_sesion_usuario__huella_token_valida",
+      "tabla": "aud_sesion_usuario",
+      "clase": "II",
+      "codigo_error": "E-AUD-006",
+      "unidad_propietaria": "SCRUM-31",
+      "regla": "aud_sesion_usuario: huella_token debe corresponder a un secreto aleatorio de al menos 256 bits distinto de sesion_usuario_id"
+    },
+    {
+      "nombre": "trg_aud_sello_bitacora__archivo_inmutable",
+      "tabla": "aud_sello_bitacora",
+      "clase": "II",
+      "codigo_error": "E-AUD-007",
+      "unidad_propietaria": "SCRUM-61",
+      "regla": "aud_sello_bitacora: la evidencia archivada del sello ya no se reemplaza"
+    },
+    {
+      "nombre": "trg_aud_bitacora_auditoria__cadena",
+      "tabla": "aud_bitacora_auditoria",
+      "clase": "II",
+      "codigo_error": "E-AUD-008",
+      "unidad_propietaria": "U-01 / SCRUM-61",
+      "regla": "aud_bitacora_auditoria: la cadena de huellas no coincide"
+    },
+    {
+      "nombre": "trg_aud_bitacora_auditoria__sello_unico",
+      "tabla": "aud_bitacora_auditoria",
+      "clase": "II",
+      "codigo_error": "E-AUD-009",
+      "unidad_propietaria": "U-01 / SCRUM-61",
+      "regla": "aud_bitacora_auditoria: el evento ya fue sellado"
+    },
+    {
+      "nombre": "trg_reg_institucion__unica",
+      "tabla": "reg_institucion",
+      "clase": "II",
+      "codigo_error": "E-REG-001",
+      "unidad_propietaria": "SCRUM-34",
+      "regla": "reg_institucion: una instalacion corresponde a una sola caja"
+    },
+    {
+      "nombre": "trg_per_socio__persona_natural",
+      "tabla": "per_socio",
+      "clase": "II",
+      "codigo_error": "E-PER-001",
+      "unidad_propietaria": "SCRUM-41",
+      "regla": "per_socio: solo una persona natural puede ser socia (JPRF Art. 306)"
+    },
+    {
+      "nombre": "trg_tes_transaccion__revertida",
+      "tabla": "tes_transaccion",
+      "clase": "II",
+      "codigo_error": "E-TES-004",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-50 / SCRUM-51",
+      "regla": "tes_transaccion: solo pasa a revertida una transaccion vigente que ya tiene su reverso"
+    },
+    {
+      "nombre": "trg_tes_transaccion__contabilizacion_atomica",
+      "tabla": "tes_transaccion",
+      "clase": "II",
+      "codigo_error": "E-TES-005",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-50 / SCRUM-51",
+      "regla": "tes_transaccion: la transaccion nace con su asiento aprobado, por su valor y en su fecha contable (contabilizacion atomica)"
+    },
+    {
+      "nombre": "trg_tes_transaccion__reverso",
+      "tabla": "tes_transaccion",
+      "clase": "II",
+      "codigo_error": "E-TES-006",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-50 / SCRUM-51",
+      "regla": "tes_transaccion: el reverso debe ser de una transaccion vigente, del mismo tipo y valor, y su asiento debe invertir el original"
+    },
+    {
+      "nombre": "trg_aho_movimiento_ahorro__reverso",
+      "tabla": "aho_movimiento_ahorro",
+      "clase": "II",
+      "codigo_error": "E-AHO-001",
+      "unidad_propietaria": "SCRUM-46 / SCRUM-47 / SCRUM-51",
+      "regla": "aho_movimiento_ahorro: el reverso compensa un movimiento original de la misma cuenta, componente y valor, con naturaleza contraria y dentro del reverso de su transaccion"
+    },
+    {
+      "nombre": "trg_aho_interes_ahorro_diario__capitalizacion",
+      "tabla": "aho_interes_ahorro_diario",
+      "clase": "II",
+      "codigo_error": "E-AHO-002",
+      "unidad_propietaria": "SCRUM-59 / SCRUM-60",
+      "regla": "aho_interes_ahorro_diario: el devengo ya fue capitalizado"
+    },
+    {
+      "nombre": "trg_con_asiento_contable__estado",
+      "tabla": "con_asiento_contable",
+      "clase": "II",
+      "codigo_error": "E-CON-002",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-53 / SCRUM-54",
+      "regla": "con_asiento_contable: transicion de estado no permitida; un asiento aprobado se corrige con su reverso"
+    },
+    {
+      "nombre": "trg_con_asiento_contable__reverso_de_aprobado",
+      "tabla": "con_asiento_contable",
+      "clase": "II",
+      "codigo_error": "E-CON-003",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-53 / SCRUM-54",
+      "regla": "con_asiento_contable: solo se revierte un asiento aprobado"
+    },
+    {
+      "nombre": "trg_con_asiento_contable__reverso_espejo",
+      "tabla": "con_asiento_contable",
+      "clase": "II",
+      "codigo_error": "E-CON-004",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-53 / SCRUM-54",
+      "regla": "con_asiento_contable: el reverso debe tener las mismas cuentas y valores del original en sentido contrario"
+    },
+    {
+      "nombre": "trg_con_asiento_contable__partida_doble",
+      "tabla": "con_asiento_contable",
+      "clase": "II",
+      "codigo_error": "E-CON-005",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-53 / SCRUM-54",
+      "regla": "con_asiento_contable: el asiento no cuadra o no tiene aprobador"
+    },
+    {
+      "nombre": "trg_con_asiento_contable__segregacion_r05",
+      "tabla": "con_asiento_contable",
+      "clase": "III",
+      "codigo_error": "E-CON-006",
+      "unidad_propietaria": "SCRUM-53",
+      "regla": "con_asiento_contable: la configuracion institucional exige aprobacion de segunda persona en asientos manuales (R-05)"
+    },
+    {
+      "nombre": "trg_con_asiento_contable__origen_automatico_sistema",
+      "tabla": "con_asiento_contable",
+      "clase": "II",
+      "codigo_error": "E-CON-007",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-53 / SCRUM-54",
+      "regla": "con_asiento_contable: solo el usuario tecnico sistema puede emitir asientos con origen AUTOMATICO (R-05)"
+    },
+    {
+      "nombre": "trg_con_asiento_contable__periodo_abierto",
+      "tabla": "con_asiento_contable",
+      "clase": "II",
+      "codigo_error": "E-CON-008",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-53 / SCRUM-54",
+      "regla": "con_asiento_contable: el periodo contable no esta abierto"
+    },
+    {
+      "nombre": "trg_con_asiento_detalle__solo_borrador",
+      "tabla": "con_asiento_detalle",
+      "clase": "II",
+      "codigo_error": "E-CON-009",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-53",
+      "regla": "con_asiento_detalle: solo se agregan lineas a un asiento en borrador"
+    },
+    {
+      "nombre": "trg_con_plan_cuenta__art316_bloqueo",
+      "tabla": "con_plan_cuenta",
+      "clase": "II",
+      "codigo_error": "E-CON-010",
+      "unidad_propietaria": "SCRUM-37",
+      "regla": "con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316 (DEC-51, DEC-53, DEC-57)"
+    },
+    {
+      "nombre": "trg_con_plan_cuenta__jerarquia",
+      "tabla": "con_plan_cuenta",
+      "clase": "II",
+      "codigo_error": "E-CON-011",
+      "unidad_propietaria": "SCRUM-37",
+      "regla": "con_plan_cuenta: el padre debe ser una cuenta de grupo del nivel anterior y el codigo debe empezar con el codigo del padre"
+    },
+    {
+      "nombre": "trg_con_plan_cuenta__padre_sin_movimiento",
+      "tabla": "con_plan_cuenta",
+      "clase": "II",
+      "codigo_error": "E-CON-012",
+      "unidad_propietaria": "SCRUM-37",
+      "regla": "con_plan_cuenta: una cuenta con subcuentas no acepta movimiento"
+    },
+    {
+      "nombre": "trg_con_asiento_detalle__cuenta_vigente",
+      "tabla": "con_asiento_detalle",
+      "clase": "II",
+      "codigo_error": "E-CON-013",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-53",
+      "regla": "con_asiento_detalle: la cuenta no esta vigente en la fecha del asiento"
+    },
+    {
+      "nombre": "trg_con_asiento_detalle__cuenta_movimiento",
+      "tabla": "con_asiento_detalle",
+      "clase": "II",
+      "codigo_error": "E-CON-014",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-53",
+      "regla": "con_asiento_detalle: la cuenta no acepta movimiento"
+    },
+    {
+      "nombre": "trg_con_periodo_contable__estado",
+      "tabla": "con_periodo_contable",
+      "clase": "II",
+      "codigo_error": "E-CON-015",
+      "unidad_propietaria": "SCRUM-57",
+      "regla": "con_periodo_contable: transicion de estado no permitida; un periodo cerrado no se reabre"
+    },
+    {
+      "nombre": "trg_con_periodo_contable__sin_borradores",
+      "tabla": "con_periodo_contable",
+      "clase": "II",
+      "codigo_error": "E-CON-016",
+      "unidad_propietaria": "SCRUM-57",
+      "regla": "con_periodo_contable: hay asientos en borrador"
+    },
+    {
+      "nombre": "trg_aud_solicitud_aprobacion__estado_inicial",
+      "tabla": "aud_solicitud_aprobacion",
+      "clase": "II",
+      "codigo_error": "E-AUD-010",
+      "unidad_propietaria": "SCRUM-50 / U-02",
+      "regla": "aud_solicitud_aprobacion: toda solicitud nace en estado PENDIENTE sin resolucion"
+    },
+    {
+      "nombre": "trg_aud_solicitud_aprobacion__resolver",
+      "tabla": "aud_solicitud_aprobacion",
+      "clase": "II",
+      "codigo_error": "E-AUD-011",
+      "unidad_propietaria": "SCRUM-50 / U-02",
+      "regla": "aud_solicitud_aprobacion: solo se resuelve una solicitud pendiente, con aprobador y fecha"
+    },
+    {
+      "nombre": "trg_aud_usuario_rol__incompatible",
+      "tabla": "aud_usuario_rol",
+      "clase": "III",
+      "codigo_error": "E-AUD-012",
+      "unidad_propietaria": "SCRUM-32",
+      "regla": "aud_usuario_rol: el usuario tiene un rol incompatible en el mismo periodo"
+    },
+    {
+      "nombre": "trg_aud_usuario_rol__incompatible_update",
+      "tabla": "aud_usuario_rol",
+      "clase": "III",
+      "codigo_error": "E-AUD-013",
+      "unidad_propietaria": "SCRUM-32",
+      "regla": "aud_usuario_rol: el cambio deja al usuario con un rol incompatible en el mismo periodo"
+    },
+    {
+      "nombre": "trg_tes_arqueo_caja__testigo_exigido",
+      "tabla": "tes_arqueo_caja",
+      "clase": "III",
+      "codigo_error": "E-TES-007",
+      "unidad_propietaria": "SCRUM-48 / SCRUM-52",
+      "regla": "tes_arqueo_caja: la caja exige testigo del arqueo (el sorpresivo siempre lo lleva)"
+    },
+    {
+      "nombre": "trg_reg_vinculo_comun__tipo_entidad",
+      "tabla": "reg_vinculo_comun",
+      "clase": "III",
+      "codigo_error": "E-REG-002",
+      "unidad_propietaria": "SCRUM-34",
+      "regla": "reg_vinculo_comun: la caja comunal tiene vinculo geografico y la caja de ahorro gremial, institucional, laboral, familiar o barrial (SEPS-2025-0148 Arts. 4 y 5)"
+    },
+    {
+      "nombre": "trg_cre_credito__tasa_maxima_desembolso",
+      "tabla": "cre_credito",
+      "clase": "III",
+      "codigo_error": "E-CRE-001",
+      "unidad_propietaria": "SCRUM-72 / SCRUM-73",
+      "regla": "cre_credito: al desembolsar, debe existir tasa maxima vigente del segmento y la tasa efectiva no puede superarla (Libro I Cap. XI Arts. 9 y 12)"
+    },
+    {
+      "nombre": "trg_cre_credito__tasa_maxima_alta",
+      "tabla": "cre_credito",
+      "clase": "III",
+      "codigo_error": "E-CRE-002",
+      "unidad_propietaria": "SCRUM-72 / SCRUM-73",
+      "regla": "cre_credito: al desembolsar, debe existir tasa maxima vigente del segmento y la tasa efectiva no puede superarla (Libro I Cap. XI Arts. 9 y 12)"
+    },
+    {
+      "nombre": "trg_cre_cargo_credito__sin_anatocismo",
+      "tabla": "cre_cargo_credito",
+      "clase": "II",
+      "codigo_error": "E-CRE-003",
+      "unidad_propietaria": "SCRUM-74 / SCRUM-75",
+      "regla": "cre_cargo_credito: la mora se liquida solo sobre el capital vencido de la cuota, nunca sobre intereses (Libro I Cap. XI Art. 37; COMYF Art. 130)"
+    },
+    {
+      "nombre": "trg_pla_alerta_lavado__oficial_vigente",
+      "tabla": "pla_alerta_lavado",
+      "clase": "II",
+      "codigo_error": "E-PLA-001",
+      "unidad_propietaria": "SCRUM-84 / SCRUM-90",
+      "regla": "pla_alerta_lavado: la alerta se asigna al oficial de cumplimiento vigente, no a uno separado"
+    },
+    {
+      "nombre": "trg_reg_parametro_normativo__articulo_vigente",
+      "tabla": "reg_parametro_normativo",
+      "clase": "II",
+      "codigo_error": "E-REG-003",
+      "unidad_propietaria": "SCRUM-63 / SCRUM-32",
+      "regla": "reg_parametro_normativo: el articulo que lo fundamenta esta derogado (DEC-65)"
+    },
+    {
+      "nombre": "trg_reg_articulo_norma__derogar_sin_parametros",
+      "tabla": "reg_articulo_norma",
+      "clase": "II",
+      "codigo_error": "E-REG-004",
+      "unidad_propietaria": "SCRUM-116",
+      "regla": "reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta (DEC-65)"
+    },
+    {
+      "nombre": "trg_pla_oficial_cumplimiento__uno_vigente",
+      "tabla": "pla_oficial_cumplimiento",
+      "clase": "II",
+      "codigo_error": "E-PLA-002",
+      "unidad_propietaria": "SCRUM-106",
+      "regla": "pla_oficial_cumplimiento: registre antes la separacion del oficial vigente; hay un solo oficial vigente (SEPS-2025-0174 Art. 25)"
+    },
+    {
+      "nombre": "trg_aud_bitacora_auditoria__con_sesion",
+      "tabla": "aud_bitacora_auditoria",
+      "clase": "II",
+      "codigo_error": "E-AUD-014",
+      "unidad_propietaria": "U-01 / SCRUM-61",
+      "regla": "aud_bitacora_auditoria: toda escritura necesita una sesion activa valida con resultado EXITO y fin NULL (ctx_sesion)"
+    },
+    {
+      "nombre": "trg_cre_credito_origen__mismo_socio",
+      "tabla": "cre_credito_origen",
+      "clase": "II",
+      "codigo_error": "E-CRE-004",
+      "unidad_propietaria": "SCRUM-72 / SCRUM-102",
+      "regla": "cre_credito_origen: la operacion anterior debe ser del mismo socio (C01 V20.0)"
+    },
+    {
+      "nombre": "trg_aho_movimiento_ahorro__secuencia",
+      "tabla": "aho_movimiento_ahorro",
+      "clase": "II",
+      "codigo_error": "E-AHO-003",
+      "unidad_propietaria": "SCRUM-46 / SCRUM-47 / SCRUM-51",
+      "regla": "aho_movimiento_ahorro: secuencia_movimiento debe ser estrictamente creciente por cuenta"
+    },
+    {
+      "nombre": "trg_aho_movimiento_ahorro__saldo_resultante",
+      "tabla": "aho_movimiento_ahorro",
+      "clase": "II",
+      "codigo_error": "E-AHO-004",
+      "unidad_propietaria": "SCRUM-46 / SCRUM-47 / SCRUM-51",
+      "regla": "aho_movimiento_ahorro: el saldo resultante es el saldo anterior del componente mas o menos el valor; un retiro no puede dejarlo negativo"
+    },
+    {
+      "nombre": "trg_aho_saldo_componente__protegido_ins",
+      "tabla": "aho_saldo_componente",
+      "clase": "II",
+      "codigo_error": "E-AHO-005",
+      "unidad_propietaria": "SCRUM-46 / SCRUM-47",
+      "regla": "aho_saldo_componente: el saldo solo se crea respaldado por movimientos en aho_movimiento_ahorro"
+    },
+    {
+      "nombre": "trg_aho_saldo_componente__protegido_upd",
+      "tabla": "aho_saldo_componente",
+      "clase": "II",
+      "codigo_error": "E-AHO-006",
+      "unidad_propietaria": "SCRUM-46 / SCRUM-47",
+      "regla": "aho_saldo_componente: el saldo solo cambia respaldado por movimientos en aho_movimiento_ahorro"
+    },
+    {
+      "nombre": "trg_tes_turno_caja__un_turno_por_caja",
+      "tabla": "tes_turno_caja",
+      "clase": "II",
+      "codigo_error": "E-TES-008",
+      "unidad_propietaria": "SCRUM-45 / SCRUM-48",
+      "regla": "tes_turno_caja: la caja ya tiene un turno abierto"
+    },
+    {
+      "nombre": "trg_tes_turno_caja__un_turno_por_cajero",
+      "tabla": "tes_turno_caja",
+      "clase": "II",
+      "codigo_error": "E-TES-009",
+      "unidad_propietaria": "SCRUM-45 / SCRUM-48",
+      "regla": "tes_turno_caja: el cajero ya tiene un turno abierto en otra caja"
+    },
+    {
+      "nombre": "trg_aho_movimiento_ahorro__cuenta_cancelada",
+      "tabla": "aho_movimiento_ahorro",
+      "clase": "II",
+      "codigo_error": "E-AHO-007",
+      "unidad_propietaria": "SCRUM-46 / SCRUM-47 / SCRUM-51",
+      "regla": "aho_movimiento_ahorro: una cuenta cancelada no recibe movimientos"
+    },
+    {
+      "nombre": "trg_con_asiento_contable__fecha_en_periodo",
+      "tabla": "con_asiento_contable",
+      "clase": "II",
+      "codigo_error": "E-CON-017",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-53 / SCRUM-54",
+      "regla": "con_asiento_contable: la fecha del asiento debe caer en el mes y el ejercicio de su periodo contable"
+    },
+    {
+      "nombre": "trg_tes_transaccion__tipo_permitido",
+      "tabla": "tes_transaccion",
+      "clase": "II",
+      "codigo_error": "E-TES-010",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-50 / SCRUM-51",
+      "regla": "tes_transaccion: operacion no permitida por la JPRF (Art. 316)"
+    },
+    {
+      "nombre": "trg_cre_politica_provision__dentro_rango",
+      "tabla": "cre_politica_provision",
+      "clase": "III",
+      "codigo_error": "E-CRE-005",
+      "unidad_propietaria": "SCRUM-96",
+      "regla": "cre_politica_provision: porcentaje fuera del rango de la banda o banda no vigente (Art. 60)"
+    },
+    {
+      "nombre": "trg_cre_corte_credito__banda_insert",
+      "tabla": "cre_corte_credito",
+      "clase": "III",
+      "codigo_error": "E-CRE-006",
+      "unidad_propietaria": "SCRUM-97",
+      "regla": "cre_corte_credito: la categoria no corresponde al segmento y a los dias de mora, o la politica no esta vigente (Art. 44; C02 V20.0)"
+    },
+    {
+      "nombre": "trg_cre_calificacion_activo__banda_insert",
+      "tabla": "cre_calificacion_activo",
+      "clase": "III",
+      "codigo_error": "E-CRE-007",
+      "unidad_propietaria": "SCRUM-99",
+      "regla": "cre_calificacion_activo: la categoria no corresponde al tipo de activo y a los dias de mora, o la politica no esta vigente (Arts. 46, 63, 65, 67)"
+    },
+    {
+      "nombre": "trg_cre_corte_credito__banda_update",
+      "tabla": "cre_corte_credito",
+      "clase": "III",
+      "codigo_error": "E-CRE-008",
+      "unidad_propietaria": "SCRUM-97",
+      "regla": "cre_corte_credito: la categoria no corresponde al segmento y a los dias de mora, o la politica no esta vigente (Art. 44; C02 V20.0)"
+    },
+    {
+      "nombre": "trg_cre_calificacion_activo__banda_update",
+      "tabla": "cre_calificacion_activo",
+      "clase": "III",
+      "codigo_error": "E-CRE-009",
+      "unidad_propietaria": "SCRUM-99",
+      "regla": "cre_calificacion_activo: la categoria no corresponde al tipo de activo y a los dias de mora, o la politica no esta vigente (Arts. 46, 63, 65, 67)"
+    },
+    {
+      "nombre": "trg_cre_informe_calificacion__estado_inicial",
+      "tabla": "cre_informe_calificacion",
+      "clase": "II",
+      "codigo_error": "E-CRE-010",
+      "unidad_propietaria": "SCRUM-100",
+      "regla": "cre_informe_calificacion: todo informe nace en estado BORRADOR sin resoluciones asignadas"
+    },
+    {
+      "nombre": "trg_cre_informe_calificacion__estado",
+      "tabla": "cre_informe_calificacion",
+      "clase": "II",
+      "codigo_error": "E-CRE-011",
+      "unidad_propietaria": "SCRUM-100",
+      "regla": "cre_informe_calificacion: transicion de estado no permitida"
+    },
+    {
+      "nombre": "trg_cre_informe_calificacion__congelado",
+      "tabla": "cre_informe_calificacion",
+      "clase": "II",
+      "codigo_error": "E-CRE-012",
+      "unidad_propietaria": "SCRUM-100",
+      "regla": "cre_informe_calificacion: un informe aprobado no se modifica"
+    },
+    {
+      "nombre": "trg_cre_informe_calificacion__organos",
+      "tabla": "cre_informe_calificacion",
+      "clase": "III",
+      "codigo_error": "E-CRE-013",
+      "unidad_propietaria": "SCRUM-100",
+      "regla": "cre_informe_calificacion: cada resolucion debe ser del organo que corresponde (Disposicion General Segunda)"
+    },
+    {
+      "nombre": "trg_reg_historial_grupo__segmento_g3",
+      "tabla": "reg_historial_grupo",
+      "clase": "III",
+      "codigo_error": "E-REG-005",
+      "unidad_propietaria": "SCRUM-115",
+      "regla": "reg_historial_grupo: el segmento de la JPRF-F-2023-074 se registra solo, y siempre, en el grupo 3 (SEPS 0174 DG 1.a)"
+    },
+    {
+      "nombre": "trg_reg_historial_grupo__grupo_por_activos",
+      "tabla": "reg_historial_grupo",
+      "clase": "III",
+      "codigo_error": "E-REG-006",
+      "unidad_propietaria": "SCRUM-115",
+      "regla": "reg_historial_grupo: el grupo no corresponde a los activos totales (SEPS 0148 Art. 14)"
+    },
+    {
+      "nombre": "trg_gob_verificacion_requisito__cargo",
+      "tabla": "gob_verificacion_requisito",
+      "clase": "III",
+      "codigo_error": "E-GOB-001",
+      "unidad_propietaria": "SCRUM-107",
+      "regla": "gob_verificacion_requisito: el requisito no corresponde al cargo del dignatario o no esta vigente a la fecha"
+    },
+    {
+      "nombre": "trg_cre_informe_calificacion__cobertura_100",
+      "tabla": "cre_informe_calificacion",
+      "clase": "III",
+      "codigo_error": "E-CRE-014",
+      "unidad_propietaria": "SCRUM-100",
+      "regla": "cre_informe_calificacion: cada categoria debe cubrir el 100 % de su provision minima; falta el asiento de provision aprobado por la suma de los ajustes"
+    },
+    {
+      "nombre": "trg_cre_calificacion_activo__antiguo_e",
+      "tabla": "cre_calificacion_activo",
+      "clase": "III",
+      "codigo_error": "E-CRE-015",
+      "unidad_propietaria": "SCRUM-99",
+      "regla": "cre_calificacion_activo: sin fecha de vencimiento o con mas de DIAS_ALERTA_CASTIGO dias va en E con provision total y se castiga"
+    },
+    {
+      "nombre": "trg_rep_reporte_emitido_linea__generado",
+      "tabla": "rep_reporte_emitido_linea",
+      "clase": "II",
+      "codigo_error": "E-REP-001",
+      "unidad_propietaria": "SCRUM-92",
+      "regla": "rep_reporte_emitido_linea: solo se agregan renglones a una emision recien generada"
+    },
+    {
+      "nombre": "trg_rep_reporte_emitido__estado_inicial",
+      "tabla": "rep_reporte_emitido",
+      "clase": "II",
+      "codigo_error": "E-REP-002",
+      "unidad_propietaria": "SCRUM-92",
+      "regla": "rep_reporte_emitido: toda emision nace en estado GENERADO y sin firmantes"
+    },
+    {
+      "nombre": "trg_rep_reporte_emitido__firmantes_distintos",
+      "tabla": "rep_reporte_emitido",
+      "clase": "II",
+      "codigo_error": "E-REP-003",
+      "unidad_propietaria": "SCRUM-92",
+      "regla": "rep_reporte_emitido: el contador y el representante legal firmantes deben ser personas distintas"
+    },
+    {
+      "nombre": "trg_rep_reporte_emitido__estado",
+      "tabla": "rep_reporte_emitido",
+      "clase": "II",
+      "codigo_error": "E-REP-004",
+      "unidad_propietaria": "SCRUM-92",
+      "regla": "rep_reporte_emitido: transicion de estado no permitida"
+    },
+    {
+      "nombre": "trg_rep_reporte_emitido__firma_congelada",
+      "tabla": "rep_reporte_emitido",
+      "clase": "II",
+      "codigo_error": "E-REP-005",
+      "unidad_propietaria": "SCRUM-92",
+      "regla": "rep_reporte_emitido: una emision firmada no cambia de firmantes"
+    },
+    {
+      "nombre": "trg_rep_reporte_emitido__cuadre",
+      "tabla": "rep_reporte_emitido",
+      "clase": "III",
+      "codigo_error": "E-REP-006",
+      "unidad_propietaria": "SCRUM-92",
+      "regla": "rep_reporte_emitido: ninguna estructura se valida si algun cuadre contra la contabilidad no cuadra"
+    },
+    {
+      "nombre": "trg_rep_reporte_emitido__dependencia",
+      "tabla": "rep_reporte_emitido",
+      "clase": "III",
+      "codigo_error": "E-REP-007",
+      "unidad_propietaria": "SCRUM-92",
+      "regla": "rep_reporte_emitido: la estructura requerida del mismo corte debe estar aceptada antes de enviar esta"
+    },
+    {
+      "nombre": "trg_rep_reporte_emitido__version",
+      "tabla": "rep_reporte_emitido",
+      "clase": "II",
+      "codigo_error": "E-REP-008",
+      "unidad_propietaria": "SCRUM-92",
+      "regla": "rep_reporte_emitido: un reemplazo es del mismo reporte y corte, con la version siguiente"
+    },
+    {
+      "nombre": "trg_rep_reporte_emitido__marca_reemplazada",
+      "tabla": "rep_reporte_emitido",
+      "clase": "II",
+      "codigo_error": null,
+      "unidad_propietaria": "SCRUM-92",
+      "regla": ""
+    },
+    {
+      "nombre": "trg_cre_informe_calificacion_linea__borrador",
+      "tabla": "cre_informe_calificacion_linea",
+      "clase": "II",
+      "codigo_error": "E-CRE-016",
+      "unidad_propietaria": "SCRUM-100",
+      "regla": "cre_informe_calificacion_linea: solo se agregan renglones a un informe en borrador"
+    },
+    {
+      "nombre": "trg_con_rol_pagos__estado",
+      "tabla": "con_rol_pagos",
+      "clase": "II",
+      "codigo_error": "E-CON-018",
+      "unidad_propietaria": "SCRUM-127 (V2)",
+      "regla": "con_rol_pagos: transicion de estado no permitida"
+    },
+    {
+      "nombre": "trg_con_rol_pagos__aprobado_congelado",
+      "tabla": "con_rol_pagos",
+      "clase": "II",
+      "codigo_error": "E-CON-019",
+      "unidad_propietaria": "SCRUM-127 (V2)",
+      "regla": "con_rol_pagos: un rol aprobado no cambia de aprobador"
+    },
+    {
+      "nombre": "trg_con_rol_pagos_detalle__borrador",
+      "tabla": "con_rol_pagos_detalle",
+      "clase": "II",
+      "codigo_error": "E-CON-020",
+      "unidad_propietaria": "SCRUM-127 (V2)",
+      "regla": "con_rol_pagos_detalle: solo se agregan lineas a un rol en borrador"
+    },
+    {
+      "nombre": "trg_aho_interes_ahorro_diario__base_360",
+      "tabla": "aho_interes_ahorro_diario",
+      "clase": "III",
+      "codigo_error": "E-AHO-008",
+      "unidad_propietaria": "SCRUM-59",
+      "regla": "aho_interes_ahorro_diario: la base de dias debe ser la del parametro BASE_DIAS_ANIO vigente (Codificacion JPRF L. I Cap. X Art. 45)"
+    },
+    {
+      "nombre": "trg_tes_arqueo_caja__testigo_distinto",
+      "tabla": "tes_arqueo_caja",
+      "clase": "II",
+      "codigo_error": "E-TES-011",
+      "unidad_propietaria": "SCRUM-48 / SCRUM-52",
+      "regla": "tes_arqueo_caja: el testigo no puede ser el cajero del turno"
+    },
+    {
+      "nombre": "trg_aud_suplencia_rol__estado_insert",
+      "tabla": "aud_suplencia_rol",
+      "clase": "II",
+      "codigo_error": "E-AUD-015",
+      "unidad_propietaria": "SCRUM-32",
+      "regla": "aud_suplencia_rol: la suplencia solo puede registrarse en estado VIGENTE"
+    },
+    {
+      "nombre": "trg_aud_suplencia_rol__transicion_estado",
+      "tabla": "aud_suplencia_rol",
+      "clase": "II",
+      "codigo_error": "E-AUD-016",
+      "unidad_propietaria": "SCRUM-32",
+      "regla": "aud_suplencia_rol: solo se admite cerrar o revocar una suplencia VIGENTE con fecha_cierre >= desde sin alterar sus datos aprobados"
+    },
+    {
+      "nombre": "trg_aud_suplencia_rol__cierre_atomico_rol",
+      "tabla": "aud_suplencia_rol",
+      "clase": "II",
+      "codigo_error": null,
+      "unidad_propietaria": "SCRUM-32",
+      "regla": ""
+    },
+    {
+      "nombre": "trg_reg_parametro_normativo__tope_suplencia_oc_ins",
+      "tabla": "reg_parametro_normativo",
+      "clase": "II",
+      "codigo_error": "E-REG-007",
+      "unidad_propietaria": "SCRUM-63 / SCRUM-32",
+      "regla": "reg_parametro_normativo: PLAZO_SUPLENCIA_OC no puede superar el tope legal de 30 dias termino (SEPS-2025-0174 Art. 25)"
+    },
+    {
+      "nombre": "trg_reg_parametro_normativo__tope_suplencia_oc_upd",
+      "tabla": "reg_parametro_normativo",
+      "clase": "II",
+      "codigo_error": "E-REG-008",
+      "unidad_propietaria": "SCRUM-63 / SCRUM-32",
+      "regla": "reg_parametro_normativo: PLAZO_SUPLENCIA_OC no puede superar el tope legal de 30 dias termino (SEPS-2025-0174 Art. 25)"
+    },
+    {
+      "nombre": "trg_aud_suplencia_rol__solo_rep_legal_oc",
+      "tabla": "aud_suplencia_rol",
+      "clase": "III",
+      "codigo_error": "E-AUD-017",
+      "unidad_propietaria": "SCRUM-32",
+      "regla": "aud_suplencia_rol: la suplencia temporal solo aplica al Representante Legal vigente asumiendo Oficial de Cumplimiento y la registra el propio Representante Legal (SEPS-2025-0174 Arts. 24 num. 4 y 25)"
+    },
+    {
+      "nombre": "trg_aud_suplencia_rol__plazo_maximo",
+      "tabla": "aud_suplencia_rol",
+      "clase": "III",
+      "codigo_error": "E-AUD-018",
+      "unidad_propietaria": "SCRUM-32",
+      "regla": "aud_suplencia_rol: la duracion excede el parametro vigente PLAZO_SUPLENCIA_OC en dias termino"
+    },
+    {
+      "nombre": "trg_reg_feriado__sin_duplicado_vigente",
+      "tabla": "reg_feriado",
+      "clase": "II",
+      "codigo_error": "E-REG-009",
+      "unidad_propietaria": "SCRUM-33 / SCRUM-32",
+      "regla": "reg_feriado: ya existe un feriado vigente para la misma fecha y ambito con vigencia solapada"
+    },
+    {
+      "nombre": "trg_con_matriz_contable__contexto_ins",
+      "tabla": "con_matriz_contable",
+      "clase": "II",
+      "codigo_error": "E-CON-021",
+      "unidad_propietaria": "SCRUM-37",
+      "regla": "con_matriz_contable: combinacion contextual invalida entre tipo de transaccion, producto, segmento, estado de cartera o cuentas"
+    },
+    {
+      "nombre": "trg_con_matriz_contable__contexto_upd",
+      "tabla": "con_matriz_contable",
+      "clase": "II",
+      "codigo_error": "E-CON-022",
+      "unidad_propietaria": "SCRUM-37",
+      "regla": "con_matriz_contable: combinacion contextual invalida entre tipo de transaccion, producto, segmento, estado de cartera o cuentas"
+    },
+    {
+      "nombre": "trg_reg_parametro_normativo__vigencia_norma_ins",
+      "tabla": "reg_parametro_normativo",
+      "clase": "II",
+      "codigo_error": "E-REG-010",
+      "unidad_propietaria": "SCRUM-63 / SCRUM-32",
+      "regla": "reg_parametro_normativo: vigente_desde no puede ser anterior al vigente_desde de su norma"
+    },
+    {
+      "nombre": "trg_reg_parametro_normativo__vigencia_norma_upd",
+      "tabla": "reg_parametro_normativo",
+      "clase": "II",
+      "codigo_error": "E-REG-011",
+      "unidad_propietaria": "SCRUM-63 / SCRUM-32",
+      "regla": "reg_parametro_normativo: vigente_desde no puede ser anterior al vigente_desde de su norma"
+    },
+    {
+      "nombre": "trg_reg_fecha_operativa__estado_inicial",
+      "tabla": "reg_fecha_operativa",
+      "clase": "II",
+      "codigo_error": "E-REG-012",
+      "unidad_propietaria": "U-02",
+      "regla": "Toda fecha operativa nace en estado ABIERTA sin ejecucion de cierre"
+    },
+    {
+      "nombre": "trg_reg_fecha_operativa__transicion_estado",
+      "tabla": "reg_fecha_operativa",
+      "clase": "II",
+      "codigo_error": "E-REG-013",
+      "unidad_propietaria": "U-02 / SCRUM-86",
+      "regla": "Transicion valida ABIERTA -> EN_CIERRE -> CERRADA sin reabrir fechas cerradas"
+    },
+    {
+      "nombre": "trg_tes_transaccion__turno_segun_efectivo",
+      "tabla": "tes_transaccion",
+      "clase": "II",
+      "codigo_error": "E-TES-012",
+      "unidad_propietaria": "U-02 / SCRUM-83",
+      "regla": "turno_id obligatorio cuando el tipo de transaccion afecta efectivo y opcional en caso contrario"
+    },
+    {
+      "nombre": "trg_tes_transaccion__solicitud_aprobada",
+      "tabla": "tes_transaccion",
+      "clase": "II",
+      "codigo_error": "E-TES-013",
+      "unidad_propietaria": "U-02 / SCRUM-50",
+      "regla": "Si referencia solicitud_aprobacion_id, debe existir una solicitud APROBADA"
+    },
+    {
+      "nombre": "trg_tes_transaccion__referencias_inmutables",
+      "tabla": "tes_transaccion",
+      "clase": "II",
+      "codigo_error": "E-TES-014",
+      "unidad_propietaria": "U-02 / SCRUM-50",
+      "regla": "turno_id y solicitud_aprobacion_id son inmutables tras el registro de la transaccion"
+    },
+    {
+      "nombre": "trg_aud_solicitud_aprobacion__intencion_inmutable",
+      "tabla": "aud_solicitud_aprobacion",
+      "clase": "II",
+      "codigo_error": "E-AUD-019",
+      "unidad_propietaria": "U-02 / SCRUM-50",
+      "regla": "intencion_financiera_id es inmutable tras crear la solicitud de aprobacion"
+    }
+  ]
+}

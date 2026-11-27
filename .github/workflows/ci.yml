@@ -67,6 +67,22 @@ jobs:
             Write-Error ("Cambio en database/** sin etiqueta de excepción de la unidad que lo autoriza:`n" + ($cambios -join "`n"))
           }
 
+  esquema-generado:
+    name: esquema-generado
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verificar regeneración reproducible del esquema SQLite (U-02 CA-1)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -I -X utf8 tools/generador-esquema/generar.py --verificar
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
   validacion:
     name: Compilación y pruebas
     runs-on: windows-latest
