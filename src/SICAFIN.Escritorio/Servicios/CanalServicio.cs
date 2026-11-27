@@ -10,6 +10,7 @@ using System.Text.Json.Serialization;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Grpc.Net.Client;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Servicios;
 
@@ -32,6 +33,15 @@ internal sealed class ConfiguracionEscritorioDto
     AllowTrailingCommas = true)]
 [JsonSerializable(typeof(ConfiguracionEscritorioDto))]
 internal sealed partial class ContextoJsonEscritorio : JsonSerializerContext;
+
+internal enum EstadoConexionServidor
+{
+    Responde,
+    ErrorTls,
+    RespuestaInesperada,
+    LimiteSolicitudes,
+    SinConfirmar,
+}
 
 /// <summary>Configuración del canal gRPC sobre TLS del escritorio (U-01 CA-9, CA-13, ADR-032).</summary>
 public sealed class OpcionesCanalServicio
@@ -233,6 +243,7 @@ public sealed class CanalServicio : IDisposable
             throw new ArgumentOutOfRangeException(nameof(opciones), "El máximo de intentos debe estar entre 1 y 3 (CA-13).");
         }
 
+        DireccionServidor = direccionUri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped);
         _reloj = reloj ?? TimeProvider.System;
         _calculadorEspera = calculadorEspera ?? CalcularEsperaConJitter;
 
@@ -315,6 +326,36 @@ public sealed class CanalServicio : IDisposable
 
     /// <summary>Establece o limpia el token opaco <c>sicafin-sesion</c> enviado en cada llamada gRPC.</summary>
     public void EstablecerSesion(string? token) => _tokenSesion = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
+
+    internal string DireccionServidor { get; }
+
+    // El rechazo de sesión confirma que el servicio respondió a este RPC de solo lectura.
+    // La solicitud va por el canal TLS sin interceptor, token ni identificador de comando.
+    internal async Task<EstadoConexionServidor> VerificarRespuestaServidorAsync(CancellationToken ct)
+    {
+        ObjectDisposedException.ThrowIf(_liberado, this);
+        var cliente = new ServicioComun.ServicioComunClient(_canal);
+        try
+        {
+            using var llamada = cliente.ConsultarEstadoComandoAsync(
+                new ConsultaEstadoComandoSolicitud(),
+                deadline: _reloj.GetUtcNow().UtcDateTime.AddSeconds(5),
+                cancellationToken: ct);
+            await llamada.ResponseAsync.ConfigureAwait(false);
+            return EstadoConexionServidor.RespuestaInesperada;
+        }
+        catch (RpcException error)
+        {
+            return error.StatusCode switch
+            {
+                StatusCode.Unauthenticated when error.Trailers.GetValue("codigo-error") == "E-SEG-SESION" => EstadoConexionServidor.Responde,
+                StatusCode.Unimplemented or StatusCode.Unauthenticated => EstadoConexionServidor.RespuestaInesperada,
+                StatusCode.ResourceExhausted => EstadoConexionServidor.LimiteSolicitudes,
+                _ when ClasificarFalloPrevioAlEnvio(error)?.Codigo == "E-RED-CONEXION-SEGURA" => EstadoConexionServidor.ErrorTls,
+                _ => EstadoConexionServidor.SinConfirmar,
+            };
+        }
+    }
 
     /// <summary>Obtiene un cliente gRPC tipado de <c>SICAFIN.Contratos</c> conectado a este canal.</summary>
     public T Cliente<T>() where T : ClientBase<T>

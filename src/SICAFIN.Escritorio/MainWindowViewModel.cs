@@ -50,11 +50,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Pantallas visibles para el menú lateral según estado de autenticación y permisos.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarSesionSinModulos))]
     public partial IReadOnlyList<IPantalla> Pantallas { get; set; } = [];
 
     /// <summary>Indica si el usuario ya completó el inicio de sesión vigente.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarSesionSinModulos))]
     public partial bool EstaAutenticado { get; set; }
+
+    /// <summary>Indica si la sesión se abrió y todavía no hay pantallas disponibles para sus permisos.</summary>
+    public bool MostrarSesionSinModulos => EstaAutenticado && Pantallas.Count == 0;
 
     /// <summary>Nombre del usuario autenticado actualmente, o <c>null</c> sin sesión.</summary>
     [ObservableProperty]

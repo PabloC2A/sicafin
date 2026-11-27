@@ -6,6 +6,7 @@
         x:Class="SICAFIN.Escritorio.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Titulo}"
+        Icon="/Assets/Conexion/SicafinIcono.ico"
         Width="1280" Height="800"
         MinWidth="1024" MinHeight="680"
         WindowStartupLocation="CenterScreen">
@@ -38,7 +39,16 @@
           </ListBox.ItemTemplate>
         </ListBox>
       </SplitView.Pane>
-      <ContentControl Content="{Binding PantallaActiva}" IsEnabled="{Binding CapturaHabilitada}" />
+      <Grid>
+        <ContentControl Content="{Binding PantallaActiva}" IsEnabled="{Binding CapturaHabilitada}" />
+        <StackPanel MaxWidth="480" Margin="24" Spacing="8" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" IsVisible="{Binding MostrarSesionSinModulos}">
+          <TextBlock Text="Sesión iniciada" FontSize="24" FontWeight="SemiBold"
+                     AutomationProperties.LiveSetting="Polite" />
+          <TextBlock Text="{Binding UsuarioAutenticado}" TextWrapping="Wrap" />
+          <TextBlock Text="No hay módulos disponibles para tu sesión." TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
     </SplitView>
   </DockPanel>
 </Window>
