@@ -69,7 +69,7 @@
   "E-DAT-001": "El registro no se puede eliminar. Consulte si corresponde una baja o un reverso.",
   "E-DAT-002": "El registro existente no se puede modificar. Registre la novedad mediante la operación correspondiente.",
   "E-DAT-003": "Los cambios deben registrarse como una nueva versión. Revise la versión vigente.",
-  "E-DAT-004": "Solo se puede cerrar la vigencia del registro. Revise la fecha de cierre.",
+  "E-DAT-004": "La vigencia del registro ya está cerrada. Consulte el registro o cree una nueva versión si corresponde.",
   "E-DAT-005": "El corte está congelado. Consulte la información del corte registrado.",
   "E-DAT-006": "El periodo se superpone con uno existente. Ajuste las fechas.",
   "E-DAT-DUPLICADO": "Ya existe un registro con esos datos. Consulte el registro existente o corrija los datos.",

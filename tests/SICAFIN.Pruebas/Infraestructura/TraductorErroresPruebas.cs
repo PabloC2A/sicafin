@@ -117,6 +117,42 @@ public sealed partial class TraductorErroresPruebas : BaseDePrueba
         Assert.Equal("Ya existe un registro con esos datos. Consulte el registro existente o corrija los datos.", error.Mensaje);
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-81/CA-2")]
+    public void VigenciaCerrada_OrientaAConsultarElRegistroOCrearUnaVersion()
+    {
+        SesionDePrueba = Guid.Parse("01920000-0000-7000-8000-000000000001");
+        using var proveedor = CrearProveedor();
+        var traductor = proveedor.GetRequiredService<ITraductorErrores>();
+        using var conexion = AbrirConexion();
+        using var transaccion = conexion.BeginTransaction(deferred: false);
+        using var comando = conexion.CreateCommand();
+        comando.Transaction = transaccion;
+        comando.Parameters.AddWithValue("$producto", Guid.CreateVersion7().ToString());
+        comando.CommandText = """
+            INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, vigente_desde, vigente_hasta)
+            VALUES ($producto, 'AHORRO', 'PRUEBA-VIGENCIA', 'Producto de prueba', '2026-01-01', '2026-02-01');
+            """;
+        Assert.Equal(1, comando.ExecuteNonQuery());
+
+        comando.CommandText = """
+            UPDATE cmp_producto_financiero SET vigente_hasta = '2026-03-01' WHERE producto_id = $producto;
+            """;
+        var excepcion = Assert.Throws<SqliteException>(() => comando.ExecuteNonQuery());
+        Assert.Contains("E-DAT-004: cmp_producto_financiero: la vigencia ya estaba cerrada", excepcion.Message, StringComparison.Ordinal);
+
+        var error = traductor.Traducir(excepcion);
+
+        Assert.Equal(TipoError.Funcional, error.Tipo);
+        Assert.Equal("E-DAT-004", error.Codigo);
+        Assert.Equal("La vigencia del registro ya está cerrada. Consulte el registro o cree una nueva versión si corresponde.", error.Mensaje);
+        Assert.DoesNotContain("cmp_producto_financiero", error.Mensaje, StringComparison.Ordinal);
+        Assert.DoesNotContain("SQLite", error.Mensaje, StringComparison.Ordinal);
+
+        comando.CommandText = "SELECT vigente_hasta FROM cmp_producto_financiero WHERE producto_id = $producto;";
+        Assert.Equal("2026-02-01", Assert.IsType<string>(comando.ExecuteScalar()));
+    }
+
     private static ServiceProvider CrearProveedor()
     {
         var servicios = new ServiceCollection();
