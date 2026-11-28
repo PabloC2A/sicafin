@@ -464,4 +464,52 @@ public sealed class Usuario
         _asignacionesRol[indice] = actualizada;
         return actualizada;
     }
+
+    /// <summary>
+    /// Cierra o invalida una asignación de rol vinculada a una suplencia finalizada o revocada:
+    /// acorta <c>Hasta</c> cuando ya inició y colapsa al <c>FechaCierre</c> cuando tenía inicio futuro
+    /// (SCRUM-32 CA-9, Issue #20).
+    /// </summary>
+    public Resultado<AsignacionRolUsuario> CerrarRolPorSuplencia(Guid rolId, SuplenciaRol suplenciaCerrada)
+    {
+        if (EsCuentaTecnica)
+        {
+            return Error.Funcional(
+                "E-SEG-CUENTA-TECNICA",
+                "No se permite modificar roles de la cuenta técnica del sistema.");
+        }
+
+        if (rolId == Guid.Empty)
+        {
+            return Error.Funcional("E-AUD-011", "El identificador del rol a cerrar es obligatorio.");
+        }
+
+        ArgumentNullException.ThrowIfNull(suplenciaCerrada);
+
+        if (suplenciaCerrada.Estado == EstadoSuplenciaRol.Vigente || suplenciaCerrada.FechaCierre is not { } fechaCierre)
+        {
+            return Error.Funcional(
+                "E-AUD-016",
+                "La suplencia debe estar cerrada con fecha de cierre para invalidar el rol asociado.");
+        }
+
+        var indice = _asignacionesRol.FindIndex(a =>
+            a.RolId == rolId
+            && a.Desde >= suplenciaCerrada.Desde
+            && a.Desde <= suplenciaCerrada.Hasta);
+        if (indice < 0)
+        {
+            return Error.Funcional("E-AUD-011", "El usuario no tiene una asignación vinculada a esa suplencia.");
+        }
+
+        var actual = _asignacionesRol[indice];
+        var actualizada = actual.Desde > fechaCierre
+            ? actual with { Desde = fechaCierre, Hasta = fechaCierre }
+            : (actual.Hasta is null || actual.Hasta.Value > fechaCierre
+                ? actual with { Hasta = fechaCierre }
+                : actual);
+
+        _asignacionesRol[indice] = actualizada;
+        return actualizada;
+    }
 }
