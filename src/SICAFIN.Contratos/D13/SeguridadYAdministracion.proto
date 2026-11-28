@@ -28,7 +28,160 @@ message IniciarSesionRespuesta {
   sicafin.comun.v1.Error error = 9;
 }
 
+// Estado del ciclo de vida de una suplencia temporal del Oficial de Cumplimiento (ES-24, SCRUM-32).
+enum EstadoSuplenciaRol {
+  ESTADO_SUPLENCIA_ROL_NO_ESPECIFICADO = 0;
+  ESTADO_SUPLENCIA_ROL_VIGENTE = 1;
+  ESTADO_SUPLENCIA_ROL_FINALIZADA = 2;
+  ESTADO_SUPLENCIA_ROL_REVOCADA = 3;
+}
+
+// Permiso asignado a un rol con su monto máximo autorizado en centavos (SCRUM-32).
+message PermisoRolContrato {
+  string permiso = 1;
+  sicafin.comun.v1.Dinero monto_limite = 2;
+}
+
+// Rol solicitado para asignación al crear un usuario con vigencias ISO yyyy-MM-dd (SCRUM-32).
+message AsignacionRolSolicitudItem {
+  string rol_id = 1;
+  string desde = 2;
+  string hasta = 3;
+}
+
+// Asignación de rol persistida para un usuario en aud_usuario_rol (SCRUM-32).
+message AsignacionRolResultado {
+  string usuario_id = 1;
+  string rol_id = 2;
+  string desde = 3;
+  string hasta = 4;
+  string asignado_por = 5;
+}
+
+// Solicitud de creación de usuario y asignación inicial de roles compatibles (CU-D13.2 CA-1, CA-4).
+message CrearUsuarioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string persona_id = 2;
+  string nombre_usuario = 3;
+  string contrasenia_inicial = 4;
+  bool segundo_factor_activo = 5;
+  string fecha_alta = 6;
+  repeated AsignacionRolSolicitudItem roles = 7;
+}
+
+// Resultado de la creación de usuario con su estado inicial y roles asignados.
+message CrearUsuarioRespuesta {
+  bool exito = 1;
+  string usuario_id = 2;
+  string persona_id = 3;
+  string nombre_usuario = 4;
+  string estado = 5;
+  string fecha_alta = 6;
+  repeated AsignacionRolResultado roles = 7;
+  sicafin.comun.v1.Error error = 8;
+}
+
+// Solicitud de asignación de un rol adicional con vigencia a un usuario existente (CU-D13.2 CA-4, CA-8).
+message AsignarRolSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string usuario_id = 2;
+  string rol_id = 3;
+  string desde = 4;
+  string hasta = 5;
+}
+
+// Resultado de la asignación de rol al usuario.
+message AsignarRolRespuesta {
+  bool exito = 1;
+  AsignacionRolResultado asignacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud de retiro de rol con registro de fecha de cierre (CU-D13.2 Flujo 1a CA-2).
+message RetirarRolSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string usuario_id = 2;
+  string rol_id = 3;
+  string fecha_retiro = 4;
+}
+
+// Resultado del retiro de rol de un usuario.
+message RetirarRolRespuesta {
+  bool exito = 1;
+  AsignacionRolResultado asignacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud de creación de un rol institucional con permisos e incompatibilidades (CU-D13.2 Flujo 1b CA-3).
+message CrearRolSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string nombre = 2;
+  repeated PermisoRolContrato permisos = 3;
+  repeated string roles_incompatibles_id = 4;
+}
+
+// Resultado de la creación de rol en el catálogo de seguridad.
+message CrearRolRespuesta {
+  bool exito = 1;
+  string rol_id = 2;
+  string nombre = 3;
+  repeated PermisoRolContrato permisos = 4;
+  repeated string roles_incompatibles_id = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
+// Solicitud de registro directo de suplencia temporal del Representante Legal como Oficial de Cumplimiento (CU-D13.2 Flujo 1c CA-7..CA-13).
+message RegistrarSuplenciaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string usuario_suplente_id = 2;
+  string rol_titular_id = 3;
+  string rol_suplido_id = 4;
+  string resolucion_organo_control_id = 5;
+  string desde = 6;
+  string hasta = 7;
+  string motivo = 8;
+  bool omitir_asignacion_rol = 9;
+}
+
+// Resultado del registro de suplencia temporal en estado VIGENTE.
+message RegistrarSuplenciaRespuesta {
+  bool exito = 1;
+  string suplencia_rol_id = 2;
+  string usuario_suplente_id = 3;
+  string rol_titular_id = 4;
+  string rol_suplido_id = 5;
+  string desde = 6;
+  string hasta = 7;
+  EstadoSuplenciaRol estado = 8;
+  int32 dias_habiles = 9;
+  sicafin.comun.v1.Error error = 10;
+}
+
+// Solicitud de cierre atómico (FINALIZADA o REVOCADA) de una suplencia vigente (CU-D13.2 CA-9).
+message CerrarSuplenciaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string suplencia_rol_id = 2;
+  EstadoSuplenciaRol nuevo_estado = 3;
+  string fecha_cierre = 4;
+}
+
+// Resultado del cierre atómico de suplencia y vencimiento del rol temporal.
+message CerrarSuplenciaRespuesta {
+  bool exito = 1;
+  string suplencia_rol_id = 2;
+  EstadoSuplenciaRol estado = 3;
+  string fecha_cierre = 4;
+  string rol_suplido_hasta = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
 // Servicio gRPC de seguridad y administración (D13).
 service ServicioSeguridadYAdministracion {
   rpc IniciarSesion (IniciarSesionSolicitud) returns (IniciarSesionRespuesta);
+  rpc CrearUsuario (CrearUsuarioSolicitud) returns (CrearUsuarioRespuesta);
+  rpc AsignarRol (AsignarRolSolicitud) returns (AsignarRolRespuesta);
+  rpc RetirarRol (RetirarRolSolicitud) returns (RetirarRolRespuesta);
+  rpc CrearRol (CrearRolSolicitud) returns (CrearRolRespuesta);
+  rpc RegistrarSuplencia (RegistrarSuplenciaSolicitud) returns (RegistrarSuplenciaRespuesta);
+  rpc CerrarSuplencia (CerrarSuplenciaSolicitud) returns (CerrarSuplenciaRespuesta);
 }

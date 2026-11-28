@@ -5,10 +5,19 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Conexion;
 
 /// <summary>Presenta la comprobación del servidor en la pantalla de acceso.</summary>
-public sealed partial class ConexionViewModel(CanalServicio canal) : ObservableObject
+public sealed partial class ConexionViewModel : ObservableObject
 {
+    private readonly CanalServicio _canal;
+
+    /// <summary>Inicializa el diagnóstico con el canal del escritorio.</summary>
+    public ConexionViewModel(CanalServicio canal)
+    {
+        ArgumentNullException.ThrowIfNull(canal);
+        _canal = canal;
+    }
+
     /// <summary>Dirección del servidor LAN configurado para este puesto.</summary>
-    public string DireccionServidor => canal.DireccionServidor;
+    public string DireccionServidor => _canal.DireccionServidor;
 
     /// <summary>Resultado visible de la comprobación.</summary>
     [ObservableProperty]
@@ -18,14 +27,24 @@ public sealed partial class ConexionViewModel(CanalServicio canal) : ObservableO
     private async Task VerificarConexionAsync(CancellationToken ct)
     {
         Estado = "Comprobando la conexión…";
-        var resultado = await canal.VerificarRespuestaServidorAsync(ct).ConfigureAwait(true);
+        EstadoConexionServidor resultado;
+        try
+        {
+            resultado = await _canal.VerificarRespuestaServidorAsync(ct).ConfigureAwait(true);
+        }
+        catch (ObjectDisposedException)
+        {
+            Estado = "La conexión con el servidor se cerró durante la comprobación.";
+            return;
+        }
+
         Estado = resultado switch
         {
             EstadoConexionServidor.Responde => "El servidor respondió mediante gRPC sobre TLS.",
-            EstadoConexionServidor.ErrorTls => "No se pudo validar la conexión segura. Revisa el nombre del servidor, el certificado y la huella configurada.",
+            EstadoConexionServidor.ErrorTls => "No se pudo validar la conexión segura. Revise el nombre del servidor, el certificado y la huella configurada.",
             EstadoConexionServidor.RespuestaInesperada => "El servidor no respondió con el contrato esperado de SICAFIN.",
-            EstadoConexionServidor.LimiteSolicitudes => "El servidor limitó las comprobaciones. Espera un momento y vuelve a intentar.",
-            _ => "No se pudo confirmar la conexión. Revisa la red y que el servicio esté iniciado.",
+            EstadoConexionServidor.LimiteSolicitudes => "El servidor limitó las comprobaciones. Espere un momento y vuelva a intentarlo.",
+            _ => "No se pudo confirmar la conexión. Revise la red y que el servicio esté iniciado.",
         };
     }
 }
