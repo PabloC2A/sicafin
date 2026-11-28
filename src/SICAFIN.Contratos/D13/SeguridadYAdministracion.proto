@@ -175,6 +175,156 @@ message CerrarSuplenciaRespuesta {
   sicafin.comun.v1.Error error = 6;
 }
 
+// Tipo institucional reconocido por la SEPS (SEPS-2025-0148 Arts. 4 y 5; SCRUM-34).
+enum TipoEntidadInstitucionContrato {
+  TIPO_ENTIDAD_INSTITUCION_NO_ESPECIFICADO = 0;
+  TIPO_ENTIDAD_INSTITUCION_COMUNAL = 1;
+  TIPO_ENTIDAD_INSTITUCION_AHORRO = 2;
+}
+
+// Estado jurídico de la institución en reg_institucion.
+enum EstadoJuridicoInstitucionContrato {
+  ESTADO_JURIDICO_INSTITUCION_NO_ESPECIFICADO = 0;
+  ESTADO_JURIDICO_INSTITUCION_ACTIVA = 1;
+  ESTADO_JURIDICO_INSTITUCION_EN_LIQUIDACION = 2;
+  ESTADO_JURIDICO_INSTITUCION_LIQUIDADA = 3;
+}
+
+// Estado de regularización institucional conforme a la norma SEPS.
+enum EstadoRegularizacionInstitucionContrato {
+  ESTADO_REGULARIZACION_NO_ESPECIFICADO = 0;
+  ESTADO_REGULARIZACION_CONSTITUCION_EXTRAORDINARIA = 1;
+  ESTADO_REGULARIZACION_ADECUACION = 2;
+  ESTADO_REGULARIZACION_REGULARIZADA = 3;
+}
+
+// Regla institucional aplicable ante salida de socio garante.
+enum ReglaSocioGaranteContrato {
+  REGLA_SOCIO_GARANTE_NO_ESPECIFICADA = 0;
+  REGLA_SOCIO_GARANTE_RECHAZAR_BAJA = 1;
+  REGLA_SOCIO_GARANTE_RETENER_AHORRO = 2;
+}
+
+// Clasificación del vínculo común permitido según el tipo de entidad (reg_vinculo_comun).
+enum TipoVinculoComunContrato {
+  TIPO_VINCULO_COMUN_NO_ESPECIFICADO = 0;
+  TIPO_VINCULO_COMUN_GEOGRAFICO = 1;
+  TIPO_VINCULO_COMUN_GREMIO = 2;
+  TIPO_VINCULO_COMUN_INSTITUCION = 3;
+  TIPO_VINCULO_COMUN_EMPLEADOR = 4;
+  TIPO_VINCULO_COMUN_FAMILIAR = 5;
+  TIPO_VINCULO_COMUN_BARRIAL = 6;
+  TIPO_VINCULO_COMUN_COOPERATIVA_NO_AYC = 7;
+}
+
+// Datos de la única institución configurada en la instalación (CU-D13.3 CA-1, CA-5).
+message InstitucionDatosContrato {
+  string institucion_id = 1;
+  string ruc = 2;
+  string denominacion = 3;
+  TipoEntidadInstitucionContrato tipo_entidad = 4;
+  string resolucion_seps = 5;
+  string fecha_resolucion = 6;
+  string codigo_catastro = 7;
+  string codigo_uafe = 8;
+  string fecha_ultima_actualizacion_uafe = 9;
+  EstadoJuridicoInstitucionContrato estado_juridico = 10;
+  EstadoRegularizacionInstitucionContrato estado_regularizacion = 11;
+  string fecha_limite_regularizacion = 12;
+  bool seguro_depositos = 13;
+  string telefono = 14;
+  string correo_electronico = 15;
+  ReglaSocioGaranteContrato regla_socio_garante = 16;
+  bool exige_aprobacion_asiento = 17;
+  bool exige_testigo_arqueo = 18;
+}
+
+// Datos de la única oficina activa de la caja (Art. 316 JPRF; CU-D13.3 CA-2, CA-6).
+message OficinaDatosContrato {
+  string oficina_id = 1;
+  string institucion_id = 2;
+  string parroquia_id = 3;
+  string codigo_seps = 4;
+  string direccion = 5;
+  string referencia = 6;
+  bool exhibe_autorizacion = 7;
+}
+
+// Datos del vínculo común asociado a la institución con fechas ISO yyyy-MM-dd (CA-3, CA-4).
+message VinculoComunDatosContrato {
+  string vinculo_id = 1;
+  string institucion_id = 2;
+  TipoVinculoComunContrato tipo = 3;
+  string entidad_referencia = 4;
+  string documento_legal = 5;
+  string vigente_desde = 6;
+  string vigente_hasta = 7;
+}
+
+// Solicitud inicial para configurar institución, única oficina y vínculo común (CU-D13.3 CA-1).
+message ConfigurarInstitucionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  InstitucionDatosContrato institucion = 2;
+  OficinaDatosContrato oficina = 3;
+  VinculoComunDatosContrato vinculo_comun = 4;
+}
+
+// Respuesta tras configurar la institución, oficina y vínculo común inicial.
+message ConfigurarInstitucionRespuesta {
+  bool exito = 1;
+  InstitucionDatosContrato institucion = 2;
+  OficinaDatosContrato oficina = 3;
+  VinculoComunDatosContrato vinculo_comun = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
+// Solicitud para actualizar dirección y datos operativos de la oficina (Flujo 1a CA-2).
+message ActualizarOficinaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string oficina_id = 2;
+  string direccion = 3;
+  string referencia = 4;
+  string parroquia_id = 5;
+  optional bool exhibe_autorizacion = 6;
+}
+
+// Respuesta con el estado actualizado de la oficina.
+message ActualizarOficinaRespuesta {
+  bool exito = 1;
+  OficinaDatosContrato oficina = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para cerrar el vínculo vigente y registrar uno nuevo compatible (Flujo 1b CA-3).
+message CambiarVinculoComunSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string institucion_id = 2;
+  string fecha_cierre_anterior = 3;
+  VinculoComunDatosContrato nuevo_vinculo = 4;
+}
+
+// Respuesta con el vínculo cerrado y el nuevo vínculo vigente.
+message CambiarVinculoComunRespuesta {
+  bool exito = 1;
+  VinculoComunDatosContrato vinculo_cerrado = 2;
+  VinculoComunDatosContrato vinculo_vigente = 3;
+  sicafin.comun.v1.Error error = 4;
+}
+
+// Consulta la configuración institucional, oficina única e historial de vínculos comunes.
+message ObtenerConfiguracionInstitucionalSolicitud {}
+
+// Respuesta con la configuración institucional vigente y su historial de vínculos.
+message ObtenerConfiguracionInstitucionalRespuesta {
+  bool exito = 1;
+  bool configurada = 2;
+  InstitucionDatosContrato institucion = 3;
+  OficinaDatosContrato oficina = 4;
+  VinculoComunDatosContrato vinculo_vigente = 5;
+  repeated VinculoComunDatosContrato historial_vinculos = 6;
+  sicafin.comun.v1.Error error = 7;
+}
+
 // Servicio gRPC de seguridad y administración (D13).
 service ServicioSeguridadYAdministracion {
   rpc IniciarSesion (IniciarSesionSolicitud) returns (IniciarSesionRespuesta);
@@ -184,4 +334,8 @@ service ServicioSeguridadYAdministracion {
   rpc CrearRol (CrearRolSolicitud) returns (CrearRolRespuesta);
   rpc RegistrarSuplencia (RegistrarSuplenciaSolicitud) returns (RegistrarSuplenciaRespuesta);
   rpc CerrarSuplencia (CerrarSuplenciaSolicitud) returns (CerrarSuplenciaRespuesta);
+  rpc ConfigurarInstitucion (ConfigurarInstitucionSolicitud) returns (ConfigurarInstitucionRespuesta);
+  rpc ActualizarOficina (ActualizarOficinaSolicitud) returns (ActualizarOficinaRespuesta);
+  rpc CambiarVinculoComun (CambiarVinculoComunSolicitud) returns (CambiarVinculoComunRespuesta);
+  rpc ObtenerConfiguracionInstitucional (ObtenerConfiguracionInstitucionalSolicitud) returns (ObtenerConfiguracionInstitucionalRespuesta);
 }
