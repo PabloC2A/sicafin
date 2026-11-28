@@ -679,12 +679,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
             if (previo.Valor is { } existente)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
-                var recuperado = existente.Como<RolCreadoDto>();
-                return string.Equals(recuperado.Nombre, comando.Nombre?.Trim(), StringComparison.Ordinal)
-                    ? recuperado
-                    : Error.Funcional(
-                        "E-COM-IDEMPOTENCIA-CONFLICTO",
-                        "El identificador del comando ya fue utilizado para crear otro rol.");
+                return ResolverIdempotenciaCrearRol(existente, comando);
             }
 
             var autorizado = await VerificarAutorizacionAdministrativa(tx, actorId, ct).ConfigureAwait(false);
@@ -720,11 +715,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
             }
 
             var rolId = Guid.CreateVersion7();
-            var permisosDominio = comando.Permisos
-                .Select(p => new PermisoRol(p.Permiso, Dinero.DeCentavos(p.MontoLimiteCentavos)))
-                .ToArray();
-
-            var creacion = Rol.Crear(rolId, comando.Nombre, permisosDominio, incompatibles);
+            var creacion = CrearRolSolicitado(rolId, comando);
             if (creacion.EsFallo)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
@@ -737,7 +728,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
             var dto = new RolCreadoDto(
                 rol.RolId,
                 rol.Nombre,
-                rol.Permisos.Select(p => new PermisoRolDto(p.Permiso, p.MontoLimite.Centavos)).ToArray(),
+                rol.Permisos.Select(MapearPermisoRolDto).ToArray(),
                 rol.RolesIncompatibles.ToArray());
 
             return await tx.Confirmar(
@@ -1150,6 +1141,38 @@ public sealed class ServicioAdministrarUsuariosYRoles
 
         return recuperado;
     }
+
+    private static Resultado<RolCreadoDto> ResolverIdempotenciaCrearRol(
+        ComandoProcesado existente,
+        CrearRolComando comando)
+    {
+        var recuperado = existente.Como<RolCreadoDto>();
+        var solicitado = CrearRolSolicitado(recuperado.RolId, comando);
+        if (solicitado.EsExito)
+        {
+            var rol = solicitado.Valor;
+            if (string.Equals(recuperado.Nombre, rol.Nombre, StringComparison.Ordinal)
+                && recuperado.Permisos.ToHashSet().SetEquals(rol.Permisos.Select(MapearPermisoRolDto))
+                && recuperado.RolesIncompatiblesId.ToHashSet().SetEquals(rol.RolesIncompatibles))
+            {
+                return recuperado;
+            }
+        }
+
+        return Error.Funcional(
+            "E-COM-IDEMPOTENCIA-CONFLICTO",
+            "El identificador del comando ya fue utilizado para crear un rol con datos distintos.");
+    }
+
+    private static Resultado<Rol> CrearRolSolicitado(Guid rolId, CrearRolComando comando) =>
+        Rol.Crear(
+            rolId,
+            comando.Nombre,
+            comando.Permisos.Select(p => new PermisoRol(p.Permiso, Dinero.DeCentavos(p.MontoLimiteCentavos))),
+            comando.RolesIncompatiblesId);
+
+    private static PermisoRolDto MapearPermisoRolDto(PermisoRol permiso) =>
+        new(permiso.Permiso, permiso.MontoLimite.Centavos);
 
     private static Resultado<SuplenciaRegistradaDto> ResolverIdempotenciaRegistrarSuplencia(
         ComandoProcesado existente,
