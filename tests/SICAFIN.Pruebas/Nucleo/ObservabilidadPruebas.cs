@@ -158,6 +158,25 @@ public sealed partial class ObservabilidadPruebas : BaseDePrueba
         Assert.Contains(proveedores, p => p is EventLogLoggerProvider);
     }
 
+    [Fact]
+    [Trait("Criterio", "U-01/CA-14")]
+    public void HostServicio_EnDevelopment_NoRegistraProveedorDeVisorDeEventos()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("El visor de eventos solo existe en Windows.");
+            return;
+        }
+
+        using var app = Program.CrearAplicacion([
+            "--environment=Development",
+            "--Kestrel:Endpoints:Prueba:Url=http://127.0.0.1:0",
+        ]);
+        var proveedores = app.Services.GetServices<ILoggerProvider>();
+
+        Assert.DoesNotContain(proveedores, p => p is EventLogLoggerProvider);
+    }
+
     private sealed class ProveedorLogsMemoria : ILoggerProvider
     {
         public ConcurrentBag<string> Mensajes { get; } = [];

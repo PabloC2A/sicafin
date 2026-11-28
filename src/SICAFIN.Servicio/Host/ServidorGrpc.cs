@@ -37,9 +37,15 @@ public static partial class ServidorGrpc
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        if (OperatingSystem.IsWindows())
+        if (OperatingSystem.IsWindows()
+            && !builder.Environment.IsDevelopment()
+            && builder.Configuration.GetValue("Logging:EventLog:Habilitado", true))
         {
             ConfigurarVisorEventosWindows(builder.Logging);
+        }
+        else
+        {
+            RemoverVisorEventosWindows(builder.Logging);
         }
 
         var certificadoTls = ConfigurarCertificadoTls(builder);
@@ -368,6 +374,21 @@ public static partial class ServidorGrpc
             opciones.SourceName = Program.NombreServicio;
             opciones.LogName = "Application";
         });
+
+    private static void RemoverVisorEventosWindows(ILoggingBuilder logging)
+    {
+        const string nombreProveedor = "Microsoft.Extensions.Logging.EventLog.EventLogLoggerProvider";
+        for (var i = logging.Services.Count - 1; i >= 0; i--)
+        {
+            var descriptor = logging.Services[i];
+            if (descriptor.ServiceType == typeof(ILoggerProvider)
+                && (string.Equals(descriptor.ImplementationType?.FullName, nombreProveedor, StringComparison.Ordinal)
+                    || string.Equals(descriptor.ImplementationInstance?.GetType().FullName, nombreProveedor, StringComparison.Ordinal)))
+            {
+                logging.Services.RemoveAt(i);
+            }
+        }
+    }
 
     [LoggerMessage(EventId = 1002, Level = LogLevel.Warning, Message = "El certificado TLS del servicio vence en {DiasRestantes} días ({FechaVencimientoUtc:O}); renuévelo antes de su expiración (ADR-032).")]
     private static partial void LogCertificadoPorVencer(ILogger logger, int diasRestantes, DateTimeOffset fechaVencimientoUtc);
