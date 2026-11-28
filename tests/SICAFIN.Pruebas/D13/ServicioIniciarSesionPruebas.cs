@@ -5,6 +5,8 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Dapper;
@@ -375,19 +377,49 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
                 Assert.Same(loginVm.Conexion.VerificarConexionCommand, botonConexion.Command);
                 Assert.NotNull(Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<Image>()).Source);
 
-                loginVm.NombreUsuario = "operador.ui";
-                loginVm.Contrasenia = claveUi;
-                var tareaLogin = loginVm.IniciarSesionCommand.ExecuteAsync(null);
-                var limite = DateTimeOffset.UtcNow.AddSeconds(15);
-                while (!tareaLogin.IsCompleted && DateTimeOffset.UtcNow < limite)
+                var usuario = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<TextBox>(),
+                    c => c.PlaceholderText == "Nombre de usuario");
+                var contrasenia = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<TextBox>(),
+                    c => c.PlaceholderText == "Contraseña");
+                var botonLogin = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<Button>(),
+                    c => Equals(c.Content, "Iniciar sesión"));
+                Assert.Same(loginVm.IniciarSesionCommand, botonLogin.Command);
+                Assert.True(botonLogin.IsDefault);
+
+                void EnviarYEsperar()
                 {
+                    Assert.True(botonLogin.Focus());
+                    Assert.True(botonLogin.IsEnabled);
+                    ventana.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                    ventana.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
                     Dispatcher.UIThread.RunJobs();
-                    Thread.Sleep(5);
+                    var tareaLogin = Assert.IsAssignableFrom<Task>(loginVm.IniciarSesionCommand.ExecutionTask);
+                    var limite = DateTimeOffset.UtcNow.AddSeconds(15);
+                    while (!tareaLogin.IsCompleted && DateTimeOffset.UtcNow < limite)
+                    {
+                        Dispatcher.UIThread.RunJobs();
+                        Thread.Sleep(5);
+                    }
+
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(tareaLogin.IsCompleted, "El comando IniciarSesion no finalizó dentro del plazo esperado.");
+                    tareaLogin.GetAwaiter().GetResult();
                 }
 
+                usuario.Text = "operador.ui";
+                contrasenia.Text = "clave incorrecta";
                 Dispatcher.UIThread.RunJobs();
-                Assert.True(tareaLogin.IsCompleted, "El comando IniciarSesion no finalizó dentro del plazo esperado.");
-                tareaLogin.GetAwaiter().GetResult();
+                EnviarYEsperar();
+                Assert.False(modelo.EstaAutenticado);
+                Assert.Same(loginVm, modelo.PantallaActiva);
+                Assert.Equal("operador.ui", usuario.Text);
+                Assert.True(string.IsNullOrEmpty(contrasenia.Text));
+                Assert.False(string.IsNullOrWhiteSpace(loginVm.MensajeError));
+
+                contrasenia.Text = claveUi;
+                Dispatcher.UIThread.RunJobs();
+                EnviarYEsperar();
+                Assert.Null(loginVm.MensajeError);
 
                 var autenticadoTrasLogin = modelo.EstaAutenticado;
                 var claveLimpiada = loginVm.Contrasenia.Length == 0 && loginVm.NombreUsuario.Length == 0;
