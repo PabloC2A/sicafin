@@ -12,13 +12,14 @@ using SICAFIN.Servicio.Sesion;
 namespace SICAFIN.Servicio.Modulos.D13;
 
 /// <summary>
-/// Adaptador gRPC del módulo D13 Seguridad y administración (<c>SCRUM-31</c>, <c>SCRUM-32</c>);
-/// delega toda la lógica de negocio en los servicios de aplicación y mantiene el límite de tasa
-/// diferenciado entre autenticación anónima y administración autenticada.
+/// Adaptador gRPC del módulo D13 Seguridad y administración (<c>SCRUM-31</c>, <c>SCRUM-32</c>,
+/// <c>SCRUM-34</c>); delega toda la lógica de negocio en los servicios de aplicación y mantiene el
+/// límite de tasa diferenciado entre autenticación anónima y administración autenticada.
 /// </summary>
 public sealed partial class SeguridadYAdministracionGrpc(
     ServicioIniciarSesion servicioIniciarSesion,
     ServicioAdministrarUsuariosYRoles servicioAdministrarUsuariosYRoles,
+    ServicioConfigurarInstitucionYOficinas servicioConfigurarInstitucion,
     ValidadorSesion validadorSesion,
     ILogger<SeguridadYAdministracionGrpc> logger) : ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionBase
 {
@@ -504,6 +505,398 @@ public sealed partial class SeguridadYAdministracionGrpc(
             RolSuplidoHasta = datos.RolSuplidoHasta is { } hasta ? FormatearFecha(hasta) : string.Empty,
         };
     }
+
+    /// <summary>Configura la institución única, su oficina activa y su vínculo común (CU-D13.3 CA-1).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ConfigurarInstitucionRespuesta> ConfigurarInstitucion(
+        ConfigurarInstitucionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!TryParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return new ConfigurarInstitucionRespuesta { Exito = false, Error = ErrorComandoId() };
+        }
+
+        if (request.Institucion is null || request.Oficina is null || request.VinculoComun is null)
+        {
+            return new ConfigurarInstitucionRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-REG-DATOS-INCOMPLETOS", "Debe enviar institución, oficina y vínculo común."),
+            };
+        }
+
+        var inst = request.Institucion;
+        if (!TryParsearFecha(inst.FechaResolucion, out var fechaResolucion)
+            || !TryParsearFecha(inst.FechaLimiteRegularizacion, out var fechaLimite)
+            || !TryParsearFechaOpcional(inst.FechaUltimaActualizacionUafe, out var fechaUafe))
+        {
+            return new ConfigurarInstitucionRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-REG-FECHA-INVALIDA", "Las fechas institucionales deben tener formato AAAA-MM-DD."),
+            };
+        }
+
+        if (!TryParsearVinculoSolicitud(request.VinculoComun, out var vinculoSolicitud, out var errorVinculo))
+        {
+            return new ConfigurarInstitucionRespuesta { Exito = false, Error = errorVinculo };
+        }
+
+        var resultado = await servicioConfigurarInstitucion.ConfigurarInstitucionParaServicio(
+            new ConfigurarInstitucionComando(
+                comandoId,
+                new DatosInstitucionSolicitud(
+                    inst.Ruc,
+                    inst.Denominacion,
+                    ConvertirTipoEntidadTexto(inst.TipoEntidad),
+                    inst.ResolucionSeps,
+                    fechaResolucion,
+                    inst.CodigoCatastro,
+                    inst.CodigoUafe,
+                    fechaUafe,
+                    ConvertirEstadoJuridicoTexto(inst.EstadoJuridico),
+                    ConvertirEstadoRegularizacionTexto(inst.EstadoRegularizacion),
+                    fechaLimite,
+                    inst.SeguroDepositos,
+                    inst.Telefono,
+                    inst.CorreoElectronico,
+                    ConvertirReglaGaranteTexto(inst.ReglaSocioGarante),
+                    inst.ExigeAprobacionAsiento,
+                    inst.ExigeTestigoArqueo),
+                new DatosOficinaSolicitud(
+                    request.Oficina.ParroquiaId,
+                    request.Oficina.CodigoSeps,
+                    request.Oficina.Direccion,
+                    request.Oficina.Referencia,
+                    request.Oficina.ExhibeAutorizacion),
+                vinculoSolicitud!),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!resultado.Exito || resultado.Datos is null)
+        {
+            return new ConfigurarInstitucionRespuesta { Exito = false, Error = MapearErrorInstitucion(resultado) };
+        }
+
+        return new ConfigurarInstitucionRespuesta
+        {
+            Exito = true,
+            Institucion = MapearInstitucionContrato(resultado.Datos.Institucion),
+            Oficina = MapearOficinaContrato(resultado.Datos.Oficina),
+            VinculoComun = MapearVinculoContrato(resultado.Datos.VinculoComun),
+        };
+    }
+
+    /// <summary>Actualiza la dirección y datos operativos de la única oficina (Flujo 1a CA-2).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ActualizarOficinaRespuesta> ActualizarOficina(
+        ActualizarOficinaSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!TryParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return new ActualizarOficinaRespuesta { Exito = false, Error = ErrorComandoId() };
+        }
+
+        if (!TryParsearUuid(request.OficinaId, out var oficinaId))
+        {
+            return new ActualizarOficinaRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-REG-OFICINA-ID", "El identificador de la oficina no tiene el formato UUID requerido."),
+            };
+        }
+
+        var resultado = await servicioConfigurarInstitucion.ActualizarOficinaParaServicio(
+            new ActualizarOficinaComando(
+                comandoId,
+                oficinaId,
+                request.Direccion,
+                string.IsNullOrWhiteSpace(request.Referencia) ? null : request.Referencia,
+                string.IsNullOrWhiteSpace(request.ParroquiaId) ? null : request.ParroquiaId,
+                request.HasExhibeAutorizacion ? request.ExhibeAutorizacion : null),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!resultado.Exito || resultado.Datos is null)
+        {
+            return new ActualizarOficinaRespuesta { Exito = false, Error = MapearErrorInstitucion(resultado) };
+        }
+
+        return new ActualizarOficinaRespuesta
+        {
+            Exito = true,
+            Oficina = MapearOficinaContrato(resultado.Datos),
+        };
+    }
+
+    /// <summary>Cierra la vigencia del vínculo común anterior y registra uno nuevo compatible (Flujo 1b CA-3).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<CambiarVinculoComunRespuesta> CambiarVinculoComun(
+        CambiarVinculoComunSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!TryParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return new CambiarVinculoComunRespuesta { Exito = false, Error = ErrorComandoId() };
+        }
+
+        if (!TryParsearUuid(request.InstitucionId, out var institucionId))
+        {
+            return new CambiarVinculoComunRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-REG-INSTITUCION-ID", "El identificador de la institución no tiene el formato UUID requerido."),
+            };
+        }
+
+        if (!TryParsearFecha(request.FechaCierreAnterior, out var fechaCierre))
+        {
+            return new CambiarVinculoComunRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-REG-FECHA-INVALIDA", "La fecha de cierre debe expresarse en formato AAAA-MM-DD."),
+            };
+        }
+
+        if (request.NuevoVinculo is null)
+        {
+            return new CambiarVinculoComunRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-REG-DATOS-INCOMPLETOS", "Debe enviar los datos del nuevo vínculo común."),
+            };
+        }
+
+        if (!TryParsearVinculoSolicitud(request.NuevoVinculo, out var vinculoSolicitud, out var errorVinculo))
+        {
+            return new CambiarVinculoComunRespuesta { Exito = false, Error = errorVinculo };
+        }
+
+        var resultado = await servicioConfigurarInstitucion.CambiarVinculoComunParaServicio(
+            new CambiarVinculoComunComando(comandoId, institucionId, fechaCierre, vinculoSolicitud!),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!resultado.Exito || resultado.Datos is null)
+        {
+            return new CambiarVinculoComunRespuesta { Exito = false, Error = MapearErrorInstitucion(resultado) };
+        }
+
+        return new CambiarVinculoComunRespuesta
+        {
+            Exito = true,
+            VinculoCerrado = MapearVinculoContrato(resultado.Datos.VinculoCerrado),
+            VinculoVigente = MapearVinculoContrato(resultado.Datos.VinculoVigente),
+        };
+    }
+
+    /// <summary>Consulta la configuración institucional vigente, su oficina única y su historial de vínculos.</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ObtenerConfiguracionInstitucionalRespuesta> ObtenerConfiguracionInstitucional(
+        ObtenerConfiguracionInstitucionalSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var resultado = await servicioConfigurarInstitucion
+            .ObtenerConfiguracionInstitucionalParaServicio(context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (!resultado.Exito || resultado.Datos is null)
+        {
+            return new ObtenerConfiguracionInstitucionalRespuesta
+            {
+                Exito = false,
+                Error = MapearErrorInstitucion(resultado),
+            };
+        }
+
+        var datos = resultado.Datos;
+        var respuesta = new ObtenerConfiguracionInstitucionalRespuesta
+        {
+            Exito = true,
+            Configurada = datos.Configurada,
+        };
+
+        if (datos.Institucion is not null)
+        {
+            respuesta.Institucion = MapearInstitucionContrato(datos.Institucion);
+        }
+
+        if (datos.Oficina is not null)
+        {
+            respuesta.Oficina = MapearOficinaContrato(datos.Oficina);
+        }
+
+        if (datos.VinculoVigente is not null)
+        {
+            respuesta.VinculoVigente = MapearVinculoContrato(datos.VinculoVigente);
+        }
+
+        foreach (var item in datos.HistorialVinculos)
+        {
+            respuesta.HistorialVinculos.Add(MapearVinculoContrato(item));
+        }
+
+        return respuesta;
+    }
+
+    private static Error MapearErrorInstitucion<T>(RespuestaServicioInstitucion<T> respuesta) => new()
+    {
+        Codigo = respuesta.CodigoError ?? "E-DAT-000",
+        Mensaje = respuesta.MensajeError ?? "No se pudo completar la operación institucional solicitada.",
+        Tipo = respuesta.EsErrorTecnico ? TipoError.Tecnico : TipoError.Funcional,
+    };
+
+    private static bool TryParsearVinculoSolicitud(
+        VinculoComunDatosContrato contrato,
+        out DatosVinculoComunSolicitud? solicitud,
+        out Error? error)
+    {
+        if (!TryParsearFecha(contrato.VigenteDesde, out var desde)
+            || !TryParsearFechaOpcional(contrato.VigenteHasta, out var hasta))
+        {
+            solicitud = null;
+            error = CrearErrorFuncional("E-REG-FECHA-INVALIDA", "Las fechas del vínculo común deben tener formato AAAA-MM-DD.");
+            return false;
+        }
+
+        solicitud = new DatosVinculoComunSolicitud(
+            ConvertirTipoVinculoTexto(contrato.Tipo),
+            contrato.EntidadReferencia,
+            contrato.DocumentoLegal,
+            desde,
+            hasta);
+        error = null;
+        return true;
+    }
+
+    private static InstitucionDatosContrato MapearInstitucionContrato(InstitucionDto dto) => new()
+    {
+        InstitucionId = dto.InstitucionId.ToString("D"),
+        Ruc = dto.Ruc,
+        Denominacion = dto.Denominacion,
+        TipoEntidad = dto.TipoEntidad switch
+        {
+            "COMUNAL" => TipoEntidadInstitucionContrato.TipoEntidadInstitucionComunal,
+            "AHORRO" => TipoEntidadInstitucionContrato.TipoEntidadInstitucionAhorro,
+            _ => TipoEntidadInstitucionContrato.TipoEntidadInstitucionNoEspecificado,
+        },
+        ResolucionSeps = dto.ResolucionSeps,
+        FechaResolucion = FormatearFecha(dto.FechaResolucion),
+        CodigoCatastro = dto.CodigoCatastro ?? string.Empty,
+        CodigoUafe = dto.CodigoUafe ?? string.Empty,
+        FechaUltimaActualizacionUafe = dto.FechaUltimaActualizacionUafe is { } f ? FormatearFecha(f) : string.Empty,
+        EstadoJuridico = dto.EstadoJuridico switch
+        {
+            "ACTIVA" => EstadoJuridicoInstitucionContrato.EstadoJuridicoInstitucionActiva,
+            "EN_LIQUIDACION" => EstadoJuridicoInstitucionContrato.EstadoJuridicoInstitucionEnLiquidacion,
+            "LIQUIDADA" => EstadoJuridicoInstitucionContrato.EstadoJuridicoInstitucionLiquidada,
+            _ => EstadoJuridicoInstitucionContrato.EstadoJuridicoInstitucionNoEspecificado,
+        },
+        EstadoRegularizacion = dto.EstadoRegularizacion switch
+        {
+            "CONSTITUCION_EXTRAORDINARIA" => EstadoRegularizacionInstitucionContrato.EstadoRegularizacionConstitucionExtraordinaria,
+            "ADECUACION" => EstadoRegularizacionInstitucionContrato.EstadoRegularizacionAdecuacion,
+            "REGULARIZADA" => EstadoRegularizacionInstitucionContrato.EstadoRegularizacionRegularizada,
+            _ => EstadoRegularizacionInstitucionContrato.EstadoRegularizacionNoEspecificado,
+        },
+        FechaLimiteRegularizacion = FormatearFecha(dto.FechaLimiteRegularizacion),
+        SeguroDepositos = dto.SeguroDepositos,
+        Telefono = dto.Telefono,
+        CorreoElectronico = dto.CorreoElectronico,
+        ReglaSocioGarante = dto.ReglaSocioGarante switch
+        {
+            "RECHAZAR_BAJA" => ReglaSocioGaranteContrato.ReglaSocioGaranteRechazarBaja,
+            "RETENER_AHORRO" => ReglaSocioGaranteContrato.ReglaSocioGaranteRetenerAhorro,
+            _ => ReglaSocioGaranteContrato.ReglaSocioGaranteNoEspecificada,
+        },
+        ExigeAprobacionAsiento = dto.ExigeAprobacionAsiento,
+        ExigeTestigoArqueo = dto.ExigeTestigoArqueo,
+    };
+
+    private static OficinaDatosContrato MapearOficinaContrato(OficinaDto dto) => new()
+    {
+        OficinaId = dto.OficinaId.ToString("D"),
+        InstitucionId = dto.InstitucionId.ToString("D"),
+        ParroquiaId = dto.ParroquiaId,
+        CodigoSeps = dto.CodigoSeps,
+        Direccion = dto.Direccion,
+        Referencia = dto.Referencia ?? string.Empty,
+        ExhibeAutorizacion = dto.ExhibeAutorizacion,
+    };
+
+    private static VinculoComunDatosContrato MapearVinculoContrato(VinculoComunDto dto) => new()
+    {
+        VinculoId = dto.VinculoId.ToString("D"),
+        InstitucionId = dto.InstitucionId.ToString("D"),
+        Tipo = dto.Tipo switch
+        {
+            "GEOGRAFICO" => TipoVinculoComunContrato.TipoVinculoComunGeografico,
+            "GREMIO" => TipoVinculoComunContrato.TipoVinculoComunGremio,
+            "INSTITUCION" => TipoVinculoComunContrato.TipoVinculoComunInstitucion,
+            "EMPLEADOR" => TipoVinculoComunContrato.TipoVinculoComunEmpleador,
+            "FAMILIAR" => TipoVinculoComunContrato.TipoVinculoComunFamiliar,
+            "BARRIAL" => TipoVinculoComunContrato.TipoVinculoComunBarrial,
+            "COOPERATIVA_NO_AYC" => TipoVinculoComunContrato.TipoVinculoComunCooperativaNoAyc,
+            _ => TipoVinculoComunContrato.TipoVinculoComunNoEspecificado,
+        },
+        EntidadReferencia = dto.EntidadReferencia ?? string.Empty,
+        DocumentoLegal = dto.DocumentoLegal,
+        VigenteDesde = FormatearFecha(dto.VigenteDesde),
+        VigenteHasta = dto.VigenteHasta is { } h ? FormatearFecha(h) : string.Empty,
+    };
+
+    private static string ConvertirTipoEntidadTexto(TipoEntidadInstitucionContrato tipo) => tipo switch
+    {
+        TipoEntidadInstitucionContrato.TipoEntidadInstitucionComunal => "COMUNAL",
+        TipoEntidadInstitucionContrato.TipoEntidadInstitucionAhorro => "AHORRO",
+        _ => string.Empty,
+    };
+
+    private static string ConvertirEstadoJuridicoTexto(EstadoJuridicoInstitucionContrato estado) => estado switch
+    {
+        EstadoJuridicoInstitucionContrato.EstadoJuridicoInstitucionActiva => "ACTIVA",
+        EstadoJuridicoInstitucionContrato.EstadoJuridicoInstitucionEnLiquidacion => "EN_LIQUIDACION",
+        EstadoJuridicoInstitucionContrato.EstadoJuridicoInstitucionLiquidada => "LIQUIDADA",
+        _ => string.Empty,
+    };
+
+    private static string ConvertirEstadoRegularizacionTexto(EstadoRegularizacionInstitucionContrato estado) => estado switch
+    {
+        EstadoRegularizacionInstitucionContrato.EstadoRegularizacionConstitucionExtraordinaria => "CONSTITUCION_EXTRAORDINARIA",
+        EstadoRegularizacionInstitucionContrato.EstadoRegularizacionAdecuacion => "ADECUACION",
+        EstadoRegularizacionInstitucionContrato.EstadoRegularizacionRegularizada => "REGULARIZADA",
+        _ => string.Empty,
+    };
+
+    private static string ConvertirReglaGaranteTexto(ReglaSocioGaranteContrato regla) => regla switch
+    {
+        ReglaSocioGaranteContrato.ReglaSocioGaranteRechazarBaja => "RECHAZAR_BAJA",
+        ReglaSocioGaranteContrato.ReglaSocioGaranteRetenerAhorro => "RETENER_AHORRO",
+        _ => string.Empty,
+    };
+
+    private static string ConvertirTipoVinculoTexto(TipoVinculoComunContrato tipo) => tipo switch
+    {
+        TipoVinculoComunContrato.TipoVinculoComunGeografico => "GEOGRAFICO",
+        TipoVinculoComunContrato.TipoVinculoComunGremio => "GREMIO",
+        TipoVinculoComunContrato.TipoVinculoComunInstitucion => "INSTITUCION",
+        TipoVinculoComunContrato.TipoVinculoComunEmpleador => "EMPLEADOR",
+        TipoVinculoComunContrato.TipoVinculoComunFamiliar => "FAMILIAR",
+        TipoVinculoComunContrato.TipoVinculoComunBarrial => "BARRIAL",
+        TipoVinculoComunContrato.TipoVinculoComunCooperativaNoAyc => "COOPERATIVA_NO_AYC",
+        _ => string.Empty,
+    };
 
     private static bool TryParsearUuid(string? texto, out Guid valor) =>
         Guid.TryParseExact(texto, "D", out valor) && valor != Guid.Empty;
