@@ -23,7 +23,7 @@ Definir evidencia reproducible para decidir la calidad de SICAFIN: cumplimiento 
 
 ## Alcance y arquitectura de la campaña
 
-Perfil actual: Avalonia Desktop en Windows x64; .NET SDK según [global.json](../../global.json), versión 10.0.404 con `latestPatch`; servicio `SICAFIN.Servicio` por gRPC/TLS; Dapper y SQLite3 Multiple Ciphers; clientes dependientes de `SICAFIN.Contratos`, no de implementación de servidor. El contrato común incluye `ConsultarEstadoComando`; D13 expone `IniciarSesion`: [común](../../src/SICAFIN.Contratos/Comun/comun.proto), [D13](../../src/SICAFIN.Contratos/D13/SeguridadYAdministracion.proto). No existe RPC de cierre voluntario ni de desbloqueo en este contrato. El desbloqueo se verifica en aplicación donde está implementado; no se declara recorrido remoto o UI inexistente.
+Perfil actual: Avalonia Desktop en Windows x64; .NET SDK según [global.json](../../../global.json), versión 10.0.404 con `latestPatch`; servicio `SICAFIN.Servicio` por gRPC/TLS; Dapper y SQLite3 Multiple Ciphers; clientes dependientes de `SICAFIN.Contratos`, no de implementación de servidor. El contrato común incluye `ConsultarEstadoComando`; D13 expone `IniciarSesion`: [común](../../../src/SICAFIN.Contratos/Comun/comun.proto), [D13](../../../src/SICAFIN.Contratos/D13/SeguridadYAdministracion.proto). No existe RPC de cierre voluntario ni de desbloqueo en este contrato. El desbloqueo se verifica en aplicación donde está implementado; no se declara recorrido remoto o UI inexistente.
 
 Incluidos en línea base: SCRUM-31 acceso, roles/permisos, rechazo y bloqueo configurable, inactividad y reautenticación, autorización de desbloqueo en aplicación, auditoría y protección de credenciales; U-01 persistencia transaccional, idempotencia, consulta de comando, aislamiento y transporte. El diagnóstico y navegación existentes se prueban donde la pantalla y los contratos lo permiten. En la campaña base no se ejecutan casos de módulos de negocio ausentes, ni pruebas REST, EF Core o cierre voluntario. Linux/macOS requieren homologación posterior. La ausencia de interfaz de una operación se registra como límite de cobertura, no como prueba aprobada.
 
@@ -39,7 +39,7 @@ Cada hito se ejecuta sobre su SHA: ramas o PR no integrados no cambian el result
 | [SCRUM-40](https://utpl-team-i5tlvmcv.atlassian.net/browse/SCRUM-40), PR #15 | Pendiente de revisión/integración; issue #19 como referencia histórica opcional | Registro y revocación del consentimiento. Verificar permisos, respaldo e historial | Gate H40 |
 | [SCRUM-81](https://utpl-team-i5tlvmcv.atlassian.net/browse/SCRUM-81), PR #21 | Pendiente de revisión/integración | Catálogo de errores: solo sobre candidato que lo contenga; disparadores, traducción y mensaje/acción | E01 |
 
-Las trazas técnicas de acceso son [pruebas SCRUM-31](../../tests/SICAFIN.Pruebas/D13/ServicioIniciarSesionPruebas.cs), [modelo de acceso](../../src/SICAFIN.Escritorio/Pantallas/PantallaAdministracionViewModel.cs) y [validador](../../src/SICAFIN.Servicio/Sesion/ValidadorSesion.cs). Las de núcleo son [unidad de trabajo](../../tests/SICAFIN.Pruebas/Nucleo/UnidadDeTrabajoPruebas.cs), [servidor](../../tests/SICAFIN.Pruebas/Nucleo/ServidorGrpcPruebas.cs) y [canal](../../tests/SICAFIN.Pruebas/Nucleo/CanalServicioPruebas.cs). Las referencias a pruebas son localizadores de evidencia potencial, no resultados de ejecución.
+Las trazas técnicas de acceso son [pruebas SCRUM-31](../../../tests/SICAFIN.Pruebas/D13/ServicioIniciarSesionPruebas.cs), [modelo de acceso](../../../src/SICAFIN.Escritorio/Pantallas/PantallaAdministracionViewModel.cs) y [validador](../../../src/SICAFIN.Servicio/Sesion/ValidadorSesion.cs). Las de núcleo son [unidad de trabajo](../../../tests/SICAFIN.Pruebas/Nucleo/UnidadDeTrabajoPruebas.cs), [servidor](../../../tests/SICAFIN.Pruebas/Nucleo/ServidorGrpcPruebas.cs) y [canal](../../../tests/SICAFIN.Pruebas/Nucleo/CanalServicioPruebas.cs). Las referencias a pruebas son localizadores de evidencia potencial, no resultados de ejecución.
 
 ## Estrategia, riesgo y datos
 
@@ -81,7 +81,7 @@ Salvo indicación, los casos requieren el SHA identificado, base temporal con da
 
 ### N01 — Atomicidad y rechazo (P0)
 
-**Traza:** U-01/CA-4; [UnidadDeTrabajoPruebas](../../tests/SICAFIN.Pruebas/Nucleo/UnidadDeTrabajoPruebas.cs). **Preparación:** copia aislada y sesión válida. **Pasos:** 1. Abrir transacción y crear cambios sintéticos. 2. Provocar rechazo real de disparador. 3. Consultar filas tras rollback. **Resultado:** cambios parciales ausentes; error funcional con código del disparador y mensaje sin SQL crudo; registro de rechazo según contrato. Confirmar escritor único y reversión al disponer sin confirmar en pruebas separadas existentes.
+**Traza:** U-01/CA-4; [UnidadDeTrabajoPruebas](../../../tests/SICAFIN.Pruebas/Nucleo/UnidadDeTrabajoPruebas.cs). **Preparación:** copia aislada y sesión válida. **Pasos:** 1. Abrir transacción y crear cambios sintéticos. 2. Provocar rechazo real de disparador. 3. Consultar filas tras rollback. **Resultado:** cambios parciales ausentes; error funcional con código del disparador y mensaje sin SQL crudo; registro de rechazo según contrato. Confirmar escritor único y reversión al disponer sin confirmar en pruebas separadas existentes.
 
 ### N02 — Idempotencia y conflicto (P0)
 
