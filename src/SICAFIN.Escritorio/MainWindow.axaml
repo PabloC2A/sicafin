@@ -49,7 +49,7 @@
           <TextBlock Text="Sesión iniciada" FontSize="24" FontWeight="SemiBold"
                      AutomationProperties.LiveSetting="Polite" />
           <TextBlock Text="{Binding UsuarioAutenticado}" TextWrapping="Wrap" />
-          <TextBlock Text="No hay módulos disponibles para tu sesión." TextWrapping="Wrap" />
+          <TextBlock Text="No hay módulos disponibles para su sesión." TextWrapping="Wrap" />
         </StackPanel>
       </Grid>
     </SplitView>
