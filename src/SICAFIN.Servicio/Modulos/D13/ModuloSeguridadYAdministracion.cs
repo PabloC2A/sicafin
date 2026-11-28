@@ -11,7 +11,7 @@ namespace SICAFIN.Servicio.Modulos.D13;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para D13 Seguridad y administración
-/// (<c>SCRUM-31</c>, descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// (<c>SCRUM-31</c>, <c>SCRUM-32</c>; descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloSeguridadYAdministracion : IModuloServicio
 {
@@ -22,7 +22,11 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         ArgumentNullException.ThrowIfNull(configuracion);
 
         servicios.AddSingleton<IDerivadorClaves, DerivadorClaves>();
-        servicios.AddScoped<IUsuarioRepositorio, UsuarioRepositorio>();
+        servicios.AddScoped<UsuarioRepositorio>();
+        servicios.AddScoped<IUsuarioRepositorio>(sp => sp.GetRequiredService<UsuarioRepositorio>());
+        servicios.AddScoped<IUsuarioAdministracionRepositorio>(sp => sp.GetRequiredService<UsuarioRepositorio>());
+        servicios.AddScoped<IRolRepositorio, RolRepositorio>();
+        servicios.AddScoped<ISuplenciaRolRepositorio, SuplenciaRolRepositorio>();
         servicios.AddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
         servicios.AddScoped(sp => new ServicioIniciarSesion(
             sp.GetRequiredService<IUnidadDeTrabajo>(),
@@ -32,13 +36,14 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
             sp.GetRequiredService<ISesion>(),
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MaxIntentosFallidos));
+        servicios.AddScoped<ServicioAdministrarUsuariosYRoles>();
     }
 
     /// <inheritdoc />
     public void MapearEndpoints(IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
-        endpoints.MapGrpcService<SeguridadYAdministracionGrpc>()
-            .RequireRateLimiting(ServidorGrpc.PoliticaTasaAutenticacion);
+        // Cada RPC declara su política [EnableRateLimiting] (autenticación vs operaciones críticas).
+        endpoints.MapGrpcService<SeguridadYAdministracionGrpc>();
     }
 }

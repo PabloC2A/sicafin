@@ -10,6 +10,7 @@ using System.Text.Json.Serialization;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Grpc.Net.Client;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Servicios;
 
@@ -32,6 +33,15 @@ internal sealed class ConfiguracionEscritorioDto
     AllowTrailingCommas = true)]
 [JsonSerializable(typeof(ConfiguracionEscritorioDto))]
 internal sealed partial class ContextoJsonEscritorio : JsonSerializerContext;
+
+internal enum EstadoConexionServidor
+{
+    Responde,
+    ErrorTls,
+    RespuestaInesperada,
+    LimiteSolicitudes,
+    SinConfirmar,
+}
 
 /// <summary>Configuración del canal gRPC sobre TLS del escritorio (U-01 CA-9, CA-13, ADR-032).</summary>
 public sealed class OpcionesCanalServicio
@@ -187,7 +197,7 @@ public sealed class CanalServicio : IDisposable
     private Guid? _comandoPendienteId;
     private string? _mensajeEstado;
     private string? _tokenSesion;
-    private bool _liberado;
+    private int _liberado;
 
     /// <summary>Crea el canal gRPC con pinning SPKI y reintento acotado.</summary>
     public CanalServicio(
@@ -233,6 +243,7 @@ public sealed class CanalServicio : IDisposable
             throw new ArgumentOutOfRangeException(nameof(opciones), "El máximo de intentos debe estar entre 1 y 3 (CA-13).");
         }
 
+        DireccionServidor = direccionUri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped);
         _reloj = reloj ?? TimeProvider.System;
         _calculadorEspera = calculadorEspera ?? CalcularEsperaConJitter;
 
@@ -316,10 +327,43 @@ public sealed class CanalServicio : IDisposable
     /// <summary>Establece o limpia el token opaco <c>sicafin-sesion</c> enviado en cada llamada gRPC.</summary>
     public void EstablecerSesion(string? token) => _tokenSesion = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
 
+    internal string DireccionServidor { get; }
+
+    internal DateTime CalcularPlazoUtc(TimeSpan duracion) => _reloj.GetUtcNow().Add(duracion).UtcDateTime;
+
+    // El rechazo de sesión confirma que el servicio respondió a este RPC de solo lectura.
+    // La solicitud va por el canal TLS sin interceptor, token ni identificador de comando.
+    internal async Task<EstadoConexionServidor> VerificarRespuestaServidorAsync(CancellationToken ct)
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
+        var cliente = new ServicioComun.ServicioComunClient(_canal);
+        try
+        {
+            using var llamada = cliente.ConsultarEstadoComandoAsync(
+                new ConsultaEstadoComandoSolicitud(),
+                deadline: CalcularPlazoUtc(TimeSpan.FromSeconds(5)),
+                cancellationToken: ct);
+            await llamada.ResponseAsync.ConfigureAwait(false);
+            return EstadoConexionServidor.RespuestaInesperada;
+        }
+        catch (RpcException error)
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
+            return error.StatusCode switch
+            {
+                StatusCode.Unauthenticated when error.Trailers.GetValue("codigo-error") == "E-SEG-SESION" => EstadoConexionServidor.Responde,
+                StatusCode.Unimplemented or StatusCode.Unauthenticated => EstadoConexionServidor.RespuestaInesperada,
+                StatusCode.ResourceExhausted => EstadoConexionServidor.LimiteSolicitudes,
+                _ when ClasificarFalloPrevioAlEnvio(error)?.Codigo == "E-RED-CONEXION-SEGURA" => EstadoConexionServidor.ErrorTls,
+                _ => EstadoConexionServidor.SinConfirmar,
+            };
+        }
+    }
+
     /// <summary>Obtiene un cliente gRPC tipado de <c>SICAFIN.Contratos</c> conectado a este canal.</summary>
     public T Cliente<T>() where T : ClientBase<T>
     {
-        ObjectDisposedException.ThrowIf(_liberado, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
         return (T)Activator.CreateInstance(typeof(T), _invocador)!;
     }
 
@@ -337,7 +381,7 @@ public sealed class CanalServicio : IDisposable
     {
         ArgumentNullException.ThrowIfNull(enviar);
         ArgumentNullException.ThrowIfNull(consultarResultadoOriginal);
-        ObjectDisposedException.ThrowIf(_liberado, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
 
         if (VerificacionPendiente)
         {
@@ -505,14 +549,13 @@ public sealed class CanalServicio : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_liberado)
+        if (Interlocked.Exchange(ref _liberado, 1) != 0)
         {
             return;
         }
 
         _canal.Dispose();
         _certificadoCaInterna?.Dispose();
-        _liberado = true;
     }
 
     private async Task<ResultadoComandoEscritura<T>> ConsultarYResolverPendiente<T>(

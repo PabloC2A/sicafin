@@ -10,6 +10,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Options;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Persistencia;
+using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 
 namespace SICAFIN.Servicio.Sesion;
 
@@ -282,19 +283,11 @@ public sealed partial class ValidadorSesion : Interceptor
 
             _ultimaActividad.AddOrUpdate(fila.SesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
 
-            const string sqlRoles = """
-                SELECT DISTINCT r.nombre
-                FROM aud_usuario_rol ur
-                JOIN aud_rol r ON r.rol_id = ur.rol_id
-                WHERE ur.usuario_id = @usuarioId
-                  AND COALESCE(
-                      (SELECT fecha_negocio FROM reg_fecha_operativa ORDER BY fecha_negocio DESC LIMIT 1),
-                      ur.desde
-                  ) BETWEEN ur.desde AND COALESCE(ur.hasta, '9999-12-31');
-                """;
-
             roles = (await conexion.QueryAsync<string>(
-                new CommandDefinition(sqlRoles, new { usuarioId = fila.UsuarioId }, cancellationToken: ct)).ConfigureAwait(false))
+                new CommandDefinition(
+                    SesionUsuarioRepositorio.SqlRolesVigentes,
+                    new { usuarioId = fila.UsuarioId },
+                    cancellationToken: ct)).ConfigureAwait(false))
                 .AsList();
         }
 
