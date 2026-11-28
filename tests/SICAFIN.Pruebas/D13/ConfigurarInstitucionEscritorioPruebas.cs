@@ -1,0 +1,284 @@
+﻿using System.Net;
+using System.Net.Security;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Dapper;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Seguridad;
+using SICAFIN.Pruebas.Comun;
+using SICAFIN.Servicio.Sesion;
+
+namespace SICAFIN.Pruebas.D13;
+
+public sealed partial class ServicioIniciarSesionPruebas
+{
+    /// <summary>Verifica el flujo institucional del escritorio contra el servicio y la base cifrada reales.</summary>
+    [Fact]
+    [Trait("Historia", "SCRUM-34")]
+    [Trait("Criterio", "SCRUM-34/CA-1")]
+    [Trait("Criterio", "SCRUM-34/CA-2")]
+    [Trait("Criterio", "SCRUM-34/CA-3")]
+    [Trait("Criterio", "SCRUM-34/CA-4")]
+    [Trait("Criterio", "SCRUM-34/CA-5")]
+    [Trait("Criterio", "SCRUM-34/CA-6")]
+    public async Task Institucion_EscritorioConServicioReal_ConfiguraActualizaYConservaHistorial()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string contrasenia = "Clave!Admin#2026";
+        var claveBase = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
+        var (rutaBase, _) = CrearBaseCifradaConUsuario(
+            "institucion-escritorio.db", claveBase, "admin.institucion", new DerivadorClaves().Derivar(contrasenia),
+            "0102030911", RolAdminId, ["d13.configurar_institucion_y_oficinas"]);
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = rutaBase, ClaveBase = claveBase, Proteccion = ProteccionClave.Ninguna },
+            () => SesionActual.SesionTecnicaSistemaId);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        using (var cn = fabrica.Abrir())
+        {
+            cn.Execute("""
+                INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('11', 'Loja');
+                INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1101', '11', 'Loja');
+                INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES
+                    ('110150', '1101', 'El Sagrario', 'URBANA'),
+                    ('110151', '1101', 'San Sebastián', 'URBANA');
+                """);
+        }
+
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa);
+        using var rsaSrv = RSA.Create(2048);
+        using var certSrv = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa);
+        var rutaPfx = Path.Combine(CarpetaTemporal, "institucion-escritorio.pfx");
+        const string clavePfx = "pfx-institucion";
+        File.WriteAllBytes(rutaPfx, certSrv.Export(X509ContentType.Pfx, clavePfx));
+        await using var aplicacion = SICAFIN.Servicio.Program.CrearAplicacion(
+            [
+                "--environment=Development",
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
+                $"--Servidor:Certificado:Ruta={rutaPfx}",
+                $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+                $"--Datos:RutaBase={rutaBase}",
+                $"--Datos:ClaveBase={claveBase}",
+                "--Datos:Proteccion=Ninguna",
+            ]);
+        await aplicacion.StartAsync(ct);
+        try
+        {
+            var direccion = aplicacion.Services.GetRequiredService<IServer>()
+                .Features.GetRequiredFeature<IServerAddressesFeature>().Addresses.Single();
+            using var manejador = new ManejadorRespuestaVinculoPerdida(certCa, certSrv);
+            using var canal = new CanalServicio(manejador, new OpcionesCanalServicio
+            {
+                DireccionServidor = direccion,
+                CertificadoCaInterna = certCa,
+                HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
+                MaximoIntentosEscritura = 1,
+            });
+            var login = new PantallaAdministracionViewModel(canal)
+            {
+                NombreUsuario = "admin.institucion",
+                Contrasenia = contrasenia,
+            };
+            ResultadoInicioSesionCliente? sesion = null;
+            login.SesionIniciada += resultado => sesion = resultado;
+            await login.IniciarSesionCommand.ExecuteAsync(null);
+            Assert.Null(login.MensajeError);
+            Assert.NotNull(sesion);
+            canal.EstablecerSesion(sesion.TokenSesion);
+
+            await VerificarInstitucionEnInterfaz(canal, fabrica, sesion.UsuarioId, manejador);
+        }
+        finally
+        {
+            await aplicacion.StopAsync(ct);
+        }
+    }
+    private static async Task VerificarInstitucionEnInterfaz(CanalServicio canal, FabricaConexiones fabrica, Guid usuarioId, ManejadorRespuestaVinculoPerdida manejador)
+    {
+        await SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var modelo = new PantallaInstitucionViewModel(canal);
+            modelo.CambiarUsuario(usuarioId);
+            var vista = new PantallaInstitucion { DataContext = modelo };
+            var ventana = new Window { Content = vista };
+            ventana.Show();
+            Dispatcher.UIThread.RunJobs();
+            await modelo.ConsultarCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(modelo.Consultado, modelo.Mensaje);
+            Assert.False(modelo.Configurada);
+            Assert.Equal("Sin vínculos registrados.", modelo.MensajeHistorial);
+
+            modelo.Ruc = "1190001234001";
+            modelo.Denominacion = "Caja de Ahorro Productores de Loja";
+            Seleccionar(vista, "TipoEntidadCaja", 1);
+            modelo.ResolucionSeps = "SEPS-ROEPS-2026-0148";
+            modelo.FechaResolucion = new DateTimeOffset(2026, 1, 15, 0, 0, 0, TimeSpan.Zero);
+            modelo.CodigoCatastro = "CAT-LOJA-01";
+            modelo.CodigoUafe = "UAFE-LOJA-01";
+            modelo.FechaUltimaActualizacionUafe = new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero);
+            Seleccionar(vista, "EstadoJuridicoCaja", 0);
+            Seleccionar(vista, "EstadoRegularizacionCaja", 2);
+            modelo.FechaLimiteRegularizacion = new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.Zero);
+            modelo.Telefono = "072570123";
+            modelo.CorreoElectronico = "gerencia@cajaloja.fin.ec";
+            Seleccionar(vista, "ReglaSocioGaranteCaja", 0);
+            modelo.ExigeAprobacionAsiento = true;
+            modelo.ExigeTestigoArqueo = true;
+            modelo.ParroquiaId = "110150";
+            modelo.CodigoSeps = "OF-LOJA-MATRIZ";
+            modelo.Direccion = "Calle Bernardo Valdivieso 08-45 y José Antonio Eguiguren";
+            modelo.Referencia = "A dos cuadras del Parque Central";
+            modelo.ExhibeAutorizacion = true;
+            Seleccionar(vista, "TipoVinculoCaja", 1);
+            modelo.EntidadReferencia = "Gremio Agrícola del Cantón Loja";
+            modelo.DocumentoLegal = "ACTA-CONSTITUCION-001";
+            modelo.VigenteDesde = new DateTimeOffset(2026, 1, 20, 0, 0, 0, TimeSpan.Zero);
+            await modelo.ConfigurarCommand.ExecuteAsync(null);
+            Assert.False(modelo.Configurada);
+            Assert.Equal("El RUC de la institución no es válido o no supera la verificación del dígito comprobador.", modelo.Mensaje);
+            using (var cn = fabrica.Abrir())
+            {
+                Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT count(*) FROM reg_institucion;"));
+            }
+
+            modelo.Ruc = "1190001233001";
+            await modelo.ConfigurarCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(modelo.Configurada, modelo.Mensaje);
+            Assert.Contains("RUC 1190001233001", modelo.ResumenInstitucion, StringComparison.Ordinal);
+            Assert.Contains("Gremio", modelo.MensajeHistorial, StringComparison.Ordinal);
+            using (var cn = fabrica.Abrir())
+            {
+                Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT count(*) FROM reg_institucion WHERE ruc = '1190001233001';"));
+                Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT count(*) FROM reg_oficina;"));
+                Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT count(*) FROM reg_vinculo_comun;"));
+            }
+
+            modelo.ParroquiaId = "110151";
+            modelo.Direccion = "Av. Emiliano Ortega y Lourdes 15-80";
+            modelo.Referencia = "Edificio Matriz, planta baja";
+            await modelo.ActualizarOficinaCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Operación confirmada.", modelo.Mensaje);
+            Assert.Equal("110151", modelo.ParroquiaId);
+            Assert.Equal("Av. Emiliano Ortega y Lourdes 15-80", modelo.Direccion);
+            using (var cn = fabrica.Abrir())
+            {
+                Assert.Equal("Av. Emiliano Ortega y Lourdes 15-80", cn.ExecuteScalar<string>("SELECT direccion FROM reg_oficina;"));
+                Assert.Equal("110151", cn.ExecuteScalar<string>("SELECT parroquia_id FROM reg_oficina;"));
+            }
+
+            Seleccionar(vista, "TipoVinculoCaja", 0);
+            modelo.EntidadReferencia = "Parroquia El Sagrario";
+            modelo.DocumentoLegal = "ACTA-02";
+            modelo.FechaCierreAnterior = new DateTimeOffset(2026, 6, 30, 0, 0, 0, TimeSpan.Zero);
+            modelo.VigenteDesde = modelo.FechaCierreAnterior;
+            await modelo.CambiarVinculoCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(canal.VerificacionPendiente);
+            Assert.False(modelo.PuedeEditar);
+            Assert.True(modelo.PuedeVerificar);
+            Assert.Single(manejador.CargasVinculo);
+            await modelo.VerificarCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(canal.VerificacionPendiente);
+            Assert.True(modelo.PuedeEditar);
+            Assert.Equal(2, manejador.CargasVinculo.Count);
+            Assert.Equal(manejador.CargasVinculo[0], manejador.CargasVinculo[1]);
+            Assert.Equal("Una caja de ahorro requiere vínculo gremial, institucional, laboral, familiar, barrial o cooperativa no AyC (SEPS-2025-0148 Art. 5).", modelo.Mensaje);
+            using (var cn = fabrica.Abrir())
+            {
+                Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT count(*) FROM reg_vinculo_comun;"));
+                Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT count(*) FROM reg_vinculo_comun WHERE tipo = 'GREMIO' AND vigente_hasta IS NULL;"));
+            }
+
+            Seleccionar(vista, "TipoVinculoCaja", 5);
+            modelo.EntidadReferencia = "Barrio San Sebastián";
+            modelo.DocumentoLegal = "ACTA-ASAMBLEA-002";
+            await modelo.CambiarVinculoCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Operación confirmada.", modelo.Mensaje);
+            Assert.Contains("Gremio", modelo.MensajeHistorial, StringComparison.Ordinal);
+            Assert.Contains("Barrial", modelo.MensajeHistorial, StringComparison.Ordinal);
+            using (var cn = fabrica.Abrir())
+            {
+                Assert.Equal(2L, cn.ExecuteScalar<long>("SELECT count(*) FROM reg_vinculo_comun;"));
+                Assert.Equal("2026-06-30", cn.ExecuteScalar<string>("SELECT vigente_hasta FROM reg_vinculo_comun WHERE tipo = 'GREMIO';"));
+                Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT count(*) FROM reg_vinculo_comun WHERE tipo = 'BARRIAL' AND vigente_hasta IS NULL;"));
+                Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
+            }
+            ventana.Close();
+        });
+    }
+
+    private static void Seleccionar(PantallaInstitucion vista, string nombre, int indice)
+    {
+        var control = Assert.IsType<ComboBox>(vista.FindControl<ComboBox>(nombre));
+        control.SelectedIndex = indice;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(indice, control.SelectedIndex);
+    }
+    private sealed class ManejadorRespuestaVinculoPerdida : DelegatingHandler
+    {
+        public ManejadorRespuestaVinculoPerdida(X509Certificate2 ca, X509Certificate2 servidor)
+        {
+            var huella = CanalServicio.CalcularHuellaSpki(servidor);
+            InnerHandler = new HttpClientHandler
+            {
+                ServerCertificateCustomValidationCallback = (_, certificado, _, errores) =>
+                {
+                    if (certificado is null || (errores & ~SslPolicyErrors.RemoteCertificateChainErrors) != SslPolicyErrors.None)
+                    {
+                        return false;
+                    }
+
+                    using var cadena = new X509Chain();
+                    cadena.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+                    cadena.ChainPolicy.CustomTrustStore.Add(ca);
+                    cadena.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+                    return cadena.Build(certificado)
+                        && CanalServicio.ValidarPinningSpki(certificado, cadena, SslPolicyErrors.None, huella);
+                },
+            };
+        }
+
+        public List<byte[]> CargasVinculo { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage solicitud, CancellationToken cancellationToken)
+        {
+            if (!solicitud.RequestUri!.AbsolutePath.EndsWith("/CambiarVinculoComun", StringComparison.Ordinal))
+            {
+                return await base.SendAsync(solicitud, cancellationToken);
+            }
+
+            CargasVinculo.Add(await solicitud.Content!.ReadAsByteArrayAsync(cancellationToken));
+            var respuesta = await base.SendAsync(solicitud, cancellationToken);
+            if (CargasVinculo.Count != 1)
+            {
+                return respuesta;
+            }
+
+            // Leer toda la respuesta confirma que el servidor procesó la solicitud antes de perderla.
+            await respuesta.Content.ReadAsByteArrayAsync(cancellationToken);
+            respuesta.Dispose();
+            var perdida = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Version = HttpVersion.Version20,
+                Content = new ByteArrayContent([]),
+            };
+            perdida.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/grpc");
+            perdida.Headers.TryAddWithoutValidation("grpc-status", "14");
+            return perdida;
+        }
+    }
+}
