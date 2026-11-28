@@ -43,6 +43,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Pantallas = _todasLasPantallas;
         }
 
+        foreach (var pantalla in _todasLasPantallas.OfType<PantallaCrearRolViewModel>())
+        {
+            pantalla.ErrorSesion += ManejarErrorSesion;
+        }
+
         _canal = canal;
         _canal.EstadoCambiado += ActualizarEstadoCanal;
         AplicarEstado(_canal.ObtenerEstadoActual());
@@ -71,6 +76,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Pantalla actualmente desplegada en la región de contenido.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado))]
     public partial IPantalla? PantallaActiva { get; set; }
 
     /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>
@@ -79,7 +85,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Indica si la región de captura está habilitada para nuevas operaciones.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado))]
     public partial bool CapturaHabilitada { get; set; } = true;
+
+    /// <summary>Mantiene disponibles el acceso y la verificación sin habilitar nuevas capturas.</summary>
+    public bool ContenidoHabilitado => CapturaHabilitada || PantallaActiva is PantallaAdministracionViewModel or PantallaCrearRolViewModel;
 
     /// <summary>Desuscribe los eventos del canal para evitar fugas y actualizaciones tras el cierre.</summary>
     public void Dispose()
@@ -97,6 +107,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (_canal is not null)
         {
             _canal.EstadoCambiado -= ActualizarEstadoCanal;
+        }
+
+        foreach (var pantalla in _todasLasPantallas.OfType<PantallaCrearRolViewModel>())
+        {
+            pantalla.ErrorSesion -= ManejarErrorSesion;
+            pantalla.Dispose();
         }
     }
 
@@ -142,9 +158,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         _canal?.EstablecerSesion(sesion.TokenSesion);
         var permisosUsuario = new HashSet<string>(sesion.Permisos, StringComparer.Ordinal);
+        var esAdministrador = sesion.Roles.Contains("ADMINISTRADOR_SISTEMA", StringComparer.Ordinal);
+        var esSoloAuditor = sesion.Roles.Count == 1 && sesion.Roles[0] == "AUDITOR";
         var pantallasAutorizadas = _todasLasPantallas
-            .Where(p => p is not PantallaAdministracionViewModel
-                        && (p.Permisos.Count == 0 || p.Permisos.Any(permiso => permisosUsuario.Contains(permiso))))
+            .Where(p => p switch
+            {
+                PantallaAdministracionViewModel => false,
+                PantallaCrearRolViewModel => esAdministrador || (!esSoloAuditor && p.Permisos.Any(permisosUsuario.Contains)),
+                _ => p.Permisos.Count == 0 || p.Permisos.Any(permisosUsuario.Contains),
+            })
             .ToArray();
 
         EjecutarEnHiloUi(() =>
