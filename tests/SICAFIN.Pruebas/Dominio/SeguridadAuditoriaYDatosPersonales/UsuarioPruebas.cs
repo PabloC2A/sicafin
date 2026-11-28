@@ -319,4 +319,73 @@ public sealed class UsuarioPruebas
         Assert.True(retiroEnSegundaSuplencia.EsExito);
         Assert.Equal(new DateOnly(2026, 4, 5), retiroEnSegundaSuplencia.Valor.Hasta);
     }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-32")]
+    [Trait("Criterio", "SCRUM-32/CA-9")]
+    public void CerrarRolPorSuplencia_ColapsaAsignacionFuturaYAcortaAsignacionActiva()
+    {
+        var usuario = CrearUsuario();
+        var adminId = Guid.CreateVersion7();
+        usuario.AsignarRol(Rol.RepresentanteLegalId, new DateOnly(2026, 1, 1), null, adminId, new HashSet<Guid>());
+
+        // Caso 1: asignación futura dentro de la suplencia colapsa a [FechaCierre, FechaCierre] (Issue #20).
+        var suplenciaFutura = SuplenciaRol.Registrar(
+            Guid.CreateVersion7(),
+            usuario.UsuarioId,
+            Rol.RepresentanteLegalId,
+            Rol.OficialCumplimientoId,
+            null,
+            new DateOnly(2026, 3, 2),
+            new DateOnly(2026, 3, 20),
+            "Suplencia con asignacion futura",
+            usuario.UsuarioId,
+            usuario.AsignacionesRol,
+            [],
+            30).Valor;
+
+        var asignacionFutura = usuario.AsignarRol(
+            Rol.OficialCumplimientoId,
+            new DateOnly(2026, 3, 10),
+            new DateOnly(2026, 3, 20),
+            adminId,
+            new HashSet<Guid> { Rol.RepresentanteLegalId },
+            [suplenciaFutura]);
+        Assert.True(asignacionFutura.EsExito);
+
+        Assert.True(suplenciaFutura.Revocar(usuario.UsuarioId, new DateOnly(2026, 3, 5)).EsExito);
+        var cierreFutura = usuario.CerrarRolPorSuplencia(Rol.OficialCumplimientoId, suplenciaFutura);
+        Assert.True(cierreFutura.EsExito);
+        Assert.Equal(new DateOnly(2026, 3, 5), cierreFutura.Valor.Desde);
+        Assert.Equal(new DateOnly(2026, 3, 5), cierreFutura.Valor.Hasta);
+
+        // Caso 2: asignación ya iniciada en una suplencia posterior se acorta manteniendo Desde intacto.
+        var suplenciaActiva = SuplenciaRol.Registrar(
+            Guid.CreateVersion7(),
+            usuario.UsuarioId,
+            Rol.RepresentanteLegalId,
+            Rol.OficialCumplimientoId,
+            null,
+            new DateOnly(2026, 4, 1),
+            new DateOnly(2026, 4, 15),
+            "Suplencia activa",
+            usuario.UsuarioId,
+            usuario.AsignacionesRol,
+            [suplenciaFutura],
+            30).Valor;
+
+        Assert.True(usuario.AsignarRol(
+            Rol.OficialCumplimientoId,
+            new DateOnly(2026, 4, 1),
+            new DateOnly(2026, 4, 15),
+            usuario.UsuarioId,
+            new HashSet<Guid> { Rol.RepresentanteLegalId },
+            [suplenciaActiva]).EsExito);
+
+        Assert.True(suplenciaActiva.Finalizar(usuario.UsuarioId, new DateOnly(2026, 4, 6)).EsExito);
+        var cierreActiva = usuario.CerrarRolPorSuplencia(Rol.OficialCumplimientoId, suplenciaActiva);
+        Assert.True(cierreActiva.EsExito);
+        Assert.Equal(new DateOnly(2026, 4, 1), cierreActiva.Valor.Desde);
+        Assert.Equal(new DateOnly(2026, 4, 6), cierreActiva.Valor.Hasta);
+    }
 }

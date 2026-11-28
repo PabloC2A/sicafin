@@ -1027,30 +1027,48 @@ public sealed class ServicioAdministrarUsuariosYRoles
             }
 
             var usuarioSuplente = await _usuarios.ObtenerPorId(tx, suplencia.UsuarioSuplenteId, ct).ConfigureAwait(false);
-            if (usuarioSuplente is not null
-                && usuarioSuplente.AsignacionesRol.Any(a =>
-                    a.RolId == suplencia.RolSuplidoId
-                    && a.Desde >= suplencia.Desde
-                    && a.Desde <= comando.FechaCierre
-                    && (a.Hasta is null || a.Hasta.Value > comando.FechaCierre)))
+            var asignacionVinculada = usuarioSuplente?.AsignacionesRol.FirstOrDefault(a =>
+                a.RolId == suplencia.RolSuplidoId
+                && a.Desde >= suplencia.Desde
+                && a.Desde <= suplencia.Hasta);
+
+            var requiereColapsarFutura = asignacionVinculada is not null
+                && asignacionVinculada.Desde > comando.FechaCierre;
+            var requiereAcortarActiva = asignacionVinculada is not null
+                && asignacionVinculada.Desde <= comando.FechaCierre
+                && (asignacionVinculada.Hasta is null || asignacionVinculada.Hasta.Value > comando.FechaCierre);
+
+            if (usuarioSuplente is not null && (requiereColapsarFutura || requiereAcortarActiva))
             {
-                var retiro = usuarioSuplente.RetirarRol(suplencia.RolSuplidoId, comando.FechaCierre, [suplencia]);
-                if (retiro.EsFallo)
+                var cierreRol = usuarioSuplente.CerrarRolPorSuplencia(suplencia.RolSuplidoId, suplencia);
+                if (cierreRol.EsFallo)
                 {
                     await tx.Deshacer(ct).ConfigureAwait(false);
-                    return retiro.Error;
+                    return cierreRol.Error;
                 }
             }
 
-            // ActualizarCierre dispara trg_aud_suplencia_rol__cierre_atomico_rol en SQLite.
+            // ActualizarCierre dispara trg_aud_suplencia_rol__cierre_atomico_rol para asignaciones activas.
             await _suplencias.ActualizarCierre(tx, suplencia, ct).ConfigureAwait(false);
+
+            // Para asignaciones con inicio posterior a fecha_cierre, colapsar explícitamente [fecha_cierre, fecha_cierre] en bitácora.
+            if (requiereColapsarFutura)
+            {
+                await _usuarios.ActualizarVigenciaRol(
+                    tx,
+                    suplencia.UsuarioSuplenteId,
+                    suplencia.RolSuplidoId,
+                    comando.FechaCierre,
+                    comando.FechaCierre,
+                    ct).ConfigureAwait(false);
+            }
 
             var usuarioActualizado = await _usuarios.ObtenerPorId(tx, suplencia.UsuarioSuplenteId, ct).ConfigureAwait(false);
             var rolSuplidoHasta = usuarioActualizado?.AsignacionesRol
                 .FirstOrDefault(a =>
                     a.RolId == suplencia.RolSuplidoId
                     && a.Desde >= suplencia.Desde
-                    && a.Desde <= comando.FechaCierre)
+                    && a.Desde <= suplencia.Hasta)
                 ?.Hasta;
 
             var dto = new SuplenciaCerradaDto(

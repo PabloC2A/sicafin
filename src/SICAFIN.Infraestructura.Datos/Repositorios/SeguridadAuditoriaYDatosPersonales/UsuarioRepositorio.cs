@@ -98,6 +98,14 @@ public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio
           AND rol_id = @rolId;
         """;
 
+    private const string SqlActualizarVigenciaRol = """
+        UPDATE aud_usuario_rol
+        SET desde = @desde,
+            hasta = @hasta
+        WHERE usuario_id = @usuarioId
+          AND rol_id = @rolId;
+        """;
+
     private const string SqlActualizarEstado = """
         UPDATE aud_usuario
         SET estado = @estado
@@ -351,6 +359,25 @@ public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio
             new CommandDefinition(
                 SqlActualizarCierreRol,
                 new { usuarioId, rolId, fechaRetiro },
+                transaccion.Transaccion,
+                cancellationToken: ct));
+    }
+
+    /// <inheritdoc />
+    public Task ActualizarVigenciaRol(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        Guid rolId,
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlActualizarVigenciaRol,
+                new { usuarioId, rolId, desde, hasta },
                 transaccion.Transaccion,
                 cancellationToken: ct));
     }

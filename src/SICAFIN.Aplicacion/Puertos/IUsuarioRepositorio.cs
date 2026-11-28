@@ -66,6 +66,18 @@ public interface IUsuarioAdministracionRepositorio : IUsuarioRepositorio
         CancellationToken ct = default);
 
     /// <summary>
+    /// Actualiza explícitamente el intervalo [<paramref name="desde"/>, <paramref name="hasta"/>] de
+    /// un rol en <c>aud_usuario_rol</c> (p. ej. invalidación de asignación futura al cerrar suplencia).
+    /// </summary>
+    Task ActualizarVigenciaRol(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        Guid rolId,
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken ct = default);
+
+    /// <summary>
     /// Verifica en solo lectura si el actor posee un rol o permiso administrativo vigente sin
     /// adquirir bloqueo de escritura (evita deriva KDF o contención previa a autorización).
     /// </summary>
