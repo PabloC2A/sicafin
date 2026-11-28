@@ -44,7 +44,11 @@ message ConceptoNominaDatos {
 
 message MantenerContabilidadSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
-  // Se exige una resolución con acta del órgano directivo para las cuentas usadas por la caja.
+  // Las cuentas activas requieren una resolución DIRECTIVO con acta. Su texto incluye una
+  // línea PLAN_CUENTAS_SHA256=<SHA-256 UTF-8 en hex minúsculo> del alcance aprobado.
+  // Ordenar las cuentas activas por codigo ordinal. Por cuenta usar codigo,nivel,codigo_padre,
+  // naturaleza,movimiento,reportable_seps,vigente_desde, con indicadores 0 o 1.
+  // Separar las cuentas por LF y omitir el LF final. Aplicar la misma regla al cargar un lote.
   string resolucion_id = 2;
   oneof elemento {
     CuentaContableDatos cuenta = 3;

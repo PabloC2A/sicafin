@@ -28,7 +28,7 @@ public sealed class CuentaContableRepositorio(ITraductorErrores traductor) : ICu
             f.TieneSubcuentas))];
     }
 
-    public async Task<AprobacionPlanCuentas?> BuscarAprobacion(ITransaccionUnidadDeTrabajo tx, Guid resolucionId, CancellationToken ct)
+    public async Task<AprobacionPlanCuentas?> BuscarAprobacion(ITransaccionUnidadDeTrabajo tx, Guid resolucionId, string marca, CancellationToken ct)
     {
         const string sql = """
             SELECT r.resolucion_id AS ResolucionId, a.archivo_id AS ActaId, substr(s.inicio, 1, 10) AS Fecha
@@ -37,10 +37,11 @@ public sealed class CuentaContableRepositorio(ITraductorErrores traductor) : ICu
             JOIN gob_organo o ON o.organo_id = s.organo_id
             JOIN cmp_archivo_digital a ON a.archivo_id = r.archivo_id
             WHERE r.resolucion_id = @resolucionId AND o.tipo = 'DIRECTIVO' AND s.quorum = 1
-              AND a.tipo_documental = 'ACTA';
+              AND a.tipo_documental = 'ACTA' AND r.materia = 'OTRA'
+              AND instr(char(10) || replace(r.texto, char(13), '') || char(10), char(10) || @marca || char(10)) > 0;
             """;
         var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaAprobacion>(
-            new CommandDefinition(sql, new { resolucionId }, tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
+            new CommandDefinition(sql, new { resolucionId, marca }, tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
         return fila is null ? null : new(fila.ResolucionId, fila.ActaId, fila.Fecha);
     }
 

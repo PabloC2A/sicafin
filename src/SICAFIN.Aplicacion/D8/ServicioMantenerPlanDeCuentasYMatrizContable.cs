@@ -1,4 +1,6 @@
-﻿using SICAFIN.Aplicacion.Puertos;
+﻿using System.Security.Cryptography;
+using System.Text;
+using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ContabilidadYNomina;
 
@@ -34,7 +36,7 @@ public interface ILectorPlanCuentas
 public interface ICuentaContableRepositorio
 {
     Task<IReadOnlyList<CuentaPlanPersistida>> ListarVigentes(ITransaccionUnidadDeTrabajo tx, CancellationToken ct);
-    Task<AprobacionPlanCuentas?> BuscarAprobacion(ITransaccionUnidadDeTrabajo tx, Guid resolucionId, CancellationToken ct);
+    Task<AprobacionPlanCuentas?> BuscarAprobacion(ITransaccionUnidadDeTrabajo tx, Guid resolucionId, string marca, CancellationToken ct);
     Task<Resultado> Guardar(ITransaccionUnidadDeTrabajo tx, EscrituraCuentaPlan escritura, CancellationToken ct);
 }
 
@@ -174,26 +176,15 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContable(
             }
         }
 
-        if (errores.Count != 0)
-        {
-            return new ResultadoContable([], [.. errores.OrderBy(error => error.Fila)]);
-        }
-
-        AprobacionPlanCuentas? aprobacion = null;
-        if (planPorCodigo.Values.Any(escritura => escritura.Cuenta.UsadaPorCaja))
-        {
-            aprobacion = resolucionId is { } id
-                ? await cuentas.BuscarAprobacion(tx, id, ct).ConfigureAwait(false)
-                : null;
-            if (aprobacion is null)
-            {
-                return Error.Funcional("E-CON-ACTA", "Seleccione una resolución con acta del órgano directivo para las cuentas activas.");
-            }
-        }
-
+        // Una fila inválida no impide ensayar las filas que sí pasaron la validación de dominio.
         foreach (var fila in lote.Filas.OrderBy(fila => fila.Cuenta.Nivel))
         {
-            var guardado = await cuentas.Guardar(tx, planPorCodigo[fila.Cuenta.Codigo], ct).ConfigureAwait(false);
+            if (!planPorCodigo.TryGetValue(fila.Cuenta.Codigo, out var escritura))
+            {
+                continue;
+            }
+
+            var guardado = await cuentas.Guardar(tx, escritura, ct).ConfigureAwait(false);
             if (guardado.EsFallo)
             {
                 errores.Add(new(fila.Numero, guardado.Error));
@@ -205,7 +196,29 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContable(
             return new ResultadoContable([], [.. errores.OrderBy(error => error.Fila)]);
         }
 
+        var activas = planPorCodigo.Values.Select(escritura => escritura.Cuenta)
+            .Where(cuenta => cuenta.UsadaPorCaja).OrderBy(cuenta => cuenta.Codigo, StringComparer.Ordinal).ToArray();
+        AprobacionPlanCuentas? aprobacion = null;
+        if (activas.Length != 0)
+        {
+            aprobacion = resolucionId is { } id
+                ? await cuentas.BuscarAprobacion(tx, id, MarcaAprobacion(activas), ct).ConfigureAwait(false)
+                : null;
+            if (aprobacion is null)
+            {
+                return Error.Funcional("E-CON-ACTA", "Seleccione la resolución con acta que aprueba estas cuentas activas.");
+            }
+        }
+
         return new ResultadoContable([.. lote.Filas.Select(fila => planPorCodigo[fila.Cuenta.Codigo].CuentaId)], [], aprobacion);
+    }
+
+    private static string MarcaAprobacion(CuentaPlan[] activas)
+    {
+        var alcance = string.Join('\n', activas.Select(c =>
+            FormattableString.Invariant(
+                $"{c.Codigo},{c.Nivel},{c.CodigoPadre},{c.Naturaleza},{(c.Movimiento ? 1 : 0)},{(c.ReportableSeps ? 1 : 0)},{c.VigenteDesde:yyyy-MM-dd}")));
+        return "PLAN_CUENTAS_SHA256=" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(alcance)));
     }
 
     private static Resultado<EscrituraCuentaPlan> PrepararCuenta(

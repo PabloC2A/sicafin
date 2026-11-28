@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Security.Cryptography;
+using System.Text;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -59,7 +60,8 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
     {
         var ct = TestContext.Current.CancellationToken;
         using var conexion = AbrirConexion();
-        var prueba = await PrepararContador(conexion, ct);
+        const string alcanceAprobado = "110199,4,1101,D,0,1,2026-11-27\n11019901,5,110199,D,1,1,2026-11-27";
+        var prueba = await PrepararContador(conexion, ct, alcanceAprobado);
         using var contexto = SesionActual.Establecer(prueba.UsuarioId, "contabilidad-prueba", prueba.SesionId, ["CONTADOR"]);
         using var proveedor = CrearProveedor();
         using var alcance = proveedor.CreateScope();
@@ -80,6 +82,13 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
         Assert.True(repetido.EsExito);
         Assert.Equal(primero.Valor.RegistrosId, repetido.Valor.RegistrosId);
         Assert.Equal(primero.Valor.Aprobacion, repetido.Valor.Aprobacion);
+
+        var otraCuenta = new CuentaPlan("110198", "Fuera del alcance", 4, "1101", "D", true, true, true, new(2026, 11, 27));
+        var fueraDelAlcance = await servicio.Mantener(Guid.CreateVersion7(), prueba.ResolucionId, otraCuenta, ct);
+        Assert.True(fueraDelAlcance.EsFallo);
+        Assert.Equal("E-CON-ACTA", fueraDelAlcance.Error.Codigo);
+        Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition(
+            "SELECT count(*) FROM con_plan_cuenta WHERE codigo = '110198';", cancellationToken: ct)));
         Assert.Equal(1L, await conexion.QuerySingleAsync<long>(new CommandDefinition("""
             SELECT count(*) FROM con_plan_cuenta hija JOIN con_plan_cuenta padre ON hija.padre_id = padre.cuenta_contable_id
             WHERE hija.codigo = '11019901' AND padre.codigo = '110199';
@@ -106,6 +115,7 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
             1999,Cuenta previa al rechazo,1,,D,0,1,0,2026-11-27
             1401,Cuenta que rechaza el esquema,1,,D,0,1,0,2026-11-27
             2102,Otra cuenta que rechaza el esquema,1,,D,0,1,0,2026-11-27
+            1998,Fecha inválida,1,,D,0,1,0,2026-02-30
             """);
 
         using var proveedor = CrearProveedor();
@@ -115,11 +125,11 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
 
         Assert.True(resultado.EsExito);
         Assert.Empty(resultado.Valor.RegistrosId);
-        Assert.Equal(new long[] { 3, 4 }, resultado.Valor.Errores.Select(error => error.Fila));
+        Assert.Equal(new long[] { 3, 4, 5 }, resultado.Valor.Errores.Select(error => error.Fila));
         Assert.All(resultado.Valor.Errores, rechazo =>
         {
             Assert.Equal(TipoError.Funcional, rechazo.Error.Tipo);
-            Assert.Equal("E-CON-010", rechazo.Error.Codigo);
+            Assert.Equal(rechazo.Fila == 5 ? "E-CON-CSV" : "E-CON-010", rechazo.Error.Codigo);
             Assert.DoesNotContain("con_plan_cuenta", rechazo.Error.Mensaje, StringComparison.Ordinal);
         });
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition("""
@@ -150,6 +160,8 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
         using var contexto = SesionActual.Establecer(prueba.UsuarioId, "contabilidad-prueba", prueba.SesionId, ["CONTADOR"]);
         var sinActa = await servicio.Mantener(Guid.CreateVersion7(), Guid.CreateVersion7(), cuenta, ct);
         Assert.Equal("E-CON-ACTA", sinActa.Error.Codigo);
+        var actaAjena = await servicio.Mantener(Guid.CreateVersion7(), prueba.ResolucionId, cuenta, ct);
+        Assert.Equal("E-CON-ACTA", actaAjena.Error.Codigo);
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition("""
             SELECT count(*) FROM con_plan_cuenta WHERE codigo = '110199';
             """, cancellationToken: ct)));
@@ -279,7 +291,7 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
     }
 
     private async Task<(Guid UsuarioId, Guid SesionId, Guid ResolucionId, Guid ActaId)> PrepararContador(
-        Microsoft.Data.Sqlite.SqliteConnection conexion, CancellationToken ct)
+        Microsoft.Data.Sqlite.SqliteConnection conexion, CancellationToken ct, string? alcanceAprobado = null)
     {
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
         var persona = Guid.CreateVersion7();
@@ -289,6 +301,10 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
         var reunion = Guid.CreateVersion7();
         var acta = Guid.CreateVersion7();
         var resolucion = Guid.CreateVersion7();
+        var textoResolucion = alcanceAprobado is null
+            ? "Aprobar otro asunto del órgano directivo"
+            : "Aprobar el plan de cuentas de prueba\nPLAN_CUENTAS_SHA256=" +
+              Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(alcanceAprobado)));
         await conexion.ExecuteAsync(new CommandDefinition("""
             INSERT INTO per_persona (persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos, fecha_nacimiento,
                 genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion, actividad_sujeto, actividad_economica,
@@ -309,7 +325,7 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
                 (SELECT politica_retencion_id FROM aud_politica_retencion WHERE tipo_registro = 'CONTABLE' AND soporte = 'DIGITAL'));
             INSERT INTO gob_resolucion_organo (resolucion_id, sesion_id, numero, materia, texto,
                 votos_favor, votos_contra, abstenciones, voto_secreto, archivo_id)
-            VALUES (@resolucion, @reunion, '1', 'OTRA', 'Aprobar el plan de cuentas de prueba', 3, 0, 0, 0, @acta);
+            VALUES (@resolucion, @reunion, '1', 'OTRA', @textoResolucion, 3, 0, 0, 0, @acta);
             """, new
         {
             persona = persona.ToString("D"),
@@ -320,6 +336,7 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
             reunion = reunion.ToString("D"),
             acta = acta.ToString("D"),
             resolucion = resolucion.ToString("D"),
+            textoResolucion,
             huella = SesionActual.CalcularHuellaToken(SesionActual.GenerarTokenOpaco()),
         }, cancellationToken: ct));
         return (usuario, sesion, resolucion, acta);
