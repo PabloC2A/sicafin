@@ -197,6 +197,7 @@ public sealed class CanalServicio : IDisposable
     private Guid? _comandoPendienteId;
     private string? _mensajeEstado;
     private string? _tokenSesion;
+    private int _capturaPantalla;
     private int _liberado;
 
     /// <summary>Crea el canal gRPC con pinning SPKI y reintento acotado.</summary>
@@ -328,6 +329,10 @@ public sealed class CanalServicio : IDisposable
     public void EstablecerSesion(string? token) => _tokenSesion = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
 
     internal string DireccionServidor { get; }
+
+    internal bool IntentarTomarCapturaPantalla() => Interlocked.CompareExchange(ref _capturaPantalla, 1, 0) == 0;
+
+    internal void LiberarCapturaPantalla() => Volatile.Write(ref _capturaPantalla, 0);
 
     internal DateTime CalcularPlazoUtc(TimeSpan duracion) => _reloj.GetUtcNow().Add(duracion).UtcDateTime;
 

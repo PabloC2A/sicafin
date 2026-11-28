@@ -43,10 +43,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Pantallas = _todasLasPantallas;
         }
 
+        PlanCuentas = _todasLasPantallas.OfType<PantallaPlanCuentasViewModel>().FirstOrDefault();
+        if (PlanCuentas is not null)
+        {
+            PlanCuentas.ErrorSesion += ManejarErrorSesion;
+        }
+
         _canal = canal;
         _canal.EstadoCambiado += ActualizarEstadoCanal;
         AplicarEstado(_canal.ObtenerEstadoActual());
     }
+
+    /// <summary>Pantalla contable que conserva la verificación durante un cambio de sesión.</summary>
+    public PantallaPlanCuentasViewModel? PlanCuentas { get; }
 
     /// <summary>Pantallas visibles para el menú lateral según estado de autenticación y permisos.</summary>
     [ObservableProperty]
@@ -71,6 +80,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Pantalla actualmente desplegada en la región de contenido.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado))]
     public partial IPantalla? PantallaActiva { get; set; }
 
     /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>
@@ -79,7 +89,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Indica si la región de captura está habilitada para nuevas operaciones.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado))]
     public partial bool CapturaHabilitada { get; set; } = true;
+
+    /// <summary>Mantiene disponibles el acceso y la vista contable durante una verificación.</summary>
+    public bool ContenidoHabilitado => CapturaHabilitada || PantallaActiva is PantallaAdministracionViewModel or PantallaPlanCuentasViewModel;
 
     /// <summary>Desuscribe los eventos del canal para evitar fugas y actualizaciones tras el cierre.</summary>
     public void Dispose()
@@ -98,6 +112,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             _canal.EstadoCambiado -= ActualizarEstadoCanal;
         }
+
+        if (PlanCuentas is not null)
+        {
+            PlanCuentas.ErrorSesion -= ManejarErrorSesion;
+            PlanCuentas.Dispose();
+        }
     }
 
     /// <summary>
@@ -112,14 +132,42 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
+        VolverAlAcceso("Su sesión expiró o dejó de ser válida; inicie sesión nuevamente.");
+    }
+
+    [RelayCommand]
+    private async Task VerificarPlanCuentasAsync()
+    {
+        if (PlanCuentas is { PuedeVerificar: true } plan)
+        {
+            await plan.VerificarCommand.ExecuteAsync(null);
+            if (EstaAutenticado && plan.Mensaje is not null)
+            {
+                MensajeEstado = plan.Mensaje;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void ReautenticarPlanCuentas()
+    {
+        if (PlanCuentas is { RequiereOtraCuenta: true })
+        {
+            VolverAlAcceso("Inicie sesión con la cuenta que inició la operación pendiente.");
+        }
+    }
+
+    private void VolverAlAcceso(string mensaje)
+    {
         _canal?.EstablecerSesion(null);
         EjecutarEnHiloUi(() =>
         {
+            PlanCuentas?.CambiarUsuario(null);
             EstaAutenticado = false;
             UsuarioAutenticado = null;
             Pantallas = _pantallaLogin is not null ? [_pantallaLogin] : [];
             PantallaActiva = _pantallaLogin;
-            MensajeEstado = "Su sesión expiró o dejó de ser válida; inicie sesión nuevamente.";
+            MensajeEstado = mensaje;
         });
     }
 
@@ -142,13 +190,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         _canal?.EstablecerSesion(sesion.TokenSesion);
         var permisosUsuario = new HashSet<string>(sesion.Permisos, StringComparer.Ordinal);
+        var esContador = sesion.Roles.Contains("CONTADOR", StringComparer.Ordinal);
         var pantallasAutorizadas = _todasLasPantallas
-            .Where(p => p is not PantallaAdministracionViewModel
-                        && (p.Permisos.Count == 0 || p.Permisos.Any(permiso => permisosUsuario.Contains(permiso))))
+            .Where(p => p switch
+            {
+                PantallaAdministracionViewModel => false,
+                PantallaPlanCuentasViewModel => esContador,
+                _ => p.Permisos.Count == 0 || p.Permisos.Any(permisosUsuario.Contains),
+            })
             .ToArray();
 
         EjecutarEnHiloUi(() =>
         {
+            PlanCuentas?.CambiarUsuario(sesion.UsuarioId);
             EstaAutenticado = true;
             UsuarioAutenticado = sesion.NombreUsuario;
             MensajeEstado = _canal?.ObtenerEstadoActual().MensajeEstado;
