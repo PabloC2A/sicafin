@@ -9,20 +9,23 @@ using Dapper;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D13;
+namespace SICAFIN.Pruebas.D8;
 
-public sealed partial class ServicioIniciarSesionPruebas
+[Trait("Categoria", "Integracion")]
+[Trait("Historia", "SCRUM-37")]
+public sealed class PlanCuentasEscritorioPruebas : BaseDePrueba
 {
     [Fact]
-    [Trait("Historia", "SCRUM-37")]
     [Trait("Criterio", "SCRUM-37/CA-1")]
     [Trait("Criterio", "SCRUM-37/CA-2")]
     [Trait("Criterio", "SCRUM-37/CA-3")]
@@ -36,7 +39,7 @@ public sealed partial class ServicioIniciarSesionPruebas
         var claveBase = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
         var (rutaBase, usuarioId) = CrearBaseCifradaConUsuario("plan-escritorio.db", claveBase,
             "contador.plan", new DerivadorClaves().Derivar(clave), "0102030882",
-            "8478405f-5c9c-57f9-a00f-b3926dd687fd", []);
+            "8478405f-5c9c-57f9-a00f-b3926dd687fd");
         var fabrica = new FabricaConexiones(new OpcionesConexion
         {
             RutaBase = rutaBase,
@@ -190,6 +193,122 @@ public sealed partial class ServicioIniciarSesionPruebas
         {
             await aplicacion.StopAsync(ct);
         }
+    }
+
+    private (string RutaBase, Guid UsuarioId) CrearBaseCifradaConUsuario(
+        string nombreArchivo,
+        string claveCifrado,
+        string nombreUsuario,
+        string hashClave,
+        string cedula,
+        string rolId)
+    {
+        var destino = Path.Combine(CarpetaTemporal, nombreArchivo);
+        File.Move(RutaBase, destino);
+        using (var copia = new SqliteConnection(FabricaConexiones.CadenaConexion(destino, clave: null, cifrada: false)))
+        {
+            copia.Open();
+            EjecutarSqlDirecto(copia, "PRAGMA journal_mode = DELETE;");
+            EjecutarSqlDirecto(copia, "PRAGMA cipher = 'sqlcipher'; PRAGMA legacy = 4;");
+            var claveSql = claveCifrado.Replace("'", "''", StringComparison.Ordinal);
+            EjecutarSqlDirecto(copia, $"PRAGMA rekey = '{claveSql}';");
+        }
+
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = destino, ClaveBase = claveCifrado, Proteccion = ProteccionClave.Ninguna },
+            () => SesionActual.SesionTecnicaSistemaId);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+
+        using var cn = fabrica.Abrir();
+        var usuarioId = SembrarContador(cn, nombreUsuario, hashClave, cedula, rolId);
+        return (destino, usuarioId);
+    }
+
+    private static Guid SembrarContador(
+        SqliteConnection cn,
+        string nombreUsuario,
+        string hashClave,
+        string cedula,
+        string rolId)
+    {
+        var personaId = Guid.CreateVersion7();
+        var usuarioId = Guid.CreateVersion7();
+
+        using var tx = cn.BeginTransaction(deferred: false);
+
+        cn.Execute(
+            """
+            INSERT INTO per_persona (
+                persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos, razon_social,
+                fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en
+            ) VALUES (
+                @personaId, 'N', 'C', @cedula, 'Usuario', 'Prueba', NULL,
+                '1990-01-15', 'M', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR',
+                'EMPLEADO', 'SERVICIOS', 100000, 0, '2026-11-26T08:00:00.000Z'
+            );
+            INSERT INTO aud_usuario (
+                usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta
+            ) VALUES (
+                @usuarioId, @personaId, @nombreUsuario, @hashClave, 0, 'ACTIVO', '2026-01-01'
+            );
+            INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+            VALUES (@usuarioId, @rolId, '2026-01-01', NULL, @asignadoPor);
+            """,
+            new
+            {
+                personaId = personaId.ToString("D"),
+                cedula,
+                usuarioId = usuarioId.ToString("D"),
+                nombreUsuario,
+                hashClave,
+                rolId,
+                asignadoPor = SesionActual.UsuarioSistemaId.ToString("D"),
+            },
+            tx);
+
+        tx.Commit();
+        return usuarioId;
+    }
+
+    private static void EjecutarSqlDirecto(SqliteConnection conexion, string sql)
+    {
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.ExecuteNonQuery();
+    }
+
+    private static string ProtegerParaPrueba(string contrasenia) =>
+        OperatingSystem.IsWindows()
+            ? ServidorGrpc.ProtegerContraseniaCertificado(contrasenia)
+            : throw new PlatformNotSupportedException("DPAPI solo se prueba en Windows.");
+
+    private static X509Certificate2 CrearCaInterna(RSA rsaCa)
+    {
+        var req = new CertificateRequest("CN=SICAFIN CA Prueba", rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
+        return req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(60));
+    }
+
+    private static X509Certificate2 CrearCertificadoFirmadoPorCa(string sujeto, RSA rsaSrv, X509Certificate2 certCa)
+    {
+        var req = new CertificateRequest(sujeto, rsaSrv, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
+        req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, false));
+        req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
+
+        var san = new SubjectAlternativeNameBuilder();
+        san.AddDnsName("localhost");
+        san.AddIpAddress(IPAddress.Loopback);
+        req.CertificateExtensions.Add(san.Build());
+
+        using var soloPublico = req.Create(
+            certCa,
+            DateTimeOffset.UtcNow.AddMinutes(-5),
+            DateTimeOffset.UtcNow.AddDays(30),
+            BitConverter.GetBytes(Random.Shared.NextInt64()));
+        return soloPublico.CopyWithPrivateKey(rsaSrv);
     }
 
     private static (Guid Resolucion, Guid Acta) CrearActaPlanEscritorio(Microsoft.Data.Sqlite.SqliteConnection cn, string alcance)
