@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package sicafin.d8.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.D8";
+
+import "Comun/comun.proto";
+
+// Cuenta del Catálogo Único de Cuentas. Las fechas usan AAAA-MM-DD.
+message CuentaContableDatos {
+  string codigo = 1;
+  string nombre = 2;
+  int32 nivel = 3;
+  string codigo_padre = 4;
+  string naturaleza = 5;
+  bool movimiento = 6;
+  bool reportable_seps = 7;
+  bool usada_por_caja = 8;
+  string vigente_desde = 9;
+}
+
+message MatrizContableDatos {
+  string tipo_id = 1;
+  string componente = 2;
+  string producto_id = 3;
+  string segmento_id = 4;
+  string estado_cartera = 5;
+  string cuenta_debe_id = 6;
+  string cuenta_haber_id = 7;
+  string vigente_desde = 8;
+}
+
+message ConceptoNominaDatos {
+  string codigo = 1;
+  string nombre = 2;
+  string tipo = 3;
+  string calculo = 4;
+  optional int64 porcentaje_millonesimas = 5;
+  string cuenta_debe_id = 6;
+  string cuenta_haber_id = 7;
+  string articulo_id = 8;
+  string vigente_desde = 9;
+}
+
+message MantenerContabilidadSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  // Las cuentas activas requieren una resolución DIRECTIVO con acta. Su texto incluye una
+  // línea PLAN_CUENTAS_SHA256=<SHA-256 UTF-8 en hex minúsculo> del alcance aprobado.
+  // Ordenar las cuentas activas por codigo ordinal. Por cuenta usar codigo,nivel,codigo_padre,
+  // naturaleza,movimiento,reportable_seps,vigente_desde, con indicadores 0 o 1.
+  // Separar las cuentas por LF y omitir el LF final. Aplicar la misma regla al cargar un lote.
+  string resolucion_id = 2;
+  oneof elemento {
+    CuentaContableDatos cuenta = 3;
+    MatrizContableDatos matriz = 4;
+    ConceptoNominaDatos concepto = 5;
+  }
+}
+
+message CargarPlanCuentasSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string resolucion_id = 2;
+  // CSV UTF-8 con comas, fechas AAAA-MM-DD y booleanos 0 o 1.
+  // Encabezado: codigo,nombre,nivel,codigo_padre,naturaleza,movimiento,reportable_seps,usada_por_caja,vigente_desde
+  bytes csv_utf8 = 3;
+}
+
+message ObservacionFilaPlan {
+  int64 fila = 1;
+  sicafin.comun.v1.Error error = 2;
+}
+
+message ContabilidadRespuesta {
+  repeated string registros_id = 1;
+  sicafin.comun.v1.Error error = 2;
+  repeated ObservacionFilaPlan errores_fila = 3;
+  string resolucion_id = 4;
+  string acta_id = 5;
+  string fecha_aprobacion = 6;
+}
+
+service ServicioContabilidadYCierre {
+  rpc Mantener (MantenerContabilidadSolicitud) returns (ContabilidadRespuesta);
+  rpc CargarPlanCuentas (CargarPlanCuentasSolicitud) returns (ContabilidadRespuesta);
+}
