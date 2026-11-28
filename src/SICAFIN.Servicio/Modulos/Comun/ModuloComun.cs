@@ -7,6 +7,7 @@ using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
@@ -38,8 +39,8 @@ public sealed partial class ModuloComun : IModuloServicio
 
         servicios.AddSingleton<ITraductorErrores>(sp =>
         {
-            var logger = sp.GetRequiredService<ILogger<TraductorErroresRespaldo>>();
-            return new TraductorErroresRespaldo((codigo, codigoMotor, detalle) =>
+            var logger = sp.GetRequiredService<ILogger<TraductorErrores>>();
+            return new TraductorErrores((codigo, codigoMotor, detalle) =>
                 LogRechazoTraducido(logger, codigo, codigoMotor, SanitizarDetalle(detalle)));
         });
 
