@@ -42,7 +42,7 @@ namespace SICAFIN.Pruebas.D13;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-31")]
-public sealed partial class ServicioIniciarSesionPruebas : BaseDePrueba
+public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
 {
     private const string RolCajeroId = "3a261ac5-b646-55ae-b064-d7fed20997c5";
     private const string RolAdminId = "a07564e0-6d4c-5561-9aa2-8530b9132c29";

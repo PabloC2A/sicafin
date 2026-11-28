@@ -1,28 +1,41 @@
-﻿using System.Net;
+﻿using System.Globalization;
+using System.Net;
 using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Threading;
 using Dapper;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.D13;
 
-public sealed partial class ServicioIniciarSesionPruebas
+[CollectionDefinition("Configuracion de institucion y oficinas", DisableParallelization = true)]
+public sealed class ColeccionConfiguracionInstitucion { }
+
+[Collection("Configuracion de institucion y oficinas")]
+[Trait("Categoria", "Integracion")]
+[Trait("Historia", "SCRUM-34")]
+public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
 {
+    private const string RolAdminId = "a07564e0-6d4c-5561-9aa2-8530b9132c29";
+
     /// <summary>Verifica el flujo institucional del escritorio contra el servicio y la base cifrada reales.</summary>
     [Fact]
-    [Trait("Historia", "SCRUM-34")]
     [Trait("Criterio", "SCRUM-34/CA-1")]
     [Trait("Criterio", "SCRUM-34/CA-2")]
     [Trait("Criterio", "SCRUM-34/CA-3")]
@@ -104,7 +117,7 @@ public sealed partial class ServicioIniciarSesionPruebas
     }
     private static async Task VerificarInstitucionEnInterfaz(CanalServicio canal, FabricaConexiones fabrica, Guid usuarioId, ManejadorRespuestaVinculoPerdida manejador)
     {
-        await SesionAvalonia.EjecutarAsync(async () =>
+        await SesionPropia.EjecutarAsync(async () =>
         {
             using var modelo = new PantallaInstitucionViewModel(canal);
             modelo.CambiarUsuario(usuarioId);
@@ -280,5 +293,188 @@ public sealed partial class ServicioIniciarSesionPruebas
             perdida.Headers.TryAddWithoutValidation("grpc-status", "14");
             return perdida;
         }
+    }
+
+    private (string RutaBase, Guid UsuarioId) CrearBaseCifradaConUsuario(
+        string nombreArchivo,
+        string claveCifrado,
+        string nombreUsuario,
+        string hashClave,
+        string cedula,
+        string? rolId = null,
+        IReadOnlyList<string>? permisosRol = null)
+    {
+        var destino = Path.Combine(CarpetaTemporal, nombreArchivo);
+        var cadenaDestino = new SqliteConnectionStringBuilder(FabricaConexiones.CadenaConexion(destino, claveCifrado))
+        {
+            Mode = SqliteOpenMode.ReadWriteCreate,
+        }.ToString();
+
+        using (var destinoCn = new SqliteConnection(cadenaDestino))
+        {
+            destinoCn.Open();
+            FuncionesSql.Registrar(destinoCn, () => SesionActual.SesionTecnicaSistemaId);
+            EjecutarSqlDirecto(destinoCn, "PRAGMA application_id = 1129463873; PRAGMA foreign_keys = ON;");
+            EjecutarSqlDirecto(destinoCn, $"PRAGMA user_version = {FabricaConexiones.VersionEsquemaActual.ToString(CultureInfo.InvariantCulture)};");
+
+            using (var txSchema = destinoCn.BeginTransaction(deferred: false))
+            using (var cmdSchema = destinoCn.CreateCommand())
+            {
+                cmdSchema.Transaction = txSchema;
+                cmdSchema.CommandText = File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql"));
+                cmdSchema.ExecuteNonQuery();
+                txSchema.Commit();
+            }
+
+            EjecutarSqlDirecto(destinoCn, File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
+            EjecutarSqlDirecto(destinoCn, "PRAGMA auto_vacuum = INCREMENTAL; VACUUM; PRAGMA journal_mode = WAL;");
+        }
+
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = destino, ClaveBase = claveCifrado, Proteccion = ProteccionClave.Ninguna },
+            () => SesionActual.SesionTecnicaSistemaId);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+
+        using var cn = fabrica.Abrir();
+        var usuarioId = SembrarUsuarioEnConexion(cn, nombreUsuario, hashClave, cedula, "N", "ACTIVO", rolId, permisosRol);
+        return (destino, usuarioId);
+    }
+
+    private static Guid SembrarUsuarioEnConexion(
+        SqliteConnection cn,
+        string nombreUsuario,
+        string hashClave,
+        string cedula,
+        string tipoPersona,
+        string estado,
+        string? rolId,
+        IReadOnlyList<string>? permisosRol)
+    {
+        var personaId = Guid.CreateVersion7();
+        var usuarioId = Guid.CreateVersion7();
+        var tipoId = tipoPersona == "J" ? "R" : "C";
+
+        using var tx = cn.BeginTransaction(deferred: false);
+
+        cn.Execute(
+            """
+            INSERT INTO per_persona (
+                persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos, razon_social,
+                fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en
+            ) VALUES (
+                @personaId, @tipoPersona, @tipoId, @cedula, 'Usuario', @apellidos, @razonSocial,
+                '1990-01-15', 'M', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR',
+                'EMPLEADO', 'SERVICIOS', 100000, 0, '2026-11-26T08:00:00.000Z'
+            );
+            INSERT INTO aud_usuario (
+                usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta
+            ) VALUES (
+                @usuarioId, @personaId, @nombreUsuario, @hashClave, 0, @estado, '2026-01-01'
+            );
+            """,
+            new
+            {
+                personaId = personaId.ToString("D"),
+                tipoPersona,
+                tipoId,
+                cedula,
+                apellidos = tipoPersona == "N" ? "Prueba" : null,
+                razonSocial = tipoPersona == "J" ? "Entidad Prueba" : null,
+                usuarioId = usuarioId.ToString("D"),
+                nombreUsuario,
+                hashClave,
+                estado,
+            },
+            tx);
+
+        if (rolId is not null)
+        {
+            cn.Execute(
+                """
+                INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+                VALUES (@usuarioId, @rolId, '2026-01-01', NULL, @asignadoPor);
+                """,
+                new
+                {
+                    usuarioId = usuarioId.ToString("D"),
+                    rolId,
+                    asignadoPor = SesionActual.UsuarioSistemaId.ToString("D"),
+                },
+                tx);
+
+            if (permisosRol is not null)
+            {
+                foreach (var permiso in permisosRol)
+                {
+                    cn.Execute(
+                        """
+                        INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+                        VALUES (@rolId, @permiso, 0);
+                        """,
+                        new { rolId, permiso },
+                        tx);
+                }
+            }
+        }
+
+        tx.Commit();
+        return usuarioId;
+    }
+
+    private static void EjecutarSqlDirecto(SqliteConnection conexion, string sql)
+    {
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.ExecuteNonQuery();
+    }
+
+    private static string ProtegerParaPrueba(string contrasenia) =>
+        OperatingSystem.IsWindows()
+            ? ServidorGrpc.ProtegerContraseniaCertificado(contrasenia)
+            : throw new PlatformNotSupportedException("DPAPI solo se prueba en Windows.");
+
+    private static X509Certificate2 CrearCaInterna(RSA rsaCa)
+    {
+        var req = new CertificateRequest("CN=SICAFIN CA Prueba", rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
+        return req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(60));
+    }
+
+    private static X509Certificate2 CrearCertificadoFirmadoPorCa(string sujeto, RSA rsaSrv, X509Certificate2 certCa)
+    {
+        var req = new CertificateRequest(sujeto, rsaSrv, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
+        req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, false));
+        req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
+
+        var san = new SubjectAlternativeNameBuilder();
+        san.AddDnsName("localhost");
+        san.AddIpAddress(IPAddress.Loopback);
+        req.CertificateExtensions.Add(san.Build());
+
+        using var soloPublico = req.Create(
+            certCa,
+            DateTimeOffset.UtcNow.AddMinutes(-5),
+            DateTimeOffset.UtcNow.AddDays(30),
+            BitConverter.GetBytes(Random.Shared.NextInt64()));
+        return soloPublico.CopyWithPrivateKey(rsaSrv);
+    }
+
+    private static class SesionPropia
+    {
+        private static readonly Lazy<HeadlessUnitTestSession> Sesion =
+            new(() => HeadlessUnitTestSession.StartNew(typeof(SesionPropia)), LazyThreadSafetyMode.ExecutionAndPublication);
+
+        public static Task<bool> EjecutarAsync(Func<Task> accion) =>
+            Sesion.Value.Dispatch<bool>(async () =>
+            {
+                await accion();
+                return true;
+            }, TestContext.Current.CancellationToken);
+
+        public static AppBuilder BuildAvaloniaApp() =>
+            AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
     }
 }
