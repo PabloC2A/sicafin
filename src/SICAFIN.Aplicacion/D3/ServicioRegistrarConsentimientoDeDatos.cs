@@ -1,6 +1,7 @@
 ﻿using System.Data.Common;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.PersonasSociosYOrganos;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.PersonasSociosYOrganos;
@@ -56,6 +57,9 @@ public sealed record RespuestaConsentimientoDatos(
 /// </summary>
 public sealed class ServicioRegistrarConsentimientoDeDatos
 {
+    /// <summary>Permiso funcional requerido para otorgar o revocar consentimientos LOPDP (SCRUM-40, #19).</summary>
+    public const string PermisoRegistrarConsentimiento = "d3.registrar_consentimiento_de_datos";
+
     private const string OperacionOtorgar = "D3.OtorgarConsentimiento";
     private const string OperacionRevocar = "D3.RevocarConsentimiento";
     private const string EntidadTabla = "per_consentimiento_datos";
@@ -64,6 +68,7 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
     private readonly IPersonaRepositorio _personas;
     private readonly IConsentimientoDatosRepositorio _consentimientos;
     private readonly IArchivoDigitalRepositorio _archivos;
+    private readonly ISesionUsuarioRepositorio _sesiones;
     private readonly ISesion _sesion;
     private readonly ITraductorErrores _traductorErrores;
     private readonly TimeProvider _reloj;
@@ -74,6 +79,7 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
         IPersonaRepositorio personas,
         IConsentimientoDatosRepositorio consentimientos,
         IArchivoDigitalRepositorio archivos,
+        ISesionUsuarioRepositorio sesiones,
         ISesion sesion,
         ITraductorErrores traductorErrores,
         TimeProvider reloj)
@@ -82,6 +88,7 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
         ArgumentNullException.ThrowIfNull(personas);
         ArgumentNullException.ThrowIfNull(consentimientos);
         ArgumentNullException.ThrowIfNull(archivos);
+        ArgumentNullException.ThrowIfNull(sesiones);
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(traductorErrores);
         ArgumentNullException.ThrowIfNull(reloj);
@@ -90,6 +97,7 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
         _personas = personas;
         _consentimientos = consentimientos;
         _archivos = archivos;
+        _sesiones = sesiones;
         _sesion = sesion;
         _traductorErrores = traductorErrores;
         _reloj = reloj;
@@ -192,18 +200,16 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
 
         try
         {
-            var previoSinBloqueo = await _unidadDeTrabajo.YaProcesado(comandoId, operacion, ct).ConfigureAwait(false);
-            if (previoSinBloqueo.EsFallo)
-            {
-                return previoSinBloqueo.Error;
-            }
-
-            if (previoSinBloqueo.Valor is { } existenteSinBloqueo)
-            {
-                return ResolverIdempotencia(existenteSinBloqueo, personaId, finalidad);
-            }
-
             await using var tx = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+
+            var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+            if (!rolesYPermisos.Permisos.Contains(PermisoRegistrarConsentimiento, StringComparer.Ordinal))
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional(
+                    "E-SEG-PERMISO-DENEGADO",
+                    "Solo un usuario autorizado con el permiso d3.registrar_consentimiento_de_datos puede registrar o revocar consentimientos.");
+            }
 
             var previo = await tx.YaProcesado(comandoId, operacion, EntidadTabla, ct).ConfigureAwait(false);
             if (previo.EsFallo)
