@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package sicafin.d3.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.D3";
+
+import "Comun/comun.proto";
+
+// Metadatos y contenido opcional del respaldo digital firmado (cmp_archivo_digital; SCRUM-40 / CU-D3.2).
+message ArchivoRespaldoSolicitud {
+  string nombre = 1;
+  string tipo_documental = 2;
+  string clasificacion = 3;
+  string huella = 4;
+  int64 tamano_bytes = 5;
+  string politica_retencion_id = 6;
+  string conservar_hasta = 7;
+  bytes contenido = 8;
+}
+
+// Solicitud para registrar el otorgamiento de un consentimiento por finalidad (CA-1).
+message OtorgarConsentimientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string persona_id = 2;
+  string finalidad = 3;
+  ArchivoRespaldoSolicitud respaldo = 4;
+}
+
+// Solicitud para registrar la revocatoria sin borrado de una finalidad vigente (CA-2).
+message RevocarConsentimientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string persona_id = 2;
+  string finalidad = 3;
+  ArchivoRespaldoSolicitud respaldo = 4;
+}
+
+// Respuesta de registro inmutable en per_consentimiento_datos.
+message ConsentimientoDatosRespuesta {
+  bool exito = 1;
+  string consentimiento_id = 2;
+  string persona_id = 3;
+  string finalidad = 4;
+  bool otorgado = 5;
+  string fecha_utc = 6;
+  string archivo_id = 7;
+  sicafin.comun.v1.Error error = 8;
+}
+
+// Consulta de historial de consentimientos por persona titular.
+message ConsultarConsentimientosSolicitud {
+  string persona_id = 1;
+}
+
+// Elemento del historial de consentimientos con vínculo al archivo archivado.
+message ConsentimientoResumen {
+  string consentimiento_id = 1;
+  string persona_id = 2;
+  string finalidad = 3;
+  bool otorgado = 4;
+  string fecha_utc = 5;
+  string archivo_id = 6;
+  string nombre_archivo = 7;
+  string huella = 8;
+  int64 tamano_bytes = 9;
+}
+
+// Respuesta de consulta del historial de consentimientos de una persona.
+message ConsultarConsentimientosRespuesta {
+  bool exito = 1;
+  repeated ConsentimientoResumen consentimientos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para recuperar el respaldo firmado archivado de un consentimiento.
+message ObtenerRespaldoConsentimientoSolicitud {
+  string consentimiento_id = 1;
+}
+
+// Respuesta con metadatos y bytes verificados del respaldo firmado.
+message ObtenerRespaldoConsentimientoRespuesta {
+  bool exito = 1;
+  string archivo_id = 2;
+  string nombre = 3;
+  string tipo_documental = 4;
+  string clasificacion = 5;
+  string huella = 6;
+  int64 tamano_bytes = 7;
+  bytes contenido = 8;
+  sicafin.comun.v1.Error error = 9;
+}
+
+// Servicio gRPC del módulo D3 Socios (CU-D3.2).
+service ServicioSocios {
+  rpc OtorgarConsentimiento (OtorgarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
+  rpc RevocarConsentimiento (RevocarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
+  rpc ConsultarConsentimientos (ConsultarConsentimientosSolicitud) returns (ConsultarConsentimientosRespuesta);
+  rpc ObtenerRespaldoConsentimiento (ObtenerRespaldoConsentimientoSolicitud) returns (ObtenerRespaldoConsentimientoRespuesta);
+}

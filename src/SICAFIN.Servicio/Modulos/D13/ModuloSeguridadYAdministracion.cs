@@ -1,7 +1,9 @@
 ﻿using Microsoft.Extensions.Options;
 using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Servicio.Host;
@@ -11,7 +13,7 @@ namespace SICAFIN.Servicio.Modulos.D13;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para D13 Seguridad y administración
-/// (<c>SCRUM-31</c>, <c>SCRUM-32</c>; descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// (<c>SCRUM-31</c>, <c>SCRUM-32</c>, <c>SCRUM-34</c>; descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloSeguridadYAdministracion : IModuloServicio
 {
@@ -28,6 +30,9 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<IRolRepositorio, RolRepositorio>();
         servicios.AddScoped<ISuplenciaRolRepositorio, SuplenciaRolRepositorio>();
         servicios.AddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.AddScoped<IInstitucionRepositorio, InstitucionRepositorio>();
+        servicios.AddScoped<IOficinaRepositorio, OficinaRepositorio>();
+        servicios.AddScoped<IVinculoComunRepositorio, VinculoComunRepositorio>();
         servicios.AddScoped(sp => new ServicioIniciarSesion(
             sp.GetRequiredService<IUnidadDeTrabajo>(),
             sp.GetRequiredService<IUsuarioRepositorio>(),
@@ -37,6 +42,7 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MaxIntentosFallidos));
         servicios.AddScoped<ServicioAdministrarUsuariosYRoles>();
+        servicios.AddScoped<ServicioConfigurarInstitucionYOficinas>();
     }
 
     /// <inheritdoc />
