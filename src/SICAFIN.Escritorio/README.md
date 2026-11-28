@@ -4,7 +4,7 @@ El cliente Avalonia se ejecuta en el puesto de trabajo y consume `SICAFIN.Servic
 
 ## Configurar el puesto
 
-Crea `escritorio.json` junto a `SICAFIN.Escritorio.exe`. Usa la dirección HTTPS, el certificado público de la CA interna y la huella SHA-256 de su clave pública (SPKI) entregados por el administrador. La dirección debe coincidir con el certificado del servidor.
+Cree `escritorio.json` junto a `SICAFIN.Escritorio.exe`. Use la dirección HTTPS, el certificado público de la CA interna y la huella SHA-256 de su clave pública (SPKI) entregados por el administrador. La dirección debe coincidir con el certificado del servidor.
 
 ```json
 {
@@ -14,14 +14,14 @@ Crea `escritorio.json` junto a `SICAFIN.Escritorio.exe`. Usa la dirección HTTPS
 }
 ```
 
-Una ruta relativa se resuelve desde el directorio de `escritorio.json`. En el inicio de sesión, abre **Conexión al servidor** y selecciona **Comprobar conexión** si necesitas verificar la comunicación antes de ingresar tus credenciales. Después de iniciar sesión, el cliente arma el menú con los permisos que devuelve el servicio.
+Una ruta relativa se resuelve desde el directorio de `escritorio.json`. En el inicio de sesión, abra **Conexión al servidor** y seleccione **Comprobar conexión** si necesita verificar la comunicación antes de ingresar sus credenciales. Después de iniciar sesión, el cliente arma el menú con los permisos que devuelve el servicio.
 
 ## Publicar el cliente
 
-Publica desde la raíz del repositorio con el SDK fijado en `global.json`.
+Publique desde la raíz del repositorio con el SDK fijado en `global.json`.
 
 ```powershell
 dotnet publish src/SICAFIN.Escritorio -c Release --self-contained false -o publicar/escritorio
 ```
 
-Distribuye la carpeta `publicar/escritorio` a cada puesto con .NET 10 instalado.
+Distribuya la carpeta `publicar/escritorio` a cada puesto con .NET 10 instalado.

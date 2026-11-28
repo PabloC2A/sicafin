@@ -197,7 +197,7 @@ public sealed class CanalServicio : IDisposable
     private Guid? _comandoPendienteId;
     private string? _mensajeEstado;
     private string? _tokenSesion;
-    private bool _liberado;
+    private int _liberado;
 
     /// <summary>Crea el canal gRPC con pinning SPKI y reintento acotado.</summary>
     public CanalServicio(
@@ -329,23 +329,26 @@ public sealed class CanalServicio : IDisposable
 
     internal string DireccionServidor { get; }
 
+    internal DateTime CalcularPlazoUtc(TimeSpan duracion) => _reloj.GetUtcNow().Add(duracion).UtcDateTime;
+
     // El rechazo de sesión confirma que el servicio respondió a este RPC de solo lectura.
     // La solicitud va por el canal TLS sin interceptor, token ni identificador de comando.
     internal async Task<EstadoConexionServidor> VerificarRespuestaServidorAsync(CancellationToken ct)
     {
-        ObjectDisposedException.ThrowIf(_liberado, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
         var cliente = new ServicioComun.ServicioComunClient(_canal);
         try
         {
             using var llamada = cliente.ConsultarEstadoComandoAsync(
                 new ConsultaEstadoComandoSolicitud(),
-                deadline: _reloj.GetUtcNow().UtcDateTime.AddSeconds(5),
+                deadline: CalcularPlazoUtc(TimeSpan.FromSeconds(5)),
                 cancellationToken: ct);
             await llamada.ResponseAsync.ConfigureAwait(false);
             return EstadoConexionServidor.RespuestaInesperada;
         }
         catch (RpcException error)
         {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
             return error.StatusCode switch
             {
                 StatusCode.Unauthenticated when error.Trailers.GetValue("codigo-error") == "E-SEG-SESION" => EstadoConexionServidor.Responde,
@@ -360,7 +363,7 @@ public sealed class CanalServicio : IDisposable
     /// <summary>Obtiene un cliente gRPC tipado de <c>SICAFIN.Contratos</c> conectado a este canal.</summary>
     public T Cliente<T>() where T : ClientBase<T>
     {
-        ObjectDisposedException.ThrowIf(_liberado, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
         return (T)Activator.CreateInstance(typeof(T), _invocador)!;
     }
 
@@ -378,7 +381,7 @@ public sealed class CanalServicio : IDisposable
     {
         ArgumentNullException.ThrowIfNull(enviar);
         ArgumentNullException.ThrowIfNull(consultarResultadoOriginal);
-        ObjectDisposedException.ThrowIf(_liberado, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
 
         if (VerificacionPendiente)
         {
@@ -546,14 +549,13 @@ public sealed class CanalServicio : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_liberado)
+        if (Interlocked.Exchange(ref _liberado, 1) != 0)
         {
             return;
         }
 
         _canal.Dispose();
         _certificadoCaInterna?.Dispose();
-        _liberado = true;
     }
 
     private async Task<ResultadoComandoEscritura<T>> ConsultarYResolverPendiente<T>(

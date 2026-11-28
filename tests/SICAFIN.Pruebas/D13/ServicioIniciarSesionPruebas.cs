@@ -5,6 +5,8 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Dapper;
@@ -375,19 +377,49 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
                 Assert.Same(loginVm.Conexion.VerificarConexionCommand, botonConexion.Command);
                 Assert.NotNull(Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<Image>()).Source);
 
-                loginVm.NombreUsuario = "operador.ui";
-                loginVm.Contrasenia = claveUi;
-                var tareaLogin = loginVm.IniciarSesionCommand.ExecuteAsync(null);
-                var limite = DateTimeOffset.UtcNow.AddSeconds(15);
-                while (!tareaLogin.IsCompleted && DateTimeOffset.UtcNow < limite)
+                var usuario = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<TextBox>(),
+                    c => c.PlaceholderText == "Nombre de usuario");
+                var contrasenia = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<TextBox>(),
+                    c => c.PlaceholderText == "Contraseña");
+                var botonLogin = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<Button>(),
+                    c => Equals(c.Content, "Iniciar sesión"));
+                Assert.Same(loginVm.IniciarSesionCommand, botonLogin.Command);
+                Assert.True(botonLogin.IsDefault);
+
+                void EnviarYEsperar()
                 {
+                    Assert.True(botonLogin.Focus());
+                    Assert.True(botonLogin.IsEnabled);
+                    ventana.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                    ventana.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
                     Dispatcher.UIThread.RunJobs();
-                    Thread.Sleep(5);
+                    var tareaLogin = Assert.IsAssignableFrom<Task>(loginVm.IniciarSesionCommand.ExecutionTask);
+                    var limite = DateTimeOffset.UtcNow.AddSeconds(15);
+                    while (!tareaLogin.IsCompleted && DateTimeOffset.UtcNow < limite)
+                    {
+                        Dispatcher.UIThread.RunJobs();
+                        Thread.Sleep(5);
+                    }
+
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(tareaLogin.IsCompleted, "El comando IniciarSesion no finalizó dentro del plazo esperado.");
+                    tareaLogin.GetAwaiter().GetResult();
                 }
 
+                usuario.Text = "operador.ui";
+                contrasenia.Text = "clave incorrecta";
                 Dispatcher.UIThread.RunJobs();
-                Assert.True(tareaLogin.IsCompleted, "El comando IniciarSesion no finalizó dentro del plazo esperado.");
-                tareaLogin.GetAwaiter().GetResult();
+                EnviarYEsperar();
+                Assert.False(modelo.EstaAutenticado);
+                Assert.Same(loginVm, modelo.PantallaActiva);
+                Assert.Equal("operador.ui", usuario.Text);
+                Assert.True(string.IsNullOrEmpty(contrasenia.Text));
+                Assert.False(string.IsNullOrWhiteSpace(loginVm.MensajeError));
+
+                contrasenia.Text = claveUi;
+                Dispatcher.UIThread.RunJobs();
+                EnviarYEsperar();
+                Assert.Null(loginVm.MensajeError);
 
                 var autenticadoTrasLogin = modelo.EstaAutenticado;
                 var claveLimpiada = loginVm.Contrasenia.Length == 0 && loginVm.NombreUsuario.Length == 0;
@@ -938,6 +970,139 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
         finally
         {
             await aplicacion.StopAsync(ct);
+        }
+    }
+
+    [Theory]
+    [InlineData(StatusCode.OK, (int)EstadoConexionServidor.RespuestaInesperada, "El servidor no respondió con el contrato esperado de SICAFIN.")]
+    [InlineData(StatusCode.Unimplemented, (int)EstadoConexionServidor.RespuestaInesperada, "El servidor no respondió con el contrato esperado de SICAFIN.")]
+    [InlineData(StatusCode.ResourceExhausted, (int)EstadoConexionServidor.LimiteSolicitudes, "El servidor limitó las comprobaciones. Espere un momento y vuelva a intentarlo.")]
+    [InlineData(StatusCode.Unavailable, (int)EstadoConexionServidor.SinConfirmar, "No se pudo confirmar la conexión. Revise la red y que el servicio esté iniciado.")]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public async Task VerificarConexion_EstadoGrpcSimulado_MuestraDiagnostico(StatusCode codigo, int esperado, string mensaje)
+    {
+        using var canal = new CanalServicio(new ManejadorGrpcSimulado(codigo));
+        Assert.Equal((EstadoConexionServidor)esperado, await canal.VerificarRespuestaServidorAsync(TestContext.Current.CancellationToken));
+        var conexion = new PantallaAdministracionViewModel(canal).Conexion;
+        await conexion.VerificarConexionCommand.ExecuteAsync(null);
+        Assert.Equal(mensaje, conexion.Estado);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public async Task VerificarConexion_CanalCerrado_MuestraMensajeDeCierre()
+    {
+        var canal = new CanalServicio(new ManejadorGrpcSimulado(StatusCode.Unavailable));
+        var conexion = new PantallaAdministracionViewModel(canal).Conexion;
+        canal.Dispose();
+        await conexion.VerificarConexionCommand.ExecuteAsync(null);
+        Assert.Equal("La conexión con el servidor se cerró durante la comprobación.", conexion.Estado);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public async Task VerificarConexion_CierreDuranteSolicitud_MuestraMensajeDeCierre()
+    {
+        var manejador = new ManejadorGrpcSuspendido();
+        using var canal = new CanalServicio(manejador);
+        var conexion = new SICAFIN.Escritorio.Conexion.ConexionViewModel(canal);
+        var comprobacion = conexion.VerificarConexionCommand.ExecuteAsync(null);
+        await manejador.SolicitudIniciada.Task.WaitAsync(TestContext.Current.CancellationToken);
+        canal.Dispose();
+        await comprobacion;
+        Assert.Equal("La conexión con el servidor se cerró durante la comprobación.", conexion.Estado);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public void Conexion_ConCanalNulo_RechazaArgumento()
+    {
+        Assert.Throws<ArgumentNullException>(() => new SICAFIN.Escritorio.Conexion.ConexionViewModel(null!));
+    }
+
+    [Theory]
+    [InlineData(StatusCode.Unavailable)]
+    [InlineData(StatusCode.DeadlineExceeded)]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public async Task IniciarSesion_FalloTransporte_MuestraErrorYLimpiaContrasenia(StatusCode codigo)
+    {
+        using var canal = new CanalServicio(new ManejadorGrpcSimulado(codigo));
+        var login = new PantallaAdministracionViewModel(canal) { NombreUsuario = "operador", Contrasenia = "clave" };
+        var inicioEmitido = false;
+        login.SesionIniciada += _ => inicioEmitido = true;
+        await login.IniciarSesionCommand.ExecuteAsync(null);
+        Assert.Equal("No se pudo completar el inicio de sesión. Compruebe la conexión con el servidor e intente nuevamente.", login.MensajeError);
+        Assert.Empty(login.Contrasenia);
+        Assert.False(login.Ocupado);
+        Assert.False(inicioEmitido);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public async Task IniciarSesion_PlazoVencidoSegunRelojDelCanal_NoEnviaSolicitud()
+    {
+        var manejador = new ManejadorGrpcSimulado(StatusCode.Internal);
+        using var canal = new CanalServicio(manejador, reloj: new FakeTimeProvider(DateTimeOffset.UnixEpoch));
+        var login = new PantallaAdministracionViewModel(canal) { NombreUsuario = "operador", Contrasenia = "clave" };
+        await login.IniciarSesionCommand.ExecuteAsync(null);
+        Assert.False(manejador.RecibioSolicitud);
+        Assert.Equal("No se pudo completar el inicio de sesión. Compruebe la conexión con el servidor e intente nuevamente.", login.MensajeError);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-3")]
+    public async Task Ventana_SesionSinModulos_MuestraAvisoEnlazado()
+    {
+        await SesionAvalonia.Ejecutar(() =>
+        {
+            using var modelo = new MainWindowViewModel();
+            var ventana = new MainWindow { DataContext = modelo };
+            ventana.Show();
+            var aviso = Assert.Single(ventana.GetLogicalDescendants().OfType<TextBlock>(),
+                t => t.Text == "No hay módulos disponibles para su sesión.");
+            var panel = Assert.IsType<StackPanel>(aviso.Parent);
+            Assert.False(modelo.MostrarSesionSinModulos);
+            Assert.False(panel.IsVisible);
+            modelo.EstaAutenticado = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(modelo.MostrarSesionSinModulos);
+            Assert.True(panel.IsVisible);
+            modelo.Pantallas = [new PantallaAutorizadaPrueba()];
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(modelo.MostrarSesionSinModulos);
+            Assert.False(panel.IsVisible);
+            ventana.Close();
+            return true;
+        });
+    }
+
+    private sealed class ManejadorGrpcSimulado(StatusCode codigo) : HttpMessageHandler
+    {
+        public bool RecibioSolicitud { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            RecibioSolicitud = true;
+            var respuesta = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Version = HttpVersion.Version20,
+                Content = new ByteArrayContent(codigo == StatusCode.OK ? new byte[5] : []),
+            };
+            respuesta.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/grpc");
+            var encabezados = codigo == StatusCode.OK ? respuesta.TrailingHeaders : respuesta.Headers;
+            encabezados.TryAddWithoutValidation("grpc-status", ((int)codigo).ToString(CultureInfo.InvariantCulture));
+            return Task.FromResult(respuesta);
+        }
+    }
+
+    private sealed class ManejadorGrpcSuspendido : HttpMessageHandler
+    {
+        public TaskCompletionSource SolicitudIniciada { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            SolicitudIniciada.SetResult();
+            return new TaskCompletionSource<HttpResponseMessage>().Task.WaitAsync(cancellationToken);
         }
     }
 
