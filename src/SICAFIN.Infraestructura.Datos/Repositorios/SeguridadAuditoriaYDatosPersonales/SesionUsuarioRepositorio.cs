@@ -33,7 +33,12 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
               0);
         """;
 
-    private const string SqlRolesVigentes = """
+    /// <summary>
+    /// Consulta compartida de roles efectivos en la fecha operativa vigente; impide que el rol
+    /// temporal de Oficial de Cumplimiento quede habilitado si la suplencia del Representante Legal
+    /// ya no se encuentra <c>VIGENTE</c> (SCRUM-31, SCRUM-32, Issue #20).
+    /// </summary>
+    public const string SqlRolesVigentes = """
         SELECT DISTINCT r.nombre
         FROM aud_usuario_rol ur
         JOIN aud_rol r ON r.rol_id = ur.rol_id
@@ -42,6 +47,29 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
               (SELECT fecha_negocio FROM reg_fecha_operativa ORDER BY fecha_negocio DESC LIMIT 1),
               ur.desde
           ) BETWEEN ur.desde AND COALESCE(ur.hasta, '9999-12-31')
+          AND (
+              ur.rol_id <> '3907235b-8e5f-5c1a-9303-cf24aa7c4dbd'
+              OR NOT EXISTS (
+                  SELECT 1
+                  FROM aud_usuario_rol ur_rl
+                  WHERE ur_rl.usuario_id = ur.usuario_id
+                    AND ur_rl.rol_id = '4c87f77b-deed-55a2-ac01-f70f80e03581'
+                    AND ur_rl.desde <= COALESCE(ur.hasta, '9999-12-31')
+                    AND ur.desde <= COALESCE(ur_rl.hasta, '9999-12-31')
+              )
+              OR EXISTS (
+                  SELECT 1
+                  FROM aud_suplencia_rol sr
+                  WHERE sr.usuario_suplente_id = ur.usuario_id
+                    AND sr.rol_titular_id = '4c87f77b-deed-55a2-ac01-f70f80e03581'
+                    AND sr.rol_suplido_id = ur.rol_id
+                    AND sr.estado = 'VIGENTE'
+                    AND COALESCE(
+                        (SELECT fecha_negocio FROM reg_fecha_operativa ORDER BY fecha_negocio DESC LIMIT 1),
+                        ur.desde
+                    ) BETWEEN sr.desde AND sr.hasta
+              )
+          )
         ORDER BY r.nombre;
         """;
 
@@ -54,6 +82,29 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
               (SELECT fecha_negocio FROM reg_fecha_operativa ORDER BY fecha_negocio DESC LIMIT 1),
               ur.desde
           ) BETWEEN ur.desde AND COALESCE(ur.hasta, '9999-12-31')
+          AND (
+              ur.rol_id <> '3907235b-8e5f-5c1a-9303-cf24aa7c4dbd'
+              OR NOT EXISTS (
+                  SELECT 1
+                  FROM aud_usuario_rol ur_rl
+                  WHERE ur_rl.usuario_id = ur.usuario_id
+                    AND ur_rl.rol_id = '4c87f77b-deed-55a2-ac01-f70f80e03581'
+                    AND ur_rl.desde <= COALESCE(ur.hasta, '9999-12-31')
+                    AND ur.desde <= COALESCE(ur_rl.hasta, '9999-12-31')
+              )
+              OR EXISTS (
+                  SELECT 1
+                  FROM aud_suplencia_rol sr
+                  WHERE sr.usuario_suplente_id = ur.usuario_id
+                    AND sr.rol_titular_id = '4c87f77b-deed-55a2-ac01-f70f80e03581'
+                    AND sr.rol_suplido_id = ur.rol_id
+                    AND sr.estado = 'VIGENTE'
+                    AND COALESCE(
+                        (SELECT fecha_negocio FROM reg_fecha_operativa ORDER BY fecha_negocio DESC LIMIT 1),
+                        ur.desde
+                    ) BETWEEN sr.desde AND sr.hasta
+              )
+          )
         ORDER BY rp.permiso;
         """;
 
