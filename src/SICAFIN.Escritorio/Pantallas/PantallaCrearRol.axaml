@@ -5,7 +5,7 @@
     <StackPanel MaxWidth="680" Margin="32" Spacing="16" HorizontalAlignment="Stretch">
       <TextBlock Text="Crear rol" FontSize="26" FontWeight="SemiBold" />
       <TextBlock Text="Defina los permisos y sus topes para este rol." TextWrapping="Wrap" />
-      <StackPanel Spacing="12" IsEnabled="{Binding CapturaHabilitada}">
+      <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
         <TextBlock Text="Nombre del rol" FontWeight="SemiBold" />
         <TextBox Text="{Binding Nombre}" MaxLength="200" AutomationProperties.Name="Nombre del rol" />
         <TextBlock Text="Permisos y topes en centavos" FontWeight="SemiBold" />
@@ -14,10 +14,9 @@
         <TextBlock Text="Roles incompatibles (opcional)" FontWeight="SemiBold" />
         <TextBlock Text="Escriba el identificador UUID de cada rol incompatible, uno por línea." TextWrapping="Wrap" />
         <TextBox Text="{Binding IncompatiblesTexto}" AcceptsReturn="True" MinHeight="80" AutomationProperties.Name="Identificadores de roles incompatibles" />
-        <Button Content="Crear rol" Command="{Binding CrearCommand}" IsEnabled="{Binding !Ocupado}" />
+        <Button Content="Crear rol" Command="{Binding CrearCommand}" />
       </StackPanel>
-      <Button Content="Verificar operación pendiente" Command="{Binding VerificarCommand}" IsVisible="{Binding VerificacionPendiente}" IsEnabled="{Binding !Ocupado}" />
-      <TextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>
