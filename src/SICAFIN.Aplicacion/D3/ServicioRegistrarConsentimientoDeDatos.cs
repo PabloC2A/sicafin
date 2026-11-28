@@ -424,10 +424,9 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
 
         var actorId = sesionActiva.Valor;
         var ahoraUtc = _reloj.GetUtcNow().ToUniversalTime();
-        Resultado<RespaldoPreparado?> respaldoPreparado = respaldo is null
-            ? (requiereRespaldo
-                ? Error.Funcional("E-CMP-RESPALDO-REQUERIDO", "Debe adjuntar el respaldo digital firmado del consentimiento.")
-                : Resultado<RespaldoPreparado?>.Exito(null))
+        var faltaRespaldoFirmado = requiereRespaldo && respaldo?.Contenido is not { IsEmpty: false };
+        var respaldoPreparado = faltaRespaldoFirmado || respaldo is null
+            ? Resultado<RespaldoPreparado?>.Exito(null)
             : ConstruirRespaldo(respaldo, ahoraUtc, actorId);
 
         if (respaldoPreparado.EsFallo)
@@ -445,6 +444,14 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
                 return permiso.Error;
+            }
+
+            if (faltaRespaldoFirmado)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional(
+                    "E-CMP-RESPALDO-REQUERIDO",
+                    "Debe adjuntar el respaldo digital firmado del consentimiento.");
             }
 
             var previo = await tx.YaProcesado(comandoId, operacion, EntidadTabla, ct).ConfigureAwait(false);

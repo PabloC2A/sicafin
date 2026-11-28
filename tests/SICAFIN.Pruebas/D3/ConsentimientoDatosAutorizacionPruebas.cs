@@ -95,9 +95,10 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
                         "consentimiento-inicial.pdf",
                         "FORMULARIO",
                         "CONFIDENCIAL",
-                        new string('a', 64),
-                        2048,
-                        PoliticaRetencionId)),
+                        string.Empty,
+                        0,
+                        PoliticaRetencionId,
+                        Contenido: Encoding.UTF8.GetBytes("respaldo inicial firmado"))),
                 ct);
             Assert.True(alta.EsExito, alta.EsFallo ? alta.Error.Mensaje : string.Empty);
         }
@@ -156,9 +157,10 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
                         "consentimiento-firmado.pdf",
                         "FORMULARIO",
                         "CONFIDENCIAL",
-                        new string('b', 64),
-                        4096,
-                        PoliticaRetencionId)),
+                        string.Empty,
+                        0,
+                        PoliticaRetencionId,
+                        Contenido: Encoding.UTF8.GetBytes("consentimiento firmado"))),
                 ct);
 
             Assert.True(otorgamiento.EsExito, otorgamiento.EsFallo ? otorgamiento.Error.Mensaje : string.Empty);
@@ -192,7 +194,9 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "SCRUM-40/CA-1")]
-    public async Task OtorgarConsentimiento_ConContenidoFirmado_ArchivaYRecuperaRespaldoVerificadoYLoConsulta()
+    [Trait("Criterio", "SCRUM-40/CA-3")]
+    [Trait("Criterio", "SCRUM-40/CA-4")]
+    public async Task OtorgarYRevocarConsentimiento_ArchivaRespaldoYLoConservaEnHistorial()
     {
         var ct = TestContext.Current.CancellationToken;
         var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 27, 16, 15, 0, TimeSpan.Zero));
@@ -236,6 +240,8 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
             Assert.True(historial.EsExito, historial.EsFallo ? historial.Error.Mensaje : string.Empty);
             var elemento = Assert.Single(historial.Valor);
             Assert.Equal(consentimientoId, elemento.ConsentimientoId);
+            Assert.True(elemento.Otorgado);
+            Assert.Equal("Evaluación crediticia y ahorro", elemento.Finalidad);
             Assert.Equal(otorgamiento.Valor.ArchivoId, elemento.ArchivoId);
             Assert.Equal("consentimiento-titular.pdf", elemento.NombreArchivo);
             Assert.Equal(huellaEsperada, elemento.Huella);
@@ -249,6 +255,23 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
             Assert.Equal("CONFIDENCIAL", respaldoRecuperado.Valor.Clasificacion);
             Assert.Equal(huellaEsperada, respaldoRecuperado.Valor.Huella);
             Assert.Equal(pdfFirmado, respaldoRecuperado.Valor.Contenido);
+
+            reloj.Advance(TimeSpan.FromMinutes(5));
+            var revocatoria = await servicioConsentimientos.RevocarConsentimiento(
+                new RevocarConsentimientoComando(Guid.CreateVersion7(), personaTitularId, "Evaluación crediticia y ahorro"), ct);
+            Assert.True(revocatoria.EsExito, revocatoria.EsFallo ? revocatoria.Error.Mensaje : string.Empty);
+            Assert.False(revocatoria.Valor.Otorgado);
+            Assert.Null(revocatoria.Valor.ArchivoId);
+
+            var historialRevocado = await servicioConsentimientos.ConsultarConsentimientosPorPersona(personaTitularId, ct);
+            Assert.True(historialRevocado.EsExito, historialRevocado.EsFallo ? historialRevocado.Error.Mensaje : string.Empty);
+            Assert.Equal(2, historialRevocado.Valor.Count);
+            Assert.Contains(historialRevocado.Valor, x => x.ConsentimientoId == consentimientoId && x.Otorgado && x.ArchivoId == otorgamiento.Valor.ArchivoId);
+            Assert.Contains(historialRevocado.Valor, x => x.ConsentimientoId == revocatoria.Valor.ConsentimientoId && !x.Otorgado);
+            var respaldoOriginal = await servicioConsentimientos.ObtenerRespaldoConsentimiento(consentimientoId, ct);
+            Assert.True(respaldoOriginal.EsExito, respaldoOriginal.EsFallo ? respaldoOriginal.Error.Mensaje : string.Empty);
+            Assert.Equal(huellaEsperada, respaldoOriginal.Valor.Huella);
+            Assert.Equal(pdfFirmado, respaldoOriginal.Valor.Contenido);
         }
 
         using (SesionActual.Establecer(sesionSinPermiso.UsuarioId, sesionSinPermiso.NombreUsuario, sesionSinPermiso.SesionUsuarioId, sesionSinPermiso.Roles))
@@ -306,6 +329,44 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
 
         Assert.Equal(0L, ContarConsentimientos(personaTitularId));
         Assert.Equal(0L, ContarArchivosPorHuella(huellaFalsa));
+        Assert.False(Directory.Exists(DirectorioArchivos) && Directory.EnumerateFiles(DirectorioArchivos).Any());
+        VerificarCadenaBitacoraIntegra();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Criterio", "SCRUM-40/CA-1")]
+    public async Task OtorgarConsentimiento_SinContenido_RechazaPorAmbasEntradasSinPersistir(bool contenidoVacio)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 27, 17, 0, 0, TimeSpan.Zero));
+        var derivador = new DerivadorClaves();
+        var (personaTitularId, secretarioId, _) = PrepararEscenarioBase(derivador.Derivar("Clave!Socios#2026"));
+        var servicioLogin = CrearServicioIniciarSesion(reloj, derivador);
+        var servicio = CrearServicioConsentimientos(reloj);
+        await ProvisionarPermisoSecretariaViaAdministracionAsync(reloj, derivador, servicioLogin, secretarioId, ct);
+        var sesion = await IniciarSesionAsync(servicioLogin, "secretario.socios", "Clave!Socios#2026", ct);
+        var huella = new string('d', 64);
+        ReadOnlyMemory<byte>? contenido = contenidoVacio ? ReadOnlyMemory<byte>.Empty : null;
+        var respaldo = new DatosArchivoRespaldo("consentimiento.pdf", "FORMULARIO", "CONFIDENCIAL", huella, 1024, PoliticaRetencionId, Contenido: contenido);
+
+        using (SesionActual.Establecer(sesion.UsuarioId, sesion.NombreUsuario, sesion.SesionUsuarioId, sesion.Roles))
+        {
+            var directo = await servicio.OtorgarConsentimiento(
+                new OtorgarConsentimientoComando(Guid.CreateVersion7(), personaTitularId, "Evaluación crediticia y ahorro", respaldo), ct);
+            Assert.True(directo.EsFallo);
+            Assert.Equal("E-CMP-RESPALDO-REQUERIDO", directo.Error.Codigo);
+
+            var adaptador = await servicio.OtorgarConsentimientoParaServicio(
+                new OtorgarConsentimientoComando(Guid.CreateVersion7(), personaTitularId, "Evaluación crediticia y ahorro", respaldo), ct);
+            Assert.False(adaptador.Exito);
+            Assert.Equal("E-CMP-RESPALDO-REQUERIDO", adaptador.CodigoError);
+            Assert.Null(adaptador.Registro);
+        }
+
+        Assert.Equal(0L, ContarConsentimientos(personaTitularId));
+        Assert.Equal(0L, ContarArchivosPorHuella(huella));
         Assert.False(Directory.Exists(DirectorioArchivos) && Directory.EnumerateFiles(DirectorioArchivos).Any());
         VerificarCadenaBitacoraIntegra();
     }
