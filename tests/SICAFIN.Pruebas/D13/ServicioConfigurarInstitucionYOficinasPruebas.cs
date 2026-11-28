@@ -13,7 +13,9 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Aplicacion.D13;
 using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos.Conexion;
@@ -33,6 +35,7 @@ public sealed class ColeccionConfiguracionInstitucion { }
 public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
 {
     private const string RolAdminId = "a07564e0-6d4c-5561-9aa2-8530b9132c29";
+    private const string RolCajeroId = "3a261ac5-b646-55ae-b064-d7fed20997c5";
 
     /// <summary>Verifica el flujo institucional del escritorio contra el servicio y la base cifrada reales.</summary>
     [Fact]
@@ -46,16 +49,19 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
     {
         var ct = TestContext.Current.CancellationToken;
         const string contrasenia = "Clave!Admin#2026";
+        var hash = new DerivadorClaves().Derivar(contrasenia);
         var claveBase = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
         var (rutaBase, _) = CrearBaseCifradaConUsuario(
-            "institucion-escritorio.db", claveBase, "admin.institucion", new DerivadorClaves().Derivar(contrasenia),
-            "0102030911", RolAdminId, ["d13.configurar_institucion_y_oficinas"]);
+            "institucion-escritorio.db", claveBase, "admin.institucion", hash,
+            "0102030911", RolAdminId);
         var fabrica = new FabricaConexiones(
             new OpcionesConexion { RutaBase = rutaBase, ClaveBase = claveBase, Proteccion = ProteccionClave.Ninguna },
             () => SesionActual.SesionTecnicaSistemaId);
         Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
         using (var cn = fabrica.Abrir())
         {
+            SembrarUsuarioEnConexion(cn, "cajero.institucion", hash, "0102030912", "N", "ACTIVO", RolCajeroId,
+                [ServicioConfigurarInstitucionYOficinas.PermisoConfigurarInstitucion]);
             cn.Execute("""
                 INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('11', 'Loja');
                 INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1101', '11', 'Loja');
@@ -96,6 +102,8 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
                 HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
                 MaximoIntentosEscritura = 1,
             });
+            await VerificarDenegacionSinRolAdministradorAsync(canal, aplicacion.Services, fabrica, contrasenia, ct);
+
             var login = new PantallaAdministracionViewModel(canal)
             {
                 NombreUsuario = "admin.institucion",
@@ -115,6 +123,55 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             await aplicacion.StopAsync(ct);
         }
     }
+    private static Task<bool> VerificarDenegacionSinRolAdministradorAsync(
+        CanalServicio canal,
+        IServiceProvider servicios,
+        FabricaConexiones fabrica,
+        string contrasenia,
+        CancellationToken ct) =>
+        SesionPropia.EjecutarAsync(async () =>
+        {
+            var catalogo = new CatalogoPantallas(canal);
+            using var principal = new MainWindowViewModel(catalogo, canal);
+            Assert.Contains(catalogo.Pantallas, pantalla => pantalla is PantallaInstitucionViewModel);
+
+            var login = Assert.IsType<PantallaAdministracionViewModel>(principal.PantallaActiva);
+            ResultadoInicioSesionCliente? sesion = null;
+            login.SesionIniciada += resultado => sesion = resultado;
+            login.NombreUsuario = "cajero.institucion";
+            login.Contrasenia = contrasenia;
+            await login.IniciarSesionCommand.ExecuteAsync(null);
+            Assert.Null(login.MensajeError);
+            Assert.NotNull(sesion);
+            Assert.Contains("CAJERO", sesion.Roles);
+            Assert.DoesNotContain("ADMINISTRADOR_SISTEMA", sesion.Roles);
+            Assert.Contains(ServicioConfigurarInstitucionYOficinas.PermisoConfigurarInstitucion, sesion.Permisos);
+            Assert.True(principal.EstaAutenticado);
+            Assert.DoesNotContain(principal.Pantallas, pantalla => pantalla is PantallaInstitucionViewModel);
+
+            await using var ambito = servicios.CreateAsyncScope();
+            var servicio = ambito.ServiceProvider.GetRequiredService<ServicioConfigurarInstitucionYOficinas>();
+            using var contexto = SesionActual.Establecer(sesion.UsuarioId, sesion.NombreUsuario, sesion.SesionUsuarioId, sesion.Roles);
+            var consulta = await servicio.ObtenerConfiguracionInstitucionalParaServicio(ct);
+            Assert.False(consulta.Exito);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", consulta.CodigoError);
+
+            var comando = new ConfigurarInstitucionComando(
+                Guid.CreateVersion7(),
+                new DatosInstitucionSolicitud(
+                    "1190001233001", "Caja de Ahorro Productores de Loja", "AHORRO", "SEPS-ROEPS-2026-0148",
+                    new DateOnly(2026, 1, 15), "CAT-LOJA-01", "UAFE-LOJA-01", new DateOnly(2026, 2, 1),
+                    "ACTIVA", "REGULARIZADA", new DateOnly(2026, 12, 31), false, "072570123",
+                    "gerencia@cajaloja.fin.ec", "RECHAZAR_BAJA"),
+                new DatosOficinaSolicitud("110150", "OF-LOJA-MATRIZ", "Calle Bernardo Valdivieso", null, true),
+                new DatosVinculoComunSolicitud("GREMIO", "Gremio Agrícola", "ACTA-01", new DateOnly(2026, 1, 20)));
+            var rechazo = await servicio.ConfigurarInstitucionParaServicio(comando, ct);
+            Assert.False(rechazo.Exito);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazo.CodigoError);
+            using var cn = fabrica.Abrir();
+            Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM reg_institucion;"));
+        });
+
     private static async Task VerificarInstitucionEnInterfaz(CanalServicio canal, FabricaConexiones fabrica, Guid usuarioId, ManejadorRespuestaVinculoPerdida manejador)
     {
         await SesionPropia.EjecutarAsync(async () =>

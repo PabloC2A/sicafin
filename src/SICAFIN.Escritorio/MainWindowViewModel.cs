@@ -191,12 +191,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _canal?.EstablecerSesion(sesion.TokenSesion);
         var permisosUsuario = new HashSet<string>(sesion.Permisos, StringComparer.Ordinal);
         var esAdministrador = sesion.Roles.Contains("ADMINISTRADOR_SISTEMA", StringComparer.Ordinal);
-        var esAuditor = sesion.Roles.Contains("AUDITOR", StringComparer.Ordinal);
         var pantallasAutorizadas = _todasLasPantallas
             .Where(p => p switch
             {
                 PantallaAdministracionViewModel => false,
-                PantallaInstitucionViewModel => esAdministrador || (!esAuditor && p.Permisos.Any(permisosUsuario.Contains)),
+                PantallaInstitucionViewModel => esAdministrador,
                 _ => p.Permisos.Count == 0 || p.Permisos.Any(permisosUsuario.Contains),
             })
             .ToArray();
