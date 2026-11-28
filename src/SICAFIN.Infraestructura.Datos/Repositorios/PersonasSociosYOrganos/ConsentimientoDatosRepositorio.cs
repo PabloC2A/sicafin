@@ -24,6 +24,18 @@ public sealed class ConsentimientoDatosRepositorio : IConsentimientoDatosReposit
         ORDER BY rowid ASC;
         """;
 
+    private const string SqlObtenerPorId = """
+        SELECT consentimiento_id AS ConsentimientoId,
+               persona_id AS PersonaId,
+               finalidad AS Finalidad,
+               otorgado AS OtorgadoEntero,
+               fecha AS FechaUtc,
+               archivo_id AS ArchivoId
+        FROM per_consentimiento_datos
+        WHERE consentimiento_id = @consentimientoId
+        LIMIT 1;
+        """;
+
     private const string SqlInsertarConsentimiento = """
         INSERT INTO per_consentimiento_datos (
             consentimiento_id, persona_id, finalidad, otorgado, fecha, archivo_id
@@ -52,16 +64,34 @@ public sealed class ConsentimientoDatosRepositorio : IConsentimientoDatosReposit
             new { personaId },
             ct).ConfigureAwait(false);
 
-        return filas
-            .Select(static f => ConsentimientoDatos.Reconstruir(
-                f.ConsentimientoId,
-                f.PersonaId,
-                f.Finalidad,
-                f.OtorgadoEntero != 0,
-                f.FechaUtc,
-                f.ArchivoId))
-            .ToArray();
+        return filas.Select(Mapear).ToArray();
     }
+
+    /// <inheritdoc />
+    public async Task<ConsentimientoDatos?> ObtenerPorId(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid consentimientoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaConsentimiento>(
+            transaccion,
+            SqlObtenerPorId,
+            new { consentimientoId },
+            ct).ConfigureAwait(false);
+
+        return fila is null ? null : Mapear(fila);
+    }
+
+    private static ConsentimientoDatos Mapear(FilaConsentimiento f) =>
+        ConsentimientoDatos.Reconstruir(
+            f.ConsentimientoId,
+            f.PersonaId,
+            f.Finalidad,
+            f.OtorgadoEntero != 0,
+            f.FechaUtc,
+            f.ArchivoId);
 
     /// <inheritdoc />
     public Task Insertar(

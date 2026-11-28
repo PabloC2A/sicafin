@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using Google.Protobuf;
 using Grpc.Core;
 using SICAFIN.Aplicacion.D3;
 using SICAFIN.Contratos.Comun;
@@ -45,6 +46,106 @@ public sealed class SociosGrpc(
             (comandoId, personaId, respaldo) => servicioConsentimientos.RevocarConsentimientoParaServicio(
                 new RevocarConsentimientoComando(comandoId, personaId, request.Finalidad, respaldo),
                 context.CancellationToken));
+    }
+
+    /// <summary>Consulta el historial cronológico de consentimientos de una persona (CA-1, CA-2).</summary>
+    public override async Task<ConsultarConsentimientosRespuesta> ConsultarConsentimientos(
+        ConsultarConsentimientosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Guid.TryParseExact(request.PersonaId?.Trim(), "D", out var personaId))
+        {
+            return new ConsultarConsentimientosRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-PER-PERSONA-REQUERIDA", "El identificador de la persona no tiene el formato UUID requerido.", esTecnico: false),
+            };
+        }
+
+        var respuesta = await servicioConsentimientos
+            .ConsultarConsentimientosPorPersonaParaServicio(personaId, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (!respuesta.Exito)
+        {
+            return new ConsultarConsentimientosRespuesta
+            {
+                Exito = false,
+                Error = CrearError(
+                    respuesta.CodigoError ?? "E-PER-CONSENTIMIENTO",
+                    respuesta.MensajeError ?? "No se pudo consultar el historial de consentimientos.",
+                    respuesta.EsErrorTecnico),
+            };
+        }
+
+        var salida = new ConsultarConsentimientosRespuesta { Exito = true };
+        foreach (var item in respuesta.Consentimientos)
+        {
+            salida.Consentimientos.Add(new ConsentimientoResumen
+            {
+                ConsentimientoId = item.ConsentimientoId.ToString("D"),
+                PersonaId = item.PersonaId.ToString("D"),
+                Finalidad = item.Finalidad,
+                Otorgado = item.Otorgado,
+                FechaUtc = item.FechaUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+                ArchivoId = item.ArchivoId?.ToString("D") ?? string.Empty,
+                NombreArchivo = item.NombreArchivo ?? string.Empty,
+                Huella = item.Huella ?? string.Empty,
+                TamanoBytes = item.TamanoBytes ?? 0,
+            });
+        }
+
+        return salida;
+    }
+
+    /// <summary>Recupera el respaldo digital firmado asociado a un consentimiento.</summary>
+    public override async Task<ObtenerRespaldoConsentimientoRespuesta> ObtenerRespaldoConsentimiento(
+        ObtenerRespaldoConsentimientoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Guid.TryParseExact(request.ConsentimientoId?.Trim(), "D", out var consentimientoId))
+        {
+            return new ObtenerRespaldoConsentimientoRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-PER-CONSENTIMIENTO-ID", "El identificador del consentimiento no tiene el formato UUID requerido.", esTecnico: false),
+            };
+        }
+
+        var respuesta = await servicioConsentimientos
+            .ObtenerRespaldoConsentimientoParaServicio(consentimientoId, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (!respuesta.Exito || respuesta.Respaldo is null)
+        {
+            return new ObtenerRespaldoConsentimientoRespuesta
+            {
+                Exito = false,
+                Error = CrearError(
+                    respuesta.CodigoError ?? "E-CMP-RESPALDO-NO-DISPONIBLE",
+                    respuesta.MensajeError ?? "No se pudo recuperar el respaldo digital firmado.",
+                    respuesta.EsErrorTecnico),
+            };
+        }
+
+        var r = respuesta.Respaldo;
+        return new ObtenerRespaldoConsentimientoRespuesta
+        {
+            Exito = true,
+            ArchivoId = r.ArchivoId.ToString("D"),
+            Nombre = r.Nombre,
+            TipoDocumental = r.TipoDocumental,
+            Clasificacion = r.Clasificacion,
+            Huella = r.Huella,
+            TamanoBytes = r.TamanoBytes,
+            Contenido = ByteString.CopyFrom(r.Contenido),
+        };
     }
 
     private static async Task<ConsentimientoDatosRespuesta> EjecutarAsync(
@@ -94,7 +195,8 @@ public sealed class SociosGrpc(
                 respaldoProto.Huella,
                 respaldoProto.TamanoBytes,
                 politicaId,
-                conservarHasta);
+                conservarHasta,
+                respaldoProto.Contenido.IsEmpty ? null : respaldoProto.Contenido.Memory);
         }
 
         var resultado = await invocacion(comandoId, personaId, respaldo).ConfigureAwait(false);
@@ -123,11 +225,14 @@ public sealed class SociosGrpc(
         new()
         {
             Exito = false,
-            Error = new Error
-            {
-                Codigo = codigo,
-                Mensaje = mensaje,
-                Tipo = esTecnico ? TipoError.Tecnico : TipoError.Funcional,
-            },
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static Error CrearError(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Codigo = codigo,
+            Mensaje = mensaje,
+            Tipo = esTecnico ? TipoError.Tecnico : TipoError.Funcional,
         };
 }

@@ -14,6 +14,12 @@ public interface IConsentimientoDatosRepositorio
         Guid personaId,
         CancellationToken ct = default);
 
+    /// <summary>Obtiene un registro específico de consentimiento o revocatoria por su identificador.</summary>
+    Task<ConsentimientoDatos?> ObtenerPorId(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid consentimientoId,
+        CancellationToken ct = default);
+
     /// <summary>Inserta un registro inmutable de otorgamiento o revocatoria dentro de la transacción activa.</summary>
     Task Insertar(
         ITransaccionUnidadDeTrabajo transaccion,

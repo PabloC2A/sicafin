@@ -1,8 +1,11 @@
-﻿using Dapper;
+﻿using System.Security.Cryptography;
+using System.Text;
+using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.D3;
+using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Persistencia;
@@ -73,9 +76,10 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
         var derivador = new DerivadorClaves();
         var hashClave = derivador.Derivar("Clave!Socios#2026");
 
-        var (personaTitularId, _, _) = PrepararEscenarioBase(hashClave);
+        var (personaTitularId, secretarioId, _) = PrepararEscenarioBase(hashClave);
         var servicioLogin = CrearServicioIniciarSesion(reloj, derivador);
         var servicioConsentimientos = CrearServicioConsentimientos(reloj);
+        await ProvisionarPermisoSecretariaViaAdministracionAsync(reloj, derivador, servicioLogin, secretarioId, ct);
 
         var sesionSecretario = await IniciarSesionAsync(servicioLogin, "secretario.socios", "Clave!Socios#2026", ct);
         var sesionSinPermiso = await IniciarSesionAsync(servicioLogin, "cajero.socios", "Clave!Socios#2026", ct);
@@ -134,9 +138,10 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
         var derivador = new DerivadorClaves();
         var hashClave = derivador.Derivar("Clave!Socios#2026");
 
-        var (personaTitularId, _, _) = PrepararEscenarioBase(hashClave);
+        var (personaTitularId, secretarioId, _) = PrepararEscenarioBase(hashClave);
         var servicioLogin = CrearServicioIniciarSesion(reloj, derivador);
         var servicioConsentimientos = CrearServicioConsentimientos(reloj);
+        await ProvisionarPermisoSecretariaViaAdministracionAsync(reloj, derivador, servicioLogin, secretarioId, ct);
 
         var sesionSecretario = await IniciarSesionAsync(servicioLogin, "secretario.socios", "Clave!Socios#2026", ct);
 
@@ -185,6 +190,128 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
         VerificarCadenaBitacoraIntegra();
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-40/CA-1")]
+    public async Task OtorgarConsentimiento_ConContenidoFirmado_ArchivaYRecuperaRespaldoVerificadoYLoConsulta()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 27, 16, 15, 0, TimeSpan.Zero));
+        var derivador = new DerivadorClaves();
+        var hashClave = derivador.Derivar("Clave!Socios#2026");
+
+        var (personaTitularId, secretarioId, _) = PrepararEscenarioBase(hashClave);
+        var servicioLogin = CrearServicioIniciarSesion(reloj, derivador);
+        var servicioConsentimientos = CrearServicioConsentimientos(reloj);
+        await ProvisionarPermisoSecretariaViaAdministracionAsync(reloj, derivador, servicioLogin, secretarioId, ct);
+
+        var sesionSecretario = await IniciarSesionAsync(servicioLogin, "secretario.socios", "Clave!Socios#2026", ct);
+        var sesionSinPermiso = await IniciarSesionAsync(servicioLogin, "cajero.socios", "Clave!Socios#2026", ct);
+
+        var pdfFirmado = Encoding.UTF8.GetBytes("%PDF-1.4\n% Consentimiento LOPDP firmado por titular\n%%EOF\n");
+        var huellaEsperada = Convert.ToHexStringLower(SHA256.HashData(pdfFirmado));
+
+        Guid consentimientoId;
+        using (SesionActual.Establecer(sesionSecretario.UsuarioId, sesionSecretario.NombreUsuario, sesionSecretario.SesionUsuarioId, sesionSecretario.Roles))
+        {
+            var otorgamiento = await servicioConsentimientos.OtorgarConsentimiento(
+                new OtorgarConsentimientoComando(
+                    Guid.CreateVersion7(),
+                    personaTitularId,
+                    "Evaluación crediticia y ahorro",
+                    new DatosArchivoRespaldo(
+                        "consentimiento-titular.pdf",
+                        "FORMULARIO",
+                        "CONFIDENCIAL",
+                        string.Empty,
+                        0,
+                        PoliticaRetencionId,
+                        Contenido: pdfFirmado)),
+                ct);
+
+            Assert.True(otorgamiento.EsExito, otorgamiento.EsFallo ? otorgamiento.Error.Mensaje : string.Empty);
+            Assert.NotNull(otorgamiento.Valor.ArchivoId);
+            consentimientoId = otorgamiento.Valor.ConsentimientoId;
+
+            var historial = await servicioConsentimientos.ConsultarConsentimientosPorPersona(personaTitularId, ct);
+            Assert.True(historial.EsExito, historial.EsFallo ? historial.Error.Mensaje : string.Empty);
+            var elemento = Assert.Single(historial.Valor);
+            Assert.Equal(consentimientoId, elemento.ConsentimientoId);
+            Assert.Equal(otorgamiento.Valor.ArchivoId, elemento.ArchivoId);
+            Assert.Equal("consentimiento-titular.pdf", elemento.NombreArchivo);
+            Assert.Equal(huellaEsperada, elemento.Huella);
+            Assert.Equal(pdfFirmado.LongLength, elemento.TamanoBytes);
+
+            var respaldoRecuperado = await servicioConsentimientos.ObtenerRespaldoConsentimiento(consentimientoId, ct);
+            Assert.True(respaldoRecuperado.EsExito, respaldoRecuperado.EsFallo ? respaldoRecuperado.Error.Mensaje : string.Empty);
+            Assert.Equal(otorgamiento.Valor.ArchivoId, respaldoRecuperado.Valor.ArchivoId);
+            Assert.Equal("consentimiento-titular.pdf", respaldoRecuperado.Valor.Nombre);
+            Assert.Equal("FORMULARIO", respaldoRecuperado.Valor.TipoDocumental);
+            Assert.Equal("CONFIDENCIAL", respaldoRecuperado.Valor.Clasificacion);
+            Assert.Equal(huellaEsperada, respaldoRecuperado.Valor.Huella);
+            Assert.Equal(pdfFirmado, respaldoRecuperado.Valor.Contenido);
+        }
+
+        using (SesionActual.Establecer(sesionSinPermiso.UsuarioId, sesionSinPermiso.NombreUsuario, sesionSinPermiso.SesionUsuarioId, sesionSinPermiso.Roles))
+        {
+            var consultaDenegada = await servicioConsentimientos.ConsultarConsentimientosPorPersona(personaTitularId, ct);
+            Assert.True(consultaDenegada.EsFallo);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", consultaDenegada.Error.Codigo);
+
+            var descargaDenegada = await servicioConsentimientos.ObtenerRespaldoConsentimiento(consentimientoId, ct);
+            Assert.True(descargaDenegada.EsFallo);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", descargaDenegada.Error.Codigo);
+        }
+
+        VerificarCadenaBitacoraIntegra();
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-40/CA-1")]
+    public async Task OtorgarConsentimiento_HuellaInconsistenteConContenido_RechazaSinPersistirMetadatosNiArchivo()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 27, 16, 30, 0, TimeSpan.Zero));
+        var derivador = new DerivadorClaves();
+        var hashClave = derivador.Derivar("Clave!Socios#2026");
+
+        var (personaTitularId, secretarioId, _) = PrepararEscenarioBase(hashClave);
+        var servicioLogin = CrearServicioIniciarSesion(reloj, derivador);
+        var servicioConsentimientos = CrearServicioConsentimientos(reloj);
+        await ProvisionarPermisoSecretariaViaAdministracionAsync(reloj, derivador, servicioLogin, secretarioId, ct);
+
+        var sesionSecretario = await IniciarSesionAsync(servicioLogin, "secretario.socios", "Clave!Socios#2026", ct);
+        var pdfFirmado = Encoding.UTF8.GetBytes("%PDF-1.4\n% Huella alterada\n");
+        var huellaFalsa = new string('f', 64);
+
+        using (SesionActual.Establecer(sesionSecretario.UsuarioId, sesionSecretario.NombreUsuario, sesionSecretario.SesionUsuarioId, sesionSecretario.Roles))
+        {
+            var resultado = await servicioConsentimientos.OtorgarConsentimiento(
+                new OtorgarConsentimientoComando(
+                    Guid.CreateVersion7(),
+                    personaTitularId,
+                    "Evaluación crediticia y ahorro",
+                    new DatosArchivoRespaldo(
+                        "consentimiento-alterado.pdf",
+                        "FORMULARIO",
+                        "CONFIDENCIAL",
+                        huellaFalsa,
+                        pdfFirmado.LongLength,
+                        PoliticaRetencionId,
+                        Contenido: pdfFirmado)),
+                ct);
+
+            Assert.True(resultado.EsFallo);
+            Assert.Equal("E-CMP-HUELLA-INCONSISTENTE", resultado.Error.Codigo);
+        }
+
+        Assert.Equal(0L, ContarConsentimientos(personaTitularId));
+        Assert.Equal(0L, ContarArchivosPorHuella(huellaFalsa));
+        Assert.False(Directory.Exists(DirectorioArchivos) && Directory.EnumerateFiles(DirectorioArchivos).Any());
+        VerificarCadenaBitacoraIntegra();
+    }
+
+    private string DirectorioArchivos => Path.Combine(CarpetaTemporal, "archivos_digitales");
+
     private (Guid PersonaTitularId, Guid SecretarioId, Guid CajeroId) PrepararEscenarioBase(string hashClave)
     {
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
@@ -193,22 +320,42 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
         var titularId = SembrarPersona(cn, "0102030881", "Titular", "Datos");
         var secretarioId = SembrarUsuario(cn, "secretario.socios", hashClave, "0102030882", RolSecretarioId);
         var cajeroId = SembrarUsuario(cn, "cajero.socios", hashClave, "0102030883", RolCajeroId);
-
-        using var tx = cn.BeginTransaction(deferred: false);
-        cn.Execute(
-            """
-            INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite)
-            VALUES (@rolSecretarioId, @permiso, 0);
-            """,
-            new
-            {
-                rolSecretarioId = RolSecretarioId.ToString("D"),
-                permiso = ServicioRegistrarConsentimientoDeDatos.PermisoRegistrarConsentimiento,
-            },
-            tx);
-        tx.Commit();
+        _ = SembrarUsuario(cn, "admin.socios", hashClave, "0102030884", Rol.AdministradorSistemaId);
 
         return (titularId, secretarioId, cajeroId);
+    }
+
+    private async Task ProvisionarPermisoSecretariaViaAdministracionAsync(
+        FakeTimeProvider reloj,
+        DerivadorClaves derivador,
+        ServicioIniciarSesion servicioLogin,
+        Guid secretarioId,
+        CancellationToken ct)
+    {
+        var sesionAdmin = await IniciarSesionAsync(servicioLogin, "admin.socios", "Clave!Socios#2026", ct);
+        var servicioAdmin = CrearServicioAdministracion(reloj, derivador);
+
+        using (SesionActual.Establecer(sesionAdmin.UsuarioId, sesionAdmin.NombreUsuario, sesionAdmin.SesionUsuarioId, sesionAdmin.Roles))
+        {
+            var rolCreado = await servicioAdmin.CrearRol(
+                new CrearRolComando(
+                    Guid.CreateVersion7(),
+                    "SECRETARIA_DATOS",
+                    [new PermisoRolSolicitado(ServicioRegistrarConsentimientoDeDatos.PermisoRegistrarConsentimiento, 0)],
+                    []),
+                ct);
+            Assert.True(rolCreado.EsExito, rolCreado.EsFallo ? rolCreado.Error.Mensaje : string.Empty);
+
+            var asignacion = await servicioAdmin.AsignarRol(
+                new AsignarRolComando(
+                    Guid.CreateVersion7(),
+                    secretarioId,
+                    rolCreado.Valor.RolId,
+                    new DateOnly(2026, 1, 1),
+                    null),
+                ct);
+            Assert.True(asignacion.EsExito, asignacion.EsFallo ? asignacion.Error.Mensaje : string.Empty);
+        }
     }
 
     private static Guid SembrarPersona(
@@ -355,6 +502,25 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
             new SesionUsuarioRepositorio(),
             new SesionActual(),
             traductor,
-            reloj);
+            reloj,
+            new AlmacenArchivoDigitalLocal(DirectorioArchivos));
+    }
+
+    private ServicioAdministrarUsuariosYRoles CrearServicioAdministracion(TimeProvider reloj, DerivadorClaves derivador)
+    {
+        var fabrica = CrearFabrica();
+        var traductor = new TraductorErroresRespaldo();
+        var consultas = new ConsultaSql(fabrica);
+        return new ServicioAdministrarUsuariosYRoles(
+            new UnidadDeTrabajo(fabrica, traductor, reloj),
+            new UsuarioRepositorio(consultas),
+            new RolRepositorio(),
+            new SuplenciaRolRepositorio(),
+            new SesionUsuarioRepositorio(),
+            new ParametrosVigentes(consultas),
+            derivador,
+            new SesionActual(),
+            reloj,
+            traductor);
     }
 }
