@@ -14,6 +14,9 @@
     <DataTemplate DataType="pan:PantallaAdministracionViewModel">
       <pan:PantallaAdministracion />
     </DataTemplate>
+    <DataTemplate DataType="pan:PantallaInstitucionViewModel">
+      <pan:PantallaInstitucion />
+    </DataTemplate>
   </Window.DataTemplates>
   <!-- Ventana principal con menú del catálogo y región de contenido (U-00 CA-6, U-01 CA-12). -->
   <DockPanel>
@@ -25,6 +28,16 @@
     <Border DockPanel.Dock="Bottom" Padding="12,6" IsVisible="{Binding MensajeEstado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
       <TextBlock Text="{Binding MensajeEstado}" />
     </Border>
+    <StackPanel DockPanel.Dock="Bottom" Margin="12,6" Spacing="6">
+      <StackPanel IsVisible="{Binding Institucion.PuedeVerificar, FallbackValue=False}" Spacing="4">
+        <TextBlock Text="Si el servidor aún no registra la operación, puede reenviarla con los mismos datos." TextWrapping="Wrap" />
+        <Button Content="Verificar o reintentar operación institucional" Command="{Binding VerificarInstitucionCommand}" />
+      </StackPanel>
+      <StackPanel IsVisible="{Binding Institucion.RequiereOtraCuenta, FallbackValue=False}" Spacing="4">
+        <TextBlock Text="La operación institucional pendiente se verifica con la cuenta que la inició." TextWrapping="Wrap" />
+        <Button Content="Volver al acceso" Command="{Binding ReautenticarInstitucionCommand}" />
+      </StackPanel>
+    </StackPanel>
     <SplitView IsPaneOpen="True" DisplayMode="Inline" OpenPaneLength="240">
       <SplitView.Pane>
         <ListBox ItemsSource="{Binding Pantallas}"
@@ -40,7 +53,7 @@
         </ListBox>
       </SplitView.Pane>
       <Grid>
-        <ContentControl Content="{Binding PantallaActiva}" IsEnabled="{Binding CapturaHabilitada}" />
+        <ContentControl Content="{Binding PantallaActiva}" IsEnabled="{Binding ContenidoHabilitado}" />
         <StackPanel MaxWidth="480" Margin="24" Spacing="8" HorizontalAlignment="Center"
                     VerticalAlignment="Center" IsVisible="{Binding MostrarSesionSinModulos}">
           <TextBlock Text="Sesión iniciada" FontSize="24" FontWeight="SemiBold"

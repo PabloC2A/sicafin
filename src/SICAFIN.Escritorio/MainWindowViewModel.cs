@@ -43,10 +43,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Pantallas = _todasLasPantallas;
         }
 
+        Institucion = _todasLasPantallas.OfType<PantallaInstitucionViewModel>().FirstOrDefault();
+        if (Institucion is not null)
+        {
+            Institucion.ErrorSesion += ManejarErrorSesion;
+        }
+
         _canal = canal;
         _canal.EstadoCambiado += ActualizarEstadoCanal;
         AplicarEstado(_canal.ObtenerEstadoActual());
     }
+
+    /// <summary>Pantalla institucional que conserva la verificación durante un cambio de sesión.</summary>
+    public PantallaInstitucionViewModel? Institucion { get; }
 
     /// <summary>Pantallas visibles para el menú lateral según estado de autenticación y permisos.</summary>
     [ObservableProperty]
@@ -71,6 +80,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Pantalla actualmente desplegada en la región de contenido.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado))]
     public partial IPantalla? PantallaActiva { get; set; }
 
     /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>
@@ -79,7 +89,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Indica si la región de captura está habilitada para nuevas operaciones.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado))]
     public partial bool CapturaHabilitada { get; set; } = true;
+
+    /// <summary>Mantiene disponibles el acceso y la vista institucional durante una verificación.</summary>
+    public bool ContenidoHabilitado => CapturaHabilitada || PantallaActiva is PantallaAdministracionViewModel or PantallaInstitucionViewModel;
 
     /// <summary>Desuscribe los eventos del canal para evitar fugas y actualizaciones tras el cierre.</summary>
     public void Dispose()
@@ -98,6 +112,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             _canal.EstadoCambiado -= ActualizarEstadoCanal;
         }
+
+        if (Institucion is not null)
+        {
+            Institucion.ErrorSesion -= ManejarErrorSesion;
+            Institucion.Dispose();
+        }
     }
 
     /// <summary>
@@ -112,14 +132,42 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
+        VolverAlAcceso("Su sesión expiró o dejó de ser válida; inicie sesión nuevamente.");
+    }
+
+    [RelayCommand]
+    private async Task VerificarInstitucionAsync()
+    {
+        if (Institucion is { PuedeVerificar: true } institucion)
+        {
+            await institucion.VerificarCommand.ExecuteAsync(null);
+            if (EstaAutenticado && institucion.Mensaje is not null)
+            {
+                MensajeEstado = institucion.Mensaje;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void ReautenticarInstitucion()
+    {
+        if (Institucion is { RequiereOtraCuenta: true })
+        {
+            VolverAlAcceso("Inicie sesión con la cuenta que inició la operación pendiente.");
+        }
+    }
+
+    private void VolverAlAcceso(string mensaje)
+    {
         _canal?.EstablecerSesion(null);
         EjecutarEnHiloUi(() =>
         {
+            Institucion?.CambiarUsuario(null);
             EstaAutenticado = false;
             UsuarioAutenticado = null;
             Pantallas = _pantallaLogin is not null ? [_pantallaLogin] : [];
             PantallaActiva = _pantallaLogin;
-            MensajeEstado = "Su sesión expiró o dejó de ser válida; inicie sesión nuevamente.";
+            MensajeEstado = mensaje;
         });
     }
 
@@ -142,19 +190,35 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         _canal?.EstablecerSesion(sesion.TokenSesion);
         var permisosUsuario = new HashSet<string>(sesion.Permisos, StringComparer.Ordinal);
+        var esAdministrador = sesion.Roles.Contains("ADMINISTRADOR_SISTEMA", StringComparer.Ordinal);
+        var esAuditor = sesion.Roles.Contains("AUDITOR", StringComparer.Ordinal);
         var pantallasAutorizadas = _todasLasPantallas
-            .Where(p => p is not PantallaAdministracionViewModel
-                        && (p.Permisos.Count == 0 || p.Permisos.Any(permiso => permisosUsuario.Contains(permiso))))
+            .Where(p => p switch
+            {
+                PantallaAdministracionViewModel => false,
+                PantallaInstitucionViewModel => esAdministrador || (!esAuditor && p.Permisos.Any(permisosUsuario.Contains)),
+                _ => p.Permisos.Count == 0 || p.Permisos.Any(permisosUsuario.Contains),
+            })
             .ToArray();
 
         EjecutarEnHiloUi(() =>
         {
+            Institucion?.CambiarUsuario(sesion.UsuarioId);
             EstaAutenticado = true;
             UsuarioAutenticado = sesion.NombreUsuario;
             MensajeEstado = _canal?.ObtenerEstadoActual().MensajeEstado;
             Pantallas = pantallasAutorizadas;
             PantallaActiva = pantallasAutorizadas.FirstOrDefault();
         });
+    }
+
+    partial void OnPantallaActivaChanged(IPantalla? value)
+    {
+        if (EstaAutenticado && CapturaHabilitada && value is PantallaInstitucionViewModel { Consultado: false, Ocupado: false } institucion
+            && institucion.ConsultarCommand.CanExecute(null))
+        {
+            institucion.ConsultarCommand.Execute(null);
+        }
     }
 
     private void EjecutarEnHiloUi(Action accion)
