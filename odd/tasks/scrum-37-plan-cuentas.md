@@ -14,7 +14,7 @@ Entrega: `ask-on-risk`. Previsión preliminar: más de 400 líneas, ajustable tr
 - [x] T1 · S1–S3 · exploración delegada, completada · Verificar plantilla de importación, reglas y evidencias de CA-2, CA-4 y CA-5, y superficie de archivos.
 - [x] T2a · S1–S3 · inline, pruebas de dominio aprobadas · Reglas de cuentas de movimiento y pruebas de dominio (CA-3 y CA-4).
 - [x] T2b · S1–S3 · implementación y QA local verificados · Contrato y caso de uso completo; resolver formato de CA-2 y vínculo de evidencia de CA-5 antes de congelar el contrato.
-- [ ] T3 · S1–S3 · verificación · Compuerta, pruebas de arquitectura, validación de mensajes con SCRUM-81 y revisión independiente según riesgo.
+- [ ] T3 · S1–S3 · revisión nativa escalada · Compuerta, pruebas de arquitectura, validación de mensajes con SCRUM-81 y revisión independiente según riesgo.
 
 ## Log
 
@@ -39,3 +39,9 @@ Entrega: `ask-on-risk`. Previsión preliminar: más de 400 líneas, ajustable tr
 - La revisión independiente confirmó por inspección la corrección de CA-2 y CA-3. No obtuvo ejecución propia por límites del entorno de verificación. La clasificación de los disparadores complementa la evidencia de CA-6.
 - El commit funcional contiene el contrato, backend, QA y este registro. La revisión nativa y la integración con SCRUM-81 en master se registran como pendientes.
 - Revisión nativa sobre `8d444c0`. Corrección acotada de CA-2 y CA-5. El CSV informa errores de formato y SQLite en la misma respuesta y revierte el lote. La resolución DIRECTIVO solo acredita las cuentas activas cuyo alcance coincide con la huella `PLAN_CUENTAS_SHA256`, documentada en el contrato D8. RED reproducido en ambas regresiones antes de implementar la corrección.
+- Revisión nativa de 8d444c0. El commit correctivo 13b7db3 consume la ronda acotada. El validador verificó todos los hallazgos originales, pero escaló TV-001: con CSV prevalidado, una fila rechazada por SQLite toma precedencia sobre E-CON-ACTA para cuentas activas sin resolución aplicable. Falta una decisión de mantenimiento antes de otro candidato.
+- Verificación de 13b7db3: 95 pruebas dirigidas, suite sin carga con 372 aprobadas y una omisión prevista, y 102 comprobaciones en copia aislada con SCRUM-81. Sin publicación.
+- L4 · 2026-11-27 · «**sí**, que priorice `E-CON-ACTA` cuando falta resolución válida antes de evaluar filas en SQLite». Se abre un candidato separado desde 13b7db3 para TV-001.
+- RED reproducido con resolución ausente y ajena. GREEN: se valida la resolución antes del primer punto de guardado; las dos regresiones verifican E-CON-ACTA y ausencia de filas y comando persistidos. El lote autorizado conserva todos los diagnósticos mixtos y revierte por completo. Compilar Release y formato correctos; 97 pruebas dirigidas y de arquitectura aprobadas.
+- Revisión independiente del nuevo delta: TV-001 corregido por inspección, sin bloqueantes. La ejecución de las pruebas quedó a cargo del agente principal.
+- Suite sin carga del nuevo candidato: 374 aprobadas, una omisión prevista y cero fallos. El cambio queda en un commit funcional separado; la transacción nativa anterior permanece escalada.

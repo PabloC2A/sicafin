@@ -176,6 +176,20 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContable(
             }
         }
 
+        var activas = planPorCodigo.Values.Select(escritura => escritura.Cuenta)
+            .Where(cuenta => cuenta.UsadaPorCaja).OrderBy(cuenta => cuenta.Codigo, StringComparer.Ordinal).ToArray();
+        AprobacionPlanCuentas? aprobacion = null;
+        if (activas.Length != 0)
+        {
+            aprobacion = resolucionId is { } id
+                ? await cuentas.BuscarAprobacion(tx, id, MarcaAprobacion(activas), ct).ConfigureAwait(false)
+                : null;
+            if (aprobacion is null)
+            {
+                return Error.Funcional("E-CON-ACTA", "Seleccione la resolución con acta que aprueba estas cuentas activas.");
+            }
+        }
+
         // Una fila inválida no impide ensayar las filas que sí pasaron la validación de dominio.
         foreach (var fila in lote.Filas.OrderBy(fila => fila.Cuenta.Nivel))
         {
@@ -194,20 +208,6 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContable(
         if (errores.Count != 0)
         {
             return new ResultadoContable([], [.. errores.OrderBy(error => error.Fila)]);
-        }
-
-        var activas = planPorCodigo.Values.Select(escritura => escritura.Cuenta)
-            .Where(cuenta => cuenta.UsadaPorCaja).OrderBy(cuenta => cuenta.Codigo, StringComparer.Ordinal).ToArray();
-        AprobacionPlanCuentas? aprobacion = null;
-        if (activas.Length != 0)
-        {
-            aprobacion = resolucionId is { } id
-                ? await cuentas.BuscarAprobacion(tx, id, MarcaAprobacion(activas), ct).ConfigureAwait(false)
-                : null;
-            if (aprobacion is null)
-            {
-                return Error.Funcional("E-CON-ACTA", "Seleccione la resolución con acta que aprueba estas cuentas activas.");
-            }
         }
 
         return new ResultadoContable([.. lote.Filas.Select(fila => planPorCodigo[fila.Cuenta.Codigo].CuentaId)], [], aprobacion);

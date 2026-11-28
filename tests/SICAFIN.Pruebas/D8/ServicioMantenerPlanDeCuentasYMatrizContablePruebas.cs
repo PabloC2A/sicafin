@@ -108,11 +108,11 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
     {
         var ct = TestContext.Current.CancellationToken;
         using var conexion = AbrirConexion();
-        var prueba = await PrepararContador(conexion, ct);
+        var prueba = await PrepararContador(conexion, ct, "1999,1,,D,0,1,2026-11-27");
         using var contexto = SesionActual.Establecer(prueba.UsuarioId, "contabilidad-prueba", prueba.SesionId, ["CONTADOR"]);
         var comando = Guid.CreateVersion7();
         var csv = Encoding.UTF8.GetBytes(Cabecera + """
-            1999,Cuenta previa al rechazo,1,,D,0,1,0,2026-11-27
+            1999,Cuenta previa al rechazo,1,,D,0,1,1,2026-11-27
             1401,Cuenta que rechaza el esquema,1,,D,0,1,0,2026-11-27
             2102,Otra cuenta que rechaza el esquema,1,,D,0,1,0,2026-11-27
             1998,Fecha inválida,1,,D,0,1,0,2026-02-30
@@ -121,7 +121,7 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
         using var proveedor = CrearProveedor();
         using var alcance = proveedor.CreateScope();
         var servicio = alcance.ServiceProvider.GetRequiredService<ServicioMantenerPlanDeCuentasYMatrizContable>();
-        var resultado = await servicio.CargarPlanCuentas(comando, null, csv, ct);
+        var resultado = await servicio.CargarPlanCuentas(comando, prueba.ResolucionId, csv, ct);
 
         Assert.True(resultado.EsExito);
         Assert.Empty(resultado.Valor.RegistrosId);
@@ -134,6 +134,40 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
         });
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition("""
             SELECT count(*) FROM con_plan_cuenta WHERE codigo = '1999';
+            """, cancellationToken: ct)));
+        Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition("""
+            SELECT count(*) FROM aud_comando_procesado WHERE comando_id = @comando;
+            """, new { comando = comando.ToString("D") }, cancellationToken: ct)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Criterio", "SCRUM-37/CA-2")]
+    [Trait("Criterio", "SCRUM-37/CA-5")]
+    public async Task CargarPlan_SinResolucionAplicable_PriorizaActaAntesDeEvaluarFilas(bool usarResolucionAjena)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var conexion = AbrirConexion();
+        var prueba = await PrepararContador(conexion, ct);
+        using var contexto = SesionActual.Establecer(prueba.UsuarioId, "contabilidad-prueba", prueba.SesionId, ["CONTADOR"]);
+        using var proveedor = CrearProveedor();
+        using var alcance = proveedor.CreateScope();
+        var servicio = alcance.ServiceProvider.GetRequiredService<ServicioMantenerPlanDeCuentasYMatrizContable>();
+        var comando = Guid.CreateVersion7();
+        var csv = Encoding.UTF8.GetBytes(Cabecera + """
+            1999,Cuenta activa,1,,D,0,1,1,2026-11-27
+            1401,Cuenta que rechaza el esquema,1,,D,0,1,0,2026-11-27
+            """);
+
+        var resultado = await servicio.CargarPlanCuentas(comando,
+            usarResolucionAjena ? prueba.ResolucionId : null, csv, ct);
+
+        Assert.True(resultado.EsFallo);
+        Assert.Equal(TipoError.Funcional, resultado.Error.Tipo);
+        Assert.Equal("E-CON-ACTA", resultado.Error.Codigo);
+        Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition("""
+            SELECT count(*) FROM con_plan_cuenta WHERE codigo IN ('1999', '1401');
             """, cancellationToken: ct)));
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition("""
             SELECT count(*) FROM aud_comando_procesado WHERE comando_id = @comando;
