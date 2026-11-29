@@ -1,9 +1,9 @@
 ---
 name: iniciar-entrega-sicafin
-description: Inicia el flujo SICAFIN para la historia indicada sin asumir permisos remotos.
+description: Inicia el flujo SICAFIN para la historia SCRUM indicada sin asumir permisos remotos.
 agent: agent
 ---
 
-Historia: `${input:historia:Clave SCRUM}`. Lee docs/PILOTO_AGENTES.md y docs/agentes/PREPARACION.md. Identifica alcance autorizado, base, worktree y ficha mediante SICAFIN_PLAN_ROOT. Lee los diagramas citados y resuelve Engram y CodeGraph para esa raíz. Si el pedido es de análisis, permanece en lectura.
+Historia: `${input:historia:Clave SCRUM}`. Lee `AGENTS.md`, `.agents/references/entrega-scrum.md`, `docs/agentes/FLUJO-ENTREGA-SCRUM.md` y `docs/agentes/PREPARACION.md`. Identifica alcance autorizado, rama base, worktree y ficha mediante `SICAFIN_PLAN_ROOT` (`<PLAN>/`). Lee los diagramas citados y resuelve Engram y CodeGraph para esa raíz absoluta. Si el pedido es de análisis, permanece en solo lectura.
 
-Selecciona solo los roles afectados. Reutiliza los agentes existentes de producto, arquitectura, backend, datos, escritorio, QA y operación; incorpora devsecops o git-github según la entrega. Para desarrollo exige criterios comprobables. Para traspaso usa docs/agentes/TRASPASO-JIRA.md. No interrumpas al humano por cambios ordinarios dentro del alcance; sí por una contradicción de negocio, riesgo no aceptado, publicación no autorizada o revisión cruzada requerida.
+Selecciona únicamente los roles afectados. Reutiliza los agentes existentes de producto, normativa, arquitectura, backend, datos, escritorio, QA y operación; incorpora `devsecops` o `git-github` según la entrega. Para desarrollo exige criterios `CA-n` comprobables. Para traspaso usa `docs/agentes/TRASPASO-JIRA.md`. No interrumpas al humano por cambios ordinarios dentro del alcance; sí ante contradicción o brecha de diseño (`ajuste-diseno`), riesgo no aceptado, publicación remota no autorizada o revisión cruzada requerida (`@PabloC2A` ↔ `@RDenis19`).

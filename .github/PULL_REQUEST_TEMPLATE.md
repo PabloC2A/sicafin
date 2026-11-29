@@ -5,8 +5,7 @@
 
 ## Issues de GitHub
 
-<!-- Use `Closes #<numero>` por cada issue de GitHub que este PR resuelve para que se cierre automáticamente al fusionar en `master`. Si no aplica, indique `Sin issues vinculados`. -->
-<!-- Closes #<n> solo para un issue resuelto; si no, indicar «Sin issues vinculados» o enlazar el seguimiento sin cierre. -->
+<!-- Use `Closes #<n>` solo por cada issue que este PR resuelve al fusionar en `master`; si no aplica, indique `Sin issues vinculados` o enlace el seguimiento sin cierre. -->
 
 ## Resumen
 
@@ -16,8 +15,8 @@
 
 ## Verificación
 
-- SHA verificado, criterios cubiertos y evidencia:
-- Windows 10/11 x64 si aplica: edición/build, hash del artefacto y resultado por destino:
+- SHA verificado, criterios cubiertos (`CA-n`) y evidencia:
+- Windows 11/10 x64 (solo si aplica escritorio, instalación o servicio; D1: Win11 oficial, Win10 Pro sin soporte oficial con riesgo firmado): edición/build, SHA-256 del artefacto y resultado por destino:
 - No ejecutado, riesgo residual o decisión humana pendiente:
 
 - [ ] `dotnet restore SICAFIN.slnx --locked-mode`

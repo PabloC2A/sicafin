@@ -2,7 +2,7 @@
 name: Defecto SICAFIN
 about: Registrar un defecto técnico confirmado que requiere seguimiento independiente.
 title: ""
-labels: ""
+labels: "defecto"
 assignees: ""
 ---
 
