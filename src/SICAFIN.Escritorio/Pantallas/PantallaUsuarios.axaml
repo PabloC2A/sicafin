@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas" x:Class="SICAFIN.Escritorio.Pantallas.PantallaUsuarios"
+             x:DataType="pan:PantallaUsuariosViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel MaxWidth="760" Margin="32" Spacing="16" HorizontalAlignment="Stretch">
+      <TextBlock Text="Usuarios y asignaciones" FontSize="26" FontWeight="SemiBold" />
+      <TextBlock Text="Use los identificadores UUID que emite SICAFIN para la persona, el usuario y los roles." TextWrapping="Wrap" />
+      <StackPanel IsEnabled="{Binding PuedeEditar}" Spacing="10">
+        <TextBlock Text="Crear usuario" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Text="UUID de persona existente" />
+        <TextBox Text="{Binding PersonaId}" AutomationProperties.Name="UUID de persona existente" />
+        <TextBlock Text="Nombre de usuario" />
+        <TextBox Text="{Binding NombreUsuario}" MaxLength="50" AutomationProperties.Name="Nombre de usuario" />
+        <TextBlock Text="Clave inicial" />
+        <TextBox Text="{Binding ContraseniaInicial}" MaxLength="256" PasswordChar="●" AutomationProperties.Name="Clave inicial" />
+        <CheckBox Content="Activar segundo factor" IsChecked="{Binding SegundoFactorActivo}" />
+        <TextBlock Text="Fecha de alta (aaaa-MM-dd)" />
+        <TextBox Text="{Binding FechaAlta}" PlaceholderText="aaaa-MM-dd" AutomationProperties.Name="Fecha de alta" />
+        <TextBlock Text="Roles iniciales y vigencia" />
+        <TextBlock Text="Uno por línea: UUID;aaaa-MM-dd;aaaa-MM-dd. Deje vacía la fecha final si no aplica." TextWrapping="Wrap" />
+        <TextBox Text="{Binding RolesInicialesTexto}" AcceptsReturn="True" MinHeight="80" AutomationProperties.Name="Roles iniciales y vigencia" />
+        <Button Content="Crear usuario" Command="{Binding CrearUsuarioCommand}" />
+        <Separator Margin="0,12" />
+        <TextBlock Text="Asignar o retirar un rol" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Text="UUID de usuario" />
+        <TextBox Text="{Binding UsuarioId}" AutomationProperties.Name="UUID de usuario" />
+        <TextBlock Text="UUID de rol" />
+        <TextBox Text="{Binding RolId}" AutomationProperties.Name="UUID de rol" />
+        <TextBlock Text="Inicio de vigencia (aaaa-MM-dd)" />
+        <TextBox Text="{Binding Desde}" PlaceholderText="aaaa-MM-dd" AutomationProperties.Name="Inicio de vigencia" />
+        <TextBlock Text="Fin de vigencia opcional (aaaa-MM-dd)" />
+        <TextBox Text="{Binding Hasta}" PlaceholderText="aaaa-MM-dd" AutomationProperties.Name="Fin de vigencia" />
+        <Button Content="Asignar rol" Command="{Binding AsignarRolCommand}" />
+        <TextBlock Text="Fecha de retiro (aaaa-MM-dd)" />
+        <TextBox Text="{Binding FechaRetiro}" PlaceholderText="aaaa-MM-dd" AutomationProperties.Name="Fecha de retiro" />
+        <Button Content="Retirar rol" Command="{Binding RetirarRolCommand}" />
+      </StackPanel>
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
