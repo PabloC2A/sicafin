@@ -16,7 +16,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     /// <inheritdoc />
     public string Modulo => "Seguridad y administración";
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.administrar_usuarios_y_roles", "d13.administrar_usuarios"];
+    public IReadOnlyList<string> Permisos { get; } = ["d13.administrar_usuarios_y_roles"];
 
     /// <summary>Identificador de la persona existente.</summary>
     [ObservableProperty]

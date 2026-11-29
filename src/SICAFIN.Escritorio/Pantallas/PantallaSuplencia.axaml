@@ -5,6 +5,7 @@
     <StackPanel MaxWidth="680" Margin="32" Spacing="16">
       <TextBlock Text="Suplencia de cumplimiento" FontSize="26" FontWeight="SemiBold" />
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <StackPanel Spacing="16" IsVisible="{Binding PuedeRegistrar}">
         <TextBlock Text="Registrar suplencia propia" FontSize="18" FontWeight="SemiBold" />
         <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
           <StackPanel Spacing="4">
@@ -26,6 +27,8 @@
           <TextBox Text="{Binding ResolucionId}" MaxLength="36" AutomationProperties.Name="UUID de la resolución" />
         </StackPanel>
         <Button Content="Registrar suplencia" Command="{Binding RegistrarCommand}" />
+        </StackPanel>
+        <StackPanel Spacing="16" IsVisible="{Binding PuedeCerrar}">
         <TextBlock Text="Cerrar suplencia" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,0" />
         <StackPanel Spacing="4">
           <TextBlock Text="UUID de la suplencia" />
@@ -37,6 +40,7 @@
         </StackPanel>
         <CheckBox Content="Revocar por retiro anticipado" IsChecked="{Binding Revocar}" />
         <Button Content="Cerrar suplencia" Command="{Binding CerrarCommand}" />
+        </StackPanel>
       </StackPanel>
       <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
     </StackPanel>

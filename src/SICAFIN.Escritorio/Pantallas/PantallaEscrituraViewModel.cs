@@ -51,11 +51,17 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
 
     internal void CambiarUsuario(Guid? usuarioId)
     {
+        AlCambiarUsuario();
         _usuarioId = usuarioId;
         _versionSesion++;
         Mensaje = null;
         LimpiarFormulario();
         ActualizarEstado();
+    }
+
+    /// <summary>Descarta autorizaciones asociadas a la sesión anterior.</summary>
+    protected virtual void AlCambiarUsuario()
+    {
     }
 
     /// <summary>Limpia los datos del formulario al cambiar de sesión.</summary>

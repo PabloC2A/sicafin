@@ -24,6 +24,27 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos => [];
 
+    /// <summary>El representante legal puede registrar su propia suplencia.</summary>
+    [ObservableProperty]
+    public partial bool PuedeRegistrar { get; private set; }
+
+    /// <summary>El representante legal o administrador puede solicitar el cierre.</summary>
+    [ObservableProperty]
+    public partial bool PuedeCerrar { get; private set; }
+
+    internal void EstablecerAutorizacion(bool esRepresentante, bool esAdministrador)
+    {
+        PuedeRegistrar = esRepresentante;
+        PuedeCerrar = esRepresentante || esAdministrador;
+    }
+
+    /// <inheritdoc />
+    protected override void AlCambiarUsuario()
+    {
+        PuedeRegistrar = false;
+        PuedeCerrar = false;
+    }
+
     /// <summary>Inicio solicitado para la suplencia.</summary>
     [ObservableProperty]
     public partial DateTimeOffset? Desde { get; set; }
@@ -55,7 +76,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     [RelayCommand]
     private Task RegistrarAsync(CancellationToken ct)
     {
-        if (UsuarioActualId is not { } usuario)
+        if (!PuedeRegistrar || UsuarioActualId is not { } usuario)
         {
             Mensaje = "Inicie sesión como representante legal para registrar su suplencia.";
             return Task.CompletedTask;
@@ -112,6 +133,12 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     [RelayCommand]
     private Task CerrarAsync(CancellationToken ct)
     {
+        if (!PuedeCerrar || UsuarioActualId is null)
+        {
+            Mensaje = "No tiene autorización para solicitar el cierre de suplencias.";
+            return Task.CompletedTask;
+        }
+
         if (!Guid.TryParseExact(SuplenciaId.Trim(), "D", out var suplenciaId) || suplenciaId == Guid.Empty
             || FechaCierre is not { } fecha)
         {

@@ -16,7 +16,7 @@ public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : Pan
     /// <inheritdoc />
     public string Modulo => "Seguridad y administración";
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.administrar_usuarios_y_roles", "d13.administrar_usuarios"];
+    public IReadOnlyList<string> Permisos { get; } = ["d13.administrar_usuarios_y_roles"];
     /// <summary>Nombre del rol.</summary>
     [ObservableProperty]
     public partial string Nombre { get; set; } = string.Empty;

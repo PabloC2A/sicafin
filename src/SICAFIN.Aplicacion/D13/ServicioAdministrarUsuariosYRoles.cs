@@ -1120,8 +1120,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
     {
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
         var esAdministrador = rolesYPermisos.Roles.Contains(Rol.NombreAdministradorSistema, StringComparer.Ordinal);
-        var tienePermiso = rolesYPermisos.Permisos.Contains(Rol.PermisoAdministrarUsuariosYRoles, StringComparer.Ordinal)
-            || rolesYPermisos.Permisos.Contains("d13.administrar_usuarios", StringComparer.Ordinal);
+        var tienePermiso = rolesYPermisos.Permisos.Contains(Rol.PermisoAdministrarUsuariosYRoles, StringComparer.Ordinal);
         var esSoloAuditor = !esAdministrador
             && rolesYPermisos.Roles.Contains(Rol.NombreAuditor, StringComparer.Ordinal);
 
