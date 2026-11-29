@@ -129,7 +129,7 @@ public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio
                 FROM aud_usuario_rol ur
                 JOIN aud_rol_permiso rp ON rp.rol_id = ur.rol_id
                 WHERE ur.usuario_id = @usuarioId
-                  AND rp.permiso IN (@permisoAdmin, @permisoAdminLegacy)
+                  AND rp.permiso = @permisoAdmin
                   AND COALESCE(
                       (SELECT fecha_negocio FROM reg_fecha_operativa ORDER BY fecha_negocio DESC LIMIT 1),
                       ur.desde
@@ -395,7 +395,6 @@ public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio
                 rolAdmin = Rol.NombreAdministradorSistema,
                 rolAuditor = Rol.NombreAuditor,
                 permisoAdmin = Rol.PermisoAdministrarUsuariosYRoles,
-                permisoAdminLegacy = "d13.administrar_usuarios",
             },
             ct).ConfigureAwait(false);
 
