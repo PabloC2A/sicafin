@@ -1,0 +1,234 @@
+﻿using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Coordina la captura y la verificación de las operaciones de escritura del escritorio.</summary>
+public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDisposable
+{
+    private Operacion? _operacion;
+    private Guid? _usuarioId;
+    private int _versionSesion;
+    private int _liberado;
+
+    /// <summary>Inicializa el formulario con el canal compartido.</summary>
+    protected PantallaEscrituraViewModel(CanalServicio canal)
+    {
+        ArgumentNullException.ThrowIfNull(canal);
+        Canal = canal;
+        Canal.EstadoCambiado += ActualizarEstado;
+        ActualizarEstado();
+    }
+
+    /// <summary>Canal autenticado del escritorio.</summary>
+    protected CanalServicio Canal { get; }
+
+    /// <summary>Identificador del usuario autenticado en el escritorio.</summary>
+    protected Guid? UsuarioActualId => _usuarioId;
+
+    /// <summary>Resultado de la última acción.</summary>
+    [ObservableProperty]
+    public partial string? Mensaje { get; set; }
+
+    /// <summary>Indica que se está enviando o verificando.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeEditar))]
+    public partial bool Ocupado { get; private set; }
+
+    /// <summary>Indica si el canal permite nuevas capturas.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeEditar))]
+    public partial bool CapturaHabilitada { get; private set; }
+
+    /// <summary>Indica si los controles de captura pueden editarse.</summary>
+    public bool PuedeEditar => CapturaHabilitada && !Ocupado;
+
+    /// <summary>Notifica al modelo principal un rechazo de sesión.</summary>
+    public event Action<string?>? ErrorSesion;
+
+    internal void CambiarUsuario(Guid? usuarioId)
+    {
+        AlCambiarUsuario();
+        _usuarioId = usuarioId;
+        _versionSesion++;
+        Mensaje = null;
+        LimpiarFormulario();
+        ActualizarEstado();
+    }
+
+    /// <summary>Descarta autorizaciones asociadas a la sesión anterior.</summary>
+    protected virtual void AlCambiarUsuario()
+    {
+    }
+
+    /// <summary>Limpia los datos del formulario al cambiar de sesión.</summary>
+    protected virtual void LimpiarFormulario()
+    {
+    }
+
+    /// <summary>Envía una operación con un identificador fijo y verifica su estado si el resultado es incierto.</summary>
+    protected async Task EjecutarEscrituraAsync<T>(
+        string operacion,
+        Func<Guid, CancellationToken, Task<T>> enviar,
+        Func<T, Error?> obtenerError,
+        Action<T> alConfirmar,
+        CancellationToken ct,
+        Action? alIniciar = null)
+        where T : class
+    {
+        if (Ocupado || !Canal.PuedeIniciarNuevaCaptura || !Canal.IntentarTomarCapturaPantalla())
+        {
+            Mensaje = "Hay otra operación en curso o pendiente de verificación. Intente nuevamente cuando termine.";
+            return;
+        }
+
+        Ocupado = true;
+        Mensaje = null;
+        var version = _versionSesion;
+        var captura = new Operacion(Guid.CreateVersion7(), operacion, _usuarioId);
+        _operacion = captura;
+
+        try
+        {
+            alIniciar?.Invoke();
+            var resultado = await Canal.EjecutarComandoEscritura(
+                captura.Id,
+                async (id, token) => new Respuesta<T>(await enviar(id, token).ConfigureAwait(false), null),
+                async (id, token) => await ConsultarAsync(captura with { Id = id }, token).ConfigureAwait(false) is { } confirmacion
+                    ? new Respuesta<T>(null, confirmacion)
+                    : null,
+                ct);
+
+            if (version != _versionSesion || Volatile.Read(ref _liberado) != 0)
+            {
+                return;
+            }
+
+            if (resultado.Valor?.Original is { } respuesta)
+            {
+                var error = obtenerError(respuesta);
+                if (error is null)
+                {
+                    alConfirmar(respuesta);
+                }
+                else
+                {
+                    MostrarError(error.Codigo, error.Mensaje);
+                }
+            }
+            else
+            {
+                MostrarResultado(resultado.Valor?.Verificacion, resultado.CodigoError, resultado.Mensaje);
+            }
+        }
+        finally
+        {
+            Canal.LiberarCapturaPantalla();
+            Ocupado = false;
+            ActualizarEstado();
+        }
+    }
+
+    internal bool PuedeVerificar(Guid? pendiente) => _operacion is { } operacion
+        && pendiente == operacion.Id && operacion.UsuarioId == _usuarioId;
+
+    [RelayCommand]
+    private async Task VerificarAsync(CancellationToken ct)
+    {
+        if (Ocupado || _operacion is not { } operacion || !PuedeVerificar(Canal.ComandoPendienteId)
+            || !Canal.IntentarTomarCapturaPantalla())
+        {
+            return;
+        }
+
+        Ocupado = true;
+        var version = _versionSesion;
+        try
+        {
+            var resultado = await Canal.VerificarComandoPendiente(
+                (id, token) => ConsultarAsync(operacion with { Id = id }, token), ct);
+            if (version == _versionSesion && Volatile.Read(ref _liberado) == 0)
+            {
+                MostrarResultado(resultado.Valor, resultado.CodigoError, resultado.Mensaje);
+            }
+        }
+        finally
+        {
+            Canal.LiberarCapturaPantalla();
+            Ocupado = false;
+            ActualizarEstado();
+        }
+    }
+
+    private async Task<Confirmacion?> ConsultarAsync(Operacion operacion, CancellationToken ct)
+    {
+        using var llamada = Canal.Cliente<ServicioComun.ServicioComunClient>().ConsultarEstadoComandoAsync(
+            new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = operacion.Id.ToString("D") } },
+            deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)),
+            cancellationToken: ct);
+        var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+        return respuesta.Encontrado && respuesta.Error is null && respuesta.Operacion == operacion.Nombre
+            ? new Confirmacion(respuesta.RegistroId)
+            : null;
+    }
+
+    private void MostrarResultado(Confirmacion? confirmacion, string? codigo, string? mensaje)
+    {
+        if (confirmacion is null)
+        {
+            MostrarError(codigo, mensaje);
+            return;
+        }
+
+        LimpiarFormulario();
+        Mensaje = string.IsNullOrWhiteSpace(confirmacion.RegistroId)
+            ? "El servidor confirmó la operación."
+            : $"El servidor confirmó la operación. Identificador del registro: {confirmacion.RegistroId}";
+    }
+
+    private void MostrarError(string? codigo, string? mensaje)
+    {
+        Mensaje = string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación." : mensaje;
+        ErrorSesion?.Invoke(codigo);
+    }
+
+    private void ActualizarEstado()
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(AplicarEstado);
+            return;
+        }
+
+        AplicarEstado();
+    }
+
+    private void AplicarEstado()
+    {
+        if (Volatile.Read(ref _liberado) != 0)
+        {
+            return;
+        }
+
+        CapturaHabilitada = Canal.PuedeIniciarNuevaCaptura;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _liberado, 1) == 0)
+        {
+            Canal.EstadoCambiado -= ActualizarEstado;
+            GC.SuppressFinalize(this);
+        }
+    }
+
+    private sealed record Operacion(Guid Id, string Nombre, Guid? UsuarioId);
+
+    private sealed record Confirmacion(string RegistroId);
+
+    private sealed record Respuesta<T>(T? Original, Confirmacion? Verificacion);
+}

@@ -11,6 +11,15 @@
         MinWidth="1024" MinHeight="680"
         WindowStartupLocation="CenterScreen">
   <Window.DataTemplates>
+    <DataTemplate DataType="pan:PantallaUsuariosViewModel">
+      <pan:PantallaUsuarios />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaSuplenciaViewModel">
+      <pan:PantallaSuplencia />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCrearRolViewModel">
+      <pan:PantallaCrearRol />
+    </DataTemplate>
     <DataTemplate DataType="pan:PantallaAdministracionViewModel">
       <pan:PantallaAdministracion />
     </DataTemplate>
@@ -22,9 +31,16 @@
         <MenuItem Header="_Acerca de SICAFIN" Click="AbrirAcercaDe" />
       </MenuItem>
     </Menu>
-    <Border DockPanel.Dock="Bottom" Padding="12,6" IsVisible="{Binding MensajeEstado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <TextBlock Text="{Binding MensajeEstado}" />
-    </Border>
+    <StackPanel DockPanel.Dock="Bottom" Margin="12,6" Spacing="6">
+      <SelectableTextBlock Text="{Binding MensajeEstado}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                 IsVisible="{Binding MensajeEstado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Button Content="Verificar operación pendiente" Command="{Binding VerificarCapturaCommand}"
+              IsVisible="{Binding PuedeVerificarCaptura}" />
+      <StackPanel Spacing="6" IsVisible="{Binding RequiereCuentaDeCaptura}">
+        <TextBlock Text="La operación pendiente se verifica con la cuenta que la inició." TextWrapping="Wrap" />
+        <Button Content="Volver al acceso" Command="{Binding ReautenticarCapturaCommand}" />
+      </StackPanel>
+    </StackPanel>
     <SplitView IsPaneOpen="True" DisplayMode="Inline" OpenPaneLength="240">
       <SplitView.Pane>
         <ListBox ItemsSource="{Binding Pantallas}"
@@ -40,7 +56,7 @@
         </ListBox>
       </SplitView.Pane>
       <Grid>
-        <ContentControl Content="{Binding PantallaActiva}" IsEnabled="{Binding CapturaHabilitada}" />
+        <ContentControl Content="{Binding PantallaActiva}" IsEnabled="{Binding ContenidoHabilitado}" />
         <StackPanel MaxWidth="480" Margin="24" Spacing="8" HorizontalAlignment="Center"
                     VerticalAlignment="Center" IsVisible="{Binding MostrarSesionSinModulos}">
           <TextBlock Text="Sesión iniciada" FontSize="24" FontWeight="SemiBold"
