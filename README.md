@@ -57,4 +57,4 @@ El servicio no abre ningún puerto que no esté en `Kestrel:Endpoints` de `appse
 
 ## Para agentes y desarrolladores
 
-Las reglas comunes están en [`AGENTS.md`](AGENTS.md) (y en `CLAUDE.md`, `.agents/` y `.github/copilot-instructions.md` para cada herramienta). La especificación de cada unidad, el plan de sprints, los diagramas y la gobernanza viven en la carpeta hermana `../Planificacion/`, empezando por `07_especificaciones_ia/00_ESPECIFICACION_GENERAL.md` y `07_especificaciones_ia/01_PLAN.md`.
+Las reglas comunes están en [`AGENTS.md`](AGENTS.md) (y en `CLAUDE.md`, `.agents/` y `.github/copilot-instructions.md` para cada herramienta), y el flujo de entrega SCRUM en [`docs/agentes/FLUJO-ENTREGA-SCRUM.md`](docs/agentes/FLUJO-ENTREGA-SCRUM.md). La especificación de cada unidad, el plan de sprints, los diagramas y la gobernanza viven en la copia local de planificación (`<PLAN>/`, indicada por `SICAFIN_PLAN_ROOT`), empezando por `07_especificaciones_ia/00_ESPECIFICACION_GENERAL.md` y `07_especificaciones_ia/01_PLAN.md`.
