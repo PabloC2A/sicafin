@@ -3,8 +3,10 @@ using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
@@ -13,7 +15,7 @@ namespace SICAFIN.Servicio.Modulos.D13;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para D13 Seguridad y administración
-/// (<c>SCRUM-31</c>, <c>SCRUM-32</c>, <c>SCRUM-34</c>; descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// (<c>SCRUM-31</c>, <c>SCRUM-32</c>, <c>SCRUM-34</c>, <c>SCRUM-36</c>; descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloSeguridadYAdministracion : IModuloServicio
 {
@@ -33,6 +35,10 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<IInstitucionRepositorio, InstitucionRepositorio>();
         servicios.AddScoped<IOficinaRepositorio, OficinaRepositorio>();
         servicios.AddScoped<IVinculoComunRepositorio, VinculoComunRepositorio>();
+        servicios.AddScoped<IEnteReguladorRepositorio, EnteReguladorRepositorio>();
+        servicios.AddScoped<ICatalogoExternoRepositorio, CatalogoExternoRepositorio>();
+        servicios.AddScoped<IJerarquiaNormativaRepositorio, JerarquiaNormativaRepositorio>();
+        servicios.AddScoped<IPoliticaRetencionRepositorio, PoliticaRetencionRepositorio>();
         servicios.AddScoped(sp => new ServicioIniciarSesion(
             sp.GetRequiredService<IUnidadDeTrabajo>(),
             sp.GetRequiredService<IUsuarioRepositorio>(),
@@ -43,6 +49,7 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
             sp.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MaxIntentosFallidos));
         servicios.AddScoped<ServicioAdministrarUsuariosYRoles>();
         servicios.AddScoped<ServicioConfigurarInstitucionYOficinas>();
+        servicios.AddScoped<ServicioMantenerCatalogosExternos>();
     }
 
     /// <inheritdoc />
