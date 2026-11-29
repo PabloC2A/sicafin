@@ -45,3 +45,5 @@ Devolver veredicto (`APROBADO`/`CAMBIOS_REQUERIDOS`), tabla de hallazgos clasifi
 - `.github/agents/revisor-critico.agent.md`
 - `AGENTS.md`
 - `.agents/rules/sicafin-core.md`
+
+Vincular cada hallazgo al criterio, SHA y superficie afectados según el [contrato de entrega](../../references/entrega-scrum.md). No aprobar excepciones ni publicar material sensible.

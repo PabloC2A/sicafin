@@ -13,7 +13,7 @@ Activar al crear pruebas de aceptación, verificar regresiones, medir cobertura/
 
 ## Hard Rules
 
-- `Productor != Revisor`: redactar pruebas desde `CA-n` en `../Planificacion/07_especificaciones_ia/unidades/<UNIDAD>.md` sin mocks permisivos en reglas ni seguridad; validar `Error.Funcional` exacto.
+- `Productor != Revisor`: redactar pruebas desde `CA-n` en `<PLAN>/07_especificaciones_ia/unidades/<UNIDAD>.md` sin mocks permisivos en reglas ni seguridad; validar `Error.Funcional` exacto.
 - Etiquetar con `[Trait("Historia", "<UNIDAD>")]` y `[Trait("Criterio", "<UNIDAD>/CA-n")]`.
 - Sintaxis MTP `xunit.v3`: `dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Historia=<UNIDAD>"` o `--filter-not-trait "Categoria=Carga"`.
 - BD en `BaseDePrueba` (copia temporal `caja-inicial.db`, `00_pragmas.sql`, `sha256()`, `ctx_sesion()`); UI en `SesionAvalonia.Ejecutar(...)` drenando `Dispatcher.UIThread.RunJobs()`.
@@ -47,3 +47,5 @@ Devolver matriz `CA-n` -> prueba y código verificado, más salida resumida de `
 - `tests/SICAFIN.Pruebas/Comun/BaseDePrueba.cs`
 - `tests/SICAFIN.Pruebas/Comun/SesionAvalonia.cs`
 - `.config/dotnet-tools.json`
+
+Para cambios de escritorio, instalación o integración Windows aplicar la [matriz Windows x64](../../../docs/agentes/QA-WINDOWS.md). Registrar los destinos pendientes sin inferir compatibilidad desde CI.

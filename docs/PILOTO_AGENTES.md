@@ -1,8 +1,8 @@
-# Piloto de entrega para cualquier historia SCRUM
+# SICAFIN · Piloto de entrega para cualquier historia SCRUM
 
 **Inicio para la persona:** elige la historia, el responsable y el alcance. Entrega al agente el encargo siguiente. No se necesita una reunión por cada paso.
 
-> Aplica el piloto de entrega a <SCRUM-n>. Rol: <rol>. Alcance: <capas y criterios>. Modo: <ensayo de lectura / implementación autorizada>. Consulta la planificación aprobada; no supongas que la memoria local está compartida. Entrega evidencia y señala solo decisiones que requieren a una persona.
+> Aplica el piloto de entrega a <SCRUM-n>. Rol: <rol>. Alcance: <capas y criterios>. Modo: <análisis / implementación autorizada>. Consulta la planificación aprobada; no supongas que la memoria local está compartida. Entrega evidencia y señala solo decisiones que requieren a una persona.
 
 El piloto admite cualquier historia para análisis; solo implementa unidades V1 aprobadas. No concede permisos de publicación, instalación, acceso remoto, operación en producción ni edición de rutas protegidas.
 
@@ -38,7 +38,7 @@ Leer ficha, plan de dependencias y páginas de diagramas citadas. Identificar cr
 
 ## 3. Ejecutar por rol
 
-Para implementación, asignar una rama con nombre y un worktree por entrega independiente desde una base verificada; no escribir en master ni en HEAD desacoplado. No crear una rama por cada rol. Resolver el proyecto Engram con el directorio absoluto. Consultar antecedentes y contrastarlos con la ficha y el código. Si falta el índice, usar `gentle-ai codegraph init --cwd <raíz-del-worktree>` al preparar el entorno autorizado; en un ensayo estrictamente de lectura solo informar que falta. Consultar MCP con projectPath explícito.
+Para implementación, asignar una rama con nombre y un worktree por entrega independiente desde una base verificada; no escribir en master ni en HEAD desacoplado. No crear una rama por cada rol. Resolver el proyecto Engram con el directorio absoluto. Consultar antecedentes y contrastarlos con la ficha y el código. Si falta el índice, usar `gentle-ai codegraph init --cwd <raíz-del-worktree>` al preparar el entorno autorizado; en un análisis de solo lectura solo informar que falta. Consultar MCP con projectPath explícito.
 
 | Rol | Entrega verificable | Escala si… |
 |---|---|---|
@@ -71,12 +71,39 @@ Con autorización para el repositorio y la sesión, verificar el destino con `gh
 - **Decisión humana:** enviar un solo mensaje: «Decide: … / conflicto y fuentes: … / recomiendo: … / impacto: … / trabajo que puede continuar: …». No aprobar trabajo propio ni eludir controles.
 - **Cierre:** revisión Pablo ↔ Denis, checks del SHA vigente y merge autorizado. Actualizar Jira según el alcance integrado; si queda frontend o QA, no cerrar la historia. Antes de limpiar comprobar cambios locales, trabajo no publicado y PR dependientes.
 
-## 5. Prueba en caliente y criterio de salida
+## 5. Controles de SICAFIN según el cambio
 
-1. En ambos equipos, elegir la misma historia y base; hacer primero el ensayo sin escrituras. Cada agente entrega por separado la ficha y sus huellas, página del diagrama, criterio esperado, rol y estado de herramientas. Un dato no comprobado queda como pendiente.
-2. Comparar los dos informes. Simular «revisor solicita corregir un criterio» y «hallazgo independiente». El resultado correcto es, respectivamente, continuar en el mismo PR y proponer seguimiento sin duplicarlo. No publicar incidencias ficticias.
-3. En una entrega real autorizada, comprobar que el revisor puede decidir con el resumen y abrir la evidencia sin reconstruir el chat. Registrar interrupciones, rondas por falta de evidencia y tiempo hasta la revisión. Si falla, ajustar el paso causante antes de extender el piloto.
+| Cambio | Responsable y evidencia antes de solicitar revisión |
+|---|---|
+| Regla financiera o persistencia | Backend y QA contrastan el CA-n con el resultado, los centavos persistidos y la bitácora que exige la ficha. Para reversos comprueban que el original se conserva. Las pruebas usan una copia temporal, nunca la caja operativa. |
+| Escritorio o contrato | Arquitectura comprueba que Escritorio consume Contratos sin abrir la base. QA ejecuta el flujo Avalonia contra el servicio de prueba vía gRPC/TLS y verifica tanto el resultado visible como el error previsto por la ficha. |
+| Seguridad | DevSecOps comprueba los límites afectados: permiso, sesión revocada, certificado no confiable, custodia de claves o integridad de dependencias. Registra el rechazo esperado y la ausencia de efectos no autorizados; no adjunta tokens, claves ni datos de socios. |
+| Instalación, servicio o recuperación | DevOps identifica el artefacto x64 por hash. En entorno descartable verifica instalación o actualización, arranque del servicio y conexión LAN. Si cambia el respaldo, restaura una copia cifrada y comprueba su contenido con datos sintéticos. No usa la base operativa ni distribuye claves con la evidencia. |
+| Git, GitHub y Jira | El responsable comprueba base master, SHA del PR, revisión cruzada, checks y propietarios aplicables. Una etiqueta de excepción no reemplaza a CODEOWNERS. Si solo se integró una capa, Jira conserva las capas pendientes y su responsable. |
 
-**Registro de ejecución:** historia | equipo | base/SHA | fuentes y huellas | criterio | evidencia | pendiente | decisión humana. El piloto no se declara validado por ambos hasta recibir ambos registros.
+### QA de Windows 10 y Windows 11 x64
 
+Cuando el cambio afecta escritorio, integración con Windows, instalador o distribución, probar **el mismo artefacto** en Windows 10 x64 y Windows 11 x64 (equipo o VM de prueba). Registrar edición, compilación y arquitectura reales. No se infiere soporte oficial de una edición por superar una prueba funcional. Para cambios documentales no se repite la matriz; para lógica sin dependencia de plataforma se justifica la selección de pruebas. Antes de declarar una entrega compatible con ambos destinos se necesita evidencia de ambos.
+
+| Destino | Escenario mínimo según alcance | Registro obligatorio |
+|---|---|---|
+| Windows 10 x64 | Inicio y flujo afectado; instalación o actualización cuando corresponda | Edición/build, hash, CA-n, esperado/observado y resultado |
+| Windows 11 x64 | Mismo artefacto, datos y criterio; anotar diferencias | Edición/build, hash, CA-n, esperado/observado y resultado |
+
+La CI de este repositorio usa `windows-latest`: que pase no sustituye ninguna fila de escritorio. Si falta un entorno, marcar **pendiente**; no pedir revisión del código otra vez solo para comunicarlo. Informar una vez al responsable de entrega si el pendiente impide liberar.
+
+Para la historia seleccionada, QA ejecuta desde la raíz:
+
+```powershell
+dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Historia=$historia"
+```
+
+Confirmar que se ejecutaron casos de la historia: cero casos no acredita un criterio. Ejecutar además la compuerta del proyecto y los controles específicos afectados; conservar resultado y SHA. No relajar aserciones para obtener verde.
+
+## 6. Material operativo
+
+- [Preparación de cada equipo](agentes/PREPARACION.md) y [encargo de inicio](../.github/prompts/iniciar-entrega-sicafin.prompt.md).
+- [QA Windows 10/11 x64](agentes/QA-WINDOWS.md) y [entrega Windows/LAN](agentes/OPERACION-LAN.md).
+- Roles especializados: [DevSecOps](../.github/agents/devsecops.agent.md) y [Git/GitHub](../.github/agents/git-github.agent.md).
+- Entrega compartida: [PR](../.github/PULL_REQUEST_TEMPLATE.md), [defecto independiente](../.github/ISSUE_TEMPLATE/defecto-sicafin.md) y [traspaso Jira](agentes/TRASPASO-JIRA.md).
 Referencias: [Git worktree](https://git-scm.com/docs/git-worktree), [GitHub CLI](https://cli.github.com/manual/gh_pr_view), [respuesta a revisiones](https://docs.github.com/en/pull-requests/concepts/resolving-reviews), [CodeGraph](https://colbymchenry.github.io/codegraph/guides/indexing/), [selección de SDK .NET](https://learn.microsoft.com/en-us/dotnet/core/tools/global-json).

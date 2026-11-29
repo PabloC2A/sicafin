@@ -55,3 +55,5 @@ Devolver estado de compuerta CI/Git (`CODEOWNERS`, `--locked-mode`, `DEC-88`) y 
 - `src/SICAFIN.Infraestructura.Datos/Conexion/FabricaConexiones.cs`
 - `src/SICAFIN.Servicio/Host/ServidorGrpc.cs`
 - `docs/LICENCIAS_TERCEROS.md`
+
+Aplicar el [contrato de entrega](../../references/entrega-scrum.md) para revisión GitHub, cierre parcial en Jira y operación LAN; no confundir un check correcto con la aprobación humana.

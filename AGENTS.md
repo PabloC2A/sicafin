@@ -1,6 +1,6 @@
 # AGENTS.md · Constitución Técnica de SICAFIN
 
-Fuente única agnóstica (**Antigravity**, **Claude Code**, **Codex**, **Copilot**) para **SICAFIN** (cajas de ahorro y comunales del Ecuador). Repo hermano `../Planificacion/`: diseño, specs, gobernanza y respaldo Jira.
+Fuente única agnóstica (**Antigravity**, **Claude Code**, **Codex**, **Copilot**) para **SICAFIN** (cajas de ahorro y comunales del Ecuador). Carpeta local de planificación `<PLAN>/`: diseño, specs, gobernanza y respaldo Jira.
 
 ## 1. Invariantes
 
@@ -20,7 +20,7 @@ Contrato vigente: **183** tablas `STRICT` (**24** `WITHOUT ROWID`), **27** vista
 
 ## 3. Política anti-obsolescencia (6 fuentes)
 
-Prioridad: (1) estado/ejecución observable del repo (`src/`, `tests/`, `database/sqlite/`, `Directory.*.props`, `ci.yml`), (2) SDK/herramientas (`.NET 10 LTS`, `C# 14`, Rider `2026.3`, Python `3.13`), (3) docs oficiales vía Context7 / Microsoft Learn / JetBrains Docs, (4) specs en `../Planificacion/`, (5) backlog Jira (`SCRUM`), (6) CI (`gh`) / SonarQube verificando rama y fecha real. Prohibido citar `README`/comentarios como prueba, claves no verificadas o APIs viejas (`dotnet test --filter`, `EF Core`).
+Prioridad: (1) estado/ejecución observable del repo (`src/`, `tests/`, `database/sqlite/`, `Directory.*.props`, `ci.yml`), (2) SDK/herramientas (`.NET 10 LTS`, `C# 14`, Rider `2026.3`, Python `3.13`), (3) docs oficiales vía Context7 / Microsoft Learn / JetBrains Docs, (4) specs en `<PLAN>/`, (5) backlog Jira (`SCRUM`), (6) CI (`gh`) / SonarQube verificando rama y fecha real. Prohibido citar `README`/comentarios como prueba, claves no verificadas o APIs viejas (`dotnet test --filter`, `EF Core`).
 
 ## 4. Comandos canónicos (Windows / PowerShell)
 
@@ -51,3 +51,5 @@ python -I -X utf8 database/sqlite/pruebas/probar_esquema.py
 ## 6. Matriz MCP (`.agents/references/herramientas-mcp.md`)
 
 `Context7` (docs vigentes) · `CodeGraph` / `Rider MCP` (símbolos/pruebas IDE) · `Atlassian` (`SCRUM`) · `SonarQube` (verificar rama/fecha real) · `gh` (PRs/checks).
+
+Entrada para toda entrega SCRUM: seguir el [contrato operativo compartido](.agents/references/entrega-scrum.md). La notación `<PLAN>/` representa la ruta absoluta local indicada por `SICAFIN_PLAN_ROOT`, independiente del worktree.

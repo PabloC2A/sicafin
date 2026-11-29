@@ -30,7 +30,7 @@ Activar al crear pantallas o ViewModels en `src/SICAFIN.Escritorio/` (`Avalonia 
 
 ## Execution Steps
 
-1. Leer `CA-n` en `../Planificacion/07_especificaciones_ia/unidades/<UNIDAD>.md` y `SICAFIN.Contratos`.
+1. Leer `CA-n` en `<PLAN>/07_especificaciones_ia/unidades/<UNIDAD>.md` y `SICAFIN.Contratos`.
 2. Crear `Pantalla<Modulo>.axaml(.cs)` y `ViewModel` (`IPantalla`) respetando `crea`/`extiende`.
 
 Good: `Dispatcher.UIThread.Post(() => { if (Volatile.Read(ref _liberado) == 0) Estado = x; });`

@@ -9,14 +9,14 @@ metadata:
 
 ## Activation Contract
 
-Activar al auditar alcance V1/V2, trazabilidad backlog-ficha, cumplimiento (`SEPS`, `JPRF`, `UAFE`, `LOPDP`) o `CA-n`. Solo lectura; no aprobar unidades ni editar `../Planificacion/**`.
+Activar al auditar alcance V1/V2, trazabilidad backlog-ficha, cumplimiento (`SEPS`, `JPRF`, `UAFE`, `LOPDP`) o `CA-n`. Solo lectura; no aprobar unidades ni editar `<PLAN>/**`.
 
 ## Hard Rules
 
 - Aceptar solo `100` ítems V1 `APPROVED`; bloquear los `17` V2 `DRAFT` (`DEC-17`).
 - Preservar `DEC-43` (`Usuario -> Acción -> Registro -> Evidencia -> Reporte`): cero aprobaciones o retenciones automáticas.
 - Aplicar prelación `DEC-44`: (1) norma de cajas (`Libro I Sec. XVI`, `SEPS-2025-0148`, `SEPS-2025-0174`), (2) SFPS (`LOEPS`, `COMYF`, `JPRF`/`SEPS`), (3) `Código Civil` supletorio; léxico `órgano de control` (`DEC-05`).
-- Exigir `4` controles `DEC-36`: RO + artículo en `../Planificacion/Leyes/`, verificación cruzada independiente, parámetro en `reg_parametro_normativo` (`IParametrosVigentes`, nunca constante C#) y revisión periódica.
+- Exigir `4` controles `DEC-36`: RO + artículo en `<PLAN>/Leyes/`, verificación cruzada independiente, parámetro en `reg_parametro_normativo` (`IParametrosVigentes`, nunca constante C#) y revisión periódica.
 
 ## Decision Gates
 
@@ -28,7 +28,7 @@ Activar al auditar alcance V1/V2, trazabilidad backlog-ficha, cumplimiento (`SEP
 
 ## Execution Steps
 
-1. Trazar `../Planificacion/02_planificacion/SICAFIN_Product_Backlog.xlsx` <-> Jira `SCRUM` <-> `../Planificacion/07_especificaciones_ia/unidades/`.
+1. Trazar `<PLAN>/02_planificacion/SICAFIN_Product_Backlog.xlsx` <-> Jira `SCRUM` <-> `<PLAN>/07_especificaciones_ia/unidades/`.
 2. Confirmar estado `APPROVED` V1 y dependencias cerradas en `01_PLAN.md`.
 3. Validar reglas en `VERIFICACION_NORMATIVA.md` y `Leyes/` bajo `DEC-36`/`DEC-44`.
 4. Verificar `CA-n` medibles (`Error.Funcional`, parámetro vigente, actor humano).
@@ -42,6 +42,6 @@ Devolver dictamen (`V1 APPROVED`/`V2 BLOQUEADO`), trazabilidad, citas `DEC-36` (
 
 ## References
 
-- `../Planificacion/02_planificacion/SICAFIN_Product_Backlog.xlsx`
-- `../Planificacion/07_especificaciones_ia/01_PLAN.md`
-- `../Planificacion/00_gobernanza/VERIFICACION_NORMATIVA.md`
+- `<PLAN>/02_planificacion/SICAFIN_Product_Backlog.xlsx`
+- `<PLAN>/07_especificaciones_ia/01_PLAN.md`
+- `<PLAN>/00_gobernanza/VERIFICACION_NORMATIVA.md`

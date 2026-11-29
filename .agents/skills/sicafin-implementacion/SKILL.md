@@ -9,14 +9,14 @@ metadata:
 
 ## Activation Contract
 
-Activar al implementar una unidad V1 `APPROVED` de `../Planificacion/07_especificaciones_ia/unidades/`. Excluir V2 `DRAFT` y piloto humano (`SCRUM-88`).
+Activar al implementar una unidad V1 `APPROVED` de `<PLAN>/07_especificaciones_ia/unidades/`. Excluir V2 `DRAFT` y piloto humano (`SCRUM-88`).
 
 ## Hard Rules
 
-- Confirmar `APPROVED` y dependencias en `../Planificacion/07_especificaciones_ia/01_PLAN.md`.
+- Confirmar `APPROVED` y dependencias en `<PLAN>/07_especificaciones_ia/01_PLAN.md`.
 - Respetar `crea` vs `extiende` por rol (`DEC-81`) en `SICAFIN.slnx` sin alterar código previo.
 - Registrar módulos gRPC vía `IModuloServicio` (`RegistroServicios.cs`); nunca editar `Program.cs` ni `RegistroServicios.cs`.
-- Prohibido editar `database/**`, `docs/LICENCIAS_TERCEROS.md` o `../Planificacion/**`.
+- Prohibido editar `database/**`, `docs/LICENCIAS_TERCEROS.md` o `<PLAN>/**`.
 - Cumplir `Productor != Revisor` y circuito `MAX_RETRIES = 2`.
 
 ## Decision Gates
@@ -29,7 +29,7 @@ Activar al implementar una unidad V1 `APPROVED` de `../Planificacion/07_especifi
 
 ## Execution Steps
 
-1. Leer `00_ESPECIFICACION_GENERAL.md`, `unidades/<UNIDAD>.md`, `../Planificacion/01_diagramas/` citados y `database/sqlite/`.
+1. Leer `00_ESPECIFICACION_GENERAL.md`, `unidades/<UNIDAD>.md`, `<PLAN>/01_diagramas/` citados y `database/sqlite/`.
 2. Definir `.proto` (`arquitecto`) en `SICAFIN.Contratos` y correr `Categoria=Arquitectura`.
 3. Ejecutar en paralelo `qa` (`CA-n` en copia de `caja-inicial.db`), `backend` y `frontend`.
 
@@ -45,7 +45,9 @@ Devolver archivos `crea`/`extiende`, salidas de build/pruebas y veredicto `revis
 
 ## References
 
-- `../Planificacion/07_especificaciones_ia/01_PLAN.md`
+- `<PLAN>/07_especificaciones_ia/01_PLAN.md`
 - `src/SICAFIN.Servicio/Host/IModuloServicio.cs`
 - `.agents/rules/sicafin-core.md`
 - `AGENTS.md`
+
+Antes de escribir, resolver ficha, páginas de diagramas, worktree, Engram y CodeGraph mediante el [contrato de entrega](../../references/entrega-scrum.md).
