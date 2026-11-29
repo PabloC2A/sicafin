@@ -1,0 +1,30 @@
+# Actualizaciones automáticas de cadena de suministro (DEC-88).
+# Toda actualización de NuGet exige verificar licencias en docs/LICENCIAS_TERCEROS.md
+# y regenerar packages.lock.json antes de aprobar el PR.
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Guayaquil"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    labels:
+      - "dependencias"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Guayaquil"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(ci)"
+    labels:
+      - "dependencias"

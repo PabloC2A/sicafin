@@ -11,7 +11,7 @@ Unidad objetivo: `${input:unidad:Código de unidad APPROVED (ej. SCRUM-37)}`
 
 Orquesta la implementación respetando `AGENTS.md` y `.agents/skills/sicafin-implementacion/SKILL.md`:
 
-1. **Precondición:** confirma estado `APPROVED` en `../Planificacion/07_especificaciones_ia/01_PLAN.md` y lee `../Planificacion/07_especificaciones_ia/unidades/<UNIDAD>.md`.
+1. **Precondición:** confirma estado `APPROVED` en `<PLAN>/07_especificaciones_ia/01_PLAN.md` y lee `<PLAN>/07_especificaciones_ia/unidades/<UNIDAD>.md`.
 2. **Contratos y estructura (`arquitecto`):** diseña o extiende `.proto` en `src/SICAFIN.Contratos/`, modularidad `IModuloServicio` y pruebas de arquitectura respetando `crea`/`extiende` (`DEC-81`).
 3. **Construcción en paralelo:**
    - `qa`: redacta pruebas `[Trait("Historia", "<UNIDAD>")]` y `[Trait("Criterio", "<UNIDAD>/CA-n")]` desde los criterios `CA-n` usando `BaseDePrueba`.
