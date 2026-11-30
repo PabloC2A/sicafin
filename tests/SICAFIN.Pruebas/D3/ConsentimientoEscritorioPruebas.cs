@@ -21,6 +21,14 @@ using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.D3;
 
+// Estos flujos ejecutan autenticación real con un plazo de cliente y no deben competir con el resto de la suite.
+[CollectionDefinition(Nombre, DisableParallelization = true)]
+public sealed class ColeccionAccesoEscritorioConServidor
+{
+    public const string Nombre = "Acceso de escritorio con servidor real";
+}
+
+[Collection(ColeccionAccesoEscritorioConServidor.Nombre)]
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-40")]
 public sealed class ConsentimientoEscritorioPruebas : BaseDePrueba
