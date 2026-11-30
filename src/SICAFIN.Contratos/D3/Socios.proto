@@ -6,7 +6,8 @@ option csharp_namespace = "SICAFIN.Contratos.D3";
 
 import "Comun/comun.proto";
 
-// Metadatos y contenido opcional del respaldo digital firmado (cmp_archivo_digital; SCRUM-40 / CU-D3.2).
+// Respaldo digital firmado (cmp_archivo_digital; SCRUM-40 / CU-D3.2).
+// OtorgarConsentimiento exige que contenido tenga los bytes del respaldo.
 message ArchivoRespaldoSolicitud {
   string nombre = 1;
   string tipo_documental = 2;

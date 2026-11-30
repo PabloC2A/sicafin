@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaConsentimiento"
+             x:DataType="pan:PantallaConsentimientoViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.seccion">
+      <Setter Property="Padding" Value="20" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel LastChildFill="True">
+    <TextBlock DockPanel.Dock="Top" Text="Consentimiento de datos" Margin="24,16,24,12"
+               FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <StackPanel DockPanel.Dock="Bottom" Margin="24,8,24,12" Spacing="4">
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                           IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel MaxWidth="900" Margin="24,0,24,12" Spacing="16" HorizontalAlignment="Stretch">
+        <Border Classes="seccion" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Persona titular" FontSize="18" FontWeight="SemiBold" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBox x:Name="IdentificadorPersona" Text="{Binding PersonaId, Mode=TwoWay}" MaxLength="36"
+                       PlaceholderText="UUID de la persona registrada" AutomationProperties.Name="UUID de la persona registrada" />
+              <Button Grid.Column="1" Content="Consultar historial" Command="{Binding ConsultarCommand}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="seccion" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Registrar consentimiento" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Text="Finalidad" />
+            <TextBox x:Name="FinalidadConsentimiento" Text="{Binding Finalidad, Mode=TwoWay}" MaxLength="2000"
+                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" AutomationProperties.Name="Finalidad" />
+
+            <TextBlock Text="Respaldo firmado" FontWeight="SemiBold" />
+            <TextBlock Text="Adjunte el archivo firmado al otorgar el consentimiento. Para revocar, el respaldo es opcional."
+                       TextWrapping="Wrap" Opacity="0.75" />
+            <WrapPanel Orientation="Horizontal">
+              <Button Content="Elegir archivo" Command="{Binding ElegirArchivoCommand}" Margin="0,0,8,4" />
+              <Button Content="Quitar archivo" Command="{Binding QuitarArchivoCommand}" Margin="0,0,8,4"
+                      IsVisible="{Binding NombreArchivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </WrapPanel>
+            <SelectableTextBlock Text="{Binding NombreArchivo}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                 IsVisible="{Binding NombreArchivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel Spacing="4" IsVisible="{Binding NombreArchivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="Política de retención aplicable al respaldo" />
+              <TextBox Text="{Binding PoliticaRetencionId, Mode=TwoWay}" MaxLength="36"
+                       PlaceholderText="UUID de la política de retención" AutomationProperties.Name="UUID de la política de retención" />
+            </StackPanel>
+            <WrapPanel Orientation="Horizontal">
+              <Button Classes="accent" Content="Otorgar consentimiento" Command="{Binding OtorgarCommand}" Margin="0,0,8,4" />
+              <Button Content="Revocar finalidad" Command="{Binding RevocarCommand}" Margin="0,0,8,4" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="seccion">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Historial por finalidad" FontSize="18" FontWeight="SemiBold" />
+            <ListBox x:Name="ListaConsentimientos" ItemsSource="{Binding Historial}" MaxHeight="360"
+                     SelectedItem="{Binding Seleccionado, Mode=TwoWay}" AutomationProperties.Name="Historial de consentimiento">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="pan:FilaConsentimiento">
+                  <StackPanel Spacing="4" Margin="0,4">
+                    <TextBlock Text="{Binding Finalidad}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                      <TextBlock Text="{Binding Estado}" />
+                      <TextBlock Text="{Binding FechaUtc}" Opacity="0.75" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding NombreArchivo}" IsVisible="{Binding TieneRespaldo}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Content="Guardar respaldo seleccionado" Command="{Binding GuardarRespaldoCommand}"
+                    IsEnabled="{Binding PuedeGuardar}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

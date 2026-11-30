@@ -424,10 +424,9 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
 
         var actorId = sesionActiva.Valor;
         var ahoraUtc = _reloj.GetUtcNow().ToUniversalTime();
-        Resultado<RespaldoPreparado?> respaldoPreparado = respaldo is null
-            ? (requiereRespaldo
-                ? Error.Funcional("E-CMP-RESPALDO-REQUERIDO", "Debe adjuntar el respaldo digital firmado del consentimiento.")
-                : Resultado<RespaldoPreparado?>.Exito(null))
+        var faltaRespaldoFirmado = requiereRespaldo && respaldo?.Contenido is not { IsEmpty: false };
+        var respaldoPreparado = faltaRespaldoFirmado || respaldo is null
+            ? Resultado<RespaldoPreparado?>.Exito(null)
             : ConstruirRespaldo(respaldo, ahoraUtc, actorId);
 
         if (respaldoPreparado.EsFallo)
@@ -447,6 +446,14 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
                 return permiso.Error;
             }
 
+            if (faltaRespaldoFirmado)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional(
+                    "E-CMP-RESPALDO-REQUERIDO",
+                    "Debe adjuntar el respaldo digital firmado del consentimiento.");
+            }
+
             var previo = await tx.YaProcesado(comandoId, operacion, EntidadTabla, ct).ConfigureAwait(false);
             if (previo.EsFallo)
             {
@@ -456,8 +463,33 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
 
             if (previo.Valor is { } existente)
             {
+                var resultadoPrevio = ResolverIdempotencia(existente, personaId, finalidad);
+                if (resultadoPrevio.EsFallo)
+                {
+                    await tx.Deshacer(ct).ConfigureAwait(false);
+                    return resultadoPrevio.Error;
+                }
+
+                var archivoPrevio = resultadoPrevio.Valor.ArchivoId is { } idPrevio
+                    ? await _archivos.ObtenerPorId(tx, idPrevio, ct).ConfigureAwait(false)
+                    : null;
                 await tx.Deshacer(ct).ConfigureAwait(false);
-                return ResolverIdempotencia(existente, personaId, finalidad);
+
+                if (resultadoPrevio.Valor.ArchivoId is not null && archivoPrevio is null)
+                {
+                    return Error.Tecnico(
+                        "E-CMP-RESPALDO-NO-DISPONIBLE",
+                        "Los metadatos del respaldo digital no se encuentran disponibles.");
+                }
+
+                if (!RespaldosCoinciden(archivoPrevio, respaldoPreparado.Valor?.Archivo))
+                {
+                    return Error.Funcional(
+                        "E-COM-IDEMPOTENCIA-CONFLICTO",
+                        "El identificador del comando ya fue utilizado con un respaldo distinto.");
+                }
+
+                return resultadoPrevio;
             }
 
             var persona = await _personas.ObtenerPorId(tx, personaId, ct).ConfigureAwait(false);
@@ -651,6 +683,18 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
 
         return recuperado;
     }
+
+    private static bool RespaldosCoinciden(ArchivoDigital? anterior, ArchivoDigital? solicitado) =>
+        anterior is null
+            ? solicitado is null
+            : solicitado is not null
+                && string.Equals(anterior.Nombre, solicitado.Nombre, StringComparison.Ordinal)
+                && anterior.TipoDocumental == solicitado.TipoDocumental
+                && anterior.Clasificacion == solicitado.Clasificacion
+                && string.Equals(anterior.Huella, solicitado.Huella, StringComparison.Ordinal)
+                && anterior.TamanoBytes == solicitado.TamanoBytes
+                && anterior.PoliticaRetencionId == solicitado.PoliticaRetencionId
+                && anterior.ConservarHasta == solicitado.ConservarHasta;
 
     private static RespuestaConsentimientoDatos MapearParaServicio(Resultado<ConsentimientoRegistrado> resultado) =>
         resultado.EsExito
