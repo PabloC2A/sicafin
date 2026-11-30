@@ -174,7 +174,9 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
     {
         await SesionAvalonia.EjecutarAsync(async () =>
         {
-            using var modelo = new PantallaInstitucionViewModel(canal);
+            var catalogo = new CatalogoPantallas(canal);
+            using var principal = new MainWindowViewModel(catalogo, canal) { EstaAutenticado = true };
+            var modelo = Assert.Single(catalogo.Pantallas.OfType<PantallaInstitucionViewModel>());
             Assert.True(modelo.ExigeAprobacionAsiento);
             Assert.True(modelo.ExigeTestigoArqueo);
             modelo.ExigeAprobacionAsiento = false;
@@ -280,9 +282,12 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             Assert.False(modelo.PuedeVerificar(canal.ComandoPendienteId));
             modelo.CambiarUsuario(usuarioId);
             Assert.True(modelo.PuedeVerificar(canal.ComandoPendienteId));
-            await modelo.VerificarCommand.ExecuteAsync(null);
+            Assert.True(principal.PuedeVerificarCaptura);
+            await principal.VerificarCapturaCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
             Assert.False(canal.VerificacionPendiente);
+            Assert.True(principal.CapturaHabilitada);
+            Assert.Equal("Operación confirmada.", principal.MensajeEstado);
             Assert.True(modelo.PuedeEditar);
             Assert.Equal(2, manejador.CargasVinculo.Count);
             Assert.Equal("Operación confirmada.", modelo.Mensaje);
