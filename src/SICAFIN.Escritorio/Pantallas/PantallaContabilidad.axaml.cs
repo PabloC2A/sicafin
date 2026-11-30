@@ -1,7 +1,27 @@
 ﻿using System.Text;
+using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 
 namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Vista de mantenimiento del catálogo contable, matriz y nómina.</summary>
+public sealed partial class PantallaContabilidad : UserControl
+{
+    /// <summary>Inicializa los controles declarados en XAML.</summary>
+    public PantallaContabilidad()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is PantallaContabilidadViewModel modelo)
+            {
+                modelo.ConectarArchivos(new ArchivosPlanCuentasAvalonia(
+                    () => TopLevel.GetTopLevel(this)?.StorageProvider
+                        ?? throw new NotSupportedException("La pantalla no dispone de un selector de archivos.")));
+            }
+        };
+    }
+}
 
 /// <summary>Adapta los selectores de Avalonia para el archivo del plan de cuentas.</summary>
 internal sealed class ArchivosPlanCuentasAvalonia(Func<IStorageProvider> obtener)

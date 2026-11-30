@@ -34,7 +34,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Verificar cambios en database/**
@@ -72,8 +72,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
       - name: Verificar regeneración reproducible del esquema SQLite (U-02 CA-1)
@@ -88,11 +88,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
       - name: Verificar esquema SQLite y pruebas de disparadores
@@ -186,7 +186,7 @@ jobs:
           if ($codigoPruebas -ne 0) { exit $codigoPruebas }
       - name: Publicar artefacto de cobertura
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cobertura-dotnet
           path: ${{ runner.temp }}/cobertura/coverage.cobertura.xml
@@ -201,7 +201,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error "Falta la etiqueta legado." }
           $legadas = 'SICAFIN.Domain/','SICAFIN.Application/','SICAFIN.Infrastructure/','SICAFIN.Desktop/','SICAFIN.Api/','SICAFIN.Tests/','scripts/','tools/Sicafin.DevelopmentData/','.run/','.vscode/','.github/workflows/release.yml','.env.example','.env.development.example','.env.qa.example','.env.staging.example','.env.production.example','coverlet.runsettings','nuget.config'
           $presentes = git ls-files | Where-Object { $f = $_; $legadas | Where-Object { $f.StartsWith($_) } }
-          $docs = git ls-files docs | Where-Object { -not $_.StartsWith('docs/adr/') -and $_ -ne 'docs/LICENCIAS_TERCEROS.md' }
+          $docs = git ls-files docs | Where-Object { -not $_.StartsWith('docs/adr/') -and -not $_.StartsWith('docs/agentes/') -and $_ -ne 'docs/LICENCIAS_TERCEROS.md' }
           if ($presentes -or $docs) { Write-Error ("Rutas legadas en el árbol:`n" + (@($presentes) + @($docs) -join "`n")) }
       - name: .gitignore no excluye src, tests ni la base entregada (CA-8)
         shell: pwsh
@@ -210,3 +210,20 @@ jobs:
           if ($LASTEXITCODE -eq 0) { Write-Error "El .gitignore excluye rutas que deben versionarse." }
           if (-not (git ls-files database/sqlite/caja-inicial.db)) { Write-Error "caja-inicial.db no está versionada." }
           exit 0
+
+  escaneo-secretos:
+    name: escaneo-secretos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Detectar secretos con Gitleaks (DEC-88 gratuito)
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"

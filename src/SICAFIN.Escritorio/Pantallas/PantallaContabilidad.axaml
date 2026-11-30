@@ -1,8 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             x:Class="SICAFIN.Escritorio.Pantallas.PantallaPlanCuentas"
-             x:DataType="pan:PantallaPlanCuentasViewModel">
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaContabilidad"
+             x:DataType="pan:PantallaContabilidadViewModel">
   <UserControl.Styles>
     <Style Selector="Border.seccion">
       <Setter Property="Padding" Value="20" />
@@ -73,10 +73,11 @@
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4">
                   <TextBlock Text="Naturaleza" />
-                  <ComboBox x:Name="NaturalezaCuenta" SelectedValue="{Binding Cuenta.Naturaleza, Mode=TwoWay}"
-                            SelectedValueBinding="{ReflectionBinding Tag}" HorizontalAlignment="Stretch" AutomationProperties.Name="Naturaleza">
-                    <ComboBoxItem Tag="D" Content="Deudora" />
-                    <ComboBoxItem Tag="A" Content="Acreedora" />
+                  <ComboBox x:Name="NaturalezaCuenta" ItemsSource="{Binding Naturalezas}" SelectedValue="{Binding Cuenta.Naturaleza, Mode=TwoWay}"
+                            SelectedValueBinding="{CompiledBinding Codigo, DataType=pan:OpcionContable}" HorizontalAlignment="Stretch" AutomationProperties.Name="Naturaleza">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="pan:OpcionContable"><TextBlock Text="{Binding Nombre}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
                   </ComboBox>
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
@@ -112,12 +113,11 @@
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
                   <TextBlock Text="Componente (opcional)" />
-                  <ComboBox SelectedValue="{Binding Matriz.Componente, Mode=TwoWay}"
-                            SelectedValueBinding="{ReflectionBinding Tag}" HorizontalAlignment="Stretch" AutomationProperties.Name="Componente (opcional)">
-                    <ComboBoxItem Tag="" Content="Sin componente" />
-                    <ComboBoxItem Tag="CAPITAL" Content="Capital" />
-                    <ComboBoxItem Tag="INTERES" Content="Interés" />
-                    <ComboBoxItem Tag="MORA" Content="Mora" />
+                  <ComboBox ItemsSource="{Binding Componentes}" SelectedValue="{Binding Matriz.Componente, Mode=TwoWay}"
+                            SelectedValueBinding="{CompiledBinding Codigo, DataType=pan:OpcionContable}" HorizontalAlignment="Stretch" AutomationProperties.Name="Componente (opcional)">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="pan:OpcionContable"><TextBlock Text="{Binding Nombre}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
                   </ComboBox>
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="0" Spacing="4">
@@ -142,13 +142,11 @@
                 </StackPanel>
                 <StackPanel Grid.Row="3" Grid.Column="0" Spacing="4">
                   <TextBlock Text="Estado de cartera (opcional)" />
-                  <ComboBox SelectedValue="{Binding Matriz.EstadoCartera, Mode=TwoWay}"
-                            SelectedValueBinding="{ReflectionBinding Tag}" HorizontalAlignment="Stretch" AutomationProperties.Name="Estado de cartera (opcional)">
-                    <ComboBoxItem Tag="" Content="Sin estado" />
-                    <ComboBoxItem Tag="POR_VENCER" Content="Por vencer" />
-                    <ComboBoxItem Tag="NO_DEVENGA" Content="No devenga" />
-                    <ComboBoxItem Tag="VENCIDA" Content="Vencida" />
-                    <ComboBoxItem Tag="CASTIGADA" Content="Castigada" />
+                  <ComboBox ItemsSource="{Binding EstadosCartera}" SelectedValue="{Binding Matriz.EstadoCartera, Mode=TwoWay}"
+                            SelectedValueBinding="{CompiledBinding Codigo, DataType=pan:OpcionContable}" HorizontalAlignment="Stretch" AutomationProperties.Name="Estado de cartera (opcional)">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="pan:OpcionContable"><TextBlock Text="{Binding Nombre}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
                   </ComboBox>
                 </StackPanel>
                 <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4">
@@ -179,21 +177,20 @@
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="0" Spacing="4">
                   <TextBlock Text="Tipo" />
-                  <ComboBox SelectedValue="{Binding Concepto.Tipo, Mode=TwoWay}"
-                            SelectedValueBinding="{ReflectionBinding Tag}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo">
-                    <ComboBoxItem Tag="INGRESO" Content="Ingreso" />
-                    <ComboBoxItem Tag="DESCUENTO" Content="Descuento" />
-                    <ComboBoxItem Tag="APORTE_PATRONAL" Content="Aporte patronal" />
-                    <ComboBoxItem Tag="PROVISION" Content="Provisión" />
+                  <ComboBox ItemsSource="{Binding TiposConcepto}" SelectedValue="{Binding Concepto.Tipo, Mode=TwoWay}"
+                            SelectedValueBinding="{CompiledBinding Codigo, DataType=pan:OpcionContable}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="pan:OpcionContable"><TextBlock Text="{Binding Nombre}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
                   </ComboBox>
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
                   <TextBlock Text="Forma de cálculo" />
-                  <ComboBox SelectedValue="{Binding Concepto.Calculo, Mode=TwoWay}"
-                            SelectedValueBinding="{ReflectionBinding Tag}" HorizontalAlignment="Stretch" AutomationProperties.Name="Forma de cálculo">
-                    <ComboBoxItem Tag="FIJO" Content="Fijo" />
-                    <ComboBoxItem Tag="PORCENTAJE" Content="Porcentaje" />
-                    <ComboBoxItem Tag="MANUAL" Content="Manual" />
+                  <ComboBox ItemsSource="{Binding FormasCalculo}" SelectedValue="{Binding Concepto.Calculo, Mode=TwoWay}"
+                            SelectedValueBinding="{CompiledBinding Codigo, DataType=pan:OpcionContable}" HorizontalAlignment="Stretch" AutomationProperties.Name="Forma de cálculo">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="pan:OpcionContable"><TextBlock Text="{Binding Nombre}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
                   </ComboBox>
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4">

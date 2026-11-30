@@ -2,7 +2,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using SICAFIN.Escritorio.Navegacion;
-using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 
 [assembly: InternalsVisibleTo("SICAFIN.Pruebas")]
@@ -57,9 +56,7 @@ public sealed class Composicion : IDisposable
     public MainWindow CrearVentanaPrincipal()
     {
         ObjectDisposedException.ThrowIf(_liberada, this);
-        var ventana = new MainWindow { DataContext = ModeloPrincipal };
-        ModeloPrincipal.PlanCuentas?.ConectarArchivos(new ArchivosPlanCuentasAvalonia(() => ventana.StorageProvider));
-        return ventana;
+        return new MainWindow { DataContext = ModeloPrincipal };
     }
 
     /// <inheritdoc />

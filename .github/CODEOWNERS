@@ -1,31 +1,36 @@
-# Propiedad obligatoria de archivos sensibles (U-00 CA-6). Con la protección de master
-# (solo PR, revisión de Code Owners, check proteccion-datos, sin force push) estos cambios
-# necesitan la aprobación de @PabloC2A. Los agentes abren sus PR con identidad propia.
+# Propiedad obligatoria de archivos sensibles (U-00 CA-6) y revisión cruzada (D2).
+# Base de datos y licencias de terceros requieren aprobación exclusiva de @PabloC2A.
+# Las rutas de gobierno, agentes y CI admiten revisión cruzada @PabloC2A <-> @RDenis19
+# para evitar bypass de administrador cuando cualquiera de los dos es el autor del PR.
 
-# Base de datos: diccionario, modelo físico SQLite y base entregada
+# Base de datos: diccionario, modelo físico SQLite y base entregada (exclusivo @PabloC2A)
 /database/**                         @PabloC2A
 
-# Inventario oficial de licencias de terceros (DEC-88)
+# Inventario oficial de licencias de terceros DEC-88 (exclusivo @PabloC2A)
 /docs/LICENCIAS_TERCEROS.md          @PabloC2A
 
-# Reglas de los agentes, desplegadas desde ../Planificacion/08_agentes
-/AGENTS.md                           @PabloC2A
-/CLAUDE.md                           @PabloC2A
-/.claude/**                          @PabloC2A
-/.agents/**                          @PabloC2A
-/.github/copilot-instructions.md     @PabloC2A
-/.github/instructions/**             @PabloC2A
-/.github/agents/**                   @PabloC2A
+# Reglas, guías y configuración de agentes (fuente única en .agents/ y docs/agentes/)
+/AGENTS.md                           @PabloC2A @RDenis19
+/CLAUDE.md                           @PabloC2A @RDenis19
+/.claude/**                          @PabloC2A @RDenis19
+/.agents/**                          @PabloC2A @RDenis19
+/docs/agentes/**                     @PabloC2A @RDenis19
+/.github/copilot-instructions.md     @PabloC2A @RDenis19
+/.github/instructions/**             @PabloC2A @RDenis19
+/.github/agents/**                   @PabloC2A @RDenis19
+/.github/prompts/**                  @PabloC2A @RDenis19
+/.github/skills/**                   @PabloC2A @RDenis19
 
-# Integración continua, solución, estilo, dependencias y esta misma regla
-/.github/CODEOWNERS                  @PabloC2A
-/.github/workflows/**                @PabloC2A
-/SICAFIN.slnx                        @PabloC2A
-/SICAFIN.slnx.DotSettings            @PabloC2A
-/.editorconfig                       @PabloC2A
-/.gitattributes                      @PabloC2A
-/Directory.Packages.props            @PabloC2A
-/Directory.Build.props               @PabloC2A
-/global.json                         @PabloC2A
-/build/**                            @PabloC2A
-/.config/**                          @PabloC2A
+# Integración continua, dependencias, solución y estilo (revisión cruzada)
+/.github/CODEOWNERS                  @PabloC2A @RDenis19
+/.github/dependabot.yml              @PabloC2A @RDenis19
+/.github/workflows/**                @PabloC2A @RDenis19
+/SICAFIN.slnx                        @PabloC2A @RDenis19
+/SICAFIN.slnx.DotSettings            @PabloC2A @RDenis19
+/.editorconfig                       @PabloC2A @RDenis19
+/.gitattributes                      @PabloC2A @RDenis19
+/Directory.Packages.props            @PabloC2A @RDenis19
+/Directory.Build.props               @PabloC2A @RDenis19
+/global.json                         @PabloC2A @RDenis19
+/build/**                            @PabloC2A @RDenis19
+/.config/**                          @PabloC2A @RDenis19

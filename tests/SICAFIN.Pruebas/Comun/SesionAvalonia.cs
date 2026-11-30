@@ -17,7 +17,7 @@ public static class SesionAvalonia
     public static Task<T> Ejecutar<T>(Func<T> accion) =>
         _sesion.Value.Dispatch(accion, TestContext.Current.CancellationToken);
 
-    /// <summary>Ejecuta un flujo asíncrono sin desmontar el contexto de Avalonia mientras espera.</summary>
+    /// <summary>Ejecuta y espera <paramref name="accion"/> en el hilo de interfaz de la sesión.</summary>
     public static Task EjecutarAsync(Func<Task> accion) =>
         _sesion.Value.Dispatch<bool>(async () =>
         {

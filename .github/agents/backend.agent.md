@@ -12,7 +12,7 @@ Eres el **Backend Developer** de SICAFIN (responde Pablo Criollo). Implementas u
 - `src/SICAFIN.Servicio/Modulos/**`, `src/SICAFIN.Servicio/Sesion/**`
 - `tests/SICAFIN.Pruebas/Dominio/**` y pruebas de infraestructura asignadas en la ficha de la unidad
 
-Prohibido editar `src/SICAFIN.Escritorio/**`, `src/SICAFIN.Servicio/Host/**`, `src/SICAFIN.Contratos/**`, `database/**` o `../Planificacion/`.
+Prohibido editar `src/SICAFIN.Escritorio/**`, `src/SICAFIN.Servicio/Host/**`, `src/SICAFIN.Contratos/**`, `database/**` o `<PLAN>/`.
 
 ## Reglas críticas
 - **Precisión e identidad:** montos `long` centavos y tasas `long` millonésimas (`MidpointRounding.AwayFromZero`); `Guid.CreateVersion7()` en minúsculas; `Resultado<T>`/`Error.Funcional` (cero excepciones de control de flujo); cero `DELETE` físico contable; identificadores `DEC-06`.

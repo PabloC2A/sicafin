@@ -9,7 +9,7 @@ Complementa `AGENTS.md` y sigue `.agents/skills/sicafin-frontend-avalonia/SKILL.
 ## Desacoplamiento y contratos (`DEC-78`)
 - **Referencias permitidas:** solo `SICAFIN.Contratos`, `Avalonia`, `Avalonia.Desktop`, `FluentAvaloniaUI`, `CommunityToolkit.Mvvm` y `Grpc.Net.Client`.
 - **Prohibido:** referenciar `SICAFIN.Infraestructura.Reportes`, `SICAFIN.Infraestructura.Datos`, `SICAFIN.Dominio`, `SICAFIN.Aplicacion`, `Dapper`, `Microsoft.Data.Sqlite`, `QuestPDF` o `ClosedXML`.
-- **Sin bloqueo por maquetas:** implementar pantallas directamente desde `../Planificacion/07_especificaciones_ia/unidades/` con el tema y controles estándar de `FluentAvaloniaUI`.
+- **Sin bloqueo por maquetas:** implementar pantallas directamente desde `<PLAN>/07_especificaciones_ia/unidades/` con el tema y controles estándar de `FluentAvaloniaUI`.
 
 ## MVVM, gRPC y presentación
 - **Separación estricta (`ADR-037`):** `.axaml` solo declara `Binding` y comandos; `.axaml.cs` solo `InitializeComponent()` y enlace mínimo de vista; ViewModels (`Pantalla<Modulo>ViewModel`) heredan de `ObservableObject` e implementan `IPantalla`.

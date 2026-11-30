@@ -16,6 +16,9 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Datos de FilaErrorContable.</summary>
 public sealed record FilaErrorContable(long Fila, string Codigo, string Mensaje);
 
+/// <summary>Opción de un formulario contable.</summary>
+public sealed record OpcionContable(string Codigo, string Nombre);
+
 /// <summary>Datos de FormularioCuentaContable.</summary>
 public sealed partial class FormularioCuentaContable : ObservableObject
 {
@@ -112,40 +115,45 @@ public sealed partial class FormularioConceptoContable : ObservableObject
     public partial DateTimeOffset? VigenteDesde { get; set; }
 }
 
-/// <summary>Datos de PantallaPlanCuentasViewModel.</summary>
-public sealed partial class PantallaPlanCuentasViewModel : ObservableObject, IPantalla, IDisposable
+/// <summary>Datos de PantallaContabilidadViewModel.</summary>
+public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraViewModel, IPantalla
 {
     private const int MaximoCsv = 2 * 1024 * 1024;
     private static readonly JsonSerializerOptions OpcionesResultado = new(JsonSerializerDefaults.Web);
     private readonly CanalServicio _canal;
     private ArchivosPlanCuentasAvalonia? _archivos;
     private byte[]? _csv;
-    private Captura? _captura;
-    private Guid? _usuario;
     private int _generacion;
-    private int _liberado;
 
     /// <summary>Información de la pantalla.</summary>
-    public PantallaPlanCuentasViewModel(CanalServicio canal)
+    public PantallaContabilidadViewModel(CanalServicio canal) : base(canal)
     {
-        _canal = canal ?? throw new ArgumentNullException(nameof(canal));
-        _canal.EstadoCambiado += NotificarCanal;
+        _canal = canal;
     }
     /// <summary>Información de la pantalla.</summary>
     public string Titulo => "Plan de cuentas y matriz contable";
     /// <summary>Información de la pantalla.</summary>
     public string Modulo => "Contabilidad y cierre";
     /// <summary>Información de la pantalla.</summary>
-    public IReadOnlyList<string> Permisos { get; } = [];
+    public IReadOnlyList<string> Permisos { get; } = ["d8.mantener_plan_de_cuentas_y_matriz_contable"];
+
+    internal override string RolRequerido => "CONTADOR";
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    public IReadOnlyList<OpcionContable> Naturalezas { get; } = [new("D", "Deudora"), new("A", "Acreedora")];
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    public IReadOnlyList<OpcionContable> Componentes { get; } = [new("", "Sin componente"), new("CAPITAL", "Capital"), new("INTERES", "Interés"), new("MORA", "Mora")];
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    public IReadOnlyList<OpcionContable> EstadosCartera { get; } = [new("", "Sin estado"), new("POR_VENCER", "Por vencer"), new("NO_DEVENGA", "No devenga"), new("VENCIDA", "Vencida"), new("CASTIGADA", "Castigada")];
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    public IReadOnlyList<OpcionContable> TiposConcepto { get; } = [new("INGRESO", "Ingreso"), new("DESCUENTO", "Descuento"), new("APORTE_PATRONAL", "Aporte patronal"), new("PROVISION", "Provisión")];
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    public IReadOnlyList<OpcionContable> FormasCalculo { get; } = [new("FIJO", "Fijo"), new("PORCENTAJE", "Porcentaje"), new("MANUAL", "Manual")];
     /// <summary>Información de la pantalla.</summary>
     public FormularioCuentaContable Cuenta { get; private set; } = new();
     /// <summary>Información de la pantalla.</summary>
     public FormularioMatrizContable Matriz { get; private set; } = new();
     /// <summary>Información de la pantalla.</summary>
     public FormularioConceptoContable Concepto { get; private set; } = new();
-    /// <summary>Valor de Mensaje.</summary>
-    [ObservableProperty]
-    public partial string? Mensaje { get; internal set; }
     /// <summary>Valor de Errores.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TieneErrores))]
@@ -157,9 +165,6 @@ public sealed partial class PantallaPlanCuentasViewModel : ObservableObject, IPa
     /// <summary>Valor de EvidenciaAprobacion.</summary>
     [ObservableProperty]
     public partial string? EvidenciaAprobacion { get; private set; }
-    /// <summary>Valor de Ocupado.</summary>
-    [ObservableProperty]
-    public partial bool Ocupado { get; private set; }
     /// <summary>Valor de ArchivoCsv.</summary>
     [ObservableProperty]
     public partial string ArchivoCsv { get; private set; } = "";
@@ -170,21 +175,16 @@ public sealed partial class PantallaPlanCuentasViewModel : ObservableObject, IPa
     public bool TieneErrores => Errores.Count > 0;
     /// <summary>Información de la pantalla.</summary>
     public bool TieneRegistros => RegistrosId.Count > 0;
-    private Captura? CapturaPendiente => _captura is { } c && _canal.ComandoPendienteId == c.Id ? c : null;
-    /// <summary>Información de la pantalla.</summary>
-    public bool PuedeEditar => !Ocupado && _usuario.HasValue && _canal.PuedeIniciarNuevaCaptura;
-    /// <summary>Información de la pantalla.</summary>
-    public bool PuedeVerificar => !Ocupado && CapturaPendiente is { } c && c.UsuarioId == _usuario;
-    /// <summary>Información de la pantalla.</summary>
-    public bool RequiereOtraCuenta => CapturaPendiente is { } c && _usuario is { } u && c.UsuarioId != u;
-    /// <summary>Información de la pantalla.</summary>
-    public event Action<string?>? ErrorSesion;
     internal void ConectarArchivos(ArchivosPlanCuentasAvalonia a) => _archivos = a;
-    internal void CambiarUsuario(Guid? usuario)
+    /// <inheritdoc />
+    protected override void AlCambiarUsuario()
     {
         _generacion++;
         Cancelar();
-        _usuario = usuario;
+    }
+    /// <inheritdoc />
+    protected override void LimpiarFormulario()
+    {
         Cuenta = new();
         Matriz = new();
         Concepto = new();
@@ -193,14 +193,10 @@ public sealed partial class PantallaPlanCuentasViewModel : ObservableObject, IPa
         OnPropertyChanged(nameof(Concepto));
         _csv = null;
         ArchivoCsv = ResolucionCsvId = "";
-        Mensaje = null;
         Errores = [];
         RegistrosId = [];
         EvidenciaAprobacion = null;
-        Ocupado = false;
-        ActualizarEstado();
     }
-    partial void OnOcupadoChanged(bool value) => ActualizarEstado();
     private void Cancelar()
     {
         GuardarCuentaCommand.Cancel();
@@ -301,34 +297,16 @@ public sealed partial class PantallaPlanCuentasViewModel : ObservableObject, IPa
         return RegistrarAsync("CargarPlanCuentas", "con_plan_cuenta", null,
             new CargarPlanCuentasSolicitud { ResolucionId = ResolucionCsvId ?? string.Empty, CsvUtf8 = ByteString.CopyFrom(_csv) }, ct);
     }
-    private async Task RegistrarAsync(string operacion, string tabla, MantenerContabilidadSolicitud? mantener, CargarPlanCuentasSolicitud? cargar, CancellationToken ct)
+    private Task RegistrarAsync(string operacion, string tabla, MantenerContabilidadSolicitud? mantener, CargarPlanCuentasSolicitud? cargar, CancellationToken ct)
     {
-        if (_usuario is not { } usuario || !_canal.IntentarTomarCapturaPantalla())
-        {
-            Mensaje = "Hay otra operación en curso.";
-            return;
-        }
-        var captura = new Captura(Guid.CreateVersion7(), usuario, operacion, tabla, mantener, cargar);
-        _captura = captura;
-        var generacion = _generacion;
-        Ocupado = true;
-        Mensaje = null;
+        Captura? captura = null;
         Errores = [];
         RegistrosId = [];
         EvidenciaAprobacion = null;
-        try
-        {
-            var resultado = await _canal.EjecutarComandoEscritura(captura.Id, (_, token) => EnviarAsync(captura, token),
-                (_, token) => ConsultarAsync(captura, false, token), ct);
-            if (generacion == _generacion)
-            {
-                Procesar(resultado);
-            }
-        }
-        finally
-        {
-            Finalizar(generacion);
-        }
+        return EjecutarEscrituraPersonalizadaAsync(operacion,
+            (id, token) => EnviarAsync(captura = new Captura(id, operacion, tabla, mantener, cargar), token),
+            (id, reenviar, token) => ConsultarAsync(captura!, reenviar, token),
+            (resultado, token) => { Procesar(resultado); return Task.CompletedTask; }, ct);
     }
     private async Task<ContabilidadRespuesta> EnviarAsync(Captura c, CancellationToken ct)
     {
@@ -401,28 +379,6 @@ public sealed partial class PantallaPlanCuentasViewModel : ObservableObject, IPa
         return respuesta;
     }
 
-    [RelayCommand]
-    private async Task VerificarAsync(CancellationToken ct)
-    {
-        if (!PuedeVerificar || CapturaPendiente is not { } captura || !_canal.IntentarTomarCapturaPantalla())
-        {
-            return;
-        }
-        var generacion = _generacion;
-        Ocupado = true;
-        try
-        {
-            var resultado = await _canal.VerificarComandoPendiente((_, token) => ConsultarAsync(captura, true, token), ct);
-            if (generacion == _generacion)
-            {
-                Procesar(resultado);
-            }
-        }
-        finally
-        {
-            Finalizar(generacion);
-        }
-    }
     private void Procesar(ResultadoComandoEscritura<ContabilidadRespuesta> resultado)
     {
         if (resultado.Estado != EstadoComandoEscritura.Confirmado || resultado.Valor is not { } respuesta)
@@ -441,23 +397,11 @@ public sealed partial class PantallaPlanCuentasViewModel : ObservableObject, IPa
         }
         Mensaje = Errores.Count > 0 ? "Revise los errores de las filas; no se guardó el lote." : RegistrosId.Count > 0 ? "Operación registrada." : "El servidor no confirmó registros.";
     }
-    private void Finalizar(int generacion)
-    {
-        _canal.LiberarCapturaPantalla();
-        if (CapturaPendiente is null)
-        {
-            _captura = null;
-        }
-        if (generacion == _generacion)
-        {
-            Ocupado = false;
-        }
-    }
     private void Mostrar(string? codigo, string? mensaje)
     {
         if (codigo is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA")
         {
-            ErrorSesion?.Invoke(codigo);
+            NotificarErrorSesion(codigo);
             return;
         }
         Mensaje = string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación." : mensaje;
@@ -556,45 +500,17 @@ public sealed partial class PantallaPlanCuentasViewModel : ObservableObject, IPa
             ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
         }
     }
-    private void NotificarCanal()
+    /// <inheritdoc />
+    protected override void AlLiberar()
     {
-        if (Dispatcher.UIThread.CheckAccess())
-        {
-            ActualizarEstado();
-        }
-        else
-        {
-            Dispatcher.UIThread.Post(ActualizarEstado);
-        }
-    }
-    private void ActualizarEstado()
-    {
-        if (Volatile.Read(ref _liberado) != 0)
-        {
-            return;
-        }
-        OnPropertyChanged(nameof(PuedeEditar));
-        OnPropertyChanged(nameof(PuedeVerificar));
-        OnPropertyChanged(nameof(RequiereOtraCuenta));
-    }
-    /// <summary>Información de la pantalla.</summary>
-    public void Dispose()
-    {
-        if (Interlocked.Exchange(ref _liberado, 1) != 0)
-        {
-            return;
-        }
         _generacion++;
         Cancelar();
-        _canal.EstadoCambiado -= NotificarCanal;
-        _captura = null;
         _csv = null;
-        GC.SuppressFinalize(this);
     }
     private sealed record ResultadoConfirmado(Guid[]? RegistrosId, AprobacionConfirmada? Aprobacion);
 
     private sealed record AprobacionConfirmada(Guid ResolucionId, Guid ActaId, DateOnly Fecha);
 
-    private sealed record Captura(Guid Id, Guid UsuarioId, string Operacion, string Tabla,
+    private sealed record Captura(Guid Id, string Operacion, string Tabla,
         MantenerContabilidadSolicitud? Mantener, CargarPlanCuentasSolicitud? Cargar);
 }

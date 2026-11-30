@@ -16,6 +16,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly CanalServicio? _canal;
     private readonly IReadOnlyList<IPantalla> _todasLasPantallas = [];
     private readonly PantallaAdministracionViewModel? _pantallaLogin;
+    private readonly PantallaEscrituraViewModel[] _pantallasDeCaptura = [];
     private int _liberado;
 
     /// <summary>Constructor sin argumentos para compatibilidad de pruebas visuales de arranque.</summary>
@@ -31,6 +32,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(canal);
 
         _todasLasPantallas = catalogo.Pantallas;
+        _pantallasDeCaptura = _todasLasPantallas.OfType<PantallaEscrituraViewModel>().ToArray();
         _pantallaLogin = _todasLasPantallas.OfType<PantallaAdministracionViewModel>().FirstOrDefault();
         if (_pantallaLogin is not null)
         {
@@ -43,19 +45,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Pantallas = _todasLasPantallas;
         }
 
-        PlanCuentas = _todasLasPantallas.OfType<PantallaPlanCuentasViewModel>().FirstOrDefault();
-        if (PlanCuentas is not null)
+        foreach (var pantalla in _pantallasDeCaptura)
         {
-            PlanCuentas.ErrorSesion += ManejarErrorSesion;
+            pantalla.ErrorSesion += ManejarErrorSesion;
         }
 
         _canal = canal;
         _canal.EstadoCambiado += ActualizarEstadoCanal;
         AplicarEstado(_canal.ObtenerEstadoActual());
     }
-
-    /// <summary>Pantalla contable que conserva la verificación durante un cambio de sesión.</summary>
-    public PantallaPlanCuentasViewModel? PlanCuentas { get; }
 
     /// <summary>Pantallas visibles para el menú lateral según estado de autenticación y permisos.</summary>
     [ObservableProperty]
@@ -65,6 +63,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Indica si el usuario ya completó el inicio de sesión vigente.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MostrarSesionSinModulos))]
+    [NotifyPropertyChangedFor(nameof(PuedeVerificarCaptura), nameof(RequiereCuentaDeCaptura))]
     public partial bool EstaAutenticado { get; set; }
 
     /// <summary>Indica si la sesión se abrió y todavía no hay pantallas disponibles para sus permisos.</summary>
@@ -89,11 +88,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Indica si la región de captura está habilitada para nuevas operaciones.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado))]
+    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado), nameof(PuedeVerificarCaptura), nameof(RequiereCuentaDeCaptura))]
     public partial bool CapturaHabilitada { get; set; } = true;
 
-    /// <summary>Mantiene disponibles el acceso y la vista contable durante una verificación.</summary>
-    public bool ContenidoHabilitado => CapturaHabilitada || PantallaActiva is PantallaAdministracionViewModel or PantallaPlanCuentasViewModel;
+    /// <summary>Mantiene disponibles el acceso y la verificación sin habilitar nuevas capturas.</summary>
+    public bool ContenidoHabilitado => CapturaHabilitada || PantallaActiva is PantallaAdministracionViewModel or PantallaEscrituraViewModel;
+
+    /// <summary>Indica si la sesión actual puede consultar el resultado de la captura pendiente.</summary>
+    public bool PuedeVerificarCaptura => EstaAutenticado && BuscarPantallaPendiente() is not null;
+
+    /// <summary>Indica que hace falta iniciar sesión con la cuenta que realizó la captura.</summary>
+    public bool RequiereCuentaDeCaptura => EstaAutenticado && !CapturaHabilitada && !PuedeVerificarCaptura;
 
     /// <summary>Desuscribe los eventos del canal para evitar fugas y actualizaciones tras el cierre.</summary>
     public void Dispose()
@@ -113,10 +118,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             _canal.EstadoCambiado -= ActualizarEstadoCanal;
         }
 
-        if (PlanCuentas is not null)
+        foreach (var pantalla in _pantallasDeCaptura)
         {
-            PlanCuentas.ErrorSesion -= ManejarErrorSesion;
-            PlanCuentas.Dispose();
+            pantalla.ErrorSesion -= ManejarErrorSesion;
+            pantalla.Dispose();
         }
     }
 
@@ -136,25 +141,31 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private async Task VerificarPlanCuentasAsync()
+    private void ReautenticarCaptura()
     {
-        if (PlanCuentas is { PuedeVerificar: true } plan)
+        if (RequiereCuentaDeCaptura)
         {
-            await plan.VerificarCommand.ExecuteAsync(null);
-            if (EstaAutenticado && plan.Mensaje is not null)
-            {
-                MensajeEstado = plan.Mensaje;
-            }
+            VolverAlAcceso("Inicie sesión con la cuenta que inició la operación pendiente.");
         }
     }
 
     [RelayCommand]
-    private void ReautenticarPlanCuentas()
+    private async Task VerificarCapturaAsync()
     {
-        if (PlanCuentas is { RequiereOtraCuenta: true })
+        if (EstaAutenticado && BuscarPantallaPendiente() is { Ocupado: false } pantalla)
         {
-            VolverAlAcceso("Inicie sesión con la cuenta que inició la operación pendiente.");
+            await pantalla.VerificarCommand.ExecuteAsync(null);
+            if (EstaAutenticado)
+            {
+                MensajeEstado = pantalla.Mensaje;
+            }
         }
+    }
+
+    private PantallaEscrituraViewModel? BuscarPantallaPendiente()
+    {
+        var pendiente = _canal?.ComandoPendienteId;
+        return _pantallasDeCaptura.FirstOrDefault(pantalla => pantalla.PuedeVerificar(pendiente));
     }
 
     private void VolverAlAcceso(string mensaje)
@@ -162,7 +173,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _canal?.EstablecerSesion(null);
         EjecutarEnHiloUi(() =>
         {
-            PlanCuentas?.CambiarUsuario(null);
+            foreach (var pantalla in _pantallasDeCaptura)
+            {
+                pantalla.CambiarUsuario(null);
+            }
+
             EstaAutenticado = false;
             UsuarioAutenticado = null;
             Pantallas = _pantallaLogin is not null ? [_pantallaLogin] : [];
@@ -190,19 +205,33 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         _canal?.EstablecerSesion(sesion.TokenSesion);
         var permisosUsuario = new HashSet<string>(sesion.Permisos, StringComparer.Ordinal);
-        var esContador = sesion.Roles.Contains("CONTADOR", StringComparer.Ordinal);
+        var esAdministrador = sesion.Roles.Contains("ADMINISTRADOR_SISTEMA", StringComparer.Ordinal);
+        var esAuditor = sesion.Roles.Contains("AUDITOR", StringComparer.Ordinal);
+        var esRepresentante = sesion.Roles.Contains("REPRESENTANTE_LEGAL", StringComparer.Ordinal);
         var pantallasAutorizadas = _todasLasPantallas
             .Where(p => p switch
             {
                 PantallaAdministracionViewModel => false,
-                PantallaPlanCuentasViewModel => esContador,
-                _ => p.Permisos.Count == 0 || p.Permisos.Any(permisosUsuario.Contains),
+                PantallaCrearRolViewModel or PantallaUsuariosViewModel =>
+                    esAdministrador || (!esAuditor && p.Permisos.Any(permisosUsuario.Contains)),
+                PantallaSuplenciaViewModel => esRepresentante || esAdministrador,
+                _ => (p is not PantallaEscrituraViewModel { RolRequerido: { } rol }
+                      || sesion.Roles.Contains(rol, StringComparer.Ordinal))
+                    && (p.Permisos.Count == 0 || p.Permisos.Any(permisosUsuario.Contains)),
             })
             .ToArray();
 
         EjecutarEnHiloUi(() =>
         {
-            PlanCuentas?.CambiarUsuario(sesion.UsuarioId);
+            foreach (var pantalla in _pantallasDeCaptura)
+            {
+                pantalla.CambiarUsuario(sesion.UsuarioId);
+                if (pantalla is PantallaSuplenciaViewModel suplencia)
+                {
+                    suplencia.EstablecerAutorizacion(esRepresentante, esAdministrador);
+                }
+            }
+
             EstaAutenticado = true;
             UsuarioAutenticado = sesion.NombreUsuario;
             MensajeEstado = _canal?.ObtenerEstadoActual().MensajeEstado;
