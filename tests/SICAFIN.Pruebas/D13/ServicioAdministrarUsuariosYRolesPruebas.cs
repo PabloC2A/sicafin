@@ -2,6 +2,7 @@
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Avalonia.Threading;
 using Dapper;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -828,6 +829,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                 Assert.True(shell.PuedeVerificarCaptura);
                 transporte.PermitirConsulta = true;
                 await shell.VerificarCapturaCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
                 Assert.False(canal.VerificacionPendiente);
                 Assert.True(shell.CapturaHabilitada);
                 Assert.False(shell.PuedeVerificarCaptura);
