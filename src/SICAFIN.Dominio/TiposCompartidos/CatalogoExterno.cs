@@ -389,8 +389,26 @@ public sealed class CatalogoExterno
     /// Traduce un código interno al valor externo del catálogo vigente a la fecha del hecho
     /// (<c>CatalogoExterno.traducir</c>, SCRUM-36).
     /// </summary>
-    public Resultado<ValorCatalogo> Traducir(string listaInterna, string valorInterno, DateOnly fechaOperativa) =>
-        Traducir(listaInterna, valorInterno, fechaOperativa, Valores, Homologaciones);
+    public Resultado<ValorCatalogo> Traducir(string listaInterna, string valorInterno, DateOnly fechaOperativa)
+    {
+        if (string.IsNullOrWhiteSpace(listaInterna) || string.IsNullOrWhiteSpace(valorInterno))
+        {
+            return Error.Funcional(
+                "E-CMP-TRADUCCION-ENTRADA",
+                "Debe indicar la lista interna y el valor interno para traducir el código externo.");
+        }
+
+        if (fechaOperativa < VigenteDesde)
+        {
+            var listaNormalizada = listaInterna.Trim().ToUpperInvariant();
+            var valorNormalizado = valorInterno.Trim().ToUpperInvariant();
+            return Error.Funcional(
+                "E-CMP-HOMOLOGACION-NO-ENCONTRADA",
+                $"No existe un código externo vigente para {listaNormalizada}/{valorNormalizado} en la fecha {fechaOperativa:yyyy-MM-dd}.");
+        }
+
+        return Traducir(listaInterna, valorInterno, fechaOperativa, Valores, Homologaciones);
+    }
 
     /// <summary>
     /// Resuelve un código interno hacia su código externo vigente a la fecha operativa del hecho

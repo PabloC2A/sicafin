@@ -182,4 +182,31 @@ public sealed class CatalogoExternoPruebas
         Assert.True(res.EsExito, res.EsFallo ? res.Error.Mensaje : string.Empty);
         Assert.Equal("C1", res.Valor.Codigo);
     }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-36/CA-3")]
+    public void Traducir_FechaOperativaAnteriorAVigenciaDelCatalogo_RetornaNoEncontrado()
+    {
+        var catalogoId = Guid.CreateVersion7();
+        var valorId = Guid.CreateVersion7();
+        var valor = ValorCatalogo.Crear(valorId, catalogoId, "COD_2027", "Código futuro", new DateOnly(2026, 12, 1)).Valor;
+        var homologacion = HomologacionCodigo.Crear(Guid.CreateVersion7(), "LISTA_VIG", "CLAVE_VIG", valorId, new DateOnly(2026, 12, 1)).Valor;
+        var catalogo = CatalogoExterno.Crear(
+            catalogoId,
+            Guid.CreateVersion7(),
+            "Tabla Vigencia",
+            "Catálogo con vigencia futura",
+            "V2027",
+            new DateOnly(2027, 1, 1),
+            [valor],
+            [homologacion]).Valor;
+
+        var antesDeVigencia = catalogo.Traducir("LISTA_VIG", "CLAVE_VIG", new DateOnly(2026, 12, 31));
+        Assert.True(antesDeVigencia.EsFallo);
+        Assert.Equal("E-CMP-HOMOLOGACION-NO-ENCONTRADA", antesDeVigencia.Error.Codigo);
+
+        var enVigencia = catalogo.Traducir("LISTA_VIG", "CLAVE_VIG", new DateOnly(2027, 1, 1));
+        Assert.True(enVigencia.EsExito, enVigencia.EsFallo ? enVigencia.Error.Mensaje : string.Empty);
+        Assert.Equal("COD_2027", enVigencia.Valor.Codigo);
+    }
 }

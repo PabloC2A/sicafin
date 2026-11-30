@@ -83,6 +83,7 @@ public sealed class CatalogoExternoRepositorio : ICatalogoExternoRepositorio
         INNER JOIN cmp_valor_catalogo v ON v.valor_id = h.valor_id
         INNER JOIN cmp_catalogo_externo c ON c.catalogo_id = v.catalogo_id
         WHERE h.lista_interna = @listaInterna
+          AND c.vigente_desde <= @fechaOperativa
           AND (@catalogoNumero IS NULL OR c.numero = @catalogoNumero)
         ORDER BY c.vigente_desde DESC, h.vigente_desde DESC;
         """;
@@ -227,6 +228,7 @@ public sealed class CatalogoExternoRepositorio : ICatalogoExternoRepositorio
     public async Task<IReadOnlyList<(HomologacionCodigo Homologacion, ValorCatalogo Valor, string CatalogoNumero)>> ListarParaTraduccion(
         ITransaccionUnidadDeTrabajo transaccion,
         string listaInterna,
+        DateOnly fechaOperativa,
         string? catalogoNumero = null,
         CancellationToken ct = default)
     {
@@ -235,7 +237,7 @@ public sealed class CatalogoExternoRepositorio : ICatalogoExternoRepositorio
         var filas = await ConsultaSql.ConsultarEnTransaccion<FilaTraduccion>(
             transaccion,
             SqlListarParaTraduccion,
-            new { listaInterna, catalogoNumero },
+            new { listaInterna, fechaOperativa, catalogoNumero },
             ct).ConfigureAwait(false);
 
         return filas

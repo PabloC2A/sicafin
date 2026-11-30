@@ -223,6 +223,108 @@ public sealed class MantenerCatalogosExternosIntegracionPruebas : BaseDePrueba
     }
 
     [Fact]
+    [Trait("Criterio", "SCRUM-36/CA-3")]
+    public async Task TraducirYVerificarCarga_CatalogoAntesDeVigencia_NoDevuelveCodigoFuturaYResuelveHistorico()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 29, 15, 15, 0, TimeSpan.Zero));
+        var derivador = new DerivadorClaves();
+        var hashClave = derivador.Derivar("Clave!Admin#2026");
+
+        PrepararUsuariosPrueba(hashClave);
+        var servicioLogin = CrearServicioIniciarSesion(reloj, derivador);
+        var servicio = CrearServicioCatalogos(reloj);
+
+        var sesionAdmin = await IniciarSesionAsync(servicioLogin, "admin.catalogos", "Clave!Admin#2026", ct);
+        using (SesionActual.Establecer(sesionAdmin.UsuarioId, sesionAdmin.NombreUsuario, sesionAdmin.SesionUsuarioId, sesionAdmin.Roles))
+        {
+            var cmdFuturoAntesDeVigencia = new CargarCatalogoComando(
+                Guid.CreateVersion7(),
+                "SEPS",
+                "Superintendencia de Economía Popular y Solidaria",
+                "Tabla VIG-99",
+                "Catálogo con vigencia futura",
+                "V2027",
+                new DateOnly(2027, 1, 1),
+                [new ValorCatalogoEntrada("FUT_01", "Valor futuro 2027", new DateOnly(2026, 12, 1))],
+                [new HomologacionCodigoEntrada("LISTA_VIGENCIA_99", "CLAVE_TEST", "FUT_01", new DateOnly(2026, 12, 1))],
+                ListaVerificacion: "LISTA_VIGENCIA_99",
+                ValorVerificacion: "CLAVE_TEST",
+                FechaVerificacion: new DateOnly(2026, 12, 31));
+
+            var cargaRechazada = await servicio.CargarCatalogo(cmdFuturoAntesDeVigencia, ct);
+            Assert.True(cargaRechazada.EsFallo);
+            Assert.Equal("E-CMP-HOMOLOGACION-NO-ENCONTRADA", cargaRechazada.Error.Codigo);
+            Assert.Equal(0L, ContarFilas("cmp_catalogo_externo WHERE numero = 'Tabla VIG-99' AND version_fuente = 'V2027'"));
+
+            var cargaValida = await servicio.CargarCatalogo(
+                cmdFuturoAntesDeVigencia with
+                {
+                    ComandoId = Guid.CreateVersion7(),
+                    FechaVerificacion = new DateOnly(2027, 1, 1),
+                },
+                ct);
+            Assert.True(cargaValida.EsExito, cargaValida.EsFallo ? cargaValida.Error.Mensaje : string.Empty);
+            Assert.Equal("FUT_01", cargaValida.Valor.CodigoVerificado);
+
+            var diaAnterior = await servicio.Traducir(
+                new TraducirCodigoConsulta("LISTA_VIGENCIA_99", "CLAVE_TEST", new DateOnly(2026, 12, 31)),
+                ct);
+            Assert.True(diaAnterior.EsExito);
+            Assert.False(diaAnterior.Valor.Encontrado);
+
+            var primerDia = await servicio.Traducir(
+                new TraducirCodigoConsulta("LISTA_VIGENCIA_99", "CLAVE_TEST", new DateOnly(2027, 1, 1)),
+                ct);
+            Assert.True(primerDia.EsExito);
+            Assert.True(primerDia.Valor.Encontrado);
+            Assert.Equal("FUT_01", primerDia.Valor.CodigoExterno);
+
+            var cargaHistorica = await servicio.CargarCatalogo(
+                new CargarCatalogoComando(
+                    Guid.CreateVersion7(),
+                    "SEPS",
+                    "Superintendencia de Economía Popular y Solidaria",
+                    "Tabla VIG-99",
+                    "Catálogo con vigencia histórica",
+                    "V2025",
+                    new DateOnly(2025, 1, 1),
+                    [
+                        new ValorCatalogoEntrada("HIST_01", "Valor histórico 2025", new DateOnly(2025, 1, 1), new DateOnly(2026, 11, 30)),
+                        new ValorCatalogoEntrada("HIST_02", "Valor histórico fin 2026", new DateOnly(2025, 1, 1), new DateOnly(2026, 12, 31)),
+                    ],
+                    [
+                        new HomologacionCodigoEntrada("LISTA_VIGENCIA_99", "CLAVE_TEST", "HIST_01", new DateOnly(2025, 1, 1), new DateOnly(2026, 11, 30)),
+                        new HomologacionCodigoEntrada("LISTA_VIGENCIA_99", "CLAVE_HIST", "HIST_02", new DateOnly(2025, 1, 1), new DateOnly(2026, 12, 31)),
+                    ]),
+                ct);
+            Assert.True(cargaHistorica.EsExito, cargaHistorica.EsFallo ? cargaHistorica.Error.Mensaje : string.Empty);
+
+            var consultaHistoricaNoviembre = await servicio.Traducir(
+                new TraducirCodigoConsulta("LISTA_VIGENCIA_99", "CLAVE_TEST", new DateOnly(2026, 11, 30)),
+                ct);
+            Assert.True(consultaHistoricaNoviembre.EsExito);
+            Assert.True(consultaHistoricaNoviembre.Valor.Encontrado);
+            Assert.Equal("HIST_01", consultaHistoricaNoviembre.Valor.CodigoExterno);
+
+            var consultaHistoricaDiciembre = await servicio.Traducir(
+                new TraducirCodigoConsulta("LISTA_VIGENCIA_99", "CLAVE_HIST", new DateOnly(2026, 12, 31)),
+                ct);
+            Assert.True(consultaHistoricaDiciembre.EsExito);
+            Assert.True(consultaHistoricaDiciembre.Valor.Encontrado);
+            Assert.Equal("HIST_02", consultaHistoricaDiciembre.Valor.CodigoExterno);
+
+            var diaAnteriorSigueSinFuturo = await servicio.Traducir(
+                new TraducirCodigoConsulta("LISTA_VIGENCIA_99", "CLAVE_TEST", new DateOnly(2026, 12, 31)),
+                ct);
+            Assert.True(diaAnteriorSigueSinFuturo.EsExito);
+            Assert.False(diaAnteriorSigueSinFuturo.Valor.Encontrado);
+        }
+
+        VerificarCadenaBitacoraIntegra();
+    }
+
+    [Fact]
     [Trait("Criterio", "SCRUM-36/CA-2")]
     [Trait("Criterio", "SCRUM-36/CA-4")]
     [Trait("Criterio", "SCRUM-36/CA-5")]

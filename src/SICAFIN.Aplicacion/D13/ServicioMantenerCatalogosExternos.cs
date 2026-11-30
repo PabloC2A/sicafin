@@ -465,6 +465,7 @@ public sealed class ServicioMantenerCatalogosExternos
             var entradas = await _catalogos.ListarParaTraduccion(
                 tx,
                 consulta.ListaInterna.Trim().ToUpperInvariant(),
+                consulta.FechaHecho,
                 string.IsNullOrWhiteSpace(consulta.CatalogoNumero) ? null : consulta.CatalogoNumero.Trim(),
                 ct).ConfigureAwait(false);
             await tx.Deshacer(ct).ConfigureAwait(false);
