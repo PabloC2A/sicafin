@@ -90,10 +90,173 @@ message ObtenerRespaldoConsentimientoRespuesta {
   sicafin.comun.v1.Error error = 9;
 }
 
-// Servicio gRPC del módulo D3 Socios (CU-D3.2).
+// Dirección vigente o histórica de una persona (per_persona_direccion; SCRUM-39).
+message DireccionPersonaEntrada {
+  string parroquia_id = 1;
+  string tipo = 2;
+  string direccion = 3;
+  string referencia = 4;
+  string vigente_desde = 5;
+  string vigente_hasta = 6;
+}
+
+// Medio de contacto de la persona (per_persona_contacto; SCRUM-39).
+// En ActualizarContactosPersona, contacto_id vacío asigna un contacto nuevo y contacto_id UUID corrige el existente.
+message ContactoPersonaEntrada {
+  string tipo = 1;
+  string valor = 2;
+  bool principal = 3;
+  string contacto_id = 4;
+}
+
+// Relación de vinculación o parentesco con otra persona (per_persona_relacion; SCRUM-39).
+message RelacionPersonaEntrada {
+  string persona_destino_id = 1;
+  string tipo_relacion_id = 2;
+  optional int32 grado = 3;
+  optional int64 porcentaje_millonesimas = 4;
+  string vigente_desde = 5;
+  string vigente_hasta = 6;
+}
+
+// Consentimiento inicial opcional recopilado al registrar una persona (CU-D3.1 paso 6 / CU-D3.2).
+message ConsentimientoInicialEntrada {
+  string finalidad = 1;
+  ArchivoRespaldoSolicitud respaldo = 2;
+}
+
+// Solicitud para registrar una persona con dirección, contactos, relaciones y consentimiento (CA-1..CA-6).
+message RegistrarPersonaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string tipo_persona = 2;
+  string tipo_identificacion = 3;
+  string identificacion = 4;
+  string nombres = 5;
+  string apellidos = 6;
+  string razon_social = 7;
+  string fecha_nacimiento = 8;
+  string genero = 9;
+  string estado_civil = 10;
+  string nacionalidad = 11;
+  string pais_nacimiento = 12;
+  string nivel_instruccion = 13;
+  string actividad_sujeto = 14;
+  string actividad_economica = 15;
+  int64 ingreso_mensual_centavos = 16;
+  string origen_fondos = 17;
+  string ruc_persona_natural = 18;
+  bool en_registro_emprendimiento = 19;
+  optional bool es_pep = 20;
+  repeated DireccionPersonaEntrada direcciones = 21;
+  repeated ContactoPersonaEntrada contactos = 22;
+  repeated RelacionPersonaEntrada relaciones = 23;
+  ConsentimientoInicialEntrada consentimiento_inicial = 24;
+}
+
+// Resumen persistido de una dirección de la persona.
+message DireccionPersonaResumen {
+  string direccion_id = 1;
+  string parroquia_id = 2;
+  string tipo = 3;
+  string direccion = 4;
+  string referencia = 5;
+  string vigente_desde = 6;
+  string vigente_hasta = 7;
+}
+
+// Resumen persistido de un contacto de la persona.
+message ContactoPersonaResumen {
+  string contacto_id = 1;
+  string tipo = 2;
+  string valor = 3;
+  bool principal = 4;
+}
+
+// Resumen persistido de una relación de vinculación de la persona.
+message RelacionPersonaResumen {
+  string relacion_id = 1;
+  string persona_origen_id = 2;
+  string persona_destino_id = 3;
+  string tipo_relacion_id = 4;
+  optional int32 grado = 5;
+  optional int64 porcentaje_millonesimas = 6;
+  string vigente_desde = 7;
+  string vigente_hasta = 8;
+}
+
+// Vista completa del registro de una persona y sus vínculos vigentes (CU-D3.1).
+message PersonaResumen {
+  string persona_id = 1;
+  string tipo_persona = 2;
+  string tipo_identificacion = 3;
+  string identificacion = 4;
+  string nombres = 5;
+  string apellidos = 6;
+  string razon_social = 7;
+  string fecha_nacimiento = 8;
+  string genero = 9;
+  string estado_civil = 10;
+  string nacionalidad = 11;
+  string pais_nacimiento = 12;
+  string nivel_instruccion = 13;
+  string actividad_sujeto = 14;
+  string actividad_economica = 15;
+  int64 ingreso_mensual_centavos = 16;
+  string origen_fondos = 17;
+  string ruc_persona_natural = 18;
+  bool en_registro_emprendimiento = 19;
+  optional bool es_pep = 20;
+  string registrado_en_utc = 21;
+  repeated DireccionPersonaResumen direcciones = 22;
+  repeated ContactoPersonaResumen contactos = 23;
+  repeated RelacionPersonaResumen relaciones = 24;
+}
+
+// Respuesta de registro único de persona (CA-1, CA-3, CA-4, CA-5).
+message RegistrarPersonaRespuesta {
+  bool exito = 1;
+  PersonaResumen persona = 2;
+  ConsentimientoResumen consentimiento_inicial = 3;
+  sicafin.comun.v1.Error error = 4;
+}
+
+// Consulta de persona por número de identificación (SD-D3.1 / CA-2).
+message BuscarPersonaSolicitud {
+  string identificacion = 1;
+  string tipo_identificacion = 2;
+}
+
+// Respuesta de búsqueda de persona existente para actualizar contactos (CA-2).
+message BuscarPersonaRespuesta {
+  bool exito = 1;
+  bool encontrada = 2;
+  PersonaResumen persona = 3;
+  repeated ConsentimientoResumen consentimientos = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
+// Comando para corregir contactos existentes y/o agregar nuevos medios de contacto a una persona (CA-2, CA-5).
+message ActualizarContactosPersonaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string persona_id = 2;
+  repeated ContactoPersonaEntrada contactos = 3;
+}
+
+// Respuesta de actualización de contactos de una persona existente (CA-2).
+message ActualizarContactosPersonaRespuesta {
+  bool exito = 1;
+  string persona_id = 2;
+  repeated ContactoPersonaResumen contactos = 3;
+  sicafin.comun.v1.Error error = 4;
+}
+
+// Servicio gRPC del módulo D3 Socios (CU-D3.1 y CU-D3.2).
 service ServicioSocios {
   rpc OtorgarConsentimiento (OtorgarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
   rpc RevocarConsentimiento (RevocarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
   rpc ConsultarConsentimientos (ConsultarConsentimientosSolicitud) returns (ConsultarConsentimientosRespuesta);
   rpc ObtenerRespaldoConsentimiento (ObtenerRespaldoConsentimientoSolicitud) returns (ObtenerRespaldoConsentimientoRespuesta);
+  rpc BuscarPersona (BuscarPersonaSolicitud) returns (BuscarPersonaRespuesta);
+  rpc RegistrarPersona (RegistrarPersonaSolicitud) returns (RegistrarPersonaRespuesta);
+  rpc ActualizarContactosPersona (ActualizarContactosPersonaSolicitud) returns (ActualizarContactosPersonaRespuesta);
 }
