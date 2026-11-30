@@ -268,5 +268,15 @@ public sealed class PersonaPruebas
             new DateOnly(2015, 1, 1), "NO_APLICA", "NO_APLICA", "ECU", "ECU", "NO_APLICA", "COMERCIO", "COMERCIO",
             Dinero.DeDolares(2000m), null, "0102030418001", false, null, fechaRegistro);
         Assert.True(rucNaturalEnJuridica.EsFallo);
+
+        var contactoExistenteId = contacto.Valor.ContactoId;
+        var contactoCorregido = persona.ActualizarContacto(contactoExistenteId, "CELULAR", "0987654321", principal: true);
+        Assert.True(contactoCorregido.EsExito);
+        Assert.Single(persona.Contactos);
+        Assert.Equal("0987654321", persona.Contactos[0].Valor);
+
+        var contactoAjeno = persona.ActualizarContacto(Guid.CreateVersion7(), "EMAIL", "ajeno@ejemplo.ec", false);
+        Assert.True(contactoAjeno.EsFallo);
+        Assert.Equal("E-PER-CONTACTO-NO-ENCONTRADO", contactoAjeno.Error.Codigo);
     }
 }

@@ -101,10 +101,12 @@ message DireccionPersonaEntrada {
 }
 
 // Medio de contacto de la persona (per_persona_contacto; SCRUM-39).
+// En ActualizarContactosPersona, contacto_id vacío asigna un contacto nuevo y contacto_id UUID corrige el existente.
 message ContactoPersonaEntrada {
   string tipo = 1;
   string valor = 2;
   bool principal = 3;
+  string contacto_id = 4;
 }
 
 // Relación de vinculación o parentesco con otra persona (per_persona_relacion; SCRUM-39).
@@ -233,7 +235,7 @@ message BuscarPersonaRespuesta {
   sicafin.comun.v1.Error error = 5;
 }
 
-// Comando para agregar nuevos medios de contacto a una persona existente (CA-2, CA-5).
+// Comando para corregir contactos existentes y/o agregar nuevos medios de contacto a una persona (CA-2, CA-5).
 message ActualizarContactosPersonaSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string persona_id = 2;

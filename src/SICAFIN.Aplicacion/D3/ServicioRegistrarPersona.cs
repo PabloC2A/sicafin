@@ -22,11 +22,12 @@ public sealed record DatosDireccionPersona(
     DateOnly VigenteDesde,
     DateOnly? VigenteHasta = null);
 
-/// <summary>Datos de entrada para un medio de contacto (<c>per_persona_contacto</c>).</summary>
+/// <summary>Datos de entrada para un medio de contacto (<c>per_persona_contacto</c>). Si <paramref name="ContactoId"/> tiene valor, corrige el contacto existente; si es <c>null</c>, asigna uno nuevo.</summary>
 public sealed record DatosContactoPersona(
     string Tipo,
     string Valor,
-    bool Principal);
+    bool Principal,
+    Guid? ContactoId = null);
 
 /// <summary>Datos de entrada para una relación de vinculación (<c>per_persona_relacion</c>).</summary>
 public sealed record DatosRelacionPersona(
@@ -432,6 +433,15 @@ public sealed class ServicioRegistrarPersona
                 return detalle.Error;
             }
 
+            var fechaAlta = DateOnly.FromDateTime(ahoraUtc.UtcDateTime);
+            if (!persona.Direcciones.Any(d => d.EstaVigenteEn(fechaAlta)))
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional(
+                    "E-PER-DIRECCION-VIGENTE-REQUERIDA",
+                    "Debe registrar al menos una dirección vigente a la fecha de alta.");
+            }
+
             var respaldoPreparado = PrepararConsentimientoInicial(comando.ConsentimientoInicial, ahoraUtc, sesionActiva.Valor);
             if (respaldoPreparado.EsFallo)
             {
@@ -523,7 +533,7 @@ public sealed class ServicioRegistrarPersona
     }
 
     /// <summary>
-    /// Agrega nuevos contactos a una persona ya registrada (<c>CU-D3.1 Flujo 2a / CA-2, CA-5</c>).
+    /// Corrige contactos existentes y/o agrega nuevos contactos a una persona ya registrada (<c>CU-D3.1 Flujo 2a / CA-2, CA-5</c>).
     /// </summary>
     public async Task<Resultado<IReadOnlyList<ContactoPersonaDto>>> ActualizarContactosPersona(
         ActualizarContactosPersonaComando comando,
@@ -550,6 +560,11 @@ public sealed class ServicioRegistrarPersona
         if (comando.Contactos is null || comando.Contactos.Count == 0 || comando.Contactos.Any(static c => c is null))
         {
             return Error.Funcional("E-PER-CONTACTO-REQUERIDO", "Debe suministrar al menos un contacto válido para actualizar.");
+        }
+
+        if (comando.Contactos.Any(static c => c.ContactoId == Guid.Empty))
+        {
+            return Error.Funcional("E-PER-CONTACTO-INVALIDO", "El identificador del contacto a actualizar no puede ser vacío.");
         }
 
         var huellaSolicitud = CalcularHuellaContactos(comando);
@@ -584,22 +599,59 @@ public sealed class ServicioRegistrarPersona
                 return Error.Funcional("E-PER-NO-ENCONTRADA", "La persona indicada no existe en el registro institucional.");
             }
 
-            var nuevosContactos = new List<ContactoPersona>(comando.Contactos.Count);
+            var nuevosContactos = new List<ContactoPersona>();
+            var contactosActualizados = new List<ContactoPersona>();
+            var contactosProcesados = new List<ContactoPersona>(comando.Contactos.Count);
+            var idsEnLote = new HashSet<Guid>();
+
             foreach (var entrada in comando.Contactos)
             {
-                var c = persona.AgregarContacto(Guid.CreateVersion7(), entrada.Tipo, entrada.Valor, entrada.Principal);
-                if (c.EsFallo)
+                Resultado<ContactoPersona> resultadoContacto;
+                if (entrada.ContactoId is { } contactoId)
                 {
-                    await tx.Deshacer(ct).ConfigureAwait(false);
-                    return c.Error;
+                    if (!idsEnLote.Add(contactoId))
+                    {
+                        await tx.Deshacer(ct).ConfigureAwait(false);
+                        return Error.Funcional(
+                            "E-PER-CONTACTO-DUPLICADO",
+                            "No se puede corregir el mismo identificador de contacto dos veces en la misma solicitud.");
+                    }
+
+                    resultadoContacto = persona.ActualizarContacto(contactoId, entrada.Tipo, entrada.Valor, entrada.Principal);
+                    if (resultadoContacto.EsFallo)
+                    {
+                        await tx.Deshacer(ct).ConfigureAwait(false);
+                        return resultadoContacto.Error;
+                    }
+
+                    contactosActualizados.Add(resultadoContacto.Valor);
+                }
+                else
+                {
+                    resultadoContacto = persona.AgregarContacto(Guid.CreateVersion7(), entrada.Tipo, entrada.Valor, entrada.Principal);
+                    if (resultadoContacto.EsFallo)
+                    {
+                        await tx.Deshacer(ct).ConfigureAwait(false);
+                        return resultadoContacto.Error;
+                    }
+
+                    nuevosContactos.Add(resultadoContacto.Valor);
                 }
 
-                nuevosContactos.Add(c.Valor);
+                contactosProcesados.Add(resultadoContacto.Valor);
             }
 
-            await _personas.InsertarContactos(tx, nuevosContactos, ct).ConfigureAwait(false);
+            if (contactosActualizados.Count > 0)
+            {
+                await _personas.ActualizarContactos(tx, contactosActualizados, ct).ConfigureAwait(false);
+            }
 
-            var salida = nuevosContactos.Select(MapearContacto).ToArray();
+            if (nuevosContactos.Count > 0)
+            {
+                await _personas.InsertarContactos(tx, nuevosContactos, ct).ConfigureAwait(false);
+            }
+
+            var salida = contactosProcesados.Select(MapearContacto).ToArray();
             var confirmacion = await tx.Confirmar(
                 comando.ComandoId,
                 OperacionActualizarContactos,
@@ -891,6 +943,7 @@ public sealed class ServicioRegistrarPersona
             comando.PersonaId,
             Contactos = comando.Contactos.Select(c => new
             {
+                ContactoId = c.ContactoId?.ToString("D") ?? string.Empty,
                 Tipo = c.Tipo?.Trim().ToUpperInvariant() ?? string.Empty,
                 Valor = c.Valor?.Trim() ?? string.Empty,
                 c.Principal,

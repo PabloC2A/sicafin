@@ -127,6 +127,10 @@ public sealed class DireccionPersona
         return Resultado.Exito();
     }
 
+    /// <summary>Indica si la dirección se encuentra vigente en <paramref name="fecha"/>.</summary>
+    public bool EstaVigenteEn(DateOnly fecha) =>
+        fecha >= VigenteDesde && (VigenteHasta is null || fecha <= VigenteHasta.Value);
+
     internal bool SeSolapaCon(DateOnly desde, DateOnly? hasta)
     {
         var finExistente = VigenteHasta ?? DateOnly.MaxValue;
@@ -350,6 +354,10 @@ public sealed class RelacionPersona
         VigenteHasta = fechaCierre;
         return Resultado.Exito();
     }
+
+    /// <summary>Indica si la dirección se encuentra vigente en <paramref name="fecha"/>.</summary>
+    public bool EstaVigenteEn(DateOnly fecha) =>
+        fecha >= VigenteDesde && (VigenteHasta is null || fecha <= VigenteHasta.Value);
 
     internal bool SeSolapaCon(DateOnly desde, DateOnly? hasta)
     {
@@ -881,6 +889,31 @@ public sealed class Persona
         }
 
         _contactos.Add(creacion.Valor);
+        return creacion.Valor;
+    }
+
+    /// <summary>Corrige un medio de contacto existente de la persona (<c>Persona.actualizarContacto</c>, SCRUM-39).</summary>
+    public Resultado<ContactoPersona> ActualizarContacto(
+        Guid contactoId,
+        string tipo,
+        string valor,
+        bool principal)
+    {
+        var indice = _contactos.FindIndex(c => c.ContactoId == contactoId);
+        if (indice < 0)
+        {
+            return Error.Funcional(
+                "E-PER-CONTACTO-NO-ENCONTRADO",
+                "El contacto indicado no pertenece a la persona.");
+        }
+
+        var creacion = ContactoPersona.Crear(contactoId, PersonaId, tipo, valor, principal);
+        if (creacion.EsFallo)
+        {
+            return creacion.Error;
+        }
+
+        _contactos[indice] = creacion.Valor;
         return creacion.Valor;
     }
 

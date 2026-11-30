@@ -126,6 +126,15 @@ public sealed class PersonaRepositorio : IPersonaRepositorio
         );
         """;
 
+    private const string SqlActualizarContacto = """
+        UPDATE per_persona_contacto
+        SET tipo = @tipo,
+            valor = @valor,
+            principal = @principal
+        WHERE contacto_id = @contactoId
+          AND persona_id = @personaId;
+        """;
+
     private const string SqlInsertarRelacion = """
         INSERT INTO per_persona_relacion (
             relacion_id, persona_origen_id, persona_destino_id, tipo_relacion_id, grado, porcentaje, vigente_desde, vigente_hasta
@@ -292,10 +301,24 @@ public sealed class PersonaRepositorio : IPersonaRepositorio
     }
 
     /// <inheritdoc />
-    public async Task InsertarContactos(
+    public Task InsertarContactos(
         ITransaccionUnidadDeTrabajo transaccion,
         IReadOnlyList<ContactoPersona> contactos,
-        CancellationToken ct = default)
+        CancellationToken ct = default) =>
+        EjecutarSobreContactosAsync(transaccion, SqlInsertarContacto, contactos, ct);
+
+    /// <inheritdoc />
+    public Task ActualizarContactos(
+        ITransaccionUnidadDeTrabajo transaccion,
+        IReadOnlyList<ContactoPersona> contactos,
+        CancellationToken ct = default) =>
+        EjecutarSobreContactosAsync(transaccion, SqlActualizarContacto, contactos, ct);
+
+    private static async Task EjecutarSobreContactosAsync(
+        ITransaccionUnidadDeTrabajo transaccion,
+        string sql,
+        IReadOnlyList<ContactoPersona> contactos,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(transaccion);
         ArgumentNullException.ThrowIfNull(contactos);
@@ -304,7 +327,7 @@ public sealed class PersonaRepositorio : IPersonaRepositorio
         {
             await EjecutarEnTransaccionAsync(
                 transaccion,
-                SqlInsertarContacto,
+                sql,
                 new
                 {
                     contactoId = c.ContactoId,

@@ -173,19 +173,111 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             var act1 = await servicio.ActualizarContactosPersona(cmdContactos, ct);
             Assert.True(act1.EsExito, act1.EsFallo ? act1.Error.Mensaje : string.Empty);
             Assert.Single(act1.Valor);
+            var contactoAgregadoId = act1.Valor[0].ContactoId;
 
             var actReenvio = await servicio.ActualizarContactosPersona(cmdContactos, ct);
             Assert.True(actReenvio.EsExito);
-            Assert.Equal(act1.Valor[0].ContactoId, actReenvio.Valor[0].ContactoId);
+            Assert.Equal(contactoAgregadoId, actReenvio.Valor[0].ContactoId);
 
             var actConflicto = await servicio.ActualizarContactosPersona(
                 cmdContactos with { Contactos = [new DatosContactoPersona("CELULAR", "0980000001", false)] },
                 ct);
             Assert.True(actConflicto.EsFallo);
             Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", actConflicto.Error.Codigo);
+
+            // Flujo 2a completo: corregir contacto existente (por ContactoId) y asignar un nuevo contacto en el mismo comando.
+            var cmdCorregirYAgregar = new ActualizarContactosPersonaComando(
+                Guid.CreateVersion7(),
+                personaExistenteId,
+                [
+                    new DatosContactoPersona("EMAIL", "corregido@ejemplo.ec", true, contactoAgregadoId),
+                    new DatosContactoPersona("CELULAR", "0998887766", false),
+                ]);
+            var actMixta = await servicio.ActualizarContactosPersona(cmdCorregirYAgregar, ct);
+            Assert.True(actMixta.EsExito, actMixta.EsFallo ? actMixta.Error.Mensaje : string.Empty);
+            Assert.Equal(2, actMixta.Valor.Count);
+            Assert.Equal(contactoAgregadoId, actMixta.Valor[0].ContactoId);
+            Assert.Equal("corregido@ejemplo.ec", actMixta.Valor[0].Valor);
+            Assert.True(actMixta.Valor[0].Principal);
+
+            var trasCorreccion = await servicio.BuscarPersona(CedulaExistente, "C", ct);
+            Assert.True(trasCorreccion.EsExito && trasCorreccion.Valor.Encontrada);
+            Assert.Equal(2, trasCorreccion.Valor.Persona!.Contactos.Count);
+            Assert.Contains(trasCorreccion.Valor.Persona.Contactos, c => c.ContactoId == contactoAgregadoId && c.Valor == "corregido@ejemplo.ec" && c.Principal);
+            Assert.Contains(trasCorreccion.Valor.Persona.Contactos, c => c.Tipo == "CELULAR" && c.Valor == "0998887766");
+
+            var contactoInexistente = await servicio.ActualizarContactosPersona(
+                new ActualizarContactosPersonaComando(
+                    Guid.CreateVersion7(),
+                    personaExistenteId,
+                    [new DatosContactoPersona("EMAIL", "noexiste@ejemplo.ec", false, Guid.CreateVersion7())]),
+                ct);
+            Assert.True(contactoInexistente.EsFallo);
+            Assert.Equal("E-PER-CONTACTO-NO-ENCONTRADO", contactoInexistente.Error.Codigo);
         }
 
-        Assert.Equal(1L, ContarFilas($"per_persona_contacto WHERE persona_id = '{personaExistenteId:D}' AND valor = 'actualizado@ejemplo.ec'"));
+        Assert.Equal(0L, ContarFilas($"per_persona_contacto WHERE persona_id = '{personaExistenteId:D}' AND valor = 'actualizado@ejemplo.ec'"));
+        Assert.Equal(1L, ContarFilas($"per_persona_contacto WHERE persona_id = '{personaExistenteId:D}' AND valor = 'corregido@ejemplo.ec'"));
+        Assert.Equal(2L, ContarFilas($"per_persona_contacto WHERE persona_id = '{personaExistenteId:D}'"));
+        VerificarCadenaBitacoraIntegra();
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-39/CA-1")]
+    [Trait("Criterio", "SCRUM-39/CA-6")]
+    public async Task RegistrarPersona_SinDireccionVigente_RechazaAntesDePersistirYNoDejaFilas()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 29, 20, 25, 0, TimeSpan.Zero));
+        var derivador = new DerivadorClaves();
+        var hashClave = derivador.Derivar("Clave!Secretario#2026");
+
+        PrepararEscenarioBase(hashClave, otorgarPermisoSecretario: true);
+        var servicioLogin = CrearServicioIniciarSesion(reloj, derivador);
+        var servicio = CrearServicioRegistrarPersona(reloj);
+
+        var sesion = await IniciarSesionAsync(servicioLogin, "secretario.personas", "Clave!Secretario#2026", ct);
+        using (SesionActual.Establecer(sesion.UsuarioId, sesion.NombreUsuario, sesion.SesionUsuarioId, sesion.Roles))
+        {
+            var sinDirecciones = await servicio.RegistrarPersona(
+                CrearComandoBase("0901020305") with { Direcciones = [] },
+                ct);
+            Assert.True(sinDirecciones.EsFallo);
+            Assert.Equal("E-PER-DIRECCION-VIGENTE-REQUERIDA", sinDirecciones.Error.Codigo);
+            Assert.Equal(0L, ContarFilas("per_persona WHERE identificacion = '0901020305'"));
+
+            var soloFutura = await servicio.RegistrarPersona(
+                CrearComandoBase("0901020313") with
+                {
+                    Direcciones =
+                    [
+                        new DatosDireccionPersona(ParroquiaPruebaId, "DOMICILIO", "Calle Futura 1", null, new DateOnly(2026, 12, 1)),
+                    ],
+                },
+                ct);
+            Assert.True(soloFutura.EsFallo);
+            Assert.Equal("E-PER-DIRECCION-VIGENTE-REQUERIDA", soloFutura.Error.Codigo);
+            Assert.Equal(0L, ContarFilas("per_persona WHERE identificacion = '0901020313'"));
+
+            var soloVencida = await servicio.RegistrarPersona(
+                CrearComandoBase("0901020321") with
+                {
+                    Direcciones =
+                    [
+                        new DatosDireccionPersona(ParroquiaPruebaId, "DOMICILIO", "Calle Vencida 1", null, new DateOnly(2026, 1, 1), new DateOnly(2026, 11, 28)),
+                    ],
+                },
+                ct);
+            Assert.True(soloVencida.EsFallo);
+            Assert.Equal("E-PER-DIRECCION-VIGENTE-REQUERIDA", soloVencida.Error.Codigo);
+            Assert.Equal(0L, ContarFilas("per_persona WHERE identificacion = '0901020321'"));
+
+            var conDireccionVigente = await servicio.RegistrarPersona(CrearComandoBase(CedulaNueva), ct);
+            Assert.True(conDireccionVigente.EsExito, conDireccionVigente.EsFallo ? conDireccionVigente.Error.Mensaje : string.Empty);
+        }
+
+        Assert.Equal(1L, ContarFilas($"per_persona WHERE identificacion = '{CedulaNueva}'"));
+        Assert.Equal(0L, ContarFilas($"per_persona_direccion WHERE direccion IN ('Calle Futura 1', 'Calle Vencida 1')"));
         VerificarCadenaBitacoraIntegra();
     }
 
@@ -473,7 +565,40 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
                 CrearSolicitudActualizarContactosGrpc(Guid.CreateVersion7(), personaRegistradaId, "EMAIL", "elena.vargas@ejemplo.ec", false),
                 contexto);
             Assert.True((bool)ObtenerPropiedad(actualizacionGrpc, "Exito")!, ObtenerMensajeErrorContrato(actualizacionGrpc));
-            Assert.Single(((IEnumerable)ObtenerPropiedad(actualizacionGrpc, "Contactos")!).Cast<object>());
+            var contactoGrpcCreado = Assert.Single(((IEnumerable)ObtenerPropiedad(actualizacionGrpc, "Contactos")!).Cast<object>());
+            var contactoGrpcId = (string)ObtenerPropiedad(contactoGrpcCreado, "ContactoId")!;
+
+            var reqCorreccionGrpc = CrearSolicitudActualizarContactosGrpc(
+                Guid.CreateVersion7(),
+                personaRegistradaId,
+                "EMAIL",
+                "elena.corregida@ejemplo.ec",
+                true);
+            FijarPropiedad(
+                ((IEnumerable)ObtenerPropiedad(reqCorreccionGrpc, "Contactos")!).Cast<object>().Single(),
+                "ContactoId",
+                contactoGrpcId);
+            var correccionGrpc = await InvocarGrpcAsync(
+                grpc,
+                nameof(SociosGrpc.ActualizarContactosPersona),
+                reqCorreccionGrpc,
+                contexto);
+            Assert.True((bool)ObtenerPropiedad(correccionGrpc, "Exito")!, ObtenerMensajeErrorContrato(correccionGrpc));
+            var contactoGrpcActualizado = Assert.Single(((IEnumerable)ObtenerPropiedad(correccionGrpc, "Contactos")!).Cast<object>());
+            Assert.Equal("elena.corregida@ejemplo.ec", ObtenerPropiedad(contactoGrpcActualizado, "Valor"));
+
+            var reqContactoIdInvalido = CrearSolicitudActualizarContactosGrpc(Guid.CreateVersion7(), personaRegistradaId, "CELULAR", "0990001111", false);
+            FijarPropiedad(
+                ((IEnumerable)ObtenerPropiedad(reqContactoIdInvalido, "Contactos")!).Cast<object>().Single(),
+                "ContactoId",
+                "no-es-uuid");
+            var rechazoContactoInvalido = await InvocarGrpcAsync(
+                grpc,
+                nameof(SociosGrpc.ActualizarContactosPersona),
+                reqContactoIdInvalido,
+                contexto);
+            Assert.False((bool)ObtenerPropiedad(rechazoContactoInvalido, "Exito")!);
+            Assert.Equal("E-PER-CONTACTO-INVALIDO", ObtenerCodigoErrorContrato(rechazoContactoInvalido));
         }
 
         VerificarCadenaBitacoraIntegra();

@@ -44,4 +44,10 @@ public interface IPersonaRepositorio
         ITransaccionUnidadDeTrabajo transaccion,
         IReadOnlyList<ContactoPersona> contactos,
         CancellationToken ct = default);
+
+    /// <summary>Actualiza medios de contacto existentes pertenecientes a la persona.</summary>
+    Task ActualizarContactos(
+        ITransaccionUnidadDeTrabajo transaccion,
+        IReadOnlyList<ContactoPersona> contactos,
+        CancellationToken ct = default);
 }

@@ -293,9 +293,25 @@ public sealed class SociosGrpc(
             return RespuestaContactosError("E-PER-PERSONA-REQUERIDA", "El identificador de la persona no tiene el formato UUID requerido.", esTecnico: false);
         }
 
-        var contactos = request.Contactos
-            .Select(c => new DatosContactoPersona(c.Tipo, c.Valor, c.Principal))
-            .ToArray();
+        var contactos = new List<DatosContactoPersona>(request.Contactos.Count);
+        foreach (var c in request.Contactos)
+        {
+            Guid? contactoId = null;
+            if (!string.IsNullOrWhiteSpace(c.ContactoId))
+            {
+                if (!Guid.TryParseExact(c.ContactoId.Trim(), "D", out var cid) || cid == Guid.Empty)
+                {
+                    return RespuestaContactosError(
+                        "E-PER-CONTACTO-INVALIDO",
+                        "El identificador del contacto no tiene el formato UUID requerido.",
+                        esTecnico: false);
+                }
+
+                contactoId = cid;
+            }
+
+            contactos.Add(new DatosContactoPersona(c.Tipo, c.Valor, c.Principal, contactoId));
+        }
 
         var respuesta = await servicioPersonas
             .ActualizarContactosPersonaParaServicio(
