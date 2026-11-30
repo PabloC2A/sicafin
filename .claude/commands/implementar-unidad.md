@@ -7,7 +7,7 @@ argument-hint: "<UNIDAD (ej. SCRUM-37)>"
 
 Orquesta la implementación completa de `$ARGUMENTS` conforme a `AGENTS.md` y `.agents/skills/sicafin-implementacion/SKILL.md`.
 
-1. **Precondición (Fase 1):** confirma que `$ARGUMENTS` es V1 `APPROVED` en `../Planificacion/07_especificaciones_ia/01_PLAN.md` y lee `../Planificacion/07_especificaciones_ia/unidades/$ARGUMENTS.md`.
+1. **Precondición (Fase 1):** confirma que `$ARGUMENTS` es V1 `APPROVED` en `<PLAN>/07_especificaciones_ia/01_PLAN.md` y lee `<PLAN>/07_especificaciones_ia/unidades/$ARGUMENTS.md`.
 2. **Contratos y arquitectura (Fase 2 — `arquitecto`, `opus`):**
    - Define o extiende `.proto` en `src/SICAFIN.Contratos/`, estructura modular (`IModuloServicio`) y fronteras en `tests/SICAFIN.Pruebas/Arquitectura/` respetando `crea`/`extiende` (`DEC-81`).
 3. **Construcción y pruebas en paralelo (Fase 3):**

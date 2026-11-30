@@ -16,10 +16,10 @@
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="24,16,24,12">
       <TextBlock Text="Institución y oficina" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" />
       <Button Grid.Column="1" Content="Consultar al servidor" Command="{Binding ConsultarCommand}"
-              IsEnabled="{Binding !Ocupado}" VerticalAlignment="Center" />
+              IsEnabled="{Binding PuedeConsultar}" VerticalAlignment="Center" />
     </Grid>
     <StackPanel DockPanel.Dock="Bottom" Margin="24,8,24,12" Spacing="4">
-      <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding Consultando}" />
       <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap"
                            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                            AutomationProperties.LiveSetting="Polite" />

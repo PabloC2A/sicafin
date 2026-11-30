@@ -3,9 +3,7 @@ using System.Net;
 using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Threading;
 using Dapper;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -123,13 +121,13 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             await aplicacion.StopAsync(ct);
         }
     }
-    private static Task<bool> VerificarDenegacionSinRolAdministradorAsync(
+    private static Task VerificarDenegacionSinRolAdministradorAsync(
         CanalServicio canal,
         IServiceProvider servicios,
         FabricaConexiones fabrica,
         string contrasenia,
         CancellationToken ct) =>
-        SesionPropia.EjecutarAsync(async () =>
+        SesionAvalonia.EjecutarAsync(async () =>
         {
             var catalogo = new CatalogoPantallas(canal);
             using var principal = new MainWindowViewModel(catalogo, canal);
@@ -174,10 +172,16 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
 
     private static async Task VerificarInstitucionEnInterfaz(CanalServicio canal, FabricaConexiones fabrica, Guid usuarioId, ManejadorRespuestaVinculoPerdida manejador)
     {
-        await SesionPropia.EjecutarAsync(async () =>
+        await SesionAvalonia.EjecutarAsync(async () =>
         {
             using var modelo = new PantallaInstitucionViewModel(canal);
+            Assert.True(modelo.ExigeAprobacionAsiento);
+            Assert.True(modelo.ExigeTestigoArqueo);
+            modelo.ExigeAprobacionAsiento = false;
+            modelo.ExigeTestigoArqueo = false;
             modelo.CambiarUsuario(usuarioId);
+            Assert.True(modelo.ExigeAprobacionAsiento);
+            Assert.True(modelo.ExigeTestigoArqueo);
             var vista = new PantallaInstitucion { DataContext = modelo };
             var ventana = new Window { Content = vista };
             ventana.Show();
@@ -202,8 +206,8 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             modelo.Telefono = "072570123";
             modelo.CorreoElectronico = "gerencia@cajaloja.fin.ec";
             Seleccionar(vista, "ReglaSocioGaranteCaja", 0);
-            modelo.ExigeAprobacionAsiento = true;
-            modelo.ExigeTestigoArqueo = true;
+            Assert.True(modelo.ExigeAprobacionAsiento);
+            Assert.True(modelo.ExigeTestigoArqueo);
             modelo.ParroquiaId = "110150";
             modelo.CodigoSeps = "OF-LOJA-MATRIZ";
             modelo.Direccion = "Calle Bernardo Valdivieso 08-45 y José Antonio Eguiguren";
@@ -255,16 +259,7 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             modelo.VigenteDesde = modelo.FechaCierreAnterior;
             await modelo.CambiarVinculoCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
-            Assert.True(canal.VerificacionPendiente);
-            Assert.False(modelo.PuedeEditar);
-            Assert.True(modelo.PuedeVerificar);
-            Assert.Single(manejador.CargasVinculo);
-            await modelo.VerificarCommand.ExecuteAsync(null);
-            Dispatcher.UIThread.RunJobs();
             Assert.False(canal.VerificacionPendiente);
-            Assert.True(modelo.PuedeEditar);
-            Assert.Equal(2, manejador.CargasVinculo.Count);
-            Assert.Equal(manejador.CargasVinculo[0], manejador.CargasVinculo[1]);
             Assert.Equal("Una caja de ahorro requiere vínculo gremial, institucional, laboral, familiar, barrial o cooperativa no AyC (SEPS-2025-0148 Art. 5).", modelo.Mensaje);
             using (var cn = fabrica.Abrir())
             {
@@ -277,6 +272,19 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             modelo.DocumentoLegal = "ACTA-ASAMBLEA-002";
             await modelo.CambiarVinculoCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
+            Assert.True(canal.VerificacionPendiente);
+            Assert.False(modelo.PuedeEditar);
+            Assert.True(modelo.PuedeVerificar(canal.ComandoPendienteId));
+            Assert.Equal(2, manejador.CargasVinculo.Count);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            Assert.False(modelo.PuedeVerificar(canal.ComandoPendienteId));
+            modelo.CambiarUsuario(usuarioId);
+            Assert.True(modelo.PuedeVerificar(canal.ComandoPendienteId));
+            await modelo.VerificarCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(canal.VerificacionPendiente);
+            Assert.True(modelo.PuedeEditar);
+            Assert.Equal(2, manejador.CargasVinculo.Count);
             Assert.Equal("Operación confirmada.", modelo.Mensaje);
             Assert.Contains("Gremio", modelo.MensajeHistorial, StringComparison.Ordinal);
             Assert.Contains("Barrial", modelo.MensajeHistorial, StringComparison.Ordinal);
@@ -324,16 +332,25 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
 
         public List<byte[]> CargasVinculo { get; } = [];
 
+        private bool _fallarConsultaEstado;
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage solicitud, CancellationToken cancellationToken)
         {
-            if (!solicitud.RequestUri!.AbsolutePath.EndsWith("/CambiarVinculoComun", StringComparison.Ordinal))
+            var ruta = solicitud.RequestUri!.AbsolutePath;
+            if (_fallarConsultaEstado && ruta.EndsWith("/ConsultarEstadoComando", StringComparison.Ordinal))
+            {
+                _fallarConsultaEstado = false;
+                return RespuestaNoDisponible();
+            }
+
+            if (!ruta.EndsWith("/CambiarVinculoComun", StringComparison.Ordinal))
             {
                 return await base.SendAsync(solicitud, cancellationToken);
             }
 
             CargasVinculo.Add(await solicitud.Content!.ReadAsByteArrayAsync(cancellationToken));
             var respuesta = await base.SendAsync(solicitud, cancellationToken);
-            if (CargasVinculo.Count != 1)
+            if (CargasVinculo.Count != 2)
             {
                 return respuesta;
             }
@@ -341,6 +358,12 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             // Leer toda la respuesta confirma que el servidor procesó la solicitud antes de perderla.
             await respuesta.Content.ReadAsByteArrayAsync(cancellationToken);
             respuesta.Dispose();
+            _fallarConsultaEstado = true;
+            return RespuestaNoDisponible();
+        }
+
+        private static HttpResponseMessage RespuestaNoDisponible()
+        {
             var perdida = new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Version = HttpVersion.Version20,
@@ -519,19 +542,4 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
         return soloPublico.CopyWithPrivateKey(rsaSrv);
     }
 
-    private static class SesionPropia
-    {
-        private static readonly Lazy<HeadlessUnitTestSession> Sesion =
-            new(() => HeadlessUnitTestSession.StartNew(typeof(SesionPropia)), LazyThreadSafetyMode.ExecutionAndPublication);
-
-        public static Task<bool> EjecutarAsync(Func<Task> accion) =>
-            Sesion.Value.Dispatch<bool>(async () =>
-            {
-                await accion();
-                return true;
-            }, TestContext.Current.CancellationToken);
-
-        public static AppBuilder BuildAvaloniaApp() =>
-            AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
-    }
 }

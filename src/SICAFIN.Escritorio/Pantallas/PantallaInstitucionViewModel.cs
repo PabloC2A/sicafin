@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
@@ -18,26 +17,29 @@ public sealed record OpcionInstitucional<T>(string Texto, T Valor)
 }
 
 /// <summary>Configuración de institución, oficina y vínculo común.</summary>
-public sealed partial class PantallaInstitucionViewModel : ObservableObject, IPantalla, IDisposable
+public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraViewModel, IPantalla
 {
     private readonly CanalServicio _canal;
-    private Guid? _usuario;
     private const string OperacionAlta = "D13.ConfigurarInstitucion";
     private const string OperacionOficina = "D13.ActualizarOficina";
     private const string OperacionVinculo = "D13.CambiarVinculoComun";
 
-    private Captura? _captura;
     private bool _hayVinculoVigente;
     private string _institucionId = string.Empty;
     private string _oficinaId = string.Empty;
     private int _generacion;
-    private int _liberado;
 
     /// <summary>Inicializa la pantalla con el canal compartido.</summary>
-    public PantallaInstitucionViewModel(CanalServicio canal)
+    public PantallaInstitucionViewModel(CanalServicio canal) : base(canal)
     {
-        _canal = canal ?? throw new ArgumentNullException(nameof(canal));
-        _canal.EstadoCambiado += AlCambiarEstado;
+        _canal = canal;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(CapturaHabilitada) or nameof(Ocupado) or nameof(Consultado) or nameof(Configurada))
+            {
+                ActualizarEstado();
+            }
+        };
     }
 
     /// <inheritdoc />
@@ -45,9 +47,9 @@ public sealed partial class PantallaInstitucionViewModel : ObservableObject, IPa
     /// <inheritdoc />
     public string Modulo => "Seguridad y administración";
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.configurar_institucion_y_oficinas"];
-    /// <summary>Se emite cuando la sesión deja de ser válida.</summary>
-    public event Action<string?>? ErrorSesion;
+    public IReadOnlyList<string> Permisos => [];
+
+    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
     /// <summary>RUC de la caja.</summary>
     [ObservableProperty]
     public partial string Ruc { get; set; } = string.Empty;
@@ -107,16 +109,13 @@ public sealed partial class PantallaInstitucionViewModel : ObservableObject, IPa
     public partial bool SeguroDepositos { get; set; }
     /// <summary>Indica si los asientos requieren aprobación.</summary>
     [ObservableProperty]
-    public partial bool ExigeAprobacionAsiento { get; set; }
+    public partial bool ExigeAprobacionAsiento { get; set; } = true;
     /// <summary>Indica si el arqueo requiere testigo.</summary>
     [ObservableProperty]
-    public partial bool ExigeTestigoArqueo { get; set; }
+    public partial bool ExigeTestigoArqueo { get; set; } = true;
     /// <summary>Indica si la oficina exhibe la autorización.</summary>
     [ObservableProperty]
     public partial bool ExhibeAutorizacion { get; set; }
-    /// <summary>Estado de la última consulta u operación.</summary>
-    [ObservableProperty]
-    public partial string? Mensaje { get; set; }
     /// <summary>Vigencias de los vínculos registrados.</summary>
     [ObservableProperty]
     public partial string MensajeHistorial { get; set; } = string.Empty;
@@ -128,7 +127,7 @@ public sealed partial class PantallaInstitucionViewModel : ObservableObject, IPa
     public partial bool Configurada { get; set; }
     /// <summary>Indica si una operación está en curso.</summary>
     [ObservableProperty]
-    public partial bool Ocupado { get; set; }
+    public partial bool Consultando { get; set; }
     /// <summary>Opciones disponibles para TipoEntidad.</summary>
     public IReadOnlyList<OpcionInstitucional<TipoEntidadInstitucionContrato>> TiposEntidad { get; } =
     [
@@ -187,8 +186,11 @@ public sealed partial class PantallaInstitucionViewModel : ObservableObject, IPa
     [ObservableProperty]
     public partial string ResumenInstitucion { get; private set; } = string.Empty;
 
+    /// <summary>Indica si se puede consultar la configuración.</summary>
+    public bool PuedeConsultar => !Ocupado && !Consultando && CapturaHabilitada;
+
     /// <summary>Indica si se permite editar los formularios.</summary>
-    public bool PuedeEditar => _usuario.HasValue && Consultado && !Ocupado && _canal.PuedeIniciarNuevaCaptura;
+    public new bool PuedeEditar => UsuarioActualId.HasValue && Consultado && !Consultando && base.PuedeEditar;
 
     /// <summary>Indica si la consulta devolvió una oficina editable.</summary>
     public bool PuedeEditarOficina => PuedeEditar && Configurada && _oficinaId.Length > 0;
@@ -196,82 +198,65 @@ public sealed partial class PantallaInstitucionViewModel : ObservableObject, IPa
     /// <summary>Indica si la consulta devolvió un vínculo vigente que se puede reemplazar.</summary>
     public bool PuedeCambiarVinculo => PuedeEditar && Configurada && _institucionId.Length > 0 && _hayVinculoVigente;
 
-    private Captura? CapturaPendiente =>
-        _captura is { } captura && _canal.ComandoPendienteId == captura.Id ? captura : null;
-
-    /// <summary>Indica si la cuenta autenticada puede verificar la operación.</summary>
-    public bool PuedeVerificar => !Ocupado && CapturaPendiente is { } captura && _usuario == captura.UsuarioId;
-
-    /// <summary>Indica si debe ingresar la cuenta que inició la operación.</summary>
-    public bool RequiereOtraCuenta => CapturaPendiente is { } captura && _usuario is { } usuario && captura.UsuarioId != usuario;
-
     private DateTime Plazo() => _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15));
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente() =>
         _canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
 
-    partial void OnOcupadoChanged(bool value) => ActualizarEstado();
+    partial void OnConsultandoChanged(bool value) => ActualizarEstado();
 
     private void ActualizarEstado()
     {
+        OnPropertyChanged(nameof(PuedeConsultar));
         OnPropertyChanged(nameof(PuedeEditar));
         OnPropertyChanged(nameof(PuedeEditarOficina));
         OnPropertyChanged(nameof(PuedeCambiarVinculo));
-        OnPropertyChanged(nameof(PuedeVerificar));
-        OnPropertyChanged(nameof(RequiereOtraCuenta));
     }
 
-    private void AlCambiarEstado()
+    /// <inheritdoc />
+    protected override void AlCambiarUsuario()
     {
-        if (Dispatcher.UIThread.CheckAccess())
-        {
-            ActualizarSiVigente();
-        }
-        else
-        {
-            Dispatcher.UIThread.Post(ActualizarSiVigente);
-        }
+        ConsultarCommand.Cancel();
+        ConfigurarCommand.Cancel();
+        ActualizarOficinaCommand.Cancel();
+        CambiarVinculoCommand.Cancel();
     }
 
-    private void ActualizarSiVigente()
-    {
-        if (Volatile.Read(ref _liberado) == 0)
-        {
-            ActualizarEstado();
-        }
-    }
-
-    internal void CambiarUsuario(Guid? id)
+    /// <inheritdoc />
+    protected override void LimpiarFormulario()
     {
         _generacion++;
-        CancelarLlamadas();
-        _usuario = id;
+        ConsultarCommand.Cancel();
         Consultado = false;
         Configurada = false;
-        Mensaje = null;
         MensajeHistorial = ResumenInstitucion = string.Empty;
         _institucionId = _oficinaId = string.Empty;
         _hayVinculoVigente = false;
         Ruc = Denominacion = ResolucionSeps = CodigoCatastro = CodigoUafe = Telefono = CorreoElectronico = string.Empty;
         ParroquiaId = CodigoSeps = Direccion = Referencia = string.Empty;
         FechaResolucion = FechaUltimaActualizacionUafe = FechaLimiteRegularizacion = null;
-        SeguroDepositos = ExigeAprobacionAsiento = ExigeTestigoArqueo = ExhibeAutorizacion = false;
+        SeguroDepositos = ExhibeAutorizacion = false;
+        ExigeAprobacionAsiento = ExigeTestigoArqueo = true;
         TipoEntidad = null;
         EstadoJuridico = null;
         EstadoRegularizacion = null;
         ReglaSocioGarante = null;
         LimpiarVinculo();
-        Ocupado = false;
+        Consultando = false;
         ActualizarEstado();
     }
 
-    private void CancelarLlamadas()
+    /// <inheritdoc />
+    protected override async Task AlConfirmarVerificacionAsync(CancellationToken ct)
     {
-        ConsultarCommand.Cancel();
-        ConfigurarCommand.Cancel();
-        ActualizarOficinaCommand.Cancel();
-        CambiarVinculoCommand.Cancel();
-        VerificarCommand.Cancel();
+        var generacion = _generacion;
+        await ConsultarInternoAsync(generacion, ct);
+        if (generacion == _generacion)
+        {
+            Mensaje = Consultado
+                ? Mensaje is null ? "Operación confirmada." : $"Operación confirmada. {Mensaje}"
+                : $"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}";
+        }
     }
 
     private void LimpiarVinculo()
@@ -287,13 +272,13 @@ public sealed partial class PantallaInstitucionViewModel : ObservableObject, IPa
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)
     {
-        if (Ocupado || !_usuario.HasValue || _canal.VerificacionPendiente)
+        if (Ocupado || Consultando || !UsuarioActualId.HasValue || _canal.VerificacionPendiente)
         {
             return;
         }
 
         var generacion = _generacion;
-        Ocupado = true;
+        Consultando = true;
         try
         {
             await ConsultarInternoAsync(generacion, ct);
@@ -302,7 +287,7 @@ public sealed partial class PantallaInstitucionViewModel : ObservableObject, IPa
         {
             if (generacion == _generacion)
             {
-                Ocupado = false;
+                Consultando = false;
             }
         }
     }
@@ -550,115 +535,32 @@ public sealed partial class PantallaInstitucionViewModel : ObservableObject, IPa
 
     private async Task EjecutarAsync(string operacion, Func<Guid, CancellationToken, Task<Respuesta>> enviar, CancellationToken ct)
     {
-        if (_usuario is not { } propietario || !_canal.IntentarTomarCapturaPantalla())
-        {
-            Mensaje = "Hay otra operación en curso. Intente nuevamente cuando termine.";
-            return;
-        }
-
-        var captura = new Captura(Guid.CreateVersion7(), operacion, propietario, enviar);
-        _captura = captura;
+        var confirmada = false;
         var generacion = _generacion;
-        Ocupado = true;
-        Mensaje = null;
-        try
+        await EjecutarEscrituraAsync(operacion, enviar,
+            respuesta => respuesta.Exito ? null : respuesta.Error ?? new Error { Mensaje = "No se pudo completar la operación." },
+            _ => confirmada = true, ct);
+        if (confirmada && generacion == _generacion)
         {
-            var resultado = await _canal.EjecutarComandoEscritura(
-                captura.Id, enviar, (id, token) => ConsultarResultadoAsync(captura, id, reenviar: false, token), ct);
-            if (generacion == _generacion)
+            Consultado = false;
+            Consultando = true;
+            try
             {
-                await ProcesarResultadoAsync(resultado, captura, generacion, ct);
+                await ConsultarInternoAsync(generacion, ct, operacion);
+                if (generacion == _generacion)
+                {
+                    Mensaje = Consultado
+                        ? Mensaje is null ? "Operación confirmada." : $"Operación confirmada. {Mensaje}"
+                        : $"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}";
+                }
             }
-        }
-        finally
-        {
-            FinalizarCaptura(generacion);
-        }
-    }
-
-    [RelayCommand]
-    private async Task VerificarAsync(CancellationToken ct)
-    {
-        if (!PuedeVerificar || CapturaPendiente is not { } captura || !_canal.IntentarTomarCapturaPantalla())
-        {
-            return;
-        }
-
-        var generacion = _generacion;
-        Ocupado = true;
-        try
-        {
-            var resultado = await _canal.VerificarComandoPendiente(
-                (id, token) => ConsultarResultadoAsync(captura, id, reenviar: true, token), ct);
-            if (generacion == _generacion)
+            finally
             {
-                await ProcesarResultadoAsync(resultado, captura, generacion, ct);
+                if (generacion == _generacion)
+                {
+                    Consultando = false;
+                }
             }
-        }
-        finally
-        {
-            FinalizarCaptura(generacion);
-        }
-    }
-
-    private void FinalizarCaptura(int generacion)
-    {
-        _canal.LiberarCapturaPantalla();
-        if (CapturaPendiente is null)
-        {
-            _captura = null;
-        }
-
-        if (generacion == _generacion)
-        {
-            Ocupado = false;
-        }
-    }
-
-    private async Task<Respuesta?> ConsultarResultadoAsync(Captura captura, Guid id, bool reenviar, CancellationToken ct)
-    {
-        var cliente = _canal.Cliente<ServicioComun.ServicioComunClient>();
-        using var llamada = cliente.ConsultarEstadoComandoAsync(
-            new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = id.ToString("D") } },
-            deadline: Plazo(), cancellationToken: ct);
-        var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
-        if (respuesta.Error is not null || id != captura.Id)
-        {
-            return null;
-        }
-
-        if (respuesta.Encontrado)
-        {
-            return respuesta.Operacion == captura.Operacion ? new Respuesta(true, null) : null;
-        }
-
-        // El usuario eligió recuperar la operación. El mismo identificador permite al servidor
-        // reconocer un envío previo y conservar un único resultado, incluso si la respuesta se perdió.
-        return reenviar ? await captura.Enviar(id, ct).ConfigureAwait(false) : null;
-    }
-
-    private async Task ProcesarResultadoAsync(
-        ResultadoComandoEscritura<Respuesta> resultado, Captura captura, int generacion, CancellationToken ct)
-    {
-        if (resultado.Estado != EstadoComandoEscritura.Confirmado || resultado.Valor is not { } respuesta)
-        {
-            MostrarMensaje(resultado.CodigoError, resultado.Mensaje);
-            return;
-        }
-
-        if (!respuesta.Exito)
-        {
-            MostrarError(respuesta.Error);
-            return;
-        }
-
-        Consultado = false;
-        await ConsultarInternoAsync(generacion, ct, captura.Operacion);
-        if (generacion == _generacion)
-        {
-            Mensaje = Consultado
-                ? Mensaje is null ? "Operación confirmada." : $"Operación confirmada. {Mensaje}"
-                : $"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}";
         }
     }
 
@@ -668,27 +570,12 @@ public sealed partial class PantallaInstitucionViewModel : ObservableObject, IPa
     {
         if (codigo is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA")
         {
-            ErrorSesion?.Invoke(codigo);
+            NotificarErrorSesion(codigo);
             return;
         }
 
         Mensaje = string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación. Compruebe la conexión." : mensaje;
     }
 
-    /// <inheritdoc />
-    public void Dispose()
-    {
-        if (Interlocked.Exchange(ref _liberado, 1) == 0)
-        {
-            _generacion++;
-            CancelarLlamadas();
-            _canal.EstadoCambiado -= AlCambiarEstado;
-            GC.SuppressFinalize(this);
-        }
-    }
-
     private sealed record Respuesta(bool Exito, Error? Error);
-
-    private sealed record Captura(
-        Guid Id, string Operacion, Guid UsuarioId, Func<Guid, CancellationToken, Task<Respuesta>> Enviar);
 }
