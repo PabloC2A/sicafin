@@ -17,6 +17,9 @@
     <DataTemplate DataType="pan:PantallaSuplenciaViewModel">
       <pan:PantallaSuplencia />
     </DataTemplate>
+    <DataTemplate DataType="pan:PantallaConsentimientoViewModel">
+      <pan:PantallaConsentimiento />
+    </DataTemplate>
     <DataTemplate DataType="pan:PantallaCrearRolViewModel">
       <pan:PantallaCrearRol />
     </DataTemplate>
