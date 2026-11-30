@@ -810,6 +810,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                 "--Kestrel:Endpoints:Prueba:Url=http://127.0.0.1:0",
                 "--Kestrel:Endpoints:Prueba:Protocols=Http2",
                 $"--Seguridad:{clave}={valor}",
+                "--Logging:EventLog:LogLevel:Default=None",
             ]);
 
         await Assert.ThrowsAsync<OptionsValidationException>(() => aplicacion.StartAsync(ct));
