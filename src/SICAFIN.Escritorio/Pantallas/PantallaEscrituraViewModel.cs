@@ -73,6 +73,9 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     {
     }
 
+    /// <summary>Actualiza la pantalla cuando el servidor confirma una operación mediante consulta de estado.</summary>
+    protected virtual Task AlConfirmarVerificacionAsync(CancellationToken ct) => Task.CompletedTask;
+
     /// <summary>Envía una operación con un identificador fijo y verifica su estado si el resultado es incierto.</summary>
     protected async Task EjecutarEscrituraAsync<T>(
         string operacion,
@@ -127,6 +130,10 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
             else
             {
                 MostrarResultado(resultado.Valor?.Verificacion, resultado.CodigoError, resultado.Mensaje);
+                if (resultado.Valor?.Verificacion is not null)
+                {
+                    await AlConfirmarVerificacionAsync(ct);
+                }
             }
         }
         finally
@@ -219,6 +226,10 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
             if (version == _versionSesion && Volatile.Read(ref _liberado) == 0)
             {
                 MostrarResultado(resultado.Valor, resultado.CodigoError, resultado.Mensaje);
+                if (resultado.Valor is not null)
+                {
+                    await AlConfirmarVerificacionAsync(ct);
+                }
             }
         }
         finally
