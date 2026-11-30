@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ContabilidadYNomina;
 
@@ -54,8 +55,10 @@ public interface IConceptoNominaRepositorio
 public sealed class ServicioMantenerPlanDeCuentasYMatrizContable(
     IUnidadDeTrabajo unidad, ISesion sesion, ITraductorErrores traductor,
     ICuentaContableRepositorio cuentas, IMatrizContableRepositorio matrices, IConceptoNominaRepositorio conceptos,
-    ILectorPlanCuentas lector)
+    ILectorPlanCuentas lector, ISesionUsuarioRepositorio sesiones)
 {
+    public const string PermisoMantenerPlanDeCuentas = "d8.mantener_plan_de_cuentas_y_matriz_contable";
+
     public Task<Resultado<ResultadoContable>> Mantener(
         Guid comandoId, Guid? resolucionId, CuentaPlan cuenta, CancellationToken ct = default) =>
         Ejecutar(comandoId, "MantenerCuentaContable", "con_plan_cuenta",
@@ -113,7 +116,8 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContable(
         Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado<ResultadoContable>>> registrar,
         CancellationToken ct)
     {
-        if (!sesion.Autenticada || sesion.EsSistema || !sesion.Roles.Contains("CONTADOR", StringComparer.Ordinal))
+        if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is not { } actorId ||
+            !sesion.Roles.Contains("CONTADOR", StringComparer.Ordinal))
         {
             return Error.Funcional("E-SEG-PERMISO", "Solo una persona con el rol Contador puede mantener el catálogo contable.");
         }
@@ -126,6 +130,13 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContable(
         try
         {
             await using var tx = await unidad.Iniciar(ct).ConfigureAwait(false);
+            var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+            if (!rolesYPermisos.Roles.Contains("CONTADOR", StringComparer.Ordinal) ||
+                !rolesYPermisos.Permisos.Contains(PermisoMantenerPlanDeCuentas, StringComparer.Ordinal))
+            {
+                return Error.Funcional("E-SEG-PERMISO", "Se requieren el rol Contador y el permiso para mantener el catálogo contable.");
+            }
+
             var procesado = await tx.YaProcesado(comandoId, operacion, tabla, ct).ConfigureAwait(false);
             if (procesado.EsFallo)
             {

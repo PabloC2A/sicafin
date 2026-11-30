@@ -13,6 +13,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     private Guid? _usuarioId;
     private int _versionSesion;
     private int _liberado;
+    private Func<Guid, CancellationToken, Task>? _verificarPersonalizado;
 
     /// <summary>Inicializa el formulario con el canal compartido.</summary>
     protected PantallaEscrituraViewModel(CanalServicio canal)
@@ -39,7 +40,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     /// <summary>Indica que se está enviando o verificando.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PuedeEditar))]
-    public partial bool Ocupado { get; private set; }
+    public partial bool Ocupado { get; protected set; }
 
     /// <summary>Indica si el canal permite nuevas capturas.</summary>
     [ObservableProperty]
@@ -96,6 +97,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
         var version = _versionSesion;
         var captura = new Operacion(Guid.CreateVersion7(), operacion, _usuarioId);
         _operacion = captura;
+        _verificarPersonalizado = null;
 
         try
         {
@@ -142,6 +144,61 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
         }
     }
 
+    /// <summary>Coordina una escritura que requiere recuperación y procesamiento propios.</summary>
+    protected async Task EjecutarEscrituraPersonalizadaAsync<T>(
+        string operacion,
+        Func<Guid, CancellationToken, Task<T>> enviar,
+        Func<Guid, bool, CancellationToken, Task<T?>> consultar,
+        Func<ResultadoComandoEscritura<T>, CancellationToken, Task> procesar,
+        CancellationToken ct) where T : class
+    {
+        if (Ocupado || !Canal.PuedeIniciarNuevaCaptura || !Canal.IntentarTomarCapturaPantalla())
+        {
+            Mensaje = "Hay otra operación en curso o pendiente de verificación. Intente nuevamente cuando termine.";
+            return;
+        }
+
+        Ocupado = true;
+        Mensaje = null;
+        var version = _versionSesion;
+        var captura = new Operacion(Guid.CreateVersion7(), operacion, _usuarioId);
+        _operacion = captura;
+        _verificarPersonalizado = async (id, token) =>
+        {
+            var versionVerificacion = _versionSesion;
+            var resultado = await Canal.VerificarComandoPendiente(
+                (comando, cancelacion) => consultar(comando, true, cancelacion), token);
+            if (versionVerificacion == _versionSesion && Volatile.Read(ref _liberado) == 0)
+            {
+                await procesar(resultado, token);
+            }
+        };
+        try
+        {
+            var resultado = await Canal.EjecutarComandoEscritura(captura.Id, enviar,
+                (id, token) => consultar(id, false, token), ct);
+            if (version == _versionSesion && Volatile.Read(ref _liberado) == 0)
+            {
+                await procesar(resultado, ct);
+            }
+        }
+        finally
+        {
+            Canal.LiberarCapturaPantalla();
+            if (Canal.ComandoPendienteId != captura.Id)
+            {
+                _verificarPersonalizado = null;
+            }
+            Ocupado = false;
+            ActualizarEstado();
+        }
+    }
+
+    /// <summary>Libera recursos propios de la pantalla.</summary>
+    protected virtual void AlLiberar()
+    {
+    }
+
     internal bool PuedeVerificar(Guid? pendiente) => _operacion is { } operacion
         && pendiente == operacion.Id && operacion.UsuarioId == _usuarioId;
 
@@ -158,6 +215,12 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
         var version = _versionSesion;
         try
         {
+            if (_verificarPersonalizado is { } verificar)
+            {
+                await verificar(operacion.Id, ct);
+                return;
+            }
+
             var resultado = await Canal.VerificarComandoPendiente(
                 (id, token) => ConsultarAsync(operacion with { Id = id }, token), ct);
             if (version == _versionSesion && Volatile.Read(ref _liberado) == 0)
@@ -172,6 +235,10 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
         finally
         {
             Canal.LiberarCapturaPantalla();
+            if (Canal.ComandoPendienteId != operacion.Id)
+            {
+                _verificarPersonalizado = null;
+            }
             Ocupado = false;
             ActualizarEstado();
         }
@@ -238,6 +305,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     {
         if (Interlocked.Exchange(ref _liberado, 1) == 0)
         {
+            AlLiberar();
+            _verificarPersonalizado = null;
             Canal.EstadoCambiado -= ActualizarEstado;
             GC.SuppressFinalize(this);
         }
