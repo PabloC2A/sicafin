@@ -89,4 +89,37 @@ public sealed class ArchivoDigitalPruebas
         Assert.Equal(ClasificacionArchivo.ReservadaPla, ArchivoDigital.ParsearClasificacion("RESERVADA_PLA").Valor);
         Assert.Equal("E-CMP-CLASIFICACION", ArchivoDigital.ParsearClasificacion("SECRETA").Error.Codigo);
     }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-39")]
+    [Trait("Criterio", "SCRUM-39/CA-1")]
+    public void CrearValidandoContenido_BytesYHuella_ValidaIntegridadYRechazaInconsistencias()
+    {
+        var contenido = "Respaldo firmado"u8.ToArray();
+        var huella = System.Security.Cryptography.SHA256.HashData(contenido);
+        var huellaHex = Convert.ToHexStringLower(huella);
+        var ahora = DateTimeOffset.UtcNow;
+        var usr = Guid.CreateVersion7();
+        var pol = Guid.CreateVersion7();
+
+        var valido = ArchivoDigital.CrearValidandoContenido(
+            Guid.CreateVersion7(), "respaldo.pdf", "FORMULARIO", "CONFIDENCIAL",
+            huellaHex, contenido.LongLength, contenido, ahora, usr, pol);
+        Assert.True(valido.EsExito, valido.EsFallo ? valido.Error.Mensaje : string.Empty);
+
+        var huellaInconsistente = ArchivoDigital.CrearValidandoContenido(
+            Guid.CreateVersion7(), "respaldo.pdf", "FORMULARIO", "CONFIDENCIAL",
+            new string('0', 64), contenido.LongLength, contenido, ahora, usr, pol);
+        Assert.Equal("E-CMP-HUELLA-INCONSISTENTE", huellaInconsistente.Error.Codigo);
+
+        var tamanoInconsistente = ArchivoDigital.CrearValidandoContenido(
+            Guid.CreateVersion7(), "respaldo.pdf", "FORMULARIO", "CONFIDENCIAL",
+            huellaHex, 999, contenido, ahora, usr, pol);
+        Assert.Equal("E-CMP-TAMANO-INCONSISTENTE", tamanoInconsistente.Error.Codigo);
+
+        var vacio = ArchivoDigital.CrearValidandoContenido(
+            Guid.CreateVersion7(), "respaldo.pdf", "FORMULARIO", "CONFIDENCIAL",
+            null, 0, [], ahora, usr, pol);
+        Assert.Equal("E-CMP-RESPALDO-VACIO", vacio.Error.Codigo);
+    }
 }

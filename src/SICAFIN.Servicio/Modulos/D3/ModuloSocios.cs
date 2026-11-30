@@ -10,8 +10,8 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.D3;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D3 Socios (<c>SCRUM-40</c>, descubierto
-/// automáticamente por <see cref="RegistroServicios"/>).
+/// Registro modular de dependencias y endpoint gRPC para D3 Socios (<c>SCRUM-39</c> y <c>SCRUM-40</c>,
+/// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloSocios : IModuloServicio
 {
@@ -43,6 +43,7 @@ public sealed class ModuloSocios : IModuloServicio
         servicios.AddScoped<IConsentimientoDatosRepositorio, ConsentimientoDatosRepositorio>();
         servicios.AddScoped<IPersonaRepositorio, PersonaRepositorio>();
         servicios.AddScoped<ServicioRegistrarConsentimientoDeDatos>();
+        servicios.AddScoped<ServicioRegistrarPersona>();
     }
 
     /// <inheritdoc />
