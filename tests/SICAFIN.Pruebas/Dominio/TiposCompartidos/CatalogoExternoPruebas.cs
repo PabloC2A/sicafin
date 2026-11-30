@@ -209,4 +209,57 @@ public sealed class CatalogoExternoPruebas
         Assert.True(enVigencia.EsExito, enVigencia.EsFallo ? enVigencia.Error.Mensaje : string.Empty);
         Assert.Equal("COD_2027", enVigencia.Valor.Codigo);
     }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-36/CA-1")]
+    public void Crear_HomologacionAbiertaOExcedidaConValorCaducado_RetornaErrorFuncional()
+    {
+        var catalogoId = Guid.CreateVersion7();
+        var valorId = Guid.CreateVersion7();
+        var valor = ValorCatalogo.Crear(
+            valorId,
+            catalogoId,
+            "COD_OLD",
+            "Valor caducado el 30 de noviembre",
+            new DateOnly(2026, 1, 1),
+            new DateOnly(2026, 11, 30)).Valor;
+        var homologacionAbierta = HomologacionCodigo.Crear(
+            Guid.CreateVersion7(),
+            "LISTA_CAD",
+            "ITEM_1",
+            valorId,
+            new DateOnly(2026, 1, 1),
+            vigenteHasta: null).Valor;
+        var homologacionExcedida = HomologacionCodigo.Crear(
+            Guid.CreateVersion7(),
+            "LISTA_CAD",
+            "ITEM_2",
+            valorId,
+            new DateOnly(2026, 1, 1),
+            new DateOnly(2026, 12, 1)).Valor;
+
+        var resAbierta = CatalogoExterno.Crear(
+            catalogoId,
+            Guid.CreateVersion7(),
+            "Tabla 99",
+            "Catálogo de vigencia acotada",
+            "V1",
+            new DateOnly(2026, 1, 1),
+            [valor],
+            [homologacionAbierta]);
+        var resExcedida = CatalogoExterno.Crear(
+            catalogoId,
+            Guid.CreateVersion7(),
+            "Tabla 99",
+            "Catálogo de vigencia acotada",
+            "V1",
+            new DateOnly(2026, 1, 1),
+            [valor],
+            [homologacionExcedida]);
+
+        Assert.True(resAbierta.EsFallo);
+        Assert.Equal("E-REG-FECHA-INVALIDA", resAbierta.Error.Codigo);
+        Assert.True(resExcedida.EsFallo);
+        Assert.Equal("E-REG-FECHA-INVALIDA", resExcedida.Error.Codigo);
+    }
 }

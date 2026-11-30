@@ -325,6 +325,197 @@ public sealed class MantenerCatalogosExternosIntegracionPruebas : BaseDePrueba
     }
 
     [Fact]
+    [Trait("Criterio", "SCRUM-36/CA-1")]
+    [Trait("Criterio", "SCRUM-36/CA-3")]
+    public async Task Traducir_DosEntesConMismoNumeroDeCatalogo_FiltraPorEnteYCatalogoIdSinAmbiguedad()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 29, 15, 18, 0, TimeSpan.Zero));
+        var derivador = new DerivadorClaves();
+        var hashClave = derivador.Derivar("Clave!Admin#2026");
+
+        PrepararUsuariosPrueba(hashClave);
+        var servicioLogin = CrearServicioIniciarSesion(reloj, derivador);
+        var servicio = CrearServicioCatalogos(reloj);
+
+        var sesionAdmin = await IniciarSesionAsync(servicioLogin, "admin.catalogos", "Clave!Admin#2026", ct);
+        using (SesionActual.Establecer(sesionAdmin.UsuarioId, sesionAdmin.NombreUsuario, sesionAdmin.SesionUsuarioId, sesionAdmin.Roles))
+        {
+            var cargaSeps = await servicio.CargarCatalogo(
+                new CargarCatalogoComando(
+                    Guid.CreateVersion7(),
+                    "SEPS",
+                    "Superintendencia de Economía Popular y Solidaria",
+                    "Tabla COMP-10",
+                    "Catálogo compartido SEPS",
+                    "V2025",
+                    new DateOnly(2025, 1, 1),
+                    [
+                        new ValorCatalogoEntrada("SEPS-01", "Valor exclusivo SEPS 2025", new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31)),
+                    ],
+                    [
+                        new HomologacionCodigoEntrada("LISTA_SHARED", "CLAVE_COMPARTIDA", "SEPS-01", new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31)),
+                    ]),
+                ct);
+            Assert.True(cargaSeps.EsExito, cargaSeps.EsFallo ? cargaSeps.Error.Mensaje : string.Empty);
+
+            var cargaBce = await servicio.CargarCatalogo(
+                new CargarCatalogoComando(
+                    Guid.CreateVersion7(),
+                    "BCE",
+                    "Banco Central del Ecuador",
+                    "Tabla COMP-10",
+                    "Catálogo compartido BCE",
+                    "V2026",
+                    new DateOnly(2026, 1, 1),
+                    [
+                        new ValorCatalogoEntrada("BCE-02", "Valor exclusivo BCE 2026", new DateOnly(2026, 1, 1)),
+                    ],
+                    [
+                        new HomologacionCodigoEntrada("LISTA_SHARED", "CLAVE_COMPARTIDA", "BCE-02", new DateOnly(2026, 1, 1)),
+                    ]),
+                ct);
+            Assert.True(cargaBce.EsExito, cargaBce.EsFallo ? cargaBce.Error.Mensaje : string.Empty);
+
+            // Al consultar con selector de ente SEPS en fecha 2026 no debe devolver el código de BCE aunque comparta número.
+            var consultaSepsEn2026 = await servicio.Traducir(
+                new TraducirCodigoConsulta(
+                    "LISTA_SHARED",
+                    "CLAVE_COMPARTIDA",
+                    new DateOnly(2026, 6, 15),
+                    "Tabla COMP-10",
+                    EnteCodigo: "SEPS"),
+                ct);
+            Assert.True(consultaSepsEn2026.EsExito);
+            Assert.False(consultaSepsEn2026.Valor.Encontrado);
+
+            // Al consultar SEPS en 2025 devuelve exclusivamente el catálogo de SEPS.
+            var consultaSepsEn2025 = await servicio.Traducir(
+                new TraducirCodigoConsulta(
+                    "LISTA_SHARED",
+                    "CLAVE_COMPARTIDA",
+                    new DateOnly(2025, 6, 15),
+                    "Tabla COMP-10",
+                    EnteCodigo: "SEPS"),
+                ct);
+            Assert.True(consultaSepsEn2025.EsExito);
+            Assert.True(consultaSepsEn2025.Valor.Encontrado);
+            Assert.Equal("SEPS-01", consultaSepsEn2025.Valor.CodigoExterno);
+            Assert.Equal(cargaSeps.Valor.Catalogo.CatalogoId, consultaSepsEn2025.Valor.CatalogoId);
+
+            // Filtrar explícitamente por CatalogoId de BCE también excluye SEPS.
+            var consultaPorCatalogoId = await servicio.Traducir(
+                new TraducirCodigoConsulta(
+                    "LISTA_SHARED",
+                    "CLAVE_COMPARTIDA",
+                    new DateOnly(2026, 6, 15),
+                    CatalogoId: cargaBce.Valor.Catalogo.CatalogoId),
+                ct);
+            Assert.True(consultaPorCatalogoId.EsExito);
+            Assert.True(consultaPorCatalogoId.Valor.Encontrado);
+            Assert.Equal("BCE-02", consultaPorCatalogoId.Valor.CodigoExterno);
+            Assert.Equal(cargaBce.Valor.Catalogo.CatalogoId, consultaPorCatalogoId.Valor.CatalogoId);
+        }
+
+        VerificarCadenaBitacoraIntegra();
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-36/CA-1")]
+    [Trait("Criterio", "SCRUM-36/CA-3")]
+    public async Task CargarCatalogo_HomologacionAbiertaSobreValorConFechaFin_AlineaVigenciaYPermiteSucesor()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 29, 15, 19, 0, TimeSpan.Zero));
+        var derivador = new DerivadorClaves();
+        var hashClave = derivador.Derivar("Clave!Admin#2026");
+
+        PrepararUsuariosPrueba(hashClave);
+        var servicioLogin = CrearServicioIniciarSesion(reloj, derivador);
+        var servicio = CrearServicioCatalogos(reloj);
+
+        var sesionAdmin = await IniciarSesionAsync(servicioLogin, "admin.catalogos", "Clave!Admin#2026", ct);
+        using (SesionActual.Establecer(sesionAdmin.UsuarioId, sesionAdmin.NombreUsuario, sesionAdmin.SesionUsuarioId, sesionAdmin.Roles))
+        {
+            // Se carga valor vigente hasta 2026-11-30 con homologación abierta (VigenteHasta: null):
+            // el servicio debe alinear la homologación a 2026-11-30 para no bloquear al sucesor.
+            var cargaInicial = await servicio.CargarCatalogo(
+                new CargarCatalogoComando(
+                    Guid.CreateVersion7(),
+                    "SEPS",
+                    "Superintendencia de Economía Popular y Solidaria",
+                    "Tabla SUC-01",
+                    "Catálogo con traspaso sucesor",
+                    "V1",
+                    new DateOnly(2026, 1, 1),
+                    [
+                        new ValorCatalogoEntrada("ANTIGUO", "Código hasta noviembre", new DateOnly(2026, 1, 1), new DateOnly(2026, 11, 30)),
+                    ],
+                    [
+                        new HomologacionCodigoEntrada("LISTA_SUCESOR", "ITEM_SUC", "ANTIGUO", new DateOnly(2026, 1, 1), VigenteHasta: null),
+                    ]),
+                ct);
+            Assert.True(cargaInicial.EsExito, cargaInicial.EsFallo ? cargaInicial.Error.Mensaje : string.Empty);
+            Assert.Equal(new DateOnly(2026, 11, 30), Assert.Single(cargaInicial.Valor.Catalogo.Homologaciones).VigenteHasta);
+
+            // Se rechaza explícitamente si la homologación intenta superar la fecha fin del valor.
+            var cargaExcedida = await servicio.CargarCatalogo(
+                new CargarCatalogoComando(
+                    Guid.CreateVersion7(),
+                    "SEPS",
+                    "Superintendencia de Economía Popular y Solidaria",
+                    "Tabla SUC-01",
+                    "Catálogo con traspaso sucesor",
+                    "V1",
+                    new DateOnly(2026, 1, 1),
+                    [
+                        new ValorCatalogoEntrada("EXCEDIDO", "Valor con fin nov", new DateOnly(2026, 1, 1), new DateOnly(2026, 11, 30)),
+                    ],
+                    [
+                        new HomologacionCodigoEntrada("LISTA_SUCESOR", "ITEM_EXC", "EXCEDIDO", new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 15)),
+                    ]),
+                ct);
+            Assert.True(cargaExcedida.EsFallo);
+            Assert.Equal("E-REG-FECHA-INVALIDA", cargaExcedida.Error.Codigo);
+
+            // Se registra el código sucesor desde 2026-12-01 sin colisionar (E-DAT-006) con la homologación previa.
+            var cargaSucesor = await servicio.CargarCatalogo(
+                new CargarCatalogoComando(
+                    Guid.CreateVersion7(),
+                    "SEPS",
+                    "Superintendencia de Economía Popular y Solidaria",
+                    "Tabla SUC-01",
+                    "Catálogo con traspaso sucesor",
+                    "V1",
+                    new DateOnly(2026, 1, 1),
+                    [
+                        new ValorCatalogoEntrada("SUCESOR", "Código sucesor desde diciembre", new DateOnly(2026, 12, 1)),
+                    ],
+                    [
+                        new HomologacionCodigoEntrada("LISTA_SUCESOR", "ITEM_SUC", "SUCESOR", new DateOnly(2026, 12, 1)),
+                    ]),
+                ct);
+            Assert.True(cargaSucesor.EsExito, cargaSucesor.EsFallo ? cargaSucesor.Error.Mensaje : string.Empty);
+
+            var enNoviembre = await servicio.Traducir(
+                new TraducirCodigoConsulta("LISTA_SUCESOR", "ITEM_SUC", new DateOnly(2026, 11, 30), "Tabla SUC-01", "SEPS"),
+                ct);
+            Assert.True(enNoviembre.EsExito);
+            Assert.True(enNoviembre.Valor.Encontrado);
+            Assert.Equal("ANTIGUO", enNoviembre.Valor.CodigoExterno);
+
+            var enDiciembre = await servicio.Traducir(
+                new TraducirCodigoConsulta("LISTA_SUCESOR", "ITEM_SUC", new DateOnly(2026, 12, 1), "Tabla SUC-01", "SEPS"),
+                ct);
+            Assert.True(enDiciembre.EsExito);
+            Assert.True(enDiciembre.Valor.Encontrado);
+            Assert.Equal("SUCESOR", enDiciembre.Valor.CodigoExterno);
+        }
+
+        VerificarCadenaBitacoraIntegra();
+    }
+
+    [Fact]
     [Trait("Criterio", "SCRUM-36/CA-2")]
     [Trait("Criterio", "SCRUM-36/CA-4")]
     [Trait("Criterio", "SCRUM-36/CA-5")]

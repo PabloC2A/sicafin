@@ -82,9 +82,12 @@ public sealed class CatalogoExternoRepositorio : ICatalogoExternoRepositorio
         FROM cmp_homologacion_codigo h
         INNER JOIN cmp_valor_catalogo v ON v.valor_id = h.valor_id
         INNER JOIN cmp_catalogo_externo c ON c.catalogo_id = v.catalogo_id
+        INNER JOIN reg_ente_regulador e ON e.ente_id = c.ente_id
         WHERE h.lista_interna = @listaInterna
           AND c.vigente_desde <= @fechaOperativa
           AND (@catalogoNumero IS NULL OR c.numero = @catalogoNumero)
+          AND (@enteCodigo IS NULL OR e.codigo = @enteCodigo)
+          AND (@catalogoId IS NULL OR c.catalogo_id = @catalogoId)
         ORDER BY c.vigente_desde DESC, h.vigente_desde DESC;
         """;
 
@@ -230,6 +233,8 @@ public sealed class CatalogoExternoRepositorio : ICatalogoExternoRepositorio
         string listaInterna,
         DateOnly fechaOperativa,
         string? catalogoNumero = null,
+        string? enteCodigo = null,
+        Guid? catalogoId = null,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(transaccion);
@@ -237,7 +242,7 @@ public sealed class CatalogoExternoRepositorio : ICatalogoExternoRepositorio
         var filas = await ConsultaSql.ConsultarEnTransaccion<FilaTraduccion>(
             transaccion,
             SqlListarParaTraduccion,
-            new { listaInterna, fechaOperativa, catalogoNumero },
+            new { listaInterna, fechaOperativa, catalogoNumero, enteCodigo, catalogoId },
             ct).ConfigureAwait(false);
 
         return filas

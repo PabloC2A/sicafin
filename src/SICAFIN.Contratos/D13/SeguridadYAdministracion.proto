@@ -486,6 +486,8 @@ message TraducirCodigoExternoSolicitud {
   string valor_interno = 2;
   string fecha_hecho = 3;
   string catalogo_numero = 4;
+  string ente_codigo = 5;
+  string catalogo_id = 6;
 }
 
 // Resultado de la traducción de código interno a código del ente.

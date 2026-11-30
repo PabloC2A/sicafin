@@ -60,13 +60,15 @@ public interface ICatalogoExternoRepositorio
         CancellationToken ct = default);
 
     /// <summary>
-    /// Lista homologaciones por lista interna vigentes para el catálogo en la fecha operativa (y opcionalmente por número de catálogo).
+    /// Lista homologaciones por lista interna vigentes para el catálogo en la fecha operativa (filtrando opcionalmente por número de catálogo, código de ente o identificador de catálogo).
     /// </summary>
     Task<IReadOnlyList<(HomologacionCodigo Homologacion, ValorCatalogo Valor, string CatalogoNumero)>> ListarParaTraduccion(
         ITransaccionUnidadDeTrabajo transaccion,
         string listaInterna,
         DateOnly fechaOperativa,
         string? catalogoNumero = null,
+        string? enteCodigo = null,
+        Guid? catalogoId = null,
         CancellationToken ct = default);
 
     /// <summary>Inserta un catálogo externo junto con sus valores y homologaciones.</summary>

@@ -1160,12 +1160,29 @@ public sealed partial class SeguridadYAdministracionGrpc(
             };
         }
 
+        Guid? catalogoId = null;
+        if (!string.IsNullOrWhiteSpace(request.CatalogoId))
+        {
+            if (!TryParsearUuid(request.CatalogoId, out var catalogoIdParseado))
+            {
+                return new TraducirCodigoExternoRespuesta
+                {
+                    Exito = false,
+                    Error = CrearErrorFuncional("E-CMP-CATALOGO-INVALIDO", "El identificador del catálogo externo no tiene formato UUID."),
+                };
+            }
+
+            catalogoId = catalogoIdParseado;
+        }
+
         var resultado = await servicioCatalogosExternos.TraducirParaServicio(
             new TraducirCodigoConsulta(
                 request.ListaInterna,
                 request.ValorInterno,
                 fechaHecho,
-                string.IsNullOrWhiteSpace(request.CatalogoNumero) ? null : request.CatalogoNumero),
+                string.IsNullOrWhiteSpace(request.CatalogoNumero) ? null : request.CatalogoNumero,
+                string.IsNullOrWhiteSpace(request.EnteCodigo) ? null : request.EnteCodigo,
+                catalogoId),
             context.CancellationToken).ConfigureAwait(false);
 
         if (!resultado.Exito || resultado.Datos is null)

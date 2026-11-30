@@ -70,7 +70,9 @@ public sealed record TraducirCodigoConsulta(
     string ListaInterna,
     string ValorInterno,
     DateOnly FechaHecho,
-    string? CatalogoNumero = null);
+    string? CatalogoNumero = null,
+    string? EnteCodigo = null,
+    Guid? CatalogoId = null);
 
 /// <summary>Proyección libre de dominio de <see cref="EnteRegulador"/>.</summary>
 public sealed record EnteReguladorDto(Guid EnteId, string Codigo, string Nombre);
@@ -462,11 +464,16 @@ public sealed class ServicioMantenerCatalogosExternos
                 return autorizado.Error;
             }
 
+            var enteCodigo = string.IsNullOrWhiteSpace(consulta.EnteCodigo)
+                ? null
+                : consulta.EnteCodigo.Trim().ToUpperInvariant();
             var entradas = await _catalogos.ListarParaTraduccion(
                 tx,
                 consulta.ListaInterna.Trim().ToUpperInvariant(),
                 consulta.FechaHecho,
                 string.IsNullOrWhiteSpace(consulta.CatalogoNumero) ? null : consulta.CatalogoNumero.Trim(),
+                enteCodigo,
+                consulta.CatalogoId,
                 ct).ConfigureAwait(false);
             await tx.Deshacer(ct).ConfigureAwait(false);
 
@@ -612,13 +619,23 @@ public sealed class ServicioMantenerCatalogosExternos
                     $"La homologación '{h.ListaInterna}/{h.ValorInterno}' referencia un código externo no vigente o inexistente para la fecha {h.VigenteDesde:yyyy-MM-dd}: '{codigoExternoNorm}'.");
             }
 
+            if (h.VigenteHasta is { } finHomologacion
+                && valorDestino.VigenteHasta is { } finValor
+                && finHomologacion > finValor)
+            {
+                return Error.Funcional(
+                    "E-REG-FECHA-INVALIDA",
+                    $"La homologación '{h.ListaInterna}/{h.ValorInterno}' no puede exceder la fecha fin ({finValor:yyyy-MM-dd}) del valor externo '{valorDestino.Codigo}'.");
+            }
+
+            var vigenteHastaEfectivo = h.VigenteHasta ?? valorDestino.VigenteHasta;
             var homRes = HomologacionCodigo.Crear(
                 Guid.CreateVersion7(),
                 h.ListaInterna ?? string.Empty,
                 h.ValorInterno ?? string.Empty,
                 valorDestino.ValorId,
                 h.VigenteDesde,
-                h.VigenteHasta);
+                vigenteHastaEfectivo);
             if (homRes.EsFallo)
             {
                 return homRes.Error;

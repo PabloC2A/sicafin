@@ -503,25 +503,35 @@ public sealed class CatalogoExterno
 
     private static Resultado ValidarHomologaciones(ValorCatalogo[] valores, HomologacionCodigo[] homologaciones)
     {
-        var idsValor = valores.Select(v => v.ValorId).ToHashSet();
+        var valoresPorId = valores.ToDictionary(v => v.ValorId);
         for (var i = 0; i < homologaciones.Length; i++)
         {
-            if (!idsValor.Contains(homologaciones[i].ValorId))
+            var homologacion = homologaciones[i];
+            if (!valoresPorId.TryGetValue(homologacion.ValorId, out var valor))
             {
                 return Error.Funcional(
                     "E-CMP-VALOR-NO-ENCONTRADO",
                     "La homologación apunta a un valor que no forma parte del catálogo.");
             }
 
+            if (homologacion.VigenteDesde < valor.VigenteDesde
+                || (valor.VigenteHasta is { } finValor
+                    && (homologacion.VigenteHasta is null || homologacion.VigenteHasta.Value > finValor)))
+            {
+                return Error.Funcional(
+                    "E-REG-FECHA-INVALIDA",
+                    $"La vigencia de la homologación '{homologacion.ListaInterna}/{homologacion.ValorInterno}' excede la vigencia del valor externo '{valor.Codigo}'.");
+            }
+
             for (var j = i + 1; j < homologaciones.Length; j++)
             {
-                if (string.Equals(homologaciones[i].ListaInterna, homologaciones[j].ListaInterna, StringComparison.Ordinal)
-                    && string.Equals(homologaciones[i].ValorInterno, homologaciones[j].ValorInterno, StringComparison.Ordinal)
-                    && homologaciones[i].SeSolapaCon(homologaciones[j].VigenteDesde, homologaciones[j].VigenteHasta))
+                if (string.Equals(homologacion.ListaInterna, homologaciones[j].ListaInterna, StringComparison.Ordinal)
+                    && string.Equals(homologacion.ValorInterno, homologaciones[j].ValorInterno, StringComparison.Ordinal)
+                    && homologacion.SeSolapaCon(homologaciones[j].VigenteDesde, homologaciones[j].VigenteHasta))
                 {
                     return Error.Funcional(
                         CodigosError.Dat006,
-                        $"La homologación '{homologaciones[i].ListaInterna}/{homologaciones[i].ValorInterno}' tiene vigencias solapadas.");
+                        $"La homologación '{homologacion.ListaInterna}/{homologacion.ValorInterno}' tiene vigencias solapadas.");
                 }
             }
         }
