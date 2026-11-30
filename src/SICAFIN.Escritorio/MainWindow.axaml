@@ -11,6 +11,9 @@
         MinWidth="1024" MinHeight="680"
         WindowStartupLocation="CenterScreen">
   <Window.DataTemplates>
+    <DataTemplate DataType="pan:PantallaInstitucionViewModel">
+      <pan:PantallaInstitucion />
+    </DataTemplate>
     <DataTemplate DataType="pan:PantallaUsuariosViewModel">
       <pan:PantallaUsuarios />
     </DataTemplate>

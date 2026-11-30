@@ -142,7 +142,7 @@ public sealed record RespuestaServicioInstitucion<T>(
 /// </summary>
 public sealed class ServicioConfigurarInstitucionYOficinas
 {
-    /// <summary>Permiso funcional requerido para configurar institución, oficina y vínculo común.</summary>
+    /// <summary>Código del permiso funcional de configuración institucional. El rol de administrador es obligatorio.</summary>
     public const string PermisoConfigurarInstitucion = "d13.configurar_institucion_y_oficinas";
 
     private const string OperacionConfigurar = "D13.ConfigurarInstitucion";
@@ -604,11 +604,7 @@ public sealed class ServicioConfigurarInstitucionYOficinas
         CancellationToken ct)
     {
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var esAdministrador = rolesYPermisos.Roles.Contains(Rol.NombreAdministradorSistema, StringComparer.Ordinal);
-        var tienePermiso = rolesYPermisos.Permisos.Contains(PermisoConfigurarInstitucion, StringComparer.Ordinal);
-        var esSoloAuditor = !esAdministrador && rolesYPermisos.Roles.Contains(Rol.NombreAuditor, StringComparer.Ordinal);
-
-        if (!esAdministrador && (!tienePermiso || esSoloAuditor))
+        if (!rolesYPermisos.Roles.Contains(Rol.NombreAdministradorSistema, StringComparer.Ordinal))
         {
             return Error.Funcional(
                 "E-SEG-PERMISO-DENEGADO",
