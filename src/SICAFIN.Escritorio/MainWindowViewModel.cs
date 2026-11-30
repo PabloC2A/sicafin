@@ -18,6 +18,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly PantallaAdministracionViewModel? _pantallaLogin;
     private readonly PantallaEscrituraViewModel[] _pantallasDeCaptura = [];
     private int _liberado;
+    private string? _mensajeEstadoCanal;
 
     /// <summary>Constructor sin argumentos para compatibilidad de pruebas visuales de arranque.</summary>
     public MainWindowViewModel()
@@ -215,7 +216,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 PantallaCrearRolViewModel or PantallaUsuariosViewModel =>
                     esAdministrador || (!esAuditor && p.Permisos.Any(permisosUsuario.Contains)),
                 PantallaSuplenciaViewModel => esRepresentante || esAdministrador,
-                _ => p.Permisos.Count == 0 || p.Permisos.Any(permisosUsuario.Contains),
+                _ => (p is not PantallaEscrituraViewModel { RolRequerido: { } rol }
+                      || sesion.Roles.Contains(rol, StringComparer.Ordinal))
+                    && (p.Permisos.Count == 0 || p.Permisos.Any(permisosUsuario.Contains)),
             })
             .ToArray();
 
@@ -285,7 +288,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void AplicarEstado(EstadoCanalServicio estado)
     {
-        MensajeEstado = estado.MensajeEstado;
+        if (estado.MensajeEstado is not null || string.Equals(MensajeEstado, _mensajeEstadoCanal, StringComparison.Ordinal))
+        {
+            MensajeEstado = estado.MensajeEstado;
+        }
+
+        _mensajeEstadoCanal = estado.MensajeEstado;
         CapturaHabilitada = estado.PuedeIniciarNuevaCaptura;
     }
 }

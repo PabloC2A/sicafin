@@ -29,6 +29,9 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     /// <summary>Identificador del usuario autenticado en el escritorio.</summary>
     protected Guid? UsuarioActualId => _usuarioId;
 
+    /// <summary>Rol adicional requerido para abrir la pantalla desde el menú.</summary>
+    internal virtual string? RolRequerido => null;
+
     /// <summary>Resultado de la última acción.</summary>
     [ObservableProperty]
     public partial string? Mensaje { get; set; }
@@ -68,6 +71,9 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     protected virtual void LimpiarFormulario()
     {
     }
+
+    /// <summary>Actualiza la pantalla cuando el servidor confirma una operación mediante consulta de estado.</summary>
+    protected virtual Task AlConfirmarVerificacionAsync(CancellationToken ct) => Task.CompletedTask;
 
     /// <summary>Envía una operación con un identificador fijo y verifica su estado si el resultado es incierto.</summary>
     protected async Task EjecutarEscrituraAsync<T>(
@@ -122,6 +128,10 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
             else
             {
                 MostrarResultado(resultado.Valor?.Verificacion, resultado.CodigoError, resultado.Mensaje);
+                if (resultado.Valor?.Verificacion is not null)
+                {
+                    await AlConfirmarVerificacionAsync(ct);
+                }
             }
         }
         finally
@@ -153,6 +163,10 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
             if (version == _versionSesion && Volatile.Read(ref _liberado) == 0)
             {
                 MostrarResultado(resultado.Valor, resultado.CodigoError, resultado.Mensaje);
+                if (resultado.Valor is not null)
+                {
+                    await AlConfirmarVerificacionAsync(ct);
+                }
             }
         }
         finally
@@ -188,6 +202,9 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
             ? "El servidor confirmó la operación."
             : $"El servidor confirmó la operación. Identificador del registro: {confirmacion.RegistroId}";
     }
+
+    /// <summary>Notifica al shell un error de sesión.</summary>
+    protected void NotificarErrorSesion(string? codigo) => ErrorSesion?.Invoke(codigo);
 
     private void MostrarError(string? codigo, string? mensaje)
     {
