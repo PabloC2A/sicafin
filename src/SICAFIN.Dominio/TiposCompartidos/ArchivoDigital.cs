@@ -1,4 +1,5 @@
-﻿using SICAFIN.Dominio.Comun;
+﻿using System.Security.Cryptography;
+using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Dominio.TiposCompartidos;
 
@@ -178,6 +179,71 @@ public sealed class ArchivoDigital
             huellaLimpia,
             tamanoBytes,
             registradoEnUtc.ToUniversalTime(),
+            registradoPor,
+            politicaRetencionId,
+            conservarHasta);
+    }
+
+    /// <summary>
+    /// Valida el contenido binario contra su huella SHA-256 y tamaño, parsea tipo documental y
+    /// clasificación y construye el registro de <see cref="ArchivoDigital"/>.
+    /// </summary>
+    public static Resultado<ArchivoDigital> CrearValidandoContenido(
+        Guid archivoId,
+        string nombre,
+        string? tipoDocumentalTexto,
+        string? clasificacionTexto,
+        string? huellaInformada,
+        long tamanoInformado,
+        ReadOnlySpan<byte> contenido,
+        DateTimeOffset registradoEnUtc,
+        Guid registradoPor,
+        Guid politicaRetencionId,
+        DateOnly? conservarHasta = null)
+    {
+        if (contenido.IsEmpty)
+        {
+            return Error.Funcional(
+                "E-CMP-RESPALDO-VACIO",
+                "El respaldo digital firmado debe incluir el contenido del archivo.");
+        }
+
+        var huellaServidor = Convert.ToHexStringLower(SHA256.HashData(contenido));
+        if (!string.IsNullOrWhiteSpace(huellaInformada)
+            && !string.Equals(huellaInformada.Trim(), huellaServidor, StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.Funcional(
+                "E-CMP-HUELLA-INCONSISTENTE",
+                "La huella SHA-256 informada no coincide con el contenido del respaldo digital.");
+        }
+
+        if (tamanoInformado > 0 && tamanoInformado != contenido.Length)
+        {
+            return Error.Funcional(
+                "E-CMP-TAMANO-INCONSISTENTE",
+                "El tamaño informado no coincide con los bytes del respaldo digital.");
+        }
+
+        var tipo = ParsearTipoDocumental(tipoDocumentalTexto);
+        if (tipo.EsFallo)
+        {
+            return tipo.Error;
+        }
+
+        var clasificacion = ParsearClasificacion(clasificacionTexto);
+        if (clasificacion.EsFallo)
+        {
+            return clasificacion.Error;
+        }
+
+        return Crear(
+            archivoId,
+            nombre,
+            tipo.Valor,
+            clasificacion.Valor,
+            huellaServidor,
+            contenido.Length,
+            registradoEnUtc,
             registradoPor,
             politicaRetencionId,
             conservarHasta);
