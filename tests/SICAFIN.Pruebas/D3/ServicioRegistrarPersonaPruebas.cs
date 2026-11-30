@@ -3,6 +3,7 @@ using System.Collections;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Reflection;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Google.Protobuf;
@@ -45,6 +46,9 @@ public sealed class ServicioRegistrarPersonaPruebas
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
                 Assert.Contains(ventana.GetVisualDescendants(), v => v.GetType().Name == "PantallaSocios");
+                var valor = Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(),
+                    c => c.PlaceholderText == "Número o correo electrónico");
+                Assert.Equal(200, valor.MaxLength);
             }
             finally
             {
@@ -86,9 +90,12 @@ public sealed class ServicioRegistrarPersonaPruebas
             Assert.Equal(2, Contactos(pantalla).Length);
             typeof(PantallaSociosViewModel).GetProperty("ContactoSeleccionado")!.SetValue(pantalla, Contactos(pantalla)[0]);
             pantalla.Valor = "nuevo@ejemplo.ec";
+            pantalla.Principal = true;
             await pantalla.GuardarContactoCommand.ExecuteAsync(null);
             Assert.Equal("Contacto guardado.", pantalla.Mensaje);
             VerContacto(pantalla, "anterior", "nuevo@ejemplo.ec");
+            var corregido = Assert.Single(Contactos(pantalla), c => Leer<string>(c, "contacto_id") == "anterior");
+            Assert.True(Leer<bool>(corregido, "principal"));
             VerContacto(pantalla, "intacto", "0990000000");
             pantalla.NuevoContactoCommand.Execute(null);
             pantalla.TipoContacto = pantalla.TiposContacto.Single(t => t.Codigo == "FIJO");
@@ -224,6 +231,7 @@ public sealed class ServicioRegistrarPersonaPruebas
                 : _contactos.Single(c => Leer<string>(c, "contacto_id") == id);
             Asignar(contacto, "tipo", Leer<string>(entrada, "tipo"));
             Asignar(contacto, "valor", Leer<string>(entrada, "valor"));
+            Asignar(contacto, "principal", Leer<bool>(entrada, "principal"));
             if (id.Length == 0)
             {
                 _contactos.Add(contacto);

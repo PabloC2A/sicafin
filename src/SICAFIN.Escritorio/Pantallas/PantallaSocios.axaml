@@ -49,7 +49,7 @@
             <ComboBox ItemsSource="{Binding TiposContacto}" SelectedItem="{Binding TipoContacto}"
                       PlaceholderText="Tipo de contacto" AutomationProperties.Name="Tipo de contacto"
                       DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
-            <TextBox Grid.Column="1" Text="{Binding Valor}" PlaceholderText="Número o correo electrónico"
+            <TextBox Grid.Column="1" Text="{Binding Valor}" MaxLength="200" PlaceholderText="Número o correo electrónico"
                      AutomationProperties.Name="Número o correo electrónico" />
           </Grid>
           <CheckBox Content="Contacto principal" IsChecked="{Binding Principal}" />
