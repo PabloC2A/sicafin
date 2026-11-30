@@ -26,6 +26,7 @@ using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Comun;
+using SICAFIN.Servicio.Modulos.D13;
 using SICAFIN.Servicio.Modulos.D8;
 using SICAFIN.Servicio.Sesion;
 
@@ -216,6 +217,38 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
             """, cancellationToken: ct)));
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [Trait("Criterio", "SCRUM-37/CA-5")]
+    public async Task Comandos_RechazanSinRolOPermisoVigente(bool concederPermiso, bool asignarContador)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var conexion = AbrirConexion();
+        var prueba = await PrepararContador(conexion, ct, concederPermiso: concederPermiso, asignarContador: asignarContador);
+        using var contexto = SesionActual.Establecer(prueba.UsuarioId, "contabilidad-prueba", prueba.SesionId, ["CONTADOR"]);
+        using var proveedor = CrearProveedor();
+        using var alcance = proveedor.CreateScope();
+        var servicio = alcance.ServiceProvider.GetRequiredService<ServicioMantenerPlanDeCuentasYMatrizContable>();
+        var cuenta = new CuentaPlan("1999", "Prueba", 1, "", "D", false, true, false, new(2026, 11, 27));
+        var matriz = new MatrizContable(Guid.CreateVersion7(), null, null, null, null, Guid.CreateVersion7(), Guid.CreateVersion7(), new(2026, 11, 27));
+        var concepto = new ConceptoNomina("PRUEBA", "Prueba", "INGRESO", "FIJO", null, Guid.CreateVersion7(), Guid.CreateVersion7(), null, new(2026, 11, 27));
+        var comandos = Enumerable.Range(0, 4).Select(_ => Guid.CreateVersion7()).ToArray();
+
+        var resultados = new[]
+        {
+            await servicio.Mantener(comandos[0], null, cuenta, ct),
+            await servicio.Mantener(comandos[1], matriz, ct),
+            await servicio.Mantener(comandos[2], concepto, ct),
+            await servicio.CargarPlanCuentas(comandos[3], null, Encoding.UTF8.GetBytes(Cabecera), ct),
+        };
+
+        Assert.All(resultados, resultado => Assert.Equal("E-SEG-PERMISO", resultado.Error.Codigo));
+        Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition(
+            "SELECT count(*) FROM aud_comando_procesado WHERE sesion_usuario_id = @sesion;",
+            new { sesion = prueba.SesionId.ToString("D") }, cancellationToken: ct)));
+    }
+
     [Fact]
     [Trait("Criterio", "SCRUM-37/CA-1")]
     public async Task Mantener_GuardaMatrizYVersionaConceptoSinPerderElAnterior()
@@ -336,11 +369,12 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
         new ModuloComun().RegistrarServicios(servicios, configuracion);
         servicios.AddSingleton(fabrica);
         new ModuloContabilidadYCierre().RegistrarServicios(servicios, configuracion);
+        new ModuloSeguridadYAdministracion().RegistrarServicios(servicios, configuracion);
         return servicios.BuildServiceProvider();
     }
 
     private async Task<(Guid UsuarioId, Guid SesionId, Guid ResolucionId, Guid ActaId)> PrepararContador(
-        Microsoft.Data.Sqlite.SqliteConnection conexion, CancellationToken ct, string? alcanceAprobado = null)
+        Microsoft.Data.Sqlite.SqliteConnection conexion, CancellationToken ct, string? alcanceAprobado = null, bool concederPermiso = true, bool asignarContador = true)
     {
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
         var persona = Guid.CreateVersion7();
@@ -388,6 +422,19 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
             textoResolucion,
             huella = SesionActual.CalcularHuellaToken(SesionActual.GenerarTokenOpaco()),
         }, cancellationToken: ct));
+        var rol = await conexion.QuerySingleAsync<string>(new CommandDefinition(
+            "SELECT rol_id FROM aud_rol WHERE nombre = @nombre;",
+            new { nombre = asignarContador ? "CONTADOR" : "SECRETARIO" }, cancellationToken: ct));
+        await conexion.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+            VALUES (@usuario, @rol, '2026-01-01', NULL, @sistema);
+            """, new { usuario = usuario.ToString("D"), rol, sistema = SesionActual.UsuarioSistemaId.ToString("D") }, cancellationToken: ct));
+        if (concederPermiso)
+        {
+            await conexion.ExecuteAsync(new CommandDefinition("""
+                INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);
+                """, new { rol, permiso = ServicioMantenerPlanDeCuentasYMatrizContable.PermisoMantenerPlanDeCuentas }, cancellationToken: ct));
+        }
         return (usuario, sesion, resolucion, acta);
     }
 }
