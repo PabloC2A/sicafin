@@ -1,15 +1,18 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D3;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Consulta personas registradas y sus contactos (SCRUM-39, CA-2).</summary>
+/// <summary>Consulta personas registradas y permite actualizar sus contactos (SCRUM-39, CA-2).</summary>
 public sealed partial class PantallaSociosViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
+    private Busca? _busquedaActual;
+    private Busca? _busquedaPendiente;
     private int _generacion;
 
     /// <inheritdoc />
@@ -25,6 +28,9 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
 
     public IReadOnlyList<Opcion> TiposIdentificacion { get; } =
         [new("C", "Cédula"), new("R", "RUC"), new("P", "Pasaporte"), new("F", "Refugiado")];
+
+    public IReadOnlyList<Opcion> TiposContacto { get; } =
+        [new("CELULAR", "Celular"), new("FIJO", "Teléfono fijo"), new("EMAIL", "Correo electrónico")];
 
     [ObservableProperty]
     public partial Opcion? TipoIdentificacion { get; set; }
@@ -42,9 +48,35 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
         ? (string.IsNullOrWhiteSpace(p.RazonSocial) ? $"{p.Nombres} {p.Apellidos}".Trim() : p.RazonSocial)
         : string.Empty;
 
+    [ObservableProperty]
+    public partial ContactoPersonaResumen? ContactoSeleccionado { get; set; }
+
+    [ObservableProperty]
+    public partial Opcion? TipoContacto { get; set; }
+
+    [ObservableProperty]
+    public partial string Valor { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool Principal { get; set; }
+
     partial void OnTipoIdentificacionChanged(Opcion? value) => LimpiarResultado();
 
     partial void OnIdentificacionChanged(string value) => LimpiarResultado();
+
+    partial void OnContactoSeleccionadoChanged(ContactoPersonaResumen? value)
+    {
+        TipoContacto = TiposContacto.FirstOrDefault(t => t.Codigo == value?.Tipo);
+        Valor = value?.Valor ?? string.Empty;
+        Principal = value?.Principal ?? false;
+    }
+
+    [RelayCommand]
+    private void NuevoContacto()
+    {
+        ContactoSeleccionado = null;
+        OnContactoSeleccionadoChanged(null);
+    }
 
     [RelayCommand]
     private async Task BuscarAsync(CancellationToken ct)
@@ -73,7 +105,79 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
         }
     }
 
-    protected override void AlCambiarUsuario() => _generacion++;
+    [RelayCommand]
+    private async Task GuardarContactoAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || Persona is not { } persona || _busquedaActual is not { } busqueda)
+        {
+            return;
+        }
+
+        if (TipoContacto is not { } tipo || string.IsNullOrWhiteSpace(Valor))
+        {
+            Mensaje = "Seleccione el tipo de contacto e ingrese su valor.";
+            return;
+        }
+
+        var solicitud = new ActualizarContactosPersonaSolicitud
+        {
+            PersonaId = persona.PersonaId,
+            Contactos =
+            {
+                new ContactoPersonaEntrada
+                {
+                    ContactoId = ContactoSeleccionado?.ContactoId ?? string.Empty,
+                    Tipo = tipo.Codigo,
+                    Valor = Valor.Trim(),
+                    Principal = Principal,
+                },
+            },
+        };
+
+        var confirmada = false;
+        var generacion = _generacion;
+        await EjecutarEscrituraAsync(
+            "D3.ActualizarContactosPersona",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>().ActualizarContactosPersonaAsync(
+                    solicitud, deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            r => r.Exito ? null : r.Error ?? new Error { Mensaje = "No se pudo guardar el contacto." },
+            _ => confirmada = true, ct, () => _busquedaPendiente = busqueda);
+
+        if (Canal.ComandoPendienteId is null)
+        {
+            _busquedaPendiente = null;
+        }
+
+        if (confirmada && generacion == _generacion)
+        {
+            Ocupado = true;
+            try
+            {
+                await RecargarConfirmadaAsync(busqueda, ct);
+            }
+            finally
+            {
+                Ocupado = false;
+            }
+        }
+    }
+
+    protected override Task AlConfirmarVerificacionAsync(CancellationToken ct) =>
+        _busquedaPendiente is { } busqueda ? RecargarConfirmadaAsync(busqueda, ct) : Task.CompletedTask;
+
+    protected override void AlCambiarUsuario()
+    {
+        _generacion++;
+        if (Canal.ComandoPendienteId is null)
+        {
+            _busquedaPendiente = null;
+        }
+    }
 
     protected override void AlLiberar() => _generacion++;
 
@@ -84,7 +188,27 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
         LimpiarResultado();
     }
 
-    private void LimpiarResultado() => Persona = null;
+    private void LimpiarResultado()
+    {
+        NuevoContacto();
+        Persona = null;
+        _busquedaActual = null;
+    }
+
+    private async Task RecargarConfirmadaAsync(Busca busqueda, CancellationToken ct)
+    {
+        _busquedaPendiente = null;
+        LimpiarResultado();
+        TipoIdentificacion = TiposIdentificacion.First(t => t.Codigo == busqueda.Tipo);
+        Identificacion = busqueda.Numero;
+        Mensaje = null;
+        var generacion = _generacion;
+        await ConsultarAsync(busqueda, generacion, ct);
+        if (generacion == _generacion)
+        {
+            Mensaje = Mensaje is null ? "Contacto guardado." : $"Contacto guardado. {Mensaje}";
+        }
+    }
 
     private async Task ConsultarAsync(Busca busqueda, int generacion, CancellationToken ct)
     {
@@ -111,6 +235,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
             else
             {
                 Persona = respuesta.Persona;
+                _busquedaActual = busqueda;
             }
         }
         catch (RpcException error)

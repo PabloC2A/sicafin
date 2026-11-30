@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
 namespace SICAFIN.Pruebas.D3;
@@ -70,6 +71,75 @@ public sealed class ServicioRegistrarPersonaPruebas
             Assert.Equal("No encontramos una persona con esa identificación.", pantalla.Mensaje);
         });
 
+    [Fact]
+    public Task Contactos_BuscaCorrigeYAgregaSinPerderLosDemas() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new Transporte("SECRETARIO", true);
+            using var composicion = new Composicion(transporte);
+            var pantalla = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaSociosViewModel>());
+            composicion.Canal.EstablecerSesion("sesion-sintetica");
+            pantalla.TipoIdentificacion = pantalla.TiposIdentificacion.Single(t => t.Codigo == "C");
+            pantalla.Identificacion = "0901020305";
+            await pantalla.BuscarCommand.ExecuteAsync(null);
+            Assert.Equal("Elena Socia", pantalla.NombrePersona);
+            Assert.Equal(2, Contactos(pantalla).Length);
+            typeof(PantallaSociosViewModel).GetProperty("ContactoSeleccionado")!.SetValue(pantalla, Contactos(pantalla)[0]);
+            pantalla.Valor = "nuevo@ejemplo.ec";
+            await pantalla.GuardarContactoCommand.ExecuteAsync(null);
+            Assert.Equal("Contacto guardado.", pantalla.Mensaje);
+            VerContacto(pantalla, "anterior", "nuevo@ejemplo.ec");
+            VerContacto(pantalla, "intacto", "0990000000");
+            pantalla.NuevoContactoCommand.Execute(null);
+            pantalla.TipoContacto = pantalla.TiposContacto.Single(t => t.Codigo == "FIJO");
+            pantalla.Valor = "022000001";
+            await pantalla.GuardarContactoCommand.ExecuteAsync(null);
+            Assert.Equal(3, Contactos(pantalla).Length);
+            VerContacto(pantalla, "nuevo", "022000001");
+            Assert.Equal(3, transporte.Consultas);
+            pantalla.Identificacion = "0901020313";
+            await pantalla.BuscarCommand.ExecuteAsync(null);
+            Assert.False(pantalla.HayPersona);
+            Assert.Equal("No encontramos una persona con esa identificación.", pantalla.Mensaje);
+        });
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-39/CA-5")]
+    public Task Contactos_RespuestaPerdida_VerificaSinDuplicarLaEscritura() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new Transporte("SECRETARIO", true) { PerderRespuesta = true };
+            using var composicion = new Composicion(transporte, new OpcionesCanalServicio { MaximoIntentosEscritura = 1 });
+            var pantalla = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaSociosViewModel>());
+            composicion.Canal.EstablecerSesion("sesion-sintetica");
+            var usuario = Guid.CreateVersion7();
+            pantalla.CambiarUsuario(usuario);
+            pantalla.TipoIdentificacion = pantalla.TiposIdentificacion.Single(t => t.Codigo == "C");
+            pantalla.Identificacion = "0901020305";
+            await pantalla.BuscarCommand.ExecuteAsync(null);
+            pantalla.TipoContacto = pantalla.TiposContacto.Single(t => t.Codigo == "FIJO");
+            pantalla.Valor = "022000001";
+
+            await pantalla.GuardarContactoCommand.ExecuteAsync(null);
+            Assert.NotNull(composicion.Canal.ComandoPendienteId);
+            Assert.False(pantalla.PuedeEditar);
+            await pantalla.GuardarContactoCommand.ExecuteAsync(null);
+            Assert.Equal(1, transporte.Escrituras);
+
+            transporte.HabilitarConsultaDeEstado = true;
+            pantalla.CambiarUsuario(null);
+            pantalla.CambiarUsuario(Guid.CreateVersion7());
+            await pantalla.VerificarCommand.ExecuteAsync(null);
+            Assert.NotNull(composicion.Canal.ComandoPendienteId);
+            Assert.False(pantalla.HayPersona);
+            pantalla.CambiarUsuario(usuario);
+            await pantalla.VerificarCommand.ExecuteAsync(null);
+            Assert.Null(composicion.Canal.ComandoPendienteId);
+            Assert.Equal(1, transporte.Escrituras);
+            Assert.Equal("Contacto guardado.", pantalla.Mensaje);
+            VerContacto(pantalla, "nuevo", "022000001");
+        });
+
     private sealed class Transporte(string rol, bool permiso) : HttpMessageHandler
     {
         private readonly IMessage _persona = Crear("D3.PersonaResumen",
@@ -81,6 +151,12 @@ public sealed class ServicioRegistrarPersonaPruebas
             Crear("D3.ContactoPersonaResumen", ("contacto_id", "anterior"), ("tipo", "EMAIL"), ("valor", "anterior@ejemplo.ec")),
             Crear("D3.ContactoPersonaResumen", ("contacto_id", "intacto"), ("tipo", "CELULAR"), ("valor", "0990000000")),
         ];
+
+        private string? _ultimoComando;
+        public int Consultas { get; private set; }
+        public int Escrituras { get; private set; }
+        public bool PerderRespuesta { get; init; }
+        public bool HabilitarConsultaDeEstado { get; set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -100,13 +176,27 @@ public sealed class ServicioRegistrarPersonaPruebas
             }
 
             var datos = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
-            Assert.Equal("BuscarPersona", metodo);
-            var solicitud = Crear("D3.BuscarPersonaSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
-            return Responder(Buscar(solicitud));
+            var prefijo = metodo == "ConsultarEstadoComando" ? "Comun.ConsultaEstadoComando" : $"D3.{metodo}";
+            var solicitud = Crear(prefijo + "Solicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
+            return metodo switch
+            {
+                "BuscarPersona" => Responder(Buscar(solicitud)),
+                "ActualizarContactosPersona" => Responder(Guardar(solicitud), PerderRespuesta),
+                "ConsultarEstadoComando" => Responder(ConsultarEstado(solicitud)),
+                _ => throw new InvalidOperationException($"No se esperaba {metodo}."),
+            };
+        }
+
+        private IMessage ConsultarEstado(IMessage solicitud)
+        {
+            Assert.Equal(_ultimoComando, Leer<string>(Leer<IMessage>(solicitud, "comando_id"), "valor"));
+            return Crear("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", HabilitarConsultaDeEstado),
+                ("operacion", "D3.ActualizarContactosPersona"));
         }
 
         private IMessage Buscar(IMessage solicitud)
         {
+            Consultas++;
             Assert.Equal("C", Leer<string>(solicitud, "tipo_identificacion"));
             var respuesta = Crear("D3.BuscarPersonaRespuesta", ("exito", true));
             if (Leer<string>(solicitud, "identificacion") == Leer<string>(_persona, "identificacion"))
@@ -118,6 +208,29 @@ public sealed class ServicioRegistrarPersonaPruebas
                 Asignar(respuesta, "persona", _persona);
             }
 
+            return respuesta;
+        }
+
+        private IMessage Guardar(IMessage solicitud)
+        {
+            Escrituras++;
+            _ultimoComando = Leer<string>(Leer<IMessage>(solicitud, "comando_id"), "valor");
+            Assert.Equal(Leer<string>(_persona, "persona_id"), Leer<string>(solicitud, "persona_id"));
+            Assert.True(Guid.TryParseExact(_ultimoComando, "D", out _));
+            var entrada = Assert.Single(Leer<IList>(solicitud, "contactos").Cast<IMessage>());
+            var id = Leer<string>(entrada, "contacto_id");
+            var contacto = id.Length == 0
+                ? Crear("D3.ContactoPersonaResumen", ("contacto_id", "nuevo"))
+                : _contactos.Single(c => Leer<string>(c, "contacto_id") == id);
+            Asignar(contacto, "tipo", Leer<string>(entrada, "tipo"));
+            Asignar(contacto, "valor", Leer<string>(entrada, "valor"));
+            if (id.Length == 0)
+            {
+                _contactos.Add(contacto);
+            }
+
+            var respuesta = Crear("D3.ActualizarContactosPersonaRespuesta", ("exito", true));
+            Leer<IList>(respuesta, "contactos").Add(contacto);
             return respuesta;
         }
     }
@@ -148,7 +261,7 @@ public sealed class ServicioRegistrarPersonaPruebas
     private static void VerContacto(PantallaSociosViewModel pantalla, string id, string valor) =>
         Assert.Equal(valor, Leer<string>(Assert.Single(Contactos(pantalla), c => Leer<string>(c, "contacto_id") == id), "valor"));
 
-    private static HttpResponseMessage Responder(IMessage mensaje)
+    private static HttpResponseMessage Responder(IMessage mensaje, bool perdida = false)
     {
         var bytes = new byte[5 + mensaje.CalculateSize()];
         BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(1, 4), bytes.Length - 5);
@@ -156,10 +269,18 @@ public sealed class ServicioRegistrarPersonaPruebas
         var respuesta = new HttpResponseMessage(HttpStatusCode.OK)
         {
             Version = HttpVersion.Version20,
-            Content = new ByteArrayContent(bytes),
+            Content = new ByteArrayContent(perdida ? [] : bytes),
         };
         respuesta.Content.Headers.ContentType = new MediaTypeHeaderValue("application/grpc");
-        respuesta.TrailingHeaders.Add("grpc-status", "0");
+        if (perdida)
+        {
+            respuesta.Headers.Add("grpc-status", "14");
+        }
+        else
+        {
+            respuesta.TrailingHeaders.Add("grpc-status", "0");
+        }
+
         return respuesta;
     }
 }
