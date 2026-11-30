@@ -184,9 +184,6 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
         }
     }
 
-    /// <summary>Comunica un error de sesión detectado durante una lectura.</summary>
-    protected void NotificarErrorSesion(string? codigo) => ErrorSesion?.Invoke(codigo);
-
     /// <summary>Libera recursos propios de la pantalla.</summary>
     protected virtual void AlLiberar()
     {
@@ -258,6 +255,9 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
             ? "El servidor confirmó la operación."
             : $"El servidor confirmó la operación. Identificador del registro: {confirmacion.RegistroId}";
     }
+
+    /// <summary>Notifica al shell un error de sesión.</summary>
+    protected void NotificarErrorSesion(string? codigo) => ErrorSesion?.Invoke(codigo);
 
     private void MostrarError(string? codigo, string? mensaje)
     {
