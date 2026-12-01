@@ -12,7 +12,7 @@
       <StackPanel IsEnabled="{Binding PuedeEditar}" Spacing="6">
         <TextBlock Text="Código del ente (opcional)" />
         <WrapPanel Orientation="Horizontal">
-          <TextBox x:Name="CodigoEnte" Text="{Binding CodigoEnte, Mode=TwoWay}" Margin="0,0,12,4"
+          <TextBox x:Name="CodigoEnte" MaxLength="200" Text="{Binding CodigoEnte, Mode=TwoWay}" Margin="0,0,12,4"
                    MinWidth="180" PlaceholderText="Ejemplo: SEPS" AutomationProperties.Name="Código del ente" />
           <Button x:Name="ConsultarCatalogos" Content="Consultar catálogos" Command="{Binding ConsultarCommand}" />
         </WrapPanel>
