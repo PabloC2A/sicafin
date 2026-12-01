@@ -23,7 +23,7 @@
         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
           <StackPanel>
             <TextBlock Text="Código del ente" />
-            <TextBox x:Name="EnteCodigo" Text="{Binding EnteCodigo, Mode=TwoWay}" AutomationProperties.Name="Código del ente" />
+            <TextBox x:Name="EnteCodigo" MaxLength="200" Text="{Binding EnteCodigo, Mode=TwoWay}" AutomationProperties.Name="Código del ente" />
           </StackPanel>
           <StackPanel Grid.Column="1">
             <TextBlock Text="Nombre del ente" />

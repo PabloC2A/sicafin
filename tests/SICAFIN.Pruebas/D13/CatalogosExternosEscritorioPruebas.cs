@@ -50,6 +50,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Assert.Contains(ventana.GetVisualDescendants(), v => v.GetType().Name == "PantallaCatalogosExternos");
                 var boton = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarCatalogos");
                 var filtro = Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(), c => c.Name == "CodigoEnte");
+                Assert.Equal(200, filtro.MaxLength);
                 var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(boton.Command);
 
                 await consultar.ExecuteAsync(null);
