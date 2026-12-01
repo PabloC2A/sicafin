@@ -46,8 +46,11 @@ public sealed class ProductoFinancieroRepositorio : IProductoFinancieroRepositor
                 JOIN gob_organo o ON o.organo_id = s.organo_id
                 WHERE r.resolucion_id = @resolucionId
                   AND o.tipo IN ('GOBIERNO', 'DIRECTIVO')
+                  AND s.clase <> 'INFORMATIVA'
                   AND s.quorum = 1
-                  AND r.materia IN ('TASAS', 'REGLAMENTO', 'OTRA')
+                  AND r.votos_favor * 2 > s.presentes
+                  AND r.votos_favor > r.votos_contra
+                  AND r.materia IN ('TASAS', 'REGLAMENTO')
             );
             """;
 

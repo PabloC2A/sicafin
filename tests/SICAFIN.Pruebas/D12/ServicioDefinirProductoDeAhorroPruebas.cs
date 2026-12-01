@@ -422,6 +422,75 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "SCRUM-38/CA-1")]
+    [Trait("Criterio", "SCRUM-38/CA-8")]
+    public async Task DefinirYActivar_ConVigenciaFuturaOSinTasaVigenteEnFechaOperativa_RechazaYNoOfreceEnActivos()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var conexion = AbrirConexion();
+        var ctx = await PrepararRepresentanteLegal(conexion, ct, tipoOrgano: "GOBIERNO", quorum: 1);
+        using var sesion = SesionActual.Establecer(ctx.UsuarioId, "rep.legal", ctx.SesionId, [ServicioDefinirProductoDeAhorro.RolPermitido]);
+        using var proveedor = CrearProveedor();
+        using var scope = proveedor.CreateScope();
+        var servicio = scope.ServiceProvider.GetRequiredService<ServicioDefinirProductoDeAhorro>();
+
+        // 1. Alta con activación inmediata pero vigencia futura respecto a la fecha operativa abierta.
+        var altaFuturaActiva = await servicio.DefinirProductoAhorro(
+            ComandoValido(ctx.ResolucionId, activar: true, codigo: "AHO_FUTURO_1") with { VigenteDesde = FechaHoy.AddDays(3) },
+            ct);
+        Assert.True(altaFuturaActiva.EsFallo);
+        Assert.Equal("E-AHO-VIGENCIA-INVALIDA", altaFuturaActiva.Error.Codigo);
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM cmp_producto_financiero;"));
+
+        // 2. Alta en borrador con vigencia futura y activación posterior antes de que inicie la vigencia.
+        var borradorFuturo = await servicio.DefinirProductoAhorro(
+            ComandoValido(ctx.ResolucionId, activar: false, codigo: "AHO_FUTURO_2") with { VigenteDesde = FechaHoy.AddDays(3) },
+            ct);
+        Assert.True(borradorFuturo.EsExito);
+        Assert.Equal("EN_EVALUACION", borradorFuturo.Valor.Estado);
+
+        var activarAntesDeVigencia = await servicio.ActivarProductoAhorro(
+            new ActivarProductoAhorroComando(Guid.CreateVersion7(), borradorFuturo.Valor.ProductoId, ctx.ResolucionId),
+            ct);
+        Assert.True(activarAntesDeVigencia.EsFallo);
+        Assert.Equal("E-AHO-VIGENCIA-INVALIDA", activarAntesDeVigencia.Error.Codigo);
+
+        var activosTrasRechazo = await servicio.ConsultarProductosAhorro(soloActivos: true, ct);
+        Assert.True(activosTrasRechazo.EsExito);
+        Assert.Empty(activosTrasRechazo.Valor);
+
+        // 3. Producto vigente cuya única tasa cerró antes de la fecha operativa: reactivación rechazada por falta de tasa vigente.
+        var vigente = await servicio.DefinirProductoAhorro(
+            ComandoValido(ctx.ResolucionId, activar: true, codigo: "AHO_SIN_TASA_VIG") with { VigenteDesde = FechaHoy.AddDays(-10) },
+            ct);
+        Assert.True(vigente.EsExito);
+
+        var suspendido = await servicio.Suspender(
+            new SuspenderProductoAhorroComando(Guid.CreateVersion7(), vigente.Valor.ProductoId, ctx.ResolucionId),
+            ct);
+        Assert.True(suspendido.EsExito);
+
+        var tasaId = vigente.Valor.Componente!.Tasas[0].TasaId.ToString("D");
+        await conexion.ExecuteAsync(new CommandDefinition(
+            "UPDATE aho_tasa_ahorro SET vigente_hasta = @cierre WHERE tasa_id = @tasaId;",
+            new { cierre = FechaHoy.AddDays(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), tasaId },
+            cancellationToken: ct));
+
+        var reactivarSinTasaVigente = await servicio.ActivarProductoAhorro(
+            new ActivarProductoAhorroComando(Guid.CreateVersion7(), vigente.Valor.ProductoId, ctx.ResolucionId),
+            ct);
+        Assert.True(reactivarSinTasaVigente.EsFallo);
+        Assert.Equal("E-AHO-TASA-NO-VIGENTE", reactivarSinTasaVigente.Error.Codigo);
+
+        var activosFinales = await servicio.ConsultarProductosAhorro(soloActivos: true, ct);
+        Assert.True(activosFinales.EsExito);
+        Assert.Empty(activosFinales.Valor);
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-38/CA-1")]
+    [Trait("Criterio", "SCRUM-38/CA-2")]
+    [Trait("Criterio", "SCRUM-38/CA-4")]
     public async Task AutorizacionYOrganoCompetente_RechazaPermisoFaltanteYOrganoNoCompetente()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -448,16 +517,60 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", resControl.Error.Codigo);
 
             // 3. Resolución sin cuórum en órgano DIRECTIVO.
-            var resSinQuorum = await SembrarResolucion(conexion, "DIRECTIVO", quorum: 0, ct);
+            var resSinQuorum = await SembrarResolucion(conexion, "DIRECTIVO", quorum: 0, ct, materia: "REGLAMENTO");
             var sinQuorum = await servicio.DefinirProductoAhorro(ComandoValido(resSinQuorum, activar: false), ct);
             Assert.True(sinQuorum.EsFallo);
             Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", sinQuorum.Error.Codigo);
 
-            // 4. Resolución cuya materia no pertenece al ámbito de normas/ahorro (e.g. CREDITO).
-            var resMateriaAjena = await SembrarResolucion(conexion, "DIRECTIVO", quorum: 1, ct, materia: "CREDITO");
-            var materiaAjena = await servicio.DefinirProductoAhorro(ComandoValido(resMateriaAjena, activar: false), ct);
-            Assert.True(materiaAjena.EsFallo);
-            Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", materiaAjena.Error.Codigo);
+            // 4. Resolución en sesión INFORMATIVA (no vinculante, SEPS-2025-0148 Art. 20 c).
+            var resInformativa = await SembrarResolucion(conexion, "GOBIERNO", quorum: 1, ct, materia: "REGLAMENTO", claseSesion: "INFORMATIVA");
+            var informativa = await servicio.DefinirProductoAhorro(ComandoValido(resInformativa, activar: false), ct);
+            Assert.True(informativa.EsFallo);
+            Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", informativa.Error.Codigo);
+
+            // 5. Resolución sin mayoría favorable (SEPS-2025-0148 Art. 35).
+            var resSinMayoria = await SembrarResolucion(conexion, "DIRECTIVO", quorum: 1, ct, materia: "REGLAMENTO", votosFavor: 4, votosContra: 4);
+            var sinMayoria = await servicio.DefinirProductoAhorro(ComandoValido(resSinMayoria, activar: false), ct);
+            Assert.True(sinMayoria.EsFallo);
+            Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", sinMayoria.Error.Codigo);
+
+            // 6. Resolución válida de otro trámite (CREDITO u OTRA) rechazada en definición (CA-1), suspensión (CA-2) y retiro (CA-4).
+            var resMateriaCredito = await SembrarResolucion(conexion, "DIRECTIVO", quorum: 1, ct, materia: "CREDITO");
+            var materiaCredito = await servicio.DefinirProductoAhorro(ComandoValido(resMateriaCredito, activar: false), ct);
+            Assert.True(materiaCredito.EsFallo);
+            Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", materiaCredito.Error.Codigo);
+
+            var resMateriaOtra = await SembrarResolucion(conexion, "DIRECTIVO", quorum: 1, ct, materia: "OTRA");
+            var materiaOtraDefinir = await servicio.DefinirProductoAhorro(ComandoValido(resMateriaOtra, activar: false), ct);
+            Assert.True(materiaOtraDefinir.EsFallo);
+            Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", materiaOtraDefinir.Error.Codigo);
+
+            // 7. Resolución pertinente (REGLAMENTO / TASAS) aceptada frente a otra válida de trámite distinto (OTRA).
+            var resReglamento = await SembrarResolucion(conexion, "DIRECTIVO", quorum: 1, ct, materia: "REGLAMENTO");
+            var resTasas = await SembrarResolucion(conexion, "GOBIERNO", quorum: 1, ct, materia: "TASAS");
+
+            var creado = await servicio.DefinirProductoAhorro(ComandoValido(resReglamento, activar: true, codigo: "AHO_RES_VAL"), ct);
+            Assert.True(creado.EsExito);
+
+            var suspenderConOtra = await servicio.Suspender(
+                new SuspenderProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resMateriaOtra), ct);
+            Assert.True(suspenderConOtra.EsFallo);
+            Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", suspenderConOtra.Error.Codigo);
+
+            var suspenderValido = await servicio.Suspender(
+                new SuspenderProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resTasas), ct);
+            Assert.True(suspenderValido.EsExito);
+            Assert.Equal("SUSPENDIDO", suspenderValido.Valor.Estado);
+
+            var retirarConOtra = await servicio.RetirarProducto(
+                new RetirarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resMateriaOtra), ct);
+            Assert.True(retirarConOtra.EsFallo);
+            Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", retirarConOtra.Error.Codigo);
+
+            var retirarValido = await servicio.RetirarProducto(
+                new RetirarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resReglamento), ct);
+            Assert.True(retirarValido.EsExito);
+            Assert.Equal("RETIRADO", retirarValido.Valor.Estado);
         }
     }
 
@@ -676,7 +789,10 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         string tipoOrgano,
         int quorum,
         CancellationToken ct,
-        string materia = "OTRA")
+        string materia = "REGLAMENTO",
+        string claseSesion = "ORDINARIA",
+        int votosFavor = 8,
+        int votosContra = 0)
     {
         var organo = Guid.CreateVersion7();
         var reunion = Guid.CreateVersion7();
@@ -687,24 +803,27 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             INSERT INTO gob_organo (organo_id, tipo, es_unipersonal, modalidad_asamblea)
             VALUES (@organo, @tipoOrgano, 0, 'SOCIOS');
             INSERT INTO gob_sesion (sesion_id, organo_id, clase, modalidad, inicio, socios_habilitados, presentes, quorum, convocatoria_numero)
-            VALUES (@reunion, @organo, 'ORDINARIA', 'PRESENCIAL', '2026-11-26T09:00:00.000Z', 10, 8, @quorum, 1);
+            VALUES (@reunion, @organo, @claseSesion, 'PRESENCIAL', '2026-11-26T09:00:00.000Z', 10, 8, @quorum, 1);
             INSERT INTO cmp_archivo_digital (archivo_id, nombre, tipo_documental, clasificacion, huella, tamano_bytes,
                 registrado_por, politica_retencion_id)
             VALUES (@acta, 'Acta producto ahorro', 'ACTA', 'INTERNA', @huella, 128, @sistema,
                 (SELECT politica_retencion_id FROM aud_politica_retencion WHERE tipo_registro = 'CONTABLE' AND soporte = 'DIGITAL'));
             INSERT INTO gob_resolucion_organo (resolucion_id, sesion_id, numero, materia, texto,
                 votos_favor, votos_contra, abstenciones, voto_secreto, archivo_id)
-            VALUES (@resolucion, @reunion, 'RES-D12-01', @materia, 'Aprueba condiciones del producto de ahorro.', 8, 0, 0, 0, @acta);
+            VALUES (@resolucion, @reunion, 'RES-D12-01', @materia, 'Aprueba condiciones del producto de ahorro.', @votosFavor, @votosContra, 0, 0, @acta);
             """,
             new
             {
                 organo = organo.ToString("D"),
                 tipoOrgano,
                 reunion = reunion.ToString("D"),
+                claseSesion,
                 quorum,
                 acta = acta.ToString("D"),
                 resolucion = resolucion.ToString("D"),
                 materia,
+                votosFavor,
+                votosContra,
                 sistema = SesionActual.UsuarioSistemaId.ToString("D"),
                 huella = SesionActual.CalcularHuellaToken(SesionActual.GenerarTokenOpaco()),
             },

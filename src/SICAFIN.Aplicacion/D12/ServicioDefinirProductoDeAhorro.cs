@@ -213,14 +213,14 @@ public sealed class ServicioDefinirProductoDeAhorro(
                 if (!await productos.EsResolucionDeOrganoCompetente(tx, comando.ResolucionId, token).ConfigureAwait(false))
                 {
                     return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
-                        "La definición del producto requiere una resolución vigente de Asamblea u Órgano directivo con cuórum.");
+                        "La definición del producto requiere una resolución aprobada con cuórum y materia REGLAMENTO o TASAS de Asamblea u Órgano directivo en sesión no informativa.");
                 }
 
                 if (comando.EvaluacionRiesgo?.ResolucionId is { } evalResId &&
                     !await productos.EsResolucionDeOrganoCompetente(tx, evalResId, token).ConfigureAwait(false))
                 {
                     return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
-                        "La resolución vinculada a la evaluación de riesgo debe corresponder a un órgano competente con cuórum.");
+                        "La resolución vinculada a la evaluación de riesgo debe corresponder a un órgano competente con cuórum, mayoría favorable y materia REGLAMENTO o TASAS.");
                 }
 
                 var productoId = Guid.CreateVersion7();
@@ -303,6 +303,12 @@ public sealed class ServicioDefinirProductoDeAhorro(
                     {
                         return activacion.Error;
                     }
+
+                    if (componente.TasaVigente(fechaOperativa.Value) is null)
+                    {
+                        return Error.Funcional("E-AHO-TASA-NO-VIGENTE",
+                            "El producto debe tener una tasa pasiva vigente en la fecha operativa abierta antes de activarse.");
+                    }
                 }
 
                 await productos.Insertar(tx, producto, token).ConfigureAwait(false);
@@ -350,7 +356,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
                 if (!await productos.EsResolucionDeOrganoCompetente(tx, comando.ResolucionId, token).ConfigureAwait(false))
                 {
                     return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
-                        "La activación del producto requiere una resolución vigente de Asamblea u Órgano directivo con cuórum.");
+                        "La activación del producto requiere una resolución aprobada con cuórum y materia REGLAMENTO o TASAS de Asamblea u Órgano directivo en sesión no informativa.");
                 }
 
                 var producto = await productos.ObtenerPorId(tx, comando.ProductoId, token).ConfigureAwait(false);
@@ -379,7 +385,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
                         !await productos.EsResolucionDeOrganoCompetente(tx, evalResId, token).ConfigureAwait(false))
                     {
                         return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
-                            "La resolución de la evaluación de riesgo debe corresponder a un órgano competente con cuórum.");
+                            "La resolución de la evaluación de riesgo debe corresponder a un órgano competente con cuórum, mayoría favorable y materia REGLAMENTO o TASAS.");
                     }
 
                     var evalResultado = EvaluacionRiesgoProducto.Crear(
@@ -415,6 +421,12 @@ public sealed class ServicioDefinirProductoDeAhorro(
                 if (activacion.EsFallo)
                 {
                     return activacion.Error;
+                }
+
+                if (componente.TasaVigente(fechaOperativa.Value) is null)
+                {
+                    return Error.Funcional("E-AHO-TASA-NO-VIGENTE",
+                        "El producto debe tener una tasa pasiva vigente en la fecha operativa abierta antes de activarse.");
                 }
 
                 componente.ActualizarEstadoActivo(true, comando.ResolucionId);
@@ -454,7 +466,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
                 if (!await productos.EsResolucionDeOrganoCompetente(tx, comando.ResolucionId, token).ConfigureAwait(false))
                 {
                     return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
-                        "La suspensión del producto requiere una resolución vigente de Asamblea u Órgano directivo con cuórum.");
+                        "La suspensión del producto requiere una resolución aprobada con cuórum y materia REGLAMENTO o TASAS de Asamblea u Órgano directivo en sesión no informativa.");
                 }
 
                 var producto = await productos.ObtenerPorId(tx, comando.ProductoId, token).ConfigureAwait(false);
@@ -509,7 +521,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
                 if (!await productos.EsResolucionDeOrganoCompetente(tx, comando.ResolucionId, token).ConfigureAwait(false))
                 {
                     return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
-                        "El retiro del producto requiere una resolución vigente de Asamblea u Órgano directivo con cuórum.");
+                        "El retiro del producto requiere una resolución aprobada con cuórum y materia REGLAMENTO o TASAS de Asamblea u Órgano directivo en sesión no informativa.");
                 }
 
                 var producto = await productos.ObtenerPorId(tx, comando.ProductoId, token).ConfigureAwait(false);
@@ -573,7 +585,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
                 if (!await productos.EsResolucionDeOrganoCompetente(tx, comando.ResolucionId, token).ConfigureAwait(false))
                 {
                     return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
-                        "La fijación de tasa requiere una resolución vigente de Asamblea u Órgano directivo con cuórum.");
+                        "La fijación de tasa requiere una resolución aprobada con cuórum y materia REGLAMENTO o TASAS de Asamblea u Órgano directivo en sesión no informativa.");
                 }
 
                 var producto = await productos.ObtenerPorId(tx, comando.ProductoId, token).ConfigureAwait(false);

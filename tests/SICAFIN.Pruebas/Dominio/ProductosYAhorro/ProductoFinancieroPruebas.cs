@@ -77,6 +77,31 @@ public sealed class ProductoFinancieroPruebas
     }
 
     [Fact]
+    [Trait("Criterio", "SCRUM-38/CA-1")]
+    public void Activar_ConInicioDeVigenciaPosteriorAFechaOperativa_RechazaSinCambiarEstado()
+    {
+        var resolucion = Guid.CreateVersion7();
+        var inicioFuturo = FechaBase.AddDays(5);
+        var producto = ProductoFinanciero.CrearAhorro(
+            Guid.CreateVersion7(),
+            "AHO_FUTURO",
+            "Ahorro vigencia futura",
+            Dinero.DeCentavos(500),
+            inicioFuturo,
+            resolucion).Valor;
+        Assert.True(producto.AsociarEvaluacionRiesgo(CrearEvaluacion(producto.ProductoId, resolucion)).EsExito);
+
+        var antesDeVigencia = producto.Activar(existeOtroProductoAhorroActivo: false, FechaBase, resolucion);
+        Assert.True(antesDeVigencia.EsFallo);
+        Assert.Equal("E-AHO-VIGENCIA-INVALIDA", antesDeVigencia.Error.Codigo);
+        Assert.Equal(EstadoProductoFinanciero.EnEvaluacion, producto.Estado);
+
+        var enVigencia = producto.Activar(existeOtroProductoAhorroActivo: false, inicioFuturo, resolucion);
+        Assert.True(enVigencia.EsExito);
+        Assert.Equal(EstadoProductoFinanciero.Activo, producto.Estado);
+    }
+
+    [Fact]
     [Trait("Criterio", "SCRUM-38/CA-9")]
     public void Activar_CuandoYaExisteOtroProductoAhorroActivo_Rechaza()
     {

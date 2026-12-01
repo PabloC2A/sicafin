@@ -342,7 +342,8 @@ public sealed class ProductoFinanciero
 
     /// <summary>
     /// Activa el producto desde <c>EN_EVALUACION</c> o <c>SUSPENDIDO</c> (<c>ES-14</c>) verificando
-    /// evaluación de riesgo previa o coetánea (<c>CA-3</c>) y unicidad de ahorro activo (<c>CA-9</c>).
+    /// vigencia en la fecha operativa (<c>CA-1</c>), evaluación de riesgo previa o coetánea (<c>CA-3</c>)
+    /// y unicidad de ahorro activo (<c>CA-9</c>).
     /// </summary>
     public Resultado Activar(
         bool existeOtroProductoAhorroActivo,
@@ -376,6 +377,12 @@ public sealed class ProductoFinanciero
         {
             return Error.Funcional("E-AHO-EVALUACION-RIESGO",
                 "La evaluación de riesgo debe haberse emitido con fecha igual o anterior a la activación efectiva.");
+        }
+
+        if (VigenteDesde > fechaEfectivaActivacion || (VigenteHasta is { } hasta && hasta < fechaEfectivaActivacion))
+        {
+            return Error.Funcional("E-AHO-VIGENCIA-INVALIDA",
+                "El producto solo puede activarse cuando su vigencia cubre la fecha operativa abierta.");
         }
 
         if (Tipo == TipoProductoFinanciero.Ahorro && existeOtroProductoAhorroActivo)

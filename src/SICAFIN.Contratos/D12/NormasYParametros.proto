@@ -96,7 +96,7 @@ message RetirarProductoAhorroSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string producto_id = 2;
   string resolucion_id = 3;
-  string vigente_hasta = 4; // Opcional AAAA-MM-DD; por defecto fecha actual UTC si es >= vigente_desde
+  string vigente_hasta = 4; // Opcional AAAA-MM-DD; por defecto el mayor entre la fecha operativa abierta (ADR-036) y vigente_desde
 }
 
 message FijarTasaAhorroSolicitud {
