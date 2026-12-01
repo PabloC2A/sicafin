@@ -29,7 +29,7 @@ public sealed class CatalogosExternosEscritorioPruebas
         {
             using var composicion = new Composicion(new Transporte(rol, permiso));
             await EntrarAsync(composicion);
-            Assert.DoesNotContain(composicion.ModeloPrincipal.Pantallas, p => p.Titulo is "Catálogos externos" or "Cargar catálogo externo");
+            Assert.DoesNotContain(composicion.ModeloPrincipal.Pantallas, p => p.Titulo is "Catálogos externos" or "Cargar catálogo externo" or "Consultar traducción de códigos");
         });
 
     [Fact]
@@ -155,6 +155,67 @@ public sealed class CatalogosExternosEscritorioPruebas
         });
 
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-36/CA-1")]
+    public Task Traduccion_UsaFechaDelHechoYNoConservaResultadosDeUnaConsultaAnterior() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var transporte = new Transporte("ADMINISTRADOR_SISTEMA", true);
+            using var composicion = new Composicion(transporte);
+            await EntrarAsync(composicion);
+            var modelo = composicion.ModeloPrincipal;
+            modelo.AbrirPantallaCommand.Execute(Assert.Single(modelo.Pantallas, p => p.Titulo == "Consultar traducción de códigos"));
+            var ventana = composicion.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var controles = ventana.GetVisualDescendants().OfType<TextBox>().ToDictionary(c => c.Name!);
+                var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Assert.Single(
+                    ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarTraduccion").Command);
+                controles["ListaInterna"].Text = " DESTINOS ";
+                controles["ValorInterno"].Text = "P";
+                controles["FechaHecho"].Text = "2026-02-30";
+                Assert.Equal(200, controles["CodigoEnte"].MaxLength);
+                controles["CodigoEnte"].Text = " SEPS ";
+                controles["NumeroCatalogo"].Text = "018";
+
+                await consultar.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Empty(transporte.FechasTraduccion);
+                Assert.Contains("Ingrese la fecha del hecho en formato AAAA-MM-DD.", Textos(ventana));
+
+                controles["FechaHecho"].Text = "2026-11-29";
+                await consultar.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains("001", Textos(ventana));
+                Assert.Contains("Crédito productivo", Textos(ventana));
+
+                controles["FechaHecho"].Text = "2026-11-27";
+                Dispatcher.UIThread.RunJobs();
+                Assert.DoesNotContain("001", Textos(ventana));
+                await consultar.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains("No encontramos una homologación para esa fecha.", Textos(ventana));
+
+                transporte.Salida = "red";
+                await consultar.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains("No se pudo consultar. Compruebe la conexión e intente nuevamente.", Textos(ventana));
+
+                transporte.Salida = "sesion";
+                await consultar.ExecuteAsync(null);
+                Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
+                Assert.Equal(["2026-11-29", "2026-11-27", "2026-11-27", "2026-11-27"], transporte.FechasTraduccion);
+                Assert.False(modelo.PuedeVerificarCaptura);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+
     private static string?[] Textos(Window ventana) =>
         [.. ventana.GetVisualDescendants().OfType<TextBlock>().Select(c => c.Text),
          .. ventana.GetVisualDescendants().OfType<SelectableTextBlock>().Select(c => c.Text)];
@@ -172,6 +233,7 @@ public sealed class CatalogosExternosEscritorioPruebas
     {
         public string? Salida { get; set; }
         public List<string> Filtros { get; } = [];
+        public List<string> FechasTraduccion { get; } = [];
 
         public string? EscenarioCarga { get; init; }
         public bool ConfirmarRecibo { get; set; }
@@ -201,6 +263,11 @@ public sealed class CatalogosExternosEscritorioPruebas
                 return await ProbarCargaAsync(request, metodo, cancellationToken);
             }
 
+
+            if (metodo == "TraducirCodigoExterno")
+            {
+                return await ProbarTraduccionAsync(request, cancellationToken);
+            }
 
             Assert.Equal("/sicafin.d13.v1.ServicioSeguridadYAdministracion/ListarCatalogosExternos", request.RequestUri.AbsolutePath);
             Assert.Equal("sesion-sintetica", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
@@ -263,6 +330,30 @@ public sealed class CatalogosExternosEscritorioPruebas
                 "rechazo" => Grpc(Mensaje("D13.CargarCatalogoExternoRespuesta", ("error",
                     Mensaje("Comun.Error", ("codigo", "E-CMP-HOM-NO-ENCONTRADA"), ("mensaje", "La traducción no pudo verificarse."))))),
                 _ => Grpc(Mensaje("D13.CargarCatalogoExternoRespuesta", ("exito", true), ("codigo_verificado", "001"))),
+            };
+        }
+
+        private async Task<HttpResponseMessage> ProbarTraduccionAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Assert.Equal("/sicafin.d13.v1.ServicioSeguridadYAdministracion/TraducirCodigoExterno", request.RequestUri!.AbsolutePath);
+            Assert.Equal("sesion-sintetica", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
+            var bytes = await request.Content!.ReadAsByteArrayAsync(ct);
+            var solicitud = Mensaje("D13.TraducirCodigoExternoSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
+            Assert.Equal("DESTINOS", Campo(solicitud, "lista_interna"));
+            Assert.Equal("P", Campo(solicitud, "valor_interno"));
+            Assert.Equal("SEPS", Campo(solicitud, "ente_codigo"));
+            Assert.Equal("018", Campo(solicitud, "catalogo_numero"));
+            var fecha = (string)Campo(solicitud, "fecha_hecho");
+            FechasTraduccion.Add(fecha);
+            const string tipo = "D13.TraducirCodigoExternoRespuesta";
+            return Salida switch
+            {
+                "red" => Grpc(Mensaje(tipo), "14"),
+                "sesion" => Grpc(Mensaje(tipo, ("error", Mensaje("Comun.Error",
+                    ("codigo", "E-SEG-SESION-VENCIDA"), ("mensaje", "La sesión caducó."))))),
+                _ when fecha == "2026-11-29" => Grpc(Mensaje(tipo, ("exito", true), ("encontrado", true),
+                    ("codigo_externo", "001"), ("descripcion", "Crédito productivo"), ("catalogo_numero", "018"))),
+                _ => Grpc(Mensaje(tipo, ("exito", true))),
             };
         }
 
