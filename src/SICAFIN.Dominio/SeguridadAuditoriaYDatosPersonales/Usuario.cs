@@ -31,12 +31,16 @@ public sealed class Usuario
     /// <summary>Identificador reservado de la cuenta técnica interna <c>sistema</c>.</summary>
     public static readonly Guid UsuarioSistemaId = Guid.Parse("4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1");
 
-    /// <summary>Permisos habilitados para desbloquear un usuario bloqueado (CA-4, RNF-08).</summary>
+    /// <summary>Permiso granular de CU-D13.9 Desbloquear o dar de baja a un usuario (SCRUM-142).</summary>
+    public const string PermisoDesbloquearODarDeBaja = "d13.desbloquear_o_dar_de_baja_a_un_usuario";
+
+    /// <summary>Permisos habilitados para desbloquear un usuario bloqueado (CA-4, RNF-08, SCRUM-142).</summary>
     private static readonly HashSet<string> PermisosDesbloqueo = new(StringComparer.Ordinal)
     {
         "d13.desbloquear_usuario",
         "d13.administrar_usuarios",
         "d13.administrar_usuarios_y_roles",
+        PermisoDesbloquearODarDeBaja,
     };
 
     private readonly List<AsignacionRolUsuario> _asignacionesRol = [];
@@ -99,7 +103,7 @@ public sealed class Usuario
     public DateOnly FechaAlta { get; }
 
     /// <summary>Fecha de baja si el usuario fue retirado del servicio activo.</summary>
-    public DateOnly? FechaBaja { get; }
+    public DateOnly? FechaBaja { get; private set; }
 
     /// <summary>Indica si corresponde a una persona natural habilitada para acceso interactivo.</summary>
     public bool EsPersonaNatural { get; }
@@ -231,6 +235,73 @@ public sealed class Usuario
 
         Estado = EstadoUsuario.Activo;
         return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Da de baja definitiva al usuario desde <see cref="EstadoUsuario.Activo"/> o
+    /// <see cref="EstadoUsuario.Bloqueado"/> (ES-10, CU-D13.9, SCRUM-142), impidiendo dejar
+    /// al sistema sin administrador activo y cerrando sus asignaciones de rol sin borrar historial.
+    /// </summary>
+    public Resultado<IReadOnlyList<AsignacionRolUsuario>> DarDeBaja(
+        DateOnly fechaBaja,
+        DateOnly fechaOperativa,
+        bool esUnicoAdministradorActivo)
+    {
+        if (EsCuentaTecnica)
+        {
+            return Error.Funcional(
+                "E-SEG-CUENTA-TECNICA",
+                "La cuenta técnica del sistema no admite baja administrativa.");
+        }
+
+        if (Estado == EstadoUsuario.Baja || FechaBaja is not null)
+        {
+            return Error.Funcional(
+                "E-SEG-ESTADO-INVALIDO",
+                "El usuario ya se encuentra dado de baja.");
+        }
+
+        if (fechaOperativa == default)
+        {
+            return Error.Funcional(
+                CodigosError.Reg013,
+                "No existe una fecha operativa abierta para ejecutar la baja del usuario.");
+        }
+
+        if (fechaBaja == default || fechaBaja < FechaAlta || fechaBaja != fechaOperativa)
+        {
+            return Error.Funcional(
+                "E-SEG-FECHA-BAJA-INVALIDA",
+                "La fecha de baja debe coincidir con la fecha operativa vigente y no puede ser anterior a la fecha de alta del usuario.");
+        }
+
+        if (esUnicoAdministradorActivo)
+        {
+            return Error.Funcional(
+                "E-SEG-ULTIMO-ADMINISTRADOR",
+                "No se puede dar de baja al único administrador del sistema activo.");
+        }
+
+        Estado = EstadoUsuario.Baja;
+        FechaBaja = fechaBaja;
+
+        var fechaCierre = fechaBaja.AddDays(-1);
+        var cerradas = new List<AsignacionRolUsuario>();
+        for (var i = 0; i < _asignacionesRol.Count; i++)
+        {
+            var actual = _asignacionesRol[i];
+            // Desde se conserva intacto por historial y disparadores SQLite (trg_aud_usuario_rol__incompatible_update,
+            // CHECK (hasta >= desde)); la vigencia efectiva queda cerrada por aud_usuario.estado = 'ACTIVO' AND aud_usuario.fecha_baja IS NULL.
+            var nuevoHasta = actual.Desde < fechaBaja ? fechaCierre : actual.Desde;
+            if (actual.Hasta is null || actual.Hasta.Value > nuevoHasta)
+            {
+                var cerrada = actual with { Hasta = nuevoHasta };
+                _asignacionesRol[i] = cerrada;
+                cerradas.Add(cerrada);
+            }
+        }
+
+        return Resultado<IReadOnlyList<AsignacionRolUsuario>>.Exito(cerradas);
     }
 
     /// <summary>

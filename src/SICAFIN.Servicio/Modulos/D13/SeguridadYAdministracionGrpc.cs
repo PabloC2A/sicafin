@@ -19,6 +19,7 @@ namespace SICAFIN.Servicio.Modulos.D13;
 public sealed partial class SeguridadYAdministracionGrpc(
     ServicioIniciarSesion servicioIniciarSesion,
     ServicioAdministrarUsuariosYRoles servicioAdministrarUsuariosYRoles,
+    ServicioDesbloquearODarDeBajaAUnUsuario servicioDesbloquearODarDeBaja,
     ServicioConfigurarInstitucionYOficinas servicioConfigurarInstitucion,
     ServicioMantenerCatalogosExternos servicioCatalogosExternos,
     ValidadorSesion validadorSesion,
@@ -504,6 +505,85 @@ public sealed partial class SeguridadYAdministracionGrpc(
             Estado = ParsearEstadoContrato(datos.Estado),
             FechaCierre = FormatearFecha(datos.FechaCierre),
             RolSuplidoHasta = datos.RolSuplidoHasta is { } hasta ? FormatearFecha(hasta) : string.Empty,
+        };
+    }
+
+    /// <summary>Desbloquea un usuario bloqueado o registra su baja definitiva (<c>CU-D13.9</c>, <c>SCRUM-142</c>).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<GestionarAccesoUsuarioRespuesta> GestionarAccesoUsuario(
+        GestionarAccesoUsuarioSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!TryParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return new GestionarAccesoUsuarioRespuesta { Exito = false, Error = ErrorComandoId() };
+        }
+
+        if (!TryParsearUuid(request.UsuarioId, out var usuarioId))
+        {
+            return new GestionarAccesoUsuarioRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-SEG-USUARIO-OBLIGATORIO", "El identificador del usuario debe ser un UUID válido."),
+            };
+        }
+
+        AccionAccesoUsuario accion;
+        switch (request.Accion)
+        {
+            case AccionAccesoUsuarioContrato.AccionAccesoUsuarioDesbloquear:
+                accion = AccionAccesoUsuario.Desbloquear;
+                break;
+            case AccionAccesoUsuarioContrato.AccionAccesoUsuarioDarDeBaja:
+                accion = AccionAccesoUsuario.DarDeBaja;
+                break;
+            default:
+                return new GestionarAccesoUsuarioRespuesta
+                {
+                    Exito = false,
+                    Error = CrearErrorFuncional("E-SEG-ACCION-INVALIDA", "La acción de acceso solicitada no es válida."),
+                };
+        }
+
+        DateOnly? fechaBaja = null;
+        if (!string.IsNullOrWhiteSpace(request.FechaBaja))
+        {
+            if (!TryParsearFecha(request.FechaBaja, out var fechaParseada))
+            {
+                return new GestionarAccesoUsuarioRespuesta
+                {
+                    Exito = false,
+                    Error = CrearErrorFuncional("E-SEG-FECHA-BAJA-INVALIDA", "La fecha de baja debe usar el formato yyyy-MM-dd."),
+                };
+            }
+
+            fechaBaja = fechaParseada;
+        }
+
+        var resultado = await servicioDesbloquearODarDeBaja.GestionarAccesoParaServicio(
+            new GestionarAccesoUsuarioComando(comandoId, usuarioId, accion, fechaBaja),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!resultado.Exito || resultado.Datos is null)
+        {
+            return new GestionarAccesoUsuarioRespuesta { Exito = false, Error = MapearError(resultado) };
+        }
+
+        var datos = resultado.Datos;
+        return new GestionarAccesoUsuarioRespuesta
+        {
+            Exito = true,
+            UsuarioId = datos.UsuarioId.ToString("D"),
+            NombreUsuario = datos.NombreUsuario,
+            Estado = datos.Estado,
+            FechaBaja = datos.FechaBaja is { } fb ? FormatearFecha(fb) : string.Empty,
+            RequiereCambioClave = datos.RequiereCambioClave,
+            IntentosFallidosActuales = datos.IntentosFallidosActuales,
+            RolesCerrados = datos.RolesCerrados,
+            SesionesCerradas = datos.SesionesCerradas,
         };
     }
 

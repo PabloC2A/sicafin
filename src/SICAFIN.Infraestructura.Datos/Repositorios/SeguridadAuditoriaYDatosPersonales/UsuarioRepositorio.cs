@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using Dapper;
+using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
@@ -9,9 +10,9 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPer
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para la raíz de agregado <see cref="Usuario"/>
-/// (<c>aud_usuario</c>, <c>aud_usuario_rol</c>; SCRUM-31, SCRUM-32, ADR-035).
+/// (<c>aud_usuario</c>, <c>aud_usuario_rol</c>; SCRUM-31, SCRUM-32, SCRUM-142, ADR-035).
 /// </summary>
-public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio
+public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio, IUsuarioAccesoRepositorio
 {
     private const string SqlObtenerPorNombreUsuario = """
         SELECT u.usuario_id AS UsuarioId,
@@ -110,6 +111,107 @@ public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio
         UPDATE aud_usuario
         SET estado = @estado
         WHERE usuario_id = @usuarioId;
+        """;
+
+    private const string SqlActualizarEstadoYFechaBaja = """
+        UPDATE aud_usuario
+        SET estado = @estado,
+            fecha_baja = @fechaBaja
+        WHERE usuario_id = @usuarioId;
+        """;
+
+    private const string SqlObtenerFechaOperativaAbierta = """
+        SELECT fecha_negocio
+        FROM reg_fecha_operativa
+        WHERE estado = 'ABIERTA'
+        ORDER BY fecha_negocio DESC
+        LIMIT 1;
+        """;
+
+    private const string SqlUsuarioActivo = """
+        SELECT COUNT(*)
+        FROM aud_usuario
+        WHERE usuario_id = @usuarioId
+          AND estado = 'ACTIVO'
+          AND fecha_baja IS NULL;
+        """;
+
+    private const string SqlRolesVigentesActorEnFecha = """
+        SELECT DISTINCT r.nombre
+        FROM aud_usuario_rol ur
+        JOIN aud_usuario u ON u.usuario_id = ur.usuario_id
+        JOIN aud_rol r ON r.rol_id = ur.rol_id
+        WHERE ur.usuario_id = @usuarioId
+          AND u.estado = 'ACTIVO'
+          AND u.fecha_baja IS NULL
+          AND @fechaOperativa BETWEEN ur.desde AND COALESCE(ur.hasta, '9999-12-31');
+        """;
+
+    private const string SqlPermisosVigentesActorEnFecha = """
+        SELECT DISTINCT rp.permiso
+        FROM aud_usuario_rol ur
+        JOIN aud_usuario u ON u.usuario_id = ur.usuario_id
+        JOIN aud_rol_permiso rp ON rp.rol_id = ur.rol_id
+        WHERE ur.usuario_id = @usuarioId
+          AND u.estado = 'ACTIVO'
+          AND u.fecha_baja IS NULL
+          AND @fechaOperativa BETWEEN ur.desde AND COALESCE(ur.hasta, '9999-12-31');
+        """;
+
+    private const string SqlTieneRolVigenteEnFecha = """
+        SELECT COUNT(*)
+        FROM aud_usuario_rol ur
+        JOIN aud_usuario u ON u.usuario_id = ur.usuario_id
+        JOIN aud_rol r ON r.rol_id = ur.rol_id
+        WHERE ur.usuario_id = @usuarioId
+          AND u.estado = 'ACTIVO'
+          AND u.fecha_baja IS NULL
+          AND r.nombre = @nombreRol
+          AND @fechaOperativa BETWEEN ur.desde AND COALESCE(ur.hasta, '9999-12-31');
+        """;
+
+    private const string SqlContarOtrosAdministradoresActivos = """
+        SELECT COUNT(DISTINCT u.usuario_id)
+        FROM aud_usuario u
+        JOIN aud_usuario_rol ur ON ur.usuario_id = u.usuario_id
+        JOIN aud_rol r ON r.rol_id = ur.rol_id
+        WHERE u.usuario_id <> @excluirUsuarioId
+          AND u.usuario_id <> @usuarioSistemaId
+          AND u.estado = 'ACTIVO'
+          AND u.fecha_baja IS NULL
+          AND r.nombre = @nombreRolAdmin
+          AND @fechaOperativa BETWEEN ur.desde AND COALESCE(ur.hasta, '9999-12-31');
+        """;
+
+    private const string SqlCerrarSuplenciasVigentes = """
+        UPDATE aud_suplencia_rol
+        SET estado = 'REVOCADA',
+            cerrado_por = @cerradoPor,
+            fecha_cierre = CASE WHEN desde > @fechaCierre THEN desde ELSE @fechaCierre END
+        WHERE usuario_suplente_id = @usuarioId
+          AND estado = 'VIGENTE';
+        """;
+
+    private const string SqlCerrarSesionesActivas = """
+        UPDATE aud_sesion_usuario
+        SET fin = @finUtc
+        WHERE usuario_id = @usuarioId
+          AND fin IS NULL
+          AND resultado = 'EXITO'
+          AND sesion_usuario_id <> @sesionSistemaId;
+        """;
+
+    private const string SqlContarIntentosFallidosRecientes = """
+        SELECT COUNT(*)
+        FROM aud_sesion_usuario
+        WHERE usuario_id = @usuarioId
+          AND resultado = 'FALLO'
+          AND rowid > COALESCE(
+              (SELECT MAX(rowid)
+               FROM aud_sesion_usuario
+               WHERE usuario_id = @usuarioId
+                 AND resultado IN ('EXITO', 'BLOQUEO')),
+              0);
         """;
 
     private const string SqlEsAdministradorVigente = """
@@ -399,6 +501,180 @@ public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio
             ct).ConfigureAwait(false);
 
         return autorizado != 0;
+    }
+
+    /// <inheritdoc />
+    public async Task<DateOnly?> ObtenerFechaOperativaAbierta(
+        ITransaccionUnidadDeTrabajo transaccion,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var texto = await ConsultaSql.ConsultarUnoEnTransaccion<string?>(
+            transaccion,
+            SqlObtenerFechaOperativaAbierta,
+            parametros: null,
+            ct).ConfigureAwait(false);
+
+        return string.IsNullOrWhiteSpace(texto)
+            ? null
+            : DateOnly.ParseExact(texto, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    /// <inheritdoc />
+    public async Task<AutorizacionActorAcceso> ObtenerAutorizacionActorEnFecha(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var activo = await ConsultaSql.ConsultarEscalarEnTransaccion<long>(
+            transaccion,
+            SqlUsuarioActivo,
+            new { usuarioId },
+            ct).ConfigureAwait(false) > 0;
+
+        var roles = await ConsultaSql.ConsultarEnTransaccion<string>(
+            transaccion,
+            SqlRolesVigentesActorEnFecha,
+            new { usuarioId, fechaOperativa },
+            ct).ConfigureAwait(false);
+
+        var permisos = await ConsultaSql.ConsultarEnTransaccion<string>(
+            transaccion,
+            SqlPermisosVigentesActorEnFecha,
+            new { usuarioId, fechaOperativa },
+            ct).ConfigureAwait(false);
+
+        return new AutorizacionActorAcceso(
+            activo,
+            new HashSet<string>(roles, StringComparer.Ordinal),
+            new HashSet<string>(permisos, StringComparer.Ordinal));
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> TieneRolVigenteEnFecha(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        string nombreRol,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(nombreRol);
+
+        var conteo = await ConsultaSql.ConsultarEscalarEnTransaccion<long>(
+            transaccion,
+            SqlTieneRolVigenteEnFecha,
+            new { usuarioId, nombreRol, fechaOperativa },
+            ct).ConfigureAwait(false);
+
+        return conteo > 0;
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ContarOtrosAdministradoresActivos(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid excluirUsuarioId,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var conteo = await ConsultaSql.ConsultarEscalarEnTransaccion<long>(
+            transaccion,
+            SqlContarOtrosAdministradoresActivos,
+            new
+            {
+                excluirUsuarioId,
+                usuarioSistemaId = Usuario.UsuarioSistemaId,
+                nombreRolAdmin = Rol.NombreAdministradorSistema,
+                fechaOperativa,
+            },
+            ct).ConfigureAwait(false);
+
+        return checked((int)conteo);
+    }
+
+    /// <inheritdoc />
+    public Task ActualizarEstadoYFechaBaja(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Usuario usuario,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(usuario);
+
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlActualizarEstadoYFechaBaja,
+                new
+                {
+                    usuarioId = usuario.UsuarioId,
+                    estado = usuario.EstadoComoTexto(),
+                    fechaBaja = usuario.FechaBaja?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct));
+    }
+
+    /// <inheritdoc />
+    public Task<int> CerrarSuplenciasVigentes(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        Guid cerradoPor,
+        DateOnly fechaCierre,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlCerrarSuplenciasVigentes,
+                new { usuarioId, cerradoPor, fechaCierre },
+                transaccion.Transaccion,
+                cancellationToken: ct));
+    }
+
+    /// <inheritdoc />
+    public Task<int> CerrarSesionesActivas(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        DateTimeOffset finUtc,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlCerrarSesionesActivas,
+                new
+                {
+                    usuarioId,
+                    finUtc = finUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+                    sesionSistemaId = SesionUsuario.SesionTecnicaSistemaId,
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct));
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ContarIntentosFallidosRecientes(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid usuarioId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var conteo = await ConsultaSql.ConsultarEscalarEnTransaccion<long>(
+            transaccion,
+            SqlContarIntentosFallidosRecientes,
+            new { usuarioId },
+            ct).ConfigureAwait(false);
+
+        return checked((int)conteo);
     }
 
     private sealed record FilaUsuario(
