@@ -1,0 +1,142 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="Border.tarjeta">
+        <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadioGrande}" />
+        <Setter Property="Padding" Value="{DynamicResource RellenoTarjeta}" />
+    </Style>
+
+    <Style Selector="Border.tarjeta-metrica">
+        <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadioGrande}" />
+        <Setter Property="Padding" Value="{DynamicResource RellenoTarjeta}" />
+    </Style>
+
+    <!-- Resumen previo de una operación que el operador confirma antes de enviar. -->
+    <Style Selector="Border.resumen-operacion">
+        <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+        <Setter Property="Padding" Value="{DynamicResource Espacio16}" />
+    </Style>
+
+    <Style Selector="Border.metrica-resumen">
+        <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+        <Setter Property="Padding" Value="{DynamicResource Espacio12}" />
+        <Setter Property="MinHeight" Value="76" />
+    </Style>
+
+    <Style Selector="Border.tarjeta-herramientas">
+        <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadioGrande}" />
+        <Setter Property="Padding" Value="{DynamicResource RellenoTarjeta}" />
+    </Style>
+
+    <Style Selector="Border.tarjeta-kpi">
+        <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadioPequeno}" />
+        <Setter Property="Padding" Value="14,14,18,14" />
+        <Setter Property="MinWidth" Value="180" />
+    </Style>
+
+    <Style Selector="TextBlock.kpi-etiqueta">
+        <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="{DynamicResource TamanoTextoLeyenda}" />
+        <Setter Property="LetterSpacing" Value="0.8" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.kpi-valor">
+        <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="{DynamicResource TamanoKpi}" />
+        <Setter Property="FontFamily" Value="{DynamicResource FuenteCodigo}" />
+    </Style>
+
+    <Style Selector="TextBlock.kpi-subtexto">
+        <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+        <Setter Property="FontSize" Value="{DynamicResource TamanoTextoLeyenda}" />
+    </Style>
+
+    <Style Selector="Border.tarjeta-datos">
+        <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <Style Selector="Border.encabezado-tabla">
+        <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+        <Setter Property="CornerRadius" Value="8,8,0,0" />
+        <Setter Property="Padding" Value="14,10" />
+    </Style>
+
+    <Style Selector="Border.fila-datos">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{DynamicResource RellenoCeldaTabla}" />
+        <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoFilaTabla}" />
+    </Style>
+
+    <Style Selector="Border.fila-datos:pointerover">
+        <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+    </Style>
+
+    <Style Selector="Border.banner-informativo">
+        <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="18,14" />
+    </Style>
+
+    <Style Selector="TextBlock.banner-informativo-texto">
+        <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+        <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDenso}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="Border.banner-advertencia">
+        <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ColorAdvertencia}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="18,14" />
+    </Style>
+
+    <Style Selector="TextBlock.banner-advertencia-texto">
+        <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
+        <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDenso}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="Border.bloque-esqueleto">
+        <Setter Property="Background" Value="{DynamicResource ColorEsqueleto}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Style.Animations>
+            <Animation Duration="0:0:1.2" IterationCount="Infinite" PlaybackDirection="Alternate">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0.45" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="1" />
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+</Styles>
