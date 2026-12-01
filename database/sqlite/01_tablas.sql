@@ -545,8 +545,10 @@ CREATE TABLE aho_componente_ahorro (
     activo INTEGER NOT NULL CHECK (activo IN (0, 1)),
     retirable INTEGER NOT NULL CHECK (retirable IN (0, 1)),
     aporte_periodico INTEGER CHECK (aporte_periodico >= 0 AND abs(aporte_periodico) <= 999999999999999),
-    periodicidad TEXT NOT NULL CHECK (periodicidad IN ('MENSUAL', 'QUINCENAL', 'POR_REUNION')),
+    periodicidad TEXT CHECK (periodicidad IN ('MENSUAL', 'QUINCENAL', 'POR_REUNION')),
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),
+    saldo_minimo INTEGER NOT NULL DEFAULT 0 CHECK (saldo_minimo >= 0 AND abs(saldo_minimo) <= 999999999999999),
+    CHECK ((aporte_periodico IS NULL) = (periodicidad IS NULL)),
     FOREIGN KEY (producto_id) REFERENCES cmp_producto_financiero (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
@@ -561,7 +563,7 @@ CREATE TABLE aho_saldo_componente (
 CREATE TABLE aho_tasa_ahorro (
     tasa_id TEXT PRIMARY KEY CHECK (length(tasa_id) = 36),
     componente_id TEXT NOT NULL CHECK (length(componente_id) = 36),
-    tasa_nominal_anual INTEGER NOT NULL CHECK (abs(tasa_nominal_anual) <= 999999999),
+    tasa_nominal_anual INTEGER NOT NULL CHECK (tasa_nominal_anual >= 0 AND abs(tasa_nominal_anual) <= 999999999),
     vigente_desde TEXT NOT NULL CHECK (date(vigente_desde) IS vigente_desde),
     vigente_hasta TEXT CHECK (date(vigente_hasta) IS vigente_hasta),
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),

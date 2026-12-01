@@ -1782,7 +1782,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aho_componente_ahorro', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aho_componente_ahorro|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.componente_id AS TEXT) AS rid,
-               NULL AS ant, json_object('componente_id', NEW.componente_id, 'producto_id', NEW.producto_id, 'codigo', NEW.codigo, 'activo', NEW.activo, 'retirable', NEW.retirable, 'aporte_periodico', NEW.aporte_periodico, 'periodicidad', NEW.periodicidad, 'resolucion_id', NEW.resolucion_id) AS nue,
+               NULL AS ant, json_object('componente_id', NEW.componente_id, 'producto_id', NEW.producto_id, 'codigo', NEW.codigo, 'activo', NEW.activo, 'retirable', NEW.retirable, 'aporte_periodico', NEW.aporte_periodico, 'periodicidad', NEW.periodicidad, 'resolucion_id', NEW.resolucion_id, 'saldo_minimo', NEW.saldo_minimo) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -1792,7 +1792,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aho_componente_ahorro', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aho_componente_ahorro|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.componente_id AS TEXT) AS rid,
-               json_object('componente_id', OLD.componente_id, 'producto_id', OLD.producto_id, 'codigo', OLD.codigo, 'activo', OLD.activo, 'retirable', OLD.retirable, 'aporte_periodico', OLD.aporte_periodico, 'periodicidad', OLD.periodicidad, 'resolucion_id', OLD.resolucion_id) AS ant, json_object('componente_id', NEW.componente_id, 'producto_id', NEW.producto_id, 'codigo', NEW.codigo, 'activo', NEW.activo, 'retirable', NEW.retirable, 'aporte_periodico', NEW.aporte_periodico, 'periodicidad', NEW.periodicidad, 'resolucion_id', NEW.resolucion_id) AS nue,
+               json_object('componente_id', OLD.componente_id, 'producto_id', OLD.producto_id, 'codigo', OLD.codigo, 'activo', OLD.activo, 'retirable', OLD.retirable, 'aporte_periodico', OLD.aporte_periodico, 'periodicidad', OLD.periodicidad, 'resolucion_id', OLD.resolucion_id, 'saldo_minimo', OLD.saldo_minimo) AS ant, json_object('componente_id', NEW.componente_id, 'producto_id', NEW.producto_id, 'codigo', NEW.codigo, 'activo', NEW.activo, 'retirable', NEW.retirable, 'aporte_periodico', NEW.aporte_periodico, 'periodicidad', NEW.periodicidad, 'resolucion_id', NEW.resolucion_id, 'saldo_minimo', NEW.saldo_minimo) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -1802,7 +1802,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aho_componente_ahorro', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aho_componente_ahorro|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.componente_id AS TEXT) AS rid,
-               json_object('componente_id', OLD.componente_id, 'producto_id', OLD.producto_id, 'codigo', OLD.codigo, 'activo', OLD.activo, 'retirable', OLD.retirable, 'aporte_periodico', OLD.aporte_periodico, 'periodicidad', OLD.periodicidad, 'resolucion_id', OLD.resolucion_id) AS ant, NULL AS nue,
+               json_object('componente_id', OLD.componente_id, 'producto_id', OLD.producto_id, 'codigo', OLD.codigo, 'activo', OLD.activo, 'retirable', OLD.retirable, 'aporte_periodico', OLD.aporte_periodico, 'periodicidad', OLD.periodicidad, 'resolucion_id', OLD.resolucion_id, 'saldo_minimo', OLD.saldo_minimo) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
