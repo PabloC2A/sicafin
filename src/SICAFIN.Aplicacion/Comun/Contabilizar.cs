@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Buffers;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -41,8 +42,11 @@ public interface ITransaccionRepositorio
     /// <summary>Consulta la definición normativa de un tipo de transacción (<c>tes_tipo_transaccion</c>).</summary>
     Task<TipoTransaccionDatos?> ObtenerTipo(ITransaccionUnidadDeTrabajo tx, Guid tipoId, CancellationToken ct);
 
-    /// <summary>Verifica una solicitud de aprobación aprobada por segunda persona distinta del actor y aún no consumida.</summary>
-    Task<bool> EsSolicitudAprobacionValidaParaActor(
+    /// <summary>
+    /// Verifica una solicitud de aprobación aprobada por segunda persona distinta del actor y aún no consumida,
+    /// devolviendo el identificador del aprobador registrado en <c>aud_solicitud_aprobacion</c>.
+    /// </summary>
+    Task<Guid?> ObtenerAprobadorDeSolicitudValida(
         ITransaccionUnidadDeTrabajo tx,
         Guid solicitudAprobacionId,
         Guid actorId,
@@ -55,7 +59,20 @@ public interface ITransaccionRepositorio
     Task Insertar(ITransaccionUnidadDeTrabajo tx, Transaccion transaccion, CancellationToken ct);
 }
 
-/// <summary>Solicitud de contabilización dentro de una unidad de trabajo activa (<c>SD-C1</c>).</summary>
+/// <summary>
+/// Solicitud de contabilización dentro de una unidad de trabajo activa (<c>SD-C1</c>).
+/// <para>
+/// En <c>SCRUM-83</c> (criterio 5), <see cref="Contabilizar"/> restringe <paramref name="TipoAsiento"/> a
+/// <see cref="TipoAsiento.Diario"/> para los asientos automáticos emitidos bajo <c>AmbitoSistema()</c>;
+/// los demás tipos (<c>Ajuste</c>, <c>Provision</c>, <c>Depreciacion</c>, <c>Cierre</c>, <c>Reverso</c>)
+/// siguen disponibles en <see cref="AsientoContable"/> y <see cref="GeneradorAsientos"/> para sus casos de uso dedicados.
+/// </para>
+/// <para>
+/// Respecto a doble firma, <paramref name="AprobadoPor"/> se valida en dominio (<c>!= RegistradoPor</c>) y contra
+/// <c>aud_solicitud_aprobacion.aprobador_id</c>, pero su persistencia con valor no nulo en <c>tes_transaccion</c>
+/// depende de la excepción controlada de esquema rastreada en el issue #64 y de los flujos consumidores (<c>SCRUM-50</c>/<c>SCRUM-47</c>).
+/// </para>
+/// </summary>
 public sealed record SolicitudContabilizacion(
     Guid TipoId,
     Dinero Valor,
@@ -74,8 +91,7 @@ public sealed record SolicitudContabilizacion(
 public sealed record ComandoContabilizacion(
     Guid ComandoId,
     string Operacion,
-    SolicitudContabilizacion Solicitud,
-    string? HuellaEfectos = null);
+    SolicitudContabilizacion Solicitud);
 
 /// <summary>Resultado confirmado de una operación contabilizada por <see cref="Contabilizar"/>.</summary>
 public sealed record ResultadoContabilizacion(
@@ -101,6 +117,10 @@ public sealed class Contabilizar(
     ITransaccionRepositorio transacciones)
 {
     private const string TablaTransaccion = "tes_transaccion";
+    private static readonly JsonSerializerOptions OpcionesJsonCanonico = new()
+    {
+        WriteIndented = false,
+    };
     private readonly GeneradorAsientos _generador = new();
 
     /// <summary>
@@ -148,12 +168,24 @@ public sealed class Contabilizar(
                 return Error.Funcional(CodigosError.PersistenciaReferencia, "El tipo de transacción seleccionado no existe.");
             }
 
-            if (solicitud.SolicitudAprobacionId is { } solicitudAprobacionId &&
-                !await transacciones.EsSolicitudAprobacionValidaParaActor(tx, solicitudAprobacionId, actorId, ct).ConfigureAwait(false))
+            if (solicitud.SolicitudAprobacionId is { } solicitudAprobacionId)
             {
-                return Error.Funcional(
-                    CodigosError.Tes013,
-                    "La solicitud de aprobación debe estar aprobada por un supervisor distinto del registrador y no haber sido utilizada.");
+                var aprobadorSolicitud = await transacciones
+                    .ObtenerAprobadorDeSolicitudValida(tx, solicitudAprobacionId, actorId, ct)
+                    .ConfigureAwait(false);
+                if (aprobadorSolicitud is null)
+                {
+                    return Error.Funcional(
+                        CodigosError.Tes013,
+                        "La solicitud de aprobación debe estar aprobada por un supervisor distinto del registrador y no haber sido utilizada.");
+                }
+
+                if (solicitud.AprobadoPor is { } aprobadorExplicito && aprobadorExplicito != aprobadorSolicitud.Value)
+                {
+                    return Error.Funcional(
+                        CodigosError.Tes013,
+                        "El aprobador indicado no coincide con el supervisor que aprobó la solicitud.");
+                }
             }
 
             var periodo = await asientos.ObtenerPeriodoParaFecha(tx, fecha, ct).ConfigureAwait(false);
@@ -239,12 +271,56 @@ public sealed class Contabilizar(
 
     /// <summary>
     /// Ejecuta <c>SD-C1</c> en una unidad de trabajo propia <c>BEGIN IMMEDIATE … COMMIT</c> con control
-    /// de idempotencia sobre <c>aud_comando_procesado</c> y efectos operativos opcionales.
+    /// de idempotencia sobre <c>aud_comando_procesado</c>, sin efectos operativos adicionales.
     /// </summary>
-    public async Task<Resultado<ResultadoContabilizacion>> Ejecutar(
+    public Task<Resultado<ResultadoContabilizacion>> Ejecutar(
         ComandoContabilizacion comando,
-        Func<ITransaccionUnidadDeTrabajo, ResultadoContabilizacion, CancellationToken, Task<Resultado>>? registrarEfectos = null,
+        CancellationToken ct = default) =>
+        EjecutarInterno(comando, efectosCanonicos: null, registrarEfectos: null, verificarInmutabilidadEfectos: null, ct);
+
+    /// <summary>
+    /// Ejecuta <c>SD-C1</c> en una unidad de trabajo propia <c>BEGIN IMMEDIATE … COMMIT</c> con control
+    /// de idempotencia sobre <c>aud_comando_procesado</c> y efectos operativos derivados obligatoriamente
+    /// de <paramref name="datosEfectos"/>. Los mismos datos se serializan de forma canónica en la huella
+    /// de intención y se entregan a <paramref name="registrarEfectos"/>, rechazando datos ausentes,
+    /// vacíos o mutados durante la ejecución.
+    /// </summary>
+    public Task<Resultado<ResultadoContabilizacion>> Ejecutar<TEfecto>(
+        ComandoContabilizacion comando,
+        TEfecto datosEfectos,
+        Func<ITransaccionUnidadDeTrabajo, ResultadoContabilizacion, TEfecto, CancellationToken, Task<Resultado>> registrarEfectos,
         CancellationToken ct = default)
+        where TEfecto : notnull
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        ArgumentNullException.ThrowIfNull(comando.Solicitud);
+        ArgumentNullException.ThrowIfNull(registrarEfectos);
+
+        var efectosCanonicos = SerializarEfectosCanonicos(datosEfectos);
+        if (efectosCanonicos.EsFallo)
+        {
+            return Task.FromResult(Resultado<ResultadoContabilizacion>.Fallo(efectosCanonicos.Error));
+        }
+
+        var huellaInicialEfectos = efectosCanonicos.Valor;
+        return EjecutarInterno(
+            comando,
+            huellaInicialEfectos,
+            (tx, resultado, token) => registrarEfectos(tx, resultado, datosEfectos, token),
+            () =>
+            {
+                var actual = SerializarEfectosCanonicos(datosEfectos);
+                return actual.EsExito && string.Equals(actual.Valor, huellaInicialEfectos, StringComparison.Ordinal);
+            },
+            ct);
+    }
+
+    private async Task<Resultado<ResultadoContabilizacion>> EjecutarInterno(
+        ComandoContabilizacion comando,
+        string? efectosCanonicos,
+        Func<ITransaccionUnidadDeTrabajo, ResultadoContabilizacion, CancellationToken, Task<Resultado>>? registrarEfectos,
+        Func<bool>? verificarInmutabilidadEfectos,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(comando);
         ArgumentNullException.ThrowIfNull(comando.Solicitud);
@@ -279,7 +355,7 @@ public sealed class Contabilizar(
             {
                 var previo = anterior.Como<ResultadoContabilizacion>();
                 var fechaIntencion = comando.Solicitud.FechaContable ?? previo.FechaContable;
-                var huellaActual = CalcularHuellaIntencion(comando.Operacion, comando.Solicitud, fechaIntencion, comando.HuellaEfectos);
+                var huellaActual = CalcularHuellaIntencion(comando.Operacion, comando.Solicitud, fechaIntencion, efectosCanonicos);
                 if (!string.Equals(previo.HuellaIntencion, huellaActual, StringComparison.Ordinal))
                 {
                     await tx.Deshacer(ct).ConfigureAwait(false);
@@ -307,11 +383,19 @@ public sealed class Contabilizar(
                     await tx.Deshacer(ct).ConfigureAwait(false);
                     return efectos.Error;
                 }
+
+                if (verificarInmutabilidadEfectos is not null && !verificarInmutabilidadEfectos())
+                {
+                    await tx.Deshacer(ct).ConfigureAwait(false);
+                    return Error.Funcional(
+                        CodigosError.PersistenciaValidacion,
+                        "Los datos de los efectos operativos deben permanecer inmutables durante la contabilización.");
+                }
             }
 
             var resultadoConHuella = contabilizado.Valor with
             {
-                HuellaIntencion = CalcularHuellaIntencion(comando.Operacion, comando.Solicitud, contabilizado.Valor.FechaContable, comando.HuellaEfectos),
+                HuellaIntencion = CalcularHuellaIntencion(comando.Operacion, comando.Solicitud, contabilizado.Valor.FechaContable, efectosCanonicos),
             };
 
             var confirmado = await tx.Confirmar(
@@ -364,11 +448,99 @@ public sealed class Contabilizar(
         ];
     }
 
+    private static Resultado<string> SerializarEfectosCanonicos<TEfecto>(TEfecto datosEfectos)
+    {
+        if (datosEfectos is null)
+        {
+            return Error.Funcional(
+                CodigosError.PersistenciaValidacion,
+                "Los datos de los efectos operativos son obligatorios cuando la operación registra efectos adicionales.");
+        }
+
+        if (datosEfectos is string texto && string.IsNullOrWhiteSpace(texto))
+        {
+            return Error.Funcional(
+                CodigosError.PersistenciaValidacion,
+                "Los datos de los efectos operativos no pueden estar vacíos.");
+        }
+
+        JsonElement elemento;
+        try
+        {
+            elemento = JsonSerializer.SerializeToElement(datosEfectos, datosEfectos.GetType(), OpcionesJsonCanonico);
+        }
+        catch (Exception excepcion) when (excepcion is NotSupportedException or JsonException)
+        {
+            return Error.Funcional(
+                CodigosError.PersistenciaValidacion,
+                "Los datos de los efectos operativos deben ser serializables de forma canónica.");
+        }
+
+        if (EsJsonVacio(elemento))
+        {
+            return Error.Funcional(
+                CodigosError.PersistenciaValidacion,
+                "Los datos de los efectos operativos deben contener información verificable para la idempotencia.");
+        }
+
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("Tipo", datosEfectos.GetType().FullName ?? typeof(TEfecto).Name);
+            writer.WritePropertyName("Datos");
+            EscribirJsonCanonico(writer, elemento);
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
+    private static bool EsJsonVacio(JsonElement elemento) => elemento.ValueKind switch
+    {
+        JsonValueKind.Null or JsonValueKind.Undefined => true,
+        JsonValueKind.String => string.IsNullOrWhiteSpace(elemento.GetString()),
+        JsonValueKind.Object => !elemento.EnumerateObject().MoveNext(),
+        JsonValueKind.Array => elemento.GetArrayLength() == 0,
+        _ => false,
+    };
+
+    private static void EscribirJsonCanonico(Utf8JsonWriter writer, JsonElement elemento)
+    {
+        switch (elemento.ValueKind)
+        {
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (var propiedad in elemento.EnumerateObject().OrderBy(static p => p.Name, StringComparer.Ordinal))
+                {
+                    writer.WritePropertyName(propiedad.Name);
+                    EscribirJsonCanonico(writer, propiedad.Value);
+                }
+
+                writer.WriteEndObject();
+                break;
+
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in elemento.EnumerateArray())
+                {
+                    EscribirJsonCanonico(writer, item);
+                }
+
+                writer.WriteEndArray();
+                break;
+
+            default:
+                elemento.WriteTo(writer);
+                break;
+        }
+    }
+
     private static string CalcularHuellaIntencion(
         string operacion,
         SolicitudContabilizacion solicitud,
         DateOnly fechaContable,
-        string? huellaEfectos = null)
+        string? efectosCanonicos = null)
     {
         var partidas = ResolverPartidas(solicitud);
         var canonico = new
@@ -385,7 +557,7 @@ public sealed class Contabilizar(
             AprobadoPor = solicitud.AprobadoPor?.ToString("D", CultureInfo.InvariantCulture),
             SolicitudAprobacionId = solicitud.SolicitudAprobacionId?.ToString("D", CultureInfo.InvariantCulture),
             TipoAsiento = solicitud.TipoAsiento.ToString(),
-            HuellaEfectos = huellaEfectos?.Trim(),
+            Efectos = efectosCanonicos,
             Partidas = partidas.Select(static p => new
             {
                 MontoCentavos = p.Monto.Centavos,
@@ -398,6 +570,7 @@ public sealed class Contabilizar(
             }),
         };
 
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(canonico))));
+        return Convert.ToHexStringLower(
+            SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(canonico, OpcionesJsonCanonico))));
     }
 }

@@ -206,15 +206,36 @@ public sealed class TransaccionPruebas
         Assert.True(enUmbralSinSolicitud.EsFallo);
         Assert.Equal(CodigosError.Tes013, enUmbralSinSolicitud.Error.Codigo);
 
-        var conSolicitud = Transaccion.Registrar(
+        var cajeroId = Guid.CreateVersion7();
+        var supervisorId = Guid.CreateVersion7();
+        var solicitudId = Guid.CreateVersion7();
+
+        var autoAprobada = Transaccion.Registrar(
             tipoConUmbral,
             "CMP-20261126-000012",
             Dinero.DeDolares(100m),
             new DateOnly(2026, 11, 26),
             DateTimeOffset.UtcNow,
-            Guid.CreateVersion7(),
+            cajeroId,
             turnoId: Guid.CreateVersion7(),
-            solicitudAprobacionId: Guid.CreateVersion7());
-        Assert.True(conSolicitud.EsExito);
+            aprobadoPor: cajeroId,
+            solicitudAprobacionId: solicitudId);
+        Assert.True(autoAprobada.EsFallo);
+        Assert.Equal(CodigosError.PersistenciaValidacion, autoAprobada.Error.Codigo);
+
+        var conSolicitudYAprobador = Transaccion.Registrar(
+            tipoConUmbral,
+            "CMP-20261126-000013",
+            Dinero.DeDolares(100m),
+            new DateOnly(2026, 11, 26),
+            DateTimeOffset.UtcNow,
+            cajeroId,
+            turnoId: Guid.CreateVersion7(),
+            aprobadoPor: supervisorId,
+            solicitudAprobacionId: solicitudId);
+        Assert.True(conSolicitudYAprobador.EsExito);
+        Assert.Equal(cajeroId, conSolicitudYAprobador.Valor.RegistradoPor);
+        Assert.Equal(supervisorId, conSolicitudYAprobador.Valor.AprobadoPor);
+        Assert.Equal(solicitudId, conSolicitudYAprobador.Valor.SolicitudAprobacionId);
     }
 }

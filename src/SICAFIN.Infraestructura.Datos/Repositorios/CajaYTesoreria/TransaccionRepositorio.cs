@@ -52,7 +52,7 @@ public sealed class TransaccionRepositorio : ITransaccionRepositorio
     }
 
     /// <inheritdoc />
-    public async Task<bool> EsSolicitudAprobacionValidaParaActor(
+    public async Task<Guid?> ObtenerAprobadorDeSolicitudValida(
         ITransaccionUnidadDeTrabajo tx,
         Guid solicitudAprobacionId,
         Guid actorId,
@@ -61,25 +61,25 @@ public sealed class TransaccionRepositorio : ITransaccionRepositorio
         ArgumentNullException.ThrowIfNull(tx);
 
         const string sql = """
-            SELECT EXISTS (
-                SELECT 1
-                FROM aud_solicitud_aprobacion s
-                WHERE s.solicitud_aprobacion_id = @solicitudAprobacionId
-                  AND s.estado = 'APROBADA'
-                  AND s.solicitante_id = @actorId
-                  AND s.aprobador_id IS NOT NULL
-                  AND s.aprobador_id <> @actorId
-                  AND NOT EXISTS (
-                      SELECT 1
-                      FROM tes_transaccion t
-                      WHERE t.solicitud_aprobacion_id = s.solicitud_aprobacion_id
-                  )
-            );
+            SELECT s.aprobador_id AS AprobadorId
+            FROM aud_solicitud_aprobacion s
+            WHERE s.solicitud_aprobacion_id = @solicitudAprobacionId
+              AND s.estado = 'APROBADA'
+              AND s.solicitante_id = @actorId
+              AND s.aprobador_id IS NOT NULL
+              AND s.aprobador_id <> @actorId
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM tes_transaccion t
+                  WHERE t.solicitud_aprobacion_id = s.solicitud_aprobacion_id
+              )
+            LIMIT 1;
             """;
 
-        return await tx.Conexion.ExecuteScalarAsync<int>(
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaAprobador>(
             new CommandDefinition(sql, new { solicitudAprobacionId, actorId }, tx.Transaccion, cancellationToken: ct))
-            .ConfigureAwait(false) == 1;
+            .ConfigureAwait(false);
+        return fila?.AprobadorId;
     }
 
     /// <inheritdoc />
@@ -162,6 +162,11 @@ public sealed class TransaccionRepositorio : ITransaccionRepositorio
                 },
                 tx.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    private sealed class FilaAprobador
+    {
+        public Guid AprobadorId { get; init; }
     }
 
     private sealed class FilaTipo

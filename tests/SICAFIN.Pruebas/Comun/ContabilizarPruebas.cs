@@ -220,89 +220,106 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 "Depósito inicial en efectivo | libre",
                 TurnoId: escenario.TurnoId,
                 SocioId: escenario.SocioId,
-                DocumentoSoporte: "PAP-001"),
-            HuellaEfectos: "{\"cuenta\":\"CTA-001\",\"monto\":12550}");
+                DocumentoSoporte: "PAP-001"));
+        var datosEfecto = new EfectoTurnoPrueba(escenario.TurnoId, "CTA-001", Dinero.DeDolares(125.50m));
 
         var vioAsientoYTransaccionEnTx = false;
+        var ejecucionesEfectos = 0;
         Guid? sesionDentroDeEfectos = null;
 
-        var primero = await servicio.Ejecutar(
-            comando,
-            async (tx, res, token) =>
-            {
-                sesionDentroDeEfectos = sesion.SesionId;
-                var asientoEstado = await tx.Conexion.QuerySingleAsync<string>(
-                    new CommandDefinition(
-                        "SELECT estado FROM con_asiento_contable WHERE asiento_id = @id;",
-                        new { id = res.AsientoId.ToString("D") },
-                        tx.Transaccion,
-                        cancellationToken: token));
-                var txEstado = await tx.Conexion.QuerySingleAsync<string>(
-                    new CommandDefinition(
-                        "SELECT estado FROM tes_transaccion WHERE transaccion_id = @id;",
-                        new { id = res.TransaccionId.ToString("D") },
-                        tx.Transaccion,
-                        cancellationToken: token));
-                await tx.Conexion.ExecuteAsync(
-                    new CommandDefinition(
-                        "UPDATE tes_turno_caja SET saldo_sistema = saldo_sistema + @monto WHERE turno_id = @turnoId;",
-                        new { monto = res.ValorCentavos, turnoId = escenario.TurnoId.ToString("D") },
-                        tx.Transaccion,
-                        cancellationToken: token));
-                vioAsientoYTransaccionEnTx = asientoEstado == "APROBADO" && txEstado == "V";
-                return Resultado.Exito();
-            },
-            ct);
+        async Task<Resultado> RegistrarEfectoTurno(
+            ITransaccionUnidadDeTrabajo tx,
+            ResultadoContabilizacion res,
+            EfectoTurnoPrueba efecto,
+            CancellationToken token)
+        {
+            ejecucionesEfectos++;
+            sesionDentroDeEfectos = sesion.SesionId;
+            var asientoEstado = await tx.Conexion.QuerySingleAsync<string>(
+                new CommandDefinition(
+                    "SELECT estado FROM con_asiento_contable WHERE asiento_id = @id;",
+                    new { id = res.AsientoId.ToString("D") },
+                    tx.Transaccion,
+                    cancellationToken: token));
+            var txEstado = await tx.Conexion.QuerySingleAsync<string>(
+                new CommandDefinition(
+                    "SELECT estado FROM tes_transaccion WHERE transaccion_id = @id;",
+                    new { id = res.TransaccionId.ToString("D") },
+                    tx.Transaccion,
+                    cancellationToken: token));
+            await tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    "UPDATE tes_turno_caja SET saldo_sistema = saldo_sistema + @monto WHERE turno_id = @turnoId;",
+                    new { monto = efecto.Monto.Centavos, turnoId = efecto.TurnoId.ToString("D") },
+                    tx.Transaccion,
+                    cancellationToken: token));
+            vioAsientoYTransaccionEnTx = asientoEstado == "APROBADO" && txEstado == "V";
+            return Resultado.Exito();
+        }
+
+        var primero = await servicio.Ejecutar(comando, datosEfecto, RegistrarEfectoTurno, ct);
 
         Assert.True(primero.EsExito, primero.EsFallo ? $"{primero.Error.Codigo}: {primero.Error.Mensaje} | {string.Join("; ", logsMotor)}" : "");
         Assert.True(vioAsientoYTransaccionEnTx);
+        Assert.Equal(1, ejecucionesEfectos);
         Assert.Equal(escenario.SesionCajeroId, sesionDentroDeEfectos);
         Assert.Equal(FechaOperativaSemilla, primero.Valor.FechaContable);
         Assert.Equal(12_550L, primero.Valor.ValorCentavos);
 
-        // Reintento idempotente con mismo ComandoId e intención idéntica devuelve el resultado original sin duplicar.
-        var repetido = await servicio.Ejecutar(comando, ct: ct);
+        // Reintento idempotente con mismo ComandoId e intención/efectos idénticos devuelve el comprobante original sin duplicar.
+        var repetido = await servicio.Ejecutar(comando, datosEfecto, RegistrarEfectoTurno, ct);
         Assert.True(repetido.EsExito);
         Assert.Equal(primero.Valor, repetido.Valor);
+        Assert.Equal(1, ejecucionesEfectos);
 
-        // Reutilizar el mismo ComandoId con distinta intención o distinta huella de efectos se rechaza.
+        // Reutilizar el mismo ComandoId con distintos datos de efecto u omitiendo efectos se rechaza.
         var conflictoEfectos = await servicio.Ejecutar(
-            comando with { HuellaEfectos = "{\"cuenta\":\"CTA-002\",\"monto\":12550}" },
-            ct: ct);
+            comando,
+            datosEfecto with { CuentaDestino = "CTA-002" },
+            RegistrarEfectoTurno,
+            ct);
         Assert.True(conflictoEfectos.EsFallo);
         Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflictoEfectos.Error.Codigo);
+
+        var conflictoSinEfectos = await servicio.Ejecutar(comando, ct);
+        Assert.True(conflictoSinEfectos.EsFallo);
+        Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflictoSinEfectos.Error.Codigo);
 
         var distinto = new ComandoContabilizacion(
             comandoId,
             "DepositarAhorroPrueba",
-            comando.Solicitud with { Valor = Dinero.DeDolares(200m) },
-            comando.HuellaEfectos);
-        var conflicto = await servicio.Ejecutar(distinto, ct: ct);
+            comando.Solicitud with { Valor = Dinero.DeDolares(200m) });
+        var conflicto = await servicio.Ejecutar(distinto, datosEfecto, RegistrarEfectoTurno, ct);
         Assert.True(conflicto.EsFallo);
         Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflicto.Error.Codigo);
 
         var tipoAsientoDistinto = new ComandoContabilizacion(
             comandoId,
             "DepositarAhorroPrueba",
-            comando.Solicitud with { TipoAsiento = TipoAsiento.Ajuste },
-            comando.HuellaEfectos);
-        var conflictoTipo = await servicio.Ejecutar(tipoAsientoDistinto, ct: ct);
+            comando.Solicitud with { TipoAsiento = TipoAsiento.Ajuste });
+        var conflictoTipo = await servicio.Ejecutar(tipoAsientoDistinto, datosEfecto, RegistrarEfectoTurno, ct);
         Assert.True(conflictoTipo.EsFallo);
         Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflictoTipo.Error.Codigo);
+        Assert.Equal(1, ejecucionesEfectos);
 
-        // Operación sin efectivo acepta turno_id nulo.
-        var sinEfectivo = await servicio.Ejecutar(
-            new ComandoContabilizacion(
-                Guid.CreateVersion7(),
-                "CapitalizarPrueba",
-                new SolicitudContabilizacion(
-                    TipoCapitalizacion,
-                    Dinero.DeDolares(15m),
-                    "Capitalización mensual",
-                    TurnoId: null,
-                    SocioId: escenario.SocioId)),
-            ct: ct);
+        // Operación sin efectivo acepta turno_id nulo y reintenta de forma idempotente sin efectos adicionales.
+        var comandoSinEfectivo = new ComandoContabilizacion(
+            Guid.CreateVersion7(),
+            "CapitalizarPrueba",
+            new SolicitudContabilizacion(
+                TipoCapitalizacion,
+                Dinero.DeDolares(15m),
+                "Capitalización mensual",
+                TurnoId: null,
+                SocioId: escenario.SocioId));
+        var sinEfectivo = await servicio.Ejecutar(comandoSinEfectivo, ct);
         Assert.True(sinEfectivo.EsExito);
+        var sinEfectivoRepetido = await servicio.Ejecutar(comandoSinEfectivo, ct);
+        Assert.True(sinEfectivoRepetido.EsExito);
+        Assert.Equal(sinEfectivo.Valor, sinEfectivoRepetido.Valor);
+        var sinEfectivoConEfectos = await servicio.Ejecutar(comandoSinEfectivo, datosEfecto, RegistrarEfectoTurno, ct);
+        Assert.True(sinEfectivoConEfectos.EsFallo);
+        Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", sinEfectivoConEfectos.Error.Codigo);
 
         using var cn = AbrirConexion();
         Assert.Equal(22_550L, await cn.ExecuteScalarAsync<long>(
@@ -313,6 +330,135 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Assert.Equal(2L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
         Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM v_tes_no_contabilizadas;"));
         Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-83/CA-1")]
+    public async Task EjecutarConEfectos_DatosAusentesVaciosOMutados_RechazaAntesDeConfirmarSinImpedirReintentoValido()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var escenario = SembrarEscenario();
+        var (servicio, _, _, _) = CrearServicio();
+        using var ambito = SesionActual.Establecer(escenario.CajeroId, "cajero", escenario.SesionCajeroId, ["CAJERO"]);
+
+        var comandoId = Guid.CreateVersion7();
+        var comando = new ComandoContabilizacion(
+            comandoId,
+            "DepositoConEfectosObligatorios",
+            new SolicitudContabilizacion(
+                TipoDepositoAhorro,
+                Dinero.DeDolares(50m),
+                "Regresión de datos de efectos",
+                TurnoId: escenario.TurnoId,
+                SocioId: escenario.SocioId));
+
+        var invocado = 0;
+
+        var nulo = await servicio.Ejecutar<EfectoTurnoPrueba>(
+            comando,
+            null!,
+            (_, _, _, _) => { invocado++; return Task.FromResult(Resultado.Exito()); },
+            ct);
+        Assert.True(nulo.EsFallo);
+        Assert.Equal(CodigosError.PersistenciaValidacion, nulo.Error.Codigo);
+
+        var blanco = await servicio.Ejecutar(
+            comando,
+            "   ",
+            (_, _, _, _) => { invocado++; return Task.FromResult(Resultado.Exito()); },
+            ct);
+        Assert.True(blanco.EsFallo);
+        Assert.Equal(CodigosError.PersistenciaValidacion, blanco.Error.Codigo);
+
+        var objetoVacio = await servicio.Ejecutar(
+            comando,
+            new EfectoVacioPrueba(),
+            (_, _, _, _) => { invocado++; return Task.FromResult(Resultado.Exito()); },
+            ct);
+        Assert.True(objetoVacio.EsFallo);
+        Assert.Equal(CodigosError.PersistenciaValidacion, objetoVacio.Error.Codigo);
+
+        var arregloVacio = await servicio.Ejecutar(
+            comando,
+            Array.Empty<string>(),
+            (_, _, _, _) => { invocado++; return Task.FromResult(Resultado.Exito()); },
+            ct);
+        Assert.True(arregloVacio.EsFallo);
+        Assert.Equal(CodigosError.PersistenciaValidacion, arregloVacio.Error.Codigo);
+        Assert.Equal(0, invocado);
+
+        // Si el delegado muta los datos de efectos durante la ejecución, se revierte antes de confirmar.
+        var efectoMutable = new EfectoMutablePrueba { CuentaDestino = "CTA-001", MontoCentavos = 5_000L };
+        var mutado = await servicio.Ejecutar(
+            comando,
+            efectoMutable,
+            async (tx, _, efecto, token) =>
+            {
+                await tx.Conexion.ExecuteAsync(
+                    new CommandDefinition(
+                        "UPDATE tes_turno_caja SET saldo_sistema = saldo_sistema + @monto WHERE turno_id = @turnoId;",
+                        new { monto = efecto.MontoCentavos, turnoId = escenario.TurnoId.ToString("D") },
+                        tx.Transaccion,
+                        cancellationToken: token));
+                efecto.CuentaDestino = "CTA-MUTADA";
+                return Resultado.Exito();
+            },
+            ct);
+        Assert.True(mutado.EsFallo);
+        Assert.Equal(CodigosError.PersistenciaValidacion, mutado.Error.Codigo);
+
+        using (var cnAntes = AbrirConexion())
+        {
+            Assert.Equal(10_000L, await cnAntes.ExecuteScalarAsync<long>(
+                "SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @turnoId;",
+                new { turnoId = escenario.TurnoId.ToString("D") }));
+            Assert.Equal(0L, await cnAntes.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_contable;"));
+            Assert.Equal(0L, await cnAntes.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
+            Assert.Equal(0L, await cnAntes.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado;"));
+        }
+
+        // Con datos válidos usando el mismo ComandoId se confirma una sola vez y un reintento válido recupera el mismo comprobante.
+        var efectoValido = new EfectoTurnoPrueba(escenario.TurnoId, "CTA-001", Dinero.DeDolares(50m));
+        var ejecucionesValidas = 0;
+        Task<Resultado> PersistirTurno(
+            ITransaccionUnidadDeTrabajo tx,
+            ResultadoContabilizacion _,
+            EfectoTurnoPrueba efecto,
+            CancellationToken token)
+        {
+            ejecucionesValidas++;
+            return tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    "UPDATE tes_turno_caja SET saldo_sistema = saldo_sistema + @monto WHERE turno_id = @turnoId;",
+                    new { monto = efecto.Monto.Centavos, turnoId = efecto.TurnoId.ToString("D") },
+                    tx.Transaccion,
+                    cancellationToken: token)).ContinueWith(static _ => Resultado.Exito(), token, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        }
+
+        var confirmado = await servicio.Ejecutar(comando, efectoValido, PersistirTurno, ct);
+        Assert.True(confirmado.EsExito);
+        Assert.Equal(1, ejecucionesValidas);
+
+        // Un reintento malformado sin datos sigue rechazándose, sin impedir que el reintento válido recupere el comprobante.
+        var reintentoSinDatos = await servicio.Ejecutar<EfectoTurnoPrueba>(
+            comando,
+            null!,
+            PersistirTurno,
+            ct);
+        Assert.True(reintentoSinDatos.EsFallo);
+        Assert.Equal(CodigosError.PersistenciaValidacion, reintentoSinDatos.Error.Codigo);
+
+        var reintentoValido = await servicio.Ejecutar(comando, efectoValido, PersistirTurno, ct);
+        Assert.True(reintentoValido.EsExito);
+        Assert.Equal(confirmado.Valor, reintentoValido.Valor);
+        Assert.Equal(1, ejecucionesValidas);
+
+        using var cnFinal = AbrirConexion();
+        Assert.Equal(15_000L, await cnFinal.ExecuteScalarAsync<long>(
+            "SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @turnoId;",
+            new { turnoId = escenario.TurnoId.ToString("D") }));
+        Assert.Equal(1L, await cnFinal.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
+        Assert.Equal(1L, await cnFinal.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado;"));
     }
 
     [Fact]
@@ -368,12 +514,13 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         "Fallo posterior",
                         TurnoId: esc.TurnoId,
                         SocioId: esc.SocioId)),
-                async (tx, res, token) =>
+                new EfectoTurnoPrueba(esc.TurnoId, "CTA-FALLO", Dinero.DeDolares(25m)),
+                async (tx, _, efecto, token) =>
                 {
                     await tx.Conexion.ExecuteAsync(
                         new CommandDefinition(
                             "UPDATE tes_turno_caja SET saldo_sistema = saldo_sistema + @monto WHERE turno_id = @turnoId;",
-                            new { monto = res.ValorCentavos, turnoId = esc.TurnoId.ToString("D") },
+                            new { monto = efecto.Monto.Centavos, turnoId = efecto.TurnoId.ToString("D") },
                             tx.Transaccion,
                             cancellationToken: token));
                     return Error.Funcional("E-PRB-EFECTO", "Fallo inducido");
@@ -762,6 +909,42 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             Assert.True(solicitudDeOtroActor.EsFallo);
             Assert.Equal(CodigosError.Tes013, solicitudDeOtroActor.Error.Codigo);
 
+            var aprobadorNoCoincide = await servicio.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    "RetiroAprobadorNoCoincide",
+                    new SolicitudContabilizacion(
+                        TipoRetiroAhorro,
+                        Dinero.DeDolares(15m),
+                        "Retiro con aprobador distinto al de la solicitud",
+                        TurnoId: escenario.TurnoId,
+                        SocioId: escenario.SocioId,
+                        AprobadoPor: otroCajeroId,
+                        SolicitudAprobacionId: solicitudId)),
+                ct);
+            Assert.True(aprobadorNoCoincide.EsFallo);
+            Assert.Equal(CodigosError.Tes013, aprobadorNoCoincide.Error.Codigo);
+
+            // Dependencia documentada en issue #64 (esquema base SQLite): pasar AprobadoPor = supervisorId (!= cajero)
+            // supera dominio/aplicación pero el disparador preexistente trg_tes_transaccion__actor_sesion_aprobado_por_ins
+            // aborta con E-SEG-001 sin consumir la solicitud. La persistencia de aprobado_por queda diferida a la excepción
+            // controlada de esquema (#64) y los flujos consumidores (SCRUM-50 / SCRUM-47).
+            var conAprobadorBloqueadoPorEsquemaBase = await servicio.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    "RetiroConAprobadorBloqueadoBase",
+                    new SolicitudContabilizacion(
+                        TipoRetiroAhorro,
+                        Dinero.DeDolares(15m),
+                        "Retiro con aprobador distinto bajo esquema base",
+                        TurnoId: escenario.TurnoId,
+                        SocioId: escenario.SocioId,
+                        AprobadoPor: supervisorId,
+                        SolicitudAprobacionId: solicitudId)),
+                ct);
+            Assert.True(conAprobadorBloqueadoPorEsquemaBase.EsFallo);
+            Assert.Equal(CodigosError.Seg001, conAprobadorBloqueadoPorEsquemaBase.Error.Codigo);
+
             var conDobleFirma = await servicio.Ejecutar(
                 new ComandoContabilizacion(
                     Guid.CreateVersion7(),
@@ -773,8 +956,24 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         TurnoId: escenario.TurnoId,
                         SocioId: escenario.SocioId,
                         SolicitudAprobacionId: solicitudId)),
-                ct: ct);
+                ct);
             Assert.True(conDobleFirma.EsExito, conDobleFirma.EsFallo ? conDobleFirma.Error.Mensaje : "");
+
+            using (var cnDobleFirma = AbrirConexion())
+            {
+                var filaTx = await cnDobleFirma.QuerySingleAsync<(string RegistradoPor, string? AprobadoPor, string? SolicitudId)>(
+                    """
+                    SELECT registrado_por AS RegistradoPor,
+                           aprobado_por AS AprobadoPor,
+                           solicitud_aprobacion_id AS SolicitudId
+                    FROM tes_transaccion
+                    WHERE transaccion_id = @id;
+                    """,
+                    new { id = conDobleFirma.Valor.TransaccionId.ToString("D") });
+                Assert.Equal(escenario.CajeroId.ToString("D"), filaTx.RegistradoPor);
+                Assert.Equal(solicitudId.ToString("D"), filaTx.SolicitudId);
+                Assert.Null(filaTx.AprobadoPor);
+            }
 
             var solicitudReutilizada = await servicio.Ejecutar(
                 new ComandoContabilizacion(
@@ -787,7 +986,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         TurnoId: escenario.TurnoId,
                         SocioId: escenario.SocioId,
                         SolicitudAprobacionId: solicitudId)),
-                ct: ct);
+                ct);
             Assert.True(solicitudReutilizada.EsFallo);
             Assert.Equal(CodigosError.Tes013, solicitudReutilizada.Error.Codigo);
         }
@@ -842,6 +1041,16 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             ITransaccionUnidadDeTrabajo transaccionRechazada,
             Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado<T>>> registroSecuencial,
             CancellationToken ct = default) => throw new NotSupportedException();
+    }
+
+    private sealed record EfectoTurnoPrueba(Guid TurnoId, string CuentaDestino, Dinero Monto);
+
+    private sealed class EfectoVacioPrueba;
+
+    private sealed class EfectoMutablePrueba
+    {
+        public string CuentaDestino { get; set; } = string.Empty;
+        public long MontoCentavos { get; set; }
     }
 
     private sealed record EscenarioBase(
