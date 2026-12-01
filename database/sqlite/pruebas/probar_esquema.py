@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import pathlib
 import re
@@ -32,6 +33,18 @@ ROL_REP_LEGAL = "4c87f77b-deed-55a2-ac01-f70f80e03581"
 ROL_OFICIAL_CUMPLIMIENTO = "3907235b-8e5f-5c1a-9303-cf24aa7c4dbd"
 HASH_ARGON2_VALIDO = "$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 ARCHIVOS_SQL = ("01_tablas.sql", "02_indices.sql", "03_disparadores.sql", "04_vistas.sql", "05_semilla.sql")
+
+
+def _cargar_user_version() -> int:
+    ruta = pathlib.Path(__file__).resolve().with_name("construir_base.py")
+    spec = importlib.util.spec_from_file_location("construir_base", ruta)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return int(mod.USER_VERSION)
+
+
+USER_VERSION_ESPERADA = _cargar_user_version()
 
 
 def nuevo_id() -> str:
@@ -313,7 +326,7 @@ class ContextoBd:
             (prod_id, f"AHO-{prod_id[:6]}"),
         )
         self.cn.execute(
-            "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, periodicidad) VALUES (?, ?, 'LIBRE', 1, 1, 'MENSUAL')",
+            "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable) VALUES (?, ?, 'LIBRE', 1, 1)",
             (comp_id, prod_id),
         )
         cta_id = nuevo_id()
@@ -1759,8 +1772,8 @@ def prueba_u02_ca4_fecha_operativa_y_vistas(ctx: ContextoBd) -> str:
 
 
 def prueba_u02_ca5_integridad_y_version(ctx: ContextoBd) -> str:
-    if ctx.cn.execute("PRAGMA user_version;").fetchone()[0] != 2:
-        raise AssertionError("U02-CA5: PRAGMA user_version debe mantenerse en 2")
+    if ctx.cn.execute("PRAGMA user_version;").fetchone()[0] != USER_VERSION_ESPERADA:
+        raise AssertionError(f"U02-CA5: PRAGMA user_version debe coincidir con construir_base.USER_VERSION ({USER_VERSION_ESPERADA})")
     if ctx.cn.execute("PRAGMA application_id;").fetchone()[0] != 1129463873:
         raise AssertionError("U02-CA5: PRAGMA application_id invalido")
     if ctx.cn.execute("PRAGMA auto_vacuum;").fetchone()[0] != 2:
@@ -1829,7 +1842,7 @@ def prueba_u02_ca5_integridad_y_version(ctx: ContextoBd) -> str:
             if "E-DAT-005:" not in str(exc):
                 raise AssertionError(f"U02-CA5: {tbl} debio emitir E-DAT-005, real={exc}")
     _ = parr_id
-    return f"Integridad ok, user_version=2, {tablas} tablas, {vistas} vistas, {disparadores} disparadores, cortes congelados E-DAT-005 y cadena integra"
+    return f"Integridad ok, user_version={USER_VERSION_ESPERADA}, {tablas} tablas, {vistas} vistas, {disparadores} disparadores, cortes congelados E-DAT-005 y cadena integra"
 
 
 def prueba_u02_ca6_nucleo_financiero(ctx: ContextoBd) -> str:
@@ -2007,6 +2020,131 @@ def prueba_u02_ca6_nucleo_financiero(ctx: ContextoBd) -> str:
     return "Intencion inmutable 1:1, turno segun afecta_efectivo, consumo unico de aprobacion y huella_intencion nullable verificados"
 
 
+def prueba_scrum38_esquema_ahorro(ctx: ContextoBd) -> str:
+    ctx.usar_sesion(SESION_SISTEMA)
+    # 1) saldo_minimo, periodicidad nullable y tasa_nominal_anual >= 0
+    prod1_id = nuevo_id()
+    comp1_id = nuevo_id()
+    eval1_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura, vigente_desde) VALUES (?, 'AHORRO', 'AHO-VISTA-1', 'Ahorro a la vista', 'EN_EVALUACION', 1000, '2026-11-26')",
+        (prod1_id,),
+    )
+    ctx.cn.execute(
+        "INSERT INTO pla_evaluacion_riesgo_producto (evaluacion_riesgo_id, producto_id, riesgos_identificados, nivel_riesgo, controles, fecha) VALUES (?, ?, 'Riesgo bajo de captacion minorista', 'BAJO', 'Umbrales PLA', '2026-11-26')",
+        (eval1_id, prod1_id),
+    )
+    ctx.cn.execute(
+        "UPDATE cmp_producto_financiero SET estado = 'ACTIVO', evaluacion_riesgo_id = ? WHERE producto_id = ?",
+        (eval1_id, prod1_id),
+    )
+    ctx.cn.execute(
+        "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'AHO-VISTA-1', 1, 1, NULL, NULL, 500)",
+        (comp1_id, prod1_id),
+    )
+    saldo_min = ctx.cn.execute(
+        "SELECT saldo_minimo FROM aho_componente_ahorro WHERE componente_id = ?",
+        (comp1_id,),
+    ).fetchone()[0]
+    if saldo_min != 500:
+        raise AssertionError(f"SCRUM-38: saldo_minimo esperado 500, real {saldo_min}")
+
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'NEG', 1, 1, NULL, NULL, -1)",
+            (nuevo_id(), prod1_id),
+        ),
+        "SCRUM-38: saldo_minimo negativo",
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'MIX', 1, 1, NULL, 'MENSUAL', 0)",
+            (nuevo_id(), prod1_id),
+        ),
+        "SCRUM-38: periodicidad no nula sin aporte_periodico",
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'MIX2', 1, 1, 1000, NULL, 0)",
+            (nuevo_id(), prod1_id),
+        ),
+        "SCRUM-38: aporte_periodico no nulo sin periodicidad",
+    )
+
+    # Par valido (aporte_periodico, periodicidad) permitido en otro producto en evaluacion
+    prod_opt_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura, vigente_desde) VALUES (?, 'AHORRO', 'AHO-VISTA-OPT', 'Ahorro con aporte', 'EN_EVALUACION', 0, '2026-11-26')",
+        (prod_opt_id,),
+    )
+    ctx.cn.execute(
+        "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'AHO-VISTA-OPT', 1, 1, 1000, 'MENSUAL', 0)",
+        (nuevo_id(), prod_opt_id),
+    )
+
+    ctx.cn.execute(
+        "INSERT INTO aho_tasa_ahorro (tasa_id, componente_id, tasa_nominal_anual, vigente_desde) VALUES (?, ?, 0, '2026-11-26')",
+        (nuevo_id(), comp1_id),
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO aho_tasa_ahorro (tasa_id, componente_id, tasa_nominal_anual, vigente_desde) VALUES (?, ?, -1, '2026-11-27')",
+            (nuevo_id(), comp1_id),
+        ),
+        "SCRUM-38: tasa_nominal_anual negativa",
+    )
+
+    # 2) Indice unico parcial: maximo un producto AHORRO ACTIVO, permite segundo en EN_EVALUACION y multiples CREDITO ACTIVO
+    prod2_id = nuevo_id()
+    eval2_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura, vigente_desde) VALUES (?, 'AHORRO', 'AHO-VISTA-2', 'Segundo ahorro', 'EN_EVALUACION', 0, '2026-11-26')",
+        (prod2_id,),
+    )
+    ctx.cn.execute(
+        "INSERT INTO pla_evaluacion_riesgo_producto (evaluacion_riesgo_id, producto_id, riesgos_identificados, nivel_riesgo, controles, fecha) VALUES (?, ?, 'Evaluacion segundo ahorro', 'BAJO', 'Control', '2026-11-26')",
+        (eval2_id, prod2_id),
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "UPDATE cmp_producto_financiero SET estado = 'ACTIVO', evaluacion_riesgo_id = ? WHERE producto_id = ?",
+            (eval2_id, prod2_id),
+        ),
+        "SCRUM-38: segundo producto AHORRO ACTIVO",
+    )
+
+    # Al retirar el primero, el segundo ahorro si puede pasar a ACTIVO
+    ctx.cn.execute(
+        "UPDATE cmp_producto_financiero SET estado = 'RETIRADO', vigente_hasta = '2026-11-26' WHERE producto_id = ?",
+        (prod1_id,),
+    )
+    ctx.cn.execute(
+        "UPDATE cmp_producto_financiero SET estado = 'ACTIVO', evaluacion_riesgo_id = ? WHERE producto_id = ?",
+        (eval2_id, prod2_id),
+    )
+
+    # Multiples CREDITO ACTIVO siguen permitidos
+    for idx in (1, 2):
+        cid = nuevo_id()
+        eid = nuevo_id()
+        ctx.cn.execute(
+            "INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura, vigente_desde) VALUES (?, 'CREDITO', ?, ?, 'EN_EVALUACION', 0, '2026-11-26')",
+            (cid, f"CRE-{idx}", f"Credito {idx}"),
+        )
+        ctx.cn.execute(
+            "INSERT INTO pla_evaluacion_riesgo_producto (evaluacion_riesgo_id, producto_id, riesgos_identificados, nivel_riesgo, controles, fecha) VALUES (?, ?, 'Riesgo credito', 'BAJO', 'Control', '2026-11-26')",
+            (eid, cid),
+        )
+        ctx.cn.execute(
+            "UPDATE cmp_producto_financiero SET estado = 'ACTIVO', evaluacion_riesgo_id = ? WHERE producto_id = ?",
+            (eid, cid),
+        )
+
+    if ctx.cn.execute("SELECT count(*) FROM v_aud_cadena_rota;").fetchone()[0] != 0:
+        raise AssertionError("SCRUM-38: v_aud_cadena_rota no esta vacia al finalizar")
+    return "saldo_minimo, periodicidad nullable, tasa >= 0 y unicidad de ahorro ACTIVO verificados"
+
+
 @dataclass(frozen=True)
 class CasoPrueba:
     codigo: str
@@ -2044,6 +2182,7 @@ CASOS: tuple[CasoPrueba, ...] = (
     CasoPrueba("U02-CA4", "U-02/CA-4", prueba_u02_ca4_fecha_operativa_y_vistas, es_t_oficial=False),
     CasoPrueba("U02-CA5", "U-02/CA-5", prueba_u02_ca5_integridad_y_version, es_t_oficial=False),
     CasoPrueba("U02-CA6", "U-02/CA-6", prueba_u02_ca6_nucleo_financiero, es_t_oficial=False),
+    CasoPrueba("DEC-99", "SCRUM-38/CA-5,CA-9", prueba_scrum38_esquema_ahorro, es_t_oficial=False),
 )
 
 

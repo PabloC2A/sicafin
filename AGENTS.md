@@ -16,7 +16,7 @@ Fuente única agnóstica (**Antigravity**, **Claude Code**, **Codex**, **Copilot
 
 ## 2. Modelo físico SQLite (`database/sqlite/`)
 
-Contrato vigente: **183** tablas `STRICT` (**24** `WITHOUT ROWID`), **27** vistas, **972** disparadores, **366** índices explícitos, **554** eventos iniciales de bitácora y **1109** filas semilla.
+Contrato vigente: **183** tablas `STRICT` (**24** `WITHOUT ROWID`), **27** vistas, **972** disparadores, **367** índices explícitos, **554** eventos iniciales de bitácora y **1109** filas semilla (`user_version = 3`, `DEC-99`).
 
 ## 3. Política anti-obsolescencia (6 fuentes)
 

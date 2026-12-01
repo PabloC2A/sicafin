@@ -11,6 +11,7 @@ import argparse
 import base64
 import hashlib
 import html
+import importlib.util
 import pathlib
 import re
 import shutil
@@ -37,6 +38,18 @@ def _indice_columna(coord: str) -> int:
     for ch in m.group(1):
         idx = idx * 26 + (ord(ch) - ord("A") + 1)
     return idx - 1
+
+
+def _cargar_user_version() -> int:
+    ruta = pathlib.Path(__file__).resolve().with_name("construir_base.py")
+    spec = importlib.util.spec_from_file_location("construir_base", ruta)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return int(mod.USER_VERSION)
+
+
+USER_VERSION_ESPERADA = _cargar_user_version()
 
 
 def sha256_texto(valor: object) -> str | None:
@@ -127,8 +140,8 @@ def verificar_paridad_interna(dir_modelo: pathlib.Path) -> dict[str, object]:
             raise AssertionError("PRAGMA foreign_key_check devolvio errores en caja-inicial.db")
         if cn_db.execute("PRAGMA auto_vacuum;").fetchone()[0] != 2:
             raise AssertionError("PRAGMA auto_vacuum debe ser 2 (INCREMENTAL)")
-        if cn_db.execute("PRAGMA user_version;").fetchone()[0] != 2:
-            raise AssertionError("PRAGMA user_version debe ser 2")
+        if cn_db.execute("PRAGMA user_version;").fetchone()[0] != USER_VERSION_ESPERADA:
+            raise AssertionError(f"PRAGMA user_version debe ser {USER_VERSION_ESPERADA}")
         if cn_db.execute("PRAGMA application_id;").fetchone()[0] != 1129463873:
             raise AssertionError("PRAGMA application_id invalido")
         if cn_db.execute("SELECT count(*) FROM v_aud_cadena_rota;").fetchone()[0] != 0:
