@@ -12,5 +12,8 @@
     <DataTemplate DataType="pan:PantallaCatalogosExternosViewModel">
       <pan:PantallaCatalogosExternos />
     </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCargarCatalogoViewModel">
+      <pan:PantallaCargarCatalogo />
+    </DataTemplate>
   </Application.DataTemplates>
 </Application>
