@@ -354,6 +354,7 @@ CREATE INDEX ix_reg_feriado__fecha_ambito ON reg_feriado (fecha, ambito);
 CREATE INDEX ix_pla_oficial_cumplimiento__archivo_aviso_salida_seps_id ON pla_oficial_cumplimiento (archivo_aviso_salida_seps_id);
 CREATE INDEX ix_pla_oficial_cumplimiento__archivo_aviso_salida_uafe_id ON pla_oficial_cumplimiento (archivo_aviso_salida_uafe_id);
 CREATE UNIQUE INDEX uq_cmp_producto_financiero_codigo_vigente ON cmp_producto_financiero (codigo) WHERE vigente_hasta IS NULL;
+CREATE UNIQUE INDEX uq_cmp_producto_financiero_ahorro_activo ON cmp_producto_financiero (tipo) WHERE tipo = 'AHORRO' AND estado = 'ACTIVO';
 CREATE UNIQUE INDEX uq_reg_norma_numero_vigente ON reg_norma (numero) WHERE vigente_hasta IS NULL;
 CREATE UNIQUE INDEX uq_con_plan_cuenta_codigo_vigente ON con_plan_cuenta (codigo) WHERE vigente_hasta IS NULL;
 CREATE UNIQUE INDEX uq_con_matriz_contable_regla_vigente ON con_matriz_contable (tipo_id, COALESCE(componente, ''), COALESCE(producto_id, ''), COALESCE(segmento_id, ''), COALESCE(estado_cartera, ''), vigente_desde);

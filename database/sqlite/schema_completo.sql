@@ -545,8 +545,10 @@ CREATE TABLE aho_componente_ahorro (
     activo INTEGER NOT NULL CHECK (activo IN (0, 1)),
     retirable INTEGER NOT NULL CHECK (retirable IN (0, 1)),
     aporte_periodico INTEGER CHECK (aporte_periodico >= 0 AND abs(aporte_periodico) <= 999999999999999),
-    periodicidad TEXT NOT NULL CHECK (periodicidad IN ('MENSUAL', 'QUINCENAL', 'POR_REUNION')),
+    periodicidad TEXT CHECK (periodicidad IN ('MENSUAL', 'QUINCENAL', 'POR_REUNION')),
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),
+    saldo_minimo INTEGER NOT NULL DEFAULT 0 CHECK (saldo_minimo >= 0 AND abs(saldo_minimo) <= 999999999999999),
+    CHECK ((aporte_periodico IS NULL) = (periodicidad IS NULL)),
     FOREIGN KEY (producto_id) REFERENCES cmp_producto_financiero (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
@@ -561,7 +563,7 @@ CREATE TABLE aho_saldo_componente (
 CREATE TABLE aho_tasa_ahorro (
     tasa_id TEXT PRIMARY KEY CHECK (length(tasa_id) = 36),
     componente_id TEXT NOT NULL CHECK (length(componente_id) = 36),
-    tasa_nominal_anual INTEGER NOT NULL CHECK (abs(tasa_nominal_anual) <= 999999999),
+    tasa_nominal_anual INTEGER NOT NULL CHECK (tasa_nominal_anual >= 0 AND abs(tasa_nominal_anual) <= 999999999),
     vigente_desde TEXT NOT NULL CHECK (date(vigente_desde) IS vigente_desde),
     vigente_hasta TEXT CHECK (date(vigente_hasta) IS vigente_hasta),
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),
@@ -2777,6 +2779,7 @@ CREATE INDEX ix_reg_feriado__fecha_ambito ON reg_feriado (fecha, ambito);
 CREATE INDEX ix_pla_oficial_cumplimiento__archivo_aviso_salida_seps_id ON pla_oficial_cumplimiento (archivo_aviso_salida_seps_id);
 CREATE INDEX ix_pla_oficial_cumplimiento__archivo_aviso_salida_uafe_id ON pla_oficial_cumplimiento (archivo_aviso_salida_uafe_id);
 CREATE UNIQUE INDEX uq_cmp_producto_financiero_codigo_vigente ON cmp_producto_financiero (codigo) WHERE vigente_hasta IS NULL;
+CREATE UNIQUE INDEX uq_cmp_producto_financiero_ahorro_activo ON cmp_producto_financiero (tipo) WHERE tipo = 'AHORRO' AND estado = 'ACTIVO';
 CREATE UNIQUE INDEX uq_reg_norma_numero_vigente ON reg_norma (numero) WHERE vigente_hasta IS NULL;
 CREATE UNIQUE INDEX uq_con_plan_cuenta_codigo_vigente ON con_plan_cuenta (codigo) WHERE vigente_hasta IS NULL;
 CREATE UNIQUE INDEX uq_con_matriz_contable_regla_vigente ON con_matriz_contable (tipo_id, COALESCE(componente, ''), COALESCE(producto_id, ''), COALESCE(segmento_id, ''), COALESCE(estado_cartera, ''), vigente_desde);
@@ -4573,7 +4576,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aho_componente_ahorro', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aho_componente_ahorro|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.componente_id AS TEXT) AS rid,
-               NULL AS ant, json_object('componente_id', NEW.componente_id, 'producto_id', NEW.producto_id, 'codigo', NEW.codigo, 'activo', NEW.activo, 'retirable', NEW.retirable, 'aporte_periodico', NEW.aporte_periodico, 'periodicidad', NEW.periodicidad, 'resolucion_id', NEW.resolucion_id) AS nue,
+               NULL AS ant, json_object('componente_id', NEW.componente_id, 'producto_id', NEW.producto_id, 'codigo', NEW.codigo, 'activo', NEW.activo, 'retirable', NEW.retirable, 'aporte_periodico', NEW.aporte_periodico, 'periodicidad', NEW.periodicidad, 'resolucion_id', NEW.resolucion_id, 'saldo_minimo', NEW.saldo_minimo) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -4583,7 +4586,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aho_componente_ahorro', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aho_componente_ahorro|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.componente_id AS TEXT) AS rid,
-               json_object('componente_id', OLD.componente_id, 'producto_id', OLD.producto_id, 'codigo', OLD.codigo, 'activo', OLD.activo, 'retirable', OLD.retirable, 'aporte_periodico', OLD.aporte_periodico, 'periodicidad', OLD.periodicidad, 'resolucion_id', OLD.resolucion_id) AS ant, json_object('componente_id', NEW.componente_id, 'producto_id', NEW.producto_id, 'codigo', NEW.codigo, 'activo', NEW.activo, 'retirable', NEW.retirable, 'aporte_periodico', NEW.aporte_periodico, 'periodicidad', NEW.periodicidad, 'resolucion_id', NEW.resolucion_id) AS nue,
+               json_object('componente_id', OLD.componente_id, 'producto_id', OLD.producto_id, 'codigo', OLD.codigo, 'activo', OLD.activo, 'retirable', OLD.retirable, 'aporte_periodico', OLD.aporte_periodico, 'periodicidad', OLD.periodicidad, 'resolucion_id', OLD.resolucion_id, 'saldo_minimo', OLD.saldo_minimo) AS ant, json_object('componente_id', NEW.componente_id, 'producto_id', NEW.producto_id, 'codigo', NEW.codigo, 'activo', NEW.activo, 'retirable', NEW.retirable, 'aporte_periodico', NEW.aporte_periodico, 'periodicidad', NEW.periodicidad, 'resolucion_id', NEW.resolucion_id, 'saldo_minimo', NEW.saldo_minimo) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -4593,7 +4596,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aho_componente_ahorro', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aho_componente_ahorro|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.componente_id AS TEXT) AS rid,
-               json_object('componente_id', OLD.componente_id, 'producto_id', OLD.producto_id, 'codigo', OLD.codigo, 'activo', OLD.activo, 'retirable', OLD.retirable, 'aporte_periodico', OLD.aporte_periodico, 'periodicidad', OLD.periodicidad, 'resolucion_id', OLD.resolucion_id) AS ant, NULL AS nue,
+               json_object('componente_id', OLD.componente_id, 'producto_id', OLD.producto_id, 'codigo', OLD.codigo, 'activo', OLD.activo, 'retirable', OLD.retirable, 'aporte_periodico', OLD.aporte_periodico, 'periodicidad', OLD.periodicidad, 'resolucion_id', OLD.resolucion_id, 'saldo_minimo', OLD.saldo_minimo) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 

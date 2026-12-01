@@ -15,8 +15,8 @@ Activar solo con autorización del PO para editar `database/sqlite/` en orden `S
 
 - PR exige etiqueta `excepcion-scrum-82`, `excepcion-u-02` o `excepcion-scrum-<n>`, check `proteccion-datos`, pruebas antes/después y aprobación `@PabloC2A` (`CODEOWNERS`).
 - Editar solo `01_tablas.sql`..`06_consultas_reportes_basicos.sql` en UTF-8 sin BOM + LF puro (`\n`); nunca editar `schema_completo.sql` ni `caja-inicial.db` a mano.
-- Preservar `PRAGMA user_version = 2`, `application_id = 1129463873` y `auto_vacuum = 2` (`INCREMENTAL`).
-- Mantener paridad `181/27/954/358/553/1107` (tablas/vistas/disparadores/índices/bitácora/semilla) con `diccionario-datos-caja-ahorro.xlsx`, `.drawio`, `AGENTS.md` y `LEEME.md`.
+- Preservar `PRAGMA user_version = 3`, `application_id = 1129463873` y `auto_vacuum = 2` (`INCREMENTAL`).
+- Mantener paridad `183/27/972/367/554/1109` (tablas/vistas/disparadores/índices/bitácora/semilla) con `diccionario-datos-caja-ahorro.xlsx`, `.drawio`, `AGENTS.md` y `LEEME.md`.
 
 ## Decision Gates
 

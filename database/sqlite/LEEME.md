@@ -1,6 +1,8 @@
 # Modelo físico SQLite — Caja de ahorro / caja comunal
 
-Esquema definitivo (`PRAGMA user_version = 2`, `PRAGMA application_id = 1129463873`, `PRAGMA auto_vacuum = INCREMENTAL`) · Generado desde el [diccionario de datos](../diccionario-datos-caja-ahorro.xlsx).
+Esquema definitivo (`PRAGMA user_version = 3`, `PRAGMA application_id = 1129463873`, `PRAGMA auto_vacuum = INCREMENTAL`) · Generado desde el [diccionario de datos](../diccionario-datos-caja-ahorro.xlsx).
+
+> **Alcance de versión `user_version = 3` (`DEC-99`, `SCRUM-38`):** línea base de instalación limpia pre-piloto (`caja-inicial.db` nunca sustituye una base existente con datos). Cualquier base previa en `user_version = 2` entra de forma segura en `EstadoArranque.Restringido` al arrancar (`VerificacionArranque`), bloqueando escritura operativa hasta entregar la migración incremental `2 → 3` con conservación íntegra de datos y bitácora en `SCRUM-140`.
 
 ## Resumen verificado en `caja-inicial.db`
 
@@ -9,7 +11,7 @@ Esquema definitivo (`PRAGMA user_version = 2`, `PRAGMA application_id = 11294638
 | Tablas | **183** | Todas `STRICT`; **24 `WITHOUT ROWID`** en tablas de clave compuesta (`reg_fecha_operativa` y `aud_intencion_financiera` añadidas en `U-02`) |
 | Vistas | **27** | Operativas, contables, normativas, conciliación de ahorro (`v_aho_conciliacion_saldos`), auditoría y alertas; cero usos de `'now'` (`ADR-036`) |
 | Disparadores | **972** | `865` **Clase I** generados (`E-DAT-001..006`, `E-SEG-001` + `536` bitácora) + `84` **Clase II** + `23` **Clase III** (`E-…` estable en cada `RAISE`) |
-| Índices explícitos | **366** | **359** de consulta + **6** únicos parciales vigentes (`WHERE ...`) + **1** único contextual con `COALESCE` en `con_matriz_contable` |
+| Índices explícitos | **367** | **359** de consulta + **7** únicos parciales vigentes (`WHERE ...`, incluye ahorro activo único `DEC-99`) + **1** único contextual con `COALESCE` en `con_matriz_contable` |
 | Bitácora inicial | **554** | Eventos encadenados iniciales en `aud_bitacora_auditoria` sin secretos (`hash_clave`) ni PII cruda |
 | Filas semilla | **1109** | **555** filas maestras (`88` cuentas base CUC SEPS, obligaciones/cuadres, tasas BCE, `23` incompatibilidades, `22` días de descanso 2026–2027 en `reg_feriado`, normas, parámetros PLA y apertura de `reg_fecha_operativa`) + **554** eventos iniciales de bitácora |
 
@@ -21,7 +23,7 @@ El esquema SQL versionado se genera de forma reproducible desde `tools/generador
 |---|---|---|
 | `00_pragmas.sql` | `foreign_keys`, `WAL`, `synchronous=FULL`, `busy_timeout`, `recursive_triggers=OFF` | **En cada conexión abierta** |
 | `01_tablas.sql` | 183 tablas `STRICT` con tipos, `NOT NULL`, claves, `CHECK` y claves foráneas | Al inicializar la base |
-| `02_indices.sql` | 366 índices explícitos (359 de consulta, 6 únicos parciales y 1 único contextual en `con_matriz_contable`) | Al inicializar la base |
+| `02_indices.sql` | 367 índices explícitos (359 de consulta, 7 únicos parciales y 1 único contextual en `con_matriz_contable`) | Al inicializar la base |
 | `03_disparadores.sql` | 972 disparadores (`865` Clase I generados, `84` Clase II de integridad específica y `23` Clase III pendientes de traspaso al dominio; todo `RAISE` inicia con código `E-…`) | Al inicializar la base |
 | `04_vistas.sql` | 27 vistas operativas, contables, de control, conciliación e indicadores (`reg_fecha_operativa`, cero `'now'`) | Al inicializar la base |
 | `05_semilla.sql` | Jerarquía normativa, parámetros, `reg_feriado`, tasas BCE, CUC base, obligaciones `rep_*` y apertura de `reg_fecha_operativa` | Una vez en transacción inicial |
