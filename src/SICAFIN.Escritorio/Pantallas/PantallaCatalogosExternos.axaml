@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:d13="using:SICAFIN.Contratos.D13"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaCatalogosExternos"
+             x:DataType="pan:PantallaCatalogosExternosViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="24,16,24,12" Spacing="8">
+      <TextBlock Text="Catálogos externos" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Text="Consulte los catálogos registrados. Deje el código vacío para ver todos."
+                 TextWrapping="Wrap" />
+      <StackPanel IsEnabled="{Binding PuedeEditar}" Spacing="6">
+        <TextBlock Text="Código del ente (opcional)" />
+        <WrapPanel Orientation="Horizontal">
+          <TextBox x:Name="CodigoEnte" Text="{Binding CodigoEnte, Mode=TwoWay}" Margin="0,0,12,4"
+                   MinWidth="180" PlaceholderText="Ejemplo: SEPS" AutomationProperties.Name="Código del ente" />
+          <Button x:Name="ConsultarCatalogos" Content="Consultar catálogos" Command="{Binding ConsultarCommand}" />
+        </WrapPanel>
+      </StackPanel>
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap"
+                           IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl Margin="24,0,24,12" ItemsSource="{Binding Catalogos}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="d13:CatalogoExternoDatosContrato">
+            <Border Margin="0,0,0,12" Padding="20" CornerRadius="12" BorderThickness="1"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+              <StackPanel Spacing="8">
+                <TextBlock Text="{Binding Nombre}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding EnteNombre}" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                  <StackPanel>
+                    <TextBlock Text="Número" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Numero}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1">
+                    <TextBlock Text="Versión" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding VersionFuente}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="Vigente desde" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding VigenteDesde}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

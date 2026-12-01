@@ -1,10 +1,16 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:sty="using:FluentAvalonia.Styling"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              x:Class="SICAFIN.Escritorio.App"
              RequestedThemeVariant="Light">
   <!-- Tema único (ADR-037, punto 5). -->
   <Application.Styles>
     <sty:FluentAvaloniaTheme />
   </Application.Styles>
+  <Application.DataTemplates>
+    <DataTemplate DataType="pan:PantallaCatalogosExternosViewModel">
+      <pan:PantallaCatalogosExternos />
+    </DataTemplate>
+  </Application.DataTemplates>
 </Application>
