@@ -2,6 +2,8 @@
 
 Esquema definitivo (`PRAGMA user_version = 3`, `PRAGMA application_id = 1129463873`, `PRAGMA auto_vacuum = INCREMENTAL`) · Generado desde el [diccionario de datos](../diccionario-datos-caja-ahorro.xlsx).
 
+> **Alcance de versión `user_version = 3` (`DEC-99`, `SCRUM-38`):** línea base de instalación limpia pre-piloto (`caja-inicial.db` nunca sustituye una base existente con datos). Cualquier base previa en `user_version = 2` entra de forma segura en `EstadoArranque.Restringido` al arrancar (`VerificacionArranque`), bloqueando escritura operativa hasta entregar la migración incremental `2 → 3` con conservación íntegra de datos y bitácora en `SCRUM-140`.
+
 ## Resumen verificado en `caja-inicial.db`
 
 | Componente | Cifra verificada | Detalle técnico |

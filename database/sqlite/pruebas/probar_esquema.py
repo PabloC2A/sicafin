@@ -2049,50 +2049,68 @@ def prueba_scrum38_esquema_ahorro(ctx: ContextoBd) -> str:
     if saldo_min != 500:
         raise AssertionError(f"SCRUM-38: saldo_minimo esperado 500, real {saldo_min}")
 
-    exige_error(
+    # Probar los CHECK sobre un producto SIN componente previo para no colisionar con UNIQUE(producto_id)
+    prod_check_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura, vigente_desde) VALUES (?, 'AHORRO', 'AHO-VISTA-CHK', 'Producto prueba CHECK', 'EN_EVALUACION', 0, '2026-11-26')",
+        (prod_check_id,),
+    )
+    msg_neg = exige_error(
         lambda: ctx.cn.execute(
             "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'NEG', 1, 1, NULL, NULL, -1)",
-            (nuevo_id(), prod1_id),
+            (nuevo_id(), prod_check_id),
         ),
         "SCRUM-38: saldo_minimo negativo",
     )
-    exige_error(
+    if "CHECK constraint failed" not in msg_neg:
+        raise AssertionError(f"SCRUM-38: saldo_minimo=-1 debio fallar por CHECK, real={msg_neg}")
+
+    msg_mix1 = exige_error(
         lambda: ctx.cn.execute(
             "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'MIX', 1, 1, NULL, 'MENSUAL', 0)",
-            (nuevo_id(), prod1_id),
+            (nuevo_id(), prod_check_id),
         ),
         "SCRUM-38: periodicidad no nula sin aporte_periodico",
     )
-    exige_error(
+    if "CHECK constraint failed" not in msg_mix1:
+        raise AssertionError(f"SCRUM-38: periodicidad sin aporte debio fallar por CHECK, real={msg_mix1}")
+
+    msg_mix2 = exige_error(
         lambda: ctx.cn.execute(
             "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'MIX2', 1, 1, 1000, NULL, 0)",
-            (nuevo_id(), prod1_id),
+            (nuevo_id(), prod_check_id),
         ),
         "SCRUM-38: aporte_periodico no nulo sin periodicidad",
     )
+    if "CHECK constraint failed" not in msg_mix2:
+        raise AssertionError(f"SCRUM-38: aporte sin periodicidad debio fallar por CHECK, real={msg_mix2}")
 
     # Par valido (aporte_periodico, periodicidad) permitido en otro producto en evaluacion
     prod_opt_id = nuevo_id()
+    comp_opt_id = nuevo_id()
     ctx.cn.execute(
         "INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura, vigente_desde) VALUES (?, 'AHORRO', 'AHO-VISTA-OPT', 'Ahorro con aporte', 'EN_EVALUACION', 0, '2026-11-26')",
         (prod_opt_id,),
     )
     ctx.cn.execute(
         "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'AHO-VISTA-OPT', 1, 1, 1000, 'MENSUAL', 0)",
-        (nuevo_id(), prod_opt_id),
+        (comp_opt_id, prod_opt_id),
     )
 
     ctx.cn.execute(
         "INSERT INTO aho_tasa_ahorro (tasa_id, componente_id, tasa_nominal_anual, vigente_desde) VALUES (?, ?, 0, '2026-11-26')",
         (nuevo_id(), comp1_id),
     )
-    exige_error(
+    # Tasa negativa sobre comp_opt_id (sin tasas previas) para verificar CHECK y no solape E-DAT-006
+    msg_tasa_neg = exige_error(
         lambda: ctx.cn.execute(
             "INSERT INTO aho_tasa_ahorro (tasa_id, componente_id, tasa_nominal_anual, vigente_desde) VALUES (?, ?, -1, '2026-11-27')",
-            (nuevo_id(), comp1_id),
+            (nuevo_id(), comp_opt_id),
         ),
         "SCRUM-38: tasa_nominal_anual negativa",
     )
+    if "CHECK constraint failed" not in msg_tasa_neg:
+        raise AssertionError(f"SCRUM-38: tasa negativa debio fallar por CHECK, real={msg_tasa_neg}")
 
     # 2) Indice unico parcial: maximo un producto AHORRO ACTIVO, permite segundo en EN_EVALUACION y multiples CREDITO ACTIVO
     prod2_id = nuevo_id()
