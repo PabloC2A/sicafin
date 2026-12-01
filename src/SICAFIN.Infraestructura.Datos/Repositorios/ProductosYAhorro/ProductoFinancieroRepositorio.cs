@@ -1,0 +1,311 @@
+﻿using Dapper;
+using SICAFIN.Aplicacion.D12;
+using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.ProductosYAhorro;
+
+namespace SICAFIN.Infraestructura.Datos.Repositorios.ProductosYAhorro;
+
+/// <summary>
+/// Repositorio SQL directo con Dapper para <see cref="ProductoFinanciero"/> (<c>cmp_producto_financiero</c>)
+/// y <see cref="EvaluacionRiesgoProducto"/> (<c>pla_evaluacion_riesgo_producto</c>, ADR-035).
+/// </summary>
+public sealed class ProductoFinancieroRepositorio : IProductoFinancieroRepositorio
+{
+    private const string SqlSelectBase = """
+        SELECT p.producto_id AS ProductoId,
+               p.tipo AS Tipo,
+               p.codigo AS Codigo,
+               p.nombre AS Nombre,
+               p.estado AS Estado,
+               p.monto_minimo_apertura AS MontoMinimoAperturaCentavos,
+               p.resolucion_id AS ResolucionId,
+               p.evaluacion_riesgo_id AS EvaluacionRiesgoId,
+               p.vigente_desde AS VigenteDesde,
+               p.vigente_hasta AS VigenteHasta,
+               e.riesgos_identificados AS RiesgosIdentificados,
+               e.nivel_riesgo AS NivelRiesgo,
+               e.controles AS Controles,
+               e.fecha AS FechaEvaluacion,
+               e.resolucion_id AS EvaluacionResolucionId
+        FROM cmp_producto_financiero p
+        LEFT JOIN pla_evaluacion_riesgo_producto e
+          ON e.evaluacion_riesgo_id = p.evaluacion_riesgo_id
+        """;
+
+    public async Task<bool> EsResolucionDeOrganoCompetente(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid resolucionId,
+        CancellationToken ct)
+    {
+        const string sql = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM gob_resolucion_organo r
+                JOIN gob_sesion s ON s.sesion_id = r.sesion_id
+                JOIN gob_organo o ON o.organo_id = s.organo_id
+                WHERE r.resolucion_id = @resolucionId
+                  AND o.tipo IN ('GOBIERNO', 'DIRECTIVO')
+                  AND s.quorum = 1
+            );
+            """;
+
+        return await tx.Conexion.ExecuteScalarAsync<int>(new CommandDefinition(
+            sql,
+            new { resolucionId },
+            tx.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false) == 1;
+    }
+
+    public async Task<bool> ExisteProductoAhorroActivo(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid? excluirProductoId,
+        CancellationToken ct)
+    {
+        const string sql = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM cmp_producto_financiero
+                WHERE tipo = 'AHORRO'
+                  AND estado = 'ACTIVO'
+                  AND (@excluirProductoId IS NULL OR producto_id <> @excluirProductoId)
+            );
+            """;
+
+        return await tx.Conexion.ExecuteScalarAsync<int>(new CommandDefinition(
+            sql,
+            new { excluirProductoId },
+            tx.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false) == 1;
+    }
+
+    public async Task<ProductoFinanciero?> ObtenerPorId(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid productoId,
+        CancellationToken ct)
+    {
+        const string sql = $"{SqlSelectBase}\nWHERE p.producto_id = @productoId;";
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaProducto>(new CommandDefinition(
+            sql,
+            new { productoId },
+            tx.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false);
+
+        return fila is null ? null : Mapear(fila);
+    }
+
+    public async Task<IReadOnlyList<ProductoFinanciero>> ListarAhorro(
+        ITransaccionUnidadDeTrabajo tx,
+        bool soloActivos,
+        CancellationToken ct)
+    {
+        const string sql = """
+            SELECT p.producto_id AS ProductoId,
+                   p.tipo AS Tipo,
+                   p.codigo AS Codigo,
+                   p.nombre AS Nombre,
+                   p.estado AS Estado,
+                   p.monto_minimo_apertura AS MontoMinimoAperturaCentavos,
+                   p.resolucion_id AS ResolucionId,
+                   p.evaluacion_riesgo_id AS EvaluacionRiesgoId,
+                   p.vigente_desde AS VigenteDesde,
+                   p.vigente_hasta AS VigenteHasta,
+                   e.riesgos_identificados AS RiesgosIdentificados,
+                   e.nivel_riesgo AS NivelRiesgo,
+                   e.controles AS Controles,
+                   e.fecha AS FechaEvaluacion,
+                   e.resolucion_id AS EvaluacionResolucionId
+            FROM cmp_producto_financiero p
+            LEFT JOIN pla_evaluacion_riesgo_producto e
+              ON e.evaluacion_riesgo_id = p.evaluacion_riesgo_id
+            WHERE p.tipo = 'AHORRO'
+              AND (@soloActivos = 0 OR p.estado = 'ACTIVO')
+            ORDER BY p.vigente_desde DESC, p.codigo ASC;
+            """;
+
+        var filas = await tx.Conexion.QueryAsync<FilaProducto>(new CommandDefinition(
+            sql,
+            new { soloActivos = soloActivos ? 1 : 0 },
+            tx.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false);
+
+        return [.. filas.Select(Mapear)];
+    }
+
+    public Task Insertar(ITransaccionUnidadDeTrabajo tx, ProductoFinanciero producto, CancellationToken ct)
+    {
+        const string sql = """
+            INSERT INTO cmp_producto_financiero (
+                producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura,
+                resolucion_id, evaluacion_riesgo_id, vigente_desde, vigente_hasta
+            ) VALUES (
+                @ProductoId, @Tipo, @Codigo, @Nombre, 'EN_EVALUACION', @MontoMinimoAperturaCentavos,
+                @ResolucionId, NULL, @VigenteDesde, NULL
+            );
+            """;
+
+        return tx.Conexion.ExecuteAsync(new CommandDefinition(
+            sql,
+            new
+            {
+                producto.ProductoId,
+                Tipo = producto.TipoComoTexto(),
+                producto.Codigo,
+                producto.Nombre,
+                MontoMinimoAperturaCentavos = producto.MontoMinimoApertura.Centavos,
+                producto.ResolucionId,
+                producto.VigenteDesde,
+            },
+            tx.Transaccion,
+            cancellationToken: ct));
+    }
+
+    public Task InsertarEvaluacionRiesgo(
+        ITransaccionUnidadDeTrabajo tx,
+        EvaluacionRiesgoProducto evaluacion,
+        CancellationToken ct)
+    {
+        const string sql = """
+            INSERT INTO pla_evaluacion_riesgo_producto (
+                evaluacion_riesgo_id, producto_id, riesgos_identificados, nivel_riesgo,
+                controles, resolucion_id, fecha
+            ) VALUES (
+                @EvaluacionRiesgoId, @ProductoId, @RiesgosIdentificados, @NivelRiesgo,
+                @Controles, @ResolucionId, @Fecha
+            );
+            """;
+
+        return tx.Conexion.ExecuteAsync(new CommandDefinition(
+            sql,
+            new
+            {
+                evaluacion.EvaluacionRiesgoId,
+                evaluacion.ProductoId,
+                evaluacion.RiesgosIdentificados,
+                NivelRiesgo = evaluacion.NivelComoTexto(),
+                evaluacion.Controles,
+                evaluacion.ResolucionId,
+                evaluacion.Fecha,
+            },
+            tx.Transaccion,
+            cancellationToken: ct));
+    }
+
+    public Task AsignarEvaluacionRiesgo(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid productoId,
+        Guid evaluacionRiesgoId,
+        CancellationToken ct)
+    {
+        const string sql = """
+            UPDATE cmp_producto_financiero
+            SET evaluacion_riesgo_id = @evaluacionRiesgoId
+            WHERE producto_id = @productoId;
+            """;
+
+        return tx.Conexion.ExecuteAsync(new CommandDefinition(
+            sql,
+            new { productoId, evaluacionRiesgoId },
+            tx.Transaccion,
+            cancellationToken: ct));
+    }
+
+    public Task ActualizarEstado(ITransaccionUnidadDeTrabajo tx, ProductoFinanciero producto, CancellationToken ct)
+    {
+        if (producto.VigenteHasta is { } vigenteHasta)
+        {
+            const string sqlConCierre = """
+                UPDATE cmp_producto_financiero
+                SET estado = @Estado,
+                    resolucion_id = @ResolucionId,
+                    evaluacion_riesgo_id = @EvaluacionRiesgoId,
+                    vigente_hasta = @VigenteHasta
+                WHERE producto_id = @ProductoId;
+                """;
+
+            return tx.Conexion.ExecuteAsync(new CommandDefinition(
+                sqlConCierre,
+                new
+                {
+                    producto.ProductoId,
+                    Estado = producto.EstadoComoTexto(),
+                    producto.ResolucionId,
+                    producto.EvaluacionRiesgoId,
+                    VigenteHasta = vigenteHasta,
+                },
+                tx.Transaccion,
+                cancellationToken: ct));
+        }
+
+        const string sqlSinCierre = """
+            UPDATE cmp_producto_financiero
+            SET estado = @Estado,
+                resolucion_id = @ResolucionId,
+                evaluacion_riesgo_id = @EvaluacionRiesgoId
+            WHERE producto_id = @ProductoId;
+            """;
+
+        return tx.Conexion.ExecuteAsync(new CommandDefinition(
+            sqlSinCierre,
+            new
+            {
+                producto.ProductoId,
+                Estado = producto.EstadoComoTexto(),
+                producto.ResolucionId,
+                producto.EvaluacionRiesgoId,
+            },
+            tx.Transaccion,
+            cancellationToken: ct));
+    }
+
+    private static ProductoFinanciero Mapear(FilaProducto fila)
+    {
+        EvaluacionRiesgoProducto? evaluacion = null;
+        if (fila.EvaluacionRiesgoId is { } evalId &&
+            fila.RiesgosIdentificados is not null &&
+            fila.NivelRiesgo is not null &&
+            fila.Controles is not null &&
+            fila.FechaEvaluacion is { } fechaEval)
+        {
+            evaluacion = EvaluacionRiesgoProducto.Rehidratar(
+                evalId,
+                fila.ProductoId,
+                fila.RiesgosIdentificados,
+                fila.NivelRiesgo,
+                fila.Controles,
+                fechaEval,
+                fila.EvaluacionResolucionId);
+        }
+
+        return ProductoFinanciero.Rehidratar(
+            fila.ProductoId,
+            fila.Tipo,
+            fila.Codigo,
+            fila.Nombre,
+            fila.Estado,
+            fila.MontoMinimoAperturaCentavos,
+            fila.ResolucionId,
+            fila.EvaluacionRiesgoId,
+            evaluacion,
+            fila.VigenteDesde,
+            fila.VigenteHasta);
+    }
+
+    private sealed class FilaProducto
+    {
+        public Guid ProductoId { get; init; }
+        public string Tipo { get; init; } = string.Empty;
+        public string Codigo { get; init; } = string.Empty;
+        public string Nombre { get; init; } = string.Empty;
+        public string Estado { get; init; } = string.Empty;
+        public long MontoMinimoAperturaCentavos { get; init; }
+        public Guid? ResolucionId { get; init; }
+        public Guid? EvaluacionRiesgoId { get; init; }
+        public DateOnly VigenteDesde { get; init; }
+        public DateOnly? VigenteHasta { get; init; }
+        public string? RiesgosIdentificados { get; init; }
+        public string? NivelRiesgo { get; init; }
+        public string? Controles { get; init; }
+        public DateOnly? FechaEvaluacion { get; init; }
+        public Guid? EvaluacionResolucionId { get; init; }
+    }
+}

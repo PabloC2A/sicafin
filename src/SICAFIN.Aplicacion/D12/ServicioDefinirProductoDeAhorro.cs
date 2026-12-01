@@ -1,0 +1,831 @@
+﻿using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.ProductosYAhorro;
+
+namespace SICAFIN.Aplicacion.D12;
+
+/// <summary>Datos de entrada para registrar la evaluación previa de riesgos PLA/FT del producto.</summary>
+public sealed record EvaluacionRiesgoEntrada(
+    string RiesgosIdentificados,
+    string NivelRiesgo,
+    string Controles,
+    DateOnly Fecha,
+    Guid? ResolucionId = null);
+
+/// <summary>Comando transaccional para definir el producto de ahorro a la vista (CU-D12.1).</summary>
+public sealed record DefinirProductoAhorroComando(
+    Guid ComandoId,
+    string Codigo,
+    string Nombre,
+    long MontoMinimoAperturaCentavos,
+    long SaldoMinimoCentavos,
+    bool Retirable,
+    string? CodigoComponente,
+    long? AportePeriodicoCentavos,
+    string? Periodicidad,
+    long TasaNominalAnualMillonesimas,
+    DateOnly VigenteDesde,
+    Guid ResolucionId,
+    EvaluacionRiesgoEntrada? EvaluacionRiesgo,
+    bool ActivarAlDefinir);
+
+/// <summary>Comando para activar o reactivar un producto de ahorro (CA-1, CA-3, CA-9).</summary>
+public sealed record ActivarProductoAhorroComando(
+    Guid ComandoId,
+    Guid ProductoId,
+    Guid ResolucionId,
+    EvaluacionRiesgoEntrada? EvaluacionRiesgo = null);
+
+/// <summary>Comando para suspender un producto de ahorro activo (CA-2).</summary>
+public sealed record SuspenderProductoAhorroComando(
+    Guid ComandoId,
+    Guid ProductoId,
+    Guid ResolucionId);
+
+/// <summary>Comando para retirar definitivamente un producto de ahorro (CA-4).</summary>
+public sealed record RetirarProductoAhorroComando(
+    Guid ComandoId,
+    Guid ProductoId,
+    Guid ResolucionId,
+    DateOnly? VigenteHasta = null);
+
+/// <summary>Comando para fijar una nueva versión de tasa pasiva nominal anual (CA-5).</summary>
+public sealed record FijarTasaAhorroComando(
+    Guid ComandoId,
+    Guid ProductoId,
+    long TasaNominalAnualMillonesimas,
+    DateOnly VigenteDesde,
+    Guid ResolucionId);
+
+/// <summary>Proyección libre de dominio de <see cref="EvaluacionRiesgoProducto"/>.</summary>
+public sealed record EvaluacionRiesgoProductoDto(
+    Guid EvaluacionRiesgoId,
+    Guid ProductoId,
+    string RiesgosIdentificados,
+    string NivelRiesgo,
+    string Controles,
+    DateOnly Fecha,
+    Guid? ResolucionId);
+
+/// <summary>Proyección libre de dominio de <see cref="TasaAhorro"/>.</summary>
+public sealed record TasaAhorroDto(
+    Guid TasaId,
+    Guid ComponenteId,
+    long TasaNominalAnualMillonesimas,
+    DateOnly VigenteDesde,
+    DateOnly? VigenteHasta,
+    Guid? ResolucionId);
+
+/// <summary>Proyección libre de dominio de <see cref="ComponenteAhorro"/>.</summary>
+public sealed record ComponenteAhorroDto(
+    Guid ComponenteId,
+    Guid ProductoId,
+    string Codigo,
+    bool Activo,
+    bool Retirable,
+    long? AportePeriodicoCentavos,
+    string? Periodicidad,
+    Guid? ResolucionId,
+    long SaldoMinimoCentavos,
+    IReadOnlyList<TasaAhorroDto> Tasas);
+
+/// <summary>Proyección libre de dominio de <see cref="ProductoFinanciero"/> de ahorro.</summary>
+public sealed record ProductoAhorroDto(
+    Guid ProductoId,
+    string Tipo,
+    string Codigo,
+    string Nombre,
+    string Estado,
+    long MontoMinimoAperturaCentavos,
+    Guid? ResolucionId,
+    Guid? EvaluacionRiesgoId,
+    DateOnly VigenteDesde,
+    DateOnly? VigenteHasta,
+    EvaluacionRiesgoProductoDto? EvaluacionRiesgo,
+    ComponenteAhorroDto? Componente);
+
+/// <summary>Envoltorio desacoplado de dominio para el adaptador gRPC de D12.</summary>
+public sealed record RespuestaServicioNormas<T>(
+    bool Exitoso,
+    T? Valor,
+    string? CodigoError,
+    string? MensajeError,
+    bool EsTecnico);
+
+/// <summary>Puerto de persistencia para <see cref="ProductoFinanciero"/> y su evaluación de riesgo.</summary>
+public interface IProductoFinancieroRepositorio
+{
+    Task<bool> EsResolucionDeOrganoCompetente(ITransaccionUnidadDeTrabajo tx, Guid resolucionId, CancellationToken ct);
+    Task<bool> ExisteProductoAhorroActivo(ITransaccionUnidadDeTrabajo tx, Guid? excluirProductoId, CancellationToken ct);
+    Task<ProductoFinanciero?> ObtenerPorId(ITransaccionUnidadDeTrabajo tx, Guid productoId, CancellationToken ct);
+    Task<IReadOnlyList<ProductoFinanciero>> ListarAhorro(ITransaccionUnidadDeTrabajo tx, bool soloActivos, CancellationToken ct);
+    Task Insertar(ITransaccionUnidadDeTrabajo tx, ProductoFinanciero producto, CancellationToken ct);
+    Task InsertarEvaluacionRiesgo(ITransaccionUnidadDeTrabajo tx, EvaluacionRiesgoProducto evaluacion, CancellationToken ct);
+    Task AsignarEvaluacionRiesgo(ITransaccionUnidadDeTrabajo tx, Guid productoId, Guid evaluacionRiesgoId, CancellationToken ct);
+    Task ActualizarEstado(ITransaccionUnidadDeTrabajo tx, ProductoFinanciero producto, CancellationToken ct);
+}
+
+/// <summary>Puerto de persistencia para <see cref="ComponenteAhorro"/> y <see cref="TasaAhorro"/>.</summary>
+public interface IComponenteAhorroRepositorio
+{
+    Task<ComponenteAhorro?> ObtenerPorProductoId(ITransaccionUnidadDeTrabajo tx, Guid productoId, CancellationToken ct);
+    Task Insertar(ITransaccionUnidadDeTrabajo tx, ComponenteAhorro componente, CancellationToken ct);
+    Task ActualizarActivo(ITransaccionUnidadDeTrabajo tx, Guid componenteId, bool activo, Guid? resolucionId, CancellationToken ct);
+    Task CerrarTasaVigente(ITransaccionUnidadDeTrabajo tx, Guid tasaId, DateOnly vigenteHasta, CancellationToken ct);
+    Task InsertarTasa(ITransaccionUnidadDeTrabajo tx, TasaAhorro tasa, CancellationToken ct);
+}
+
+/// <summary>
+/// Orquestador de <c>CU-D12.1 Definir producto de ahorro</c> (SCRUM-38, DEC-99): ciclo de vida
+/// <c>ES-14</c>, validación de órgano competente (Asamblea u Órgano directivo), evaluación previa
+/// de riesgos (CA-3), producto de ahorro único activo en V1 (CA-9) e idempotencia (CA-7).
+/// </summary>
+public sealed class ServicioDefinirProductoDeAhorro(
+    IUnidadDeTrabajo unidadDeTrabajo,
+    ISesion sesion,
+    ISesionUsuarioRepositorio sesiones,
+    IProductoFinancieroRepositorio productos,
+    IComponenteAhorroRepositorio componentes,
+    ITraductorErrores traductorErrores,
+    TimeProvider reloj)
+{
+    public const string RolPermitido = "REPRESENTANTE_LEGAL";
+    public const string PermisoDefinirProductoDeAhorro = "d12.definir_producto_de_ahorro";
+
+    private const string TablaProducto = "cmp_producto_financiero";
+    private const string TablaTasa = "aho_tasa_ahorro";
+
+    public async Task<RespuestaServicioNormas<ProductoAhorroDto>> DefinirProductoAhorroParaServicio(
+        DefinirProductoAhorroComando comando,
+        CancellationToken ct = default) =>
+        AplanarRespuesta(await DefinirProductoAhorro(comando, ct).ConfigureAwait(false));
+
+    public async Task<RespuestaServicioNormas<ProductoAhorroDto>> ActivarProductoAhorroParaServicio(
+        ActivarProductoAhorroComando comando,
+        CancellationToken ct = default) =>
+        AplanarRespuesta(await ActivarProductoAhorro(comando, ct).ConfigureAwait(false));
+
+    public async Task<RespuestaServicioNormas<ProductoAhorroDto>> SuspenderParaServicio(
+        SuspenderProductoAhorroComando comando,
+        CancellationToken ct = default) =>
+        AplanarRespuesta(await Suspender(comando, ct).ConfigureAwait(false));
+
+    public async Task<RespuestaServicioNormas<ProductoAhorroDto>> RetirarProductoParaServicio(
+        RetirarProductoAhorroComando comando,
+        CancellationToken ct = default) =>
+        AplanarRespuesta(await RetirarProducto(comando, ct).ConfigureAwait(false));
+
+    public async Task<RespuestaServicioNormas<TasaAhorroDto>> FijarTasaAhorroParaServicio(
+        FijarTasaAhorroComando comando,
+        CancellationToken ct = default) =>
+        AplanarRespuesta(await FijarTasaAhorro(comando, ct).ConfigureAwait(false));
+
+    public async Task<RespuestaServicioNormas<IReadOnlyList<ProductoAhorroDto>>> ConsultarProductosAhorroParaServicio(
+        bool soloActivos = false,
+        CancellationToken ct = default) =>
+        AplanarRespuesta(await ConsultarProductosAhorro(soloActivos, ct).ConfigureAwait(false));
+
+    /// <summary>Define el producto de ahorro a la vista, su componente y tasa inicial (CA-1, CA-3, CA-5..CA-9).</summary>
+    public async Task<Resultado<ProductoAhorroDto>> DefinirProductoAhorro(
+        DefinirProductoAhorroComando comando,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+
+        if (ValidarComandoYSesion(comando.ComandoId) is { } fallo)
+        {
+            return fallo;
+        }
+
+        var huella = CalcularHuellaDefinir(comando);
+        return await EjecutarConIdempotencia(
+            comando.ComandoId,
+            "DefinirProductoAhorro",
+            TablaProducto,
+            huella,
+            async (tx, token) =>
+            {
+                if (!await productos.EsResolucionDeOrganoCompetente(tx, comando.ResolucionId, token).ConfigureAwait(false))
+                {
+                    return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
+                        "La definición del producto requiere una resolución vigente de Asamblea u Órgano directivo con cuórum.");
+                }
+
+                if (comando.EvaluacionRiesgo?.ResolucionId is { } evalResId &&
+                    !await productos.EsResolucionDeOrganoCompetente(tx, evalResId, token).ConfigureAwait(false))
+                {
+                    return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
+                        "La resolución vinculada a la evaluación de riesgo debe corresponder a un órgano competente con cuórum.");
+                }
+
+                var productoId = Guid.CreateVersion7();
+                var productoResultado = ProductoFinanciero.CrearAhorro(
+                    productoId,
+                    comando.Codigo,
+                    comando.Nombre,
+                    Dinero.DeCentavos(comando.MontoMinimoAperturaCentavos),
+                    comando.VigenteDesde,
+                    comando.ResolucionId);
+                if (productoResultado.EsFallo)
+                {
+                    return productoResultado.Error;
+                }
+
+                var producto = productoResultado.Valor;
+                var componenteId = Guid.CreateVersion7();
+                var componenteResultado = ComponenteAhorro.Crear(
+                    componenteId,
+                    productoId,
+                    comando.CodigoComponente ?? ComponenteAhorro.CodigoVistaPorDefecto,
+                    activo: comando.ActivarAlDefinir,
+                    retirable: comando.Retirable,
+                    saldoMinimo: Dinero.DeCentavos(comando.SaldoMinimoCentavos),
+                    aportePeriodico: comando.AportePeriodicoCentavos is { } aporte ? Dinero.DeCentavos(aporte) : null,
+                    periodicidad: comando.Periodicidad,
+                    resolucionId: comando.ResolucionId);
+                if (componenteResultado.EsFallo)
+                {
+                    return componenteResultado.Error;
+                }
+
+                var componente = componenteResultado.Valor;
+                var fijacionTasa = componente.FijarTasa(
+                    Guid.CreateVersion7(),
+                    Tasa.DeMillonesimas(comando.TasaNominalAnualMillonesimas),
+                    comando.VigenteDesde,
+                    comando.ResolucionId);
+                if (fijacionTasa.EsFallo)
+                {
+                    return fijacionTasa.Error;
+                }
+
+                EvaluacionRiesgoProducto? evaluacion = null;
+                if (comando.EvaluacionRiesgo is { } entradaRiesgo)
+                {
+                    var evalResultado = EvaluacionRiesgoProducto.Crear(
+                        Guid.CreateVersion7(),
+                        productoId,
+                        entradaRiesgo.RiesgosIdentificados,
+                        entradaRiesgo.NivelRiesgo,
+                        entradaRiesgo.Controles,
+                        entradaRiesgo.Fecha,
+                        entradaRiesgo.ResolucionId ?? comando.ResolucionId);
+                    if (evalResultado.EsFallo)
+                    {
+                        return evalResultado.Error;
+                    }
+
+                    evaluacion = evalResultado.Valor;
+                    var asociacion = producto.AsociarEvaluacionRiesgo(evaluacion);
+                    if (asociacion.EsFallo)
+                    {
+                        return asociacion.Error;
+                    }
+                }
+
+                if (comando.ActivarAlDefinir)
+                {
+                    var existeActivo = await productos.ExisteProductoAhorroActivo(tx, null, token).ConfigureAwait(false);
+                    var activacion = producto.Activar(existeActivo, comando.ResolucionId);
+                    if (activacion.EsFallo)
+                    {
+                        return activacion.Error;
+                    }
+                }
+
+                await productos.Insertar(tx, producto, token).ConfigureAwait(false);
+                if (evaluacion is not null)
+                {
+                    await productos.InsertarEvaluacionRiesgo(tx, evaluacion, token).ConfigureAwait(false);
+                    if (comando.ActivarAlDefinir)
+                    {
+                        await productos.ActualizarEstado(tx, producto, token).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await productos.AsignarEvaluacionRiesgo(tx, producto.ProductoId, evaluacion.EvaluacionRiesgoId, token).ConfigureAwait(false);
+                    }
+                }
+
+                await componentes.Insertar(tx, componente, token).ConfigureAwait(false);
+                await componentes.InsertarTasa(tx, fijacionTasa.Valor.NuevaTasa, token).ConfigureAwait(false);
+
+                return Resultado<(string, ProductoAhorroDto)>.Exito((producto.ProductoId.ToString("D"), Mapear(producto, componente)));
+            },
+            ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Activa o reactiva un producto de ahorro existente (<c>ES-14</c>, <c>CA-1</c>, <c>CA-3</c>, <c>CA-9</c>).</summary>
+    public async Task<Resultado<ProductoAhorroDto>> ActivarProductoAhorro(
+        ActivarProductoAhorroComando comando,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+
+        if (ValidarComandoYSesion(comando.ComandoId) is { } fallo)
+        {
+            return fallo;
+        }
+
+        var huella = CalcularHuellaActivar(comando);
+        return await EjecutarConIdempotencia(
+            comando.ComandoId,
+            "ActivarProductoAhorro",
+            TablaProducto,
+            huella,
+            async (tx, token) =>
+            {
+                if (!await productos.EsResolucionDeOrganoCompetente(tx, comando.ResolucionId, token).ConfigureAwait(false))
+                {
+                    return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
+                        "La activación del producto requiere una resolución vigente de Asamblea u Órgano directivo con cuórum.");
+                }
+
+                var producto = await productos.ObtenerPorId(tx, comando.ProductoId, token).ConfigureAwait(false);
+                if (producto is null)
+                {
+                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "No existe el producto de ahorro indicado.");
+                }
+
+                var componente = await componentes.ObtenerPorProductoId(tx, producto.ProductoId, token).ConfigureAwait(false);
+                if (componente is null)
+                {
+                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene un componente de ahorro configurado.");
+                }
+
+                EvaluacionRiesgoProducto? nuevaEvaluacion = null;
+                if (comando.EvaluacionRiesgo is { } entradaRiesgo && producto.EvaluacionRiesgoId is null)
+                {
+                    if (entradaRiesgo.ResolucionId is { } evalResId &&
+                        !await productos.EsResolucionDeOrganoCompetente(tx, evalResId, token).ConfigureAwait(false))
+                    {
+                        return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
+                            "La resolución de la evaluación de riesgo debe corresponder a un órgano competente con cuórum.");
+                    }
+
+                    var evalResultado = EvaluacionRiesgoProducto.Crear(
+                        Guid.CreateVersion7(),
+                        producto.ProductoId,
+                        entradaRiesgo.RiesgosIdentificados,
+                        entradaRiesgo.NivelRiesgo,
+                        entradaRiesgo.Controles,
+                        entradaRiesgo.Fecha,
+                        entradaRiesgo.ResolucionId ?? comando.ResolucionId);
+                    if (evalResultado.EsFallo)
+                    {
+                        return evalResultado.Error;
+                    }
+
+                    nuevaEvaluacion = evalResultado.Valor;
+                    var asociacion = producto.AsociarEvaluacionRiesgo(nuevaEvaluacion);
+                    if (asociacion.EsFallo)
+                    {
+                        return asociacion.Error;
+                    }
+                }
+
+                var existeOtro = await productos.ExisteProductoAhorroActivo(tx, producto.ProductoId, token).ConfigureAwait(false);
+                var activacion = producto.Activar(existeOtro, comando.ResolucionId);
+                if (activacion.EsFallo)
+                {
+                    return activacion.Error;
+                }
+
+                componente.ActualizarEstadoActivo(true, comando.ResolucionId);
+                if (nuevaEvaluacion is not null)
+                {
+                    await productos.InsertarEvaluacionRiesgo(tx, nuevaEvaluacion, token).ConfigureAwait(false);
+                }
+
+                await productos.ActualizarEstado(tx, producto, token).ConfigureAwait(false);
+                await componentes.ActualizarActivo(tx, componente.ComponenteId, true, comando.ResolucionId, token).ConfigureAwait(false);
+
+                return Resultado<(string, ProductoAhorroDto)>.Exito((producto.ProductoId.ToString("D"), Mapear(producto, componente)));
+            },
+            ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Suspende un producto de ahorro activo por resolución del órgano competente (<c>CA-2</c>, <c>ES-14</c>).</summary>
+    public async Task<Resultado<ProductoAhorroDto>> Suspender(
+        SuspenderProductoAhorroComando comando,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+
+        if (ValidarComandoYSesion(comando.ComandoId) is { } fallo)
+        {
+            return fallo;
+        }
+
+        var huella = CalcularSha256Hex(FormattableString.Invariant($"SUSPENDER|{comando.ProductoId:D}|{comando.ResolucionId:D}"));
+        return await EjecutarConIdempotencia(
+            comando.ComandoId,
+            "SuspenderProductoAhorro",
+            TablaProducto,
+            huella,
+            async (tx, token) =>
+            {
+                if (!await productos.EsResolucionDeOrganoCompetente(tx, comando.ResolucionId, token).ConfigureAwait(false))
+                {
+                    return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
+                        "La suspensión del producto requiere una resolución vigente de Asamblea u Órgano directivo con cuórum.");
+                }
+
+                var producto = await productos.ObtenerPorId(tx, comando.ProductoId, token).ConfigureAwait(false);
+                if (producto is null)
+                {
+                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "No existe el producto de ahorro indicado.");
+                }
+
+                var componente = await componentes.ObtenerPorProductoId(tx, producto.ProductoId, token).ConfigureAwait(false);
+                if (componente is null)
+                {
+                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene un componente de ahorro configurado.");
+                }
+
+                var suspension = producto.Suspender(comando.ResolucionId);
+                if (suspension.EsFallo)
+                {
+                    return suspension.Error;
+                }
+
+                componente.ActualizarEstadoActivo(false, comando.ResolucionId);
+                await productos.ActualizarEstado(tx, producto, token).ConfigureAwait(false);
+                await componentes.ActualizarActivo(tx, componente.ComponenteId, false, comando.ResolucionId, token).ConfigureAwait(false);
+
+                return Resultado<(string, ProductoAhorroDto)>.Exito((producto.ProductoId.ToString("D"), Mapear(producto, componente)));
+            },
+            ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Retira definitivamente un producto de ahorro activo o suspendido (<c>CA-4</c>, <c>ES-14</c>).</summary>
+    public async Task<Resultado<ProductoAhorroDto>> RetirarProducto(
+        RetirarProductoAhorroComando comando,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+
+        if (ValidarComandoYSesion(comando.ComandoId) is { } fallo)
+        {
+            return fallo;
+        }
+
+        var huella = CalcularSha256Hex(FormattableString.Invariant(
+            $"RETIRAR|{comando.ProductoId:D}|{comando.ResolucionId:D}|{comando.VigenteHasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty}"));
+
+        return await EjecutarConIdempotencia(
+            comando.ComandoId,
+            "RetirarProductoAhorro",
+            TablaProducto,
+            huella,
+            async (tx, token) =>
+            {
+                if (!await productos.EsResolucionDeOrganoCompetente(tx, comando.ResolucionId, token).ConfigureAwait(false))
+                {
+                    return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
+                        "El retiro del producto requiere una resolución vigente de Asamblea u Órgano directivo con cuórum.");
+                }
+
+                var producto = await productos.ObtenerPorId(tx, comando.ProductoId, token).ConfigureAwait(false);
+                if (producto is null)
+                {
+                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "No existe el producto de ahorro indicado.");
+                }
+
+                var componente = await componentes.ObtenerPorProductoId(tx, producto.ProductoId, token).ConfigureAwait(false);
+                if (componente is null)
+                {
+                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene un componente de ahorro configurado.");
+                }
+
+                var hoy = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime);
+                var fechaRetiro = comando.VigenteHasta ?? (hoy >= producto.VigenteDesde ? hoy : producto.VigenteDesde);
+                var retiro = producto.Retirar(comando.ResolucionId, fechaRetiro);
+                if (retiro.EsFallo)
+                {
+                    return retiro.Error;
+                }
+
+                componente.ActualizarEstadoActivo(false, comando.ResolucionId);
+                await productos.ActualizarEstado(tx, producto, token).ConfigureAwait(false);
+                await componentes.ActualizarActivo(tx, componente.ComponenteId, false, comando.ResolucionId, token).ConfigureAwait(false);
+
+                return Resultado<(string, ProductoAhorroDto)>.Exito((producto.ProductoId.ToString("D"), Mapear(producto, componente)));
+            },
+            ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Fija una nueva versión de tasa pasiva nominal anual sin solapamientos (<c>CA-5</c>, <c>DEC-99</c>).</summary>
+    public async Task<Resultado<TasaAhorroDto>> FijarTasaAhorro(
+        FijarTasaAhorroComando comando,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+
+        if (ValidarComandoYSesion(comando.ComandoId) is { } fallo)
+        {
+            return fallo;
+        }
+
+        var huella = CalcularSha256Hex(FormattableString.Invariant(
+            $"TASA|{comando.ProductoId:D}|{comando.TasaNominalAnualMillonesimas}|{comando.VigenteDesde:yyyy-MM-dd}|{comando.ResolucionId:D}"));
+
+        return await EjecutarConIdempotencia(
+            comando.ComandoId,
+            "FijarTasaAhorro",
+            TablaTasa,
+            huella,
+            async (tx, token) =>
+            {
+                if (!await productos.EsResolucionDeOrganoCompetente(tx, comando.ResolucionId, token).ConfigureAwait(false))
+                {
+                    return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
+                        "La fijación de tasa requiere una resolución vigente de Asamblea u Órgano directivo con cuórum.");
+                }
+
+                var producto = await productos.ObtenerPorId(tx, comando.ProductoId, token).ConfigureAwait(false);
+                if (producto is null)
+                {
+                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "No existe el producto de ahorro indicado.");
+                }
+
+                if (producto.Estado == EstadoProductoFinanciero.Retirado)
+                {
+                    return Error.Funcional(CodigosError.Cmp001, "No se puede fijar tasa en un producto retirado.");
+                }
+
+                var componente = await componentes.ObtenerPorProductoId(tx, producto.ProductoId, token).ConfigureAwait(false);
+                if (componente is null)
+                {
+                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene un componente de ahorro configurado.");
+                }
+
+                var fijacion = componente.FijarTasa(
+                    Guid.CreateVersion7(),
+                    Tasa.DeMillonesimas(comando.TasaNominalAnualMillonesimas),
+                    comando.VigenteDesde,
+                    comando.ResolucionId);
+                if (fijacion.EsFallo)
+                {
+                    return fijacion.Error;
+                }
+
+                if (fijacion.Valor.TasaAnteriorCerrada is { } anterior && anterior.VigenteHasta is { } fechaCierre)
+                {
+                    await componentes.CerrarTasaVigente(tx, anterior.TasaId, fechaCierre, token).ConfigureAwait(false);
+                }
+
+                await componentes.InsertarTasa(tx, fijacion.Valor.NuevaTasa, token).ConfigureAwait(false);
+                var dto = MapearTasa(fijacion.Valor.NuevaTasa);
+                return Resultado<(string, TasaAhorroDto)>.Exito((dto.TasaId.ToString("D"), dto));
+            },
+            ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Consulta los productos de ahorro registrados con su componente, tasas y evaluación de riesgo.</summary>
+    public async Task<Resultado<IReadOnlyList<ProductoAhorroDto>>> ConsultarProductosAhorro(
+        bool soloActivos = false,
+        CancellationToken ct = default)
+    {
+        if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is not { } actorId ||
+            !sesion.Roles.Contains(RolPermitido, StringComparer.Ordinal))
+        {
+            return Error.Funcional("E-SEG-PERMISO",
+                "Solo una persona autenticada con el rol Representante Legal puede consultar productos de ahorro.");
+        }
+
+        try
+        {
+            await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var autorizado = await VerificarAutorizacionAsync(tx, actorId, ct).ConfigureAwait(false);
+            if (autorizado.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return autorizado.Error;
+            }
+
+            var lista = await productos.ListarAhorro(tx, soloActivos, ct).ConfigureAwait(false);
+            var resultado = new List<ProductoAhorroDto>(lista.Count);
+            foreach (var producto in lista)
+            {
+                var componente = await componentes.ObtenerPorProductoId(tx, producto.ProductoId, ct).ConfigureAwait(false);
+                resultado.Add(Mapear(producto, componente));
+            }
+
+            await tx.Deshacer(ct).ConfigureAwait(false);
+            return resultado;
+        }
+        catch (Exception excepcion) when (excepcion is not OperationCanceledException)
+        {
+            return traductorErrores.Traducir(excepcion);
+        }
+    }
+
+    private Error? ValidarComandoYSesion(Guid comandoId)
+    {
+        if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is null ||
+            !sesion.Roles.Contains(RolPermitido, StringComparer.Ordinal))
+        {
+            return Error.Funcional("E-SEG-PERMISO",
+                "Solo una persona autenticada con el rol Representante Legal puede definir o modificar productos de ahorro.");
+        }
+
+        if (comandoId == Guid.Empty || comandoId.Version != 7)
+        {
+            return Error.Funcional("E-COM-COMANDO-ID", "Ingrese un identificador de comando UUIDv7 válido.");
+        }
+
+        return null;
+    }
+
+    private async Task<Resultado> VerificarAutorizacionAsync(ITransaccionUnidadDeTrabajo tx, Guid actorId, CancellationToken ct)
+    {
+        var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        if (!rolesYPermisos.Roles.Contains(RolPermitido, StringComparer.Ordinal) ||
+            !rolesYPermisos.Permisos.Contains(PermisoDefinirProductoDeAhorro, StringComparer.Ordinal))
+        {
+            return Error.Funcional("E-SEG-PERMISO",
+                "Se requieren el rol Representante Legal y el permiso para definir productos de ahorro.");
+        }
+
+        return Resultado.Exito();
+    }
+
+    private async Task<Resultado<TDto>> EjecutarConIdempotencia<TDto>(
+        Guid comandoId,
+        string operacion,
+        string tabla,
+        string huella,
+        Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado<(string RegistroId, TDto Respuesta)>>> accion,
+        CancellationToken ct)
+    {
+        var actorId = sesion.UsuarioId!.Value;
+        try
+        {
+            await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var autorizado = await VerificarAutorizacionAsync(tx, actorId, ct).ConfigureAwait(false);
+            if (autorizado.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return autorizado.Error;
+            }
+
+            var previo = await tx.YaProcesado(comandoId, operacion, tabla, ct).ConfigureAwait(false);
+            if (previo.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return previo.Error;
+            }
+
+            if (previo.Valor is { } existente)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                var guardado = existente.Como<RegistroIdempotencia<TDto>>();
+                return string.Equals(guardado.Huella, huella, StringComparison.Ordinal)
+                    ? guardado.Respuesta
+                    : Error.Funcional("E-COM-IDEMPOTENCIA-CONFLICTO",
+                        "El identificador de comando ya fue utilizado con parámetros distintos.");
+            }
+
+            var resultado = await accion(tx, ct).ConfigureAwait(false);
+            if (resultado.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return resultado.Error;
+            }
+
+            var registro = new RegistroIdempotencia<TDto>(huella, resultado.Valor.Respuesta);
+            var confirmado = await tx.Confirmar(comandoId, operacion, tabla, resultado.Valor.RegistroId, registro, ct)
+                .ConfigureAwait(false);
+            if (confirmado.EsFallo)
+            {
+                return confirmado.Error;
+            }
+
+            return string.Equals(confirmado.Valor.Huella, huella, StringComparison.Ordinal)
+                ? confirmado.Valor.Respuesta
+                : Error.Funcional("E-COM-IDEMPOTENCIA-CONFLICTO",
+                    "El identificador de comando ya fue utilizado con parámetros distintos.");
+        }
+        catch (Exception excepcion) when (excepcion is not OperationCanceledException)
+        {
+            return traductorErrores.Traducir(excepcion);
+        }
+    }
+
+    private static string CalcularHuellaDefinir(DefinirProductoAhorroComando c)
+    {
+        var canonico = new
+        {
+            Codigo = (c.Codigo ?? string.Empty).Trim().ToUpperInvariant(),
+            Nombre = (c.Nombre ?? string.Empty).Trim(),
+            c.MontoMinimoAperturaCentavos,
+            c.SaldoMinimoCentavos,
+            c.Retirable,
+            CodigoComponente = string.IsNullOrWhiteSpace(c.CodigoComponente)
+                ? ComponenteAhorro.CodigoVistaPorDefecto
+                : c.CodigoComponente.Trim().ToUpperInvariant(),
+            c.AportePeriodicoCentavos,
+            Periodicidad = string.IsNullOrWhiteSpace(c.Periodicidad)
+                ? null
+                : c.Periodicidad.Trim().ToUpperInvariant(),
+            c.TasaNominalAnualMillonesimas,
+            VigenteDesde = c.VigenteDesde.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            c.ResolucionId,
+            Evaluacion = c.EvaluacionRiesgo is null
+                ? null
+                : new
+                {
+                    Riesgos = (c.EvaluacionRiesgo.RiesgosIdentificados ?? string.Empty).Trim(),
+                    Nivel = (c.EvaluacionRiesgo.NivelRiesgo ?? string.Empty).Trim().ToUpperInvariant(),
+                    Controles = (c.EvaluacionRiesgo.Controles ?? string.Empty).Trim(),
+                    Fecha = c.EvaluacionRiesgo.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    c.EvaluacionRiesgo.ResolucionId,
+                },
+            c.ActivarAlDefinir,
+        };
+        return CalcularSha256Hex(JsonSerializer.Serialize(canonico));
+    }
+
+    private static string CalcularHuellaActivar(ActivarProductoAhorroComando c)
+    {
+        var canonico = new
+        {
+            c.ProductoId,
+            c.ResolucionId,
+            Evaluacion = c.EvaluacionRiesgo is null
+                ? null
+                : new
+                {
+                    Riesgos = (c.EvaluacionRiesgo.RiesgosIdentificados ?? string.Empty).Trim(),
+                    Nivel = (c.EvaluacionRiesgo.NivelRiesgo ?? string.Empty).Trim().ToUpperInvariant(),
+                    Controles = (c.EvaluacionRiesgo.Controles ?? string.Empty).Trim(),
+                    Fecha = c.EvaluacionRiesgo.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    c.EvaluacionRiesgo.ResolucionId,
+                },
+        };
+        return CalcularSha256Hex(JsonSerializer.Serialize(canonico));
+    }
+
+    private static string CalcularSha256Hex(string contenido) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(contenido)));
+
+    private static ProductoAhorroDto Mapear(ProductoFinanciero producto, ComponenteAhorro? componente) => new(
+        producto.ProductoId,
+        producto.TipoComoTexto(),
+        producto.Codigo,
+        producto.Nombre,
+        producto.EstadoComoTexto(),
+        producto.MontoMinimoApertura.Centavos,
+        producto.ResolucionId,
+        producto.EvaluacionRiesgoId,
+        producto.VigenteDesde,
+        producto.VigenteHasta,
+        producto.EvaluacionRiesgo is { } eval
+            ? new EvaluacionRiesgoProductoDto(
+                eval.EvaluacionRiesgoId,
+                eval.ProductoId,
+                eval.RiesgosIdentificados,
+                eval.NivelComoTexto(),
+                eval.Controles,
+                eval.Fecha,
+                eval.ResolucionId)
+            : null,
+        componente is null
+            ? null
+            : new ComponenteAhorroDto(
+                componente.ComponenteId,
+                componente.ProductoId,
+                componente.Codigo,
+                componente.Activo,
+                componente.Retirable,
+                componente.AportePeriodico?.Centavos,
+                componente.Periodicidad,
+                componente.ResolucionId,
+                componente.SaldoMinimo.Centavos,
+                [.. componente.Tasas.Select(MapearTasa)]));
+
+    private static TasaAhorroDto MapearTasa(TasaAhorro tasa) => new(
+        tasa.TasaId,
+        tasa.ComponenteId,
+        tasa.TasaNominalAnual.Millonesimas,
+        tasa.VigenteDesde,
+        tasa.VigenteHasta,
+        tasa.ResolucionId);
+
+    private static RespuestaServicioNormas<T> AplanarRespuesta<T>(Resultado<T> resultado) => resultado.EsExito
+        ? new RespuestaServicioNormas<T>(true, resultado.Valor, null, null, false)
+        : new RespuestaServicioNormas<T>(
+            false,
+            default,
+            resultado.Error.Codigo,
+            resultado.Error.Mensaje,
+            resultado.Error.Tipo == TipoError.Tecnico);
+
+    private sealed record RegistroIdempotencia<TDto>(string Huella, TDto Respuesta);
+}

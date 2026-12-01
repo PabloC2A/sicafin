@@ -1,0 +1,137 @@
+syntax = "proto3";
+
+package sicafin.d12.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.D12";
+
+import "Comun/comun.proto";
+
+// Evaluación previa de riesgos de lavado y financiamiento para producto financiero (SEPS-2025-0174).
+message EvaluacionRiesgoProductoDatos {
+  string riesgos_identificados = 1;
+  string nivel_riesgo = 2; // BAJO | MEDIO | ALTO
+  string controles = 3;
+  string fecha = 4; // AAAA-MM-DD
+  string resolucion_id = 5;
+}
+
+message EvaluacionRiesgoProductoResumen {
+  string evaluacion_riesgo_id = 1;
+  string producto_id = 2;
+  string riesgos_identificados = 3;
+  string nivel_riesgo = 4;
+  string controles = 5;
+  string fecha = 6;
+  string resolucion_id = 7;
+}
+
+message TasaAhorroDatos {
+  string tasa_id = 1;
+  string componente_id = 2;
+  int64 tasa_nominal_anual_millonesimas = 3;
+  string vigente_desde = 4;
+  string vigente_hasta = 5;
+  string resolucion_id = 6;
+}
+
+message ComponenteAhorroDatos {
+  string componente_id = 1;
+  string producto_id = 2;
+  string codigo = 3;
+  bool activo = 4;
+  bool retirable = 5;
+  optional int64 aporte_periodico_centavos = 6;
+  string periodicidad = 7;
+  string resolucion_id = 8;
+  int64 saldo_minimo_centavos = 9;
+  repeated TasaAhorroDatos tasas = 10;
+}
+
+message ProductoAhorroDatos {
+  string producto_id = 1;
+  string tipo = 2;
+  string codigo = 3;
+  string nombre = 4;
+  string estado = 5;
+  int64 monto_minimo_apertura_centavos = 6;
+  string resolucion_id = 7;
+  string evaluacion_riesgo_id = 8;
+  string vigente_desde = 9;
+  string vigente_hasta = 10;
+  EvaluacionRiesgoProductoResumen evaluacion_riesgo = 11;
+  ComponenteAhorroDatos componente = 12;
+}
+
+message DefinirProductoAhorroSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string codigo = 2;
+  string nombre = 3;
+  int64 monto_minimo_apertura_centavos = 4;
+  int64 saldo_minimo_centavos = 5;
+  bool retirable = 6;
+  string codigo_componente = 7;
+  optional int64 aporte_periodico_centavos = 8;
+  string periodicidad = 9;
+  int64 tasa_nominal_anual_millonesimas = 10;
+  string vigente_desde = 11; // AAAA-MM-DD
+  string resolucion_id = 12;
+  EvaluacionRiesgoProductoDatos evaluacion_riesgo = 13;
+  bool activar_al_definir = 14;
+}
+
+message ActivarProductoAhorroSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string producto_id = 2;
+  string resolucion_id = 3;
+  EvaluacionRiesgoProductoDatos evaluacion_riesgo = 4;
+}
+
+message SuspenderProductoAhorroSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string producto_id = 2;
+  string resolucion_id = 3;
+}
+
+message RetirarProductoAhorroSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string producto_id = 2;
+  string resolucion_id = 3;
+  string vigente_hasta = 4; // Opcional AAAA-MM-DD; por defecto fecha actual UTC si es >= vigente_desde
+}
+
+message FijarTasaAhorroSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string producto_id = 2;
+  int64 tasa_nominal_anual_millonesimas = 3;
+  string vigente_desde = 4; // AAAA-MM-DD
+  string resolucion_id = 5;
+}
+
+message ConsultarProductosAhorroSolicitud {
+  bool solo_activos = 1;
+}
+
+message ProductoAhorroRespuesta {
+  ProductoAhorroDatos producto = 1;
+  sicafin.comun.v1.Error error = 2;
+}
+
+message TasaAhorroRespuesta {
+  TasaAhorroDatos tasa = 1;
+  sicafin.comun.v1.Error error = 2;
+}
+
+message ListadoProductosAhorroRespuesta {
+  repeated ProductoAhorroDatos productos = 1;
+  sicafin.comun.v1.Error error = 2;
+}
+
+// Contrato del módulo D12 · Normas y parámetros (SCRUM-38 · CU-D12.1).
+service ServicioNormasYParametros {
+  rpc DefinirProductoAhorro (DefinirProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
+  rpc ActivarProductoAhorro (ActivarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
+  rpc SuspenderProductoAhorro (SuspenderProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
+  rpc RetirarProductoAhorro (RetirarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
+  rpc FijarTasaAhorro (FijarTasaAhorroSolicitud) returns (TasaAhorroRespuesta);
+  rpc ConsultarProductosAhorro (ConsultarProductosAhorroSolicitud) returns (ListadoProductosAhorroRespuesta);
+}
