@@ -32,6 +32,9 @@
     <DataTemplate DataType="pan:PantallaContabilidadViewModel">
       <pan:PantallaContabilidad />
     </DataTemplate>
+    <DataTemplate DataType="pan:PantallaSociosViewModel">
+      <pan:PantallaSocios />
+    </DataTemplate>
   </Window.DataTemplates>
   <!-- Ventana principal con menú del catálogo y región de contenido (U-00 CA-6, U-01 CA-12). -->
   <DockPanel>
