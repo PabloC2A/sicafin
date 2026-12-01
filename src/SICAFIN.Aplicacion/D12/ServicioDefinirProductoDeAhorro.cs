@@ -121,6 +121,7 @@ public sealed record RespuestaServicioNormas<T>(
 public interface IProductoFinancieroRepositorio
 {
     Task<bool> EsResolucionDeOrganoCompetente(ITransaccionUnidadDeTrabajo tx, Guid resolucionId, CancellationToken ct);
+    Task<DateOnly?> ObtenerFechaOperativaAbierta(ITransaccionUnidadDeTrabajo tx, CancellationToken ct);
     Task<bool> ExisteProductoAhorroActivo(ITransaccionUnidadDeTrabajo tx, Guid? excluirProductoId, CancellationToken ct);
     Task<ProductoFinanciero?> ObtenerPorId(ITransaccionUnidadDeTrabajo tx, Guid productoId, CancellationToken ct);
     Task<IReadOnlyList<ProductoFinanciero>> ListarAhorro(ITransaccionUnidadDeTrabajo tx, bool soloActivos, CancellationToken ct);
@@ -151,8 +152,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
     ISesionUsuarioRepositorio sesiones,
     IProductoFinancieroRepositorio productos,
     IComponenteAhorroRepositorio componentes,
-    ITraductorErrores traductorErrores,
-    TimeProvider reloj)
+    ITraductorErrores traductorErrores)
 {
     public const string RolPermitido = "REPRESENTANTE_LEGAL";
     public const string PermisoDefinirProductoDeAhorro = "d12.definir_producto_de_ahorro";
@@ -290,8 +290,15 @@ public sealed class ServicioDefinirProductoDeAhorro(
 
                 if (comando.ActivarAlDefinir)
                 {
+                    var fechaOperativa = await productos.ObtenerFechaOperativaAbierta(tx, token).ConfigureAwait(false);
+                    if (fechaOperativa is null)
+                    {
+                        return Error.Funcional(CodigosError.Reg013,
+                            "No existe una fecha operativa abierta para activar el producto de ahorro.");
+                    }
+
                     var existeActivo = await productos.ExisteProductoAhorroActivo(tx, null, token).ConfigureAwait(false);
-                    var activacion = producto.Activar(existeActivo, comando.ResolucionId);
+                    var activacion = producto.Activar(existeActivo, fechaOperativa.Value, comando.ResolucionId);
                     if (activacion.EsFallo)
                     {
                         return activacion.Error;
@@ -358,8 +365,15 @@ public sealed class ServicioDefinirProductoDeAhorro(
                     return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene un componente de ahorro configurado.");
                 }
 
+                if (comando.EvaluacionRiesgo is not null && producto.EvaluacionRiesgoId is not null)
+                {
+                    return Error.Funcional(
+                        "E-AHO-EVALUACION-EXISTENTE",
+                        "El producto ya posee una evaluación de riesgo registrada; no se admite reemplazarla al reactivar.");
+                }
+
                 EvaluacionRiesgoProducto? nuevaEvaluacion = null;
-                if (comando.EvaluacionRiesgo is { } entradaRiesgo && producto.EvaluacionRiesgoId is null)
+                if (comando.EvaluacionRiesgo is { } entradaRiesgo)
                 {
                     if (entradaRiesgo.ResolucionId is { } evalResId &&
                         !await productos.EsResolucionDeOrganoCompetente(tx, evalResId, token).ConfigureAwait(false))
@@ -389,8 +403,15 @@ public sealed class ServicioDefinirProductoDeAhorro(
                     }
                 }
 
+                var fechaOperativa = await productos.ObtenerFechaOperativaAbierta(tx, token).ConfigureAwait(false);
+                if (fechaOperativa is null)
+                {
+                    return Error.Funcional(CodigosError.Reg013,
+                        "No existe una fecha operativa abierta para activar el producto de ahorro.");
+                }
+
                 var existeOtro = await productos.ExisteProductoAhorroActivo(tx, producto.ProductoId, token).ConfigureAwait(false);
-                var activacion = producto.Activar(existeOtro, comando.ResolucionId);
+                var activacion = producto.Activar(existeOtro, fechaOperativa.Value, comando.ResolucionId);
                 if (activacion.EsFallo)
                 {
                     return activacion.Error;
@@ -503,9 +524,16 @@ public sealed class ServicioDefinirProductoDeAhorro(
                     return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene un componente de ahorro configurado.");
                 }
 
-                var hoy = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime);
-                var fechaRetiro = comando.VigenteHasta ?? (hoy >= producto.VigenteDesde ? hoy : producto.VigenteDesde);
-                var retiro = producto.Retirar(comando.ResolucionId, fechaRetiro);
+                var fechaOperativa = await productos.ObtenerFechaOperativaAbierta(tx, token).ConfigureAwait(false);
+                if (fechaOperativa is null)
+                {
+                    return Error.Funcional(CodigosError.Reg013,
+                        "No existe una fecha operativa abierta para retirar el producto de ahorro.");
+                }
+
+                var fechaRetiro = comando.VigenteHasta
+                    ?? (fechaOperativa.Value >= producto.VigenteDesde ? fechaOperativa.Value : producto.VigenteDesde);
+                var retiro = producto.Retirar(comando.ResolucionId, fechaRetiro, fechaOperativa.Value);
                 if (retiro.EsFallo)
                 {
                     return retiro.Error;

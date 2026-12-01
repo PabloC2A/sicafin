@@ -1,4 +1,5 @@
-﻿using Dapper;
+﻿using System.Globalization;
+using Dapper;
 using SICAFIN.Aplicacion.D12;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.ProductosYAhorro;
@@ -46,6 +47,7 @@ public sealed class ProductoFinancieroRepositorio : IProductoFinancieroRepositor
                 WHERE r.resolucion_id = @resolucionId
                   AND o.tipo IN ('GOBIERNO', 'DIRECTIVO')
                   AND s.quorum = 1
+                  AND r.materia IN ('TASAS', 'REGLAMENTO', 'OTRA')
             );
             """;
 
@@ -54,6 +56,28 @@ public sealed class ProductoFinancieroRepositorio : IProductoFinancieroRepositor
             new { resolucionId },
             tx.Transaccion,
             cancellationToken: ct)).ConfigureAwait(false) == 1;
+    }
+
+    public async Task<DateOnly?> ObtenerFechaOperativaAbierta(
+        ITransaccionUnidadDeTrabajo tx,
+        CancellationToken ct)
+    {
+        const string sql = """
+            SELECT fecha_negocio
+            FROM reg_fecha_operativa
+            WHERE estado = 'ABIERTA'
+            ORDER BY fecha_negocio DESC
+            LIMIT 1;
+            """;
+
+        var fechaTexto = await tx.Conexion.QuerySingleOrDefaultAsync<string>(new CommandDefinition(
+            sql,
+            transaction: tx.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false);
+
+        return DateOnly.TryParse(fechaTexto, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha)
+            ? fecha
+            : null;
     }
 
     public async Task<bool> ExisteProductoAhorroActivo(

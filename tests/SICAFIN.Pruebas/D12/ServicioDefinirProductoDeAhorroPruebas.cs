@@ -1,15 +1,25 @@
 ﻿using System.Collections;
+using System.Net;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Dapper;
 using Google.Protobuf;
 using Grpc.Core;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Aplicacion.D12;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
+using SICAFIN.Infraestructura.Datos.Seguridad;
+using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Comun;
@@ -22,7 +32,7 @@ namespace SICAFIN.Pruebas.D12;
 [Trait("Historia", "SCRUM-38")]
 public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
 {
-    private static readonly DateOnly FechaHoy = new(2026, 11, 28);
+    private static readonly DateOnly FechaHoy = new(2026, 11, 26);
 
     [Fact]
     [Trait("Criterio", "SCRUM-38/CA-1")]
@@ -151,6 +161,16 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.False(suspendido.Valor.Componente!.Activo);
 
         var resReactivacion = await SembrarResolucion(conexion, "DIRECTIVO", quorum: 1, ct);
+        var reactivarConNuevaEval = await servicio.ActivarProductoAhorro(
+            new ActivarProductoAhorroComando(
+                Guid.CreateVersion7(),
+                creado.Valor.ProductoId,
+                resReactivacion,
+                new EvaluacionRiesgoEntrada("Intento de reemplazo", "ALTO", "No debe aceptarse", FechaHoy)),
+            ct);
+        Assert.True(reactivarConNuevaEval.EsFallo);
+        Assert.Equal("E-AHO-EVALUACION-EXISTENTE", reactivarConNuevaEval.Error.Codigo);
+
         var reactivado = await servicio.ActivarProductoAhorro(
             new ActivarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resReactivacion), ct);
         Assert.True(reactivado.EsExito);
@@ -178,6 +198,15 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.Equal("E-AHO-EVALUACION-RIESGO", intentoDirecto.Error.Codigo);
         Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM cmp_producto_financiero;"));
 
+        var evalFuturaAlDefinir = await servicio.DefinirProductoAhorro(new DefinirProductoAhorroComando(
+            Guid.CreateVersion7(), "AHO_EVAL_FUTURA", "Evaluación futura", 500, 100, true, null, null, null, 10_000,
+            FechaHoy, ctx.ResolucionId,
+            new EvaluacionRiesgoEntrada("Riesgo futuro", "MEDIO", "Control futuro", FechaHoy.AddDays(1)),
+            ActivarAlDefinir: true), ct);
+        Assert.True(evalFuturaAlDefinir.EsFallo);
+        Assert.Equal("E-AHO-EVALUACION-RIESGO", evalFuturaAlDefinir.Error.Codigo);
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM cmp_producto_financiero;"));
+
         var borrador = await servicio.DefinirProductoAhorro(new DefinirProductoAhorroComando(
             Guid.CreateVersion7(), "AHO_EVAL", "En evaluación", 500, 100, true, null, null, null, 10_000,
             FechaHoy, ctx.ResolucionId, null, ActivarAlDefinir: false), ct);
@@ -188,6 +217,15 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             new ActivarProductoAhorroComando(Guid.CreateVersion7(), borrador.Valor.ProductoId, ctx.ResolucionId, null), ct);
         Assert.True(activarSinEval.EsFallo);
         Assert.Equal("E-AHO-EVALUACION-RIESGO", activarSinEval.Error.Codigo);
+
+        var activarEvalFutura = await servicio.ActivarProductoAhorro(
+            new ActivarProductoAhorroComando(
+                Guid.CreateVersion7(),
+                borrador.Valor.ProductoId,
+                ctx.ResolucionId,
+                new EvaluacionRiesgoEntrada("Evaluación posterior", "MEDIO", "Control", FechaHoy.AddDays(1))), ct);
+        Assert.True(activarEvalFutura.EsFallo);
+        Assert.Equal("E-AHO-EVALUACION-RIESGO", activarEvalFutura.Error.Codigo);
 
         var activarConEval = await servicio.ActivarProductoAhorro(
             new ActivarProductoAhorroComando(
@@ -212,8 +250,14 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         using var scope = proveedor.CreateScope();
         var servicio = scope.ServiceProvider.GetRequiredService<ServicioDefinirProductoDeAhorro>();
 
-        var creado = await servicio.DefinirProductoAhorro(ComandoValido(ctx.ResolucionId, activar: true), ct);
+        var comandoBase = ComandoValido(ctx.ResolucionId, activar: true) with { VigenteDesde = FechaHoy.AddDays(-5) };
+        var creado = await servicio.DefinirProductoAhorro(comandoBase, ct);
         Assert.True(creado.EsExito);
+
+        var retiroRetroactivo = await servicio.RetirarProducto(
+            new RetirarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, ctx.ResolucionId, FechaHoy.AddDays(-1)), ct);
+        Assert.True(retiroRetroactivo.EsFallo);
+        Assert.Equal("E-AHO-FECHA-INVALIDA", retiroRetroactivo.Error.Codigo);
 
         var fechaCierre = FechaHoy.AddDays(15);
         var retirado = await servicio.RetirarProducto(
@@ -308,9 +352,9 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
 
         await conexion.ExecuteAsync(new CommandDefinition("""
             INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura, resolucion_id, vigente_desde)
-            VALUES (@prodId, 'AHORRO', 'AHO_SEG', 'Segundo', 'EN_EVALUACION', 0, @resId, '2026-11-28');
+            VALUES (@prodId, 'AHORRO', 'AHO_SEG', 'Segundo', 'EN_EVALUACION', 0, @resId, '2026-11-26');
             INSERT INTO pla_evaluacion_riesgo_producto (evaluacion_riesgo_id, producto_id, riesgos_identificados, nivel_riesgo, controles, resolucion_id, fecha)
-            VALUES (@evalId, @prodId, 'Riesgo', 'BAJO', 'Control', @resId, '2026-11-28');
+            VALUES (@evalId, @prodId, 'Riesgo', 'BAJO', 'Control', @resId, '2026-11-26');
             """, new { prodId = productoBorradorId, evalId = evalBorradorId, resId = ctx.ResolucionId.ToString("D") }, cancellationToken: ct));
 
         var exUnico = Assert.Throws<SqliteException>(() => conexion.Execute(
@@ -370,7 +414,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         var exSolape = Assert.Throws<SqliteException>(() => conexion.Execute(
             """
             INSERT INTO aho_tasa_ahorro (tasa_id, componente_id, tasa_nominal_anual, vigente_desde, resolucion_id)
-            VALUES (@tasaId, @compId, 10000, '2026-11-28', @resId);
+            VALUES (@tasaId, @compId, 10000, '2026-11-26', @resId);
             """,
             new { tasaId = Guid.CreateVersion7().ToString("D"), compId, resId = ctx.ResolucionId.ToString("D") }));
         Assert.Equal(CodigosError.Dat006, traductor.Traducir(exSolape).Codigo);
@@ -408,6 +452,12 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             var sinQuorum = await servicio.DefinirProductoAhorro(ComandoValido(resSinQuorum, activar: false), ct);
             Assert.True(sinQuorum.EsFallo);
             Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", sinQuorum.Error.Codigo);
+
+            // 4. Resolución cuya materia no pertenece al ámbito de normas/ahorro (e.g. CREDITO).
+            var resMateriaAjena = await SembrarResolucion(conexion, "DIRECTIVO", quorum: 1, ct, materia: "CREDITO");
+            var materiaAjena = await servicio.DefinirProductoAhorro(ComandoValido(resMateriaAjena, activar: false), ct);
+            Assert.True(materiaAjena.EsFallo);
+            Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", materiaAjena.Error.Codigo);
         }
     }
 
@@ -446,7 +496,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         var solicitudInvalida = CrearContrato("D12.DefinirProductoAhorroSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", "no-es-uuid"))),
             ("resolucion_id", ctx.ResolucionId.ToString("D")),
-            ("vigente_desde", "2026-11-28"));
+            ("vigente_desde", "2026-11-26"));
         var invalida = await InvocarGrpcAsync(grpc, metodoDefinir, solicitudInvalida, callCtx);
         Assert.Equal("E-AHO-SOLICITUD", LeerCampo<string>(LeerCampo<IMessage>(invalida, "error"), "codigo"));
 
@@ -459,13 +509,13 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             ("retirable", true),
             ("codigo_componente", "AHORRO_VISTA"),
             ("tasa_nominal_anual_millonesimas", 40_000L),
-            ("vigente_desde", "2026-11-28"),
+            ("vigente_desde", "2026-11-26"),
             ("resolucion_id", ctx.ResolucionId.ToString("D")),
             ("evaluacion_riesgo", CrearContrato("D12.EvaluacionRiesgoProductoDatos",
                 ("riesgos_identificados", "Efectivo sin justificación"),
                 ("nivel_riesgo", "BAJO"),
                 ("controles", "Declaración origen lícito"),
-                ("fecha", "2026-11-28"))),
+                ("fecha", "2026-11-26"))),
             ("activar_al_definir", true));
 
         var respuesta = await InvocarGrpcAsync(grpc, metodoDefinir, solicitudValida, callCtx);
@@ -479,7 +529,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("producto_id", productoIdTexto),
             ("tasa_nominal_anual_millonesimas", 45_000L),
-            ("vigente_desde", "2026-11-29"),
+            ("vigente_desde", "2026-11-27"),
             ("resolucion_id", ctx.ResolucionId.ToString("D"))), callCtx);
         Assert.Null(LeerCampoOpcional<IMessage>(resTasa, "error"));
         Assert.Equal(45_000L, LeerCampo<long>(LeerCampo<IMessage>(resTasa, "tasa"), "tasa_nominal_anual_millonesimas"));
@@ -510,7 +560,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 
-    private static IMessage CrearContrato(string nombreRelativo, params (string Campo, object Valor)[] valores)
+    internal static IMessage CrearContrato(string nombreRelativo, params (string Campo, object Valor)[] valores)
     {
         var contratos = Assembly.Load("SICAFIN.Contratos");
         var tipo = contratos.GetType($"SICAFIN.Contratos.{nombreRelativo}", throwOnError: true)!;
@@ -523,10 +573,10 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         return instancia;
     }
 
-    private static T LeerCampo<T>(IMessage mensaje, string campo) =>
+    internal static T LeerCampo<T>(IMessage mensaje, string campo) =>
         (T)mensaje.Descriptor.FindFieldByName(campo).Accessor.GetValue(mensaje);
 
-    private static T? LeerCampoOpcional<T>(IMessage mensaje, string campo) where T : class =>
+    internal static T? LeerCampoOpcional<T>(IMessage mensaje, string campo) where T : class =>
         mensaje.Descriptor.FindFieldByName(campo).Accessor.GetValue(mensaje) as T;
 
     private static async Task<IMessage> InvocarGrpcAsync(
@@ -621,11 +671,12 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         return (usuario, sesion, resolucion);
     }
 
-    private static async Task<Guid> SembrarResolucion(
+    internal static async Task<Guid> SembrarResolucion(
         SqliteConnection conexion,
         string tipoOrgano,
         int quorum,
-        CancellationToken ct)
+        CancellationToken ct,
+        string materia = "OTRA")
     {
         var organo = Guid.CreateVersion7();
         var reunion = Guid.CreateVersion7();
@@ -636,14 +687,14 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             INSERT INTO gob_organo (organo_id, tipo, es_unipersonal, modalidad_asamblea)
             VALUES (@organo, @tipoOrgano, 0, 'SOCIOS');
             INSERT INTO gob_sesion (sesion_id, organo_id, clase, modalidad, inicio, socios_habilitados, presentes, quorum, convocatoria_numero)
-            VALUES (@reunion, @organo, 'ORDINARIA', 'PRESENCIAL', '2026-11-28T09:00:00.000Z', 10, 8, @quorum, 1);
+            VALUES (@reunion, @organo, 'ORDINARIA', 'PRESENCIAL', '2026-11-26T09:00:00.000Z', 10, 8, @quorum, 1);
             INSERT INTO cmp_archivo_digital (archivo_id, nombre, tipo_documental, clasificacion, huella, tamano_bytes,
                 registrado_por, politica_retencion_id)
             VALUES (@acta, 'Acta producto ahorro', 'ACTA', 'INTERNA', @huella, 128, @sistema,
                 (SELECT politica_retencion_id FROM aud_politica_retencion WHERE tipo_registro = 'CONTABLE' AND soporte = 'DIGITAL'));
             INSERT INTO gob_resolucion_organo (resolucion_id, sesion_id, numero, materia, texto,
                 votos_favor, votos_contra, abstenciones, voto_secreto, archivo_id)
-            VALUES (@resolucion, @reunion, 'RES-D12-01', 'OTRA', 'Aprueba condiciones del producto de ahorro.', 8, 0, 0, 0, @acta);
+            VALUES (@resolucion, @reunion, 'RES-D12-01', @materia, 'Aprueba condiciones del producto de ahorro.', 8, 0, 0, 0, @acta);
             """,
             new
             {
@@ -653,6 +704,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
                 quorum,
                 acta = acta.ToString("D"),
                 resolucion = resolucion.ToString("D"),
+                materia,
                 sistema = SesionActual.UsuarioSistemaId.ToString("D"),
                 huella = SesionActual.CalcularHuellaToken(SesionActual.GenerarTokenOpaco()),
             },
@@ -682,5 +734,269 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             throw new NotSupportedException();
 
         protected override Task WriteResponseHeadersAsyncCore(Metadata responseHeaders) => Task.CompletedTask;
+    }
+}
+
+[Collection(D3.ColeccionAccesoEscritorioConServidor.Nombre)]
+[Trait("Categoria", "Integracion")]
+[Trait("Historia", "SCRUM-38")]
+public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
+{
+    [Fact]
+    [Trait("Criterio", "SCRUM-38/CA-1")]
+    [Trait("Criterio", "SCRUM-38/CA-8")]
+    public async Task ServidorTlsYPinningSpki_DefinirYConsultarAhorroConSesionReal_FuncionaYRechazaSinSesionOPinInvalido()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        const string clave = "Clave!Ahorro#2026";
+        var claveBase = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
+        var rutaBase = CrearBaseCifradaConRepresentante(
+            "normas-tls.db",
+            claveBase,
+            "rep.legal.tls",
+            new DerivadorClaves().Derivar(clave),
+            "1710034065");
+
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = rutaBase, ClaveBase = claveBase, Proteccion = ProteccionClave.Ninguna },
+            () => SesionActual.SesionTecnicaSistemaId);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+
+        Guid resolucionId;
+        using (var cn = fabrica.Abrir())
+        {
+            resolucionId = await ServicioDefinirProductoDeAhorroPruebas.SembrarResolucion(cn, "DIRECTIVO", quorum: 1, ct);
+        }
+
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa);
+        using var rsaSrv = RSA.Create(2048);
+        using var certSrv = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa);
+        var rutaPfx = Path.Combine(CarpetaTemporal, "normas-tls.pfx");
+        const string clavePfx = "pfx-normas-tls";
+        await File.WriteAllBytesAsync(rutaPfx, certSrv.Export(X509ContentType.Pfx, clavePfx), ct);
+
+        await using var aplicacion = SICAFIN.Servicio.Program.CrearAplicacion(
+        [
+            "--environment=Development",
+            "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+            "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
+            $"--Servidor:Certificado:Ruta={rutaPfx}",
+            $"--Servidor:Certificado:Contrasenia={ServidorGrpc.ProtegerContraseniaCertificado(clavePfx)}",
+            $"--Datos:RutaBase={rutaBase}",
+            $"--Datos:ClaveBase={claveBase}",
+            "--Datos:Proteccion=Ninguna",
+        ]);
+        await aplicacion.StartAsync(ct);
+
+        try
+        {
+            var direccion = aplicacion.Services.GetRequiredService<IServer>()
+                .Features.GetRequiredFeature<IServerAddressesFeature>().Addresses.Single();
+
+            var contratos = Assembly.Load("SICAFIN.Contratos");
+            var tipoCliente = contratos.GetType("SICAFIN.Contratos.D12.ServicioNormasYParametros+ServicioNormasYParametrosClient", throwOnError: true)!;
+            var metodoCliente = typeof(CanalServicio).GetMethod(nameof(CanalServicio.Cliente))!.MakeGenericMethod(tipoCliente);
+
+            using var canalPinInvalido = new CanalServicio(new OpcionesCanalServicio
+            {
+                DireccionServidor = direccion,
+                CertificadoCaInterna = certCa,
+                HuellaSpkiCaSha256 = new string('0', 64),
+            });
+            var clientePinInvalido = metodoCliente.Invoke(canalPinInvalido, null)!;
+            var metodoConsultarPin = tipoCliente.GetMethod(
+                "ConsultarProductosAhorroAsync",
+                [contratos.GetType("SICAFIN.Contratos.D12.ConsultarProductosAhorroSolicitud", throwOnError: true)!, typeof(Metadata), typeof(DateTime?), typeof(CancellationToken)])!;
+            await Assert.ThrowsAsync<RpcException>(async () =>
+            {
+                dynamic llamada = metodoConsultarPin.Invoke(
+                    clientePinInvalido,
+                    [ServicioDefinirProductoDeAhorroPruebas.CrearContrato("D12.ConsultarProductosAhorroSolicitud", ("solo_activos", true)), null, DateTime.UtcNow.AddSeconds(15), ct])!;
+                await llamada.ResponseAsync;
+            });
+
+            using var canal = new CanalServicio(new OpcionesCanalServicio
+            {
+                DireccionServidor = direccion,
+                CertificadoCaInterna = certCa,
+                HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
+            });
+            var cliente = metodoCliente.Invoke(canal, null)!;
+
+            var sinSesionEx = await Assert.ThrowsAsync<RpcException>(async () =>
+            {
+                dynamic llamada = metodoConsultarPin.Invoke(
+                    cliente,
+                    [ServicioDefinirProductoDeAhorroPruebas.CrearContrato("D12.ConsultarProductosAhorroSolicitud", ("solo_activos", true)), null, DateTime.UtcNow.AddSeconds(15), ct])!;
+                await llamada.ResponseAsync;
+            });
+            Assert.Equal(StatusCode.Unauthenticated, sinSesionEx.StatusCode);
+            Assert.Equal("E-SEG-SESION", sinSesionEx.Trailers.GetValue("codigo-error"));
+
+            var login = new PantallaAdministracionViewModel(canal)
+            {
+                NombreUsuario = "rep.legal.tls",
+                Contrasenia = clave,
+            };
+            ResultadoInicioSesionCliente? sesionIniciada = null;
+            login.SesionIniciada += s => sesionIniciada = s;
+            await login.IniciarSesionCommand.ExecuteAsync(null);
+            Assert.Null(login.MensajeError);
+            Assert.NotNull(sesionIniciada);
+            canal.EstablecerSesion(sesionIniciada.TokenSesion);
+
+            var reqDefinir = ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
+                "D12.DefinirProductoAhorroSolicitud",
+                ("comando_id", ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
+                ("codigo", "AHO_TLS"),
+                ("nombre", "Ahorro TLS real"),
+                ("monto_minimo_apertura_centavos", 1000L),
+                ("saldo_minimo_centavos", 250L),
+                ("retirable", true),
+                ("codigo_componente", "AHORRO_VISTA"),
+                ("tasa_nominal_anual_millonesimas", 30_000L),
+                ("vigente_desde", "2026-11-26"),
+                ("resolucion_id", resolucionId.ToString("D")),
+                ("evaluacion_riesgo", ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
+                    "D12.EvaluacionRiesgoProductoDatos",
+                    ("riesgos_identificados", "Depositos fraccionados"),
+                    ("nivel_riesgo", "BAJO"),
+                    ("controles", "Monitoreo operativo"),
+                    ("fecha", "2026-11-26"))),
+                ("activar_al_definir", true));
+
+            var metodoDefinir = tipoCliente.GetMethod(
+                "DefinirProductoAhorroAsync",
+                [reqDefinir.GetType(), typeof(Metadata), typeof(DateTime?), typeof(CancellationToken)])!;
+            dynamic callDefinir = metodoDefinir.Invoke(cliente, [reqDefinir, null, DateTime.UtcNow.AddSeconds(15), ct])!;
+            var respDefinir = (IMessage)await callDefinir.ResponseAsync;
+            Assert.Null(ServicioDefinirProductoDeAhorroPruebas.LeerCampoOpcional<IMessage>(respDefinir, "error"));
+            var producto = ServicioDefinirProductoDeAhorroPruebas.LeerCampo<IMessage>(respDefinir, "producto");
+            Assert.Equal("ACTIVO", ServicioDefinirProductoDeAhorroPruebas.LeerCampo<string>(producto, "estado"));
+
+            dynamic callConsultar = metodoConsultarPin.Invoke(
+                cliente,
+                [ServicioDefinirProductoDeAhorroPruebas.CrearContrato("D12.ConsultarProductosAhorroSolicitud", ("solo_activos", true)), null, DateTime.UtcNow.AddSeconds(15), ct])!;
+            var respConsultar = (IMessage)await callConsultar.ResponseAsync;
+            Assert.Null(ServicioDefinirProductoDeAhorroPruebas.LeerCampoOpcional<IMessage>(respConsultar, "error"));
+            var productosList = ServicioDefinirProductoDeAhorroPruebas.LeerCampo<IList>(respConsultar, "productos");
+            var unico = Assert.Single(productosList.Cast<IMessage>());
+            Assert.Equal("AHO_TLS", ServicioDefinirProductoDeAhorroPruebas.LeerCampo<string>(unico, "codigo"));
+        }
+        finally
+        {
+            await aplicacion.StopAsync(CancellationToken.None);
+        }
+    }
+
+    private static X509Certificate2 CrearCaInterna(RSA rsaCa)
+    {
+        var req = new CertificateRequest("CN=SICAFIN CA D12 Prueba", rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
+        return req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(60));
+    }
+
+    private static X509Certificate2 CrearCertificadoFirmadoPorCa(string sujeto, RSA rsaSrv, X509Certificate2 certCa)
+    {
+        var req = new CertificateRequest(sujeto, rsaSrv, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
+        req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, false));
+        req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
+
+        var san = new SubjectAlternativeNameBuilder();
+        san.AddDnsName("localhost");
+        san.AddIpAddress(IPAddress.Loopback);
+        req.CertificateExtensions.Add(san.Build());
+
+        using var soloPublico = req.Create(
+            certCa,
+            DateTimeOffset.UtcNow.AddMinutes(-5),
+            DateTimeOffset.UtcNow.AddDays(30),
+            BitConverter.GetBytes(Random.Shared.NextInt64()));
+        return soloPublico.CopyWithPrivateKey(rsaSrv);
+    }
+
+    private string CrearBaseCifradaConRepresentante(
+        string nombreArchivo,
+        string claveCifrado,
+        string nombreUsuario,
+        string hashClave,
+        string cedula)
+    {
+        var destino = Path.Combine(CarpetaTemporal, nombreArchivo);
+        File.Move(RutaBase, destino);
+        using (var copia = new SqliteConnection(FabricaConexiones.CadenaConexion(destino, clave: null, cifrada: false)))
+        {
+            copia.Open();
+            EjecutarSqlDirecto(copia, "PRAGMA journal_mode = DELETE;");
+            EjecutarSqlDirecto(copia, "PRAGMA cipher = 'sqlcipher'; PRAGMA legacy = 4;");
+            var claveSql = claveCifrado.Replace("'", "''", StringComparison.Ordinal);
+            EjecutarSqlDirecto(copia, $"PRAGMA rekey = '{claveSql}';");
+        }
+
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = destino, ClaveBase = claveCifrado, Proteccion = ProteccionClave.Ninguna },
+            () => SesionActual.SesionTecnicaSistemaId);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+
+        using var cn = fabrica.Abrir();
+        using var tx = cn.BeginTransaction(deferred: false);
+        var personaId = Guid.CreateVersion7();
+        var usuarioId = Guid.CreateVersion7();
+        var rolId = cn.QuerySingle<string>(
+            "SELECT rol_id FROM aud_rol WHERE nombre = @nombre;",
+            new { nombre = ServicioDefinirProductoDeAhorro.RolPermitido },
+            tx);
+
+        cn.Execute(
+            """
+            INSERT INTO per_persona (
+                persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
+                fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en
+            ) VALUES (
+                @personaId, 'N', 'C', @cedula, 'Representante', 'Tls',
+                '1988-05-10', 'M', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR',
+                'DIRECTIVO', 'GESTION', 100000, 0, '2026-11-26T08:00:00.000Z'
+            );
+            INSERT INTO aud_usuario (
+                usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta
+            ) VALUES (
+                @usuarioId, @personaId, @nombreUsuario, @hashClave, 0, 'ACTIVO', '2026-01-01'
+            );
+            INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+            VALUES (@usuarioId, @rolId, '2026-01-01', NULL, @asignadoPor);
+            INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+            VALUES (@rolId, @permiso, 0);
+            """,
+            new
+            {
+                personaId = personaId.ToString("D"),
+                cedula,
+                usuarioId = usuarioId.ToString("D"),
+                nombreUsuario,
+                hashClave,
+                rolId,
+                permiso = ServicioDefinirProductoDeAhorro.PermisoDefinirProductoDeAhorro,
+                asignadoPor = SesionActual.UsuarioSistemaId.ToString("D"),
+            },
+            tx);
+
+        tx.Commit();
+        return destino;
+    }
+
+    private static void EjecutarSqlDirecto(SqliteConnection conexion, string sql)
+    {
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.ExecuteNonQuery();
     }
 }

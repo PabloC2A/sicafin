@@ -342,13 +342,22 @@ public sealed class ProductoFinanciero
 
     /// <summary>
     /// Activa el producto desde <c>EN_EVALUACION</c> o <c>SUSPENDIDO</c> (<c>ES-14</c>) verificando
-    /// evaluación de riesgo (<c>CA-3</c>) y unicidad de ahorro activo (<c>CA-9</c>).
+    /// evaluación de riesgo previa o coetánea (<c>CA-3</c>) y unicidad de ahorro activo (<c>CA-9</c>).
     /// </summary>
-    public Resultado Activar(bool existeOtroProductoAhorroActivo, Guid? resolucionId = null)
+    public Resultado Activar(
+        bool existeOtroProductoAhorroActivo,
+        DateOnly fechaEfectivaActivacion,
+        Guid? resolucionId = null)
     {
         if (resolucionId is { } resId && resId == Guid.Empty)
         {
             return Error.Funcional("E-AHO-IDENTIFICADOR", "El identificador de la resolución de activación no es válido.");
+        }
+
+        if (fechaEfectivaActivacion == default)
+        {
+            return Error.Funcional(CodigosError.Reg013,
+                "No existe fecha operativa abierta para validar la activación del producto.");
         }
 
         if (Estado is not (EstadoProductoFinanciero.EnEvaluacion or EstadoProductoFinanciero.Suspendido))
@@ -357,10 +366,16 @@ public sealed class ProductoFinanciero
                 "Solo un producto en evaluación o suspendido puede activarse.");
         }
 
-        if (EvaluacionRiesgoId is null)
+        if (EvaluacionRiesgoId is null || EvaluacionRiesgo is null)
         {
             return Error.Funcional("E-AHO-EVALUACION-RIESGO",
                 "Falta la evaluación de riesgo del producto antes de activarlo.");
+        }
+
+        if (EvaluacionRiesgo.Fecha > fechaEfectivaActivacion)
+        {
+            return Error.Funcional("E-AHO-EVALUACION-RIESGO",
+                "La evaluación de riesgo debe haberse emitido con fecha igual o anterior a la activación efectiva.");
         }
 
         if (Tipo == TipoProductoFinanciero.Ahorro && existeOtroProductoAhorroActivo)
@@ -397,12 +412,18 @@ public sealed class ProductoFinanciero
         return Resultado.Exito();
     }
 
-    /// <summary>Retira definitivamente un producto <c>ACTIVO</c> o <c>SUSPENDIDO</c> (<c>CA-4</c>, <c>ES-14</c>).</summary>
-    public Resultado Retirar(Guid resolucionId, DateOnly fechaRetiro)
+    /// <summary>Retira definitivamente un producto <c>ACTIVO</c> o <c>SUSPENDIDO</c> (<c>CA-4</c>, <c>ES-14</c>, <c>ADR-036</c>).</summary>
+    public Resultado Retirar(Guid resolucionId, DateOnly fechaRetiro, DateOnly fechaOperativa)
     {
         if (resolucionId == Guid.Empty)
         {
             return Error.Funcional("E-AHO-IDENTIFICADOR", "Se requiere la resolución del órgano competente para retirar el producto.");
+        }
+
+        if (fechaOperativa == default)
+        {
+            return Error.Funcional(CodigosError.Reg013,
+                "No existe fecha operativa abierta para validar el retiro del producto.");
         }
 
         if (VigenteHasta is not null)
@@ -421,6 +442,12 @@ public sealed class ProductoFinanciero
         {
             return Error.Funcional("E-AHO-FECHA-INVALIDA",
                 "La fecha de retiro no puede ser anterior al inicio de vigencia del producto.");
+        }
+
+        if (fechaRetiro < fechaOperativa)
+        {
+            return Error.Funcional("E-AHO-FECHA-INVALIDA",
+                "La fecha de retiro no puede ser anterior a la fecha operativa abierta (ADR-036).");
         }
 
         Estado = EstadoProductoFinanciero.Retirado;
