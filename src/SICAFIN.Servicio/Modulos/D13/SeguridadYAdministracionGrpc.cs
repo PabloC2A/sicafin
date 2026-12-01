@@ -13,13 +13,14 @@ namespace SICAFIN.Servicio.Modulos.D13;
 
 /// <summary>
 /// Adaptador gRPC del módulo D13 Seguridad y administración (<c>SCRUM-31</c>, <c>SCRUM-32</c>,
-/// <c>SCRUM-34</c>); delega toda la lógica de negocio en los servicios de aplicación y mantiene el
-/// límite de tasa diferenciado entre autenticación anónima y administración autenticada.
+/// <c>SCRUM-34</c>, <c>SCRUM-36</c>); delega toda la lógica de negocio en los servicios de aplicación
+/// y mantiene el límite de tasa diferenciado entre autenticación anónima y administración autenticada.
 /// </summary>
 public sealed partial class SeguridadYAdministracionGrpc(
     ServicioIniciarSesion servicioIniciarSesion,
     ServicioAdministrarUsuariosYRoles servicioAdministrarUsuariosYRoles,
     ServicioConfigurarInstitucionYOficinas servicioConfigurarInstitucion,
+    ServicioMantenerCatalogosExternos servicioCatalogosExternos,
     ValidadorSesion validadorSesion,
     ILogger<SeguridadYAdministracionGrpc> logger) : ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionBase
 {
@@ -976,4 +977,355 @@ public sealed partial class SeguridadYAdministracionGrpc(
         string nombreUsuario,
         string ip,
         string codigoInterno);
+
+    /// <summary>Carga un catálogo externo con sus valores, homologaciones y ente nuevo si aplica (<c>SCRUM-36 CA-1, CA-3, CA-4</c>).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<CargarCatalogoExternoRespuesta> CargarCatalogoExterno(
+        CargarCatalogoExternoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId))
+        {
+            return new CargarCatalogoExternoRespuesta { Exito = false, Error = ErrorComandoId() };
+        }
+
+        if (!TryParsearFecha(request.VigenteDesde, out var vigenteDesde)
+            || !TryParsearFechaOpcional(request.FechaVerificacion, out var fechaVerificacion))
+        {
+            return new CargarCatalogoExternoRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-REG-FECHA-INVALIDA", "Las fechas del catálogo deben tener formato AAAA-MM-DD."),
+            };
+        }
+
+        var valores = new List<ValorCatalogoEntrada>(request.Valores.Count);
+        foreach (var v in request.Valores)
+        {
+            if (!TryParsearFecha(v.VigenteDesde, out var vDesde)
+                || !TryParsearFechaOpcional(v.VigenteHasta, out var vHasta))
+            {
+                return new CargarCatalogoExternoRespuesta
+                {
+                    Exito = false,
+                    Error = CrearErrorFuncional("E-REG-FECHA-INVALIDA", "Las fechas de los valores de catálogo deben tener formato AAAA-MM-DD."),
+                };
+            }
+
+            valores.Add(new ValorCatalogoEntrada(v.Codigo, v.Descripcion, vDesde, vHasta));
+        }
+
+        var homologaciones = new List<HomologacionCodigoEntrada>(request.Homologaciones.Count);
+        foreach (var h in request.Homologaciones)
+        {
+            if (!TryParsearFecha(h.VigenteDesde, out var hDesde)
+                || !TryParsearFechaOpcional(h.VigenteHasta, out var hHasta))
+            {
+                return new CargarCatalogoExternoRespuesta
+                {
+                    Exito = false,
+                    Error = CrearErrorFuncional("E-REG-FECHA-INVALIDA", "Las fechas de las homologaciones deben tener formato AAAA-MM-DD."),
+                };
+            }
+
+            homologaciones.Add(new HomologacionCodigoEntrada(h.ListaInterna, h.ValorInterno, h.CodigoExterno, hDesde, hHasta));
+        }
+
+        var resultado = await servicioCatalogosExternos.CargarCatalogoParaServicio(
+            new CargarCatalogoComando(
+                comandoId,
+                request.EnteCodigo,
+                request.EnteNombre,
+                request.Numero,
+                request.Nombre,
+                request.VersionFuente,
+                vigenteDesde,
+                valores,
+                homologaciones,
+                string.IsNullOrWhiteSpace(request.ListaVerificacion) ? null : request.ListaVerificacion,
+                string.IsNullOrWhiteSpace(request.ValorVerificacion) ? null : request.ValorVerificacion,
+                fechaVerificacion),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!resultado.Exito || resultado.Datos is null)
+        {
+            return new CargarCatalogoExternoRespuesta { Exito = false, Error = MapearErrorCatalogos(resultado) };
+        }
+
+        return new CargarCatalogoExternoRespuesta
+        {
+            Exito = true,
+            EnteRegistrado = resultado.Datos.EnteRegistrado,
+            Catalogo = MapearCatalogoContrato(resultado.Datos.Catalogo),
+            CodigoVerificado = resultado.Datos.CodigoVerificado ?? string.Empty,
+        };
+    }
+
+    /// <summary>Registra un nivel de jerarquía normativa o política de retención documental (<c>SCRUM-36 Flujo 1a CA-2</c>).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<RegistrarTablaReferenciaRespuesta> RegistrarTablaReferencia(
+        RegistrarTablaReferenciaSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId))
+        {
+            return new RegistrarTablaReferenciaRespuesta { Exito = false, Error = ErrorComandoId() };
+        }
+
+        var tipoTabla = request.TipoTabla switch
+        {
+            TipoTablaReferenciaContrato.TipoTablaReferenciaJerarquiaNormativa => ServicioMantenerCatalogosExternos.TipoTablaJerarquia,
+            TipoTablaReferenciaContrato.TipoTablaReferenciaPoliticaRetencion => ServicioMantenerCatalogosExternos.TipoTablaPoliticaRetencion,
+            _ => string.Empty,
+        };
+
+        DatosJerarquiaNormativaSolicitud? jerarquia = request.Jerarquia is null
+            ? null
+            : new DatosJerarquiaNormativaSolicitud(request.Jerarquia.Nivel, request.Jerarquia.Nombre, request.Jerarquia.Ejemplo);
+
+        DatosPoliticaRetencionSolicitud? politica = null;
+        if (request.PoliticaRetencion is not null)
+        {
+            if (!Guid.TryParseExact(request.PoliticaRetencion.ArticuloId, "D", out var articuloId))
+            {
+                return new RegistrarTablaReferenciaRespuesta
+                {
+                    Exito = false,
+                    Error = CrearErrorFuncional("E-AUD-POLITICA-ARTICULO", "El identificador del artículo normativo no tiene formato UUID."),
+                };
+            }
+
+            politica = new DatosPoliticaRetencionSolicitud(
+                request.PoliticaRetencion.TipoRegistro,
+                ConvertirSoporteTexto(request.PoliticaRetencion.Soporte),
+                request.PoliticaRetencion.EventoInicio,
+                request.PoliticaRetencion.Anios,
+                articuloId);
+        }
+
+        var resultado = await servicioCatalogosExternos.RegistrarTablaParaServicio(
+            new RegistrarTablaComando(comandoId, tipoTabla, jerarquia, politica),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!resultado.Exito || resultado.Datos is null)
+        {
+            return new RegistrarTablaReferenciaRespuesta { Exito = false, Error = MapearErrorCatalogos(resultado) };
+        }
+
+        var respuesta = new RegistrarTablaReferenciaRespuesta
+        {
+            Exito = true,
+            TipoTabla = request.TipoTabla,
+        };
+
+        if (resultado.Datos.Jerarquia is { } j)
+        {
+            respuesta.Jerarquia = new JerarquiaNormativaDatosContrato
+            {
+                Nivel = j.Nivel,
+                Nombre = j.Nombre,
+                Ejemplo = j.Ejemplo,
+            };
+        }
+
+        if (resultado.Datos.PoliticaRetencion is { } p)
+        {
+            respuesta.PoliticaRetencion = MapearPoliticaContrato(p);
+        }
+
+        return respuesta;
+    }
+
+    /// <summary>Traduce un código interno al valor externo vigente a la fecha del hecho (<c>SCRUM-36 N-06</c>).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<TraducirCodigoExternoRespuesta> TraducirCodigoExterno(
+        TraducirCodigoExternoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!TryParsearFecha(request.FechaHecho, out var fechaHecho))
+        {
+            return new TraducirCodigoExternoRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-REG-FECHA-INVALIDA", "La fecha del hecho debe tener formato AAAA-MM-DD."),
+            };
+        }
+
+        Guid? catalogoId = null;
+        if (!string.IsNullOrWhiteSpace(request.CatalogoId))
+        {
+            if (!TryParsearUuid(request.CatalogoId, out var catalogoIdParseado))
+            {
+                return new TraducirCodigoExternoRespuesta
+                {
+                    Exito = false,
+                    Error = CrearErrorFuncional("E-CMP-CATALOGO-INVALIDO", "El identificador del catálogo externo no tiene formato UUID."),
+                };
+            }
+
+            catalogoId = catalogoIdParseado;
+        }
+
+        var resultado = await servicioCatalogosExternos.TraducirParaServicio(
+            new TraducirCodigoConsulta(
+                request.ListaInterna,
+                request.ValorInterno,
+                fechaHecho,
+                string.IsNullOrWhiteSpace(request.CatalogoNumero) ? null : request.CatalogoNumero,
+                string.IsNullOrWhiteSpace(request.EnteCodigo) ? null : request.EnteCodigo,
+                catalogoId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!resultado.Exito || resultado.Datos is null)
+        {
+            return new TraducirCodigoExternoRespuesta { Exito = false, Error = MapearErrorCatalogos(resultado) };
+        }
+
+        var d = resultado.Datos;
+        return new TraducirCodigoExternoRespuesta
+        {
+            Exito = true,
+            Encontrado = d.Encontrado,
+            CatalogoId = d.CatalogoId?.ToString("D") ?? string.Empty,
+            CatalogoNumero = d.CatalogoNumero ?? string.Empty,
+            ValorId = d.ValorId?.ToString("D") ?? string.Empty,
+            CodigoExterno = d.CodigoExterno ?? string.Empty,
+            Descripcion = d.Descripcion ?? string.Empty,
+        };
+    }
+
+    /// <summary>Lista entes reguladores, catálogos externos y tablas de referencia registradas (<c>SCRUM-36</c>).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ListarCatalogosExternosRespuesta> ListarCatalogosExternos(
+        ListarCatalogosExternosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var resultado = await servicioCatalogosExternos.ListarCatalogosParaServicio(
+            string.IsNullOrWhiteSpace(request.EnteCodigo) ? null : request.EnteCodigo,
+            request.IncluirValores,
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!resultado.Exito || resultado.Datos is null)
+        {
+            return new ListarCatalogosExternosRespuesta { Exito = false, Error = MapearErrorCatalogos(resultado) };
+        }
+
+        var respuesta = new ListarCatalogosExternosRespuesta { Exito = true };
+        foreach (var e in resultado.Datos.Entes)
+        {
+            respuesta.Entes.Add(new EnteReguladorDatosContrato
+            {
+                EnteId = e.EnteId.ToString("D"),
+                Codigo = e.Codigo,
+                Nombre = e.Nombre,
+            });
+        }
+
+        foreach (var c in resultado.Datos.Catalogos)
+        {
+            respuesta.Catalogos.Add(MapearCatalogoContrato(c));
+        }
+
+        foreach (var j in resultado.Datos.Jerarquias)
+        {
+            respuesta.Jerarquias.Add(new JerarquiaNormativaDatosContrato
+            {
+                Nivel = j.Nivel,
+                Nombre = j.Nombre,
+                Ejemplo = j.Ejemplo,
+            });
+        }
+
+        foreach (var p in resultado.Datos.PoliticasRetencion)
+        {
+            respuesta.PoliticasRetencion.Add(MapearPoliticaContrato(p));
+        }
+
+        return respuesta;
+    }
+
+    private static Error MapearErrorCatalogos<T>(RespuestaServicioCatalogos<T> respuesta) => new()
+    {
+        Codigo = respuesta.CodigoError ?? "E-DAT-000",
+        Mensaje = respuesta.MensajeError ?? "No se pudo completar la operación sobre catálogos externos.",
+        Tipo = respuesta.EsErrorTecnico ? TipoError.Tecnico : TipoError.Funcional,
+    };
+
+    private static CatalogoExternoDatosContrato MapearCatalogoContrato(CatalogoExternoDto dto)
+    {
+        var contrato = new CatalogoExternoDatosContrato
+        {
+            CatalogoId = dto.CatalogoId.ToString("D"),
+            EnteId = dto.EnteId.ToString("D"),
+            EnteCodigo = dto.EnteCodigo,
+            EnteNombre = dto.EnteNombre,
+            Numero = dto.Numero,
+            Nombre = dto.Nombre,
+            VersionFuente = dto.VersionFuente,
+            VigenteDesde = FormatearFecha(dto.VigenteDesde),
+        };
+
+        foreach (var v in dto.Valores)
+        {
+            contrato.Valores.Add(new ValorCatalogoDatosContrato
+            {
+                ValorId = v.ValorId.ToString("D"),
+                CatalogoId = v.CatalogoId.ToString("D"),
+                Codigo = v.Codigo,
+                Descripcion = v.Descripcion,
+                VigenteDesde = FormatearFecha(v.VigenteDesde),
+                VigenteHasta = v.VigenteHasta is { } vh ? FormatearFecha(vh) : string.Empty,
+            });
+        }
+
+        foreach (var h in dto.Homologaciones)
+        {
+            contrato.Homologaciones.Add(new HomologacionCodigoDatosContrato
+            {
+                HomologacionId = h.HomologacionId.ToString("D"),
+                ListaInterna = h.ListaInterna,
+                ValorInterno = h.ValorInterno,
+                ValorId = h.ValorId.ToString("D"),
+                CodigoExterno = h.CodigoExterno,
+                VigenteDesde = FormatearFecha(h.VigenteDesde),
+                VigenteHasta = h.VigenteHasta is { } hh ? FormatearFecha(hh) : string.Empty,
+            });
+        }
+
+        return contrato;
+    }
+
+    private static PoliticaRetencionDatosContrato MapearPoliticaContrato(PoliticaRetencionDto dto) => new()
+    {
+        PoliticaRetencionId = dto.PoliticaRetencionId.ToString("D"),
+        TipoRegistro = dto.TipoRegistro,
+        Soporte = dto.Soporte switch
+        {
+            "FISICO" => SoportePoliticaRetencionContrato.SoportePoliticaRetencionFisico,
+            "DIGITAL" => SoportePoliticaRetencionContrato.SoportePoliticaRetencionDigital,
+            _ => SoportePoliticaRetencionContrato.SoportePoliticaRetencionNoEspecificado,
+        },
+        EventoInicio = dto.EventoInicio,
+        Anios = dto.Anios,
+        ArticuloId = dto.ArticuloId.ToString("D"),
+    };
+
+    private static string ConvertirSoporteTexto(SoportePoliticaRetencionContrato soporte) => soporte switch
+    {
+        SoportePoliticaRetencionContrato.SoportePoliticaRetencionFisico => "FISICO",
+        SoportePoliticaRetencionContrato.SoportePoliticaRetencionDigital => "DIGITAL",
+        _ => string.Empty,
+    };
 }

@@ -338,4 +338,182 @@ service ServicioSeguridadYAdministracion {
   rpc ActualizarOficina (ActualizarOficinaSolicitud) returns (ActualizarOficinaRespuesta);
   rpc CambiarVinculoComun (CambiarVinculoComunSolicitud) returns (CambiarVinculoComunRespuesta);
   rpc ObtenerConfiguracionInstitucional (ObtenerConfiguracionInstitucionalSolicitud) returns (ObtenerConfiguracionInstitucionalRespuesta);
+  rpc CargarCatalogoExterno (CargarCatalogoExternoSolicitud) returns (CargarCatalogoExternoRespuesta);
+  rpc RegistrarTablaReferencia (RegistrarTablaReferenciaSolicitud) returns (RegistrarTablaReferenciaRespuesta);
+  rpc TraducirCodigoExterno (TraducirCodigoExternoSolicitud) returns (TraducirCodigoExternoRespuesta);
+  rpc ListarCatalogosExternos (ListarCatalogosExternosSolicitud) returns (ListarCatalogosExternosRespuesta);
+}
+
+// ============================================================================
+// SCRUM-36 (CU-D13.5): Mantener catálogos externos
+// ============================================================================
+
+// Soporte documental admitido en aud_politica_retencion (FISICO / DIGITAL).
+enum SoportePoliticaRetencionContrato {
+  SOPORTE_POLITICA_RETENCION_NO_ESPECIFICADO = 0;
+  SOPORTE_POLITICA_RETENCION_FISICO = 1;
+  SOPORTE_POLITICA_RETENCION_DIGITAL = 2;
+}
+
+// Tabla normativa o de auditoría que registra el Flujo 1a (CA-2).
+enum TipoTablaReferenciaContrato {
+  TIPO_TABLA_REFERENCIA_NO_ESPECIFICADO = 0;
+  TIPO_TABLA_REFERENCIA_JERARQUIA_NORMATIVA = 1;
+  TIPO_TABLA_REFERENCIA_POLITICA_RETENCION = 2;
+}
+
+// Ente regulador emisor de catálogos externos (reg_ente_regulador).
+message EnteReguladorDatosContrato {
+  string ente_id = 1;
+  string codigo = 2;
+  string nombre = 3;
+}
+
+// Valor de catálogo de entrada para carga masiva o actualización (cmp_valor_catalogo).
+message ValorCatalogoEntradaContrato {
+  string codigo = 1;
+  string descripcion = 2;
+  string vigente_desde = 3;
+  string vigente_hasta = 4;
+}
+
+// Valor persistido de catálogo externo con vigencia ISO yyyy-MM-dd (cmp_valor_catalogo).
+message ValorCatalogoDatosContrato {
+  string valor_id = 1;
+  string catalogo_id = 2;
+  string codigo = 3;
+  string descripcion = 4;
+  string vigente_desde = 5;
+  string vigente_hasta = 6;
+}
+
+// Homologación de código interno a código del ente para carga (cmp_homologacion_codigo).
+message HomologacionCodigoEntradaContrato {
+  string lista_interna = 1;
+  string valor_interno = 2;
+  string codigo_externo = 3;
+  string vigente_desde = 4;
+  string vigente_hasta = 5;
+}
+
+// Homologación persistida de código interno a código externo (cmp_homologacion_codigo).
+message HomologacionCodigoDatosContrato {
+  string homologacion_id = 1;
+  string lista_interna = 2;
+  string valor_interno = 3;
+  string valor_id = 4;
+  string codigo_externo = 5;
+  string vigente_desde = 6;
+  string vigente_hasta = 7;
+}
+
+// Catálogo externo oficial con su ente, valores y homologaciones (cmp_catalogo_externo).
+message CatalogoExternoDatosContrato {
+  string catalogo_id = 1;
+  string ente_id = 2;
+  string ente_codigo = 3;
+  string ente_nombre = 4;
+  string numero = 5;
+  string nombre = 6;
+  string version_fuente = 7;
+  string vigente_desde = 8;
+  repeated ValorCatalogoDatosContrato valores = 9;
+  repeated HomologacionCodigoDatosContrato homologaciones = 10;
+}
+
+// Nivel de jerarquía normativa (reg_jerarquia_normativa; Flujo 1a CA-2).
+message JerarquiaNormativaDatosContrato {
+  int32 nivel = 1;
+  string nombre = 2;
+  string ejemplo = 3;
+}
+
+// Política de retención documental (aud_politica_retencion; Flujo 1a CA-2).
+message PoliticaRetencionDatosContrato {
+  string politica_retencion_id = 1;
+  string tipo_registro = 2;
+  SoportePoliticaRetencionContrato soporte = 3;
+  string evento_inicio = 4;
+  int32 anios = 5;
+  string articulo_id = 6;
+}
+
+// Comando para cargar un catálogo externo con valores, homologaciones y verificación opcional (CA-1, CA-3, CA-4).
+message CargarCatalogoExternoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string ente_codigo = 2;
+  string ente_nombre = 3;
+  string numero = 4;
+  string nombre = 5;
+  string version_fuente = 6;
+  string vigente_desde = 7;
+  repeated ValorCatalogoEntradaContrato valores = 8;
+  repeated HomologacionCodigoEntradaContrato homologaciones = 9;
+  string lista_verificacion = 10;
+  string valor_verificacion = 11;
+  string fecha_verificacion = 12;
+}
+
+// Respuesta de carga de catálogo externo.
+message CargarCatalogoExternoRespuesta {
+  bool exito = 1;
+  bool ente_registrado = 2;
+  CatalogoExternoDatosContrato catalogo = 3;
+  string codigo_verificado = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
+// Comando para registrar un nivel de jerarquía normativa o política de retención (Flujo 1a CA-2).
+message RegistrarTablaReferenciaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  TipoTablaReferenciaContrato tipo_tabla = 2;
+  JerarquiaNormativaDatosContrato jerarquia = 3;
+  PoliticaRetencionDatosContrato politica_retencion = 4;
+}
+
+// Respuesta del registro en tabla normativa o de retención.
+message RegistrarTablaReferenciaRespuesta {
+  bool exito = 1;
+  TipoTablaReferenciaContrato tipo_tabla = 2;
+  JerarquiaNormativaDatosContrato jerarquia = 3;
+  PoliticaRetencionDatosContrato politica_retencion = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
+// Consulta para traducir un código interno al código del ente vigente a la fecha del hecho (regla SCRUM-36 / N-06).
+message TraducirCodigoExternoSolicitud {
+  string lista_interna = 1;
+  string valor_interno = 2;
+  string fecha_hecho = 3;
+  string catalogo_numero = 4;
+  string ente_codigo = 5;
+  string catalogo_id = 6;
+}
+
+// Resultado de la traducción de código interno a código del ente.
+message TraducirCodigoExternoRespuesta {
+  bool exito = 1;
+  bool encontrado = 2;
+  string catalogo_id = 3;
+  string catalogo_numero = 4;
+  string valor_id = 5;
+  string codigo_externo = 6;
+  string descripcion = 7;
+  sicafin.comun.v1.Error error = 8;
+}
+
+// Consulta los entes, catálogos externos, jerarquía normativa y políticas de retención registradas.
+message ListarCatalogosExternosSolicitud {
+  string ente_codigo = 1;
+  bool incluir_valores = 2;
+}
+
+// Respuesta de consulta general de catálogos externos y tablas de referencia.
+message ListarCatalogosExternosRespuesta {
+  bool exito = 1;
+  repeated EnteReguladorDatosContrato entes = 2;
+  repeated CatalogoExternoDatosContrato catalogos = 3;
+  repeated JerarquiaNormativaDatosContrato jerarquias = 4;
+  repeated PoliticaRetencionDatosContrato politicas_retencion = 5;
+  sicafin.comun.v1.Error error = 6;
 }
