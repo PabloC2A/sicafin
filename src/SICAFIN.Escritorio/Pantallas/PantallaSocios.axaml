@@ -28,18 +28,32 @@
         <StackPanel Spacing="8" IsVisible="{Binding HayPersona}">
           <TextBlock Text="{Binding NombrePersona}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Persona.Identificacion}" />
-          <TextBlock Text="Contactos registrados" FontWeight="SemiBold" />
-          <ItemsControl ItemsSource="{Binding Persona.Contactos}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="d3:ContactoPersonaResumen">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Text="{Binding Tipo}" />
-                  <TextBlock Text="{Binding Valor}" />
-                  <TextBlock Text="Principal" IsVisible="{Binding Principal}" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <TextBlock Text="Seleccione un contacto para corregirlo o agregue uno nuevo." TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <ComboBox ItemsSource="{Binding Persona.Contactos}" SelectedItem="{Binding ContactoSeleccionado}"
+                      HorizontalAlignment="Stretch" PlaceholderText="Seleccione un contacto"
+                      AutomationProperties.Name="Contactos registrados">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="d3:ContactoPersonaResumen">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding Tipo}" />
+                    <TextBlock Text="{Binding Valor}" />
+                    <TextBlock Text="Principal" IsVisible="{Binding Principal}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Grid.Column="1" Content="Nuevo contacto" Command="{Binding NuevoContactoCommand}" />
+          </Grid>
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <ComboBox ItemsSource="{Binding TiposContacto}" SelectedItem="{Binding TipoContacto}"
+                      PlaceholderText="Tipo de contacto" AutomationProperties.Name="Tipo de contacto"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
+            <TextBox Grid.Column="1" Text="{Binding Valor}" MaxLength="200" PlaceholderText="Número o correo electrónico"
+                     AutomationProperties.Name="Número o correo electrónico" />
+          </Grid>
+          <CheckBox Content="Contacto principal" IsChecked="{Binding Principal}" />
+          <Button Classes="accent" Content="Guardar contacto" Command="{Binding GuardarContactoCommand}" />
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
