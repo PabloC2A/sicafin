@@ -1,0 +1,160 @@
+syntax = "proto3";
+
+package sicafin.d4.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.D4";
+
+import "Comun/comun.proto";
+
+// Clase de sesión de órgano institucional permitida por gob_sesion.clase (SCRUM-43).
+enum ClaseSesionContrato {
+  CLASE_SESION_NO_ESPECIFICADA = 0;
+  CLASE_SESION_ORDINARIA = 1;
+  CLASE_SESION_EXTRAORDINARIA = 2;
+  CLASE_SESION_INFORMATIVA = 3;
+}
+
+// Modalidad de sesión permitida por gob_sesion.modalidad (SCRUM-43).
+enum ModalidadSesionContrato {
+  MODALIDAD_SESION_NO_ESPECIFICADA = 0;
+  MODALIDAD_SESION_PRESENCIAL = 1;
+  MODALIDAD_SESION_VIRTUAL = 2;
+}
+
+// Materia de resolución de órgano permitida por gob_resolucion_organo.materia (SCRUM-43).
+enum MateriaResolucionContrato {
+  MATERIA_RESOLUCION_NO_ESPECIFICADA = 0;
+  MATERIA_RESOLUCION_APROBACION_EEFF = 1;
+  MATERIA_RESOLUCION_CREDITO = 2;
+  MATERIA_RESOLUCION_TASAS = 3;
+  MATERIA_RESOLUCION_EXCEDENTES = 4;
+  MATERIA_RESOLUCION_AUDITOR = 5;
+  MATERIA_RESOLUCION_EXCLUSION = 6;
+  MATERIA_RESOLUCION_REGLAMENTO = 7;
+  MATERIA_RESOLUCION_OTRA = 8;
+}
+
+// Tipo de valor para un concepto de cargo derivado de resolución (per_concepto_cargo.tipo_valor).
+enum TipoValorCargoContrato {
+  TIPO_VALOR_CARGO_NO_ESPECIFICADO = 0;
+  TIPO_VALOR_CARGO_FIJO = 1;
+  TIPO_VALOR_CARGO_PORCENTAJE = 2;
+}
+
+// Efecto monetario opcional asociado a la adopción de una resolución (CU-D4.3 CA-3, CA-4).
+enum TipoEfectoMonetarioResolucionContrato {
+  TIPO_EFECTO_MONETARIO_NINGUNO = 0;
+  TIPO_EFECTO_MONETARIO_CREAR_CONCEPTO_CARGO = 1;
+  TIPO_EFECTO_MONETARIO_CONDONAR_CARGO_SOCIO = 2;
+}
+
+// Clasificación documental permitida para actas firmadas de órganos de gobierno.
+enum ClasificacionActaContrato {
+  CLASIFICACION_ACTA_NO_ESPECIFICADA = 0;
+  CLASIFICACION_ACTA_PUBLICA = 1;
+  CLASIFICACION_ACTA_INTERNA = 2;
+  CLASIFICACION_ACTA_CONFIDENCIAL = 3;
+}
+
+// Datos del acta firmada que respalda una resolución en cmp_archivo_digital.
+message ActaFirmadaContrato {
+  string nombre_archivo = 1;
+  ClasificacionActaContrato clasificacion = 2;
+  bytes contenido = 3;
+  string politica_retencion_id = 4;
+  string huella_sha256_esperada = 5;
+  optional int64 tamano_bytes_declarado = 6;
+  string conservar_hasta = 7;
+}
+
+// Datos de un nuevo concepto de cargo aprobado por resolución (CA-3).
+message DatosConceptoCargoContrato {
+  string codigo = 1;
+  TipoValorCargoContrato tipo_valor = 2;
+  int64 valor = 3;
+  string vigente_desde = 4;
+  string vigente_hasta = 5;
+}
+
+// Solicitud para registrar una sesión de órgano institucional y verificar su quórum (CA-1, CA-2).
+message RegistrarSesionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string organo_id = 2;
+  ClaseSesionContrato clase = 3;
+  ModalidadSesionContrato modalidad = 4;
+  string inicio_utc = 5;
+  string fin_utc = 6;
+  int32 socios_habilitados = 7;
+  int32 presentes = 8;
+  int32 convocatoria_numero = 9;
+}
+
+// Proyección de la sesión persistida en gob_sesion.
+message SesionRegistradaContrato {
+  string sesion_id = 1;
+  string organo_id = 2;
+  ClaseSesionContrato clase = 3;
+  ModalidadSesionContrato modalidad = 4;
+  string inicio_utc = 5;
+  string fin_utc = 6;
+  int32 socios_habilitados = 7;
+  int32 presentes = 8;
+  bool quorum = 9;
+  int32 convocatoria_numero = 10;
+}
+
+// Respuesta de registro de sesión de órgano.
+message RegistrarSesionRespuesta {
+  bool exito = 1;
+  SesionRegistradaContrato sesion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para adoptar una resolución con acta firmada y efecto monetario opcional (CA-1..CA-4).
+message AdoptarResolucionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string sesion_id = 2;
+  string numero = 3;
+  MateriaResolucionContrato materia = 4;
+  string texto = 5;
+  int32 votos_favor = 6;
+  int32 votos_contra = 7;
+  int32 abstenciones = 8;
+  bool voto_secreto = 9;
+  ActaFirmadaContrato acta = 10;
+  TipoEfectoMonetarioResolucionContrato tipo_efecto = 11;
+  DatosConceptoCargoContrato concepto_cargo = 12;
+  string cargo_socio_id = 13;
+}
+
+// Proyección de la resolución adoptada junto con su acta archivada y efecto monetario aplicado.
+message ResolucionAdoptadaContrato {
+  string resolucion_id = 1;
+  string sesion_id = 2;
+  string numero = 3;
+  MateriaResolucionContrato materia = 4;
+  string texto = 5;
+  int32 votos_favor = 6;
+  int32 votos_contra = 7;
+  int32 abstenciones = 8;
+  bool voto_secreto = 9;
+  string archivo_id = 10;
+  string huella_acta_sha256 = 11;
+  int64 tamano_acta_bytes = 12;
+  TipoEfectoMonetarioResolucionContrato tipo_efecto = 13;
+  string concepto_cargo_id = 14;
+  string cargo_socio_condonado_id = 15;
+}
+
+// Respuesta de adopción de resolución de órgano.
+message AdoptarResolucionRespuesta {
+  bool exito = 1;
+  ResolucionAdoptadaContrato resolucion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Contrato gRPC del módulo D4 Gobierno (SCRUM-43 / CU-D4.3).
+service ServicioGobierno {
+  rpc RegistrarSesion (RegistrarSesionSolicitud) returns (RegistrarSesionRespuesta);
+  rpc AdoptarResolucion (AdoptarResolucionSolicitud) returns (AdoptarResolucionRespuesta);
+}

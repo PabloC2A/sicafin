@@ -122,4 +122,61 @@ public sealed class ArchivoDigitalPruebas
             null, 0, [], ahora, usr, pol);
         Assert.Equal("E-CMP-RESPALDO-VACIO", vacio.Error.Codigo);
     }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-43")]
+    [Trait("Criterio", "SCRUM-43/CA-1")]
+    public void RegistrarActa_ValidaTamanioRutasClasificacionEIntegridad()
+    {
+        var contenido = "Acta aprobada de asamblea general"u8.ToArray();
+        var huella = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(contenido));
+        var ahora = DateTimeOffset.UtcNow;
+        var usr = Guid.CreateVersion7();
+        var pol = Guid.CreateVersion7();
+
+        var valido = ArchivoDigital.RegistrarActa(
+            Guid.CreateVersion7(),
+            "  acta-asamblea-01.pdf  ",
+            ClasificacionArchivo.Interna,
+            contenido,
+            ahora,
+            usr,
+            pol,
+            huellaEsperada: huella.ToUpperInvariant(),
+            tamanoDeclarado: contenido.LongLength);
+
+        Assert.True(valido.EsExito, valido.EsFallo ? valido.Error.Mensaje : string.Empty);
+        Assert.Equal(TipoDocumental.Acta, valido.Valor.TipoDocumental);
+        Assert.Equal("ACTA", valido.Valor.TipoDocumentalComoTexto());
+        Assert.Equal("acta-asamblea-01.pdf", valido.Valor.Nombre);
+        Assert.Equal(huella, valido.Valor.Huella);
+
+        Assert.Equal("E-CMP-CLASIFICACION", ArchivoDigital.RegistrarActa(
+            Guid.CreateVersion7(), "acta.pdf", ClasificacionArchivo.ReservadaPla, contenido, ahora, usr, pol).Error.Codigo);
+
+        Assert.Equal("E-CMP-NOMBRE-ARCHIVO", ArchivoDigital.RegistrarActa(
+            Guid.CreateVersion7(), "../acta.pdf", ClasificacionArchivo.Interna, contenido, ahora, usr, pol).Error.Codigo);
+        Assert.Equal("E-CMP-NOMBRE-ARCHIVO", ArchivoDigital.RegistrarActa(
+            Guid.CreateVersion7(), "dir/acta.pdf", ClasificacionArchivo.Interna, contenido, ahora, usr, pol).Error.Codigo);
+        Assert.Equal("E-CMP-NOMBRE-ARCHIVO", ArchivoDigital.RegistrarActa(
+            Guid.CreateVersion7(), "dir\\acta.pdf", ClasificacionArchivo.Interna, contenido, ahora, usr, pol).Error.Codigo);
+
+        Assert.Equal("E-CMP-CONTENIDO-VACIO", ArchivoDigital.RegistrarActa(
+            Guid.CreateVersion7(), "acta.pdf", ClasificacionArchivo.Interna, ReadOnlySpan<byte>.Empty, ahora, usr, pol).Error.Codigo);
+
+        var excedido = new byte[ArchivoDigital.TamanoMaximoActaBytes + 1];
+        excedido[0] = 0x25;
+        Assert.Equal("E-CMP-TAMANO-EXCEDIDO", ArchivoDigital.RegistrarActa(
+            Guid.CreateVersion7(), "acta-grande.pdf", ClasificacionArchivo.Interna, excedido, ahora, usr, pol).Error.Codigo);
+
+        Assert.Equal("E-CMP-HUELLA-INCONSISTENTE", ArchivoDigital.RegistrarActa(
+            Guid.CreateVersion7(), "acta.pdf", ClasificacionArchivo.Interna, contenido, ahora, usr, pol, huellaEsperada: new string('f', 64)).Error.Codigo);
+
+        Assert.Equal("E-CMP-TAMANO-INCONSISTENTE", ArchivoDigital.RegistrarActa(
+            Guid.CreateVersion7(), "acta.pdf", ClasificacionArchivo.Interna, contenido, ahora, usr, pol, tamanoDeclarado: 999).Error.Codigo);
+        Assert.Equal("E-CMP-TAMANO-INCONSISTENTE", ArchivoDigital.RegistrarActa(
+            Guid.CreateVersion7(), "acta.pdf", ClasificacionArchivo.Interna, contenido, ahora, usr, pol, tamanoDeclarado: 0).Error.Codigo);
+        Assert.Equal("E-CMP-TAMANO-INCONSISTENTE", ArchivoDigital.RegistrarActa(
+            Guid.CreateVersion7(), "acta.pdf", ClasificacionArchivo.Interna, contenido, ahora, usr, pol, tamanoDeclarado: -5).Error.Codigo);
+    }
 }

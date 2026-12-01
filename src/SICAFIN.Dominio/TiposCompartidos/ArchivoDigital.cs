@@ -1,4 +1,5 @@
 ﻿using System.Security.Cryptography;
+using System.Text;
 using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Dominio.TiposCompartidos;
@@ -61,6 +62,9 @@ public sealed class ArchivoDigital
 
     /// <summary>Longitud máxima del nombre documental en base de datos.</summary>
     public const int LongitudMaximaNombre = 200;
+
+    /// <summary>Tamaño máximo permitido para actas de sesión de órganos institucionales (20 MiB).</summary>
+    public const long TamanoMaximoActaBytes = 20L * 1024L * 1024L;
 
     private ArchivoDigital(
         Guid archivoId,
@@ -248,6 +252,95 @@ public sealed class ArchivoDigital
             politicaRetencionId,
             conservarHasta);
     }
+
+    /// <summary>
+    /// Valida y archiva el acta firmada de una sesión de órgano calculando su huella SHA-256 en el
+    /// servidor, bloqueando rutas inválidas o clasificaciones reservadas PLA y acotando el tamaño a
+    /// <see cref="TamanoMaximoActaBytes"/> (<c>SCRUM-43</c>, OWASP ASVS V5).
+    /// </summary>
+    public static Resultado<ArchivoDigital> RegistrarActa(
+        Guid archivoId,
+        string nombre,
+        ClasificacionArchivo clasificacion,
+        ReadOnlySpan<byte> contenido,
+        DateTimeOffset registradoEnUtc,
+        Guid registradoPor,
+        Guid politicaRetencionId,
+        DateOnly? conservarHasta = null,
+        string? huellaEsperada = null,
+        long? tamanoDeclarado = null)
+    {
+        if (clasificacion is not (ClasificacionArchivo.Publica or ClasificacionArchivo.Interna or ClasificacionArchivo.Confidencial))
+        {
+            return Error.Funcional(
+                "E-CMP-CLASIFICACION",
+                "La clasificación indicada no es válida para un acta de órgano de gobierno.");
+        }
+
+        var nombreLimpio = nombre?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(nombreLimpio)
+            || nombreLimpio.Length > LongitudMaximaNombre
+            || ContieneCaracteresDeRutaInseguros(nombreLimpio))
+        {
+            return Error.Funcional(
+                "E-CMP-NOMBRE-ARCHIVO",
+                "El nombre del acta debe tener entre 1 y 200 caracteres y no incluir rutas ni separadores.");
+        }
+
+        if (contenido.IsEmpty)
+        {
+            return Error.Funcional(
+                "E-CMP-CONTENIDO-VACIO",
+                "El acta firmada no puede estar vacía.");
+        }
+
+        if (contenido.Length > TamanoMaximoActaBytes)
+        {
+            return Error.Funcional(
+                "E-CMP-TAMANO-EXCEDIDO",
+                "El acta firmada excede el límite máximo permitido de 20 MiB.");
+        }
+
+        if (tamanoDeclarado.HasValue && tamanoDeclarado.Value != contenido.Length)
+        {
+            return Error.Funcional(
+                "E-CMP-TAMANO-INCONSISTENTE",
+                "El tamaño declarado no coincide con los bytes recibidos para el acta.");
+        }
+
+        var huellaServidor = Convert.ToHexStringLower(SHA256.HashData(contenido));
+        if (!string.IsNullOrWhiteSpace(huellaEsperada))
+        {
+            var huellaNormalizada = huellaEsperada.Trim().ToLowerInvariant();
+            if (!EsHuellaSha256Valida(huellaNormalizada)
+                || !CryptographicOperations.FixedTimeEquals(
+                    Encoding.ASCII.GetBytes(huellaNormalizada),
+                    Encoding.ASCII.GetBytes(huellaServidor)))
+            {
+                return Error.Funcional(
+                    "E-CMP-HUELLA-INCONSISTENTE",
+                    "La huella SHA-256 informada no coincide con el contenido del acta firmada.");
+            }
+        }
+
+        return Crear(
+            archivoId,
+            nombreLimpio,
+            TipoDocumental.Acta,
+            clasificacion,
+            huellaServidor,
+            contenido.Length,
+            registradoEnUtc,
+            registradoPor,
+            politicaRetencionId,
+            conservarHasta);
+    }
+
+    private static bool ContieneCaracteresDeRutaInseguros(string nombre) =>
+        nombre.Contains('/', StringComparison.Ordinal)
+        || nombre.Contains('\\', StringComparison.Ordinal)
+        || nombre.Contains("..", StringComparison.Ordinal)
+        || nombre.Any(char.IsControl);
 
     /// <summary>Reconstruye una instancia desde almacenamiento confiable.</summary>
     public static ArchivoDigital Reconstruir(
