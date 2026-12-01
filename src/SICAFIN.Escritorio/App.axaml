@@ -15,5 +15,8 @@
     <DataTemplate DataType="pan:PantallaCargarCatalogoViewModel">
       <pan:PantallaCargarCatalogo />
     </DataTemplate>
+    <DataTemplate DataType="pan:PantallaConsultarTraduccionViewModel">
+      <pan:PantallaConsultarTraduccion />
+    </DataTemplate>
   </Application.DataTemplates>
 </Application>
