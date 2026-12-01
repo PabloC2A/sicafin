@@ -30,6 +30,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
     private static readonly Guid CuentaGrupoSinMov = Guid.Parse("a5059515-9d9b-5a35-8445-67e76b4581fa");  // 1 ACTIVO movimiento=0
 
     private static readonly Guid TipoDepositoAhorro = Guid.Parse("2dd7baee-1f47-547f-a714-53cb4ad3d8e7");  // DEP_AHO efectivo=1
+    private static readonly Guid TipoRetiroAhorro = Guid.Parse("b2b741e1-404d-5647-8ca0-f06f78a8189f");    // RET_AHO efectivo=1 doble_firma=1
     private static readonly Guid TipoCapitalizacion = Guid.Parse("3a1d7d2a-3dda-5e6b-8272-dfc0c5c10c32");  // CAPITALIZACION efectivo=0
 
     private (Contabilizar Servicio, UnidadDeTrabajo Unidad, SesionActual Sesion, List<string> LogsMotor) CrearServicio(TimeProvider? reloj = null)
@@ -216,10 +217,11 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             new SolicitudContabilizacion(
                 TipoDepositoAhorro,
                 Dinero.DeDolares(125.50m),
-                "Depósito inicial en efectivo",
+                "Depósito inicial en efectivo | libre",
                 TurnoId: escenario.TurnoId,
                 SocioId: escenario.SocioId,
-                DocumentoSoporte: "PAP-001"));
+                DocumentoSoporte: "PAP-001"),
+            HuellaEfectos: "{\"cuenta\":\"CTA-001\",\"monto\":12550}");
 
         var vioAsientoYTransaccionEnTx = false;
         Guid? sesionDentroDeEfectos = null;
@@ -241,6 +243,12 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         new { id = res.TransaccionId.ToString("D") },
                         tx.Transaccion,
                         cancellationToken: token));
+                await tx.Conexion.ExecuteAsync(
+                    new CommandDefinition(
+                        "UPDATE tes_turno_caja SET saldo_sistema = saldo_sistema + @monto WHERE turno_id = @turnoId;",
+                        new { monto = res.ValorCentavos, turnoId = escenario.TurnoId.ToString("D") },
+                        tx.Transaccion,
+                        cancellationToken: token));
                 vioAsientoYTransaccionEnTx = asientoEstado == "APROBADO" && txEstado == "V";
                 return Resultado.Exito();
             },
@@ -257,11 +265,18 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Assert.True(repetido.EsExito);
         Assert.Equal(primero.Valor, repetido.Valor);
 
-        // Reutilizar el mismo ComandoId con distinta intención se rechaza.
+        // Reutilizar el mismo ComandoId con distinta intención o distinta huella de efectos se rechaza.
+        var conflictoEfectos = await servicio.Ejecutar(
+            comando with { HuellaEfectos = "{\"cuenta\":\"CTA-002\",\"monto\":12550}" },
+            ct: ct);
+        Assert.True(conflictoEfectos.EsFallo);
+        Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflictoEfectos.Error.Codigo);
+
         var distinto = new ComandoContabilizacion(
             comandoId,
             "DepositarAhorroPrueba",
-            comando.Solicitud with { Valor = Dinero.DeDolares(200m) });
+            comando.Solicitud with { Valor = Dinero.DeDolares(200m) },
+            comando.HuellaEfectos);
         var conflicto = await servicio.Ejecutar(distinto, ct: ct);
         Assert.True(conflicto.EsFallo);
         Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflicto.Error.Codigo);
@@ -269,7 +284,8 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         var tipoAsientoDistinto = new ComandoContabilizacion(
             comandoId,
             "DepositarAhorroPrueba",
-            comando.Solicitud with { TipoAsiento = TipoAsiento.Ajuste });
+            comando.Solicitud with { TipoAsiento = TipoAsiento.Ajuste },
+            comando.HuellaEfectos);
         var conflictoTipo = await servicio.Ejecutar(tipoAsientoDistinto, ct: ct);
         Assert.True(conflictoTipo.EsFallo);
         Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflictoTipo.Error.Codigo);
@@ -289,6 +305,9 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Assert.True(sinEfectivo.EsExito);
 
         using var cn = AbrirConexion();
+        Assert.Equal(22_550L, await cn.ExecuteScalarAsync<long>(
+            "SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @turnoId;",
+            new { turnoId = escenario.TurnoId.ToString("D") }));
         Assert.Equal(2L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_contable;"));
         Assert.Equal(4L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_detalle;"));
         Assert.Equal(2L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
@@ -332,7 +351,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             Assert.Equal(0L, await cnCerrado.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado;"));
         }
 
-        // 2) Fallo en registrarEfectos posterior a insertar tes_transaccion -> rollback completo.
+        // 2) Fallo en registrarEfectos posterior a escribir en BD y a insertar tes_transaccion -> rollback de los 4.
         using (var otraCopia = new ContabilizarPruebas())
         {
             var esc = otraCopia.SembrarEscenario();
@@ -349,7 +368,16 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         "Fallo posterior",
                         TurnoId: esc.TurnoId,
                         SocioId: esc.SocioId)),
-                (_, _, _) => Task.FromResult<Resultado>(Error.Funcional("E-PRB-EFECTO", "Fallo inducido")),
+                async (tx, res, token) =>
+                {
+                    await tx.Conexion.ExecuteAsync(
+                        new CommandDefinition(
+                            "UPDATE tes_turno_caja SET saldo_sistema = saldo_sistema + @monto WHERE turno_id = @turnoId;",
+                            new { monto = res.ValorCentavos, turnoId = esc.TurnoId.ToString("D") },
+                            tx.Transaccion,
+                            cancellationToken: token));
+                    return Error.Funcional("E-PRB-EFECTO", "Fallo inducido");
+                },
                 ct);
 
             Assert.True(fallido.EsFallo);
@@ -358,6 +386,9 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             Assert.False(ses2.EsSistema);
 
             using var cn2 = otraCopia.AbrirConexion();
+            Assert.Equal(10_000L, await cn2.ExecuteScalarAsync<long>(
+                "SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @turnoId;",
+                new { turnoId = esc.TurnoId.ToString("D") }));
             Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_contable;"));
             Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_detalle;"));
             Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
@@ -565,6 +596,252 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Assert.Contains(servicios, d => d.ServiceType == typeof(IAsientoContableRepositorio) && d.ImplementationType == typeof(AsientoContableRepositorio));
         Assert.Contains(servicios, d => d.ServiceType == typeof(ITransaccionRepositorio) && d.ImplementationType == typeof(TransaccionRepositorio));
         Assert.Contains(servicios, d => d.ServiceType == typeof(Contabilizar) && d.Lifetime == ServiceLifetime.Scoped);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-83/CA-2")]
+    public async Task Ejecutar_ReglasSeguridadFechaOperativaTipoAsientoDobleFirmaYErrorAlIniciar_RechazanCorrectamente()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var escenario = SembrarEscenario();
+        var (servicio, _, _, _) = CrearServicio();
+
+        using (SesionActual.Establecer(escenario.CajeroId, "cajero", escenario.SesionCajeroId, ["CAJERO"]))
+        {
+            // 1) FechaContable distinta de reg_fecha_operativa (ADR-036).
+            var fechaDistinta = await servicio.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    "FechaDistinta",
+                    new SolicitudContabilizacion(
+                        TipoDepositoAhorro,
+                        Dinero.DeDolares(20m),
+                        "Fecha fuera de operativa",
+                        TurnoId: escenario.TurnoId,
+                        SocioId: escenario.SocioId,
+                        FechaContable: FechaOperativaSemilla.AddDays(-1))),
+                ct: ct);
+            Assert.True(fechaDistinta.EsFallo);
+            Assert.Equal(CodigosError.Reg013, fechaDistinta.Error.Codigo);
+
+            // 2) TipoAsiento distinto de Diario bloqueado bajo AmbitoSistema().
+            var tipoNoDiario = await servicio.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    "AjusteNoPermitido",
+                    new SolicitudContabilizacion(
+                        TipoDepositoAhorro,
+                        Dinero.DeDolares(20m),
+                        "Ajuste en operativa",
+                        TurnoId: escenario.TurnoId,
+                        SocioId: escenario.SocioId,
+                        TipoAsiento: TipoAsiento.Cierre)),
+                ct: ct);
+            Assert.True(tipoNoDiario.EsFallo);
+            Assert.Equal(CodigosError.PersistenciaValidacion, tipoNoDiario.Error.Codigo);
+
+            // 3) Doble firma (RET_AHO): sin solicitud -> E-TES-013; solicitud de otro solicitante -> E-TES-013; con solicitud propia aprobada por supervisor != cajero -> éxito; reutilizar -> E-TES-013.
+            var supervisorId = Guid.CreateVersion7();
+            var sesionSupervisorId = Guid.CreateVersion7();
+            var otroCajeroId = Guid.CreateVersion7();
+            var sesionOtroCajeroId = Guid.CreateVersion7();
+            var solicitudId = Guid.CreateVersion7();
+            var solicitudAjenaId = Guid.CreateVersion7();
+            var previa = SesionDePrueba;
+            try
+            {
+                SesionDePrueba = SesionSistema;
+                using (var cnSys = AbrirConexion())
+                {
+                    await cnSys.ExecuteAsync(
+                        """
+                        INSERT INTO con_matriz_contable (matriz_id, tipo_id, cuenta_debe_id, cuenta_haber_id, vigente_desde)
+                        VALUES (@matrizId, @tipoRet, @cuentaAhorro, @cuentaEfectivo, '2026-01-01');
+                        INSERT INTO per_persona (persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
+                            fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                            actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en)
+                        VALUES (@perSup, 'N', 'C', '1710000009', 'Luis', 'Supervisor', '1985-05-05', 'M', 'SOLTERO', 'ECU', 'ECU',
+                            'SUPERIOR', 'DIRECTIVO', 'GESTION', 120000, 0, '2026-11-26T10:00:00.000Z'),
+                               (@perOtro, 'N', 'C', '1710000010', 'Ana', 'Cajera', '1991-03-10', 'F', 'SOLTERO', 'ECU', 'ECU',
+                            'SUPERIOR', 'EMPLEADO', 'SERVICIOS', 80000, 0, '2026-11-26T10:00:00.000Z');
+                        INSERT INTO aud_usuario (usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta)
+                        VALUES (@supId, @perSup, 'supervisor.prb', '$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 0, 'ACTIVO', '2026-01-01'),
+                               (@otroId, @perOtro, 'cajero.otro.prb', '$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 0, 'ACTIVO', '2026-01-01');
+                        INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token)
+                        VALUES (@sesSup, @supId, '2026-11-26T10:00:00.000Z', '127.0.0.1', 'Supervisor-1', 'EXITO', @huellaSup),
+                               (@sesOtro, @otroId, '2026-11-26T10:00:00.000Z', '127.0.0.1', 'Caja-2', 'EXITO', @huellaOtro);
+                        """,
+                        new
+                        {
+                            matrizId = Guid.CreateVersion7().ToString("D"),
+                            tipoRet = TipoRetiroAhorro.ToString("D"),
+                            cuentaAhorro = CuentaAhorro.ToString("D"),
+                            cuentaEfectivo = CuentaEfectivo.ToString("D"),
+                            perSup = Guid.CreateVersion7().ToString("D"),
+                            perOtro = Guid.CreateVersion7().ToString("D"),
+                            supId = supervisorId.ToString("D"),
+                            otroId = otroCajeroId.ToString("D"),
+                            sesSup = sesionSupervisorId.ToString("D"),
+                            sesOtro = sesionOtroCajeroId.ToString("D"),
+                            huellaSup = SesionActual.CalcularHuellaToken(SesionActual.GenerarTokenOpaco()),
+                            huellaOtro = SesionActual.CalcularHuellaToken(SesionActual.GenerarTokenOpaco()),
+                        });
+                }
+
+                SesionDePrueba = escenario.SesionCajeroId;
+                using (var cnCaj = AbrirConexion())
+                {
+                    await cnCaj.ExecuteAsync(
+                        """
+                        INSERT INTO aud_solicitud_aprobacion (
+                            solicitud_aprobacion_id, operacion, tabla, registro_id, solicitante_id, estado, fecha_solicitud
+                        ) VALUES (
+                            @solId, 'RetiroAhorro', 'tes_transaccion', 'N/A', @cajeroId, 'PENDIENTE', '2026-11-26T10:05:00.000Z'
+                        );
+                        """,
+                        new { solId = solicitudId.ToString("D"), cajeroId = escenario.CajeroId.ToString("D") });
+                }
+
+                SesionDePrueba = sesionOtroCajeroId;
+                using (var cnOtro = AbrirConexion())
+                {
+                    await cnOtro.ExecuteAsync(
+                        """
+                        INSERT INTO aud_solicitud_aprobacion (
+                            solicitud_aprobacion_id, operacion, tabla, registro_id, solicitante_id, estado, fecha_solicitud
+                        ) VALUES (
+                            @solId, 'RetiroAhorro', 'tes_transaccion', 'N/A', @otroId, 'PENDIENTE', '2026-11-26T10:05:30.000Z'
+                        );
+                        """,
+                        new { solId = solicitudAjenaId.ToString("D"), otroId = otroCajeroId.ToString("D") });
+                }
+
+                SesionDePrueba = sesionSupervisorId;
+                using (var cnSup = AbrirConexion())
+                {
+                    await cnSup.ExecuteAsync(
+                        """
+                        UPDATE aud_solicitud_aprobacion
+                        SET estado = 'APROBADA', aprobador_id = @supId, fecha_resolucion = '2026-11-26T10:06:00.000Z'
+                        WHERE solicitud_aprobacion_id IN (@solId, @solAjenaId);
+                        """,
+                        new { solId = solicitudId.ToString("D"), solAjenaId = solicitudAjenaId.ToString("D"), supId = supervisorId.ToString("D") });
+                }
+            }
+            finally
+            {
+                SesionDePrueba = previa;
+            }
+
+            var sinDobleFirma = await servicio.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    "RetiroSinDobleFirma",
+                    new SolicitudContabilizacion(
+                        TipoRetiroAhorro,
+                        Dinero.DeDolares(15m),
+                        "Retiro sin aprobación",
+                        TurnoId: escenario.TurnoId,
+                        SocioId: escenario.SocioId)),
+                ct: ct);
+            Assert.True(sinDobleFirma.EsFallo);
+            Assert.Equal(CodigosError.Tes013, sinDobleFirma.Error.Codigo);
+
+            var solicitudDeOtroActor = await servicio.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    "RetiroSolicitudAjena",
+                    new SolicitudContabilizacion(
+                        TipoRetiroAhorro,
+                        Dinero.DeDolares(15m),
+                        "Retiro con solicitud ajena",
+                        TurnoId: escenario.TurnoId,
+                        SocioId: escenario.SocioId,
+                        SolicitudAprobacionId: solicitudAjenaId)),
+                ct: ct);
+            Assert.True(solicitudDeOtroActor.EsFallo);
+            Assert.Equal(CodigosError.Tes013, solicitudDeOtroActor.Error.Codigo);
+
+            var conDobleFirma = await servicio.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    "RetiroConDobleFirma",
+                    new SolicitudContabilizacion(
+                        TipoRetiroAhorro,
+                        Dinero.DeDolares(15m),
+                        "Retiro con doble firma",
+                        TurnoId: escenario.TurnoId,
+                        SocioId: escenario.SocioId,
+                        SolicitudAprobacionId: solicitudId)),
+                ct: ct);
+            Assert.True(conDobleFirma.EsExito, conDobleFirma.EsFallo ? conDobleFirma.Error.Mensaje : "");
+
+            var solicitudReutilizada = await servicio.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    "RetiroReutilizaFirma",
+                    new SolicitudContabilizacion(
+                        TipoRetiroAhorro,
+                        Dinero.DeDolares(15m),
+                        "Intento reutilizar aprobación",
+                        TurnoId: escenario.TurnoId,
+                        SocioId: escenario.SocioId,
+                        SolicitudAprobacionId: solicitudId)),
+                ct: ct);
+            Assert.True(solicitudReutilizada.EsFallo);
+            Assert.Equal(CodigosError.Tes013, solicitudReutilizada.Error.Codigo);
+        }
+
+        // 4) Error en unidadDeTrabajo.Iniciar devuelve Error tipado y OperationCanceledException se propaga.
+        var sesionActiva = new SesionActual();
+        var srvConFalloInicio = new Contabilizar(
+            new UnidadFallaAlIniciar(lanzarCancelacion: false),
+            sesionActiva,
+            new TraductorErrores(),
+            TimeProvider.System,
+            new AsientoContableRepositorio(),
+            new TransaccionRepositorio());
+
+        using (SesionActual.Establecer(escenario.CajeroId, "cajero", escenario.SesionCajeroId, ["CAJERO"]))
+        {
+            var falloInicio = await srvConFalloInicio.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    "FalloInicio",
+                    new SolicitudContabilizacion(TipoDepositoAhorro, Dinero.DeDolares(10m), "Fallo inicio")),
+                ct: ct);
+            Assert.True(falloInicio.EsFallo);
+            Assert.Equal(CodigosError.PersistenciaMotor, falloInicio.Error.Codigo);
+
+            var srvCancelado = new Contabilizar(
+                new UnidadFallaAlIniciar(lanzarCancelacion: true),
+                sesionActiva,
+                new TraductorErrores(),
+                TimeProvider.System,
+                new AsientoContableRepositorio(),
+                new TransaccionRepositorio());
+            await Assert.ThrowsAsync<OperationCanceledException>(() => srvCancelado.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    "Cancelado",
+                    new SolicitudContabilizacion(TipoDepositoAhorro, Dinero.DeDolares(10m), "Cancelado")),
+                ct: ct));
+        }
+    }
+
+    private sealed class UnidadFallaAlIniciar(bool lanzarCancelacion) : IUnidadDeTrabajo
+    {
+        public Task<ComandoProcesado?> YaProcesado(Guid comandoId, CancellationToken ct = default) => Task.FromResult<ComandoProcesado?>(null);
+        public Task<Resultado<ComandoProcesado?>> YaProcesado(Guid comandoId, string operacionEsperada, CancellationToken ct = default) =>
+            Task.FromResult(Resultado<ComandoProcesado?>.Exito(null));
+        public Task<ITransaccionUnidadDeTrabajo> Iniciar(CancellationToken ct = default) =>
+            lanzarCancelacion
+                ? Task.FromException<ITransaccionUnidadDeTrabajo>(new OperationCanceledException())
+                : Task.FromException<ITransaccionUnidadDeTrabajo>(new Microsoft.Data.Sqlite.SqliteException("No se pudo abrir la base.", 14));
+        public Task<Resultado<T>> EjecutarSecuencialTrasRechazo<T>(
+            ITransaccionUnidadDeTrabajo transaccionRechazada,
+            Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado<T>>> registroSecuencial,
+            CancellationToken ct = default) => throw new NotSupportedException();
     }
 
     private sealed record EscenarioBase(

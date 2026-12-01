@@ -52,6 +52,37 @@ public sealed class TransaccionRepositorio : ITransaccionRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<bool> EsSolicitudAprobacionValidaParaActor(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid solicitudAprobacionId,
+        Guid actorId,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM aud_solicitud_aprobacion s
+                WHERE s.solicitud_aprobacion_id = @solicitudAprobacionId
+                  AND s.estado = 'APROBADA'
+                  AND s.solicitante_id = @actorId
+                  AND s.aprobador_id IS NOT NULL
+                  AND s.aprobador_id <> @actorId
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM tes_transaccion t
+                      WHERE t.solicitud_aprobacion_id = s.solicitud_aprobacion_id
+                  )
+            );
+            """;
+
+        return await tx.Conexion.ExecuteScalarAsync<int>(
+            new CommandDefinition(sql, new { solicitudAprobacionId, actorId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false) == 1;
+    }
+
+    /// <inheritdoc />
     public async Task<string> GenerarSiguienteComprobante(
         ITransaccionUnidadDeTrabajo tx,
         DateOnly fecha,

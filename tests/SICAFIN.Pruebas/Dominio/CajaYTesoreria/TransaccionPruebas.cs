@@ -173,4 +173,48 @@ public sealed class TransaccionPruebas
         Assert.Equal(CodigosError.Tes005, tx.Contabilizar(CrearAsientoAprobado(fecha, 4_000)).Error.Codigo);
         Assert.Equal(CodigosError.Tes005, tx.Contabilizar(CrearAsientoAprobado(fecha.AddDays(1), 5_000)).Error.Codigo);
     }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-83/CA-2")]
+    public void Registrar_OperacionConDobleFirmaSinSolicitud_RechazaConETes013()
+    {
+        var tipoConUmbral = TipoDepositoEfectivo with
+        {
+            RequiereDobleFirma = true,
+            MontoDobleFirma = Dinero.DeDolares(100m),
+        };
+
+        var bajoUmbral = Transaccion.Registrar(
+            tipoConUmbral,
+            "CMP-20261126-000010",
+            Dinero.DeDolares(99.99m),
+            new DateOnly(2026, 11, 26),
+            DateTimeOffset.UtcNow,
+            Guid.CreateVersion7(),
+            turnoId: Guid.CreateVersion7());
+        Assert.True(bajoUmbral.EsExito);
+
+        var enUmbralSinSolicitud = Transaccion.Registrar(
+            tipoConUmbral,
+            "CMP-20261126-000011",
+            Dinero.DeDolares(100m),
+            new DateOnly(2026, 11, 26),
+            DateTimeOffset.UtcNow,
+            Guid.CreateVersion7(),
+            turnoId: Guid.CreateVersion7(),
+            solicitudAprobacionId: null);
+        Assert.True(enUmbralSinSolicitud.EsFallo);
+        Assert.Equal(CodigosError.Tes013, enUmbralSinSolicitud.Error.Codigo);
+
+        var conSolicitud = Transaccion.Registrar(
+            tipoConUmbral,
+            "CMP-20261126-000012",
+            Dinero.DeDolares(100m),
+            new DateOnly(2026, 11, 26),
+            DateTimeOffset.UtcNow,
+            Guid.CreateVersion7(),
+            turnoId: Guid.CreateVersion7(),
+            solicitudAprobacionId: Guid.CreateVersion7());
+        Assert.True(conSolicitud.EsExito);
+    }
 }

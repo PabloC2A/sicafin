@@ -168,6 +168,15 @@ public sealed class Transaccion
             return Error.Funcional(CodigosError.PersistenciaValidacion, "El aprobador debe ser distinto de quien registra la transacción.");
         }
 
+        if (tipo.RequiereDobleFirma &&
+            (tipo.MontoDobleFirma.Centavos == 0 || valor.Centavos >= tipo.MontoDobleFirma.Centavos) &&
+            solicitudAprobacionId is null)
+        {
+            return Error.Funcional(
+                CodigosError.Tes013,
+                "La operación supera o exige doble firma mediante una solicitud de aprobación aprobada.");
+        }
+
         if ((socioId is not null && proveedorId is not null) ||
             turnoId == Guid.Empty ||
             socioId == Guid.Empty ||

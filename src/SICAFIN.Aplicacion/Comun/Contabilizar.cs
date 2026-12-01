@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.CajaYTesoreria;
 using SICAFIN.Dominio.Comun;
@@ -40,6 +41,13 @@ public interface ITransaccionRepositorio
     /// <summary>Consulta la definición normativa de un tipo de transacción (<c>tes_tipo_transaccion</c>).</summary>
     Task<TipoTransaccionDatos?> ObtenerTipo(ITransaccionUnidadDeTrabajo tx, Guid tipoId, CancellationToken ct);
 
+    /// <summary>Verifica una solicitud de aprobación aprobada por segunda persona distinta del actor y aún no consumida.</summary>
+    Task<bool> EsSolicitudAprobacionValidaParaActor(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid solicitudAprobacionId,
+        Guid actorId,
+        CancellationToken ct);
+
     /// <summary>Genera el siguiente número consecutivo de comprobante de tesorería.</summary>
     Task<string> GenerarSiguienteComprobante(ITransaccionUnidadDeTrabajo tx, DateOnly fecha, CancellationToken ct);
 
@@ -66,7 +74,8 @@ public sealed record SolicitudContabilizacion(
 public sealed record ComandoContabilizacion(
     Guid ComandoId,
     string Operacion,
-    SolicitudContabilizacion Solicitud);
+    SolicitudContabilizacion Solicitud,
+    string? HuellaEfectos = null);
 
 /// <summary>Resultado confirmado de una operación contabilizada por <see cref="Contabilizar"/>.</summary>
 public sealed record ResultadoContabilizacion(
@@ -113,16 +122,38 @@ public sealed class Contabilizar(
 
         try
         {
-            var fechaContable = solicitud.FechaContable ?? await asientos.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
-            if (fechaContable is not { } fecha)
+            if (solicitud.TipoAsiento != TipoAsiento.Diario)
+            {
+                return Error.Funcional(
+                    CodigosError.PersistenciaValidacion,
+                    "La contabilización operativa automática solo admite asientos de tipo Diario.");
+            }
+
+            var fechaOperativa = await asientos.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
+            if (fechaOperativa is not { } fecha)
             {
                 return Error.Funcional(CodigosError.Reg013, "No existe una fecha operativa abierta para contabilizar la operación.");
+            }
+
+            if (solicitud.FechaContable is { } fechaExplicita && fechaExplicita != fecha)
+            {
+                return Error.Funcional(
+                    CodigosError.Reg013,
+                    "La fecha contable debe coincidir con la fecha operativa abierta de la caja (ADR-036).");
             }
 
             var tipo = await transacciones.ObtenerTipo(tx, solicitud.TipoId, ct).ConfigureAwait(false);
             if (tipo is null)
             {
                 return Error.Funcional(CodigosError.PersistenciaReferencia, "El tipo de transacción seleccionado no existe.");
+            }
+
+            if (solicitud.SolicitudAprobacionId is { } solicitudAprobacionId &&
+                !await transacciones.EsSolicitudAprobacionValidaParaActor(tx, solicitudAprobacionId, actorId, ct).ConfigureAwait(false))
+            {
+                return Error.Funcional(
+                    CodigosError.Tes013,
+                    "La solicitud de aprobación debe estar aprobada por un supervisor distinto del registrador y no haber sido utilizada.");
             }
 
             var periodo = await asientos.ObtenerPeriodoParaFecha(tx, fecha, ct).ConfigureAwait(false);
@@ -233,9 +264,10 @@ public sealed class Contabilizar(
             return Error.Funcional("E-SEG-SESION", "Se requiere una sesión de usuario activa para contabilizar la transacción.");
         }
 
-        await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+        ITransaccionUnidadDeTrabajo? tx = null;
         try
         {
+            tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
             var procesado = await tx.YaProcesado(comando.ComandoId, comando.Operacion, TablaTransaccion, ct).ConfigureAwait(false);
             if (procesado.EsFallo)
             {
@@ -247,7 +279,7 @@ public sealed class Contabilizar(
             {
                 var previo = anterior.Como<ResultadoContabilizacion>();
                 var fechaIntencion = comando.Solicitud.FechaContable ?? previo.FechaContable;
-                var huellaActual = CalcularHuellaIntencion(comando.Operacion, comando.Solicitud, fechaIntencion);
+                var huellaActual = CalcularHuellaIntencion(comando.Operacion, comando.Solicitud, fechaIntencion, comando.HuellaEfectos);
                 if (!string.Equals(previo.HuellaIntencion, huellaActual, StringComparison.Ordinal))
                 {
                     await tx.Deshacer(ct).ConfigureAwait(false);
@@ -279,7 +311,7 @@ public sealed class Contabilizar(
 
             var resultadoConHuella = contabilizado.Valor with
             {
-                HuellaIntencion = CalcularHuellaIntencion(comando.Operacion, comando.Solicitud, contabilizado.Valor.FechaContable),
+                HuellaIntencion = CalcularHuellaIntencion(comando.Operacion, comando.Solicitud, contabilizado.Valor.FechaContable, comando.HuellaEfectos),
             };
 
             var confirmado = await tx.Confirmar(
@@ -300,8 +332,19 @@ public sealed class Contabilizar(
         }
         catch (Exception excepcion) when (excepcion is not OperationCanceledException)
         {
-            await tx.Deshacer(ct).ConfigureAwait(false);
+            if (tx is not null)
+            {
+                await tx.Deshacer(CancellationToken.None).ConfigureAwait(false);
+            }
+
             return traductor.Traducir(excepcion);
+        }
+        finally
+        {
+            if (tx is not null)
+            {
+                await tx.DisposeAsync().ConfigureAwait(false);
+            }
         }
     }
 
@@ -321,38 +364,40 @@ public sealed class Contabilizar(
         ];
     }
 
-    private static string CalcularHuellaIntencion(string operacion, SolicitudContabilizacion solicitud, DateOnly fechaContable)
+    private static string CalcularHuellaIntencion(
+        string operacion,
+        SolicitudContabilizacion solicitud,
+        DateOnly fechaContable,
+        string? huellaEfectos = null)
     {
         var partidas = ResolverPartidas(solicitud);
-        var textoPartidas = string.Join(
-            ';',
-            partidas.Select(static p => string.Join(
-                ',',
-                p.Monto.Centavos.ToString(CultureInfo.InvariantCulture),
-                p.Componente ?? string.Empty,
-                p.ProductoId?.ToString("D", CultureInfo.InvariantCulture) ?? string.Empty,
-                p.SegmentoId?.ToString("D", CultureInfo.InvariantCulture) ?? string.Empty,
-                p.EstadoCartera ?? string.Empty,
-                p.SocioId?.ToString("D", CultureInfo.InvariantCulture) ?? string.Empty,
-                p.Referencia?.Trim() ?? string.Empty)));
+        var canonico = new
+        {
+            Operacion = (operacion ?? string.Empty).Trim(),
+            TipoId = solicitud.TipoId.ToString("D", CultureInfo.InvariantCulture),
+            ValorCentavos = solicitud.Valor.Centavos,
+            Glosa = (solicitud.Glosa ?? string.Empty).Trim(),
+            TurnoId = solicitud.TurnoId?.ToString("D", CultureInfo.InvariantCulture),
+            SocioId = solicitud.SocioId?.ToString("D", CultureInfo.InvariantCulture),
+            ProveedorId = solicitud.ProveedorId?.ToString("D", CultureInfo.InvariantCulture),
+            DocumentoSoporte = solicitud.DocumentoSoporte?.Trim(),
+            FechaContable = fechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            AprobadoPor = solicitud.AprobadoPor?.ToString("D", CultureInfo.InvariantCulture),
+            SolicitudAprobacionId = solicitud.SolicitudAprobacionId?.ToString("D", CultureInfo.InvariantCulture),
+            TipoAsiento = solicitud.TipoAsiento.ToString(),
+            HuellaEfectos = huellaEfectos?.Trim(),
+            Partidas = partidas.Select(static p => new
+            {
+                MontoCentavos = p.Monto.Centavos,
+                p.Componente,
+                ProductoId = p.ProductoId?.ToString("D", CultureInfo.InvariantCulture),
+                SegmentoId = p.SegmentoId?.ToString("D", CultureInfo.InvariantCulture),
+                p.EstadoCartera,
+                SocioId = p.SocioId?.ToString("D", CultureInfo.InvariantCulture),
+                Referencia = p.Referencia?.Trim(),
+            }),
+        };
 
-        var canonica = string.Join(
-            '|',
-            (operacion ?? string.Empty).Trim(),
-            solicitud.TipoId.ToString("D", CultureInfo.InvariantCulture),
-            solicitud.Valor.Centavos.ToString(CultureInfo.InvariantCulture),
-            (solicitud.Glosa ?? string.Empty).Trim(),
-            solicitud.TurnoId?.ToString("D", CultureInfo.InvariantCulture) ?? string.Empty,
-            solicitud.SocioId?.ToString("D", CultureInfo.InvariantCulture) ?? string.Empty,
-            solicitud.ProveedorId?.ToString("D", CultureInfo.InvariantCulture) ?? string.Empty,
-            solicitud.DocumentoSoporte?.Trim() ?? string.Empty,
-            fechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            solicitud.AprobadoPor?.ToString("D", CultureInfo.InvariantCulture) ?? string.Empty,
-            solicitud.SolicitudAprobacionId?.ToString("D", CultureInfo.InvariantCulture) ?? string.Empty,
-            solicitud.TipoAsiento.ToString(),
-            partidas.Count.ToString(CultureInfo.InvariantCulture),
-            textoPartidas);
-
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonica)));
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(canonico))));
     }
 }
