@@ -6,8 +6,9 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using SICAFIN.Escritorio.Controles.Primitivos;
 
-namespace SICAFIN.Escritorio.Controles;
+namespace SICAFIN.Escritorio.Controles.Diseno;
 
 /// <summary>
 /// Encabezado de página adaptable con ruta de navegación, barra de acento, subtítulo y

@@ -54,6 +54,13 @@
       <SolidColorBrush x:Key="ColorInfoOscuro" Color="#174EA6" />
       <SolidColorBrush x:Key="ColorSuperficieInfo" Color="#E8F0FE" />
 
+      <!-- Superficie de marca y barra superior -->
+      <SolidColorBrush x:Key="ColorSuperficieMarca" Color="#1B4965" />
+      <SolidColorBrush x:Key="ColorSobrePrimarioAtenuado" Color="#A9BCC8" />
+      <SolidColorBrush x:Key="ColorSobrePrimarioFuerte" Color="#F2FFFFFF" />
+      <SolidColorBrush x:Key="ColorSobrePrimarioHover" Color="#26FFFFFF" />
+      <SolidColorBrush x:Key="ColorSobrePrimarioSeleccionado" Color="#33FFFFFF" />
+
       <!-- Navegación lateral -->
       <SolidColorBrush x:Key="ColorFondoBarraLateral" Color="#FFFFFF" />
       <SolidColorBrush x:Key="ColorTextoBarraLateral" Color="#123042" />

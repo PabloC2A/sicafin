@@ -1,7 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ctr="using:SICAFIN.Escritorio.Controles"
-             x:Class="SICAFIN.Escritorio.Controles.BarraFiltros"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Controles.Diseno.BarraFiltros"
              x:Name="Raiz">
   <Border Classes="tarjeta" Padding="14,12">
     <StackPanel Spacing="10">
@@ -10,7 +11,7 @@
             RowDefinitions="Auto"
             ColumnSpacing="12"
             RowSpacing="10">
-        <ctr:CampoBusqueda x:Name="CampoBusquedaInterno"
+        <form:CampoBusqueda x:Name="CampoBusquedaInterno"
                            Grid.Column="0"
                            TextoBusqueda="{Binding #Raiz.TextoBusqueda, Mode=TwoWay}"
                            MarcadorPosicion="{Binding #Raiz.MarcadorBusqueda}"
@@ -39,7 +40,7 @@
                   CommandParameter="{Binding #Raiz.TextoBusqueda}"
                   ToolTip.Tip="Consultar con los criterios seleccionados">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <PathIcon Data="{Binding Source={x:Static ctr:IconoSicafin.Buscar}, Converter={x:Static ctr:IconoAGeometriaConverter.Instancia}}"
+              <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Buscar}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
                         Width="16"
                         Height="16"
                         Foreground="{DynamicResource ColorPrimario}" />
@@ -54,7 +55,7 @@
                   Command="{Binding #Raiz.ComandoLimpiar}"
                   ToolTip.Tip="Limpiar filtros">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <PathIcon Data="{Binding Source={x:Static ctr:IconoSicafin.LimpiarFiltro}, Converter={x:Static ctr:IconoAGeometriaConverter.Instancia}}"
+              <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.LimpiarFiltro}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
                         Width="16"
                         Height="16"
                         Foreground="{DynamicResource ColorPrimario}" />

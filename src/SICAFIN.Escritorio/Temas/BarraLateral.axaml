@@ -1,0 +1,55 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Alcance local de BarraLateral: estilos migrados de la barra lateral institucional (ADR-037). -->
+  <Style Selector="TextBlock.barra-lateral-marca-titulo">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTituloSeccion}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+  </Style>
+
+  <Style Selector="TextBlock.barra-lateral-leyenda">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoLeyenda}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorSubtextoBarraLateral}" />
+  </Style>
+
+  <Style Selector="TextBlock.barra-lateral-inicial">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSobreSecundario}" />
+  </Style>
+
+  <Style Selector="ListBox.lista-barra-lateral">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0,4" />
+  </Style>
+
+  <Style Selector="ListBox.lista-barra-lateral ListBoxItem">
+    <Setter Property="Margin" Value="8,2" />
+    <Setter Property="Padding" Value="12,10" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="ListBox.lista-barra-lateral ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorHoverBarraLateral}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+  </Style>
+
+  <Style Selector="ListBox.lista-barra-lateral ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter,
+                   ListBox.lista-barra-lateral ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSeleccion}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+  </Style>
+
+  <Style Selector="ListBox.lista-barra-lateral.colapsada ListBoxItem">
+    <Setter Property="Margin" Value="8,2" />
+    <Setter Property="Padding" Value="8,10" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+</Styles>

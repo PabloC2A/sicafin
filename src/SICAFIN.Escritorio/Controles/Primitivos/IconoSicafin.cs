@@ -1,4 +1,4 @@
-﻿namespace SICAFIN.Escritorio.Controles;
+﻿namespace SICAFIN.Escritorio.Controles.Primitivos;
 
 /// <summary>Catálogo cerrado de iconos vectoriales institucionales sin dependencias externas.</summary>
 public enum IconoSicafin
@@ -50,4 +50,25 @@ public enum IconoSicafin
 
     /// <summary>Fecha o calendario operativo.</summary>
     Calendario,
+
+    /// <summary>Alternar menú lateral.</summary>
+    Menu,
+
+    /// <summary>Contraer menú lateral.</summary>
+    PanelColapsar,
+
+    /// <summary>Expandir menú lateral.</summary>
+    PanelExpandir,
+
+    /// <summary>Módulo de institución y caja.</summary>
+    Institucion,
+
+    /// <summary>Módulo de seguridad y accesos.</summary>
+    Seguridad,
+
+    /// <summary>Módulo de contabilidad.</summary>
+    Contabilidad,
+
+    /// <summary>Ayuda e información del sistema.</summary>
+    Ayuda,
 }

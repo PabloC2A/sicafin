@@ -1,4 +1,4 @@
-﻿namespace SICAFIN.Escritorio.Controles;
+﻿namespace SICAFIN.Escritorio.Controles.Formularios;
 
 /// <summary>Modo de disparo para cajas de búsqueda y barras de filtros.</summary>
 public enum ModoBusqueda
