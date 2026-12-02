@@ -1958,7 +1958,14 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
         Assert.True(sesion.EsExito);
         Assert.True(sesion.Valor.Quorum);
 
-        var bytesActa = "Acta firmada con respaldo nominal anexo (DEC-102)"u8.ToArray();
+        var bytesActa = """
+            %PDF-1.4
+            ACTA ASAMBLEA EXTRAORDINARIA VIRTUAL 2026-11-26 (DEC-102)
+            Constatación previa de habilitación estatutaria y regularización de mora (Art. 29).
+            Respaldo nominal virtual: confirmaciones por correo electrónico de 6 socios habilitados (Art. 28 inc. 2).
+            Delegación escrita anexa: socio S-004 delega voto a socio S-001 (Art. 32).
+            Firma electrónica/manuscrita de Presidencia y Secretaría.
+            """u8.ToArray();
 
         // CA-9: EXCLUSION y ELECCION rechazan voto abierto (votoSecreto=false).
         foreach (var materiaSecreta in new[] { "EXCLUSION", "ELECCION" })
@@ -2049,6 +2056,166 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             ct);
         Assert.True(empateConDir.EsExito, empateConDir.EsFallo ? empateConDir.Error.Mensaje : string.Empty);
         Assert.True(empateConDir.Valor.VotoDirimentePresidente);
+        Assert.Equal(0L, setup.ExecuteScalar<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-43/CA-10")]
+    [Trait("Criterio", "SCRUM-43/CA-1")]
+    [Trait("Criterio", "SCRUM-43/CA-4")]
+    public async Task AdoptarResolucion_PresencialYVirtual_ConservaActaConRespaldoNominalConfirmacionesYDelegaciones()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var setup = AbrirConexion();
+        var escenario = PrepararEscenarioBase(setup);
+        var (servicio, almacenDir) = CrearServicio(new FakeTimeProvider(AhoraBaseUtc));
+
+        using var contexto = SesionActual.Establecer(
+            escenario.UsuarioActasId,
+            "usuario.actas",
+            escenario.SesionActasId,
+            ["SECRETARIO"]);
+
+        // 1) Sesión PRESENCIAL: listado nominal firmado de asistentes + delegación escrita (Art. 32 y Art. 39 lit. c).
+        var sesionPresencial = await servicio.RegistrarSesion(
+            new RegistrarSesionComando(
+                Guid.CreateVersion7(),
+                escenario.OrganoAsambleaId,
+                "ORDINARIA",
+                "PRESENCIAL",
+                AhoraBaseUtc.AddHours(-3),
+                AhoraBaseUtc.AddHours(-2),
+                SociosHabilitados: 8,
+                Presentes: 5,
+                ConvocatoriaNumero: 1),
+            ct);
+        Assert.True(sesionPresencial.EsExito, sesionPresencial.EsFallo ? sesionPresencial.Error.Mensaje : string.Empty);
+
+        var actaPresencialBytes = """
+            %PDF-1.4
+            ACTA ASAMBLEA ORDINARIA PRESENCIAL 2026-11-26
+            CONSTATACION SECRETARIA: 8 socios habilitados sin mora impediente (Art. 29).
+            ANEXO 1 - LISTADO NOMINAL FIRMADO PRESENCIAL:
+              1. Ana Pérez (C.I. 0102030401) - FIRMA MANUSCRITA
+              2. Luis Mora (C.I. 0102030402) - FIRMA MANUSCRITA
+              3. Rosa Vega (C.I. 0102030403) - FIRMA MANUSCRITA
+              4. Juan León (C.I. 0102030404) - FIRMA MANUSCRITA
+              5. Elena Cruz (C.I. 0102030405) - FIRMA MANUSCRITA
+            ANEXO 2 - DELEGACIONES ESCRITAS (Art. 32): socio S-006 delega en S-001.
+            FIRMA PRESIDENCIA Y SECRETARÍA.
+            """u8.ToArray();
+        var huellaPresencial = Convert.ToHexStringLower(SHA256.HashData(actaPresencialBytes));
+
+        var resPresencial = await servicio.AdoptarResolucion(
+            new AdoptarResolucionComando(
+                Guid.CreateVersion7(),
+                sesionPresencial.Valor.SesionId,
+                "RES-PRES-2026-01",
+                "REGLAMENTO",
+                "Aprobación de reglamento interno con listado firmado y delegación anexa.",
+                VotosFavor: 5,
+                VotosContra: 0,
+                Abstenciones: 0,
+                VotoSecreto: false,
+                new ActaResolucionEntrada(
+                    "acta-presencial-nomina-delegaciones.pdf",
+                    "INTERNA",
+                    actaPresencialBytes,
+                    IdPoliticaContableDigital,
+                    huellaPresencial,
+                    actaPresencialBytes.LongLength)),
+            ct);
+        Assert.True(resPresencial.EsExito, resPresencial.EsFallo ? resPresencial.Error.Mensaje : string.Empty);
+
+        // 2) Sesión VIRTUAL: registro de confirmaciones por correo electrónico (Art. 28 inc. 2) + delegación escrita (Art. 32).
+        var sesionVirtual = await servicio.RegistrarSesion(
+            new RegistrarSesionComando(
+                Guid.CreateVersion7(),
+                escenario.OrganoAsambleaId,
+                "EXTRAORDINARIA",
+                "VIRTUAL",
+                AhoraBaseUtc.AddHours(-1),
+                AhoraBaseUtc,
+                SociosHabilitados: 8,
+                Presentes: 6,
+                ConvocatoriaNumero: 2),
+            ct);
+        Assert.True(sesionVirtual.EsExito, sesionVirtual.EsFallo ? sesionVirtual.Error.Mensaje : string.Empty);
+
+        var actaVirtualBytes = """
+            %PDF-1.4
+            ACTA ASAMBLEA EXTRAORDINARIA VIRTUAL 2026-11-26
+            CONSTATACION SECRETARIA: 8 socios habilitados verificados previamente (Art. 29).
+            ANEXO 1 - REGISTRO DE CONFIRMACIONES POR CORREO ELECTRÓNICO (Art. 28 inc. 2):
+              - socio1@caja.ec (2026-11-26T15:02:10Z OK)
+              - socio2@caja.ec (2026-11-26T15:03:05Z OK)
+              - socio3@caja.ec (2026-11-26T15:04:18Z OK)
+              - socio4@caja.ec (2026-11-26T15:04:55Z OK)
+              - socio5@caja.ec (2026-11-26T15:05:12Z OK)
+              - socio6@caja.ec (2026-11-26T15:05:44Z OK)
+            ANEXO 2 - DELEGACIONES ESCRITAS DIGITALIZADAS (Art. 32): socio S-007 delega en S-002.
+            FIRMA PRESIDENCIA Y SECRETARÍA.
+            """u8.ToArray();
+        var huellaVirtual = Convert.ToHexStringLower(SHA256.HashData(actaVirtualBytes));
+
+        var resVirtual = await servicio.AdoptarResolucion(
+            new AdoptarResolucionComando(
+                Guid.CreateVersion7(),
+                sesionVirtual.Valor.SesionId,
+                "RES-VIRT-2026-01",
+                "TASAS",
+                "Aprobación de tasas referenciales con confirmaciones de correo y delegaciones anexas.",
+                VotosFavor: 5,
+                VotosContra: 1,
+                Abstenciones: 0,
+                VotoSecreto: false,
+                new ActaResolucionEntrada(
+                    "acta-virtual-correos-delegaciones.pdf",
+                    "INTERNA",
+                    actaVirtualBytes,
+                    IdPoliticaContableDigital,
+                    huellaVirtual,
+                    actaVirtualBytes.LongLength)),
+            ct);
+        Assert.True(resVirtual.EsExito, resVirtual.EsFallo ? resVirtual.Error.Mensaje : string.Empty);
+
+        var almacen = new AlmacenArchivoDigitalLocal(almacenDir);
+        foreach (var (esperadoBytes, esperadoHuella, resolucion) in new[]
+        {
+            (actaPresencialBytes, huellaPresencial, resPresencial.Valor),
+            (actaVirtualBytes, huellaVirtual, resVirtual.Valor),
+        })
+        {
+            Assert.Equal(esperadoHuella, resolucion.HuellaActaSha256);
+            Assert.Equal(esperadoBytes.LongLength, resolucion.TamanoActaBytes);
+
+            var archivado = await almacen.Leer(resolucion.ArchivoId, ct);
+            Assert.NotNull(archivado);
+            Assert.Equal(esperadoBytes, archivado);
+
+            var filaArchivo = setup.QuerySingle<(string Huella, long Tamano, string PoliticaId, string Tipo)>(
+                """
+                SELECT huella AS Huella,
+                       tamano_bytes AS Tamano,
+                       politica_retencion_id AS PoliticaId,
+                       tipo_documental AS Tipo
+                FROM cmp_archivo_digital
+                WHERE archivo_id = @archivoId;
+                """,
+                new { archivoId = resolucion.ArchivoId.ToString("D") });
+
+            Assert.Equal(esperadoHuella, filaArchivo.Huella);
+            Assert.Equal(esperadoBytes.LongLength, filaArchivo.Tamano);
+            Assert.Equal(IdPoliticaContableDigital.ToString("D"), filaArchivo.PoliticaId);
+            Assert.Equal("ACTA", filaArchivo.Tipo);
+
+            Assert.Equal(
+                resolucion.ArchivoId.ToString("D"),
+                setup.ExecuteScalar<string>(
+                    "SELECT archivo_id FROM gob_resolucion_organo WHERE resolucion_id = @resolucionId;",
+                    new { resolucionId = resolucion.ResolucionId.ToString("D") }));
+        }
+
         Assert.Equal(0L, setup.ExecuteScalar<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
     }
 

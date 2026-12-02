@@ -99,6 +99,11 @@ message RegistrarOrganoRespuesta {
 }
 
 // Datos del acta firmada que respalda una resolución en cmp_archivo_digital (CA-10, DEC-102).
+// El secretario constata previamente la habilitación estatutaria y regularización de mora
+// (SEPS-2025-0148 Art. 29) y adjunta aquí el documento íntegro firmado con su respaldo nominal
+// sin interpretación automática del binario en V1: listado firmado de asistentes en sesión PRESENCIAL
+// (Art. 39 lit. c), registro de confirmaciones por correo electrónico en sesión VIRTUAL (Art. 28 inc. 2)
+// y delegaciones escritas anexas cuando apliquen (Art. 32). El servidor calcula y verifica la huella SHA-256.
 message ActaFirmadaContrato {
   string nombre_archivo = 1;
   ClasificacionActaContrato clasificacion = 2;
@@ -119,6 +124,9 @@ message DatosConceptoCargoContrato {
 }
 
 // Solicitud para registrar una sesión de órgano institucional por conteos (CA-1, CA-2, CA-6, DEC-102).
+// El secretario verifica fuera del sistema la nómina habilitada y delegaciones aplicables antes de
+// instalar la sesión, ingresando únicamente socios_habilitados y presentes (sin tabla nominal en V1);
+// el respaldo nominal permanece en el acta firmada archivada por cada resolución adoptada.
 message RegistrarSesionSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string organo_id = 2;

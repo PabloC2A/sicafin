@@ -158,7 +158,13 @@ public sealed record RegistrarSesionComando(
     int Presentes,
     int ConvocatoriaNumero);
 
-/// <summary>Datos de entrada del acta digital firmada que respalda una resolución (<c>CA-10</c>, <c>DEC-102</c>).</summary>
+/// <summary>
+/// Datos de entrada del acta digital firmada que respalda una resolución (<c>CA-10</c>, <c>DEC-102</c>).
+/// El secretario constata la habilitación previa de asistentes (SEPS-2025-0148 Art. 29) e incluye en el
+/// archivo firmado el respaldo nominal correspondiente: listado firmado para sesión <c>PRESENCIAL</c>
+/// (Art. 39 lit. c), confirmaciones por correo para sesión <c>VIRTUAL</c> (Art. 28 inc. 2) y delegaciones
+/// escritas cuando apliquen (Art. 32). El servicio preserva el binario con huella SHA-256 sin parsear su contenido.
+/// </summary>
 public sealed record ActaResolucionEntrada(
     string NombreArchivo,
     string Clasificacion,
