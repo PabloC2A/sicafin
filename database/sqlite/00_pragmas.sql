@@ -8,5 +8,5 @@ PRAGMA cache_size = -16000;        -- 16 MB
 PRAGMA recursive_triggers = OFF;   -- los disparadores de auditoria no se auto invocan
 -- Solo al crear la base:
 --   PRAGMA application_id = 1129463873;   -- 'CAJA' en ASCII
---   PRAGMA user_version = 3;              -- version del esquema v1.2 (DEC-99), para migraciones
+--   PRAGMA user_version = 4;              -- version del esquema v1.3 (DEC-101, Issues #61 y #64), para migraciones
 --   PRAGMA auto_vacuum = INCREMENTAL;     -- antes de crear tablas

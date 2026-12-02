@@ -4389,14 +4389,6 @@
       "sufijo_ins": "actor_sesion_revisado_por_ins"
     },
     {
-      "tabla": "tes_transaccion",
-      "columna": "aprobado_por",
-      "nullable": true,
-      "en_insert": true,
-      "en_update": false,
-      "sufijo_ins": "actor_sesion_aprobado_por_ins"
-    },
-    {
       "tabla": "aud_suplencia_rol",
       "columna": "registrado_por",
       "nullable": false,

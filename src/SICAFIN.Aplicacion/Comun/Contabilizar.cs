@@ -71,10 +71,8 @@ public interface ITransaccionRepositorio
 /// Respecto a doble firma, cuando la operación la exige se valida <paramref name="SolicitudAprobacionId"/>
 /// contra <c>aud_solicitud_aprobacion</c> y se exige un aprobador distinto del registrador tanto en dominio
 /// como al persistir <c>tes_transaccion.aprobado_por</c>, impidiendo confirmar filas incompletas con
-/// <c>aprobado_por IS NULL</c>. Mientras permanezca activo el disparador
-/// <c>trg_tes_transaccion__actor_sesion_aprobado_por_ins</c> del esquema base (issue #64), la confirmación
-/// efectiva de doble firma queda bloqueada con reversión atómica y lista para habilitarse tras la excepción
-/// controlada de esquema previa a los consumidores <c>SCRUM-50</c> y <c>SCRUM-47</c>.
+/// <c>aprobado_por IS NULL</c> (reforzado en esquema <c>user_version = 4</c> por
+/// <c>trg_tes_transaccion__actor_sesion_aprobado_por_ins</c>, Issue #64).
 /// </para>
 /// </summary>
 public sealed record SolicitudContabilizacion(
