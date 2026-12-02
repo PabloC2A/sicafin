@@ -332,7 +332,7 @@ CREATE TABLE gob_sesion (
     socios_habilitados INTEGER NOT NULL CHECK (socios_habilitados >= 0),
     presentes INTEGER NOT NULL CHECK (presentes >= 0),
     quorum INTEGER NOT NULL CHECK (quorum IN (0, 1)),
-    convocatoria_numero INTEGER NOT NULL CHECK (convocatoria_numero >= 0),
+    convocatoria_numero INTEGER NOT NULL CHECK (convocatoria_numero IN (1, 2)),
     CHECK (fin IS NULL OR fin >= inicio),
     FOREIGN KEY (organo_id) REFERENCES gob_organo (organo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
@@ -340,7 +340,7 @@ CREATE TABLE gob_resolucion_organo (
     resolucion_id TEXT PRIMARY KEY CHECK (length(resolucion_id) = 36),
     sesion_id TEXT NOT NULL CHECK (length(sesion_id) = 36),
     numero TEXT NOT NULL CHECK (length(trim(numero)) > 0 AND length(numero) <= 200),
-    materia TEXT NOT NULL CHECK (materia IN ('APROBACION_EEFF', 'CREDITO', 'TASAS', 'EXCEDENTES', 'AUDITOR', 'EXCLUSION', 'REGLAMENTO', 'OTRA')),
+    materia TEXT NOT NULL CHECK (materia IN ('APROBACION_EEFF', 'CREDITO', 'TASAS', 'EXCEDENTES', 'AUDITOR', 'EXCLUSION', 'ELECCION', 'REGLAMENTO', 'OTRA')),
     texto TEXT NOT NULL CHECK (length(trim(texto)) > 0 AND length(texto) <= 2000),
     votos_favor INTEGER NOT NULL CHECK (votos_favor >= 0),
     votos_contra INTEGER NOT NULL CHECK (votos_contra >= 0),
@@ -503,9 +503,12 @@ CREATE TABLE per_cargo_socio (
     valor INTEGER NOT NULL CHECK (valor >= 0 AND abs(valor) <= 999999999999999),
     pagado INTEGER NOT NULL DEFAULT 0 CHECK (pagado >= 0 AND abs(pagado) <= 999999999999999),
     estado TEXT NOT NULL CHECK (estado IN ('PENDIENTE', 'PAGADO', 'CONDONADO')),
+    resolucion_condonacion_id TEXT CHECK (length(resolucion_condonacion_id) = 36),
+    CHECK ((estado = 'CONDONADO') = (resolucion_condonacion_id IS NOT NULL)),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (concepto_id) REFERENCES per_concepto_cargo (concepto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (sesion_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (sesion_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (resolucion_condonacion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 CREATE TABLE per_liquidacion_haberes (
     liquidacion_id TEXT PRIMARY KEY CHECK (length(liquidacion_id) = 36),

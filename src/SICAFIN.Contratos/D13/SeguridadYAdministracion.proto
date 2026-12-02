@@ -334,6 +334,8 @@ service ServicioSeguridadYAdministracion {
   rpc CrearRol (CrearRolSolicitud) returns (CrearRolRespuesta);
   rpc RegistrarSuplencia (RegistrarSuplenciaSolicitud) returns (RegistrarSuplenciaRespuesta);
   rpc CerrarSuplencia (CerrarSuplenciaSolicitud) returns (CerrarSuplenciaRespuesta);
+  // CU-D13.9: desbloquea un usuario bloqueado o da de baja a un usuario activo/bloqueado (SCRUM-142).
+  rpc GestionarAccesoUsuario (GestionarAccesoUsuarioSolicitud) returns (GestionarAccesoUsuarioRespuesta);
   rpc ConfigurarInstitucion (ConfigurarInstitucionSolicitud) returns (ConfigurarInstitucionRespuesta);
   rpc ActualizarOficina (ActualizarOficinaSolicitud) returns (ActualizarOficinaRespuesta);
   rpc CambiarVinculoComun (CambiarVinculoComunSolicitud) returns (CambiarVinculoComunRespuesta);
@@ -516,4 +518,44 @@ message ListarCatalogosExternosRespuesta {
   repeated JerarquiaNormativaDatosContrato jerarquias = 4;
   repeated PoliticaRetencionDatosContrato politicas_retencion = 5;
   sicafin.comun.v1.Error error = 6;
+}
+
+// ============================================================================
+// SCRUM-142 (CU-D13.9): Desbloquear o dar de baja a un usuario
+// ============================================================================
+
+// Acción administrativa permitida sobre el acceso de un usuario (SD-D13.9, ES-10).
+enum AccionAccesoUsuarioContrato {
+  ACCION_ACCESO_USUARIO_NO_ESPECIFICADA = 0;
+  ACCION_ACCESO_USUARIO_DESBLOQUEAR = 1;
+  ACCION_ACCESO_USUARIO_DAR_DE_BAJA = 2;
+}
+
+// Comando para desbloquear o dar de baja a un usuario sin incluir contraseñas.
+message GestionarAccesoUsuarioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string usuario_id = 2;
+  AccionAccesoUsuarioContrato accion = 3;
+  string fecha_baja = 4;
+}
+
+// Resultado del desbloqueo o baja definitiva de un usuario.
+// Al desbloquear se reinicia el contador de intentos fallidos y se revocan las sesiones
+// activas (sesiones_cerradas) para exigir nueva autenticación. Por decisión de alcance del PO,
+// el cambio obligatorio de clave en el siguiente ingreso (Issue #60: columna debe_cambiar_clave
+// y RPC CambiarClave) queda diferido a V2 sin alterar database/** en V1; requiere_cambio_clave
+// retorna false en V1 y se conserva en el contrato para V2.
+message GestionarAccesoUsuarioRespuesta {
+  bool exito = 1;
+  string usuario_id = 2;
+  string nombre_usuario = 3;
+  string estado = 4;
+  string fecha_baja = 5;
+  // Decisión PO (Issue #60 diferido a V2): retorna false en V1 y se conserva en el contrato para V2.
+  bool requiere_cambio_clave = 6;
+  int32 intentos_fallidos_actuales = 7;
+  int32 roles_cerrados = 8;
+  // Total de sesiones activas revocadas en aud_sesion_usuario (aplica tanto a desbloqueo como a baja).
+  int32 sesiones_cerradas = 9;
+  sicafin.comun.v1.Error error = 10;
 }

@@ -1,0 +1,168 @@
+﻿using System.Diagnostics.CodeAnalysis;
+using SICAFIN.Dominio.CajaYTesoreria;
+using SICAFIN.Dominio.Comun;
+
+namespace SICAFIN.Dominio.ContabilidadYNomina;
+
+/// <summary>Periodo contable resuelto para contabilizar una operación.</summary>
+public sealed record PeriodoContableContexto(
+    Guid PeriodoContableId,
+    int Anio,
+    int Mes,
+    bool EstaAbierto);
+
+/// <summary>Partida monetaria solicitada para generar un asiento automático desde la matriz.</summary>
+public sealed record PartidaAContabilizar(
+    Dinero Monto,
+    string? Componente = null,
+    Guid? ProductoId = null,
+    Guid? SegmentoId = null,
+    string? EstadoCartera = null,
+    Guid? SocioId = null,
+    string? Referencia = null);
+
+/// <summary>Datos de entrada requeridos por <see cref="GeneradorAsientos.Contabilizar"/>.</summary>
+public sealed record SolicitudAsientoAutomatico(
+    string NumeroAsiento,
+    string Glosa,
+    PeriodoContableContexto Periodo,
+    IReadOnlyList<PartidaAContabilizar> Partidas,
+    IReadOnlyList<MatrizContable> ReglasMatriz,
+    TipoAsiento Tipo = TipoAsiento.Diario);
+
+/// <summary>
+/// Servicio de dominio encargado de generar el borrador cuadrado del asiento automático
+/// a partir de la matriz contable vigente (<c>SCRUM-83</c>).
+/// </summary>
+public sealed class GeneradorAsientos
+{
+    /// <summary>Construye el asiento automático en borrador y verifica su cuadre contra <paramref name="transaccion"/>.</summary>
+    [SuppressMessage("Performance", "CA1822:Mark members as static",
+        Justification = "Servicio de dominio inyectable según el contrato de SCRUM-83.")]
+    public Resultado<AsientoContable> Contabilizar(
+        Transaccion transaccion,
+        SolicitudAsientoAutomatico solicitud)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(solicitud);
+        ArgumentNullException.ThrowIfNull(solicitud.Periodo);
+        ArgumentNullException.ThrowIfNull(solicitud.Partidas);
+        ArgumentNullException.ThrowIfNull(solicitud.ReglasMatriz);
+
+        if (!solicitud.Periodo.EstaAbierto)
+        {
+            return Error.Funcional(CodigosError.Con008, "El periodo contable está cerrado y no admite nuevos asientos.");
+        }
+
+        if (transaccion.FechaContable.Year != solicitud.Periodo.Anio ||
+            transaccion.FechaContable.Month != solicitud.Periodo.Mes)
+        {
+            return Error.Funcional(CodigosError.Con017, "La fecha contable de la operación no corresponde al periodo contable.");
+        }
+
+        if (solicitud.Partidas.Count == 0)
+        {
+            return Error.Funcional(CodigosError.Con005, "Se requiere al menos una partida para generar el asiento contable.");
+        }
+
+        long sumaPartidas = 0;
+        foreach (var partida in solicitud.Partidas)
+        {
+            if (partida.Monto.Centavos <= 0)
+            {
+                return Error.Funcional(CodigosError.PersistenciaValidacion, "Toda partida del asiento debe tener un monto positivo.");
+            }
+
+            sumaPartidas = checked(sumaPartidas + partida.Monto.Centavos);
+        }
+
+        if (sumaPartidas != transaccion.Valor.Centavos)
+        {
+            return Error.Funcional(CodigosError.Con005, "La suma de las partidas no coincide con el valor de la transacción.");
+        }
+
+        var borrador = AsientoContable.CrearBorrador(
+            solicitud.NumeroAsiento,
+            solicitud.Periodo.PeriodoContableId,
+            transaccion.FechaContable,
+            solicitud.Tipo,
+            OrigenAsiento.Automatico,
+            solicitud.Glosa,
+            AsientoContable.UsuarioSistemaId);
+        if (borrador.EsFallo)
+        {
+            return borrador.Error;
+        }
+
+        var asiento = borrador.Valor;
+        foreach (var partida in solicitud.Partidas)
+        {
+            var contexto = new ContextoMatrizContable(
+                transaccion.TipoId,
+                transaccion.FechaContable,
+                partida.Componente,
+                partida.ProductoId,
+                partida.SegmentoId,
+                partida.EstadoCartera);
+
+            var regla = SeleccionarRegla(solicitud.ReglasMatriz, contexto);
+            if (regla.EsFallo)
+            {
+                return regla.Error;
+            }
+
+            var debito = asiento.Debitar(regla.Valor.CuentaDebeId, partida.Monto, partida.SocioId, partida.Referencia);
+            if (debito.EsFallo)
+            {
+                return debito.Error;
+            }
+
+            var credito = asiento.Acreditar(regla.Valor.CuentaHaberId, partida.Monto, partida.SocioId, partida.Referencia);
+            if (credito.EsFallo)
+            {
+                return credito.Error;
+            }
+        }
+
+        if (!asiento.Cuadra || asiento.TotalDebe != transaccion.Valor)
+        {
+            return Error.Funcional(CodigosError.Con005, "El asiento generado no cuadra con el valor de la transacción.");
+        }
+
+        return asiento;
+    }
+
+    private static Resultado<MatrizContable> SeleccionarRegla(
+        IReadOnlyList<MatrizContable> reglas,
+        ContextoMatrizContable contexto)
+    {
+        var candidatas = reglas
+            .Where(regla => regla.Aplica(contexto))
+            .OrderByDescending(static regla => regla.Especificidad())
+            .ThenByDescending(static regla => regla.VigenteDesde)
+            .ToArray();
+
+        if (candidatas.Length == 0)
+        {
+            return Error.Funcional(
+                CodigosError.Con021,
+                "No existe una regla vigente en la matriz contable para contabilizar esta operación.");
+        }
+
+        var elegida = candidatas[0];
+        var especificidadMax = elegida.Especificidad();
+        var ambigua = candidatas.Skip(1).Any(otra =>
+            otra.Especificidad() == especificidadMax &&
+            otra.VigenteDesde == elegida.VigenteDesde &&
+            (otra.CuentaDebeId != elegida.CuentaDebeId || otra.CuentaHaberId != elegida.CuentaHaberId));
+
+        if (ambigua)
+        {
+            return Error.Funcional(
+                CodigosError.Con021,
+                "Existen múltiples reglas ambiguas en la matriz contable para la misma operación.");
+        }
+
+        return elegida;
+    }
+}
