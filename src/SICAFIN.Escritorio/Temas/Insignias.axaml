@@ -1,0 +1,70 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Insignias de estado con contraste mínimo WCAG 2.2 AA sobre superficies suaves. -->
+  <Style Selector="Border.insignia">
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioInsignia}" />
+    <Setter Property="Padding" Value="{DynamicResource RellenoInsignia}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+
+  <Style Selector="Border.insignia-activa">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+  </Style>
+
+  <Style Selector="Border.insignia-inactiva">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+  </Style>
+
+  <Style Selector="Border.insignia-pendiente">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
+  </Style>
+
+  <Style Selector="Border.insignia-aprobada">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+  </Style>
+
+  <Style Selector="Border.insignia-rechazada">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieError}" />
+  </Style>
+
+  <Style Selector="Border.insignia-vencida">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieError}" />
+  </Style>
+
+  <Style Selector="Border.insignia-pagada">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieExito}" />
+  </Style>
+
+  <Style Selector="Border.insignia-anulada">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+  </Style>
+
+  <Style Selector="Border.insignia TextBlock.insignia-texto">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoLeyenda}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
+
+  <Style Selector="Border.insignia-activa TextBlock.insignia-texto,
+                     Border.insignia-aprobada TextBlock.insignia-texto">
+    <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
+  </Style>
+
+  <Style Selector="Border.insignia-pendiente TextBlock.insignia-texto">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
+  </Style>
+
+  <Style Selector="Border.insignia-rechazada TextBlock.insignia-texto,
+                     Border.insignia-vencida TextBlock.insignia-texto">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoError}" />
+  </Style>
+
+  <Style Selector="Border.insignia-pagada TextBlock.insignia-texto">
+    <Setter Property="Foreground" Value="{DynamicResource ColorExitoOscuro}" />
+  </Style>
+
+  <Style Selector="Border.insignia-anulada TextBlock.insignia-texto,
+                     Border.insignia-inactiva TextBlock.insignia-texto">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+  </Style>
+</Styles>
