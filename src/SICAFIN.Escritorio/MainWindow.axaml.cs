@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 
 namespace SICAFIN.Escritorio;
 
@@ -12,7 +11,7 @@ public sealed partial class MainWindow : Window
 
     // Manejador de evento: el async void es obligado; una falla al abrir el diálogo no debe
     // cerrar la aplicación, así que se registra y la ventana principal sigue abierta.
-    private async void AbrirAcercaDe(object? sender, RoutedEventArgs e)
+    private async void AbrirAcercaDe(object? sender, EventArgs e)
     {
         try
         {

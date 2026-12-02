@@ -1,6 +1,7 @@
 ﻿using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -63,8 +64,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Indica si el usuario ya completó el inicio de sesión vigente.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MostrarSesionSinModulos))]
-    [NotifyPropertyChangedFor(nameof(PuedeVerificarCaptura), nameof(RequiereCuentaDeCaptura))]
+    [NotifyPropertyChangedFor(nameof(MostrarSesionSinModulos), nameof(InicialUsuario), nameof(EtiquetaUsuario), nameof(SubtituloUsuario))]
+    [NotifyPropertyChangedFor(nameof(PuedeVerificarCaptura), nameof(RequiereCuentaDeCaptura), nameof(MostrarBannerEstado))]
     public partial bool EstaAutenticado { get; set; }
 
     /// <summary>Indica si la sesión se abrió y todavía no hay pantallas disponibles para sus permisos.</summary>
@@ -72,6 +73,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Nombre del usuario autenticado actualmente, o <c>null</c> sin sesión.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InicialUsuario), nameof(EtiquetaUsuario), nameof(SubtituloUsuario))]
     public partial string? UsuarioAutenticado { get; set; }
 
     /// <summary>Título de la ventana.</summary>
@@ -80,17 +82,58 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Pantalla actualmente desplegada en la región de contenido.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado))]
+    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado), nameof(TituloPantallaActiva), nameof(ModuloPantallaActiva))]
     public partial IPantalla? PantallaActiva { get; set; }
 
     /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarBannerEstado))]
     public partial string? MensajeEstado { get; set; }
 
     /// <summary>Indica si la región de captura está habilitada para nuevas operaciones.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado), nameof(PuedeVerificarCaptura), nameof(RequiereCuentaDeCaptura))]
+    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado), nameof(PuedeVerificarCaptura), nameof(RequiereCuentaDeCaptura), nameof(MostrarBannerEstado))]
     public partial bool CapturaHabilitada { get; set; } = true;
+
+    /// <summary>Indica si la barra lateral está contraída a modo compacto.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BarraLateralExpandida), nameof(AnchoBarraLateral), nameof(TextoAlternarBarraLateral), nameof(IconoAlternarBarraLateral))]
+    public partial bool BarraLateralColapsada { get; set; }
+
+    /// <summary>Indica si la barra lateral muestra los rótulos completos.</summary>
+    public bool BarraLateralExpandida => !BarraLateralColapsada;
+
+    /// <summary>Ancho visual actual de la barra lateral según su estado.</summary>
+    public double AnchoBarraLateral => BarraLateralColapsada ? 76 : 260;
+
+    /// <summary>Etiqueta accesible del botón para alternar el panel lateral.</summary>
+    public string TextoAlternarBarraLateral => BarraLateralColapsada ? "Expandir menú lateral" : "Contraer menú lateral";
+
+    /// <summary>Icono contextual para alternar la barra lateral.</summary>
+    public IconoSicafin IconoAlternarBarraLateral => BarraLateralColapsada ? IconoSicafin.PanelExpandir : IconoSicafin.Menu;
+
+    /// <summary>Inicial mostrada en el avatar del usuario autenticado o marca de respaldo.</summary>
+    public string InicialUsuario => !string.IsNullOrWhiteSpace(UsuarioAutenticado)
+        ? UsuarioAutenticado.Trim()[0].ToString().ToUpperInvariant()
+        : "S";
+
+    /// <summary>Nombre visible del usuario en la carcasa principal.</summary>
+    public string EtiquetaUsuario => EstaAutenticado && !string.IsNullOrWhiteSpace(UsuarioAutenticado)
+        ? UsuarioAutenticado
+        : "Sin sesión activa";
+
+    /// <summary>Subtítulo contextual del estado de sesión en el pie lateral.</summary>
+    public string SubtituloUsuario => EstaAutenticado ? "Sesión vigente" : "Acceso al sistema";
+
+    /// <summary>Título visible de la pantalla activa en la barra superior.</summary>
+    public string TituloPantallaActiva => PantallaActiva?.Titulo ?? "SICAFIN";
+
+    /// <summary>Nombre del módulo al que pertenece la pantalla activa.</summary>
+    public string ModuloPantallaActiva => PantallaActiva?.Modulo ?? "Sistema financiero";
+
+    /// <summary>Indica si debe mostrarse la franja operativa de estado o verificación pendiente.</summary>
+    public bool MostrarBannerEstado =>
+        !string.IsNullOrWhiteSpace(MensajeEstado) || PuedeVerificarCaptura || RequiereCuentaDeCaptura;
 
     /// <summary>Mantiene disponibles el acceso y la verificación sin habilitar nuevas capturas.</summary>
     public bool ContenidoHabilitado => CapturaHabilitada || PantallaActiva is PantallaAdministracionViewModel or PantallaEscrituraViewModel;
@@ -186,6 +229,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             MensajeEstado = mensaje;
         });
     }
+
+    /// <summary>Alterna entre barra lateral expandida y compacta.</summary>
+    [RelayCommand]
+    private void AlternarBarraLateral() => BarraLateralColapsada = !BarraLateralColapsada;
 
     /// <summary>Activa la pantalla seleccionada en la región de contenido.</summary>
     [RelayCommand]

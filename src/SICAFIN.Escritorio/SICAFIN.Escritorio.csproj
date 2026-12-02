@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SICAFIN.Contratos\SICAFIN.Contratos.csproj" />
     <AvaloniaResource Include="Assets/Conexion/**" />
+    <AvaloniaResource Include="Assets/Logos/**" />
   </ItemGroup>
 
   <!-- U-00 CA-10: AVISOS_TERCEROS.txt en la salida y la publicación. -->
