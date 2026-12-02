@@ -121,14 +121,23 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.Equal("ACTIVO", definicion.Valor.Estado);
         Assert.Equal(0L, definicion.Valor.Componente!.Tasas[0].TasaNominalAnualMillonesimas);
 
+        var resNuevaTasa = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "TASAS",
+            numero: "RES-DIR-TAS-02",
+            texto: "Aprueba ajuste de tasa pasiva nominal anual del producto de ahorro comunal a la vista.");
         var nuevaTasa = await servicio.FijarTasaAhorro(new FijarTasaAhorroComando(
             Guid.CreateVersion7(),
             definicion.Valor.ProductoId,
             30_000,
             FechaHoy.AddDays(5),
-            ctx.ResolucionId), ct);
+            resNuevaTasa), ct);
         Assert.True(nuevaTasa.EsExito);
         Assert.Equal(30_000L, nuevaTasa.Valor.TasaNominalAnualMillonesimas);
+        Assert.Equal(resNuevaTasa, nuevaTasa.Valor.ResolucionId);
 
         var tasasEnBase = await conexion.ExecuteScalarAsync<long>(
             "SELECT COUNT(*) FROM aho_tasa_ahorro WHERE componente_id = @compId;",
@@ -150,17 +159,53 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         using var scope = proveedor.CreateScope();
         var servicio = scope.ServiceProvider.GetRequiredService<ServicioDefinirProductoDeAhorro>();
 
-        var creado = await servicio.DefinirProductoAhorro(ComandoValido(ctx.ResolucionId, activar: true), ct);
+        var resAlta = ctx.ResolucionId;
+        var cmdAltaId = Guid.CreateVersion7();
+        var creado = await servicio.DefinirProductoAhorro(
+            ComandoValido(resAlta, activar: true) with { ComandoId = cmdAltaId },
+            ct);
         Assert.True(creado.EsExito);
+        Assert.Equal(resAlta, creado.Valor.ResolucionId);
 
-        var resSuspension = await SembrarResolucion(conexion, "GOBIERNO", quorum: 1, ct);
+        var resSuspension = await SembrarResolucion(
+            conexion,
+            "GOBIERNO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            numero: "RES-GOB-SUSP-01",
+            texto: "Suspende expresamente la comercialización y operación del producto de ahorro a la vista.");
+        Assert.NotEqual(resAlta, resSuspension);
+        var cmdSuspensionId = Guid.CreateVersion7();
         var suspendido = await servicio.Suspender(
-            new SuspenderProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resSuspension), ct);
+            new SuspenderProductoAhorroComando(cmdSuspensionId, creado.Valor.ProductoId, resSuspension), ct);
         Assert.True(suspendido.EsExito);
         Assert.Equal("SUSPENDIDO", suspendido.Valor.Estado);
+        Assert.Equal(resSuspension, suspendido.Valor.ResolucionId);
         Assert.False(suspendido.Valor.Componente!.Activo);
+        Assert.Equal(resSuspension, suspendido.Valor.Componente.ResolucionId);
+        await VerificarTrazabilidadDecisionProducto(
+            conexion,
+            creado.Valor.ProductoId,
+            cmdSuspensionId,
+            "SuspenderProductoAhorro",
+            estadoAnterior: "ACTIVO",
+            resolucionAnterior: resAlta,
+            estadoNuevo: "SUSPENDIDO",
+            resolucionNueva: resSuspension,
+            vigenteHastaEsperado: null,
+            ct);
 
-        var resReactivacion = await SembrarResolucion(conexion, "DIRECTIVO", quorum: 1, ct);
+        var resReactivacion = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            numero: "RES-DIR-REACT-01",
+            texto: "Reactiva el producto de ahorro a la vista manteniendo la evaluación de riesgo vigente.");
+        Assert.NotEqual(resAlta, resReactivacion);
+        Assert.NotEqual(resSuspension, resReactivacion);
         var reactivarConNuevaEval = await servicio.ActivarProductoAhorro(
             new ActivarProductoAhorroComando(
                 Guid.CreateVersion7(),
@@ -171,11 +216,24 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.True(reactivarConNuevaEval.EsFallo);
         Assert.Equal("E-AHO-EVALUACION-EXISTENTE", reactivarConNuevaEval.Error.Codigo);
 
+        var cmdReactivacionId = Guid.CreateVersion7();
         var reactivado = await servicio.ActivarProductoAhorro(
-            new ActivarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resReactivacion), ct);
+            new ActivarProductoAhorroComando(cmdReactivacionId, creado.Valor.ProductoId, resReactivacion), ct);
         Assert.True(reactivado.EsExito);
         Assert.Equal("ACTIVO", reactivado.Valor.Estado);
+        Assert.Equal(resReactivacion, reactivado.Valor.ResolucionId);
         Assert.True(reactivado.Valor.Componente!.Activo);
+        await VerificarTrazabilidadDecisionProducto(
+            conexion,
+            creado.Valor.ProductoId,
+            cmdReactivacionId,
+            "ActivarProductoAhorro",
+            estadoAnterior: "SUSPENDIDO",
+            resolucionAnterior: resSuspension,
+            estadoNuevo: "ACTIVO",
+            resolucionNueva: resReactivacion,
+            vigenteHastaEsperado: null,
+            ct);
         Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 
@@ -250,27 +308,181 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         using var scope = proveedor.CreateScope();
         var servicio = scope.ServiceProvider.GetRequiredService<ServicioDefinirProductoDeAhorro>();
 
-        var comandoBase = ComandoValido(ctx.ResolucionId, activar: true) with { VigenteDesde = FechaHoy.AddDays(-5) };
+        var resAlta = ctx.ResolucionId;
+        var comandoBase = ComandoValido(resAlta, activar: true) with { VigenteDesde = FechaHoy.AddDays(-5) };
         var creado = await servicio.DefinirProductoAhorro(comandoBase, ct);
         Assert.True(creado.EsExito);
 
+        var resRetiro = await SembrarResolucion(
+            conexion,
+            "GOBIERNO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            numero: "RES-GOB-RET-01",
+            texto: "Retira definitivamente el producto de ahorro a la vista de la oferta institucional.");
+        Assert.NotEqual(resAlta, resRetiro);
+
         var retiroRetroactivo = await servicio.RetirarProducto(
-            new RetirarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, ctx.ResolucionId, FechaHoy.AddDays(-1)), ct);
+            new RetirarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resRetiro, FechaHoy.AddDays(-1)), ct);
         Assert.True(retiroRetroactivo.EsFallo);
         Assert.Equal("E-AHO-FECHA-INVALIDA", retiroRetroactivo.Error.Codigo);
 
         var fechaCierre = FechaHoy.AddDays(15);
+        var cmdRetiroId = Guid.CreateVersion7();
         var retirado = await servicio.RetirarProducto(
-            new RetirarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, ctx.ResolucionId, fechaCierre), ct);
+            new RetirarProductoAhorroComando(cmdRetiroId, creado.Valor.ProductoId, resRetiro, fechaCierre), ct);
         Assert.True(retirado.EsExito);
         Assert.Equal("RETIRADO", retirado.Valor.Estado);
+        Assert.Equal(resRetiro, retirado.Valor.ResolucionId);
         Assert.Equal(fechaCierre, retirado.Valor.VigenteHasta);
         Assert.False(retirado.Valor.Componente!.Activo);
+        Assert.Equal(resRetiro, retirado.Valor.Componente.ResolucionId);
+        await VerificarTrazabilidadDecisionProducto(
+            conexion,
+            creado.Valor.ProductoId,
+            cmdRetiroId,
+            "RetirarProductoAhorro",
+            estadoAnterior: "ACTIVO",
+            resolucionAnterior: resAlta,
+            estadoNuevo: "RETIRADO",
+            resolucionNueva: resRetiro,
+            vigenteHastaEsperado: fechaCierre,
+            ct);
 
+        var resIntentoReactivar = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            numero: "RES-DIR-REACT-ERR",
+            texto: "Solicitud improcedente de reactivación tras retiro definitivo.");
         var reactivar = await servicio.ActivarProductoAhorro(
-            new ActivarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, ctx.ResolucionId), ct);
+            new ActivarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resIntentoReactivar), ct);
         Assert.True(reactivar.EsFallo);
         Assert.Equal(CodigosError.Cmp001, reactivar.Error.Codigo);
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-38/CA-1")]
+    [Trait("Criterio", "SCRUM-38/CA-2")]
+    [Trait("Criterio", "SCRUM-38/CA-4")]
+    [Trait("Criterio", "SCRUM-38/CA-8")]
+    public async Task CicloVidaCompleto_TresResolucionesDistintasAltaSuspensionRetiro_TrazaCadaDecisionEnComandosYBitacora()
+    {
+        // DEC-43 (la persona decide): el servicio valida formalmente los requisitos D4 (órgano competente,
+        // sesión no informativa, cuórum estructural, mayoría/voto dirimente y materia REGLAMENTO/TASAS) y
+        // registra trazabilidad exacta de cada ResolucionId; la confirmación material de que el texto sustantivo
+        // corresponde a este producto y decisión la realiza el Representante Legal al elegir la resolución
+        // desde D4 Gobernanza en PantallaNormativa, sin agregar columnas ni analizar texto libre.
+        var ct = TestContext.Current.CancellationToken;
+        using var conexion = AbrirConexion();
+        var ctx = await PrepararRepresentanteLegal(conexion, ct);
+        using var sesion = SesionActual.Establecer(ctx.UsuarioId, "rep.legal", ctx.SesionId, [ServicioDefinirProductoDeAhorro.RolPermitido]);
+        using var proveedor = CrearProveedor();
+        using var scope = proveedor.CreateScope();
+        var servicio = scope.ServiceProvider.GetRequiredService<ServicioDefinirProductoDeAhorro>();
+
+        var resAlta = await SembrarResolucion(
+            conexion,
+            "GOBIERNO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            numero: "RES-GOB-AHO-ALTA-01",
+            texto: "Aprueba el producto de ahorro a la vista, sus condiciones operativas y su tasa pasiva inicial.");
+        var resSuspension = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            numero: "RES-DIR-AHO-SUSP-02",
+            texto: "Resuelve suspender expresamente la comercialización y operación del producto de ahorro a la vista.");
+        var resRetiro = await SembrarResolucion(
+            conexion,
+            "GOBIERNO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            numero: "RES-GOB-AHO-RET-03",
+            texto: "Resuelve retirar definitivamente el producto de ahorro a la vista de la oferta de la caja.");
+
+        Assert.NotEqual(resAlta, resSuspension);
+        Assert.NotEqual(resSuspension, resRetiro);
+        Assert.NotEqual(resAlta, resRetiro);
+
+        // CA-1: Alta y activación con resolución expresa de aprobación.
+        var cmdAltaId = Guid.CreateVersion7();
+        var alta = await servicio.DefinirProductoAhorro(
+            ComandoValido(resAlta, activar: true, codigo: "AHO_CICLO_TRAZA") with { ComandoId = cmdAltaId },
+            ct);
+        Assert.True(alta.EsExito);
+        Assert.Equal("ACTIVO", alta.Valor.Estado);
+        Assert.Equal(resAlta, alta.Valor.ResolucionId);
+        Assert.Null(alta.Valor.VigenteHasta);
+        await VerificarTrazabilidadDecisionProducto(
+            conexion,
+            alta.Valor.ProductoId,
+            cmdAltaId,
+            "DefinirProductoAhorro",
+            estadoAnterior: "EN_EVALUACION",
+            resolucionAnterior: resAlta,
+            estadoNuevo: "ACTIVO",
+            resolucionNueva: resAlta,
+            vigenteHastaEsperado: null,
+            ct);
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+
+        // CA-2: Suspensión con resolución distinta y expresa de suspensión.
+        var cmdSuspensionId = Guid.CreateVersion7();
+        var suspendido = await servicio.Suspender(
+            new SuspenderProductoAhorroComando(cmdSuspensionId, alta.Valor.ProductoId, resSuspension),
+            ct);
+        Assert.True(suspendido.EsExito);
+        Assert.Equal("SUSPENDIDO", suspendido.Valor.Estado);
+        Assert.Equal(resSuspension, suspendido.Valor.ResolucionId);
+        Assert.Null(suspendido.Valor.VigenteHasta);
+        Assert.False(suspendido.Valor.Componente!.Activo);
+        Assert.Equal(resSuspension, suspendido.Valor.Componente.ResolucionId);
+        await VerificarTrazabilidadDecisionProducto(
+            conexion,
+            alta.Valor.ProductoId,
+            cmdSuspensionId,
+            "SuspenderProductoAhorro",
+            estadoAnterior: "ACTIVO",
+            resolucionAnterior: resAlta,
+            estadoNuevo: "SUSPENDIDO",
+            resolucionNueva: resSuspension,
+            vigenteHastaEsperado: null,
+            ct);
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+
+        // CA-4: Retiro definitivo con tercera resolución distinta y cierre de vigencia.
+        var fechaRetiro = FechaHoy.AddDays(10);
+        var cmdRetiroId = Guid.CreateVersion7();
+        var retirado = await servicio.RetirarProducto(
+            new RetirarProductoAhorroComando(cmdRetiroId, alta.Valor.ProductoId, resRetiro, fechaRetiro),
+            ct);
+        Assert.True(retirado.EsExito);
+        Assert.Equal("RETIRADO", retirado.Valor.Estado);
+        Assert.Equal(resRetiro, retirado.Valor.ResolucionId);
+        Assert.Equal(fechaRetiro, retirado.Valor.VigenteHasta);
+        Assert.False(retirado.Valor.Componente!.Activo);
+        Assert.Equal(resRetiro, retirado.Valor.Componente.ResolucionId);
+        await VerificarTrazabilidadDecisionProducto(
+            conexion,
+            alta.Valor.ProductoId,
+            cmdRetiroId,
+            "RetirarProductoAhorro",
+            estadoAnterior: "SUSPENDIDO",
+            resolucionAnterior: resSuspension,
+            estadoNuevo: "RETIRADO",
+            resolucionNueva: resRetiro,
+            vigenteHastaEsperado: fechaRetiro,
+            ct);
         Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 
@@ -464,8 +676,16 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             ct);
         Assert.True(vigente.EsExito);
 
+        var resSuspension = await SembrarResolucion(
+            conexion,
+            "GOBIERNO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            numero: "RES-GOB-SUSP-VIG",
+            texto: "Suspende temporalmente el producto de ahorro antes del vencimiento de su tasa.");
         var suspendido = await servicio.Suspender(
-            new SuspenderProductoAhorroComando(Guid.CreateVersion7(), vigente.Valor.ProductoId, ctx.ResolucionId),
+            new SuspenderProductoAhorroComando(Guid.CreateVersion7(), vigente.Valor.ProductoId, resSuspension),
             ct);
         Assert.True(suspendido.EsExito);
 
@@ -475,8 +695,16 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             new { cierre = FechaHoy.AddDays(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), tasaId },
             cancellationToken: ct));
 
+        var resReactivacion = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            numero: "RES-DIR-REACT-VIG",
+            texto: "Solicita reactivación del producto de ahorro sin tasa vigente.");
         var reactivarSinTasaVigente = await servicio.ActivarProductoAhorro(
-            new ActivarProductoAhorroComando(Guid.CreateVersion7(), vigente.Valor.ProductoId, ctx.ResolucionId),
+            new ActivarProductoAhorroComando(Guid.CreateVersion7(), vigente.Valor.ProductoId, resReactivacion),
             ct);
         Assert.True(reactivarSinTasaVigente.EsFallo);
         Assert.Equal("E-AHO-TASA-NO-VIGENTE", reactivarSinTasaVigente.Error.Codigo);
@@ -545,12 +773,35 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             Assert.True(materiaOtraDefinir.EsFallo);
             Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", materiaOtraDefinir.Error.Codigo);
 
-            // 7. Resolución pertinente (REGLAMENTO / TASAS) aceptada frente a otra válida de trámite distinto (OTRA).
-            var resReglamento = await SembrarResolucion(conexion, "DIRECTIVO", quorum: 1, ct, materia: "REGLAMENTO");
-            var resTasas = await SembrarResolucion(conexion, "GOBIERNO", quorum: 1, ct, materia: "TASAS");
+            // 7. Tres resoluciones pertinentes y distintas (alta, suspensión y retiro) frente a una resolución válida de otro trámite (OTRA).
+            var resAltaReglamento = await SembrarResolucion(
+                conexion,
+                "DIRECTIVO",
+                quorum: 1,
+                ct,
+                materia: "REGLAMENTO",
+                numero: "RES-DIR-ALTA-07",
+                texto: "Aprueba el producto de ahorro a la vista y sus condiciones iniciales.");
+            var resSuspensionReglamento = await SembrarResolucion(
+                conexion,
+                "GOBIERNO",
+                quorum: 1,
+                ct,
+                materia: "REGLAMENTO",
+                numero: "RES-GOB-SUSP-07",
+                texto: "Suspende expresamente la operación y comercialización del producto de ahorro.");
+            var resRetiroReglamento = await SembrarResolucion(
+                conexion,
+                "DIRECTIVO",
+                quorum: 1,
+                ct,
+                materia: "REGLAMENTO",
+                numero: "RES-DIR-RET-07",
+                texto: "Retira definitivamente el producto de ahorro de la oferta de la caja.");
 
-            var creado = await servicio.DefinirProductoAhorro(ComandoValido(resReglamento, activar: true, codigo: "AHO_RES_VAL"), ct);
+            var creado = await servicio.DefinirProductoAhorro(ComandoValido(resAltaReglamento, activar: true, codigo: "AHO_RES_VAL"), ct);
             Assert.True(creado.EsExito);
+            Assert.Equal(resAltaReglamento, creado.Valor.ResolucionId);
 
             var suspenderConOtra = await servicio.Suspender(
                 new SuspenderProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resMateriaOtra), ct);
@@ -558,9 +809,10 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", suspenderConOtra.Error.Codigo);
 
             var suspenderValido = await servicio.Suspender(
-                new SuspenderProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resTasas), ct);
+                new SuspenderProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resSuspensionReglamento), ct);
             Assert.True(suspenderValido.EsExito);
             Assert.Equal("SUSPENDIDO", suspenderValido.Valor.Estado);
+            Assert.Equal(resSuspensionReglamento, suspenderValido.Valor.ResolucionId);
 
             var retirarConOtra = await servicio.RetirarProducto(
                 new RetirarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resMateriaOtra), ct);
@@ -568,10 +820,250 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", retirarConOtra.Error.Codigo);
 
             var retirarValido = await servicio.RetirarProducto(
-                new RetirarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resReglamento), ct);
+                new RetirarProductoAhorroComando(Guid.CreateVersion7(), creado.Valor.ProductoId, resRetiroReglamento), ct);
             Assert.True(retirarValido.EsExito);
             Assert.Equal("RETIRADO", retirarValido.Valor.Estado);
+            Assert.Equal(resRetiroReglamento, retirarValido.Valor.ResolucionId);
         }
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-38/CA-1")]
+    [Trait("Criterio", "SCRUM-38/CA-2")]
+    [Trait("Criterio", "SCRUM-38/CA-4")]
+    [Trait("Criterio", "SCRUM-38/CA-8")]
+    public async Task AlineacionD4_CuorumEstructuralSegundaConvocatoriaYDirectivo_ValidaArts30Y31()
+    {
+        // Nota de integración entre PRs: la invocación encadenada ServicioRegistrarSesionYResoluciones ->
+        // ServicioDefinirProductoDeAhorro en una sola prueba depende de integrar PR #63 en master; aquí se
+        // verifica directamente el contrato exacto de persistencia SQL/JSON de PR #63 (866367f2, SEPS-2025-0148 Arts. 30 y 31).
+        var ct = TestContext.Current.CancellationToken;
+        using var conexion = AbrirConexion();
+        var ctx = await PrepararRepresentanteLegal(conexion, ct);
+        using var sesion = SesionActual.Establecer(ctx.UsuarioId, "rep.legal", ctx.SesionId, [ServicioDefinirProductoDeAhorro.RolPermitido]);
+        using var proveedor = CrearProveedor();
+        using var scope = proveedor.CreateScope();
+        var servicio = scope.ServiceProvider.GetRequiredService<ServicioDefinirProductoDeAhorro>();
+
+        // 1. Asamblea (GOBIERNO / SOCIOS) en 2.ª convocatoria con 50 % exacto (5/10), aunque quorum = 1 en fila cruda: RECHAZADA.
+        var resSegundaConv50PorCiento = await SembrarResolucion(
+            conexion,
+            "GOBIERNO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            votosFavor: 4,
+            votosContra: 1,
+            sociosHabilitados: 10,
+            presentes: 5,
+            convocatoriaNumero: 2,
+            modalidadAsamblea: "SOCIOS",
+            numero: "RES-GOB-2C-50",
+            texto: "Intento en segunda convocatoria con asistencia exacta del 50 por ciento.");
+        var rechazo50 = await servicio.DefinirProductoAhorro(
+            ComandoValido(resSegundaConv50PorCiento, activar: false, codigo: "AHO_2C_50"), ct);
+        Assert.True(rechazo50.EsFallo);
+        Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", rechazo50.Error.Codigo);
+
+        // 2. Asamblea (GOBIERNO / SOCIOS) en 2.ª convocatoria con >50 % (6/10) y mayoría favorable (4 vs 2): ACEPTADA.
+        var resSegundaConvValida = await SembrarResolucion(
+            conexion,
+            "GOBIERNO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            votosFavor: 4,
+            votosContra: 2,
+            sociosHabilitados: 10,
+            presentes: 6,
+            convocatoriaNumero: 2,
+            modalidadAsamblea: "SOCIOS",
+            numero: "RES-GOB-2C-OK",
+            texto: "Aprueba producto de ahorro a la vista en segunda convocatoria con mayoría absoluta de asistentes.");
+        var altaValida = await servicio.DefinirProductoAhorro(
+            ComandoValido(resSegundaConvValida, activar: true, codigo: "AHO_2C_OK"), ct);
+        Assert.True(altaValida.EsExito);
+        Assert.Equal("ACTIVO", altaValida.Valor.Estado);
+        Assert.Equal(resSegundaConvValida, altaValida.Valor.ResolucionId);
+
+        // 3. Órgano DIRECTIVO colegiado con mayoría estructural (3/5 presentes, 2 a favor vs 1 en contra): ACEPTADA para suspender.
+        var resDirectivoColegiado = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            votosFavor: 2,
+            votosContra: 1,
+            sociosHabilitados: 5,
+            presentes: 3,
+            convocatoriaNumero: 1,
+            numero: "RES-DIR-COL-SUSP",
+            texto: "Suspende el producto de ahorro por decisión mayoritaria del órgano directivo.");
+        var suspendido = await servicio.Suspender(
+            new SuspenderProductoAhorroComando(Guid.CreateVersion7(), altaValida.Valor.ProductoId, resDirectivoColegiado), ct);
+        Assert.True(suspendido.EsExito);
+        Assert.Equal("SUSPENDIDO", suspendido.Valor.Estado);
+        Assert.Equal(resDirectivoColegiado, suspendido.Valor.ResolucionId);
+
+        // 4. Órgano DIRECTIVO unipersonal mal formado (habilitados = 2, presentes = 1) rechazado; unipersonal válido (1/1) aceptado para retirar.
+        var resUnipersonalInvalido = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            votosFavor: 1,
+            votosContra: 0,
+            sociosHabilitados: 2,
+            presentes: 1,
+            esUnipersonal: 1,
+            numero: "RES-DIR-UNI-ERR",
+            texto: "Resolución inconsistente de órgano unipersonal con dos habilitados.");
+        var rechazoUnipersonal = await servicio.RetirarProducto(
+            new RetirarProductoAhorroComando(Guid.CreateVersion7(), altaValida.Valor.ProductoId, resUnipersonalInvalido), ct);
+        Assert.True(rechazoUnipersonal.EsFallo);
+        Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", rechazoUnipersonal.Error.Codigo);
+
+        var resUnipersonalValido = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            votosFavor: 1,
+            votosContra: 0,
+            sociosHabilitados: 1,
+            presentes: 1,
+            esUnipersonal: 1,
+            numero: "RES-DIR-UNI-RET",
+            texto: "Retira definitivamente el producto de ahorro por resolución de órgano directivo unipersonal.");
+        var retirado = await servicio.RetirarProducto(
+            new RetirarProductoAhorroComando(Guid.CreateVersion7(), altaValida.Valor.ProductoId, resUnipersonalValido), ct);
+        Assert.True(retirado.EsExito);
+        Assert.Equal("RETIRADO", retirado.Valor.Estado);
+        Assert.Equal(resUnipersonalValido, retirado.Valor.ResolucionId);
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-38/CA-1")]
+    [Trait("Criterio", "SCRUM-38/CA-5")]
+    [Trait("Criterio", "SCRUM-38/CA-8")]
+    public async Task AlineacionD4_EmpateExactoConYSinVotoDirimentePresidente_ValidaEvidenciaArt35()
+    {
+        // Contrato exacto D4 de PR #63 (866367f2, SEPS-2025-0148 Art. 35): UnidadDeTrabajo serializa
+        // con JsonSerializerDefaults.Web (camelCase), dejando "votoDirimentePresidente":true en
+        // aud_comando_procesado para operacion='ADOPTAR_RESOLUCION' y entidad_tabla='gob_resolucion_organo'.
+        // La ejecución encadenada con ServicioRegistrarSesionYResoluciones se habilitará tras integrar PR #63 en master.
+        var ct = TestContext.Current.CancellationToken;
+        using var conexion = AbrirConexion();
+        var ctx = await PrepararRepresentanteLegal(conexion, ct);
+        using var sesion = SesionActual.Establecer(ctx.UsuarioId, "rep.legal", ctx.SesionId, [ServicioDefinirProductoDeAhorro.RolPermitido]);
+        using var proveedor = CrearProveedor();
+        using var scope = proveedor.CreateScope();
+        var servicio = scope.ServiceProvider.GetRequiredService<ServicioDefinirProductoDeAhorro>();
+
+        // 1. Empate exacto (4 vs 4 de 8 presentes) SIN evidencia en aud_comando_procesado: RECHAZADO.
+        var resEmpateSinEvidencia = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            votosFavor: 4,
+            votosContra: 4,
+            sociosHabilitados: 10,
+            presentes: 8,
+            numero: "RES-DIR-EMP-SIN",
+            texto: "Empate exacto sin evidencia auditable de voto dirimente presidencial.");
+        var sinEvidencia = await servicio.DefinirProductoAhorro(
+            ComandoValido(resEmpateSinEvidencia, activar: true, codigo: "AHO_EMP_SIN"), ct);
+        Assert.True(sinEvidencia.EsFallo);
+        Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", sinEvidencia.Error.Codigo);
+
+        // 2. Empate exacto con evidencia D4 explícita votoDirimentePresidente = false: RECHAZADO.
+        var resEmpateFalso = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            votosFavor: 4,
+            votosContra: 4,
+            sociosHabilitados: 10,
+            presentes: 8,
+            numero: "RES-DIR-EMP-FALSE",
+            texto: "Empate exacto sin ejercicio de voto dirimente.");
+        await SembrarEvidenciaAdopcionResolucionD4(conexion, resEmpateFalso, ctx.SesionId, votoDirimentePresidente: false, ct);
+        var conDirimenteFalso = await servicio.DefinirProductoAhorro(
+            ComandoValido(resEmpateFalso, activar: true, codigo: "AHO_EMP_FALSE"), ct);
+        Assert.True(conDirimenteFalso.EsFallo);
+        Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", conDirimenteFalso.Error.Codigo);
+
+        // 3. Empate exacto con abstenciones donde ni +1 supera mitad de presentes (3 vs 3 de 8, (3+1)*2 = 8 no > 8): RECHAZADO.
+        var resEmpateInsuficiente = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            votosFavor: 3,
+            votosContra: 3,
+            abstenciones: 2,
+            sociosHabilitados: 10,
+            presentes: 8,
+            numero: "RES-DIR-EMP-INSUF",
+            texto: "Empate insuficiente por abstenciones respecto a presentes.");
+        await SembrarEvidenciaAdopcionResolucionD4(conexion, resEmpateInsuficiente, ctx.SesionId, votoDirimentePresidente: true, ct);
+        var empateInsuficiente = await servicio.DefinirProductoAhorro(
+            ComandoValido(resEmpateInsuficiente, activar: true, codigo: "AHO_EMP_INSUF"), ct);
+        Assert.True(empateInsuficiente.EsFallo);
+        Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", empateInsuficiente.Error.Codigo);
+
+        // 4. Empate exacto (4 vs 4 de 8 presentes, (4+1)*2 = 10 > 8) CON evidencia D4 votoDirimentePresidente = true: ACEPTADO.
+        var resEmpateDirimido = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            votosFavor: 4,
+            votosContra: 4,
+            sociosHabilitados: 10,
+            presentes: 8,
+            numero: "RES-DIR-EMP-OK",
+            texto: "Aprueba producto de ahorro a la vista mediante voto dirimente de la presidencia.");
+        await SembrarEvidenciaAdopcionResolucionD4(conexion, resEmpateDirimido, ctx.SesionId, votoDirimentePresidente: true, ct);
+        var aceptado = await servicio.DefinirProductoAhorro(
+            ComandoValido(resEmpateDirimido, activar: true, codigo: "AHO_EMP_OK"), ct);
+        Assert.True(aceptado.EsExito);
+        Assert.Equal("ACTIVO", aceptado.Valor.Estado);
+        Assert.Equal(resEmpateDirimido, aceptado.Valor.ResolucionId);
+
+        // También válido para fijar tasa con materia TASAS y voto dirimente presidencial documentado.
+        var resTasaEmpateDirimido = await SembrarResolucion(
+            conexion,
+            "GOBIERNO",
+            quorum: 1,
+            ct,
+            materia: "TASAS",
+            votosFavor: 4,
+            votosContra: 4,
+            sociosHabilitados: 10,
+            presentes: 8,
+            numero: "RES-GOB-TAS-EMP-OK",
+            texto: "Fija nueva tasa pasiva nominal anual mediante voto dirimente presidencial.");
+        await SembrarEvidenciaAdopcionResolucionD4(conexion, resTasaEmpateDirimido, ctx.SesionId, votoDirimentePresidente: true, ct);
+        var tasaDirimida = await servicio.FijarTasaAhorro(new FijarTasaAhorroComando(
+            Guid.CreateVersion7(),
+            aceptado.Valor.ProductoId,
+            35_000,
+            FechaHoy.AddDays(1),
+            resTasaEmpateDirimido), ct);
+        Assert.True(tasaDirimida.EsExito);
+        Assert.Equal(resTasaEmpateDirimido, tasaDirimida.Valor.ResolucionId);
+        Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 
     [Fact]
@@ -638,38 +1130,74 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.Equal("ACTIVO", LeerCampo<string>(productoDto, "estado"));
         Assert.Equal(500L, LeerCampo<long>(LeerCampo<IMessage>(productoDto, "componente"), "saldo_minimo_centavos"));
 
+        var resTasaId = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "TASAS",
+            numero: "RES-GRPC-TAS-01",
+            texto: "Aprueba ajuste de tasa pasiva nominal anual del producto de ahorro gRPC.");
         var resTasa = await InvocarGrpcAsync(grpc, metodoFijarTasa, CrearContrato("D12.FijarTasaAhorroSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("producto_id", productoIdTexto),
             ("tasa_nominal_anual_millonesimas", 45_000L),
             ("vigente_desde", "2026-11-27"),
-            ("resolucion_id", ctx.ResolucionId.ToString("D"))), callCtx);
+            ("resolucion_id", resTasaId.ToString("D"))), callCtx);
         Assert.Null(LeerCampoOpcional<IMessage>(resTasa, "error"));
         Assert.Equal(45_000L, LeerCampo<long>(LeerCampo<IMessage>(resTasa, "tasa"), "tasa_nominal_anual_millonesimas"));
+        Assert.Equal(resTasaId.ToString("D"), LeerCampo<string>(LeerCampo<IMessage>(resTasa, "tasa"), "resolucion_id"));
 
+        var resSuspensionId = await SembrarResolucion(
+            conexion,
+            "GOBIERNO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            numero: "RES-GRPC-SUSP-02",
+            texto: "Suspende expresamente la comercialización y operación del producto de ahorro gRPC.");
         var resSuspender = await InvocarGrpcAsync(grpc, metodoSuspender, CrearContrato("D12.SuspenderProductoAhorroSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("producto_id", productoIdTexto),
-            ("resolucion_id", ctx.ResolucionId.ToString("D"))), callCtx);
+            ("resolucion_id", resSuspensionId.ToString("D"))), callCtx);
         Assert.Equal("SUSPENDIDO", LeerCampo<string>(LeerCampo<IMessage>(resSuspender, "producto"), "estado"));
+        Assert.Equal(resSuspensionId.ToString("D"), LeerCampo<string>(LeerCampo<IMessage>(resSuspender, "producto"), "resolucion_id"));
 
+        var resReactivacionId = await SembrarResolucion(
+            conexion,
+            "DIRECTIVO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            numero: "RES-GRPC-REACT-03",
+            texto: "Reactiva el producto de ahorro gRPC bajo las condiciones vigentes.");
         var resActivar = await InvocarGrpcAsync(grpc, metodoActivar, CrearContrato("D12.ActivarProductoAhorroSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("producto_id", productoIdTexto),
-            ("resolucion_id", ctx.ResolucionId.ToString("D"))), callCtx);
+            ("resolucion_id", resReactivacionId.ToString("D"))), callCtx);
         Assert.Equal("ACTIVO", LeerCampo<string>(LeerCampo<IMessage>(resActivar, "producto"), "estado"));
+        Assert.Equal(resReactivacionId.ToString("D"), LeerCampo<string>(LeerCampo<IMessage>(resActivar, "producto"), "resolucion_id"));
 
         var listado = await InvocarGrpcAsync(grpc, metodoConsultar,
             CrearContrato("D12.ConsultarProductosAhorroSolicitud", ("solo_activos", true)), callCtx);
         Assert.Null(LeerCampoOpcional<IMessage>(listado, "error"));
         Assert.Single(LeerCampo<IList>(listado, "productos"));
 
+        var resRetiroId = await SembrarResolucion(
+            conexion,
+            "GOBIERNO",
+            quorum: 1,
+            ct,
+            materia: "REGLAMENTO",
+            numero: "RES-GRPC-RET-04",
+            texto: "Retira definitivamente el producto de ahorro gRPC de la oferta de la caja.");
         var resRetirar = await InvocarGrpcAsync(grpc, metodoRetirar, CrearContrato("D12.RetirarProductoAhorroSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("producto_id", productoIdTexto),
-            ("resolucion_id", ctx.ResolucionId.ToString("D")),
+            ("resolucion_id", resRetiroId.ToString("D")),
             ("vigente_hasta", "")), callCtx);
         Assert.Equal("RETIRADO", LeerCampo<string>(LeerCampo<IMessage>(resRetirar, "producto"), "estado"));
+        Assert.Equal(resRetiroId.ToString("D"), LeerCampo<string>(LeerCampo<IMessage>(resRetirar, "producto"), "resolucion_id"));
         Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 
@@ -792,7 +1320,15 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         string materia = "REGLAMENTO",
         string claseSesion = "ORDINARIA",
         int votosFavor = 8,
-        int votosContra = 0)
+        int votosContra = 0,
+        int abstenciones = 0,
+        int sociosHabilitados = 10,
+        int presentes = 8,
+        int convocatoriaNumero = 1,
+        int esUnipersonal = 0,
+        string modalidadAsamblea = "SOCIOS",
+        string numero = "RES-D12-01",
+        string texto = "Aprueba condiciones y tasa inicial del producto de ahorro a la vista.")
     {
         var organo = Guid.CreateVersion7();
         var reunion = Guid.CreateVersion7();
@@ -801,35 +1337,146 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
 
         await conexion.ExecuteAsync(new CommandDefinition("""
             INSERT INTO gob_organo (organo_id, tipo, es_unipersonal, modalidad_asamblea)
-            VALUES (@organo, @tipoOrgano, 0, 'SOCIOS');
+            VALUES (@organo, @tipoOrgano, @esUnipersonal, @modalidadAsamblea);
             INSERT INTO gob_sesion (sesion_id, organo_id, clase, modalidad, inicio, socios_habilitados, presentes, quorum, convocatoria_numero)
-            VALUES (@reunion, @organo, @claseSesion, 'PRESENCIAL', '2026-11-26T09:00:00.000Z', 10, 8, @quorum, 1);
+            VALUES (@reunion, @organo, @claseSesion, 'PRESENCIAL', '2026-11-26T09:00:00.000Z', @sociosHabilitados, @presentes, @quorum, @convocatoriaNumero);
             INSERT INTO cmp_archivo_digital (archivo_id, nombre, tipo_documental, clasificacion, huella, tamano_bytes,
                 registrado_por, politica_retencion_id)
             VALUES (@acta, 'Acta producto ahorro', 'ACTA', 'INTERNA', @huella, 128, @sistema,
                 (SELECT politica_retencion_id FROM aud_politica_retencion WHERE tipo_registro = 'CONTABLE' AND soporte = 'DIGITAL'));
             INSERT INTO gob_resolucion_organo (resolucion_id, sesion_id, numero, materia, texto,
                 votos_favor, votos_contra, abstenciones, voto_secreto, archivo_id)
-            VALUES (@resolucion, @reunion, 'RES-D12-01', @materia, 'Aprueba condiciones del producto de ahorro.', @votosFavor, @votosContra, 0, 0, @acta);
+            VALUES (@resolucion, @reunion, @numero, @materia, @texto, @votosFavor, @votosContra, @abstenciones, 0, @acta);
             """,
             new
             {
                 organo = organo.ToString("D"),
                 tipoOrgano,
+                esUnipersonal,
+                modalidadAsamblea,
                 reunion = reunion.ToString("D"),
                 claseSesion,
+                sociosHabilitados,
+                presentes,
                 quorum,
+                convocatoriaNumero,
                 acta = acta.ToString("D"),
                 resolucion = resolucion.ToString("D"),
+                numero,
                 materia,
+                texto,
                 votosFavor,
                 votosContra,
+                abstenciones,
                 sistema = SesionActual.UsuarioSistemaId.ToString("D"),
                 huella = SesionActual.CalcularHuellaToken(SesionActual.GenerarTokenOpaco()),
             },
             cancellationToken: ct));
 
         return resolucion;
+    }
+
+    private static Task<int> SembrarEvidenciaAdopcionResolucionD4(
+        SqliteConnection conexion,
+        Guid resolucionId,
+        Guid sesionUsuarioId,
+        bool votoDirimentePresidente,
+        CancellationToken ct)
+    {
+        var resolucionTexto = resolucionId.ToString("D");
+        var valorBooleano = votoDirimentePresidente ? "true" : "false";
+        var resultadoJson = $"{{\"resolucionId\":\"{resolucionTexto}\",\"votoDirimentePresidente\":{valorBooleano}}}";
+
+        return conexion.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO aud_comando_procesado (
+                comando_id, operacion, entidad_tabla, registro_id, resultado_json, sesion_usuario_id, procesado_en
+            ) VALUES (
+                @comandoId, 'ADOPTAR_RESOLUCION', 'gob_resolucion_organo', @registroId, @resultadoJson, @sesionId, '2026-11-26T09:15:00.000Z'
+            );
+            """,
+            new
+            {
+                comandoId = Guid.CreateVersion7().ToString("D"),
+                registroId = resolucionTexto,
+                resultadoJson,
+                sesionId = sesionUsuarioId.ToString("D"),
+            },
+            cancellationToken: ct));
+    }
+
+    private static async Task VerificarTrazabilidadDecisionProducto(
+        SqliteConnection conexion,
+        Guid productoId,
+        Guid comandoId,
+        string operacionEsperada,
+        string estadoAnterior,
+        Guid resolucionAnterior,
+        string estadoNuevo,
+        Guid resolucionNueva,
+        DateOnly? vigenteHastaEsperado,
+        CancellationToken ct)
+    {
+        var productoIdTexto = productoId.ToString("D");
+        var resolucionAnteriorTexto = resolucionAnterior.ToString("D");
+        var resolucionNuevaTexto = resolucionNueva.ToString("D");
+        var vigenteHastaTexto = vigenteHastaEsperado?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+        var filaProducto = await conexion.QuerySingleAsync<(string Estado, string? ResolucionId, string? VigenteHasta)>(
+            new CommandDefinition(
+                """
+                SELECT estado, resolucion_id, vigente_hasta
+                FROM cmp_producto_financiero
+                WHERE producto_id = @productoId;
+                """,
+                new { productoId = productoIdTexto },
+                cancellationToken: ct));
+        Assert.Equal(estadoNuevo, filaProducto.Estado);
+        Assert.Equal(resolucionNuevaTexto, filaProducto.ResolucionId);
+        Assert.Equal(vigenteHastaTexto, filaProducto.VigenteHasta);
+
+        var filaComando = await conexion.QuerySingleAsync<(string Operacion, string EntidadTabla, string RegistroId, string? EstadoJson, string? ResolucionJson, string? VigenteHastaJson)>(
+            new CommandDefinition(
+                """
+                SELECT operacion,
+                       entidad_tabla,
+                       registro_id,
+                       json_extract(resultado_json, '$.respuesta.estado'),
+                       json_extract(resultado_json, '$.respuesta.resolucionId'),
+                       json_extract(resultado_json, '$.respuesta.vigenteHasta')
+                FROM aud_comando_procesado
+                WHERE comando_id = @comandoId;
+                """,
+                new { comandoId = comandoId.ToString("D") },
+                cancellationToken: ct));
+        Assert.Equal(operacionEsperada, filaComando.Operacion);
+        Assert.Equal("cmp_producto_financiero", filaComando.EntidadTabla);
+        Assert.Equal(productoIdTexto, filaComando.RegistroId);
+        Assert.Equal(estadoNuevo, filaComando.EstadoJson);
+        Assert.Equal(resolucionNuevaTexto, filaComando.ResolucionJson);
+        Assert.Equal(vigenteHastaTexto, filaComando.VigenteHastaJson);
+
+        var filaBitacora = await conexion.QuerySingleAsync<(string? EstadoAnt, string? ResolucionAnt, string? EstadoNue, string? ResolucionNue, string? VigenteHastaNue)>(
+            new CommandDefinition(
+                """
+                SELECT json_extract(valor_anterior, '$.estado'),
+                       json_extract(valor_anterior, '$.resolucion_id'),
+                       json_extract(valor_nuevo, '$.estado'),
+                       json_extract(valor_nuevo, '$.resolucion_id'),
+                       json_extract(valor_nuevo, '$.vigente_hasta')
+                FROM aud_bitacora_auditoria
+                WHERE tabla = 'cmp_producto_financiero'
+                  AND registro_id = @productoId
+                  AND accion = 'UPDATE'
+                ORDER BY evento_id DESC
+                LIMIT 1;
+                """,
+                new { productoId = productoIdTexto },
+                cancellationToken: ct));
+        Assert.Equal(estadoAnterior, filaBitacora.EstadoAnt);
+        Assert.Equal(resolucionAnteriorTexto, filaBitacora.ResolucionAnt);
+        Assert.Equal(estadoNuevo, filaBitacora.EstadoNue);
+        Assert.Equal(resolucionNuevaTexto, filaBitacora.ResolucionNue);
+        Assert.Equal(vigenteHastaTexto, filaBitacora.VigenteHastaNue);
     }
 
     private sealed class ContextoGrpcPrueba(CancellationToken cancellationToken) : ServerCallContext

@@ -33,6 +33,19 @@ public sealed class ProductoFinancieroRepositorio : IProductoFinancieroRepositor
           ON e.evaluacion_riesgo_id = p.evaluacion_riesgo_id
         """;
 
+    /// <summary>
+    /// Verifica si una resolución registrada en D4 Gobernanza habilita actos sobre productos de ahorro
+    /// conforme a <c>SEPS-2025-0148</c> Arts. 30, 31 y 35 (alineado al contrato de persistencia D4 de PR #63):
+    /// <list type="bullet">
+    /// <item>Órgano competente: <c>GOBIERNO</c> (Asamblea) o <c>DIRECTIVO</c>.</item>
+    /// <item>Sesión no informativa (<c>clase &lt;&gt; 'INFORMATIVA'</c>), con <c>quorum = 1</c> y cuórum estructural verificado: unipersonal (<c>1/1</c>) o colegiado con mayoría absoluta de habilitados (<c>presentes * 2 &gt; socios_habilitados</c>), rechazando 2.ª convocatoria sin mayoría de asistentes.</item>
+    /// <item>Adopción por mayoría favorable (<c>votos_favor * 2 &gt; presentes</c> y <c>votos_favor &gt; votos_contra</c>) o empate exacto dirimido por la presidencia humana con evidencia auditable en <c>aud_comando_procesado</c> (<c>operacion = 'ADOPTAR_RESOLUCION'</c>, <c>entidad_tabla = 'gob_resolucion_organo'</c>, <c>$.votoDirimentePresidente = true</c>).</item>
+    /// <item>Materia pertinente en esquema SQLite v3: <c>REGLAMENTO</c> (alta, suspensión o retiro) o <c>TASAS</c> (tasa y condiciones tarifarias).</item>
+    /// </list>
+    /// Bajo <c>DEC-43</c>, la verificación material de que el texto sustantivo de la resolución elegida corresponde
+    /// al producto y decisión concreta permanece bajo responsabilidad humana del Representante Legal al seleccionarla
+    /// desde D4 Gobernanza en <c>PantallaNormativa</c>, sin interpretar texto libre ni alterar el esquema.
+    /// </summary>
     public async Task<bool> EsResolucionDeOrganoCompetente(
         ITransaccionUnidadDeTrabajo tx,
         Guid resolucionId,
@@ -48,8 +61,31 @@ public sealed class ProductoFinancieroRepositorio : IProductoFinancieroRepositor
                   AND o.tipo IN ('GOBIERNO', 'DIRECTIVO')
                   AND s.clase <> 'INFORMATIVA'
                   AND s.quorum = 1
-                  AND r.votos_favor * 2 > s.presentes
-                  AND r.votos_favor > r.votos_contra
+                  AND (
+                      (o.es_unipersonal = 1 AND s.socios_habilitados = 1 AND s.presentes = 1)
+                      OR (o.es_unipersonal = 0 AND s.presentes * 2 > s.socios_habilitados)
+                  )
+                  AND (
+                      (r.votos_favor * 2 > s.presentes AND r.votos_favor > r.votos_contra)
+                      OR (
+                          o.es_unipersonal = 0
+                          AND r.votos_favor > 0
+                          AND r.votos_favor = r.votos_contra
+                          AND (r.votos_favor + 1) * 2 > s.presentes
+                          AND EXISTS (
+                              SELECT 1
+                              FROM aud_comando_procesado cp
+                              WHERE cp.operacion = 'ADOPTAR_RESOLUCION'
+                                AND cp.entidad_tabla = 'gob_resolucion_organo'
+                                AND cp.registro_id = r.resolucion_id
+                                AND CASE
+                                      WHEN json_valid(cp.resultado_json) = 1
+                                      THEN json_extract(cp.resultado_json, '$.votoDirimentePresidente')
+                                      ELSE 0
+                                    END = 1
+                          )
+                      )
+                  )
                   AND r.materia IN ('TASAS', 'REGLAMENTO')
             );
             """;
@@ -236,6 +272,12 @@ public sealed class ProductoFinancieroRepositorio : IProductoFinancieroRepositor
             cancellationToken: ct));
     }
 
+    /// <summary>
+    /// Actualiza estado, <c>resolucion_id</c> de la decisión vigente, <c>evaluacion_riesgo_id</c> y cierre
+    /// opcional <c>vigente_hasta</c>. El disparador <c>trg_cmp_producto_financiero__versionado</c> mantiene
+    /// inmutables las columnas de definición y permite actualizar <c>resolucion_id</c>, mientras
+    /// <c>trg_cmp_producto_financiero__aud_update</c> registra el par anterior/nuevo en <c>aud_bitacora_auditoria</c>.
+    /// </summary>
     public Task ActualizarEstado(ITransaccionUnidadDeTrabajo tx, ProductoFinanciero producto, CancellationToken ct)
     {
         if (producto.VigenteHasta is { } vigenteHasta)

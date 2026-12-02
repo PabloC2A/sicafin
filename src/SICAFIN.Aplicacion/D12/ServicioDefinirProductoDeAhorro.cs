@@ -120,6 +120,12 @@ public sealed record RespuestaServicioNormas<T>(
 /// <summary>Puerto de persistencia para <see cref="ProductoFinanciero"/> y su evaluación de riesgo.</summary>
 public interface IProductoFinancieroRepositorio
 {
+    /// <summary>
+    /// Valida formalmente que la resolución pertenezca a un órgano competente (<c>GOBIERNO</c> o <c>DIRECTIVO</c>),
+    /// en sesión no informativa con cuórum estructural acreditado (<c>SEPS-2025-0148</c> Arts. 30 y 31),
+    /// mayoría favorable o empate dirimido por la presidencia con evidencia D4 en <c>aud_comando_procesado</c>
+    /// (Art. 35), y materia <c>REGLAMENTO</c> o <c>TASAS</c>.
+    /// </summary>
     Task<bool> EsResolucionDeOrganoCompetente(ITransaccionUnidadDeTrabajo tx, Guid resolucionId, CancellationToken ct);
     Task<DateOnly?> ObtenerFechaOperativaAbierta(ITransaccionUnidadDeTrabajo tx, CancellationToken ct);
     Task<bool> ExisteProductoAhorroActivo(ITransaccionUnidadDeTrabajo tx, Guid? excluirProductoId, CancellationToken ct);
@@ -143,9 +149,20 @@ public interface IComponenteAhorroRepositorio
 
 /// <summary>
 /// Orquestador de <c>CU-D12.1 Definir producto de ahorro</c> (SCRUM-38, DEC-99): ciclo de vida
-/// <c>ES-14</c>, validación de órgano competente (Asamblea u Órgano directivo), evaluación previa
-/// de riesgos (CA-3), producto de ahorro único activo en V1 (CA-9) e idempotencia (CA-7).
+/// <c>ES-14</c>, validación de órgano competente (Asamblea u Órgano directivo, SEPS-2025-0148 Arts. 30, 31 y 35),
+/// evaluación previa de riesgos (CA-3), producto de ahorro único activo en V1 (CA-9) e idempotencia (CA-7).
 /// </summary>
+/// <remarks>
+/// Bajo <c>DEC-43</c> (la persona decide), este servicio valida los requisitos formales y trazables de la
+/// resolución en D4 Gobernanza (órgano competente, sesión no informativa, cuórum estructural, mayoría o voto
+/// dirimente presidencial documentado y materia <c>REGLAMENTO</c>/<c>TASAS</c>) y persiste el <c>ResolucionId</c>
+/// elegido en <c>cmp_producto_financiero</c>, <c>aud_comando_procesado</c> (<c>resultado_json</c>) y la cadena
+/// inmutable <c>aud_bitacora_auditoria</c>. La verificación material de que el texto sustantivo de dicha
+/// resolución corresponde al producto y acto específico (alta, suspensión, retiro o tasa) permanece bajo
+/// responsabilidad humana del Representante Legal, quien completa esa confirmación seleccionando expresamente
+/// la resolución desde D4 Gobernanza en <c>PantallaNormativa</c>, sin agregar columnas al esquema ni analizar
+/// texto libre.
+/// </remarks>
 public sealed class ServicioDefinirProductoDeAhorro(
     IUnidadDeTrabajo unidadDeTrabajo,
     ISesion sesion,
@@ -443,7 +460,13 @@ public sealed class ServicioDefinirProductoDeAhorro(
             ct).ConfigureAwait(false);
     }
 
-    /// <summary>Suspende un producto de ahorro activo por resolución del órgano competente (<c>CA-2</c>, <c>ES-14</c>).</summary>
+    /// <summary>
+    /// Suspende un producto de ahorro activo por resolución expresa del órgano competente (<c>CA-2</c>, <c>ES-14</c>).
+    /// Registra el <c>ResolucionId</c> seleccionado por el Representante Legal en <c>cmp_producto_financiero</c>,
+    /// <c>aho_componente_ahorro</c>, <c>aud_comando_procesado</c> y <c>aud_bitacora_auditoria</c>; la correspondencia
+    /// material del texto de la resolución con la suspensión se confirma por el actor desde D4 Gobernanza en
+    /// <c>PantallaNormativa</c> (<c>DEC-43</c>).
+    /// </summary>
     public async Task<Resultado<ProductoAhorroDto>> Suspender(
         SuspenderProductoAhorroComando comando,
         CancellationToken ct = default)
@@ -496,7 +519,13 @@ public sealed class ServicioDefinirProductoDeAhorro(
             ct).ConfigureAwait(false);
     }
 
-    /// <summary>Retira definitivamente un producto de ahorro activo o suspendido (<c>CA-4</c>, <c>ES-14</c>).</summary>
+    /// <summary>
+    /// Retira definitivamente un producto de ahorro activo o suspendido cerrando su vigencia (<c>CA-4</c>, <c>ES-14</c>).
+    /// Registra el <c>ResolucionId</c> seleccionado por el Representante Legal en <c>cmp_producto_financiero</c>,
+    /// <c>aho_componente_ahorro</c>, <c>aud_comando_procesado</c> y <c>aud_bitacora_auditoria</c>; la correspondencia
+    /// material del texto de la resolución con el retiro definitivo se confirma por el actor desde D4 Gobernanza en
+    /// <c>PantallaNormativa</c> (<c>DEC-43</c>).
+    /// </summary>
     public async Task<Resultado<ProductoAhorroDto>> RetirarProducto(
         RetirarProductoAhorroComando comando,
         CancellationToken ct = default)
