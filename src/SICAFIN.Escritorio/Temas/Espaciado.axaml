@@ -1,38 +1,38 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Styles.Resources>
-        <Thickness x:Key="Espacio2">2</Thickness>
-        <Thickness x:Key="Espacio4">4</Thickness>
-        <Thickness x:Key="Espacio8">8</Thickness>
-        <Thickness x:Key="Espacio12">12</Thickness>
-        <Thickness x:Key="Espacio16">16</Thickness>
-        <Thickness x:Key="Espacio20">20</Thickness>
-        <Thickness x:Key="Espacio24">24</Thickness>
-        <Thickness x:Key="Espacio32">32</Thickness>
-        <Thickness x:Key="Espacio40">40</Thickness>
+  <Styles.Resources>
+    <Thickness x:Key="Espacio2">2</Thickness>
+    <Thickness x:Key="Espacio4">4</Thickness>
+    <Thickness x:Key="Espacio8">8</Thickness>
+    <Thickness x:Key="Espacio12">12</Thickness>
+    <Thickness x:Key="Espacio16">16</Thickness>
+    <Thickness x:Key="Espacio20">20</Thickness>
+    <Thickness x:Key="Espacio24">24</Thickness>
+    <Thickness x:Key="Espacio32">32</Thickness>
+    <Thickness x:Key="Espacio40">40</Thickness>
 
-        <!-- Escala numérica para Spacing, RowSpacing y ColumnSpacing. -->
-        <x:Double x:Key="SeparacionXs">4</x:Double>
-        <x:Double x:Key="SeparacionSm">8</x:Double>
-        <x:Double x:Key="SeparacionMd">12</x:Double>
-        <x:Double x:Key="SeparacionLg">16</x:Double>
-        <x:Double x:Key="SeparacionXl">24</x:Double>
+    <!-- Escala numérica para Spacing, RowSpacing y ColumnSpacing. -->
+    <x:Double x:Key="SeparacionXs">4</x:Double>
+    <x:Double x:Key="SeparacionSm">8</x:Double>
+    <x:Double x:Key="SeparacionMd">12</x:Double>
+    <x:Double x:Key="SeparacionLg">16</x:Double>
+    <x:Double x:Key="SeparacionXl">24</x:Double>
 
-        <CornerRadius x:Key="RadioPequeno">6</CornerRadius>
-        <CornerRadius x:Key="RadioMediano">10</CornerRadius>
-        <CornerRadius x:Key="RadioGrande">14</CornerRadius>
-        <CornerRadius x:Key="RadioInsignia">12</CornerRadius>
+    <CornerRadius x:Key="RadioPequeno">6</CornerRadius>
+    <CornerRadius x:Key="RadioMediano">10</CornerRadius>
+    <CornerRadius x:Key="RadioGrande">14</CornerRadius>
+    <CornerRadius x:Key="RadioInsignia">12</CornerRadius>
 
-        <!-- Geometría común de controles y tablas. -->
-        <x:Double x:Key="AltoMinimoControl">40</x:Double>
-        <x:Double x:Key="TamanoAccionCompacta">32</x:Double>
-        <x:Double x:Key="AltoMinimoFilaTabla">44</x:Double>
-        <x:Double x:Key="AnchoMinimoAccion">140</x:Double>
+    <!-- Geometría común de controles y tablas. -->
+    <x:Double x:Key="AltoMinimoControl">40</x:Double>
+    <x:Double x:Key="TamanoAccionCompacta">32</x:Double>
+    <x:Double x:Key="AltoMinimoFilaTabla">44</x:Double>
+    <x:Double x:Key="AnchoMinimoAccion">140</x:Double>
 
-        <Thickness x:Key="RellenoControl">12,8</Thickness>
-        <Thickness x:Key="RellenoAccion">16,8</Thickness>
-        <Thickness x:Key="RellenoInsignia">10,4</Thickness>
-        <Thickness x:Key="RellenoTarjeta">20</Thickness>
-        <Thickness x:Key="RellenoCeldaTabla">16,10</Thickness>
-    </Styles.Resources>
+    <Thickness x:Key="RellenoControl">12,8</Thickness>
+    <Thickness x:Key="RellenoAccion">16,8</Thickness>
+    <Thickness x:Key="RellenoInsignia">10,4</Thickness>
+    <Thickness x:Key="RellenoTarjeta">20</Thickness>
+    <Thickness x:Key="RellenoCeldaTabla">16,10</Thickness>
+  </Styles.Resources>
 </Styles>

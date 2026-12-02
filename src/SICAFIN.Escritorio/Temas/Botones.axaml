@@ -1,245 +1,252 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Estilo base para acciones estándar de ventanilla. -->
-    <Style Selector="Button">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
-        <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
-        <Setter Property="Padding" Value="{DynamicResource RellenoAccion}" />
-        <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
+  <!-- Estilo base para acciones estándar de ventanilla. -->
+  <Style Selector="Button">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+    <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
+    <Setter Property="Padding" Value="{DynamicResource RellenoAccion}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
 
-    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
-    </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
 
-    <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundarioPresionado}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
-    </Style>
+  <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundarioPresionado}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
 
-    <Style Selector="Button:disabled">
-        <Setter Property="Opacity" Value="0.55" />
-        <Setter Property="Cursor" Value="Arrow" />
-    </Style>
+  <Style Selector="Button:disabled">
+    <Setter Property="Opacity" Value="0.55" />
+    <Setter Property="Cursor" Value="Arrow" />
+  </Style>
 
-    <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
-    </Style>
+  <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
 
-    <!-- Acción primaria (compatible con Button.accent ya usado en pantallas existentes). -->
-    <Style Selector="Button.accent, Button.boton-primario">
-        <Setter Property="Background" Value="{DynamicResource ColorAccionPrimaria}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorTextoAccionPrimaria}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionPrimaria}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
-        <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
-        <Setter Property="Padding" Value="{DynamicResource RellenoAccion}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
+  <!-- Acción primaria (compatible con Button.accent ya usado en pantallas existentes). -->
+  <Style Selector="Button.accent, Button.boton-primario">
+    <Setter Property="Background" Value="{DynamicResource ColorAccionPrimaria}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoAccionPrimaria}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionPrimaria}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+    <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
+    <Setter Property="Padding" Value="{DynamicResource RellenoAccion}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
 
-    <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter,
-                     Button.boton-primario:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorPrimarioHover}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorPrimarioHover}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorTextoAccionPrimaria}" />
-    </Style>
+  <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.boton-primario:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorPrimarioHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorPrimarioHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoAccionPrimaria}" />
+  </Style>
 
-    <Style Selector="Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter,
-                     Button.boton-primario:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorPrimarioPresionado}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorPrimarioPresionado}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorTextoAccionPrimaria}" />
-    </Style>
+  <Style Selector="Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.boton-primario:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorPrimarioPresionado}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorPrimarioPresionado}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoAccionPrimaria}" />
+  </Style>
 
-    <Style Selector="Button.accent:disabled /template/ ContentPresenter#PART_ContentPresenter,
-                     Button.boton-primario:disabled /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorAccionPrimaria}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionPrimaria}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorTextoAccionPrimaria}" />
-    </Style>
+  <Style Selector="Button.accent:disabled /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.boton-primario:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorAccionPrimaria}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionPrimaria}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoAccionPrimaria}" />
+  </Style>
 
-    <!-- Acción secundaria -->
-    <Style Selector="Button.boton-secundario">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
-        <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
-        <Setter Property="Padding" Value="{DynamicResource RellenoAccion}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
+  <!-- Acción secundaria -->
+  <Style Selector="Button.boton-secundario">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+    <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
+    <Setter Property="Padding" Value="{DynamicResource RellenoAccion}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
 
-    <Style Selector="Button.boton-secundario:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
-    </Style>
+  <Style Selector="Button.boton-secundario:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
+  </Style>
 
-    <Style Selector="Button.boton-secundario:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundarioPresionado}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
-    </Style>
+  <Style Selector="Button.boton-secundario:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundarioPresionado}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
+  </Style>
 
-    <Style Selector="Button.boton-secundario:disabled /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
-    </Style>
+  <Style Selector="Button.boton-secundario:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
+  </Style>
 
-    <!-- Acción destructiva / reverso / revocación -->
-    <Style Selector="Button.boton-peligro">
-        <Setter Property="Background" Value="{DynamicResource ColorAccionError}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionError}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
-        <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
-        <Setter Property="Padding" Value="{DynamicResource RellenoAccion}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
+  <!-- Acción destructiva / reverso / revocación -->
+  <Style Selector="Button.boton-peligro">
+    <Setter Property="Background" Value="{DynamicResource ColorAccionError}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionError}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+    <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
+    <Setter Property="Padding" Value="{DynamicResource RellenoAccion}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
 
-    <Style Selector="Button.boton-peligro:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorTextoError}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeError}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
-    </Style>
+  <Style Selector="Button.boton-peligro:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorTextoError}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeError}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+  </Style>
 
-    <Style Selector="Button.boton-peligro:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorError}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorError}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
-    </Style>
+  <Style Selector="Button.boton-peligro:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorError}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorError}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+  </Style>
 
-    <Style Selector="Button.boton-peligro:disabled /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorAccionError}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionError}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
-    </Style>
+  <Style Selector="Button.boton-peligro:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorAccionError}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionError}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+  </Style>
 
-    <!-- Acción de confirmación positiva -->
-    <Style Selector="Button.boton-exito">
-        <Setter Property="Background" Value="{DynamicResource ColorAccionExito}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionExito}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
-        <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
-        <Setter Property="Padding" Value="{DynamicResource RellenoAccion}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
+  <!-- Acción de confirmación positiva -->
+  <Style Selector="Button.boton-exito">
+    <Setter Property="Background" Value="{DynamicResource ColorAccionExito}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionExito}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+    <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
+    <Setter Property="Padding" Value="{DynamicResource RellenoAccion}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
 
-    <Style Selector="Button.boton-exito:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorExito}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
-    </Style>
+  <Style Selector="Button.boton-exito:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorAccionExitoHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionExitoHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+  </Style>
 
-    <Style Selector="Button.boton-exito:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorExitoOscuro}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorExitoOscuro}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
-    </Style>
+  <Style Selector="Button.boton-exito:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorAccionExitoPresionado}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionExitoPresionado}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+  </Style>
 
-    <Style Selector="Button.boton-exito:disabled /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorAccionExito}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionExito}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
-    </Style>
+  <Style Selector="Button.boton-exito:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorAccionExito}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionExito}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+  </Style>
 
-    <!-- Acción sensible que requiere verificación previa del operador -->
-    <Style Selector="Button.boton-precaucion">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorAdvertencia}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
-        <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
-        <Setter Property="Padding" Value="{DynamicResource RellenoAccion}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
+  <!-- Acción sensible que requiere verificación previa del operador -->
+  <Style Selector="Button.boton-precaucion">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAdvertencia}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+    <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
+    <Setter Property="Padding" Value="{DynamicResource RellenoAccion}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
 
-    <Style Selector="Button.boton-precaucion:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorAdvertencia}" />
-        <Setter Property="BorderThickness" Value="2" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
-    </Style>
+  <Style Selector="Button.boton-precaucion:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorTextoAdvertencia}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
+  </Style>
 
-    <Style Selector="Button.boton-precaucion:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorAdvertencia}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
-    </Style>
+  <Style Selector="Button.boton-precaucion:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorAdvertencia}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
 
-    <Style Selector="Button.boton-precaucion:disabled /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorAdvertencia}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
-    </Style>
+  <Style Selector="Button.boton-precaucion:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAdvertencia}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
+  </Style>
 
-    <!-- Botón compacto de icono -->
-    <Style Selector="Button.boton-icono">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
-        <Setter Property="MinWidth" Value="{DynamicResource AltoMinimoControl}" />
-        <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
+  <!-- Botón compacto de icono -->
+  <Style Selector="Button.boton-icono">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+    <Setter Property="MinWidth" Value="{DynamicResource AltoMinimoControl}" />
+    <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
 
-    <Style Selector="Button.boton-icono:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeFoco}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
-    </Style>
+  <Style Selector="Button.boton-icono:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeFoco}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
+  </Style>
 
-    <Style Selector="Button.boton-icono:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
-        <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
-    </Style>
+  <Style Selector="Button.boton-icono:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
+  </Style>
 
-    <!-- Acción compacta dentro de una fila de tabla o tarjeta -->
-    <Style Selector="Button.boton-accion-fila">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="CornerRadius" Value="{DynamicResource RadioPequeno}" />
-        <Setter Property="MinWidth" Value="0" />
-        <Setter Property="Width" Value="{DynamicResource TamanoAccionCompacta}" />
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Height" Value="{DynamicResource TamanoAccionCompacta}" />
-    </Style>
+  <!-- Acción compacta dentro de una fila de tabla o tarjeta -->
+  <Style Selector="Button.boton-accion-fila">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioPequeno}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Width" Value="{DynamicResource TamanoAccionCompacta}" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Height" Value="{DynamicResource TamanoAccionCompacta}" />
+  </Style>
 
-    <Style Selector="Button.boton-accion-fila:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
-    </Style>
+  <Style Selector="Button.boton-accion-fila:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+  </Style>
 
-    <Style Selector="Button.boton-accion-fila:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
-    </Style>
+  <Style Selector="Button.boton-accion-fila:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+  </Style>
 
-    <!-- Foco visible accesible para navegación por teclado (Tab) -->
-    <Style Selector="Button:focus-visible">
-        <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeFoco}" />
-        <Setter Property="BorderThickness" Value="2" />
-    </Style>
+  <!-- Foco visible accesible para navegación por teclado (Tab) sin desplazamiento de 1 px -->
+  <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeFoco}" />
+    <Setter Property="BoxShadow" Value="0 0 0 2 #1B4965" />
+  </Style>
+
+  <Style Selector="Button.accent:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.boton-primario:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.boton-peligro:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.boton-exito:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorSobrePrimario}" />
+    <Setter Property="BoxShadow" Value="0 0 0 2 #123042" />
+  </Style>
 </Styles>

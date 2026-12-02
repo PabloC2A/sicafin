@@ -1,5 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -25,7 +27,7 @@ public sealed class SistemaVisualPruebas
             Assert.Equal(ThemeVariant.Light, aplicacion.RequestedThemeVariant);
 
             var acento = ObtenerRecurso<Color>(aplicacion, "SystemAccentColor");
-            Assert.Equal(Color.Parse("#5DC1B9"), acento);
+            Assert.Equal(Color.Parse("#1B4965"), acento);
 
             Assert.Equal(Color.Parse("#1B4965"), ObtenerPincel(aplicacion, "ColorPrimario").Color);
             Assert.Equal(Color.Parse("#5DC1B9"), ObtenerPincel(aplicacion, "ColorSecundario").Color);
@@ -47,6 +49,7 @@ public sealed class SistemaVisualPruebas
     [InlineData("ColorTextoAccionPrimaria", "ColorAccionPrimaria")]
     [InlineData("ColorSobrePrimario", "ColorAccionError")]
     [InlineData("ColorSobrePrimario", "ColorAccionExito")]
+    [InlineData("ColorSobrePrimario", "ColorAccionExitoHover")]
     [InlineData("ColorTextoError", "ColorSuperficieError")]
     [InlineData("ColorTextoAdvertencia", "ColorSuperficieAdvertencia")]
     [InlineData("ColorExitoOscuro", "ColorSuperficieExito")]
@@ -153,6 +156,145 @@ public sealed class SistemaVisualPruebas
                 ventana.Close();
             }
 
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task ControlesNativosFluent_CumplenContrasteWcagAaConAcentoInstitucional() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var aplicacion = Application.Current!;
+            var fondoAcento = ObtenerPincel(aplicacion, "AccentFillColorDefaultBrush").Color;
+            var textoSobreAcento = ObtenerPincel(aplicacion, "TextOnAccentFillColorPrimaryBrush").Color;
+            var textoAcento = ObtenerPincel(aplicacion, "AccentTextFillColorPrimaryBrush").Color;
+            var superficie = ObtenerPincel(aplicacion, "ColorSuperficie").Color;
+            var superficiePagina = ObtenerPincel(aplicacion, "ColorSuperficiePagina").Color;
+
+            Assert.True(RelacionContraste(textoSobreAcento, fondoAcento) >= 4.5);
+            Assert.True(RelacionContraste(textoAcento, superficie) >= 4.5);
+            Assert.True(RelacionContraste(textoAcento, superficiePagina) >= 4.5);
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task DatePickerYCalendarDatePicker_AislanBotonesDePlantillaYConservanAlturaDeFila() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var selectorFecha = new DatePicker();
+            var calendario = new CalendarDatePicker();
+            var entrada = new TextBox { PlaceholderText = "Nombre" };
+            var combo = new ComboBox { ItemsSource = OpcionesIdentificacion, SelectedIndex = 0 };
+
+            var fila = new StackPanel { Spacing = 8 };
+            fila.Children.Add(entrada);
+            fila.Children.Add(combo);
+            fila.Children.Add(selectorFecha);
+            fila.Children.Add(calendario);
+
+            var ventana = new Window { Width = 640, Height = 420, Content = fila };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Equal(new Thickness(0), selectorFecha.Padding);
+                Assert.True(selectorFecha.Bounds.Height <= 44,
+                    $"DatePicker midió {selectorFecha.Bounds.Height} px (> 44 px).");
+
+                var flyoutButton = selectorFecha.GetVisualDescendants().OfType<Button>()
+                    .FirstOrDefault(b => b.Name == "PART_FlyoutButton");
+                Assert.NotNull(flyoutButton);
+                Assert.Equal(new Thickness(0), flyoutButton.Padding);
+
+                var calendarButton = calendario.GetVisualDescendants().OfType<Button>()
+                    .FirstOrDefault(b => b.Name == "PART_Button");
+                Assert.NotNull(calendarButton);
+                Assert.Equal(0d, calendarButton.MinHeight);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task TabItemSeleccionado_OcultaIndicadorNativoDuplicado() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var pestana = new TabItem { Header = "General", Content = new TextBlock { Text = "Contenido" } };
+            var control = new TabControl
+            {
+                ItemsSource = new[]
+                {
+                    pestana,
+                    new TabItem { Header = "Bitácora", Content = new TextBlock { Text = "Registro" } },
+                },
+                SelectedIndex = 0,
+            };
+
+            var ventana = new Window { Width = 640, Height = 320, Content = control };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var pipe = pestana.GetVisualDescendants().OfType<Rectangle>()
+                    .FirstOrDefault(r => r.Name == "PART_SelectedPipe");
+                Assert.NotNull(pipe);
+                Assert.True(!pipe.IsVisible || pipe.Opacity == 0d || pipe.Bounds.Height == 0d,
+                    $"PART_SelectedPipe siguió visible (IsVisible={pipe.IsVisible}, Opacity={pipe.Opacity}, Height={pipe.Bounds.Height}).");
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task ToggleSwitch_ConservaEtiquetasEnEspanolPorDefectoYPermiteOcultarlasConClase() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var predeterminado = new ToggleSwitch();
+            var compacto = new ToggleSwitch();
+            compacto.Classes.Add("sin-etiqueta");
+
+            var panel = new StackPanel { Children = { predeterminado, compacto } };
+            var ventana = new Window { Width = 360, Height = 240, Content = panel };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Equal("Sí", predeterminado.OnContent);
+                Assert.Equal("No", predeterminado.OffContent);
+                Assert.Null(compacto.OnContent);
+                Assert.Null(compacto.OffContent);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task RecursosDeComboBoxYError_ResuelvenPaletaInstitucional() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var aplicacion = Application.Current!;
+            Assert.Equal(Color.Parse("#B42318"), ObtenerPincel(aplicacion, "SystemFillColorCriticalBrush").Color);
+            Assert.Equal(Color.Parse("#F4F9FC"), ObtenerPincel(aplicacion, "ComboBoxBackgroundPointerOver").Color);
+            Assert.Equal(Color.Parse("#1B4965"), ObtenerPincel(aplicacion, "ComboBoxBorderBrushPointerOver").Color);
             return true;
         });
 
