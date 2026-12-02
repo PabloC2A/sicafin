@@ -332,7 +332,7 @@ CREATE TABLE gob_sesion (
     socios_habilitados INTEGER NOT NULL CHECK (socios_habilitados >= 0),
     presentes INTEGER NOT NULL CHECK (presentes >= 0),
     quorum INTEGER NOT NULL CHECK (quorum IN (0, 1)),
-    convocatoria_numero INTEGER NOT NULL CHECK (convocatoria_numero >= 0),
+    convocatoria_numero INTEGER NOT NULL CHECK (convocatoria_numero IN (1, 2)),
     CHECK (fin IS NULL OR fin >= inicio),
     FOREIGN KEY (organo_id) REFERENCES gob_organo (organo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
@@ -340,7 +340,7 @@ CREATE TABLE gob_resolucion_organo (
     resolucion_id TEXT PRIMARY KEY CHECK (length(resolucion_id) = 36),
     sesion_id TEXT NOT NULL CHECK (length(sesion_id) = 36),
     numero TEXT NOT NULL CHECK (length(trim(numero)) > 0 AND length(numero) <= 200),
-    materia TEXT NOT NULL CHECK (materia IN ('APROBACION_EEFF', 'CREDITO', 'TASAS', 'EXCEDENTES', 'AUDITOR', 'EXCLUSION', 'REGLAMENTO', 'OTRA')),
+    materia TEXT NOT NULL CHECK (materia IN ('APROBACION_EEFF', 'CREDITO', 'TASAS', 'EXCEDENTES', 'AUDITOR', 'EXCLUSION', 'ELECCION', 'REGLAMENTO', 'OTRA')),
     texto TEXT NOT NULL CHECK (length(trim(texto)) > 0 AND length(texto) <= 2000),
     votos_favor INTEGER NOT NULL CHECK (votos_favor >= 0),
     votos_contra INTEGER NOT NULL CHECK (votos_contra >= 0),
@@ -503,9 +503,12 @@ CREATE TABLE per_cargo_socio (
     valor INTEGER NOT NULL CHECK (valor >= 0 AND abs(valor) <= 999999999999999),
     pagado INTEGER NOT NULL DEFAULT 0 CHECK (pagado >= 0 AND abs(pagado) <= 999999999999999),
     estado TEXT NOT NULL CHECK (estado IN ('PENDIENTE', 'PAGADO', 'CONDONADO')),
+    resolucion_condonacion_id TEXT CHECK (length(resolucion_condonacion_id) = 36),
+    CHECK ((estado = 'CONDONADO') = (resolucion_condonacion_id IS NOT NULL)),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (concepto_id) REFERENCES per_concepto_cargo (concepto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (sesion_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (sesion_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (resolucion_condonacion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 CREATE TABLE per_liquidacion_haberes (
     liquidacion_id TEXT PRIMARY KEY CHECK (length(liquidacion_id) = 36),
@@ -2484,6 +2487,7 @@ CREATE INDEX ix_per_concepto_cargo__resolucion_id ON per_concepto_cargo (resoluc
 CREATE INDEX ix_per_cargo_socio__socio_id ON per_cargo_socio (socio_id);
 CREATE INDEX ix_per_cargo_socio__concepto_id ON per_cargo_socio (concepto_id);
 CREATE INDEX ix_per_cargo_socio__sesion_id ON per_cargo_socio (sesion_id);
+CREATE INDEX ix_per_cargo_socio__resolucion_condonacion_id ON per_cargo_socio (resolucion_condonacion_id);
 CREATE INDEX ix_per_liquidacion_haberes__transaccion_id ON per_liquidacion_haberes (transaccion_id);
 CREATE INDEX ix_aho_componente_ahorro__resolucion_id ON aho_componente_ahorro (resolucion_id);
 CREATE INDEX ix_aho_saldo_componente__componente_id ON aho_saldo_componente (componente_id);
@@ -4486,7 +4490,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'per_cargo_socio', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|per_cargo_socio|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.cargo_socio_id AS TEXT) AS rid,
-               NULL AS ant, json_object('cargo_socio_id', NEW.cargo_socio_id, 'socio_id', NEW.socio_id, 'concepto_id', NEW.concepto_id, 'sesion_id', NEW.sesion_id, 'fecha', NEW.fecha, 'valor', NEW.valor, 'pagado', NEW.pagado, 'estado', NEW.estado) AS nue,
+               NULL AS ant, json_object('cargo_socio_id', NEW.cargo_socio_id, 'socio_id', NEW.socio_id, 'concepto_id', NEW.concepto_id, 'sesion_id', NEW.sesion_id, 'fecha', NEW.fecha, 'valor', NEW.valor, 'pagado', NEW.pagado, 'estado', NEW.estado, 'resolucion_condonacion_id', NEW.resolucion_condonacion_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -4496,7 +4500,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'per_cargo_socio', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|per_cargo_socio|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.cargo_socio_id AS TEXT) AS rid,
-               json_object('cargo_socio_id', OLD.cargo_socio_id, 'socio_id', OLD.socio_id, 'concepto_id', OLD.concepto_id, 'sesion_id', OLD.sesion_id, 'fecha', OLD.fecha, 'valor', OLD.valor, 'pagado', OLD.pagado, 'estado', OLD.estado) AS ant, json_object('cargo_socio_id', NEW.cargo_socio_id, 'socio_id', NEW.socio_id, 'concepto_id', NEW.concepto_id, 'sesion_id', NEW.sesion_id, 'fecha', NEW.fecha, 'valor', NEW.valor, 'pagado', NEW.pagado, 'estado', NEW.estado) AS nue,
+               json_object('cargo_socio_id', OLD.cargo_socio_id, 'socio_id', OLD.socio_id, 'concepto_id', OLD.concepto_id, 'sesion_id', OLD.sesion_id, 'fecha', OLD.fecha, 'valor', OLD.valor, 'pagado', OLD.pagado, 'estado', OLD.estado, 'resolucion_condonacion_id', OLD.resolucion_condonacion_id) AS ant, json_object('cargo_socio_id', NEW.cargo_socio_id, 'socio_id', NEW.socio_id, 'concepto_id', NEW.concepto_id, 'sesion_id', NEW.sesion_id, 'fecha', NEW.fecha, 'valor', NEW.valor, 'pagado', NEW.pagado, 'estado', NEW.estado, 'resolucion_condonacion_id', NEW.resolucion_condonacion_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -4506,7 +4510,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'per_cargo_socio', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|per_cargo_socio|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.cargo_socio_id AS TEXT) AS rid,
-               json_object('cargo_socio_id', OLD.cargo_socio_id, 'socio_id', OLD.socio_id, 'concepto_id', OLD.concepto_id, 'sesion_id', OLD.sesion_id, 'fecha', OLD.fecha, 'valor', OLD.valor, 'pagado', OLD.pagado, 'estado', OLD.estado) AS ant, NULL AS nue,
+               json_object('cargo_socio_id', OLD.cargo_socio_id, 'socio_id', OLD.socio_id, 'concepto_id', OLD.concepto_id, 'sesion_id', OLD.sesion_id, 'fecha', OLD.fecha, 'valor', OLD.valor, 'pagado', OLD.pagado, 'estado', OLD.estado, 'resolucion_condonacion_id', OLD.resolucion_condonacion_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -9317,13 +9321,6 @@ BEGIN
   SELECT RAISE(ABORT, 'E-SEG-001: tes_conciliacion_bancaria.revisado_por: el actor debe coincidir con el usuario de la sesion activa');
 END;
 
-CREATE TRIGGER trg_tes_transaccion__actor_sesion_aprobado_por_ins BEFORE INSERT ON tes_transaccion
-WHEN NEW.aprobado_por IS NOT NULL
- AND NEW.aprobado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
-BEGIN
-  SELECT RAISE(ABORT, 'E-SEG-001: tes_transaccion.aprobado_por: el actor debe coincidir con el usuario de la sesion activa');
-END;
-
 CREATE TRIGGER trg_aud_suplencia_rol__actor_sesion_registrado_por_ins BEFORE INSERT ON aud_suplencia_rol
 WHEN NEW.registrado_por IS NOT (SELECT s.usuario_id FROM aud_sesion_usuario s JOIN aud_usuario u ON u.usuario_id = s.usuario_id WHERE s.sesion_usuario_id = ctx_sesion() AND s.fin IS NULL AND s.resultado = 'EXITO' AND u.estado = 'ACTIVO' AND u.fecha_baja IS NULL)
 BEGIN
@@ -9598,9 +9595,11 @@ WHEN EXISTS (SELECT 1 FROM aud_usuario_rol ur JOIN aud_incompatibilidad_rol ir
           WHERE sr.usuario_suplente_id = NEW.usuario_id
             AND sr.rol_titular_id = NEW.rol_id
             AND sr.rol_suplido_id = ur.rol_id
-            AND sr.estado = 'VIGENTE'
             AND sr.desde <= ur.desde
-            AND sr.hasta >= ur.hasta
+            AND (
+              (sr.estado = 'VIGENTE' AND sr.hasta >= ur.hasta)
+              OR (sr.estado IN ('FINALIZADA', 'REVOCADA') AND ur.hasta <= COALESCE(sr.fecha_cierre, sr.hasta))
+            )
         ))
     ))
 BEGIN SELECT RAISE(ABORT, 'E-AUD-013: aud_usuario_rol: el cambio deja al usuario con un rol incompatible en el mismo periodo'); END;
@@ -10035,6 +10034,28 @@ BEGIN SELECT RAISE(ABORT, 'E-TES-014: tes_transaccion: turno_id y solicitud_apro
 CREATE TRIGGER trg_aud_solicitud_aprobacion__intencion_inmutable BEFORE UPDATE OF intencion_financiera_id ON aud_solicitud_aprobacion
 WHEN OLD.intencion_financiera_id IS NOT NEW.intencion_financiera_id
 BEGIN SELECT RAISE(ABORT, 'E-AUD-019: aud_solicitud_aprobacion: intencion_financiera_id es inmutable tras el registro'); END;
+
+CREATE TRIGGER trg_tes_transaccion__actor_sesion_aprobado_por_ins BEFORE INSERT ON tes_transaccion
+WHEN NEW.aprobado_por IS NOT NULL
+ AND (
+   NEW.solicitud_aprobacion_id IS NULL
+   OR NEW.aprobado_por = NEW.registrado_por
+   OR NOT EXISTS (
+     SELECT 1 FROM aud_solicitud_aprobacion sa
+     WHERE sa.solicitud_aprobacion_id = NEW.solicitud_aprobacion_id
+       AND sa.estado = 'APROBADA'
+       AND sa.solicitante_id = NEW.registrado_por
+       AND sa.aprobador_id = NEW.aprobado_por
+       AND sa.aprobador_id <> NEW.registrado_por
+   )
+   OR EXISTS (
+     SELECT 1 FROM tes_transaccion t2
+     WHERE t2.solicitud_aprobacion_id = NEW.solicitud_aprobacion_id
+   )
+ )
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-001: tes_transaccion.aprobado_por: requiere solicitud de aprobacion APROBADA vigente y no reutilizada de otro usuario');
+END;
 
 -- Modelo fisico SQLite · Caja de ahorro / caja comunal · generado desde el diccionario de datos v1.7
 -- Saldo disponible de cada cuenta: suma de componentes retirables menos bloqueos vigentes

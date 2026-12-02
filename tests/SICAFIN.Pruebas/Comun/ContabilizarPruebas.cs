@@ -1159,9 +1159,8 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             Assert.Equal(CodigosError.PersistenciaValidacion, tipoNoDiario.Error.Codigo);
 
             // 3) Doble firma (RET_AHO): sin solicitud, solicitud ajena, aprobador distinto o auto-aprobación -> E-TES-013;
-            //    con solicitud válida (con o sin AprobadoPor explícito) jamás confirma una fila incompleta con aprobado_por IS NULL:
-            //    Contabilizar pasa aprobado_por = supervisorId y el disparador del esquema base (#64) bloquea con E-SEG-001
-            //    y reversión atómica, dejando aud_solicitud_aprobacion intacta hasta la excepción controlada previa a SCRUM-50 / SCRUM-47.
+            //    con solicitud válida (con AprobadoPor implícito o explícito) persiste aprobado_por = supervisorId
+            //    (esquema v4, Issue #64 resuelto) y rechaza cualquier reutilización posterior de la misma solicitud.
             var supervisorId = Guid.CreateVersion7();
             var sesionSupervisorId = Guid.CreateVersion7();
             var otroCajeroId = Guid.CreateVersion7();
@@ -1329,11 +1328,9 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             Assert.True(autoAprobacion.EsFallo);
             Assert.Equal(CodigosError.Tes013, autoAprobacion.Error.Codigo);
 
-            // Dependencia documentada en issue #64 (esquema base SQLite) para consumidores SCRUM-50 y SCRUM-47:
-            // tanto si AprobadoPor viene nulo como si viene explícito con supervisorId, Contabilizar resuelve
-            // aprobado_por = supervisorId y nunca confirma una fila incompleta con aprobado_por IS NULL.
-            // Mientras permanezca activo trg_tes_transaccion__actor_sesion_aprobado_por_ins (#64), la inserción
-            // se bloquea con E-SEG-001, revierte toda la unidad de trabajo y deja la solicitud sin consumir.
+            // Esquema v4 (Issue #64 resuelto): con solicitud APROBADA por supervisor distinto, Contabilizar
+            // resuelve y persiste aprobado_por = supervisorId en tes_transaccion y bloquea reutilización.
+            var invocoEfectoAutorizado = 0;
             var conSolicitudSinAprobadorExplicito = await servicio.Ejecutar(
                 new ComandoContabilizacion(
                     Guid.CreateVersion7(),
@@ -1347,19 +1344,24 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         AprobadoPor: null,
                         SolicitudAprobacionId: solicitudId)),
                 efectoRetiro,
-                EfectoNoDebeInvocarse,
+                (_, _, _, _) =>
+                {
+                    invocoEfectoAutorizado++;
+                    return Task.FromResult(Resultado.Exito());
+                },
                 ct);
-            Assert.True(conSolicitudSinAprobadorExplicito.EsFallo);
-            Assert.Equal(CodigosError.Seg001, conSolicitudSinAprobadorExplicito.Error.Codigo);
+            Assert.True(conSolicitudSinAprobadorExplicito.EsExito);
+            Assert.Equal(1, invocoEfectoAutorizado);
 
-            var conAprobadorBloqueadoPorEsquemaBase = await servicio.Ejecutar(
+            // Reutilizar la misma solicitud ya consumida debe fallar cerrado con E-TES-013.
+            var solicitudReutilizada = await servicio.Ejecutar(
                 new ComandoContabilizacion(
                     Guid.CreateVersion7(),
-                    "RetiroConAprobadorBloqueadoBase",
+                    "RetiroConSolicitudReutilizada",
                     new SolicitudContabilizacion(
                         TipoRetiroAhorro,
                         Dinero.DeDolares(15m),
-                        "Retiro con aprobador distinto bajo esquema base",
+                        "Retiro intentando reusar solicitud",
                         TurnoId: escenario.TurnoId,
                         SocioId: escenario.SocioId,
                         AprobadoPor: supervisorId,
@@ -1367,20 +1369,22 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 efectoRetiro,
                 EfectoNoDebeInvocarse,
                 ct);
-            Assert.True(conAprobadorBloqueadoPorEsquemaBase.EsFallo);
-            Assert.Equal(CodigosError.Seg001, conAprobadorBloqueadoPorEsquemaBase.Error.Codigo);
+            Assert.True(solicitudReutilizada.EsFallo);
+            Assert.Equal(CodigosError.Tes013, solicitudReutilizada.Error.Codigo);
             Assert.Equal(0, invocoEfectosRechazo);
 
             using (var cnDobleFirma = AbrirConexion())
             {
-                Assert.Equal(0L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_contable;"));
-                Assert.Equal(0L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_detalle;"));
-                Assert.Equal(0L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
-                Assert.Equal(0L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM aho_movimiento_ahorro;"));
-                Assert.Equal(0L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado;"));
-                Assert.Equal("APROBADA", await cnDobleFirma.ExecuteScalarAsync<string>(
-                    "SELECT estado FROM aud_solicitud_aprobacion WHERE solicitud_aprobacion_id = @solId;",
-                    new { solId = solicitudId.ToString("D") }));
+                Assert.Equal(1L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_contable;"));
+                Assert.Equal(1L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
+                var aprobadoPersistido = await cnDobleFirma.ExecuteScalarAsync<string>(
+                    "SELECT aprobado_por FROM tes_transaccion WHERE transaccion_id = @txId;",
+                    new { txId = conSolicitudSinAprobadorExplicito.Valor.TransaccionId.ToString("D") });
+                Assert.Equal(supervisorId.ToString("D"), aprobadoPersistido);
+                var solicitudPersistida = await cnDobleFirma.ExecuteScalarAsync<string>(
+                    "SELECT solicitud_aprobacion_id FROM tes_transaccion WHERE transaccion_id = @txId;",
+                    new { txId = conSolicitudSinAprobadorExplicito.Valor.TransaccionId.ToString("D") });
+                Assert.Equal(solicitudId.ToString("D"), solicitudPersistida);
                 Assert.Equal(0L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
             }
         }
