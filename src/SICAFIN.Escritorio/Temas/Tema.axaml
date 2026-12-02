@@ -1,0 +1,12 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Sistema visual institucional de SICAFIN sobre FluentAvaloniaUI (ADR-037). -->
+  <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Colores.axaml" />
+  <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Espaciado.axaml" />
+  <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Tipografia.axaml" />
+  <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Botones.axaml" />
+  <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Entradas.axaml" />
+  <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Tarjetas.axaml" />
+  <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Insignias.axaml" />
+  <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Pestanas.axaml" />
+</Styles>

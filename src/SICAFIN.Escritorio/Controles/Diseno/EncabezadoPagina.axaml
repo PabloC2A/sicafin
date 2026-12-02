@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Controles.Diseno.EncabezadoPagina"
+             x:Name="Raiz">
+  <UserControl.Styles>
+    <Style Selector="Button.enlace-ruta">
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.enlace-ruta:pointerover">
+      <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+    </Style>
+    <Style Selector="Button.enlace-ruta:focus-visible">
+      <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+    </Style>
+  </UserControl.Styles>
+  <Grid x:Name="DisposicionEncabezado" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+    <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+      <WrapPanel x:Name="EnlacesRuta" Orientation="Horizontal" />
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+        <Border Grid.Column="0"
+                Width="3"
+                CornerRadius="2"
+                Background="{DynamicResource ColorSecundario}"
+                VerticalAlignment="Stretch"
+                Margin="0,2" />
+        <TextBlock x:Name="TextoTitulo"
+                   Grid.Column="1"
+                   HorizontalAlignment="Left"
+                   AutomationProperties.Name="{Binding #Raiz.Titulo}"
+                   AutomationProperties.HeadingLevel="1"
+                   Text="{Binding #Raiz.Titulo}"
+                   FontSize="{DynamicResource TamanoKpi}"
+                   FontWeight="Bold"
+                   Foreground="{DynamicResource ColorPrimario}"
+                   TextWrapping="Wrap"
+                   VerticalAlignment="Center" />
+      </Grid>
+      <TextBlock x:Name="TextoSubtitulo"
+                 Text="{Binding #Raiz.Subtitulo}"
+                 FontSize="{DynamicResource TamanoTextoDenso}"
+                 Foreground="{DynamicResource ColorTextoSecundario}"
+                 TextWrapping="Wrap" />
+    </StackPanel>
+
+    <WrapPanel x:Name="AccionesEncabezado"
+               Grid.Column="1"
+               Orientation="Horizontal"
+               VerticalAlignment="Center"
+               AutomationProperties.Name="Acciones de la página">
+      <ContentControl x:Name="ContenedorAccionesAdicionales"
+                      Content="{Binding #Raiz.AccionesAdicionales}"
+                      IsVisible="{Binding #Raiz.AccionesAdicionales, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      Margin="0,0,10,8" />
+      <Button x:Name="BotonSecundario"
+              Classes="boton-secundario"
+              AutomationProperties.Name="{Binding #Raiz.TextoAccionSecundaria}"
+              Command="{Binding #Raiz.ComandoAccionSecundaria}"
+              CommandParameter="{Binding #Raiz.ParametroAccionSecundaria}"
+              Margin="0,0,10,8"
+              ToolTip.Tip="{Binding #Raiz.TextoAccionSecundaria}">
+        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <PathIcon Data="{Binding #Raiz.IconoAccionSecundaria, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                    IsVisible="{Binding #Raiz.IconoAccionSecundaria, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static prim:IconoSicafin.Ninguno}}"
+                    Width="16"
+                    Height="16"
+                    Foreground="{DynamicResource ColorPrimario}" />
+          <TextBlock Text="{Binding #Raiz.TextoAccionSecundaria}"
+                     VerticalAlignment="Center"
+                     FontWeight="SemiBold" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="BotonPrimario"
+              Classes="boton-primario"
+              AutomationProperties.Name="{Binding #Raiz.TextoAccionPrimaria}"
+              Command="{Binding #Raiz.ComandoAccionPrimaria}"
+              CommandParameter="{Binding #Raiz.ParametroAccionPrimaria}"
+              Margin="0,0,0,8"
+              ToolTip.Tip="{Binding #Raiz.TextoAccionPrimaria}">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <PathIcon Data="{Binding #Raiz.IconoAccionPrimaria, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                    IsVisible="{Binding #Raiz.IconoAccionPrimaria, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static prim:IconoSicafin.Ninguno}}"
+                    Width="16"
+                    Height="16"
+                    Foreground="{DynamicResource ColorTextoAccionPrimaria}" />
+          <TextBlock Text="{Binding #Raiz.TextoAccionPrimaria}"
+                     VerticalAlignment="Center"
+                     FontWeight="SemiBold" />
+        </StackPanel>
+      </Button>
+    </WrapPanel>
+  </Grid>
+</UserControl>

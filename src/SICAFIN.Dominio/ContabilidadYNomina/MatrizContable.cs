@@ -2,6 +2,15 @@
 
 namespace SICAFIN.Dominio.ContabilidadYNomina;
 
+/// <summary>Contexto contable usado para seleccionar una regla de imputación en <see cref="MatrizContable"/>.</summary>
+public sealed record ContextoMatrizContable(
+    Guid TipoId,
+    DateOnly FechaContable,
+    string? Componente = null,
+    Guid? ProductoId = null,
+    Guid? SegmentoId = null,
+    string? EstadoCartera = null);
+
 /// <summary>Regla de imputación por contexto y vigencia.</summary>
 public sealed record MatrizContable(
     Guid TipoId, string? Componente, Guid? ProductoId, Guid? SegmentoId, string? EstadoCartera,
@@ -23,4 +32,44 @@ public sealed record MatrizContable(
 
         return Resultado.Exito();
     }
+
+    /// <summary>Determina si la regla vigente aplica al contexto de la operación.</summary>
+    public bool Aplica(ContextoMatrizContable contexto)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+
+        if (TipoId != contexto.TipoId || VigenteDesde > contexto.FechaContable)
+        {
+            return false;
+        }
+
+        if (Componente is not null && !string.Equals(Componente, contexto.Componente, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (ProductoId is not null && ProductoId != contexto.ProductoId)
+        {
+            return false;
+        }
+
+        if (SegmentoId is not null && SegmentoId != contexto.SegmentoId)
+        {
+            return false;
+        }
+
+        if (EstadoCartera is not null && !string.Equals(EstadoCartera, contexto.EstadoCartera, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Cantidad de criterios contextuales específicos definidos por la regla.</summary>
+    public int Especificidad() =>
+        (Componente is not null ? 1 : 0) +
+        (ProductoId is not null ? 1 : 0) +
+        (SegmentoId is not null ? 1 : 0) +
+        (EstadoCartera is not null ? 1 : 0);
 }

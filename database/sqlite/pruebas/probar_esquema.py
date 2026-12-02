@@ -2163,6 +2163,216 @@ def prueba_scrum38_esquema_ahorro(ctx: ContextoBd) -> str:
     return "saldo_minimo, periodicidad nullable, tasa >= 0 y unicidad de ahorro ACTIVO verificados"
 
 
+def prueba_v4_dec101_y_issues_61_64(ctx: ContextoBd) -> str:
+    # 1) DEC-101: gob_sesion.convocatoria_numero IN (1, 2)
+    org_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO gob_organo (organo_id, tipo, es_unipersonal, modalidad_asamblea) VALUES (?, 'GOBIERNO', 0, 'SOCIOS')",
+        (org_id,),
+    )
+    for bad_conv in (0, 3):
+        exige_error(
+            lambda c=bad_conv: ctx.cn.execute(
+                "INSERT INTO gob_sesion (sesion_id, organo_id, clase, modalidad, inicio, socios_habilitados, presentes, quorum, convocatoria_numero) "
+                "VALUES (?, ?, 'ORDINARIA', 'PRESENCIAL', '2026-04-01T15:00:00.000Z', 10, 6, 1, ?)",
+                (nuevo_id(), org_id, c),
+            ),
+            f"DEC-101: convocatoria_numero={bad_conv} debe rechazarse",
+        )
+    ses1_id, ses2_id = nuevo_id(), nuevo_id()
+    for sid, conv in ((ses1_id, 1), (ses2_id, 2)):
+        ctx.cn.execute(
+            "INSERT INTO gob_sesion (sesion_id, organo_id, clase, modalidad, inicio, socios_habilitados, presentes, quorum, convocatoria_numero) "
+            "VALUES (?, ?, 'ORDINARIA', 'PRESENCIAL', '2026-04-01T15:00:00.000Z', 10, 6, 1, ?)",
+            (sid, org_id, conv),
+        )
+
+    # 2) DEC-101: gob_resolucion_organo.materia admite 'ELECCION'
+    res_elec_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO gob_resolucion_organo (resolucion_id, sesion_id, numero, materia, texto, votos_favor, votos_contra, abstenciones, voto_secreto) "
+        "VALUES (?, ?, 'RES-ELEC-01', 'ELECCION', 'Eleccion de directivos', 6, 0, 0, 1)",
+        (res_elec_id, ses1_id),
+    )
+
+    # 3) DEC-101: per_cargo_socio.resolucion_condonacion_id (CHECK biyectivo + FK + bitacora)
+    conc_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO per_concepto_cargo (concepto_id, codigo, tipo_valor, valor, vigente_desde, resolucion_id) "
+        "VALUES (?, 'CUO-V4', 'FIJO', 500, '2026-01-01', ?)",
+        (conc_id, res_elec_id),
+    )
+    res_cond_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO gob_resolucion_organo (resolucion_id, sesion_id, numero, materia, texto, votos_favor, votos_contra, abstenciones, voto_secreto) "
+        "VALUES (?, ?, 'RES-COND-01', 'OTRA', 'Condonacion de cargo', 6, 0, 0, 0)",
+        (res_cond_id, ses2_id),
+    )
+    # Rechaza CONDONADO sin resolucion_condonacion_id
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO per_cargo_socio (cargo_socio_id, concepto_id, fecha, valor, pagado, estado, resolucion_condonacion_id) "
+            "VALUES (?, ?, '2026-04-02', 500, 0, 'CONDONADO', NULL)",
+            (nuevo_id(), conc_id),
+        ),
+        "DEC-101: CONDONADO sin resolucion_condonacion_id",
+    )
+    # Rechaza PENDIENTE con resolucion_condonacion_id no nulo
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO per_cargo_socio (cargo_socio_id, concepto_id, fecha, valor, pagado, estado, resolucion_condonacion_id) "
+            "VALUES (?, ?, '2026-04-02', 500, 0, 'PENDIENTE', ?)",
+            (nuevo_id(), conc_id, res_cond_id),
+        ),
+        "DEC-101: PENDIENTE con resolucion_condonacion_id",
+    )
+    cargo_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO per_cargo_socio (cargo_socio_id, concepto_id, fecha, valor, pagado, estado) "
+        "VALUES (?, ?, '2026-04-02', 500, 0, 'PENDIENTE')",
+        (cargo_id, conc_id),
+    )
+    # Rechaza UPDATE a CONDONADO sin resolucion_condonacion_id o con FK inexistente
+    exige_error(
+        lambda: ctx.cn.execute("UPDATE per_cargo_socio SET estado = 'CONDONADO' WHERE cargo_socio_id = ?", (cargo_id,)),
+        "DEC-101: UPDATE a CONDONADO sin resolucion_condonacion_id",
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "UPDATE per_cargo_socio SET estado = 'CONDONADO', resolucion_condonacion_id = ? WHERE cargo_socio_id = ?",
+            (nuevo_id(), cargo_id),
+        ),
+        "DEC-101: FK inexistente en resolucion_condonacion_id",
+    )
+    ctx.cn.execute(
+        "UPDATE per_cargo_socio SET estado = 'CONDONADO', resolucion_condonacion_id = ? WHERE cargo_socio_id = ?",
+        (res_cond_id, cargo_id),
+    )
+    nue_bit = ctx.cn.execute(
+        "SELECT valor_nuevo FROM aud_bitacora_auditoria WHERE tabla = 'per_cargo_socio' AND registro_id = ? AND accion = 'UPDATE' ORDER BY evento_id DESC LIMIT 1",
+        (cargo_id,),
+    ).fetchone()[0]
+    if f'"resolucion_condonacion_id":"{res_cond_id}"' not in nue_bit:
+        raise AssertionError(f"DEC-101: bitacora de per_cargo_socio no registro resolucion_condonacion_id: {nue_bit}")
+
+    # 4) Issue #61: UPDATE de REPRESENTANTE_LEGAL tras suplencia FINALIZADA y REVOCADA
+    _, uid_adm, sid_adm = ctx.crear_usuario_y_sesion("adm61")
+    _, uid_rep, sid_rep = ctx.crear_usuario_y_sesion("rep61")
+    ctx.cn.execute(
+        "INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, asignado_por) VALUES (?, ?, '2026-01-01', ?)",
+        (uid_adm, ROL_ADMIN, USUARIO_SISTEMA),
+    )
+    ctx.cn.execute(
+        "INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, asignado_por) VALUES (?, ?, '2026-01-01', ?)",
+        (uid_rep, ROL_REP_LEGAL, USUARIO_SISTEMA),
+    )
+    sup_fin_id = nuevo_id()
+    ctx.usar_sesion(sid_rep)
+    ctx.cn.execute(
+        "INSERT INTO aud_suplencia_rol (suplencia_rol_id, usuario_suplente_id, rol_titular_id, rol_suplido_id, desde, hasta, motivo, estado, registrado_por) "
+        "VALUES (?, ?, ?, ?, '2026-06-01', '2026-06-15', 'Ausencia OC', 'VIGENTE', ?)",
+        (sup_fin_id, uid_rep, ROL_REP_LEGAL, ROL_OFICIAL_CUMPLIMIENTO, uid_rep),
+    )
+    ctx.usar_sesion(sid_adm)
+    ctx.cn.execute(
+        "INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por) VALUES (?, ?, '2026-06-01', '2026-06-15', ?)",
+        (uid_rep, ROL_OFICIAL_CUMPLIMIENTO, uid_adm),
+    )
+    ctx.usar_sesion(sid_rep)
+    ctx.cn.execute(
+        "UPDATE aud_suplencia_rol SET estado = 'FINALIZADA', cerrado_por = ?, fecha_cierre = '2026-06-10' WHERE suplencia_rol_id = ?",
+        (uid_rep, sup_fin_id),
+    )
+    ctx.usar_sesion(sid_adm)
+    ctx.cn.execute(
+        "UPDATE aud_usuario_rol SET hasta = '2026-07-01' WHERE usuario_id = ? AND rol_id = ? AND desde = '2026-01-01'",
+        (uid_rep, ROL_REP_LEGAL),
+    )
+
+    # 5) Issue #64: doble firma en tes_transaccion con solicitud APROBADA por supervisor distinto (y rechazo sin solicitud / reutilizada)
+    ctx.usar_sesion(SESION_SISTEMA)
+    _, uid_caj, sid_caj = ctx.crear_usuario_y_sesion("caj64")
+    _, uid_sup, sid_sup = ctx.crear_usuario_y_sesion("sup64")
+    parr_id = ctx.crear_parroquia()
+    _, caja_id = ctx.crear_oficina_y_caja(parr_id)
+    _, per_id = ctx.crear_ejercicio_y_periodo(2026, 4)
+    cuentas = ctx.crear_cuentas_minimas_si_vacio()
+    cta_d, cta_h = cuentas["110105"], cuentas.get("210105") or cuentas["3603"]
+    tipo_ret = ctx.cn.execute("SELECT tipo_id FROM tes_tipo_transaccion WHERE afecta_efectivo = 1 LIMIT 1").fetchone()[0]
+
+    def crear_asiento_aprobado(num: int) -> str:
+        ctx.usar_sesion(SESION_SISTEMA)
+        aid = ctx.crear_asiento_cabecera(per_id, num, USUARIO_SISTEMA, origen="AUTOMATICO", total=1500, fecha="2026-04-02")
+        ctx.cn.execute(
+            "INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 1500, 0), (?, ?, ?, 0, 1500)",
+            (nuevo_id(), aid, cta_d, nuevo_id(), aid, cta_h),
+        )
+        ctx.cn.execute(
+            "UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?",
+            (USUARIO_SISTEMA, aid),
+        )
+        return aid
+
+    turno_id = nuevo_id()
+    ctx.usar_sesion(sid_caj)
+    ctx.cn.execute(
+        "INSERT INTO tes_turno_caja (turno_id, caja_id, cajero_id, fecha, saldo_inicial, saldo_sistema, estado) "
+        "VALUES (?, ?, ?, '2026-04-02', 50000, 50000, 'ABIERTO')",
+        (turno_id, caja_id, uid_caj),
+    )
+    sol_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO aud_solicitud_aprobacion (solicitud_aprobacion_id, operacion, tabla, registro_id, solicitante_id, estado, fecha_solicitud) "
+        "VALUES (?, 'Retiro', 'tes_transaccion', 'N/A', ?, 'PENDIENTE', '2026-04-02T09:00:00.000Z')",
+        (sol_id, uid_caj),
+    )
+    # Rechaza con solicitud aun PENDIENTE (E-SEG-001)
+    a_pend = crear_asiento_aprobado(901)
+    ctx.usar_sesion(sid_caj)
+    msg_pend = exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO tes_transaccion (transaccion_id, comprobante, turno_id, tipo_id, fecha_contable, fecha_hora_real, valor, estado, registrado_por, aprobado_por, asiento_id, hash_registro, solicitud_aprobacion_id) "
+            "VALUES (?, 'COMP-64-1', ?, ?, '2026-04-02', '2026-04-02T09:01:00.000Z', 1500, 'V', ?, ?, ?, ?, ?)",
+            (nuevo_id(), turno_id, tipo_ret, uid_caj, uid_sup, a_pend, sha256_texto("64-1"), sol_id),
+        ),
+        "Issue #64: aprobado_por con solicitud PENDIENTE debe fallar con E-SEG-001",
+    )
+    if "E-SEG-001" not in msg_pend:
+        raise AssertionError(f"Issue #64: se esperaba E-SEG-001, real={msg_pend}")
+
+    # Supervisor aprueba la solicitud; ahora el cajero si puede persistir aprobado_por = uid_sup
+    ctx.usar_sesion(sid_sup)
+    ctx.cn.execute(
+        "UPDATE aud_solicitud_aprobacion SET estado = 'APROBADA', aprobador_id = ?, fecha_resolucion = '2026-04-02T09:02:00.000Z' WHERE solicitud_aprobacion_id = ?",
+        (uid_sup, sol_id),
+    )
+    a_ok = crear_asiento_aprobado(902)
+    ctx.usar_sesion(sid_caj)
+    tx_ok_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO tes_transaccion (transaccion_id, comprobante, turno_id, tipo_id, fecha_contable, fecha_hora_real, valor, estado, registrado_por, aprobado_por, asiento_id, hash_registro, solicitud_aprobacion_id) "
+        "VALUES (?, 'COMP-64-2', ?, ?, '2026-04-02', '2026-04-02T09:03:00.000Z', 1500, 'V', ?, ?, ?, ?, ?)",
+        (tx_ok_id, turno_id, tipo_ret, uid_caj, uid_sup, a_ok, sha256_texto("64-2"), sol_id),
+    )
+    # Reutilizar la misma solicitud debe rechazarse con E-SEG-001
+    a_dup = crear_asiento_aprobado(903)
+    ctx.usar_sesion(sid_caj)
+    msg_dup = exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO tes_transaccion (transaccion_id, comprobante, turno_id, tipo_id, fecha_contable, fecha_hora_real, valor, estado, registrado_por, aprobado_por, asiento_id, hash_registro, solicitud_aprobacion_id) "
+            "VALUES (?, 'COMP-64-3', ?, ?, '2026-04-02', '2026-04-02T09:04:00.000Z', 1500, 'V', ?, ?, ?, ?, ?)",
+            (nuevo_id(), turno_id, tipo_ret, uid_caj, uid_sup, a_dup, sha256_texto("64-3"), sol_id),
+        ),
+        "Issue #64: reutilizacion de solicitud_aprobacion_id debe fallar con E-SEG-001",
+    )
+    if "E-SEG-001" not in msg_dup:
+        raise AssertionError(f"Issue #64: reutilizacion debio fallar con E-SEG-001, real={msg_dup}")
+
+    if ctx.cn.execute("SELECT count(*) FROM v_aud_cadena_rota;").fetchone()[0] != 0:
+        raise AssertionError("v4: v_aud_cadena_rota no esta vacia al finalizar")
+    return "DEC-101 (convocatoria 1|2, ELECCION, resolucion_condonacion_id), Issue #61 y Issue #64 verificados"
+
+
 @dataclass(frozen=True)
 class CasoPrueba:
     codigo: str
@@ -2201,6 +2411,7 @@ CASOS: tuple[CasoPrueba, ...] = (
     CasoPrueba("U02-CA5", "U-02/CA-5", prueba_u02_ca5_integridad_y_version, es_t_oficial=False),
     CasoPrueba("U02-CA6", "U-02/CA-6", prueba_u02_ca6_nucleo_financiero, es_t_oficial=False),
     CasoPrueba("DEC-99", "SCRUM-38/CA-5,CA-9", prueba_scrum38_esquema_ahorro, es_t_oficial=False),
+    CasoPrueba("DEC-101", "SCRUM-43,I61,I64", prueba_v4_dec101_y_issues_61_64, es_t_oficial=False),
 )
 
 

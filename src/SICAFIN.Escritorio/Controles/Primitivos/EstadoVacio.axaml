@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Controles.Primitivos.EstadoVacio"
+             x:Name="Raiz">
+  <Border Classes="tarjeta"
+          AutomationProperties.Name="{Binding #Raiz.Titulo}"
+          AutomationProperties.HelpText="{Binding #Raiz.Mensaje}"
+          AutomationProperties.LiveSetting="Polite"
+          HorizontalAlignment="Stretch"
+          VerticalAlignment="Center">
+    <StackPanel Spacing="{DynamicResource SeparacionMd}"
+                HorizontalAlignment="Center"
+                MaxWidth="420">
+      <Border Width="64"
+              Height="64"
+              CornerRadius="32"
+              Background="{DynamicResource ColorSuperficieSecundaria}"
+              HorizontalAlignment="Center"
+              IsVisible="{Binding #Raiz.Icono, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static prim:IconoSicafin.Ninguno}}">
+        <PathIcon Data="{Binding #Raiz.Icono, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                  Width="32"
+                  Height="32"
+                  Foreground="{DynamicResource ColorPrimario}"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center" />
+      </Border>
+      <TextBlock Text="{Binding #Raiz.Titulo}"
+                 FontSize="{DynamicResource TamanoTituloTarjeta}"
+                 FontWeight="SemiBold"
+                 Foreground="{DynamicResource ColorTextoPrimario}"
+                 HorizontalAlignment="Center"
+                 TextWrapping="Wrap"
+                 TextAlignment="Center" />
+      <TextBlock Text="{Binding #Raiz.Mensaje}"
+                 FontSize="{DynamicResource TamanoTextoDenso}"
+                 Foreground="{DynamicResource ColorTextoSecundario}"
+                 HorizontalAlignment="Center"
+                 TextWrapping="Wrap"
+                 TextAlignment="Center" />
+      <Button x:Name="BotonAccion"
+              Classes="boton-primario"
+              AutomationProperties.Name="{Binding #Raiz.TextoAccion}"
+              Content="{Binding #Raiz.TextoAccion}"
+              Command="{Binding #Raiz.ComandoAccion}"
+              CommandParameter="{Binding #Raiz.ParametroAccion}"
+              HorizontalAlignment="Center"
+              Margin="0,8,0,0" />
+    </StackPanel>
+  </Border>
+</UserControl>

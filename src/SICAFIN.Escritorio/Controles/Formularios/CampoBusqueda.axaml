@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Controles.Formularios.CampoBusqueda"
+             x:Name="Raiz">
+  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+    <TextBox x:Name="EntradaBusqueda"
+             Grid.Column="0"
+             AutomationProperties.Name="{Binding #Raiz.MarcadorPosicion}"
+             AutomationProperties.HelpText="Escriba el texto de búsqueda. Presione Enter para buscar inmediatamente."
+             Text="{Binding #Raiz.TextoBusqueda, Mode=TwoWay}"
+             MaxLength="{Binding #Raiz.LongitudMaxima}"
+             PlaceholderText="{Binding #Raiz.MarcadorPosicion}">
+      <TextBox.InnerLeftContent>
+        <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Buscar}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                  Width="18"
+                  Height="18"
+                  Foreground="{DynamicResource ColorTextoSecundario}"
+                  Margin="10,0,0,0" />
+      </TextBox.InnerLeftContent>
+    </TextBox>
+    <Button x:Name="BotonBuscar"
+            Grid.Column="1"
+            Classes="boton-icono"
+            AutomationProperties.Name="Buscar"
+            AutomationProperties.HelpText="Ejecuta la búsqueda con el texto escrito"
+            ToolTip.Tip="Buscar"
+            Command="{Binding #Raiz.ComandoBuscar}"
+            CommandParameter="{Binding #Raiz.TextoBusqueda}">
+      <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Buscar}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                Width="18"
+                Height="18" />
+    </Button>
+    <Button x:Name="BotonLimpiar"
+            Grid.Column="2"
+            Classes="boton-icono"
+            AutomationProperties.Name="Limpiar búsqueda"
+            AutomationProperties.HelpText="Borra el texto y vuelve a mostrar todos los resultados"
+            ToolTip.Tip="Limpiar"
+            Click="AlLimpiar">
+      <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Cerrar}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                Width="18"
+                Height="18" />
+    </Button>
+  </Grid>
+</UserControl>

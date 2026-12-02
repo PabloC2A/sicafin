@@ -388,4 +388,96 @@ public sealed class UsuarioPruebas
         Assert.Equal(new DateOnly(2026, 4, 1), cierreActiva.Valor.Desde);
         Assert.Equal(new DateOnly(2026, 4, 6), cierreActiva.Valor.Hasta);
     }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-142")]
+    [Trait("Criterio", "SCRUM-142/CA-1")]
+    public void Desbloquear_ConPermisoGranularScrum142_CambiaEstadoAActivo()
+    {
+        var usuario = CrearUsuario(estado: EstadoUsuario.Bloqueado);
+
+        var resultado = usuario.Desbloquear([Usuario.PermisoDesbloquearODarDeBaja]);
+
+        Assert.True(resultado.EsExito);
+        Assert.Equal(EstadoUsuario.Activo, usuario.Estado);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-142")]
+    [Trait("Criterio", "SCRUM-142/CA-1")]
+    public void DarDeBaja_DesdeActivoYBloqueado_CierraRolesSinAlterarDesdeYMarcaBaja()
+    {
+        var adminId = Guid.CreateVersion7();
+        var fechaOperativa = new DateOnly(2026, 11, 26);
+        var fechaCierre = fechaOperativa.AddDays(-1);
+        var fechaFutura = fechaOperativa.AddDays(5);
+
+        var activo = CrearUsuario(estado: EstadoUsuario.Activo);
+        var rolCajeroId = Guid.Parse("3a261ac5-b646-55ae-b064-d7fed20997c5");
+        var rolSecretarioId = Guid.Parse("9ebd01bb-dc09-51e1-a43c-21ce36f442ea");
+        var rolContadorId = Guid.Parse("8478405f-5c9c-57f9-a00f-b3926dd687fd");
+        Assert.True(activo.AsignarRol(rolCajeroId, new DateOnly(2026, 1, 1), null, adminId, new HashSet<Guid>()).EsExito);
+        Assert.True(activo.AsignarRol(rolSecretarioId, fechaOperativa, null, adminId, new HashSet<Guid>()).EsExito);
+        Assert.True(activo.AsignarRol(rolContadorId, fechaFutura, null, adminId, new HashSet<Guid>()).EsExito);
+
+        var bajaActivo = activo.DarDeBaja(fechaOperativa, fechaOperativa, esUnicoAdministradorActivo: false);
+        Assert.True(bajaActivo.EsExito);
+        Assert.Equal(EstadoUsuario.Baja, activo.Estado);
+        Assert.Equal(fechaOperativa, activo.FechaBaja);
+        Assert.Equal(3, bajaActivo.Valor.Count);
+        Assert.Equal(new DateOnly(2026, 1, 1), bajaActivo.Valor[0].Desde);
+        Assert.Equal(fechaCierre, bajaActivo.Valor[0].Hasta);
+        Assert.Equal(fechaOperativa, bajaActivo.Valor[1].Desde);
+        Assert.Equal(fechaOperativa, bajaActivo.Valor[1].Hasta);
+        Assert.Equal(fechaFutura, bajaActivo.Valor[2].Desde);
+        Assert.Equal(fechaFutura, bajaActivo.Valor[2].Hasta);
+
+        var bloqueado = CrearUsuario(estado: EstadoUsuario.Bloqueado);
+        Assert.True(bloqueado.AsignarRol(rolCajeroId, new DateOnly(2026, 2, 1), null, adminId, new HashSet<Guid>()).EsExito);
+
+        var bajaBloqueado = bloqueado.DarDeBaja(fechaOperativa, fechaOperativa, esUnicoAdministradorActivo: false);
+        Assert.True(bajaBloqueado.EsExito);
+        Assert.Equal(EstadoUsuario.Baja, bloqueado.Estado);
+        Assert.Equal(fechaOperativa, bloqueado.FechaBaja);
+        Assert.Single(bajaBloqueado.Valor);
+        Assert.Equal(new DateOnly(2026, 2, 1), bajaBloqueado.Valor[0].Desde);
+        Assert.Equal(fechaCierre, bajaBloqueado.Valor[0].Hasta);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-142")]
+    [Trait("Criterio", "SCRUM-142/CA-2")]
+    public void DarDeBaja_UnicoAdministradorCuentaTecnicaFechaInvalidaOEstadoBaja_Rechaza()
+    {
+        var fechaOperativa = new DateOnly(2026, 11, 26);
+
+        var unicoAdmin = CrearUsuario(estado: EstadoUsuario.Activo);
+        var rechazoUnico = unicoAdmin.DarDeBaja(fechaOperativa, fechaOperativa, esUnicoAdministradorActivo: true);
+        Assert.True(rechazoUnico.EsFallo);
+        Assert.Equal("E-SEG-ULTIMO-ADMINISTRADOR", rechazoUnico.Error.Codigo);
+        Assert.Equal(EstadoUsuario.Activo, unicoAdmin.Estado);
+
+        var sistema = new Usuario(
+            Usuario.UsuarioSistemaId,
+            Guid.CreateVersion7(),
+            "sistema",
+            HashEjemplo,
+            false,
+            EstadoUsuario.Activo,
+            new DateOnly(2026, 1, 1),
+            null,
+            esPersonaNatural: false);
+        var rechazoSistema = sistema.DarDeBaja(fechaOperativa, fechaOperativa, esUnicoAdministradorActivo: false);
+        Assert.True(rechazoSistema.EsFallo);
+        Assert.Equal("E-SEG-CUENTA-TECNICA", rechazoSistema.Error.Codigo);
+
+        var retroactiva = unicoAdmin.DarDeBaja(new DateOnly(2026, 11, 25), fechaOperativa, esUnicoAdministradorActivo: false);
+        Assert.True(retroactiva.EsFallo);
+        Assert.Equal("E-SEG-FECHA-BAJA-INVALIDA", retroactiva.Error.Codigo);
+
+        Assert.True(unicoAdmin.DarDeBaja(fechaOperativa, fechaOperativa, esUnicoAdministradorActivo: false).EsExito);
+        var segundaBaja = unicoAdmin.DarDeBaja(fechaOperativa, fechaOperativa, esUnicoAdministradorActivo: false);
+        Assert.True(segundaBaja.EsFallo);
+        Assert.Equal("E-SEG-ESTADO-INVALIDO", segundaBaja.Error.Codigo);
+    }
 }

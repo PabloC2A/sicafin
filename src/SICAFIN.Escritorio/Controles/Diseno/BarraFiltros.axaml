@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Controles.Diseno.BarraFiltros"
+             x:Name="Raiz">
+  <Border Classes="tarjeta" Padding="14,12">
+    <StackPanel Spacing="10">
+      <Grid x:Name="DisposicionBarra"
+            ColumnDefinitions="*,Auto,Auto"
+            RowDefinitions="Auto"
+            ColumnSpacing="12"
+            RowSpacing="10">
+        <form:CampoBusqueda x:Name="CampoBusquedaInterno"
+                           Grid.Column="0"
+                           TextoBusqueda="{Binding #Raiz.TextoBusqueda, Mode=TwoWay}"
+                           MarcadorPosicion="{Binding #Raiz.MarcadorBusqueda}"
+                           ComandoBuscar="{Binding #Raiz.ComandoBuscar}"
+                           Modo="{Binding #Raiz.Modo}"
+                           MostrarBotonBuscar="False"
+                           MostrarBotonLimpiar="False"
+                           HorizontalAlignment="Stretch"
+                           VerticalAlignment="Center" />
+        <ScrollViewer x:Name="ContenedorFiltros"
+                      Grid.Column="1"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Disabled">
+          <ContentControl Content="{Binding #Raiz.Filtros}" VerticalAlignment="Center" />
+        </ScrollViewer>
+        <StackPanel x:Name="ContenedorAcciones"
+                    Grid.Column="2"
+                    Orientation="Horizontal"
+                    Spacing="10"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center">
+          <Button x:Name="BotonAplicar"
+                  Classes="boton-secundario"
+                  AutomationProperties.Name="{Binding #Raiz.TextoAplicar}"
+                  Command="{Binding #Raiz.ComandoBuscar}"
+                  CommandParameter="{Binding #Raiz.TextoBusqueda}"
+                  ToolTip.Tip="Consultar con los criterios seleccionados">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Buscar}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                        Width="16"
+                        Height="16"
+                        Foreground="{DynamicResource ColorPrimario}" />
+              <TextBlock Text="{Binding #Raiz.TextoAplicar}"
+                         VerticalAlignment="Center"
+                         FontWeight="SemiBold" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="BotonLimpiar"
+                  Classes="boton-secundario"
+                  AutomationProperties.Name="Limpiar filtros"
+                  Command="{Binding #Raiz.ComandoLimpiar}"
+                  ToolTip.Tip="Limpiar filtros">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.LimpiarFiltro}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                        Width="16"
+                        Height="16"
+                        Foreground="{DynamicResource ColorPrimario}" />
+              <TextBlock Text="Limpiar"
+                         VerticalAlignment="Center"
+                         FontWeight="SemiBold" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+      <TextBlock x:Name="EstadoFiltros" Classes="texto-secundario" TextWrapping="Wrap" />
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -59,6 +59,7 @@ CREATE INDEX ix_per_concepto_cargo__resolucion_id ON per_concepto_cargo (resoluc
 CREATE INDEX ix_per_cargo_socio__socio_id ON per_cargo_socio (socio_id);
 CREATE INDEX ix_per_cargo_socio__concepto_id ON per_cargo_socio (concepto_id);
 CREATE INDEX ix_per_cargo_socio__sesion_id ON per_cargo_socio (sesion_id);
+CREATE INDEX ix_per_cargo_socio__resolucion_condonacion_id ON per_cargo_socio (resolucion_condonacion_id);
 CREATE INDEX ix_per_liquidacion_haberes__transaccion_id ON per_liquidacion_haberes (transaccion_id);
 CREATE INDEX ix_aho_componente_ahorro__resolucion_id ON aho_componente_ahorro (resolucion_id);
 CREATE INDEX ix_aho_saldo_componente__componente_id ON aho_saldo_componente (componente_id);

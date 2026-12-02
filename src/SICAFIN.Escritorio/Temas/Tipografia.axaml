@@ -1,0 +1,90 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <FontFamily x:Key="FuenteAplicacion">Segoe UI Variable, Segoe UI, Inter, Arial</FontFamily>
+    <FontFamily x:Key="FuenteCodigo">Cascadia Mono, Consolas, Courier New</FontFamily>
+
+    <x:Double x:Key="TamanoTituloPagina">26</x:Double>
+    <x:Double x:Key="TamanoTituloSeccion">20</x:Double>
+    <x:Double x:Key="TamanoTituloTarjeta">16</x:Double>
+    <x:Double x:Key="TamanoTextoCuerpo">14</x:Double>
+    <x:Double x:Key="TamanoTextoDenso">13</x:Double>
+    <x:Double x:Key="TamanoTextoLeyenda">12</x:Double>
+    <x:Double x:Key="TamanoMontoDestacado">18</x:Double>
+    <x:Double x:Key="TamanoKpi">22</x:Double>
+  </Styles.Resources>
+
+  <!-- Tipografía y superficie base para toda ventana de escritorio. -->
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{DynamicResource FuenteAplicacion}" />
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoCuerpo}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficiePagina}" />
+  </Style>
+
+  <Style Selector="TextBlock.titulo-pagina">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTituloPagina}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.titulo-seccion">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTituloSeccion}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.titulo-tarjeta">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTituloTarjeta}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.texto-cuerpo">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoCuerpo}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.texto-secundario">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoLeyenda}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.etiqueta-campo">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDenso}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
+
+  <Style Selector="TextBlock.ayuda-campo">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoLeyenda}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.error-formulario">
+    <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDenso}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoError}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.etiqueta-operacion">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoLeyenda}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+  </Style>
+
+  <Style Selector="TextBlock.valor-operacion">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoMontoDestacado}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontFamily" Value="{DynamicResource FuenteCodigo}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
+</Styles>
