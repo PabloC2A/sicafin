@@ -176,12 +176,20 @@ public sealed class TransaccionPruebas
 
     [Fact]
     [Trait("Criterio", "SCRUM-83/CA-2")]
-    public void Registrar_OperacionConDobleFirmaSinSolicitud_RechazaConETes013()
+    public void Registrar_OperacionConDobleFirma_ExigeSolicitudYAprobadorDistinto()
     {
         var tipoConUmbral = TipoDepositoEfectivo with
         {
             RequiereDobleFirma = true,
             MontoDobleFirma = Dinero.DeDolares(100m),
+        };
+
+        var tipoSiempreDobleFirma = TipoDepositoEfectivo with
+        {
+            Codigo = "RET_AHO",
+            Naturaleza = "E",
+            RequiereDobleFirma = true,
+            MontoDobleFirma = Dinero.Cero,
         };
 
         var bajoUmbral = Transaccion.Registrar(
@@ -194,25 +202,52 @@ public sealed class TransaccionPruebas
             turnoId: Guid.CreateVersion7());
         Assert.True(bajoUmbral.EsExito);
 
+        var cajeroId = Guid.CreateVersion7();
+        var supervisorId = Guid.CreateVersion7();
+        var solicitudId = Guid.CreateVersion7();
+
         var enUmbralSinSolicitud = Transaccion.Registrar(
             tipoConUmbral,
             "CMP-20261126-000011",
             Dinero.DeDolares(100m),
             new DateOnly(2026, 11, 26),
             DateTimeOffset.UtcNow,
-            Guid.CreateVersion7(),
+            cajeroId,
             turnoId: Guid.CreateVersion7(),
+            aprobadoPor: supervisorId,
             solicitudAprobacionId: null);
         Assert.True(enUmbralSinSolicitud.EsFallo);
         Assert.Equal(CodigosError.Tes013, enUmbralSinSolicitud.Error.Codigo);
 
-        var cajeroId = Guid.CreateVersion7();
-        var supervisorId = Guid.CreateVersion7();
-        var solicitudId = Guid.CreateVersion7();
+        var enUmbralSinAprobador = Transaccion.Registrar(
+            tipoConUmbral,
+            "CMP-20261126-000012",
+            Dinero.DeDolares(100m),
+            new DateOnly(2026, 11, 26),
+            DateTimeOffset.UtcNow,
+            cajeroId,
+            turnoId: Guid.CreateVersion7(),
+            aprobadoPor: null,
+            solicitudAprobacionId: solicitudId);
+        Assert.True(enUmbralSinAprobador.EsFallo);
+        Assert.Equal(CodigosError.Tes013, enUmbralSinAprobador.Error.Codigo);
+
+        var siempreDobleFirmaSinAprobador = Transaccion.Registrar(
+            tipoSiempreDobleFirma,
+            "CMP-20261126-000013",
+            Dinero.DeDolares(10m),
+            new DateOnly(2026, 11, 26),
+            DateTimeOffset.UtcNow,
+            cajeroId,
+            turnoId: Guid.CreateVersion7(),
+            aprobadoPor: null,
+            solicitudAprobacionId: solicitudId);
+        Assert.True(siempreDobleFirmaSinAprobador.EsFallo);
+        Assert.Equal(CodigosError.Tes013, siempreDobleFirmaSinAprobador.Error.Codigo);
 
         var autoAprobada = Transaccion.Registrar(
             tipoConUmbral,
-            "CMP-20261126-000012",
+            "CMP-20261126-000014",
             Dinero.DeDolares(100m),
             new DateOnly(2026, 11, 26),
             DateTimeOffset.UtcNow,
@@ -221,11 +256,11 @@ public sealed class TransaccionPruebas
             aprobadoPor: cajeroId,
             solicitudAprobacionId: solicitudId);
         Assert.True(autoAprobada.EsFallo);
-        Assert.Equal(CodigosError.PersistenciaValidacion, autoAprobada.Error.Codigo);
+        Assert.Equal(CodigosError.Tes013, autoAprobada.Error.Codigo);
 
         var conSolicitudYAprobador = Transaccion.Registrar(
             tipoConUmbral,
-            "CMP-20261126-000013",
+            "CMP-20261126-000015",
             Dinero.DeDolares(100m),
             new DateOnly(2026, 11, 26),
             DateTimeOffset.UtcNow,
@@ -237,5 +272,17 @@ public sealed class TransaccionPruebas
         Assert.Equal(cajeroId, conSolicitudYAprobador.Valor.RegistradoPor);
         Assert.Equal(supervisorId, conSolicitudYAprobador.Valor.AprobadoPor);
         Assert.Equal(solicitudId, conSolicitudYAprobador.Valor.SolicitudAprobacionId);
+
+        var sinDobleFirmaAutoAprobada = Transaccion.Registrar(
+            TipoDepositoEfectivo,
+            "CMP-20261126-000016",
+            Dinero.DeDolares(10m),
+            new DateOnly(2026, 11, 26),
+            DateTimeOffset.UtcNow,
+            cajeroId,
+            turnoId: Guid.CreateVersion7(),
+            aprobadoPor: cajeroId);
+        Assert.True(sinDobleFirmaAutoAprobada.EsFallo);
+        Assert.Equal(CodigosError.PersistenciaValidacion, sinDobleFirmaAutoAprobada.Error.Codigo);
     }
 }

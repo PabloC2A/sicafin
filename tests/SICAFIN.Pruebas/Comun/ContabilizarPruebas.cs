@@ -1,4 +1,5 @@
-﻿using System.Security.Cryptography;
+﻿using System.Globalization;
+using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,9 +30,12 @@ public sealed class ContabilizarPruebas : BaseDePrueba
     private static readonly Guid CuentaAhorro = Guid.Parse("27b70578-b359-529a-ba71-b7841e92c041");       // 210135 movimiento=1
     private static readonly Guid CuentaGrupoSinMov = Guid.Parse("a5059515-9d9b-5a35-8445-67e76b4581fa");  // 1 ACTIVO movimiento=0
 
-    private static readonly Guid TipoDepositoAhorro = Guid.Parse("2dd7baee-1f47-547f-a714-53cb4ad3d8e7");  // DEP_AHO efectivo=1
-    private static readonly Guid TipoRetiroAhorro = Guid.Parse("b2b741e1-404d-5647-8ca0-f06f78a8189f");    // RET_AHO efectivo=1 doble_firma=1
-    private static readonly Guid TipoCapitalizacion = Guid.Parse("3a1d7d2a-3dda-5e6b-8272-dfc0c5c10c32");  // CAPITALIZACION efectivo=0
+    private static readonly Guid TipoDepositoAhorro = Guid.Parse("2dd7baee-1f47-547f-a714-53cb4ad3d8e7");  // DEP_AHO (AHO) efectivo=1
+    private static readonly Guid TipoRetiroAhorro = Guid.Parse("b2b741e1-404d-5647-8ca0-f06f78a8189f");    // RET_AHO (AHO) efectivo=1 doble_firma=1
+    private static readonly Guid TipoCapitalizacion = Guid.Parse("3a1d7d2a-3dda-5e6b-8272-dfc0c5c10c32");  // CAPITALIZACION (AHO) efectivo=0
+    private static readonly Guid TipoPagoCredito = Guid.Parse("9bd8766d-168c-5342-96c2-4f5f4cfe7f30");     // PAGO_CRE (CRE) efectivo=1
+    private static readonly Guid TipoCuotaSocio = Guid.Parse("bc78c104-0198-55d6-8477-af76cd61f8f5");      // CUOTA_SOCIO (PER) efectivo=1
+    private static readonly Guid TipoOrdenIngreso = Guid.Parse("2a744222-232a-5092-840a-4308c3cb2721");    // ORDEN_INGRESO (TES) efectivo=1 doble_firma=0
 
     private (Contabilizar Servicio, UnidadDeTrabajo Unidad, SesionActual Sesion, List<string> LogsMotor) CrearServicio(TimeProvider? reloj = null)
     {
@@ -71,6 +75,10 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         var periodoId = Guid.CreateVersion7();
         var matrizDepId = Guid.CreateVersion7();
         var matrizCapId = Guid.CreateVersion7();
+        var matrizOrdenIngresoId = Guid.CreateVersion7();
+        var productoAhorroId = Guid.CreateVersion7();
+        var componenteAhorroId = Guid.CreateVersion7();
+        var cuentaAhorroId = Guid.CreateVersion7();
 
         var previa = SesionDePrueba;
         SesionDePrueba = SesionSistema;
@@ -162,6 +170,37 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                     @matrizCapId, @tipoCap, NULL, NULL, NULL, NULL,
                     @cuentaEfectivo, @cuentaAhorro, '2026-01-01'
                 );
+
+                INSERT INTO con_matriz_contable (
+                    matriz_id, tipo_id, componente, producto_id, segmento_id, estado_cartera,
+                    cuenta_debe_id, cuenta_haber_id, vigente_desde
+                ) VALUES (
+                    @matrizOrdenIngresoId, @tipoOrdenIngreso, NULL, NULL, NULL, NULL,
+                    @cuentaEfectivo, @cuentaAhorro, '2026-01-01'
+                );
+
+                INSERT INTO cmp_producto_financiero (
+                    producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura, vigente_desde
+                ) VALUES (
+                    @productoAhorroId, 'AHORRO', 'AHO-VISTA', 'Ahorro a la vista', 'EN_EVALUACION', 0, '2026-01-01'
+                );
+
+                INSERT INTO aho_componente_ahorro (
+                    componente_id, producto_id, codigo, activo, retirable, saldo_minimo
+                ) VALUES (
+                    @componenteAhorroId, @productoAhorroId, 'LIBRE', 1, 1, 0
+                );
+
+                INSERT INTO aho_cuenta_ahorro (
+                    cuenta_ahorro_id, socio_id, numero_cuenta, tipo_cuenta, tipo_deposito, fecha_apertura,
+                    saldo_contable, saldo_bloqueado, interes_acumulado, saldo_promedio_mes, estado
+                ) VALUES (
+                    @cuentaAhorroId, @socioId, 'CTA-0001', 'V', 'DA', '2026-01-15',
+                    0, 0, 0, 0, 'ACTIVA'
+                );
+
+                INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
+                VALUES (@cuentaAhorroId, @componenteAhorroId, 0);
                 """,
                 new
                 {
@@ -181,8 +220,13 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                     estadoPeriodo,
                     matrizDepId = matrizDepId.ToString("D"),
                     matrizCapId = matrizCapId.ToString("D"),
+                    matrizOrdenIngresoId = matrizOrdenIngresoId.ToString("D"),
                     tipoDep = TipoDepositoAhorro.ToString("D"),
                     tipoCap = TipoCapitalizacion.ToString("D"),
+                    tipoOrdenIngreso = TipoOrdenIngreso.ToString("D"),
+                    productoAhorroId = productoAhorroId.ToString("D"),
+                    componenteAhorroId = componenteAhorroId.ToString("D"),
+                    cuentaAhorroId = cuentaAhorroId.ToString("D"),
                     cuentaDebe = (cuentaDebeMatriz ?? CuentaEfectivo).ToString("D"),
                     cuentaEfectivo = CuentaEfectivo.ToString("D"),
                     cuentaAhorro = CuentaAhorro.ToString("D"),
@@ -198,7 +242,89 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             SesionDePrueba = previa;
         }
 
-        return new EscenarioBase(cajeroId, sesionCajeroId, turnoId, socioId, periodoId);
+        return new EscenarioBase(cajeroId, sesionCajeroId, turnoId, socioId, periodoId, cuentaAhorroId, componenteAhorroId);
+    }
+
+    private static async Task<Guid> InsertarMovimientoYActualizarCuentaAhorro(
+        ITransaccionUnidadDeTrabajo tx,
+        ResultadoContabilizacion resultado,
+        EfectoDepositoAhorroPrueba efecto,
+        CancellationToken token)
+    {
+        var movimientoId = Guid.CreateVersion7();
+        var cuentaId = efecto.CuentaAhorroId.ToString("D");
+        var componenteId = efecto.ComponenteId.ToString("D");
+        var fechaValor = resultado.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        var ultimaSecuencia = await tx.Conexion.ExecuteScalarAsync<long>(
+            new CommandDefinition(
+                "SELECT COALESCE(MAX(secuencia_movimiento), 0) FROM aho_movimiento_ahorro WHERE cuenta_ahorro_id = @cuentaId;",
+                new { cuentaId },
+                tx.Transaccion,
+                cancellationToken: token));
+
+        var saldoAnterior = await tx.Conexion.ExecuteScalarAsync<long>(
+            new CommandDefinition(
+                """
+                SELECT COALESCE(
+                    (SELECT saldo_resultante
+                     FROM aho_movimiento_ahorro
+                     WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @componenteId
+                     ORDER BY secuencia_movimiento DESC
+                     LIMIT 1),
+                    0);
+                """,
+                new { cuentaId, componenteId },
+                tx.Transaccion,
+                cancellationToken: token));
+
+        var nuevoSaldo = saldoAnterior + efecto.Monto.Centavos;
+
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                """
+                INSERT INTO aho_movimiento_ahorro (
+                    movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                    naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
+                ) VALUES (
+                    @movimientoId, @transaccionId, @cuentaId, @componenteId,
+                    'C', @valor, @saldoResultante, @fechaValor, @secuencia
+                );
+
+                UPDATE aho_saldo_componente
+                SET saldo = @saldoResultante
+                WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @componenteId;
+
+                UPDATE aho_cuenta_ahorro
+                SET saldo_contable = saldo_contable + @valor,
+                    fecha_ultimo_movimiento = @fechaValor
+                WHERE cuenta_ahorro_id = @cuentaId;
+                """,
+                new
+                {
+                    movimientoId = movimientoId.ToString("D"),
+                    transaccionId = resultado.TransaccionId.ToString("D"),
+                    cuentaId,
+                    componenteId,
+                    valor = efecto.Monto.Centavos,
+                    saldoResultante = nuevoSaldo,
+                    fechaValor,
+                    secuencia = ultimaSecuencia + 1,
+                },
+                tx.Transaccion,
+                cancellationToken: token));
+
+        if (efecto.TurnoId is { } turnoId)
+        {
+            await tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    "UPDATE tes_turno_caja SET saldo_sistema = saldo_sistema + @monto WHERE turno_id = @turnoId;",
+                    new { monto = efecto.Monto.Centavos, turnoId = turnoId.ToString("D") },
+                    tx.Transaccion,
+                    cancellationToken: token));
+        }
+
+        return movimientoId;
     }
 
     [Fact]
@@ -221,16 +347,21 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 TurnoId: escenario.TurnoId,
                 SocioId: escenario.SocioId,
                 DocumentoSoporte: "PAP-001"));
-        var datosEfecto = new EfectoTurnoPrueba(escenario.TurnoId, "CTA-001", Dinero.DeDolares(125.50m));
+        var datosEfecto = new EfectoDepositoAhorroPrueba(
+            escenario.CuentaAhorroId,
+            escenario.ComponenteAhorroId,
+            escenario.TurnoId,
+            Dinero.DeDolares(125.50m));
 
         var vioAsientoYTransaccionEnTx = false;
         var ejecucionesEfectos = 0;
         Guid? sesionDentroDeEfectos = null;
+        Guid? movimientoInsertadoId = null;
 
-        async Task<Resultado> RegistrarEfectoTurno(
+        async Task<Resultado> RegistrarEfectoDeposito(
             ITransaccionUnidadDeTrabajo tx,
             ResultadoContabilizacion res,
-            EfectoTurnoPrueba efecto,
+            EfectoDepositoAhorroPrueba efecto,
             CancellationToken token)
         {
             ejecucionesEfectos++;
@@ -247,27 +378,70 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                     new { id = res.TransaccionId.ToString("D") },
                     tx.Transaccion,
                     cancellationToken: token));
-            await tx.Conexion.ExecuteAsync(
-                new CommandDefinition(
-                    "UPDATE tes_turno_caja SET saldo_sistema = saldo_sistema + @monto WHERE turno_id = @turnoId;",
-                    new { monto = efecto.Monto.Centavos, turnoId = efecto.TurnoId.ToString("D") },
-                    tx.Transaccion,
-                    cancellationToken: token));
+            movimientoInsertadoId = await InsertarMovimientoYActualizarCuentaAhorro(tx, res, efecto, token);
             vioAsientoYTransaccionEnTx = asientoEstado == "APROBADO" && txEstado == "V";
             return Resultado.Exito();
         }
 
-        var primero = await servicio.Ejecutar(comando, datosEfecto, RegistrarEfectoTurno, ct);
+        var primero = await servicio.Ejecutar(comando, datosEfecto, RegistrarEfectoDeposito, ct);
 
         Assert.True(primero.EsExito, primero.EsFallo ? $"{primero.Error.Codigo}: {primero.Error.Mensaje} | {string.Join("; ", logsMotor)}" : "");
         Assert.True(vioAsientoYTransaccionEnTx);
         Assert.Equal(1, ejecucionesEfectos);
         Assert.Equal(escenario.SesionCajeroId, sesionDentroDeEfectos);
+        Assert.NotNull(movimientoInsertadoId);
         Assert.Equal(FechaOperativaSemilla, primero.Valor.FechaContable);
         Assert.Equal(12_550L, primero.Valor.ValorCentavos);
 
+        // Verificar que los 4 artefactos del depósito se confirmaron atómicamente.
+        using (var cnDep = AbrirConexion())
+        {
+            var asientoDep = await cnDep.QuerySingleAsync<(string Estado, string ElaboradoPor, string AprobadoPor)>(
+                """
+                SELECT estado AS Estado, elaborado_por AS ElaboradoPor, aprobado_por AS AprobadoPor
+                FROM con_asiento_contable
+                WHERE asiento_id = @id;
+                """,
+                new { id = primero.Valor.AsientoId.ToString("D") });
+            Assert.Equal("APROBADO", asientoDep.Estado);
+            Assert.Equal(UsuarioSistema.ToString("D"), asientoDep.ElaboradoPor);
+            Assert.Equal(UsuarioSistema.ToString("D"), asientoDep.AprobadoPor);
+
+            var txDep = await cnDep.QuerySingleAsync<(string RegistradoPor, string AsientoId)>(
+                "SELECT registrado_por AS RegistradoPor, asiento_id AS AsientoId FROM tes_transaccion WHERE transaccion_id = @id;",
+                new { id = primero.Valor.TransaccionId.ToString("D") });
+            Assert.Equal(escenario.CajeroId.ToString("D"), txDep.RegistradoPor);
+            Assert.Equal(primero.Valor.AsientoId.ToString("D"), txDep.AsientoId);
+
+            var movDep = await cnDep.QuerySingleAsync<(string TransaccionId, string CuentaId, string Naturaleza, long Valor, long SaldoResultante)>(
+                """
+                SELECT transaccion_id AS TransaccionId, cuenta_ahorro_id AS CuentaId, naturaleza AS Naturaleza,
+                       valor AS Valor, saldo_resultante AS SaldoResultante
+                FROM aho_movimiento_ahorro
+                WHERE movimiento_id = @id;
+                """,
+                new { id = movimientoInsertadoId.Value.ToString("D") });
+            Assert.Equal(primero.Valor.TransaccionId.ToString("D"), movDep.TransaccionId);
+            Assert.Equal(escenario.CuentaAhorroId.ToString("D"), movDep.CuentaId);
+            Assert.Equal("C", movDep.Naturaleza);
+            Assert.Equal(12_550L, movDep.Valor);
+            Assert.Equal(12_550L, movDep.SaldoResultante);
+
+            Assert.Equal(12_550L, await cnDep.ExecuteScalarAsync<long>(
+                "SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
+                new { id = escenario.CuentaAhorroId.ToString("D") }));
+            Assert.Equal(12_550L, await cnDep.ExecuteScalarAsync<long>(
+                "SELECT saldo FROM aho_saldo_componente WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @compId;",
+                new { cuentaId = escenario.CuentaAhorroId.ToString("D"), compId = escenario.ComponenteAhorroId.ToString("D") }));
+            Assert.Equal(1L, await cnDep.ExecuteScalarAsync<long>(
+                "SELECT count(*) FROM aud_comando_procesado WHERE comando_id = @comandoId;",
+                new { comandoId = comandoId.ToString("D") }));
+            Assert.Equal(0L, await cnDep.ExecuteScalarAsync<long>("SELECT count(*) FROM v_tes_no_contabilizadas;"));
+            Assert.Equal(0L, await cnDep.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
+        }
+
         // Reintento idempotente con mismo ComandoId e intención/efectos idénticos devuelve el comprobante original sin duplicar.
-        var repetido = await servicio.Ejecutar(comando, datosEfecto, RegistrarEfectoTurno, ct);
+        var repetido = await servicio.Ejecutar(comando, datosEfecto, RegistrarEfectoDeposito, ct);
         Assert.True(repetido.EsExito);
         Assert.Equal(primero.Valor, repetido.Valor);
         Assert.Equal(1, ejecucionesEfectos);
@@ -275,8 +449,8 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         // Reutilizar el mismo ComandoId con distintos datos de efecto u omitiendo efectos se rechaza.
         var conflictoEfectos = await servicio.Ejecutar(
             comando,
-            datosEfecto with { CuentaDestino = "CTA-002" },
-            RegistrarEfectoTurno,
+            datosEfecto with { CuentaAhorroId = Guid.CreateVersion7() },
+            RegistrarEfectoDeposito,
             ct);
         Assert.True(conflictoEfectos.EsFallo);
         Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflictoEfectos.Error.Codigo);
@@ -289,7 +463,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             comandoId,
             "DepositarAhorroPrueba",
             comando.Solicitud with { Valor = Dinero.DeDolares(200m) });
-        var conflicto = await servicio.Ejecutar(distinto, datosEfecto, RegistrarEfectoTurno, ct);
+        var conflicto = await servicio.Ejecutar(distinto, datosEfecto, RegistrarEfectoDeposito, ct);
         Assert.True(conflicto.EsFallo);
         Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflicto.Error.Codigo);
 
@@ -297,13 +471,13 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             comandoId,
             "DepositarAhorroPrueba",
             comando.Solicitud with { TipoAsiento = TipoAsiento.Ajuste });
-        var conflictoTipo = await servicio.Ejecutar(tipoAsientoDistinto, datosEfecto, RegistrarEfectoTurno, ct);
+        var conflictoTipo = await servicio.Ejecutar(tipoAsientoDistinto, datosEfecto, RegistrarEfectoDeposito, ct);
         Assert.True(conflictoTipo.EsFallo);
         Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflictoTipo.Error.Codigo);
         Assert.Equal(1, ejecucionesEfectos);
 
-        // Operación sin efectivo acepta turno_id nulo y reintenta de forma idempotente sin efectos adicionales.
-        var comandoSinEfectivo = new ComandoContabilizacion(
+        // Operación auxiliar sin efectivo (CAPITALIZACION, módulo AHO) acepta turno_id nulo vía Ejecutar<TEfecto>.
+        var comandoCapitalizacion = new ComandoContabilizacion(
             Guid.CreateVersion7(),
             "CapitalizarPrueba",
             new SolicitudContabilizacion(
@@ -312,23 +486,104 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 "Capitalización mensual",
                 TurnoId: null,
                 SocioId: escenario.SocioId));
-        var sinEfectivo = await servicio.Ejecutar(comandoSinEfectivo, ct);
-        Assert.True(sinEfectivo.EsExito);
-        var sinEfectivoRepetido = await servicio.Ejecutar(comandoSinEfectivo, ct);
-        Assert.True(sinEfectivoRepetido.EsExito);
-        Assert.Equal(sinEfectivo.Valor, sinEfectivoRepetido.Valor);
-        var sinEfectivoConEfectos = await servicio.Ejecutar(comandoSinEfectivo, datosEfecto, RegistrarEfectoTurno, ct);
-        Assert.True(sinEfectivoConEfectos.EsFallo);
-        Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", sinEfectivoConEfectos.Error.Codigo);
+        var efectoCapitalizacion = new EfectoDepositoAhorroPrueba(
+            escenario.CuentaAhorroId,
+            escenario.ComponenteAhorroId,
+            TurnoId: null,
+            Dinero.DeDolares(15m));
+        var capitalizacion = await servicio.Ejecutar(comandoCapitalizacion, efectoCapitalizacion, RegistrarEfectoDeposito, ct);
+        Assert.True(capitalizacion.EsExito, capitalizacion.EsFallo ? $"{capitalizacion.Error.Codigo}: {capitalizacion.Error.Mensaje}" : "");
+        var capitalizacionRepetida = await servicio.Ejecutar(comandoCapitalizacion, efectoCapitalizacion, RegistrarEfectoDeposito, ct);
+        Assert.True(capitalizacionRepetida.EsExito);
+        Assert.Equal(capitalizacion.Valor, capitalizacionRepetida.Valor);
+        Assert.Equal(2, ejecucionesEfectos);
+
+        // Operación no auxiliar de tesorería (ORDEN_INGRESO, módulo TES) admite la sobrecarga sin efectos y es idempotente.
+        var comandoTesoreria = new ComandoContabilizacion(
+            Guid.CreateVersion7(),
+            "OrdenIngresoPrueba",
+            new SolicitudContabilizacion(
+                TipoOrdenIngreso,
+                Dinero.DeDolares(20m),
+                "Orden de ingreso de tesorería",
+                TurnoId: escenario.TurnoId));
+        var tesoreria = await servicio.Ejecutar(comandoTesoreria, ct);
+        Assert.True(tesoreria.EsExito, tesoreria.EsFallo ? $"{tesoreria.Error.Codigo}: {tesoreria.Error.Mensaje}" : "");
+        var tesoreriaRepetida = await servicio.Ejecutar(comandoTesoreria, ct);
+        Assert.True(tesoreriaRepetida.EsExito);
+        Assert.Equal(tesoreria.Valor, tesoreriaRepetida.Valor);
+        var tesoreriaConEfectos = await servicio.Ejecutar(comandoTesoreria, datosEfecto, RegistrarEfectoDeposito, ct);
+        Assert.True(tesoreriaConEfectos.EsFallo);
+        Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", tesoreriaConEfectos.Error.Codigo);
 
         using var cn = AbrirConexion();
         Assert.Equal(22_550L, await cn.ExecuteScalarAsync<long>(
             "SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @turnoId;",
             new { turnoId = escenario.TurnoId.ToString("D") }));
-        Assert.Equal(2L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_contable;"));
-        Assert.Equal(4L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_detalle;"));
-        Assert.Equal(2L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
+        Assert.Equal(14_050L, await cn.ExecuteScalarAsync<long>(
+            "SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
+            new { id = escenario.CuentaAhorroId.ToString("D") }));
+        Assert.Equal(2L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM aho_movimiento_ahorro;"));
+        Assert.Equal(3L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_contable;"));
+        Assert.Equal(6L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_detalle;"));
+        Assert.Equal(3L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
+        Assert.Equal(3L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado;"));
         Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM v_tes_no_contabilizadas;"));
+        Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-83/CA-1")]
+    public async Task EjecutarSinEfectos_OperacionDeModuloAuxiliar_RechazaConEComEfectosRequeridosYNoEscribeNada()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var escenario = SembrarEscenario();
+        var (servicio, _, sesion, _) = CrearServicio();
+        using var ambito = SesionActual.Establecer(escenario.CajeroId, "cajero", escenario.SesionCajeroId, ["CAJERO"]);
+
+        var tiposAuxiliares = new (Guid TipoId, string Operacion, Guid? TurnoId)[]
+        {
+            (TipoDepositoAhorro, "DepositoSinEfectos", escenario.TurnoId),
+            (TipoCapitalizacion, "CapitalizacionSinEfectos", null),
+            (TipoPagoCredito, "PagoCreditoSinEfectos", escenario.TurnoId),
+            (TipoCuotaSocio, "CuotaSocioSinEfectos", escenario.TurnoId),
+        };
+
+        foreach (var (tipoId, operacion, turnoId) in tiposAuxiliares)
+        {
+            var rechazo = await servicio.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    operacion,
+                    new SolicitudContabilizacion(
+                        tipoId,
+                        Dinero.DeDolares(25m),
+                        "Intento sin efectos auxiliares",
+                        TurnoId: turnoId,
+                        SocioId: escenario.SocioId)),
+                ct);
+
+            Assert.True(rechazo.EsFallo);
+            Assert.Equal("E-COM-EFECTOS-REQUERIDOS", rechazo.Error.Codigo);
+            Assert.Equal(escenario.SesionCajeroId, sesion.SesionId);
+            Assert.False(sesion.EsSistema);
+        }
+
+        using var cn = AbrirConexion();
+        Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_contable;"));
+        Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_detalle;"));
+        Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
+        Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM aho_movimiento_ahorro;"));
+        Assert.Equal(0L, await cn.ExecuteScalarAsync<long>(
+            "SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
+            new { id = escenario.CuentaAhorroId.ToString("D") }));
+        Assert.Equal(0L, await cn.ExecuteScalarAsync<long>(
+            "SELECT saldo FROM aho_saldo_componente WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @compId;",
+            new { cuentaId = escenario.CuentaAhorroId.ToString("D"), compId = escenario.ComponenteAhorroId.ToString("D") }));
+        Assert.Equal(10_000L, await cn.ExecuteScalarAsync<long>(
+            "SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @turnoId;",
+            new { turnoId = escenario.TurnoId.ToString("D") }));
+        Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado;"));
         Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
     }
 
@@ -418,37 +673,37 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         }
 
         // Con datos válidos usando el mismo ComandoId se confirma una sola vez y un reintento válido recupera el mismo comprobante.
-        var efectoValido = new EfectoTurnoPrueba(escenario.TurnoId, "CTA-001", Dinero.DeDolares(50m));
+        var efectoValido = new EfectoDepositoAhorroPrueba(
+            escenario.CuentaAhorroId,
+            escenario.ComponenteAhorroId,
+            escenario.TurnoId,
+            Dinero.DeDolares(50m));
         var ejecucionesValidas = 0;
-        Task<Resultado> PersistirTurno(
+        async Task<Resultado> PersistirDeposito(
             ITransaccionUnidadDeTrabajo tx,
-            ResultadoContabilizacion _,
-            EfectoTurnoPrueba efecto,
+            ResultadoContabilizacion resultado,
+            EfectoDepositoAhorroPrueba efecto,
             CancellationToken token)
         {
             ejecucionesValidas++;
-            return tx.Conexion.ExecuteAsync(
-                new CommandDefinition(
-                    "UPDATE tes_turno_caja SET saldo_sistema = saldo_sistema + @monto WHERE turno_id = @turnoId;",
-                    new { monto = efecto.Monto.Centavos, turnoId = efecto.TurnoId.ToString("D") },
-                    tx.Transaccion,
-                    cancellationToken: token)).ContinueWith(static _ => Resultado.Exito(), token, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            await InsertarMovimientoYActualizarCuentaAhorro(tx, resultado, efecto, token);
+            return Resultado.Exito();
         }
 
-        var confirmado = await servicio.Ejecutar(comando, efectoValido, PersistirTurno, ct);
+        var confirmado = await servicio.Ejecutar(comando, efectoValido, PersistirDeposito, ct);
         Assert.True(confirmado.EsExito);
         Assert.Equal(1, ejecucionesValidas);
 
         // Un reintento malformado sin datos sigue rechazándose, sin impedir que el reintento válido recupere el comprobante.
-        var reintentoSinDatos = await servicio.Ejecutar<EfectoTurnoPrueba>(
+        var reintentoSinDatos = await servicio.Ejecutar<EfectoDepositoAhorroPrueba>(
             comando,
             null!,
-            PersistirTurno,
+            PersistirDeposito,
             ct);
         Assert.True(reintentoSinDatos.EsFallo);
         Assert.Equal(CodigosError.PersistenciaValidacion, reintentoSinDatos.Error.Codigo);
 
-        var reintentoValido = await servicio.Ejecutar(comando, efectoValido, PersistirTurno, ct);
+        var reintentoValido = await servicio.Ejecutar(comando, efectoValido, PersistirDeposito, ct);
         Assert.True(reintentoValido.EsExito);
         Assert.Equal(confirmado.Valor, reintentoValido.Valor);
         Assert.Equal(1, ejecucionesValidas);
@@ -457,6 +712,10 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Assert.Equal(15_000L, await cnFinal.ExecuteScalarAsync<long>(
             "SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @turnoId;",
             new { turnoId = escenario.TurnoId.ToString("D") }));
+        Assert.Equal(5_000L, await cnFinal.ExecuteScalarAsync<long>(
+            "SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
+            new { id = escenario.CuentaAhorroId.ToString("D") }));
+        Assert.Equal(1L, await cnFinal.ExecuteScalarAsync<long>("SELECT count(*) FROM aho_movimiento_ahorro;"));
         Assert.Equal(1L, await cnFinal.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
         Assert.Equal(1L, await cnFinal.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado;"));
     }
@@ -472,6 +731,12 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         var (servicio, _, sesion, _) = CrearServicio();
         using (SesionActual.Establecer(escenarioCerrado.CajeroId, "cajero", escenarioCerrado.SesionCajeroId, ["CAJERO"]))
         {
+            var efectoCerrado = new EfectoDepositoAhorroPrueba(
+                escenarioCerrado.CuentaAhorroId,
+                escenarioCerrado.ComponenteAhorroId,
+                escenarioCerrado.TurnoId,
+                Dinero.DeDolares(10m));
+            var invocoEfectosCerrado = false;
             var resCerrado = await servicio.Ejecutar(
                 new ComandoContabilizacion(
                     Guid.CreateVersion7(),
@@ -482,10 +747,18 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         "Periodo cerrado",
                         TurnoId: escenarioCerrado.TurnoId,
                         SocioId: escenarioCerrado.SocioId)),
-                ct: ct);
+                efectoCerrado,
+                async (tx, res, efecto, token) =>
+                {
+                    invocoEfectosCerrado = true;
+                    await InsertarMovimientoYActualizarCuentaAhorro(tx, res, efecto, token);
+                    return Resultado.Exito();
+                },
+                ct);
 
             Assert.True(resCerrado.EsFallo);
             Assert.Equal(CodigosError.Con008, resCerrado.Error.Codigo);
+            Assert.False(invocoEfectosCerrado);
             Assert.Equal(escenarioCerrado.SesionCajeroId, sesion.SesionId);
             Assert.False(sesion.EsSistema);
         }
@@ -494,10 +767,12 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         {
             Assert.Equal(0L, await cnCerrado.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_contable;"));
             Assert.Equal(0L, await cnCerrado.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
+            Assert.Equal(0L, await cnCerrado.ExecuteScalarAsync<long>("SELECT count(*) FROM aho_movimiento_ahorro;"));
             Assert.Equal(0L, await cnCerrado.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado;"));
         }
 
-        // 2) Fallo en registrarEfectos posterior a escribir en BD y a insertar tes_transaccion -> rollback de los 4.
+        // 2) Fallo en registrarEfectos posterior a escribir aho_movimiento_ahorro, actualizar aho_cuenta_ahorro
+        //    y tes_turno_caja -> reversión atómica de los 4 (asiento, transacción, movimiento/saldo ahorro, comando).
         using (var otraCopia = new ContabilizarPruebas())
         {
             var esc = otraCopia.SembrarEscenario();
@@ -514,16 +789,11 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         "Fallo posterior",
                         TurnoId: esc.TurnoId,
                         SocioId: esc.SocioId)),
-                new EfectoTurnoPrueba(esc.TurnoId, "CTA-FALLO", Dinero.DeDolares(25m)),
-                async (tx, _, efecto, token) =>
+                new EfectoDepositoAhorroPrueba(esc.CuentaAhorroId, esc.ComponenteAhorroId, esc.TurnoId, Dinero.DeDolares(25m)),
+                async (tx, res, efecto, token) =>
                 {
-                    await tx.Conexion.ExecuteAsync(
-                        new CommandDefinition(
-                            "UPDATE tes_turno_caja SET saldo_sistema = saldo_sistema + @monto WHERE turno_id = @turnoId;",
-                            new { monto = efecto.Monto.Centavos, turnoId = efecto.TurnoId.ToString("D") },
-                            tx.Transaccion,
-                            cancellationToken: token));
-                    return Error.Funcional("E-PRB-EFECTO", "Fallo inducido");
+                    await InsertarMovimientoYActualizarCuentaAhorro(tx, res, efecto, token);
+                    return Error.Funcional("E-PRB-EFECTO", "Fallo inducido tras escribir movimiento y saldo de ahorro");
                 },
                 ct);
 
@@ -539,7 +809,18 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_contable;"));
             Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_detalle;"));
             Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
+            Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>("SELECT count(*) FROM aho_movimiento_ahorro;"));
+            Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>(
+                "SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
+                new { id = esc.CuentaAhorroId.ToString("D") }));
+            Assert.Null(await cn2.ExecuteScalarAsync<string?>(
+                "SELECT fecha_ultimo_movimiento FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
+                new { id = esc.CuentaAhorroId.ToString("D") }));
+            Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>(
+                "SELECT saldo FROM aho_saldo_componente WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @compId;",
+                new { cuentaId = esc.CuentaAhorroId.ToString("D"), compId = esc.ComponenteAhorroId.ToString("D") }));
             Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado;"));
+            Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
         }
 
         // 3) Rechazo real de SQLite DENTRO del ámbito sistema (cuenta sin movimiento -> E-CON-014):
@@ -549,6 +830,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         var (srv3, _, ses3, _) = copiaTrigger.CrearServicio();
         using var amb3 = SesionActual.Establecer(escTrig.CajeroId, "cajero", escTrig.SesionCajeroId, ["CAJERO"]);
 
+        var invocoEfectosTrigger = false;
         var rechazoMotor = await srv3.Ejecutar(
             new ComandoContabilizacion(
                 Guid.CreateVersion7(),
@@ -559,10 +841,18 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                     "Cuenta sin movimiento",
                     TurnoId: escTrig.TurnoId,
                     SocioId: escTrig.SocioId)),
-            ct: ct);
+            new EfectoDepositoAhorroPrueba(escTrig.CuentaAhorroId, escTrig.ComponenteAhorroId, escTrig.TurnoId, Dinero.DeDolares(30m)),
+            async (tx, res, efecto, token) =>
+            {
+                invocoEfectosTrigger = true;
+                await InsertarMovimientoYActualizarCuentaAhorro(tx, res, efecto, token);
+                return Resultado.Exito();
+            },
+            ct);
 
         Assert.True(rechazoMotor.EsFallo);
         Assert.Equal(CodigosError.Con014, rechazoMotor.Error.Codigo);
+        Assert.False(invocoEfectosTrigger);
         Assert.Equal(escTrig.SesionCajeroId, ses3.SesionId);
         Assert.Equal(escTrig.SesionCajeroId, SesionActual.ObtenerSesionSql());
         Assert.False(ses3.EsSistema);
@@ -571,6 +861,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Assert.Equal(0L, await cn3.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_contable;"));
         Assert.Equal(0L, await cn3.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_detalle;"));
         Assert.Equal(0L, await cn3.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
+        Assert.Equal(0L, await cn3.ExecuteScalarAsync<long>("SELECT count(*) FROM aho_movimiento_ahorro;"));
         Assert.Equal(0L, await cn3.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado;"));
         Assert.Equal(0L, await cn3.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
     }
@@ -649,8 +940,9 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         var (servicio, _, sesion, logsMotor) = CrearServicio();
         using var ambito = SesionActual.Establecer(escenario.CajeroId, "cajero", escenario.SesionCajeroId, ["CAJERO"]);
 
+        var comandoId = Guid.CreateVersion7();
         var comando = new ComandoContabilizacion(
-            Guid.CreateVersion7(),
+            comandoId,
             "DepositarAhorroVentanilla",
             new SolicitudContabilizacion(
                 TipoDepositoAhorro,
@@ -659,17 +951,32 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 TurnoId: escenario.TurnoId,
                 SocioId: escenario.SocioId,
                 DocumentoSoporte: "BOL-2026-0001"));
+        var efectoDeposito = new EfectoDepositoAhorroPrueba(
+            escenario.CuentaAhorroId,
+            escenario.ComponenteAhorroId,
+            escenario.TurnoId,
+            Dinero.DeDolares(75m));
 
-        var resultado = await servicio.Ejecutar(comando, ct: ct);
+        Guid? movimientoId = null;
+        var resultado = await servicio.Ejecutar(
+            comando,
+            efectoDeposito,
+            async (tx, res, efecto, token) =>
+            {
+                movimientoId = await InsertarMovimientoYActualizarCuentaAhorro(tx, res, efecto, token);
+                return Resultado.Exito();
+            },
+            ct);
 
         Assert.True(resultado.EsExito, resultado.EsFallo ? $"{resultado.Error.Codigo}: {resultado.Error.Mensaje} | {string.Join("; ", logsMotor)}" : "");
+        Assert.NotNull(movimientoId);
         Assert.Equal(escenario.SesionCajeroId, sesion.SesionId);
         Assert.False(sesion.EsSistema);
 
         var r = resultado.Valor;
         using var cn = AbrirConexion();
 
-        // Verificar asiento automático emitido y aprobado por sistema.
+        // 1) Verificar asiento automático emitido y aprobado por sistema.
         var asiento = await cn.QuerySingleAsync<(string Origen, string Estado, string ElaboradoPor, string AprobadoPor)>(
             """
             SELECT origen AS Origen, estado AS Estado, elaborado_por AS ElaboradoPor, aprobado_por AS AprobadoPor
@@ -682,7 +989,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Assert.Equal(UsuarioSistema.ToString("D"), asiento.ElaboradoPor);
         Assert.Equal(UsuarioSistema.ToString("D"), asiento.AprobadoPor);
 
-        // Verificar transacción vinculada registrada por el cajero humano.
+        // 2) Verificar transacción vinculada registrada por el cajero humano.
         var txFila = await cn.QuerySingleAsync<(string RegistradoPor, string AsientoId, string TurnoId, long Valor)>(
             """
             SELECT registrado_por AS RegistradoPor, asiento_id AS AsientoId, turno_id AS TurnoId, valor AS Valor
@@ -695,8 +1002,39 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Assert.Equal(escenario.TurnoId.ToString("D"), txFila.TurnoId);
         Assert.Equal(7_500L, txFila.Valor);
 
-        // Verificar bitácora: con_asiento_contable atribuido a la sesión técnica de sistema,
-        // y tes_transaccion atribuida a la sesión del cajero humano.
+        // 3) Verificar movimiento de ahorro real y saldo actualizado de la cuenta de ahorro en la misma tx.
+        var movFila = await cn.QuerySingleAsync<(string TransaccionId, string CuentaId, string ComponenteId, string Naturaleza, long Valor, long SaldoResultante)>(
+            """
+            SELECT transaccion_id AS TransaccionId, cuenta_ahorro_id AS CuentaId, componente_id AS ComponenteId,
+                   naturaleza AS Naturaleza, valor AS Valor, saldo_resultante AS SaldoResultante
+            FROM aho_movimiento_ahorro
+            WHERE movimiento_id = @id;
+            """,
+            new { id = movimientoId.Value.ToString("D") });
+        Assert.Equal(r.TransaccionId.ToString("D"), movFila.TransaccionId);
+        Assert.Equal(escenario.CuentaAhorroId.ToString("D"), movFila.CuentaId);
+        Assert.Equal(escenario.ComponenteAhorroId.ToString("D"), movFila.ComponenteId);
+        Assert.Equal("C", movFila.Naturaleza);
+        Assert.Equal(7_500L, movFila.Valor);
+        Assert.Equal(7_500L, movFila.SaldoResultante);
+
+        var cuentaFila = await cn.QuerySingleAsync<(long SaldoContable, string? FechaUltimoMovimiento)>(
+            """
+            SELECT saldo_contable AS SaldoContable, fecha_ultimo_movimiento AS FechaUltimoMovimiento
+            FROM aho_cuenta_ahorro
+            WHERE cuenta_ahorro_id = @id;
+            """,
+            new { id = escenario.CuentaAhorroId.ToString("D") });
+        Assert.Equal(7_500L, cuentaFila.SaldoContable);
+        Assert.Equal("2026-11-26", cuentaFila.FechaUltimoMovimiento);
+        Assert.Equal(7_500L, await cn.ExecuteScalarAsync<long>(
+            "SELECT saldo FROM aho_saldo_componente WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @compId;",
+            new { cuentaId = escenario.CuentaAhorroId.ToString("D"), compId = escenario.ComponenteAhorroId.ToString("D") }));
+        Assert.Equal(17_500L, await cn.ExecuteScalarAsync<long>(
+            "SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @turnoId;",
+            new { turnoId = escenario.TurnoId.ToString("D") }));
+
+        // 4) Verificar bitácora (asiento a sistema; transacción y ahorro al cajero), comando procesado y vistas vacías.
         var sesionesAsiento = (await cn.QueryAsync<string>(
             """
             SELECT sesion_usuario_id
@@ -728,6 +1066,19 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Assert.Single(sesionesTransaccion);
         Assert.Equal(escenario.SesionCajeroId.ToString("D"), sesionesTransaccion[0]);
 
+        var sesionesMovimiento = (await cn.QueryAsync<string>(
+            """
+            SELECT sesion_usuario_id
+            FROM aud_bitacora_auditoria
+            WHERE tabla = 'aho_movimiento_ahorro' AND registro_id = @id;
+            """,
+            new { id = movimientoId.Value.ToString("D") })).ToArray();
+        Assert.Single(sesionesMovimiento);
+        Assert.Equal(escenario.SesionCajeroId.ToString("D"), sesionesMovimiento[0]);
+
+        Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM aud_comando_procesado WHERE comando_id = @comandoId;",
+            new { comandoId = comandoId.ToString("D") }));
         Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM v_tes_no_contabilizadas;"));
         Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
     }
@@ -755,6 +1106,22 @@ public sealed class ContabilizarPruebas : BaseDePrueba
 
         using (SesionActual.Establecer(escenario.CajeroId, "cajero", escenario.SesionCajeroId, ["CAJERO"]))
         {
+            var efectoBase = new EfectoDepositoAhorroPrueba(
+                escenario.CuentaAhorroId,
+                escenario.ComponenteAhorroId,
+                escenario.TurnoId,
+                Dinero.DeDolares(20m));
+            var invocoEfectosRechazo = 0;
+            Task<Resultado> EfectoNoDebeInvocarse(
+                ITransaccionUnidadDeTrabajo _,
+                ResultadoContabilizacion __,
+                EfectoDepositoAhorroPrueba ___,
+                CancellationToken ____)
+            {
+                invocoEfectosRechazo++;
+                return Task.FromResult(Resultado.Exito());
+            }
+
             // 1) FechaContable distinta de reg_fecha_operativa (ADR-036).
             var fechaDistinta = await servicio.Ejecutar(
                 new ComandoContabilizacion(
@@ -767,7 +1134,9 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         TurnoId: escenario.TurnoId,
                         SocioId: escenario.SocioId,
                         FechaContable: FechaOperativaSemilla.AddDays(-1))),
-                ct: ct);
+                efectoBase,
+                EfectoNoDebeInvocarse,
+                ct);
             Assert.True(fechaDistinta.EsFallo);
             Assert.Equal(CodigosError.Reg013, fechaDistinta.Error.Codigo);
 
@@ -783,11 +1152,16 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         TurnoId: escenario.TurnoId,
                         SocioId: escenario.SocioId,
                         TipoAsiento: TipoAsiento.Cierre)),
-                ct: ct);
+                efectoBase,
+                EfectoNoDebeInvocarse,
+                ct);
             Assert.True(tipoNoDiario.EsFallo);
             Assert.Equal(CodigosError.PersistenciaValidacion, tipoNoDiario.Error.Codigo);
 
-            // 3) Doble firma (RET_AHO): sin solicitud -> E-TES-013; solicitud de otro solicitante -> E-TES-013; con solicitud propia aprobada por supervisor != cajero -> éxito; reutilizar -> E-TES-013.
+            // 3) Doble firma (RET_AHO): sin solicitud, solicitud ajena, aprobador distinto o auto-aprobación -> E-TES-013;
+            //    con solicitud válida (con o sin AprobadoPor explícito) jamás confirma una fila incompleta con aprobado_por IS NULL:
+            //    Contabilizar pasa aprobado_por = supervisorId y el disparador del esquema base (#64) bloquea con E-SEG-001
+            //    y reversión atómica, dejando aud_solicitud_aprobacion intacta hasta la excepción controlada previa a SCRUM-50 / SCRUM-47.
             var supervisorId = Guid.CreateVersion7();
             var sesionSupervisorId = Guid.CreateVersion7();
             var otroCajeroId = Guid.CreateVersion7();
@@ -880,6 +1254,12 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 SesionDePrueba = previa;
             }
 
+            var efectoRetiro = new EfectoDepositoAhorroPrueba(
+                escenario.CuentaAhorroId,
+                escenario.ComponenteAhorroId,
+                escenario.TurnoId,
+                Dinero.DeDolares(15m));
+
             var sinDobleFirma = await servicio.Ejecutar(
                 new ComandoContabilizacion(
                     Guid.CreateVersion7(),
@@ -890,7 +1270,9 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         "Retiro sin aprobación",
                         TurnoId: escenario.TurnoId,
                         SocioId: escenario.SocioId)),
-                ct: ct);
+                efectoRetiro,
+                EfectoNoDebeInvocarse,
+                ct);
             Assert.True(sinDobleFirma.EsFallo);
             Assert.Equal(CodigosError.Tes013, sinDobleFirma.Error.Codigo);
 
@@ -905,7 +1287,9 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         TurnoId: escenario.TurnoId,
                         SocioId: escenario.SocioId,
                         SolicitudAprobacionId: solicitudAjenaId)),
-                ct: ct);
+                efectoRetiro,
+                EfectoNoDebeInvocarse,
+                ct);
             Assert.True(solicitudDeOtroActor.EsFallo);
             Assert.Equal(CodigosError.Tes013, solicitudDeOtroActor.Error.Codigo);
 
@@ -921,14 +1305,53 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         SocioId: escenario.SocioId,
                         AprobadoPor: otroCajeroId,
                         SolicitudAprobacionId: solicitudId)),
+                efectoRetiro,
+                EfectoNoDebeInvocarse,
                 ct);
             Assert.True(aprobadorNoCoincide.EsFallo);
             Assert.Equal(CodigosError.Tes013, aprobadorNoCoincide.Error.Codigo);
 
-            // Dependencia documentada en issue #64 (esquema base SQLite): pasar AprobadoPor = supervisorId (!= cajero)
-            // supera dominio/aplicación pero el disparador preexistente trg_tes_transaccion__actor_sesion_aprobado_por_ins
-            // aborta con E-SEG-001 sin consumir la solicitud. La persistencia de aprobado_por queda diferida a la excepción
-            // controlada de esquema (#64) y los flujos consumidores (SCRUM-50 / SCRUM-47).
+            var autoAprobacion = await servicio.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    "RetiroAutoAprobacion",
+                    new SolicitudContabilizacion(
+                        TipoRetiroAhorro,
+                        Dinero.DeDolares(15m),
+                        "Retiro con aprobador igual al registrador",
+                        TurnoId: escenario.TurnoId,
+                        SocioId: escenario.SocioId,
+                        AprobadoPor: escenario.CajeroId,
+                        SolicitudAprobacionId: solicitudId)),
+                efectoRetiro,
+                EfectoNoDebeInvocarse,
+                ct);
+            Assert.True(autoAprobacion.EsFallo);
+            Assert.Equal(CodigosError.Tes013, autoAprobacion.Error.Codigo);
+
+            // Dependencia documentada en issue #64 (esquema base SQLite) para consumidores SCRUM-50 y SCRUM-47:
+            // tanto si AprobadoPor viene nulo como si viene explícito con supervisorId, Contabilizar resuelve
+            // aprobado_por = supervisorId y nunca confirma una fila incompleta con aprobado_por IS NULL.
+            // Mientras permanezca activo trg_tes_transaccion__actor_sesion_aprobado_por_ins (#64), la inserción
+            // se bloquea con E-SEG-001, revierte toda la unidad de trabajo y deja la solicitud sin consumir.
+            var conSolicitudSinAprobadorExplicito = await servicio.Ejecutar(
+                new ComandoContabilizacion(
+                    Guid.CreateVersion7(),
+                    "RetiroConDobleFirmaSinAprobadorExplicito",
+                    new SolicitudContabilizacion(
+                        TipoRetiroAhorro,
+                        Dinero.DeDolares(15m),
+                        "Retiro con solicitud aprobada y AprobadoPor nulo",
+                        TurnoId: escenario.TurnoId,
+                        SocioId: escenario.SocioId,
+                        AprobadoPor: null,
+                        SolicitudAprobacionId: solicitudId)),
+                efectoRetiro,
+                EfectoNoDebeInvocarse,
+                ct);
+            Assert.True(conSolicitudSinAprobadorExplicito.EsFallo);
+            Assert.Equal(CodigosError.Seg001, conSolicitudSinAprobadorExplicito.Error.Codigo);
+
             var conAprobadorBloqueadoPorEsquemaBase = await servicio.Ejecutar(
                 new ComandoContabilizacion(
                     Guid.CreateVersion7(),
@@ -941,54 +1364,25 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         SocioId: escenario.SocioId,
                         AprobadoPor: supervisorId,
                         SolicitudAprobacionId: solicitudId)),
+                efectoRetiro,
+                EfectoNoDebeInvocarse,
                 ct);
             Assert.True(conAprobadorBloqueadoPorEsquemaBase.EsFallo);
             Assert.Equal(CodigosError.Seg001, conAprobadorBloqueadoPorEsquemaBase.Error.Codigo);
-
-            var conDobleFirma = await servicio.Ejecutar(
-                new ComandoContabilizacion(
-                    Guid.CreateVersion7(),
-                    "RetiroConDobleFirma",
-                    new SolicitudContabilizacion(
-                        TipoRetiroAhorro,
-                        Dinero.DeDolares(15m),
-                        "Retiro con doble firma",
-                        TurnoId: escenario.TurnoId,
-                        SocioId: escenario.SocioId,
-                        SolicitudAprobacionId: solicitudId)),
-                ct);
-            Assert.True(conDobleFirma.EsExito, conDobleFirma.EsFallo ? conDobleFirma.Error.Mensaje : "");
+            Assert.Equal(0, invocoEfectosRechazo);
 
             using (var cnDobleFirma = AbrirConexion())
             {
-                var filaTx = await cnDobleFirma.QuerySingleAsync<(string RegistradoPor, string? AprobadoPor, string? SolicitudId)>(
-                    """
-                    SELECT registrado_por AS RegistradoPor,
-                           aprobado_por AS AprobadoPor,
-                           solicitud_aprobacion_id AS SolicitudId
-                    FROM tes_transaccion
-                    WHERE transaccion_id = @id;
-                    """,
-                    new { id = conDobleFirma.Valor.TransaccionId.ToString("D") });
-                Assert.Equal(escenario.CajeroId.ToString("D"), filaTx.RegistradoPor);
-                Assert.Equal(solicitudId.ToString("D"), filaTx.SolicitudId);
-                Assert.Null(filaTx.AprobadoPor);
+                Assert.Equal(0L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_contable;"));
+                Assert.Equal(0L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM con_asiento_detalle;"));
+                Assert.Equal(0L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM tes_transaccion;"));
+                Assert.Equal(0L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM aho_movimiento_ahorro;"));
+                Assert.Equal(0L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado;"));
+                Assert.Equal("APROBADA", await cnDobleFirma.ExecuteScalarAsync<string>(
+                    "SELECT estado FROM aud_solicitud_aprobacion WHERE solicitud_aprobacion_id = @solId;",
+                    new { solId = solicitudId.ToString("D") }));
+                Assert.Equal(0L, await cnDobleFirma.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
             }
-
-            var solicitudReutilizada = await servicio.Ejecutar(
-                new ComandoContabilizacion(
-                    Guid.CreateVersion7(),
-                    "RetiroReutilizaFirma",
-                    new SolicitudContabilizacion(
-                        TipoRetiroAhorro,
-                        Dinero.DeDolares(15m),
-                        "Intento reutilizar aprobación",
-                        TurnoId: escenario.TurnoId,
-                        SocioId: escenario.SocioId,
-                        SolicitudAprobacionId: solicitudId)),
-                ct);
-            Assert.True(solicitudReutilizada.EsFallo);
-            Assert.Equal(CodigosError.Tes013, solicitudReutilizada.Error.Codigo);
         }
 
         // 4) Error en unidadDeTrabajo.Iniciar devuelve Error tipado y OperationCanceledException se propaga.
@@ -1045,6 +1439,12 @@ public sealed class ContabilizarPruebas : BaseDePrueba
 
     private sealed record EfectoTurnoPrueba(Guid TurnoId, string CuentaDestino, Dinero Monto);
 
+    private sealed record EfectoDepositoAhorroPrueba(
+        Guid CuentaAhorroId,
+        Guid ComponenteId,
+        Guid? TurnoId,
+        Dinero Monto);
+
     private sealed class EfectoVacioPrueba;
 
     private sealed class EfectoMutablePrueba
@@ -1058,5 +1458,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Guid SesionCajeroId,
         Guid TurnoId,
         Guid SocioId,
-        Guid PeriodoId);
+        Guid PeriodoId,
+        Guid CuentaAhorroId,
+        Guid ComponenteAhorroId);
 }

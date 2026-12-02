@@ -120,7 +120,12 @@ public sealed class Transaccion
         _ => throw new InvalidOperationException("Estado de transacción no reconocido."),
     };
 
-    /// <summary>Construye y valida una nueva transacción antes de su contabilización.</summary>
+    /// <summary>
+    /// Construye y valida una nueva transacción antes de su contabilización.
+    /// Cuando el tipo exige doble firma para el monto indicado, requiere simultáneamente
+    /// <paramref name="solicitudAprobacionId"/> y <paramref name="aprobadoPor"/> distinto de
+    /// <paramref name="registradoPor"/> (<c>E-TES-013</c>).
+    /// </summary>
     public static Resultado<Transaccion> Registrar(
         TipoTransaccionDatos tipo,
         string comprobante,
@@ -158,7 +163,27 @@ public sealed class Transaccion
             return Error.Funcional(CodigosError.PersistenciaValidacion, "Ingrese un número de comprobante válido.");
         }
 
-        if (registradoPor == Guid.Empty || aprobadoPor == Guid.Empty)
+        if (registradoPor == Guid.Empty)
+        {
+            return Error.Funcional(CodigosError.Seg001, "Se requiere un usuario autenticado para registrar la transacción.");
+        }
+
+        var requiereDobleFirma = tipo.RequiereDobleFirma &&
+            (tipo.MontoDobleFirma.Centavos == 0 || valor.Centavos >= tipo.MontoDobleFirma.Centavos);
+
+        if (requiereDobleFirma &&
+            (solicitudAprobacionId is null ||
+             solicitudAprobacionId == Guid.Empty ||
+             aprobadoPor is null ||
+             aprobadoPor == Guid.Empty ||
+             aprobadoPor == registradoPor))
+        {
+            return Error.Funcional(
+                CodigosError.Tes013,
+                "La operación exige doble firma mediante una solicitud aprobada y un supervisor aprobador distinto de quien registra.");
+        }
+
+        if (aprobadoPor == Guid.Empty)
         {
             return Error.Funcional(CodigosError.Seg001, "Se requiere un usuario autenticado para registrar la transacción.");
         }
@@ -166,15 +191,6 @@ public sealed class Transaccion
         if (aprobadoPor == registradoPor)
         {
             return Error.Funcional(CodigosError.PersistenciaValidacion, "El aprobador debe ser distinto de quien registra la transacción.");
-        }
-
-        if (tipo.RequiereDobleFirma &&
-            (tipo.MontoDobleFirma.Centavos == 0 || valor.Centavos >= tipo.MontoDobleFirma.Centavos) &&
-            solicitudAprobacionId is null)
-        {
-            return Error.Funcional(
-                CodigosError.Tes013,
-                "La operación supera o exige doble firma mediante una solicitud de aprobación aprobada.");
         }
 
         if ((socioId is not null && proveedorId is not null) ||

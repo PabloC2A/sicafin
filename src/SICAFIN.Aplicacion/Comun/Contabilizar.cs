@@ -68,9 +68,13 @@ public interface ITransaccionRepositorio
 /// siguen disponibles en <see cref="AsientoContable"/> y <see cref="GeneradorAsientos"/> para sus casos de uso dedicados.
 /// </para>
 /// <para>
-/// Respecto a doble firma, <paramref name="AprobadoPor"/> se valida en dominio (<c>!= RegistradoPor</c>) y contra
-/// <c>aud_solicitud_aprobacion.aprobador_id</c>, pero su persistencia con valor no nulo en <c>tes_transaccion</c>
-/// depende de la excepción controlada de esquema rastreada en el issue #64 y de los flujos consumidores (<c>SCRUM-50</c>/<c>SCRUM-47</c>).
+/// Respecto a doble firma, cuando la operación la exige se valida <paramref name="SolicitudAprobacionId"/>
+/// contra <c>aud_solicitud_aprobacion</c> y se exige un aprobador distinto del registrador tanto en dominio
+/// como al persistir <c>tes_transaccion.aprobado_por</c>, impidiendo confirmar filas incompletas con
+/// <c>aprobado_por IS NULL</c>. Mientras permanezca activo el disparador
+/// <c>trg_tes_transaccion__actor_sesion_aprobado_por_ins</c> del esquema base (issue #64), la confirmación
+/// efectiva de doble firma queda bloqueada con reversión atómica y lista para habilitarse tras la excepción
+/// controlada de esquema previa a los consumidores <c>SCRUM-50</c> y <c>SCRUM-47</c>.
 /// </para>
 /// </summary>
 public sealed record SolicitudContabilizacion(
@@ -117,6 +121,7 @@ public sealed class Contabilizar(
     ITransaccionRepositorio transacciones)
 {
     private const string TablaTransaccion = "tes_transaccion";
+    private const string CodigoErrorEfectosRequeridos = "E-COM-EFECTOS-REQUERIDOS";
     private static readonly JsonSerializerOptions OpcionesJsonCanonico = new()
     {
         WriteIndented = false,
@@ -127,10 +132,17 @@ public sealed class Contabilizar(
     /// Ejecuta <c>SD-C1</c> dentro de la transacción <c>BEGIN IMMEDIATE</c> abierta por el llamador,
     /// sin confirmar ni revertir por cuenta propia.
     /// </summary>
-    public async Task<Resultado<ResultadoContabilizacion>> EjecutarEnTransaccion(
+    public Task<Resultado<ResultadoContabilizacion>> EjecutarEnTransaccion(
         ITransaccionUnidadDeTrabajo tx,
         SolicitudContabilizacion solicitud,
-        CancellationToken ct = default)
+        CancellationToken ct = default) =>
+        EjecutarEnTransaccionInterno(tx, solicitud, tipoResuelto: null, ct);
+
+    private async Task<Resultado<ResultadoContabilizacion>> EjecutarEnTransaccionInterno(
+        ITransaccionUnidadDeTrabajo tx,
+        SolicitudContabilizacion solicitud,
+        TipoTransaccionDatos? tipoResuelto,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(tx);
         ArgumentNullException.ThrowIfNull(solicitud);
@@ -162,10 +174,21 @@ public sealed class Contabilizar(
                     "La fecha contable debe coincidir con la fecha operativa abierta de la caja (ADR-036).");
             }
 
-            var tipo = await transacciones.ObtenerTipo(tx, solicitud.TipoId, ct).ConfigureAwait(false);
+            var tipo = tipoResuelto ?? await transacciones.ObtenerTipo(tx, solicitud.TipoId, ct).ConfigureAwait(false);
             if (tipo is null)
             {
                 return Error.Funcional(CodigosError.PersistenciaReferencia, "El tipo de transacción seleccionado no existe.");
+            }
+
+            var requiereDobleFirma = tipo.RequiereDobleFirma &&
+                (tipo.MontoDobleFirma.Centavos == 0 || solicitud.Valor.Centavos >= tipo.MontoDobleFirma.Centavos);
+
+            Guid? aprobadorEfectivo = solicitud.AprobadoPor;
+            if (requiereDobleFirma && solicitud.SolicitudAprobacionId is null)
+            {
+                return Error.Funcional(
+                    CodigosError.Tes013,
+                    "La operación exige doble firma mediante una solicitud de aprobación aprobada por un supervisor.");
             }
 
             if (solicitud.SolicitudAprobacionId is { } solicitudAprobacionId)
@@ -186,6 +209,8 @@ public sealed class Contabilizar(
                         CodigosError.Tes013,
                         "El aprobador indicado no coincide con el supervisor que aprobó la solicitud.");
                 }
+
+                aprobadorEfectivo = aprobadorSolicitud.Value;
             }
 
             var periodo = await asientos.ObtenerPeriodoParaFecha(tx, fecha, ct).ConfigureAwait(false);
@@ -209,7 +234,7 @@ public sealed class Contabilizar(
                 solicitud.SocioId,
                 solicitud.ProveedorId,
                 solicitud.DocumentoSoporte,
-                solicitud.AprobadoPor,
+                aprobadorEfectivo,
                 solicitud.SolicitudAprobacionId);
             if (creacionTransaccion.EsFallo)
             {
@@ -272,6 +297,13 @@ public sealed class Contabilizar(
     /// <summary>
     /// Ejecuta <c>SD-C1</c> en una unidad de trabajo propia <c>BEGIN IMMEDIATE … COMMIT</c> con control
     /// de idempotencia sobre <c>aud_comando_procesado</c>, sin efectos operativos adicionales.
+    /// <para>
+    /// Restringida estrictamente a operaciones no auxiliares de tesorería o contabilidad (<c>TES</c>/<c>CON</c>)
+    /// que no generan movimientos en libros auxiliares. Cualquier operación de módulos auxiliares
+    /// (<c>AHO</c>, <c>CRE</c>, <c>PER</c>) es rechazada con <c>E-COM-EFECTOS-REQUERIDOS</c> antes de
+    /// insertar asientos, transacciones o comandos procesados, exigiendo el uso de
+    /// <see cref="Ejecutar{TEfecto}"/>.
+    /// </para>
     /// </summary>
     public Task<Resultado<ResultadoContabilizacion>> Ejecutar(
         ComandoContabilizacion comando,
@@ -368,7 +400,26 @@ public sealed class Contabilizar(
                 return previo;
             }
 
-            var contabilizado = await EjecutarEnTransaccion(tx, comando.Solicitud, ct).ConfigureAwait(false);
+            TipoTransaccionDatos? tipoResuelto = null;
+            if (registrarEfectos is null)
+            {
+                tipoResuelto = await transacciones.ObtenerTipo(tx, comando.Solicitud.TipoId, ct).ConfigureAwait(false);
+                if (tipoResuelto is null)
+                {
+                    await tx.Deshacer(ct).ConfigureAwait(false);
+                    return Error.Funcional(CodigosError.PersistenciaReferencia, "El tipo de transacción seleccionado no existe.");
+                }
+
+                if (RequiereEfectosOperativos(tipoResuelto))
+                {
+                    await tx.Deshacer(ct).ConfigureAwait(false);
+                    return Error.Funcional(
+                        CodigoErrorEfectosRequeridos,
+                        $"Las operaciones del módulo {tipoResuelto.Modulo} ({tipoResuelto.Codigo}) requieren registrar sus efectos operativos en la misma unidad de trabajo mediante Ejecutar<TEfecto>.");
+                }
+            }
+
+            var contabilizado = await EjecutarEnTransaccionInterno(tx, comando.Solicitud, tipoResuelto, ct).ConfigureAwait(false);
             if (contabilizado.EsFallo)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
@@ -431,6 +482,10 @@ public sealed class Contabilizar(
             }
         }
     }
+
+    private static bool RequiereEfectosOperativos(TipoTransaccionDatos tipo) =>
+        !string.Equals(tipo.Modulo.Trim(), "TES", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(tipo.Modulo.Trim(), "CON", StringComparison.OrdinalIgnoreCase);
 
     private static IReadOnlyList<PartidaAContabilizar> ResolverPartidas(SolicitudContabilizacion solicitud)
     {
