@@ -66,7 +66,7 @@ public sealed partial class InsigniaEstado : UserControl
             "vencida" or "vencido" or "expired" => "insignia-vencida",
             "anulada" or "anulado" or "cancelado" or "cancelled" => "insignia-anulada",
             "inactiva" or "inactivo" or "cerrada" or "cerrado" or "retirado" or "inactive" => "insignia-inactiva",
-            _ => "insignia-activa",
+            _ => "insignia-inactiva",
         };
 
         borde.Classes.Clear();

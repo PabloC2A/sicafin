@@ -1,10 +1,12 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Escritorio.Controles;
 using SICAFIN.Pruebas.Comun;
@@ -13,7 +15,7 @@ namespace SICAFIN.Pruebas.Nucleo;
 
 [Trait("Categoria", "Escritorio")]
 [Trait("Historia", "U-00")]
-public sealed class ControlesBasePruebas
+public sealed partial class ControlesBasePruebas
 {
     [Fact]
     [Trait("Criterio", "U-00/CA-6")]
@@ -285,4 +287,235 @@ public sealed class ControlesBasePruebas
 
             return true;
         });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task CampoBusquedaYBarraFiltros_EnlazanTextoBusquedaTwoWayPorDefecto() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var modelo = new ModeloFiltroPrueba();
+            var campo = new CampoBusqueda();
+            campo.Bind(CampoBusqueda.TextoBusquedaProperty, new Binding(nameof(ModeloFiltroPrueba.FiltroCampo)));
+
+            var barra = new BarraFiltros();
+            barra.Bind(BarraFiltros.TextoBusquedaProperty, new Binding(nameof(ModeloFiltroPrueba.FiltroBarra)));
+
+            var contenedor = new StackPanel
+            {
+                DataContext = modelo,
+                Children = { campo, barra },
+            };
+
+            var ventana = new Window { Width = 920, Height = 320, Content = contenedor };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var entradaCampo = Assert.IsType<TextBox>(campo.FindControl<TextBox>("EntradaBusqueda"));
+                entradaCampo.Text = "0102030405";
+                barra.TextoBusqueda = "Activo";
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Equal("0102030405", modelo.FiltroCampo);
+                Assert.Equal("Activo", modelo.FiltroBarra);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task CampoBusqueda_ConComandoLimpiarDeshabilitado_NoBorraTextoNiDisparaBuscar() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var busquedas = 0;
+            var limpiezas = 0;
+
+            var campo = new CampoBusqueda
+            {
+                Modo = ModoBusqueda.Explicito,
+                TextoBusqueda = "1710034065",
+                ComandoBuscar = new RelayCommand<string?>(_ => busquedas++),
+                ComandoLimpiar = new RelayCommand(() => limpiezas++, () => false),
+            };
+
+            var ventana = new Window { Width = 640, Height = 200, Content = campo };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var botonLimpiar = Assert.IsType<Button>(campo.FindControl<Button>("BotonLimpiar"));
+                Assert.True(botonLimpiar.IsVisible);
+                Assert.False(botonLimpiar.IsEnabled);
+
+                botonLimpiar.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Equal("1710034065", campo.TextoBusqueda);
+                Assert.Equal(0, limpiezas);
+                Assert.Equal(0, busquedas);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Theory]
+    [InlineData("en_mora")]
+    [InlineData("desconocido")]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task InsigniaEstado_EstadoDesconocidoUsaRespaldoNeutroInactivo(string tipoDesconocido) =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var insignia = new InsigniaEstado { Texto = "Sin clasificar", Tipo = tipoDesconocido };
+            var ventana = new Window { Width = 320, Height = 160, Content = insignia };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var borde = Assert.IsType<Border>(insignia.FindControl<Border>("BordeInsignia"));
+                Assert.Contains("insignia-inactiva", borde.Classes);
+                Assert.DoesNotContain("insignia-activa", borde.Classes);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task EncabezadoPagina_OcultaBotonesSinComandoYSeAdaptaAAnchoCompacto() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var encabezado = new EncabezadoPagina
+            {
+                Titulo = "Catálogos",
+                Subtitulo = "Consulta general",
+                RutaNavegacion = "Inicio › Administración › Catálogos",
+                ComandoRuta = new RelayCommand<string?>(_ => { }),
+                TextoAccionPrimaria = "Guardar",
+                MostrarAccionPrimaria = true,
+                TextoAccionSecundaria = "Recargar",
+                MostrarAccionSecundaria = true,
+            };
+
+            var ventana = new Window { Width = 640, Height = 260, Content = encabezado };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var primario = Assert.IsType<Button>(encabezado.FindControl<Button>("BotonPrimario"));
+                var secundario = Assert.IsType<Button>(encabezado.FindControl<Button>("BotonSecundario"));
+                var adicionales = Assert.IsType<ContentControl>(encabezado.FindControl<ContentControl>("ContenedorAccionesAdicionales"));
+                var disposicion = Assert.IsType<Grid>(encabezado.FindControl<Grid>("DisposicionEncabezado"));
+                var ruta = Assert.IsType<WrapPanel>(encabezado.FindControl<WrapPanel>("EnlacesRuta"));
+
+                Assert.False(primario.IsVisible);
+                Assert.False(secundario.IsVisible);
+                Assert.False(adicionales.IsVisible);
+                Assert.Single(disposicion.ColumnDefinitions);
+                Assert.Equal(2, disposicion.RowDefinitions.Count);
+
+                var enlaceInicial = ruta.Children.OfType<Button>().First();
+                encabezado.Subtitulo = "Subtítulo actualizado";
+                Dispatcher.UIThread.RunJobs();
+                Assert.Same(enlaceInicial, ruta.Children.OfType<Button>().First());
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task BarraFiltros_EnAnchoAngostoReubicaFiltrosEnSegundaFila() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var barra = new BarraFiltros
+            {
+                Filtros = new ComboBox { PlaceholderText = "Estado" },
+            };
+
+            var ventana = new Window { Width = 680, Height = 240, Content = barra };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var cuadricula = Assert.IsType<Grid>(barra.FindControl<Grid>("DisposicionBarra"));
+                var filtros = Assert.IsType<ScrollViewer>(barra.FindControl<ScrollViewer>("ContenedorFiltros"));
+                Assert.Equal(2, cuadricula.RowDefinitions.Count);
+                Assert.Equal(1, Grid.GetRow(filtros));
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task TarjetaKpi_OcultaCadenasVaciasYActualizaTendenciaSinError() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var tarjeta = new TarjetaKpi
+            {
+                Etiqueta = "CARTERA",
+                Valor = "0",
+                Subtexto = string.Empty,
+                TextoTendencia = string.Empty,
+            };
+
+            var ventana = new Window { Width = 380, Height = 220, Content = tarjeta };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var subtexto = Assert.IsType<TextBlock>(tarjeta.FindControl<TextBlock>("TextoSubtextoBloque"));
+                var tendencia = Assert.IsType<TextBlock>(tarjeta.FindControl<TextBlock>("TextoTendenciaBloque"));
+                Assert.False(subtexto.IsVisible);
+                Assert.False(tendencia.IsVisible);
+
+                tarjeta.TipoTendencia = "positiva";
+                tarjeta.TipoTendencia = "advertencia";
+                tarjeta.Acento = Brushes.SteelBlue;
+                tarjeta.Acento = null;
+                Dispatcher.UIThread.RunJobs();
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    private sealed partial class ModeloFiltroPrueba : ObservableObject
+    {
+        [ObservableProperty]
+        public partial string FiltroCampo { get; set; } = string.Empty;
+
+        [ObservableProperty]
+        public partial string FiltroBarra { get; set; } = string.Empty;
+    }
 }

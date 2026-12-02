@@ -1,5 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 
@@ -38,6 +40,9 @@ public sealed partial class TarjetaKpi : UserControl
     /// <summary>Propiedad del pincel opcional de acento para la barra lateral.</summary>
     public static readonly StyledProperty<IBrush?> AcentoProperty =
         AvaloniaProperty.Register<TarjetaKpi, IBrush?>(nameof(Acento));
+
+    private BindingExpressionBase? _suscripcionAcento;
+    private BindingExpressionBase? _suscripcionTendencia;
 
     /// <summary>Icono vectorial mostrado en el encabezado de la tarjeta.</summary>
     public IconoSicafin Icono
@@ -102,6 +107,24 @@ public sealed partial class TarjetaKpi : UserControl
     }
 
     /// <inheritdoc />
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        ActualizarAcento();
+        ActualizarTendencia();
+    }
+
+    /// <inheritdoc />
+    protected override void OnUnloaded(RoutedEventArgs e)
+    {
+        _suscripcionAcento?.Dispose();
+        _suscripcionAcento = null;
+        _suscripcionTendencia?.Dispose();
+        _suscripcionTendencia = null;
+        base.OnUnloaded(e);
+    }
+
+    /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -122,13 +145,16 @@ public sealed partial class TarjetaKpi : UserControl
             return;
         }
 
+        _suscripcionAcento?.Dispose();
+        _suscripcionAcento = null;
+
         if (Acento is { } pincel)
         {
             barra.Background = pincel;
             return;
         }
 
-        barra.Bind(Border.BackgroundProperty, new DynamicResourceExtension("ColorSecundario"));
+        _suscripcionAcento = barra.Bind(Border.BackgroundProperty, new DynamicResourceExtension("ColorSecundario"));
     }
 
     private void ActualizarTendencia()
@@ -138,6 +164,9 @@ public sealed partial class TarjetaKpi : UserControl
             return;
         }
 
+        _suscripcionTendencia?.Dispose();
+        _suscripcionTendencia = null;
+
         var claveRecurso = (TipoTendencia ?? string.Empty).Trim().ToLowerInvariant() switch
         {
             "positiva" or "alza" or "exito" => "ColorExitoOscuro",
@@ -146,6 +175,6 @@ public sealed partial class TarjetaKpi : UserControl
             _ => "ColorTextoSecundario",
         };
 
-        texto.Bind(TextBlock.ForegroundProperty, new DynamicResourceExtension(claveRecurso));
+        _suscripcionTendencia = texto.Bind(TextBlock.ForegroundProperty, new DynamicResourceExtension(claveRecurso));
     }
 }

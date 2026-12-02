@@ -185,13 +185,14 @@ public sealed partial class EncabezadoPagina : UserControl
     {
         InitializeComponent();
         ActualizarVisibilidad();
+        ActualizarEnlacesRuta();
     }
 
     /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == ComandoRutaProperty)
+        if (change.Property == ComandoRutaProperty || change.Property == RutaNavegacionProperty)
         {
             ActualizarEnlacesRuta();
         }
@@ -203,10 +204,11 @@ public sealed partial class EncabezadoPagina : UserControl
 
         if (change.Property == MostrarAccionPrimariaProperty
             || change.Property == TextoAccionPrimariaProperty
+            || change.Property == ComandoAccionPrimariaProperty
             || change.Property == MostrarAccionSecundariaProperty
             || change.Property == TextoAccionSecundariaProperty
-            || change.Property == SubtituloProperty
-            || change.Property == RutaNavegacionProperty)
+            || change.Property == ComandoAccionSecundariaProperty
+            || change.Property == SubtituloProperty)
         {
             ActualizarVisibilidad();
         }
@@ -245,20 +247,22 @@ public sealed partial class EncabezadoPagina : UserControl
     {
         if (this.FindControl<Button>("BotonPrimario") is { } primario)
         {
-            primario.IsVisible = MostrarAccionPrimaria && !string.IsNullOrWhiteSpace(TextoAccionPrimaria);
+            primario.IsVisible = MostrarAccionPrimaria
+                && !string.IsNullOrWhiteSpace(TextoAccionPrimaria)
+                && ComandoAccionPrimaria is not null;
         }
 
         if (this.FindControl<Button>("BotonSecundario") is { } secundario)
         {
-            secundario.IsVisible = MostrarAccionSecundaria && !string.IsNullOrWhiteSpace(TextoAccionSecundaria);
+            secundario.IsVisible = MostrarAccionSecundaria
+                && !string.IsNullOrWhiteSpace(TextoAccionSecundaria)
+                && ComandoAccionSecundaria is not null;
         }
 
         if (this.FindControl<TextBlock>("TextoSubtitulo") is { } subtitulo)
         {
             subtitulo.IsVisible = !string.IsNullOrWhiteSpace(Subtitulo);
         }
-
-        ActualizarEnlacesRuta();
     }
 
     private void ActualizarEnlacesRuta()

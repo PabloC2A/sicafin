@@ -1,4 +1,8 @@
-﻿using System.Collections.Concurrent;
+﻿// Procedencia de geometrías vectoriales (DEC-88 / U-00 CA-10):
+// Rutas SVG 24x24 adaptadas de Material Design Icons (https://pictogrammers.com/library/mdi/),
+// Copyright Pictogrammers Contributors, bajo licencia Apache-2.0.
+
+using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Globalization;
 using Avalonia.Data.Converters;

@@ -6,10 +6,8 @@
   <UserControl.Styles>
     <Style Selector="Button.enlace-ruta">
       <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Opacity" Value="0.9" />
     </Style>
     <Style Selector="Button.enlace-ruta:pointerover">
-      <Setter Property="Opacity" Value="1" />
       <Setter Property="TextBlock.TextDecorations" Value="Underline" />
     </Style>
     <Style Selector="Button.enlace-ruta:focus-visible">
@@ -50,7 +48,10 @@
                Orientation="Horizontal"
                VerticalAlignment="Center"
                AutomationProperties.Name="Acciones de la página">
-      <ContentControl Content="{Binding #Raiz.AccionesAdicionales}" Margin="0,0,10,8" />
+      <ContentControl x:Name="ContenedorAccionesAdicionales"
+                      Content="{Binding #Raiz.AccionesAdicionales}"
+                      IsVisible="{Binding #Raiz.AccionesAdicionales, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      Margin="0,0,10,8" />
       <Button x:Name="BotonSecundario"
               Classes="boton-secundario"
               AutomationProperties.Name="{Binding #Raiz.TextoAccionSecundaria}"

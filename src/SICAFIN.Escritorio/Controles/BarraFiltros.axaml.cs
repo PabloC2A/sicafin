@@ -1,6 +1,7 @@
 ﻿using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 
 namespace SICAFIN.Escritorio.Controles;
 
@@ -11,7 +12,10 @@ public sealed partial class BarraFiltros : UserControl
 {
     /// <summary>Propiedad del texto de búsqueda enlazado con el campo interno.</summary>
     public static readonly StyledProperty<string> TextoBusquedaProperty =
-        AvaloniaProperty.Register<BarraFiltros, string>(nameof(TextoBusqueda), string.Empty);
+        AvaloniaProperty.Register<BarraFiltros, string>(
+            nameof(TextoBusqueda),
+            string.Empty,
+            defaultBindingMode: BindingMode.TwoWay);
 
     /// <summary>Propiedad del texto orientativo del cuadro de búsqueda.</summary>
     public static readonly StyledProperty<string> MarcadorBusquedaProperty =

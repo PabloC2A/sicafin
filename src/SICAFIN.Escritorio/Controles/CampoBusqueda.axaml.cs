@@ -1,6 +1,7 @@
 ﻿using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
@@ -14,7 +15,12 @@ public sealed partial class CampoBusqueda : UserControl
 {
     /// <summary>Propiedad del texto de búsqueda capturado.</summary>
     public static readonly StyledProperty<string> TextoBusquedaProperty =
-        AvaloniaProperty.Register<CampoBusqueda, string>(nameof(TextoBusqueda), string.Empty);
+        AvaloniaProperty.Register<CampoBusqueda, string>(
+            nameof(TextoBusqueda),
+            string.Empty,
+            defaultBindingMode: BindingMode.TwoWay);
+
+    private ICommand? _comandoLimpiarSuscrito;
 
     /// <summary>Propiedad del texto orientativo mostrado cuando el campo está vacío.</summary>
     public static readonly StyledProperty<string> MarcadorPosicionProperty =
@@ -111,11 +117,17 @@ public sealed partial class CampoBusqueda : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == ComandoLimpiarProperty && IsLoaded)
+        {
+            SuscribirComandoLimpiar();
+        }
+
         if (change.Property == TextoBusquedaProperty
             || change.Property == ModoProperty
             || change.Property == MostrarBotonBuscarProperty
             || change.Property == MostrarBotonLimpiarProperty
-            || change.Property == ComandoBuscarProperty)
+            || change.Property == ComandoBuscarProperty
+            || change.Property == ComandoLimpiarProperty)
         {
             ActualizarVisibilidadBotones();
         }
@@ -130,6 +142,9 @@ public sealed partial class CampoBusqueda : UserControl
             entrada.KeyDown -= AlPresionarTecla;
             entrada.KeyDown += AlPresionarTecla;
         }
+
+        SuscribirComandoLimpiar();
+        ActualizarVisibilidadBotones();
     }
 
     /// <inheritdoc />
@@ -140,6 +155,7 @@ public sealed partial class CampoBusqueda : UserControl
             entrada.KeyDown -= AlPresionarTecla;
         }
 
+        DesuscribirComandoLimpiar();
         base.OnUnloaded(e);
     }
 
@@ -154,16 +170,50 @@ public sealed partial class CampoBusqueda : UserControl
 
     private void AlLimpiar(object? sender, RoutedEventArgs e)
     {
-        TextoBusqueda = string.Empty;
-        if (ComandoLimpiar?.CanExecute(null) == true)
+        if (ComandoLimpiar is { } comandoLimpiar)
         {
-            ComandoLimpiar.Execute(null);
+            if (!comandoLimpiar.CanExecute(null))
+            {
+                return;
+            }
+
+            TextoBusqueda = string.Empty;
+            comandoLimpiar.Execute(null);
+            return;
         }
-        else if (Modo == ModoBusqueda.Explicito && ComandoBuscar?.CanExecute(TextoBusqueda) == true)
+
+        TextoBusqueda = string.Empty;
+        if (Modo == ModoBusqueda.Explicito && ComandoBuscar?.CanExecute(TextoBusqueda) == true)
         {
             ComandoBuscar.Execute(TextoBusqueda);
         }
     }
+
+    private void SuscribirComandoLimpiar()
+    {
+        if (ReferenceEquals(_comandoLimpiarSuscrito, ComandoLimpiar))
+        {
+            return;
+        }
+
+        DesuscribirComandoLimpiar();
+        if (ComandoLimpiar is { } comando)
+        {
+            comando.CanExecuteChanged += AlCambiarEjecucionLimpiar;
+            _comandoLimpiarSuscrito = comando;
+        }
+    }
+
+    private void DesuscribirComandoLimpiar()
+    {
+        if (_comandoLimpiarSuscrito is { } comando)
+        {
+            comando.CanExecuteChanged -= AlCambiarEjecucionLimpiar;
+            _comandoLimpiarSuscrito = null;
+        }
+    }
+
+    private void AlCambiarEjecucionLimpiar(object? sender, EventArgs e) => ActualizarVisibilidadBotones();
 
     private void ActualizarVisibilidadBotones()
     {
@@ -175,6 +225,7 @@ public sealed partial class CampoBusqueda : UserControl
         if (this.FindControl<Button>("BotonLimpiar") is { } limpiar)
         {
             limpiar.IsVisible = MostrarBotonLimpiar && !string.IsNullOrEmpty(TextoBusqueda);
+            limpiar.IsEnabled = ComandoLimpiar?.CanExecute(null) ?? true;
         }
     }
 }

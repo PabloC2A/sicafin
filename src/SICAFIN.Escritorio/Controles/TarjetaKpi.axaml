@@ -34,16 +34,17 @@
                    Classes="kpi-valor"
                    Text="{Binding #Raiz.Valor}"
                    TextWrapping="Wrap" />
-        <TextBlock Grid.Row="2"
+        <TextBlock x:Name="TextoSubtextoBloque"
+                   Grid.Row="2"
                    Classes="kpi-subtexto"
                    Text="{Binding #Raiz.Subtexto}"
-                   IsVisible="{Binding #Raiz.Subtexto, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                   IsVisible="{Binding #Raiz.Subtexto, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock x:Name="TextoTendenciaBloque"
                    Grid.Row="3"
                    FontWeight="SemiBold"
                    FontSize="{DynamicResource TamanoTextoLeyenda}"
                    Text="{Binding #Raiz.TextoTendencia}"
-                   IsVisible="{Binding #Raiz.TextoTendencia, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                   IsVisible="{Binding #Raiz.TextoTendencia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       </Grid>
     </Grid>
   </Border>
