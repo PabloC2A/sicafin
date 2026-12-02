@@ -1,4 +1,4 @@
-﻿namespace SICAFIN.Escritorio.Controles;
+﻿namespace SICAFIN.Escritorio.Controles.Primitivos;
 
 /// <summary>Catálogo cerrado de iconos vectoriales institucionales sin dependencias externas.</summary>
 public enum IconoSicafin

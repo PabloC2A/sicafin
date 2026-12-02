@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ctr="using:SICAFIN.Escritorio.Controles"
-             x:Class="SICAFIN.Escritorio.Controles.EstadoVacio"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Controles.Primitivos.EstadoVacio"
              x:Name="Raiz">
   <Border Classes="tarjeta"
           AutomationProperties.Name="{Binding #Raiz.Titulo}"
@@ -17,8 +17,8 @@
               CornerRadius="32"
               Background="{DynamicResource ColorSuperficieSecundaria}"
               HorizontalAlignment="Center"
-              IsVisible="{Binding #Raiz.Icono, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static ctr:IconoSicafin.Ninguno}}">
-        <PathIcon Data="{Binding #Raiz.Icono, Converter={x:Static ctr:IconoAGeometriaConverter.Instancia}}"
+              IsVisible="{Binding #Raiz.Icono, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static prim:IconoSicafin.Ninguno}}">
+        <PathIcon Data="{Binding #Raiz.Icono, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
                   Width="32"
                   Height="32"
                   Foreground="{DynamicResource ColorPrimario}"

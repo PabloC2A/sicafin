@@ -2,7 +2,7 @@
 using Avalonia;
 using Avalonia.Controls;
 
-namespace SICAFIN.Escritorio.Controles;
+namespace SICAFIN.Escritorio.Controles.Primitivos;
 
 /// <summary>
 /// Tarjeta informativa para listados o vistas sin registros disponibles, con acción primaria opcional.

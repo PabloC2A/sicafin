@@ -8,7 +8,7 @@ using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 
-namespace SICAFIN.Escritorio.Controles;
+namespace SICAFIN.Escritorio.Controles.Primitivos;
 
 /// <summary>
 /// Registro de geometrías vectoriales 24×24 para <see cref="IconoSicafin"/>; garantiza renderizado
