@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.Globalization;
+using System.Net;
 using System.Net.Http;
 using System.Net.Security;
 using System.Reflection;
@@ -13,6 +14,8 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.Puertos;
@@ -87,14 +90,196 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
         Assert.Equal("DESBLOQUEAR", desbloqueo.Valor.Accion);
         Assert.Equal("ACTIVO", desbloqueo.Valor.Estado);
         Assert.Null(desbloqueo.Valor.FechaBaja);
+        // Decisión PO (Issue #60 diferido a V2: debe_cambiar_clave + RPC CambiarClave): en V1 es false
+        // y se exige nueva autenticación revocando las sesiones activas previas.
         Assert.False(desbloqueo.Valor.RequiereCambioClave);
         Assert.Equal(0, desbloqueo.Valor.IntentosFallidosActuales);
+        Assert.Equal(1, desbloqueo.Valor.SesionesCerradas);
 
         var reingreso = await servicioLogin.IniciarSesion(
             new IniciarSesionComando(Guid.CreateVersion7(), "cajero.ca1", claveUsuario, "127.0.0.1", "escritorio"),
             ct);
         Assert.True(reingreso.EsExito);
         Assert.Equal("cajero.ca1", reingreso.Valor.NombreUsuario);
+
+        using var cnFinal = AbrirConexionDirecta();
+        Assert.Equal(0L, await cnFinal.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-142/CA-1")]
+    [Trait("Criterio", "SCRUM-142/CA-4")]
+    public async Task Desbloquear_UsuarioBloqueadoConSesionesActivas_RevocaSesionesRechazaTokenPrevioYExigeNuevoIngreso()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string claveUsuario = "Clave!CajeroSes#2026";
+        var derivador = new DerivadorClaves();
+        var hashUsuario = derivador.Derivar(claveUsuario);
+        var hashAdmin = derivador.Derivar("Clave!AdminSes#2026");
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 14, 0, 0, TimeSpan.Zero));
+        var contextoSesion = new ContextoSesionPruebas();
+
+        var (_, adminId, sesionAdminId) = SembrarUsuarioConSesion(
+            "admin.desbloq.ses",
+            hashAdmin,
+            "0102030930",
+            "ACTIVO",
+            RolAdminId,
+            [Usuario.PermisoDesbloquearODarDeBaja]);
+        var (_, cajeroId, _) = SembrarUsuarioConSesion(
+            "cajero.desbloq.ses",
+            hashUsuario,
+            "0102030931",
+            "ACTIVO",
+            RolCajeroId,
+            ["d1.depositar"],
+            abrirSesion: false);
+
+        // Siembra adicionalmente una sesión histórica ya cerrada para comprobar que no dispara E-AUD-003 ni altera el conteo.
+        var sesionHistoricaCerradaId = Guid.CreateVersion7();
+        const string finHistorico = "2026-11-26T11:30:00.000Z";
+        using (var cnSeed = AbrirConexionDirecta())
+        {
+            using var txSeed = cnSeed.BeginTransaction(deferred: false);
+            cnSeed.Execute(
+                """
+                INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, fin, ip, dispositivo, resultado, huella_token)
+                VALUES (@sid, @uid, '2026-11-26T10:00:00.000Z', @fin, '127.0.0.1', 'terminal-previo', 'EXITO', @huella);
+                """,
+                new
+                {
+                    sid = sesionHistoricaCerradaId.ToString("D"),
+                    uid = cajeroId.ToString("D"),
+                    fin = finHistorico,
+                    huella = SesionActual.CalcularHuellaToken(SesionActual.GenerarTokenOpaco()),
+                },
+                txSeed);
+            txSeed.Commit();
+        }
+
+        var (uowLogin, fabrica) = CrearUnidadDeTrabajoConFabrica(contextoSesion, reloj);
+        var servicioLogin = new ServicioIniciarSesion(
+            uowLogin,
+            new UsuarioRepositorio(new ConsultaSql(fabrica)),
+            new SesionUsuarioRepositorio(),
+            new DerivadorClaves(),
+            contextoSesion,
+            reloj,
+            maxIntentosFallidos: 5);
+        var validadorSesion = new ValidadorSesion(
+            fabrica,
+            Options.Create(new OpcionesSeguridad { MinutosInactividad = 30 }),
+            NullLogger<ValidadorSesion>.Instance,
+            reloj);
+
+        // 1. El usuario abre dos sesiones activas legítimas antes del bloqueo.
+        var login1 = await servicioLogin.IniciarSesion(
+            new IniciarSesionComando(Guid.CreateVersion7(), "cajero.desbloq.ses", claveUsuario, "127.0.0.1", "terminal-1"),
+            ct);
+        var login2 = await servicioLogin.IniciarSesion(
+            new IniciarSesionComando(Guid.CreateVersion7(), "cajero.desbloq.ses", claveUsuario, "127.0.0.1", "terminal-2"),
+            ct);
+        Assert.True(login1.EsExito);
+        Assert.True(login2.EsExito);
+        Assert.False(string.IsNullOrWhiteSpace(login1.Valor.TokenSesion));
+        Assert.False(string.IsNullOrWhiteSpace(login2.Valor.TokenSesion));
+
+        validadorSesion.RegistrarActividad(login1.Valor.SesionUsuarioId);
+        validadorSesion.RegistrarActividad(login2.Valor.SesionUsuarioId);
+        Assert.True((await validadorSesion.ValidarToken(login1.Valor.TokenSesion, ct)).EsValida);
+        Assert.True((await validadorSesion.ValidarToken(login2.Valor.TokenSesion, ct)).EsValida);
+
+        // 2. Cinco intentos fallidos bloquean la cuenta manteniendo las dos sesiones previas aún sin fecha de fin.
+        reloj.Advance(TimeSpan.FromMinutes(1));
+        for (var i = 0; i < 5; i++)
+        {
+            var fallo = await servicioLogin.IniciarSesion(
+                new IniciarSesionComando(Guid.CreateVersion7(), "cajero.desbloq.ses", "ClaveIncorrecta!", "127.0.0.1", "terminal-atacante"),
+                ct);
+            Assert.True(fallo.EsFallo);
+        }
+
+        using (var cnBloq = AbrirConexionDirecta())
+        {
+            Assert.Equal("BLOQUEADO", await cnBloq.ExecuteScalarAsync<string>(
+                "SELECT estado FROM aud_usuario WHERE usuario_id = @id;",
+                new { id = cajeroId.ToString("D") }));
+            Assert.Equal(2L, await cnBloq.ExecuteScalarAsync<long>(
+                """
+                SELECT COUNT(*) FROM aud_sesion_usuario
+                WHERE usuario_id = @id
+                  AND resultado = 'EXITO'
+                  AND fin IS NULL;
+                """,
+                new { id = cajeroId.ToString("D") }));
+        }
+
+        // 3. El administrador desbloquea al usuario: en la misma transacción revoca todas sus sesiones activas.
+        reloj.Advance(TimeSpan.FromMinutes(1));
+        var instanteDesbloqueoEsperado = reloj.GetUtcNow().ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
+        EstablecerSesionActor(contextoSesion, adminId, sesionAdminId);
+        var servicioAcceso = CrearServicioAcceso(contextoSesion, reloj);
+
+        var desbloqueo = await servicioAcceso.GestionarAcceso(
+            new GestionarAccesoUsuarioComando(Guid.CreateVersion7(), cajeroId, AccionAccesoUsuario.Desbloquear),
+            ct);
+
+        Assert.True(desbloqueo.EsExito);
+        Assert.Equal("DESBLOQUEAR", desbloqueo.Valor.Accion);
+        Assert.Equal("ACTIVO", desbloqueo.Valor.Estado);
+        Assert.Null(desbloqueo.Valor.FechaBaja);
+        // Decisión PO (Issue #60 diferido a V2: columna debe_cambiar_clave + RPC CambiarClave):
+        // RequiereCambioClave es false en V1 y el reingreso se exige mediante revocación de sesiones activas.
+        Assert.False(desbloqueo.Valor.RequiereCambioClave);
+        Assert.Equal(0, desbloqueo.Valor.IntentosFallidosActuales);
+        Assert.Equal(0, desbloqueo.Valor.RolesCerrados);
+        Assert.Equal(2, desbloqueo.Valor.SesionesCerradas);
+
+        // 4. aud_sesion_usuario refleja el cierre de las dos sesiones abiertas y conserva intacta la histórica.
+        using (var cnDesbloq = AbrirConexionDirecta())
+        {
+            Assert.Equal(0L, await cnDesbloq.ExecuteScalarAsync<long>(
+                """
+                SELECT COUNT(*) FROM aud_sesion_usuario
+                WHERE usuario_id = @id
+                  AND resultado = 'EXITO'
+                  AND fin IS NULL;
+                """,
+                new { id = cajeroId.ToString("D") }));
+            Assert.Equal(instanteDesbloqueoEsperado, await cnDesbloq.ExecuteScalarAsync<string?>(
+                "SELECT fin FROM aud_sesion_usuario WHERE sesion_usuario_id = @sid;",
+                new { sid = login1.Valor.SesionUsuarioId.ToString("D") }));
+            Assert.Equal(instanteDesbloqueoEsperado, await cnDesbloq.ExecuteScalarAsync<string?>(
+                "SELECT fin FROM aud_sesion_usuario WHERE sesion_usuario_id = @sid;",
+                new { sid = login2.Valor.SesionUsuarioId.ToString("D") }));
+            Assert.Equal(finHistorico, await cnDesbloq.ExecuteScalarAsync<string?>(
+                "SELECT fin FROM aud_sesion_usuario WHERE sesion_usuario_id = @sid;",
+                new { sid = sesionHistoricaCerradaId.ToString("D") }));
+            Assert.Equal(0L, await cnDesbloq.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+        }
+
+        // 5. ValidadorSesion rechaza ambos tokens previos aunque el usuario ya esté ACTIVO y dentro de la ventana de inactividad.
+        var validacionPrevia1 = await validadorSesion.ValidarToken(login1.Valor.TokenSesion, ct);
+        var validacionPrevia2 = await validadorSesion.ValidarToken(login2.Valor.TokenSesion, ct);
+        Assert.False(validacionPrevia1.EsValida);
+        Assert.Equal("E-SEG-SESION", validacionPrevia1.CodigoError);
+        Assert.False(validacionPrevia2.EsValida);
+        Assert.Equal("E-SEG-SESION", validacionPrevia2.CodigoError);
+
+        // 6. El usuario debe autenticarse nuevamente para obtener una sesión activa válida.
+        reloj.Advance(TimeSpan.FromSeconds(10));
+        var reingreso = await servicioLogin.IniciarSesion(
+            new IniciarSesionComando(Guid.CreateVersion7(), "cajero.desbloq.ses", claveUsuario, "127.0.0.1", "terminal-nuevo"),
+            ct);
+        Assert.True(reingreso.EsExito);
+        Assert.NotEqual(login1.Valor.SesionUsuarioId, reingreso.Valor.SesionUsuarioId);
+        Assert.NotEqual(login2.Valor.SesionUsuarioId, reingreso.Valor.SesionUsuarioId);
+        Assert.False(string.IsNullOrWhiteSpace(reingreso.Valor.TokenSesion));
+
+        validadorSesion.RegistrarActividad(reingreso.Valor.SesionUsuarioId);
+        var validacionNueva = await validadorSesion.ValidarToken(reingreso.Valor.TokenSesion, ct);
+        Assert.True(validacionNueva.EsValida);
+        Assert.Equal(reingreso.Valor.SesionUsuarioId, validacionNueva.Sesion!.SesionId);
 
         using var cnFinal = AbrirConexionDirecta();
         Assert.Equal(0L, await cnFinal.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
@@ -241,6 +426,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
             new GestionarAccesoUsuarioComando(comandoId, cajero1Id, AccionAccesoUsuario.Desbloquear),
             ct);
         Assert.True(primera.EsExito);
+        Assert.Equal(0, primera.Valor.SesionesCerradas);
 
         long eventosDespuesPrimera;
         using (var cn = AbrirConexionDirecta())
@@ -726,7 +912,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
         using (var cn = fabrica.Abrir())
         {
             SembrarEnConexion(cn, "admin.grpc", hashAdmin, "0102030918", "ACTIVO", RolAdminId, [Usuario.PermisoDesbloquearODarDeBaja]);
-            cajeroBloqueadoId = SembrarEnConexion(cn, "cajero.grpc.bloq", hashCajero, "0102030919", "BLOQUEADO", RolCajeroId, ["d1.depositar"]);
+            cajeroBloqueadoId = SembrarEnConexion(cn, "cajero.grpc.bloq", hashCajero, "0102030919", "ACTIVO", RolCajeroId, ["d1.depositar"]);
             cajeroActivoId = SembrarEnConexion(cn, "cajero.grpc.act", hashCajero, "0102030920", "ACTIVO", RolCajeroId, ["d1.depositar"]);
         }
 
@@ -818,7 +1004,35 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
             Assert.True((bool)LeerCampo(loginCajero, "exito"));
             var tokenCajero = (string)LeerCampo(loginCajero, "token_sesion");
 
-            // 3. Desbloqueo real vía gRPC/TLS.
+            var loginCajeroBloq = await InvocarUnaryAsync(
+                invocador,
+                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "IniciarSesion",
+                MensajeContrato(
+                    "D13.IniciarSesionSolicitud",
+                    ("comando_id", MensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
+                    ("nombre_usuario", "cajero.grpc.bloq"),
+                    ("contrasenia", claveCajero),
+                    ("ip", "127.0.0.1"),
+                    ("dispositivo", "caja-2")),
+                "D13.IniciarSesionRespuesta",
+                tokenSesion: null,
+                ct);
+            Assert.True((bool)LeerCampo(loginCajeroBloq, "exito"));
+            var tokenCajeroBloqPrevio = (string)LeerCampo(loginCajeroBloq, "token_sesion");
+
+            // Simula el bloqueo de la cuenta mientras conserva una sesión abierta previa.
+            using (var cnBloq = fabrica.Abrir())
+            {
+                using var txBloq = cnBloq.BeginTransaction(deferred: false);
+                cnBloq.Execute(
+                    "UPDATE aud_usuario SET estado = 'BLOQUEADO' WHERE usuario_id = @id;",
+                    new { id = cajeroBloqueadoId.ToString("D") },
+                    txBloq);
+                txBloq.Commit();
+            }
+
+            // 3. Desbloqueo real vía gRPC/TLS: revoca la sesión abierta previa y exige nueva autenticación.
             var respDesbloqueo = await InvocarUnaryAsync(
                 invocador,
                 "sicafin.d13.v1.ServicioSeguridadYAdministracion",
@@ -849,8 +1063,38 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
 
             Assert.True((bool)LeerCampo(respDesbloqueo, "exito"));
             Assert.Equal("ACTIVO", (string)LeerCampo(respDesbloqueo, "estado"));
+            // Decisión PO (Issue #60 diferido a V2): requiere_cambio_clave es false en V1.
             Assert.False((bool)LeerCampo(respDesbloqueo, "requiere_cambio_clave"));
             Assert.Equal(0, (int)LeerCampo(respDesbloqueo, "intentos_fallidos_actuales"));
+            Assert.Equal(1, (int)LeerCampo(respDesbloqueo, "sesiones_cerradas"));
+
+            // El token previo del usuario desbloqueado queda rechazado por ValidadorSesion y debe autenticarse de nuevo.
+            var exTokenDesbloqRevocado = await Assert.ThrowsAsync<RpcException>(() => InvocarUnaryAsync(
+                invocador,
+                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "ObtenerConfiguracionInstitucional",
+                MensajeContrato("D13.ObtenerConfiguracionInstitucionalSolicitud"),
+                "D13.ObtenerConfiguracionInstitucionalRespuesta",
+                tokenCajeroBloqPrevio,
+                ct));
+            Assert.Equal(StatusCode.Unauthenticated, exTokenDesbloqRevocado.StatusCode);
+
+            var reingresoBloq = await InvocarUnaryAsync(
+                invocador,
+                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "IniciarSesion",
+                MensajeContrato(
+                    "D13.IniciarSesionSolicitud",
+                    ("comando_id", MensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
+                    ("nombre_usuario", "cajero.grpc.bloq"),
+                    ("contrasenia", claveCajero),
+                    ("ip", "127.0.0.1"),
+                    ("dispositivo", "caja-2-nuevo")),
+                "D13.IniciarSesionRespuesta",
+                tokenSesion: null,
+                ct);
+            Assert.True((bool)LeerCampo(reingresoBloq, "exito"));
+            Assert.NotEqual(tokenCajeroBloqPrevio, (string)LeerCampo(reingresoBloq, "token_sesion"));
 
             // 4. Baja definitiva vía gRPC/TLS revoca la sesión abierta del cajero de forma inmediata.
             var respBaja = await InvocarUnaryAsync(

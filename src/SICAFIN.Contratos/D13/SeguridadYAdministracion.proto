@@ -540,15 +540,22 @@ message GestionarAccesoUsuarioSolicitud {
 }
 
 // Resultado del desbloqueo o baja definitiva de un usuario.
+// Al desbloquear se reinicia el contador de intentos fallidos y se revocan las sesiones
+// activas (sesiones_cerradas) para exigir nueva autenticación. Por decisión de alcance del PO,
+// el cambio obligatorio de clave en el siguiente ingreso (Issue #60: columna debe_cambiar_clave
+// y RPC CambiarClave) queda diferido a V2 sin alterar database/** en V1; requiere_cambio_clave
+// retorna false en V1 y se conserva en el contrato para V2.
 message GestionarAccesoUsuarioRespuesta {
   bool exito = 1;
   string usuario_id = 2;
   string nombre_usuario = 3;
   string estado = 4;
   string fecha_baja = 5;
+  // Decisión PO (Issue #60 diferido a V2): retorna false en V1 y se conserva en el contrato para V2.
   bool requiere_cambio_clave = 6;
   int32 intentos_fallidos_actuales = 7;
   int32 roles_cerrados = 8;
+  // Total de sesiones activas revocadas en aud_sesion_usuario (aplica tanto a desbloqueo como a baja).
   int32 sesiones_cerradas = 9;
   sicafin.comun.v1.Error error = 10;
 }
