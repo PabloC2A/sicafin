@@ -105,7 +105,7 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 IsVisible="{Binding MostrarSesionSinModulos}">
-          <StackPanel Spacing="10" HorizontalAlignment="Center">
+          <StackPanel Spacing="10" HorizontalAlignment="Center" IsVisible="{Binding MostrarSesionSinModulos}">
             <TextBlock Text="Sesión iniciada"
                        Classes="titulo-seccion"
                        TextAlignment="Center"
