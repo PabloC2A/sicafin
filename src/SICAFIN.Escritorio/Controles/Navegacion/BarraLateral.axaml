@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Escritorio"
+             xmlns:nav="using:SICAFIN.Escritorio.Navegacion"
+             xmlns:navc="using:SICAFIN.Escritorio.Controles.Navegacion"
+             x:Class="SICAFIN.Escritorio.Controles.Navegacion.BarraLateral"
+             x:DataType="vm:MainWindowViewModel"
+             x:Name="RaizBarraLateral"
+             Width="{Binding AnchoBarraLateral}">
+  <UserControl.Styles>
+    <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/BarraLateral.axaml" />
+  </UserControl.Styles>
+
+  <Border x:Name="SuperficieBarraLateral"
+          Background="{DynamicResource ColorFondoBarraLateral}"
+          BorderBrush="{DynamicResource ColorSeparadorBarraLateral}"
+          BorderThickness="1"
+          CornerRadius="20"
+          BoxShadow="{DynamicResource SombraTarjeta}"
+          ClipToBounds="True">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+
+      <!-- Identidad institucional en cabecera del panel -->
+      <Border Grid.Row="0" Padding="14,16,14,12">
+        <Grid>
+          <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding BarraLateralExpandida}">
+            <Image Source="/Assets/Logos/sicafinSidebar.png" Width="38" Height="44" Stretch="Uniform" />
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="SICAFIN" Classes="barra-lateral-marca-titulo" />
+              <TextBlock Text="Sistema financiero" Classes="barra-lateral-leyenda" />
+            </StackPanel>
+          </StackPanel>
+          <Image Source="/Assets/Logos/sicafinSidebar.png"
+                 Width="32" Height="36" Stretch="Uniform"
+                 HorizontalAlignment="Center"
+                 IsVisible="{Binding BarraLateralColapsada}" />
+        </Grid>
+      </Border>
+
+      <Border Grid.Row="1"
+              Height="1"
+              Margin="16,0"
+              Background="{DynamicResource ColorSeparadorBarraLateral}" />
+
+      <ScrollViewer Grid.Row="2"
+                    Margin="0,6,0,0"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+        <ListBox x:Name="ListaPantallas"
+                 Classes="lista-barra-lateral"
+                 Classes.colapsada="{Binding BarraLateralColapsada}"
+                 ItemsSource="{Binding Pantallas}"
+                 SelectedItem="{Binding PantallaActiva, Mode=TwoWay}"
+                 AutomationProperties.Name="Navegación de módulos">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="nav:IPantalla">
+              <Grid ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding Titulo}">
+                <PathIcon Grid.Column="0"
+                          Data="{Binding Modulo, Converter={x:Static navc:ModuloAIconoConverter.Instancia}}"
+                          Width="18" Height="18"
+                          VerticalAlignment="Center"
+                          Foreground="{DynamicResource ColorTextoBarraLateral}" />
+                <StackPanel Grid.Column="1"
+                            Margin="12,0,0,0"
+                            Spacing="1"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding $parent[navc:BarraLateral].((vm:MainWindowViewModel)DataContext).BarraLateralExpandida}">
+                  <TextBlock Text="{Binding Titulo}"
+                             FontSize="{DynamicResource TamanoTextoCuerpo}"
+                             FontWeight="Medium"
+                             Foreground="{DynamicResource ColorTextoBarraLateral}"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Modulo}"
+                             Classes="barra-lateral-leyenda"
+                             TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </ScrollViewer>
+
+      <Border Grid.Row="3"
+              Height="1"
+              Margin="20,0"
+              Background="{DynamicResource ColorSeparadorBarraLateral}" />
+
+      <!-- Pie lateral con identidad de sesión -->
+      <StackPanel x:Name="PieBarraLateral" Grid.Row="4" Margin="8,12" Spacing="10">
+        <Grid ColumnDefinitions="40,*" ColumnSpacing="10" Margin="8,0" IsVisible="{Binding BarraLateralExpandida}">
+          <Border Width="40" Height="40" CornerRadius="20"
+                  Background="{DynamicResource ColorAcentoBarraLateral}">
+            <TextBlock Classes="barra-lateral-inicial"
+                       Text="{Binding InicialUsuario}"
+                       FontSize="16" Margin="0,0,0,1" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="{Binding EtiquetaUsuario}"
+                       ToolTip.Tip="{Binding EtiquetaUsuario}"
+                       TextTrimming="CharacterEllipsis"
+                       TextWrapping="NoWrap"
+                       MaxWidth="180"
+                       FontSize="{DynamicResource TamanoTextoCuerpo}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource ColorTextoBarraLateral}"
+                       HorizontalAlignment="Left" />
+            <TextBlock Text="{Binding SubtituloUsuario}"
+                       TextTrimming="CharacterEllipsis"
+                       MaxWidth="180"
+                       Classes="barra-lateral-leyenda"
+                       HorizontalAlignment="Left" />
+          </StackPanel>
+        </Grid>
+
+        <Border Width="36" Height="36" CornerRadius="18"
+                Background="{DynamicResource ColorAcentoBarraLateral}"
+                HorizontalAlignment="Center"
+                IsVisible="{Binding BarraLateralColapsada}"
+                ToolTip.Tip="{Binding EtiquetaUsuario}">
+          <TextBlock Classes="barra-lateral-inicial"
+                     Text="{Binding InicialUsuario}"
+                     FontSize="{DynamicResource TamanoTextoCuerpo}" />
+        </Border>
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

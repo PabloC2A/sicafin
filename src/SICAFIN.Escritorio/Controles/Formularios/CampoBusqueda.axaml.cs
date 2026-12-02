@@ -5,7 +5,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
-namespace SICAFIN.Escritorio.Controles;
+namespace SICAFIN.Escritorio.Controles.Formularios;
 
 /// <summary>
 /// Caja de búsqueda reutilizable con botón de consulta explícita, limpieza de texto y soporte

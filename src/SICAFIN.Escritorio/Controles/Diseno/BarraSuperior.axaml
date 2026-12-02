@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Escritorio"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Controles.Diseno.BarraSuperior"
+             x:DataType="vm:MainWindowViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.barra-herramientas-icono">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="MinWidth" Value="40" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.barra-herramientas-icono:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ColorSobrePrimarioHover}" />
+    </Style>
+
+    <Style Selector="Menu.menu-barra-superior">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Menu.menu-barra-superior &gt; MenuItem.enlace-barra-superior">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDenso}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Menu.menu-barra-superior &gt; MenuItem.enlace-barra-superior:pointerover /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource ColorSobrePrimarioHover}" />
+    </Style>
+    <Style Selector="Menu.menu-barra-superior &gt; MenuItem.enlace-barra-superior:selected /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource ColorSobrePrimarioSeleccionado}" />
+    </Style>
+    <Style Selector="Menu.menu-barra-superior &gt; MenuItem.enlace-barra-superior MenuItem">
+      <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+      <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border x:Name="SuperficieBarraSuperior"
+          Background="{DynamicResource ColorSuperficieMarca}"
+          CornerRadius="18"
+          ClipToBounds="True"
+          BoxShadow="{DynamicResource SombraEncabezado}"
+          Padding="16,8"
+          MinHeight="64">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+
+      <!-- Izquierda: alternar panel lateral + contexto de pantalla activa -->
+      <Grid Grid.Column="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="4" VerticalAlignment="Center">
+        <Button Grid.Column="0"
+                Classes="barra-herramientas-icono"
+                Command="{Binding AlternarBarraLateralCommand}"
+                AutomationProperties.Name="{Binding TextoAlternarBarraLateral}"
+                ToolTip.Tip="{Binding TextoAlternarBarraLateral}">
+          <PathIcon Data="{Binding IconoAlternarBarraLateral, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                    Width="20" Height="20"
+                    Foreground="{DynamicResource ColorSobrePrimario}" />
+        </Button>
+
+        <Border Grid.Column="1"
+                Width="1" Height="28"
+                Background="{DynamicResource ColorSobrePrimarioSeleccionado}"
+                VerticalAlignment="Center"
+                Margin="8,0" />
+
+        <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
+          <TextBlock Text="{Binding TituloPantallaActiva}"
+                     FontSize="{DynamicResource TamanoTituloTarjeta}"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource ColorSobrePrimario}"
+                     TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding ModuloPantallaActiva}"
+                     FontSize="{DynamicResource TamanoTextoLeyenda}"
+                     Foreground="{DynamicResource ColorSobrePrimarioAtenuado}"
+                     TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Derecha: menú de ayuda y distintivo del usuario -->
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Menu Classes="menu-barra-superior" VerticalAlignment="Center">
+          <MenuItem Header="_Ayuda" Classes="enlace-barra-superior">
+            <MenuItem Header="_Acerca de SICAFIN" Click="AlSolicitarAcercaDe" />
+          </MenuItem>
+        </Menu>
+
+        <Border Width="1" Height="24"
+                Background="{DynamicResource ColorSobrePrimarioSeleccionado}"
+                Margin="4,0" />
+
+        <Border Width="38" Height="38"
+                CornerRadius="19"
+                Background="{DynamicResource ColorAcentoBarraLateral}"
+                ToolTip.Tip="{Binding EtiquetaUsuario}">
+          <TextBlock Text="{Binding InicialUsuario}"
+                     FontSize="{DynamicResource TamanoTituloTarjeta}"
+                     FontWeight="Bold"
+                     Foreground="{DynamicResource ColorTextoSobreSecundario}"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+        </Border>
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

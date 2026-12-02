@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ctr="using:SICAFIN.Escritorio.Controles"
-             x:Class="SICAFIN.Escritorio.Controles.CampoBusqueda"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Controles.Formularios.CampoBusqueda"
              x:Name="Raiz">
   <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
     <TextBox x:Name="EntradaBusqueda"
@@ -12,7 +12,7 @@
              MaxLength="{Binding #Raiz.LongitudMaxima}"
              PlaceholderText="{Binding #Raiz.MarcadorPosicion}">
       <TextBox.InnerLeftContent>
-        <PathIcon Data="{Binding Source={x:Static ctr:IconoSicafin.Buscar}, Converter={x:Static ctr:IconoAGeometriaConverter.Instancia}}"
+        <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Buscar}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
                   Width="18"
                   Height="18"
                   Foreground="{DynamicResource ColorTextoSecundario}"
@@ -27,7 +27,7 @@
             ToolTip.Tip="Buscar"
             Command="{Binding #Raiz.ComandoBuscar}"
             CommandParameter="{Binding #Raiz.TextoBusqueda}">
-      <PathIcon Data="{Binding Source={x:Static ctr:IconoSicafin.Buscar}, Converter={x:Static ctr:IconoAGeometriaConverter.Instancia}}"
+      <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Buscar}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
                 Width="18"
                 Height="18" />
     </Button>
@@ -38,7 +38,7 @@
             AutomationProperties.HelpText="Borra el texto y vuelve a mostrar todos los resultados"
             ToolTip.Tip="Limpiar"
             Click="AlLimpiar">
-      <PathIcon Data="{Binding Source={x:Static ctr:IconoSicafin.Cerrar}, Converter={x:Static ctr:IconoAGeometriaConverter.Instancia}}"
+      <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Cerrar}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
                 Width="18"
                 Height="18" />
     </Button>

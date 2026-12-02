@@ -4,8 +4,9 @@ using Avalonia.Data;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using SICAFIN.Escritorio.Controles.Primitivos;
 
-namespace SICAFIN.Escritorio.Controles;
+namespace SICAFIN.Escritorio.Controles.Tarjetas;
 
 /// <summary>
 /// Tarjeta de indicador operativo (KPI) con barra lateral de acento, icono vectorial, valor

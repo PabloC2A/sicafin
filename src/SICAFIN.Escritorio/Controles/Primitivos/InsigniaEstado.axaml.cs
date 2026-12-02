@@ -1,7 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 
-namespace SICAFIN.Escritorio.Controles;
+namespace SICAFIN.Escritorio.Controles.Primitivos;
 
 /// <summary>
 /// Insignia semántica reutilizable que asigna el estilo visual institucional definido en

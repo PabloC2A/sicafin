@@ -1,0 +1,170 @@
+﻿using Avalonia;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Styling;
+using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles.Diseno;
+using SICAFIN.Escritorio.Controles.Navegacion;
+using SICAFIN.Escritorio.Controles.Primitivos;
+using SICAFIN.Pruebas.Comun;
+
+namespace SICAFIN.Pruebas.Nucleo;
+
+[Trait("Categoria", "Escritorio")]
+[Trait("Historia", "U-00")]
+public sealed class CarcasaPrincipalPruebas
+{
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public async Task MainWindow_RenderizaCarcasaInstitucionalYConservaInvariantesDeNavegacion()
+    {
+        var resultado = await SesionAvalonia.Ejecutar(() =>
+        {
+            var ventana = new MainWindow { DataContext = new MainWindowViewModel() };
+            ventana.Show();
+
+            var barraLateral = ventana.GetLogicalDescendants().OfType<BarraLateral>().SingleOrDefault();
+            var barraSuperior = ventana.GetLogicalDescendants().OfType<BarraSuperior>().SingleOrDefault();
+            var ultimoContentControl = ventana.GetLogicalDescendants().OfType<ContentControl>().Last();
+            var elementosMenu = ventana.GetLogicalDescendants().OfType<MenuItem>().ToArray();
+            var menus = elementosMenu.Select(m => m.Header as string).ToArray();
+            var acercaDe = elementosMenu.Single(m => m.Header as string == "_Acerca de SICAFIN");
+            var colorAcercaDe = Assert.IsType<SolidColorBrush>(acercaDe.Foreground).Color;
+
+            ventana.Close();
+            return (barraLateral is not null, barraSuperior is not null, ultimoContentControl.Name, menus, colorAcercaDe);
+        });
+
+        Assert.True(resultado.Item1);
+        Assert.True(resultado.Item2);
+        Assert.Equal("ContenidoPantalla", resultado.Name);
+        Assert.Contains("_Acerca de SICAFIN", resultado.menus);
+        Assert.Equal(Color.Parse("#123042"), resultado.colorAcercaDe);
+    }
+
+    [Theory]
+    [InlineData("ColorSobrePrimario", "ColorSuperficieMarca")]
+    [InlineData("ColorSobrePrimarioAtenuado", "ColorSuperficieMarca")]
+    [InlineData("ColorTextoSobreSecundario", "ColorAcentoBarraLateral")]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task PaletaCarcasa_CumpleContrasteMinimoWcagAa(string claveTexto, string claveFondo) =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var aplicacion = Application.Current!;
+            Assert.True(aplicacion.TryFindResource(claveTexto, ThemeVariant.Light, out var recursoTexto));
+            Assert.True(aplicacion.TryFindResource(claveFondo, ThemeVariant.Light, out var recursoFondo));
+
+            var texto = Assert.IsType<SolidColorBrush>(recursoTexto).Color;
+            var fondo = Assert.IsType<SolidColorBrush>(recursoFondo).Color;
+            var contraste = RelacionContraste(texto, fondo);
+
+            Assert.True(contraste >= 4.5,
+                $"El par {claveTexto} ({texto}) sobre {claveFondo} ({fondo}) obtuvo contraste {contraste:F2}:1 (< 4.5:1).");
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public void MainWindowViewModel_AlternarBarraLateral_ActualizaAnchoYTextoAccesible()
+    {
+        var modelo = new MainWindowViewModel();
+
+        Assert.False(modelo.BarraLateralColapsada);
+        Assert.True(modelo.BarraLateralExpandida);
+        Assert.Equal(260, modelo.AnchoBarraLateral);
+        Assert.Equal("Contraer menú lateral", modelo.TextoAlternarBarraLateral);
+        Assert.Equal(IconoSicafin.Menu, modelo.IconoAlternarBarraLateral);
+
+        modelo.AlternarBarraLateralCommand.Execute(null);
+
+        Assert.True(modelo.BarraLateralColapsada);
+        Assert.False(modelo.BarraLateralExpandida);
+        Assert.Equal(76, modelo.AnchoBarraLateral);
+        Assert.Equal("Expandir menú lateral", modelo.TextoAlternarBarraLateral);
+        Assert.Equal(IconoSicafin.PanelExpandir, modelo.IconoAlternarBarraLateral);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public void MainWindowViewModel_EstadoDeUsuarioYBanner_ReflejanPropiedadesDePresentacion()
+    {
+        var modelo = new MainWindowViewModel();
+
+        Assert.Equal("S", modelo.InicialUsuario);
+        Assert.Equal("Sin sesión activa", modelo.EtiquetaUsuario);
+        Assert.Equal("Acceso al sistema", modelo.SubtituloUsuario);
+        Assert.False(modelo.MostrarBannerEstado);
+
+        modelo.EstaAutenticado = true;
+        modelo.UsuarioAutenticado = "denis";
+        modelo.MensajeEstado = "Verificación pendiente";
+
+        Assert.Equal("D", modelo.InicialUsuario);
+        Assert.Equal("denis", modelo.EtiquetaUsuario);
+        Assert.Equal("Sesión vigente", modelo.SubtituloUsuario);
+        Assert.True(modelo.MostrarBannerEstado);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public async Task ModuloAIconoConverter_ResuelveGeometriaParaCadaModuloConocidoYRespaldo()
+    {
+        var modulos = new string?[]
+        {
+            "Institución",
+            "Seguridad y acceso",
+            "Socios",
+            "Contabilidad",
+            "Administración",
+            "Otro",
+            null,
+        };
+
+        var geometrias = await SesionAvalonia.Ejecutar(() =>
+            modulos
+                .Select(modulo => ModuloAIconoConverter.Instancia.Convert(
+                    modulo,
+                    typeof(Geometry),
+                    null,
+                    System.Globalization.CultureInfo.InvariantCulture))
+                .ToArray());
+
+        Assert.All(geometrias, geom => Assert.IsType<Geometry>(geom, exactMatch: false));
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-10")]
+    public async Task VentanaAcercaDe_RenderizaMarcaYUnicoBloqueDeAvisos()
+    {
+        var (titulo, texto) = await SesionAvalonia.Ejecutar(() =>
+        {
+            var ventana = new VentanaAcercaDe();
+            ventana.Show();
+            var avisos = ventana.GetLogicalDescendants().OfType<SelectableTextBlock>().Single().Text;
+            ventana.Close();
+            return (ventana.Title, avisos);
+        });
+
+        Assert.Equal("Acerca de SICAFIN", titulo);
+        Assert.Contains("SICAFIN · Avisos de software de terceros", texto, StringComparison.Ordinal);
+    }
+
+    private static double RelacionContraste(Color primero, Color segundo)
+    {
+        var l1 = LuminanciaRelativa(primero);
+        var l2 = LuminanciaRelativa(segundo);
+        return (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
+    }
+
+    private static double LuminanciaRelativa(Color color)
+    {
+        static double Canal(byte valor)
+        {
+            var srgb = valor / 255.0;
+            return srgb <= 0.03928 ? srgb / 12.92 : Math.Pow((srgb + 0.055) / 1.055, 2.4);
+        }
+
+        return 0.2126 * Canal(color.R) + 0.7152 * Canal(color.G) + 0.0722 * Canal(color.B);
+    }
+}

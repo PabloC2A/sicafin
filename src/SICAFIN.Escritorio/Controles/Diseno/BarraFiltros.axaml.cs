@@ -2,8 +2,9 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
+using SICAFIN.Escritorio.Controles.Formularios;
 
-namespace SICAFIN.Escritorio.Controles;
+namespace SICAFIN.Escritorio.Controles.Diseno;
 
 /// <summary>
 /// Barra adaptable de búsqueda y filtros con acciones explícitas de consulta y limpieza.
