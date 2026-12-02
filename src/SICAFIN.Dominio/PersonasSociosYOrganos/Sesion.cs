@@ -12,7 +12,7 @@ public enum ClaseSesion
     /// <summary>Sesión extraordinaria para asuntos específicos.</summary>
     Extraordinaria,
 
-    /// <summary>Sesión informativa ante socios o representantes.</summary>
+    /// <summary>Sesión informativa ante socios o representantes (<c>SEPS-2025-0148</c> Art. 20 c).</summary>
     Informativa,
 }
 
@@ -26,7 +26,7 @@ public enum ModalidadSesion
     Virtual,
 }
 
-/// <summary>Materia de resolución permitida por <c>gob_resolucion_organo.materia</c> (<c>SCRUM-43</c>).</summary>
+/// <summary>Materia de resolución permitida por <c>gob_resolucion_organo.materia</c> (<c>SCRUM-43</c>, <c>DEC-101</c>).</summary>
 public enum MateriaResolucion
 {
     /// <summary>Aprobación de estados financieros.</summary>
@@ -44,8 +44,11 @@ public enum MateriaResolucion
     /// <summary>Designación o informe de auditoría.</summary>
     Auditor,
 
-    /// <summary>Exclusión o sanción societaria.</summary>
+    /// <summary>Exclusión de socios (voto secreto obligatorio, Art. 33).</summary>
     Exclusion,
+
+    /// <summary>Elección o remoción de directivos o representante legal (voto secreto obligatorio, Art. 33, <c>DEC-101</c>).</summary>
+    Eleccion,
 
     /// <summary>Aprobación o reforma de reglamento interno.</summary>
     Reglamento,
@@ -54,40 +57,9 @@ public enum MateriaResolucion
     Otra,
 }
 
-/// <summary>Tipo de mayoría exigible para la aprobación de una resolución (<c>SEPS-2025-0148</c> Arts. 33 y 35).</summary>
-public enum TipoMayoriaResolucion
-{
-    /// <summary>Mayoría simple: más de la mitad de los asistentes presentes.</summary>
-    MayoriaSimple = 1,
-
-    /// <summary>Mayoría calificada de al menos dos tercios de los asistentes presentes.</summary>
-    MayoriaCalificadaDosTerciosAsistentes = 2,
-
-    /// <summary>Mayoría calificada de al menos dos tercios de los socios o integrantes habilitados.</summary>
-    MayoriaCalificadaDosTerciosHabilitados = 3,
-}
-
-/// <summary>
-/// Clasificación normativa obligatoria de la decisión adoptada (<c>SEPS-2025-0148</c> Arts. 33, 56 y 318).
-/// </summary>
-public enum ClasificacionDecisionResolucion
-{
-    /// <summary>Decisión general sujeta al tipo de mayoría explícitamente declarado.</summary>
-    Ordinaria = 1,
-
-    /// <summary>Elección o remoción de directivos o representante legal (Art. 33; exige voto secreto).</summary>
-    EleccionORemocionDignatario = 2,
-
-    /// <summary>Exclusión de socio (Art. 33; exige materia EXCLUSION y voto secreto).</summary>
-    ExclusionSocio = 3,
-
-    /// <summary>Disolución voluntaria (Art. 318 / SEPS-2025-0148 Art. 56; exige 2/3 de habilitados).</summary>
-    DisolucionVoluntaria = 4,
-}
-
 /// <summary>
 /// Resolución adoptada dentro de una sesión de órgano con quórum válido y respaldada por acta
-/// digital firmada (<c>gob_resolucion_organo</c>; <c>SCRUM-43 / CU-D4.3</c>).
+/// digital firmada (<c>gob_resolucion_organo</c>; <c>SCRUM-43 / CU-D4.3</c>, <c>DEC-100</c>, <c>DEC-101</c>).
 /// </summary>
 public sealed class ResolucionOrgano
 {
@@ -108,8 +80,6 @@ public sealed class ResolucionOrgano
         int abstenciones,
         bool votoSecreto,
         Guid archivoId,
-        TipoMayoriaResolucion tipoMayoria,
-        ClasificacionDecisionResolucion clasificacionDecision,
         bool votoDirimentePresidente)
     {
         ResolucionId = resolucionId;
@@ -122,8 +92,6 @@ public sealed class ResolucionOrgano
         Abstenciones = abstenciones;
         VotoSecreto = votoSecreto;
         ArchivoId = archivoId;
-        TipoMayoria = tipoMayoria;
-        ClasificacionDecision = clasificacionDecision;
         VotoDirimentePresidente = votoDirimentePresidente;
     }
 
@@ -157,13 +125,7 @@ public sealed class ResolucionOrgano
     /// <summary>Identificador del acta digital firmada que respalda la resolución (<c>cmp_archivo_digital.archivo_id</c>).</summary>
     public Guid ArchivoId { get; }
 
-    /// <summary>Tipo de mayoría reglamentaria evaluada para aprobar la resolución.</summary>
-    public TipoMayoriaResolucion TipoMayoria { get; }
-
-    /// <summary>Clasificación normativa explícita de la decisión adoptada (Arts. 33, 56 y 318).</summary>
-    public ClasificacionDecisionResolucion ClasificacionDecision { get; }
-
-    /// <summary>Indica si la presidencia ejerció voto dirimente expreso para resolver un empate en mayoría simple.</summary>
+    /// <summary>Indica si la presidencia ejerció voto dirimente expreso para resolver un empate (<c>SEPS-2025-0148</c> Art. 35).</summary>
     public bool VotoDirimentePresidente { get; }
 
     internal static ResolucionOrgano CrearInterna(
@@ -177,8 +139,6 @@ public sealed class ResolucionOrgano
         int abstenciones,
         bool votoSecreto,
         Guid archivoId,
-        TipoMayoriaResolucion tipoMayoria,
-        ClasificacionDecisionResolucion clasificacionDecision,
         bool votoDirimentePresidente) =>
         new(
             resolucionId,
@@ -191,8 +151,6 @@ public sealed class ResolucionOrgano
             abstenciones,
             votoSecreto,
             archivoId,
-            tipoMayoria,
-            clasificacionDecision,
             votoDirimentePresidente);
 
     /// <summary>Reconstruye una resolución existente desde almacenamiento confiable.</summary>
@@ -207,8 +165,6 @@ public sealed class ResolucionOrgano
         int abstenciones,
         bool votoSecreto,
         Guid archivoId,
-        TipoMayoriaResolucion tipoMayoria,
-        ClasificacionDecisionResolucion clasificacionDecision,
         bool votoDirimentePresidente = false) =>
         new(
             resolucionId,
@@ -221,8 +177,6 @@ public sealed class ResolucionOrgano
             abstenciones,
             votoSecreto,
             archivoId,
-            tipoMayoria,
-            clasificacionDecision,
             votoDirimentePresidente);
 
     /// <summary>Convierte un literal persistido hacia <see cref="MateriaResolucion"/>.</summary>
@@ -235,56 +189,11 @@ public sealed class ResolucionOrgano
             "EXCEDENTES" => MateriaResolucion.Excedentes,
             "AUDITOR" => MateriaResolucion.Auditor,
             "EXCLUSION" => MateriaResolucion.Exclusion,
+            "ELECCION" => MateriaResolucion.Eleccion,
             "REGLAMENTO" => MateriaResolucion.Reglamento,
             "OTRA" => MateriaResolucion.Otra,
             _ => Error.Funcional("E-GOB-MATERIA-RESOLUCION", "La materia indicada para la resolución no es válida."),
         };
-
-    /// <summary>Convierte un literal canónico hacia <see cref="TipoMayoriaResolucion"/> sin valor por omisión.</summary>
-    public static Resultado<TipoMayoriaResolucion> ParsearTipoMayoria(string? valor) =>
-        (valor?.Trim().ToUpperInvariant()) switch
-        {
-            "MAYORIA_SIMPLE" => TipoMayoriaResolucion.MayoriaSimple,
-            "MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES" => TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes,
-            "MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS" => TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados,
-            _ => Error.Funcional("E-GOB-TIPO-MAYORIA", "Debe especificar explícitamente un tipo de mayoría válido para la resolución."),
-        };
-
-    /// <summary>Convierte un literal canónico hacia <see cref="ClasificacionDecisionResolucion"/> sin valor por omisión.</summary>
-    public static Resultado<ClasificacionDecisionResolucion> ParsearClasificacionDecision(string? valor) =>
-        (valor?.Trim().ToUpperInvariant()) switch
-        {
-            "ORDINARIA" => ClasificacionDecisionResolucion.Ordinaria,
-            "ELECCION_O_REMOCION_DIGNATARIO" => ClasificacionDecisionResolucion.EleccionORemocionDignatario,
-            "EXCLUSION_SOCIO" => ClasificacionDecisionResolucion.ExclusionSocio,
-            "DISOLUCION_VOLUNTARIA" => ClasificacionDecisionResolucion.DisolucionVoluntaria,
-            _ => Error.Funcional("E-GOB-CLASIFICACION-DECISION", "Debe especificar explícitamente una clasificación normativa válida para la decisión."),
-        };
-
-    /// <summary>Devuelve el literal canónico del tipo de mayoría indicado.</summary>
-    public static string TextoTipoMayoria(TipoMayoriaResolucion tipoMayoria) => tipoMayoria switch
-    {
-        TipoMayoriaResolucion.MayoriaSimple => "MAYORIA_SIMPLE",
-        TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes => "MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES",
-        TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados => "MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS",
-        _ => throw new InvalidOperationException("Tipo de mayoría de resolución no soportado."),
-    };
-
-    /// <summary>Devuelve el literal canónico de la clasificación normativa indicada.</summary>
-    public static string TextoClasificacionDecision(ClasificacionDecisionResolucion clasificacion) => clasificacion switch
-    {
-        ClasificacionDecisionResolucion.Ordinaria => "ORDINARIA",
-        ClasificacionDecisionResolucion.EleccionORemocionDignatario => "ELECCION_O_REMOCION_DIGNATARIO",
-        ClasificacionDecisionResolucion.ExclusionSocio => "EXCLUSION_SOCIO",
-        ClasificacionDecisionResolucion.DisolucionVoluntaria => "DISOLUCION_VOLUNTARIA",
-        _ => throw new InvalidOperationException("Clasificación normativa de resolución no soportada."),
-    };
-
-    /// <summary>Devuelve el literal canónico del tipo de mayoría aplicado a esta resolución.</summary>
-    public string TipoMayoriaComoTexto() => TextoTipoMayoria(TipoMayoria);
-
-    /// <summary>Devuelve el literal canónico de la clasificación normativa aplicada a esta resolución.</summary>
-    public string ClasificacionDecisionComoTexto() => TextoClasificacionDecision(ClasificacionDecision);
 
     /// <summary>Devuelve el literal canónico persistido en <c>gob_resolucion_organo.materia</c>.</summary>
     public string MateriaComoTexto() => Materia switch
@@ -295,6 +204,7 @@ public sealed class ResolucionOrgano
         MateriaResolucion.Excedentes => "EXCEDENTES",
         MateriaResolucion.Auditor => "AUDITOR",
         MateriaResolucion.Exclusion => "EXCLUSION",
+        MateriaResolucion.Eleccion => "ELECCION",
         MateriaResolucion.Reglamento => "REGLAMENTO",
         MateriaResolucion.Otra => "OTRA",
         _ => throw new InvalidOperationException("Materia de resolución no soportada."),
@@ -303,7 +213,8 @@ public sealed class ResolucionOrgano
 
 /// <summary>
 /// Raíz de agregado de una sesión de órgano institucional (<c>gob_sesion</c>;
-/// <c>SCRUM-43 / CU-D4.3</c>). Evalúa el quórum reglamentario y autoriza la adopción de resoluciones.
+/// <c>SCRUM-43 / CU-D4.3</c>, <c>DEC-100</c>, <c>DEC-102</c>). Evalúa el quórum reglamentario
+/// sobre los conteos de habilitados y presentes y autoriza la adopción de resoluciones.
 /// </summary>
 public sealed class Sesion
 {
@@ -354,22 +265,22 @@ public sealed class Sesion
     /// <summary>Fecha y hora UTC de cierre cuando ya concluyó.</summary>
     public DateTimeOffset? FinUtc { get; }
 
-    /// <summary>Total de integrantes o socios habilitados para sesionar.</summary>
+    /// <summary>Total de integrantes o socios habilitados verificados por el secretario (<c>DEC-102</c>).</summary>
     public int SociosHabilitados { get; }
 
-    /// <summary>Total de integrantes o socios presentes al instalar la sesión.</summary>
+    /// <summary>Total de integrantes o socios presentes al instalar la sesión (<c>DEC-102</c>).</summary>
     public int Presentes { get; }
 
-    /// <summary>Indica si la sesión alcanzó el quórum reglamentario.</summary>
+    /// <summary>Indica si la sesión alcanzó el quórum reglamentario (<c>DEC-100</c>).</summary>
     public bool Quorum { get; }
 
-    /// <summary>Número de convocatoria (1 para primera convocatoria, 2 o superior para siguientes).</summary>
+    /// <summary>Número de convocatoria (únicamente <c>1</c> o <c>2</c>; <c>DEC-100</c>, <c>DEC-101</c>).</summary>
     public int ConvocatoriaNumero { get; }
 
     /// <summary>
-    /// Crea una sesión verificando sus invariantes y evaluando el quórum conforme a SEPS-2025-0148
-    /// Arts. 30 y 31 (más de la mitad de habilitados en órganos colegiados en cualquier convocatoria).
-    /// Cuando no existe quórum (Flujo 2a / <c>CA-2</c>), la creación sigue siendo exitosa con
+    /// Crea una sesión verificando sus invariantes y evaluando el quórum conforme a <c>DEC-100</c>
+    /// y <c>SEPS-2025-0148</c> Arts. 30 y 31 (más de la mitad de habilitados en primera y segunda convocatoria).
+    /// Cuando no existe quórum (Flujo 2a / <c>CA-2</c>, <c>CA-7</c>), la creación sigue siendo exitosa con
     /// <see cref="Quorum"/> en <c>false</c> para dejar constancia documental sin permitir resoluciones.
     /// </summary>
     public static Resultado<Sesion> Crear(
@@ -416,9 +327,11 @@ public sealed class Sesion
             return Error.Funcional("E-GOB-FIN-ANTERIOR-INICIO", "La hora de cierre de la sesión no puede ser anterior al inicio.");
         }
 
-        if (convocatoriaNumero < 1)
+        if (convocatoriaNumero is < 1 or > 2)
         {
-            return Error.Funcional("E-GOB-CONVOCATORIA-INVALIDA", "El número de convocatoria debe ser mayor o igual a uno.");
+            return Error.Funcional(
+                "E-GOB-CONVOCATORIA-INVALIDA",
+                "El número de convocatoria debe ser 1 (primera) o 2 (segunda).");
         }
 
         if (sociosHabilitados < 1)
@@ -452,8 +365,7 @@ public sealed class Sesion
         }
         else
         {
-            // SEPS-2025-0148 Arts. 30 y 31: en primera, segunda y subsiguientes convocatorias,
-            // todo órgano colegiado requiere más de la mitad de los socios o integrantes habilitados.
+            // DEC-100 / SEPS-2025-0148 Arts. 30 y 31: más de la mitad de habilitados en convocatoria 1 y 2.
             quorum = (long)presentes * 2L > sociosHabilitados;
         }
 
@@ -498,9 +410,11 @@ public sealed class Sesion
             convocatoriaNumero);
 
     /// <summary>
-    /// Adopta una resolución válida únicamente si la sesión contó con quórum (<c>CA-1</c>, <c>CA-2</c>),
-    /// cumple la clasificación normativa explícita, la mayoría diferenciada, el voto secreto obligatorio
-    /// (Arts. 33, 35, 56 y 318) y el acta firmada digitalmente.
+    /// Adopta una resolución válida únicamente si la sesión no es informativa, contó con quórum
+    /// (<c>CA-2</c>, <c>CA-7</c>), cumple mayoría favorable de más de la mitad de presentes o voto
+    /// dirimente explícito del presidente ante empate (<c>DEC-100</c>, <c>CA-8</c>), voto secreto obligatorio
+    /// en <see cref="MateriaResolucion.Exclusion"/> y <see cref="MateriaResolucion.Eleccion"/>
+    /// (<c>CA-9</c>, <c>DEC-101</c>) y acta firmada digitalmente (<c>CA-10</c>).
     /// </summary>
     public Resultado<ResolucionOrgano> Adoptar(
         Guid resolucionId,
@@ -512,8 +426,6 @@ public sealed class Sesion
         int abstenciones,
         bool votoSecreto,
         ArchivoDigital actaFirmada,
-        TipoMayoriaResolucion tipoMayoria,
-        ClasificacionDecisionResolucion clasificacionDecision,
         bool votoDirimentePresidente = false)
     {
         if (Clase == ClaseSesion.Informativa)
@@ -548,31 +460,6 @@ public sealed class Sesion
             return Error.Funcional("E-GOB-MATERIA-RESOLUCION", "La materia de la resolución no es válida.");
         }
 
-        if (!Enum.IsDefined(tipoMayoria))
-        {
-            return Error.Funcional("E-GOB-TIPO-MAYORIA", "Debe especificar explícitamente un tipo de mayoría válido para la resolución.");
-        }
-
-        if (!Enum.IsDefined(clasificacionDecision))
-        {
-            return Error.Funcional("E-GOB-CLASIFICACION-DECISION", "Debe especificar explícitamente una clasificación normativa válida para la decisión.");
-        }
-
-        if ((materia == MateriaResolucion.Exclusion) != (clasificacionDecision == ClasificacionDecisionResolucion.ExclusionSocio))
-        {
-            return Error.Funcional(
-                "E-GOB-CLASIFICACION-INCOMPATIBLE",
-                "La materia EXCLUSION y la clasificación EXCLUSION_SOCIO deben corresponderse mutuamente.");
-        }
-
-        if (clasificacionDecision == ClasificacionDecisionResolucion.DisolucionVoluntaria
-            && tipoMayoria != TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados)
-        {
-            return Error.Funcional(
-                "E-GOB-MAYORIA-INSUFICIENTE-CLASIFICACION",
-                "La disolución voluntaria exige mayoría calificada de al menos dos tercios de los socios o integrantes habilitados.");
-        }
-
         var textoLimpio = texto?.Trim() ?? string.Empty;
         if (string.IsNullOrEmpty(textoLimpio) || textoLimpio.Length > ResolucionOrgano.LongitudMaximaTexto)
         {
@@ -593,17 +480,14 @@ public sealed class Sesion
                 "La suma de votos a favor, en contra y abstenciones no puede superar los presentes.");
         }
 
-        if (clasificacionDecision is ClasificacionDecisionResolucion.EleccionORemocionDignatario
-            or ClasificacionDecisionResolucion.ExclusionSocio
-            && !votoSecreto)
+        if (materia is MateriaResolucion.Exclusion or MateriaResolucion.Eleccion && !votoSecreto)
         {
             return Error.Funcional(
                 "E-GOB-VOTO-SECRETO-REQUERIDO",
-                "Las resoluciones de exclusión de socios o de elección y remoción de dignatarios requieren votación secreta.");
+                "Las resoluciones de exclusión de socios y de elección o remoción de dignatarios requieren votación secreta.");
         }
 
-        var empateDirimible = tipoMayoria == TipoMayoriaResolucion.MayoriaSimple
-            && !OrganoEsUnipersonal
+        var empateDirimible = !OrganoEsUnipersonal
             && votosFavor > 0
             && votosFavor == votosContra
             && (long)(votosFavor + 1) * 2L > Presentes;
@@ -614,7 +498,7 @@ public sealed class Sesion
             {
                 return Error.Funcional(
                     "E-GOB-VOTO-DIRIMENTE-NO-APLICA",
-                    "El voto dirimente de la presidencia solo aplica ante empate efectivo en mayoría simple de un órgano colegiado cuando permite superar la mitad de presentes.");
+                    "El voto dirimente de la presidencia solo aplica ante empate efectivo en un órgano colegiado cuando permite superar la mitad de presentes.");
             }
         }
         else
@@ -626,29 +510,11 @@ public sealed class Sesion
                     "Existe empate en la votación y no se registró el voto dirimente expreso de la presidencia.");
             }
 
-            var aprobada = tipoMayoria switch
+            if ((long)votosFavor * 2L <= Presentes || votosFavor <= votosContra)
             {
-                TipoMayoriaResolucion.MayoriaSimple =>
-                    (long)votosFavor * 2L > Presentes && votosFavor > votosContra,
-                TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes =>
-                    (long)votosFavor * 3L >= (long)Presentes * 2L && votosFavor > votosContra,
-                TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados =>
-                    (long)votosFavor * 3L >= (long)SociosHabilitados * 2L && votosFavor > votosContra,
-                _ => false,
-            };
-
-            if (!aprobada)
-            {
-                var mensajeMayoria = tipoMayoria switch
-                {
-                    TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes =>
-                        "La resolución requiere el voto favorable de al menos dos tercios de los asistentes presentes.",
-                    TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados =>
-                        "La resolución requiere el voto favorable de al menos dos tercios de los socios o integrantes habilitados.",
-                    _ =>
-                        "La resolución solo puede adoptarse con el voto favorable de más de la mitad de los asistentes presentes.",
-                };
-                return Error.Funcional("E-GOB-VOTACION-NO-APROBADA", mensajeMayoria);
+                return Error.Funcional(
+                    "E-GOB-VOTACION-NO-APROBADA",
+                    "La resolución solo puede adoptarse con el voto favorable de más de la mitad de los asistentes presentes.");
             }
         }
 
@@ -670,8 +536,6 @@ public sealed class Sesion
             abstenciones,
             votoSecreto,
             actaFirmada.ArchivoId,
-            tipoMayoria,
-            clasificacionDecision,
             votoDirimentePresidente);
     }
 

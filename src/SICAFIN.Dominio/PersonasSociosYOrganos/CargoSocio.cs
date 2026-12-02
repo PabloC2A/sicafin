@@ -16,7 +16,7 @@ public enum EstadoCargoSocio
 }
 
 /// <summary>
-/// Cargo asignado a un socio (<c>per_cargo_socio</c>; <c>ES-20</c>, <c>SCRUM-43 / CU-D4.3 CA-4</c>).
+/// Cargo asignado a un socio (<c>per_cargo_socio</c>; <c>ES-20</c>, <c>SCRUM-43 / CU-D4.3 CA-5</c>, <c>DEC-101</c>).
 /// </summary>
 public sealed class CargoSocio
 {
@@ -28,7 +28,8 @@ public sealed class CargoSocio
         DateOnly fecha,
         long valor,
         long pagado,
-        EstadoCargoSocio estado)
+        EstadoCargoSocio estado,
+        Guid? resolucionCondonacionId)
     {
         CargoSocioId = cargoSocioId;
         SocioId = socioId;
@@ -38,6 +39,7 @@ public sealed class CargoSocio
         Valor = valor;
         Pagado = pagado;
         Estado = estado;
+        ResolucionCondonacionId = resolucionCondonacionId;
     }
 
     /// <summary>Identificador único del cargo (<c>per_cargo_socio.cargo_socio_id</c>).</summary>
@@ -64,6 +66,9 @@ public sealed class CargoSocio
     /// <summary>Estado vigente del cargo según <c>ES-20</c>.</summary>
     public EstadoCargoSocio Estado { get; }
 
+    /// <summary>Resolución del órgano que condonó el cargo (<c>per_cargo_socio.resolucion_condonacion_id</c>, <c>DEC-101</c>).</summary>
+    public Guid? ResolucionCondonacionId { get; }
+
     /// <summary>Reconstruye un cargo existente validando invariantes básicas de estado.</summary>
     public static Resultado<CargoSocio> Reconstruir(
         Guid cargoSocioId,
@@ -73,7 +78,8 @@ public sealed class CargoSocio
         DateOnly fecha,
         long valor,
         long pagado,
-        EstadoCargoSocio estado)
+        EstadoCargoSocio estado,
+        Guid? resolucionCondonacionId = null)
     {
         if (cargoSocioId == Guid.Empty)
         {
@@ -95,12 +101,35 @@ public sealed class CargoSocio
             return Error.Funcional("E-GOB-CARGO-ESTADO-INVALIDO", "El estado del cargo al socio no es válido.");
         }
 
-        return new CargoSocio(cargoSocioId, socioId, conceptoId, sesionId, fecha, valor, pagado, estado);
+        var tieneResolucionValida = resolucionCondonacionId.HasValue && resolucionCondonacionId.Value != Guid.Empty;
+        if (resolucionCondonacionId.HasValue && resolucionCondonacionId.Value == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-RESOLUCION-REQUERIDA", "El identificador de la resolución de condonación no es válido.");
+        }
+
+        if ((estado == EstadoCargoSocio.Condonado) != tieneResolucionValida)
+        {
+            return Error.Funcional(
+                "E-GOB-RESOLUCION-REQUERIDA",
+                "La resolución de condonación es obligatoria únicamente cuando el cargo está condonado.");
+        }
+
+        return new CargoSocio(
+            cargoSocioId,
+            socioId,
+            conceptoId,
+            sesionId,
+            fecha,
+            valor,
+            pagado,
+            estado,
+            resolucionCondonacionId);
     }
 
     /// <summary>
-    /// Condona un cargo pendiente conforme a <c>ES-20</c> (<c>PENDIENTE → CONDONADO</c>),
-    /// rechazando cargos ya pagados, ya condonados o totalmente cubiertos.
+    /// Condona un cargo pendiente conforme a <c>ES-20</c> (<c>PENDIENTE → CONDONADO</c>) y
+    /// vincula <see cref="ResolucionCondonacionId"/> (<c>DEC-101</c>), rechazando cargos ya pagados,
+    /// ya condonados o totalmente cubiertos.
     /// </summary>
     public Resultado<CargoSocio> Condonar(ResolucionOrgano resolucion)
     {
@@ -140,7 +169,8 @@ public sealed class CargoSocio
             Fecha,
             Valor,
             Pagado,
-            EstadoCargoSocio.Condonado);
+            EstadoCargoSocio.Condonado,
+            resolucion.ResolucionId);
     }
 
     /// <summary>Convierte un literal persistido hacia <see cref="EstadoCargoSocio"/>.</summary>

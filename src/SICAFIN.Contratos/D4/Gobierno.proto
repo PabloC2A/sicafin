@@ -6,6 +6,24 @@ option csharp_namespace = "SICAFIN.Contratos.D4";
 
 import "Comun/comun.proto";
 
+// Tipo de órgano institucional permitido por gob_organo.tipo (SCRUM-43 / CA-11, DEC-101).
+enum TipoOrganoContrato {
+  TIPO_ORGANO_NO_ESPECIFICADO = 0;
+  TIPO_ORGANO_GOBIERNO = 1;
+  TIPO_ORGANO_DIRECTIVO = 2;
+  TIPO_ORGANO_CONTROL = 3;
+  TIPO_ORGANO_COMITE_CREDITO = 4;
+  TIPO_ORGANO_ELECTORAL = 5;
+  TIPO_ORGANO_CUMPLIMIENTO = 6;
+}
+
+// Modalidad de asamblea permitida por gob_organo.modalidad_asamblea (SCRUM-43 / CA-11, DEC-101).
+enum ModalidadAsambleaContrato {
+  MODALIDAD_ASAMBLEA_NO_ESPECIFICADA = 0;
+  MODALIDAD_ASAMBLEA_SOCIOS = 1;
+  MODALIDAD_ASAMBLEA_REPRESENTANTES = 2;
+}
+
 // Clase de sesión de órgano institucional permitida por gob_sesion.clase (SCRUM-43).
 enum ClaseSesionContrato {
   CLASE_SESION_NO_ESPECIFICADA = 0;
@@ -21,7 +39,7 @@ enum ModalidadSesionContrato {
   MODALIDAD_SESION_VIRTUAL = 2;
 }
 
-// Materia de resolución de órgano permitida por gob_resolucion_organo.materia (SCRUM-43).
+// Materia de resolución de órgano permitida por gob_resolucion_organo.materia (SCRUM-43, DEC-101).
 enum MateriaResolucionContrato {
   MATERIA_RESOLUCION_NO_ESPECIFICADA = 0;
   MATERIA_RESOLUCION_APROBACION_EEFF = 1;
@@ -32,23 +50,7 @@ enum MateriaResolucionContrato {
   MATERIA_RESOLUCION_EXCLUSION = 6;
   MATERIA_RESOLUCION_REGLAMENTO = 7;
   MATERIA_RESOLUCION_OTRA = 8;
-}
-
-// Tipo de mayoría exigible para la aprobación de una resolución (SEPS-2025-0148 Arts. 33 y 35).
-enum TipoMayoriaResolucionContrato {
-  TIPO_MAYORIA_NO_ESPECIFICADA = 0;
-  TIPO_MAYORIA_SIMPLE = 1;
-  TIPO_MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES = 2;
-  TIPO_MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS = 3;
-}
-
-// Clasificación normativa obligatoria de la decisión adoptada (SEPS-2025-0148 Arts. 33, 56 y 318).
-enum ClasificacionDecisionResolucionContrato {
-  CLASIFICACION_DECISION_NO_ESPECIFICADA = 0;
-  CLASIFICACION_DECISION_ORDINARIA = 1;
-  CLASIFICACION_DECISION_ELECCION_O_REMOCION_DIGNATARIO = 2;
-  CLASIFICACION_DECISION_EXCLUSION_SOCIO = 3;
-  CLASIFICACION_DECISION_DISOLUCION_VOLUNTARIA = 4;
+  MATERIA_RESOLUCION_ELECCION = 9;
 }
 
 // Tipo de valor para un concepto de cargo derivado de resolución (per_concepto_cargo.tipo_valor).
@@ -58,7 +60,7 @@ enum TipoValorCargoContrato {
   TIPO_VALOR_CARGO_PORCENTAJE = 2;
 }
 
-// Efecto monetario opcional asociado a la adopción de una resolución (CU-D4.3 CA-3, CA-4).
+// Efecto monetario opcional asociado a la adopción de una resolución (CU-D4.3 CA-5).
 enum TipoEfectoMonetarioResolucionContrato {
   TIPO_EFECTO_MONETARIO_NINGUNO = 0;
   TIPO_EFECTO_MONETARIO_CREAR_CONCEPTO_CARGO = 1;
@@ -73,7 +75,30 @@ enum ClasificacionActaContrato {
   CLASIFICACION_ACTA_CONFIDENCIAL = 3;
 }
 
-// Datos del acta firmada que respalda una resolución en cmp_archivo_digital.
+// Solicitud para registrar un órgano institucional antes de su primera sesión (CA-11, DEC-101).
+message RegistrarOrganoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  TipoOrganoContrato tipo = 2;
+  bool es_unipersonal = 3;
+  ModalidadAsambleaContrato modalidad_asamblea = 4;
+}
+
+// Proyección del órgano persistido en gob_organo.
+message OrganoRegistradoContrato {
+  string organo_id = 1;
+  TipoOrganoContrato tipo = 2;
+  bool es_unipersonal = 3;
+  ModalidadAsambleaContrato modalidad_asamblea = 4;
+}
+
+// Respuesta de registro de órgano institucional.
+message RegistrarOrganoRespuesta {
+  bool exito = 1;
+  OrganoRegistradoContrato organo = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Datos del acta firmada que respalda una resolución en cmp_archivo_digital (CA-10, DEC-102).
 message ActaFirmadaContrato {
   string nombre_archivo = 1;
   ClasificacionActaContrato clasificacion = 2;
@@ -84,7 +109,7 @@ message ActaFirmadaContrato {
   string conservar_hasta = 7;
 }
 
-// Datos de un nuevo concepto de cargo aprobado por resolución (CA-3).
+// Datos de un nuevo concepto de cargo aprobado por resolución (CA-5).
 message DatosConceptoCargoContrato {
   string codigo = 1;
   TipoValorCargoContrato tipo_valor = 2;
@@ -93,7 +118,7 @@ message DatosConceptoCargoContrato {
   string vigente_hasta = 5;
 }
 
-// Solicitud para registrar una sesión de órgano institucional y verificar su quórum (CA-1, CA-2).
+// Solicitud para registrar una sesión de órgano institucional por conteos (CA-1, CA-2, CA-6, DEC-102).
 message RegistrarSesionSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string organo_id = 2;
@@ -104,7 +129,6 @@ message RegistrarSesionSolicitud {
   int32 socios_habilitados = 7;
   int32 presentes = 8;
   int32 convocatoria_numero = 9;
-  repeated string asistentes_habilitados_ids = 10;
 }
 
 // Proyección de la sesión persistida en gob_sesion.
@@ -119,8 +143,6 @@ message SesionRegistradaContrato {
   int32 presentes = 8;
   bool quorum = 9;
   int32 convocatoria_numero = 10;
-  repeated string asistentes_habilitados_ids = 11;
-  string fuente_padron = 12;
 }
 
 // Respuesta de registro de sesión de órgano.
@@ -130,7 +152,7 @@ message RegistrarSesionRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para adoptar una resolución con acta firmada y efecto monetario opcional (CA-1..CA-4).
+// Solicitud para adoptar una resolución con acta firmada y efecto monetario opcional (CA-1, CA-5..CA-10).
 message AdoptarResolucionSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string sesion_id = 2;
@@ -145,9 +167,7 @@ message AdoptarResolucionSolicitud {
   TipoEfectoMonetarioResolucionContrato tipo_efecto = 11;
   DatosConceptoCargoContrato concepto_cargo = 12;
   string cargo_socio_id = 13;
-  TipoMayoriaResolucionContrato tipo_mayoria = 14;
-  bool voto_dirimente_presidente = 15;
-  ClasificacionDecisionResolucionContrato clasificacion_decision = 16;
+  bool voto_dirimente_presidente = 14;
 }
 
 // Proyección de la resolución adoptada junto con su acta archivada y efecto monetario aplicado.
@@ -167,9 +187,7 @@ message ResolucionAdoptadaContrato {
   TipoEfectoMonetarioResolucionContrato tipo_efecto = 13;
   string concepto_cargo_id = 14;
   string cargo_socio_condonado_id = 15;
-  TipoMayoriaResolucionContrato tipo_mayoria = 16;
-  bool voto_dirimente_presidente = 17;
-  ClasificacionDecisionResolucionContrato clasificacion_decision = 18;
+  bool voto_dirimente_presidente = 16;
 }
 
 // Respuesta de adopción de resolución de órgano.
@@ -181,6 +199,7 @@ message AdoptarResolucionRespuesta {
 
 // Contrato gRPC del módulo D4 Gobierno (SCRUM-43 / CU-D4.3).
 service ServicioGobierno {
+  rpc RegistrarOrgano (RegistrarOrganoSolicitud) returns (RegistrarOrganoRespuesta);
   rpc RegistrarSesion (RegistrarSesionSolicitud) returns (RegistrarSesionRespuesta);
   rpc AdoptarResolucion (AdoptarResolucionSolicitud) returns (AdoptarResolucionRespuesta);
 }

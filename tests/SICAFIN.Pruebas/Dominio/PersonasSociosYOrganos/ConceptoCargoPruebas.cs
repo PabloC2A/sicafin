@@ -9,7 +9,7 @@ public sealed class ConceptoCargoPruebas
     private static readonly DateOnly FechaOperativa = new(2026, 11, 26);
 
     [Fact]
-    [Trait("Criterio", "SCRUM-43/CA-3")]
+    [Trait("Criterio", "SCRUM-43/CA-5")]
     public void Crear_FijoYPorcentajeValidos_NormalizaCodigoYAceptaVigencia()
     {
         var resolucionId = Guid.CreateVersion7();
@@ -45,7 +45,7 @@ public sealed class ConceptoCargoPruebas
     }
 
     [Fact]
-    [Trait("Criterio", "SCRUM-43/CA-3")]
+    [Trait("Criterio", "SCRUM-43/CA-5")]
     public void Crear_RechazaValoresFueraDeRangoYFirmasRetroactivas()
     {
         var resolucionId = Guid.CreateVersion7();

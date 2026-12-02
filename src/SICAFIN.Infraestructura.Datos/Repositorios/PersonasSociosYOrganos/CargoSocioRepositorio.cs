@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="CargoSocio"/>
-/// (<c>per_cargo_socio</c>; <c>SCRUM-43</c>, <c>ES-20</c>, <c>ADR-035</c>).
+/// (<c>per_cargo_socio</c>; <c>SCRUM-43 / CA-5</c>, <c>ES-20</c>, <c>DEC-101</c>, <c>ADR-035</c>).
 /// </summary>
 public sealed class CargoSocioRepositorio : ICargoSocioRepositorio
 {
@@ -21,7 +21,8 @@ public sealed class CargoSocioRepositorio : ICargoSocioRepositorio
                fecha AS FechaTexto,
                valor AS Valor,
                pagado AS Pagado,
-               estado AS EstadoTexto
+               estado AS EstadoTexto,
+               resolucion_condonacion_id AS ResolucionCondonacionId
         FROM per_cargo_socio
         WHERE cargo_socio_id = @cargoSocioId
         LIMIT 1;
@@ -29,7 +30,8 @@ public sealed class CargoSocioRepositorio : ICargoSocioRepositorio
 
     private const string SqlMarcarCondonado = """
         UPDATE per_cargo_socio
-        SET estado = 'CONDONADO'
+        SET estado = 'CONDONADO',
+            resolucion_condonacion_id = @resolucionCondonacionId
         WHERE cargo_socio_id = @cargoSocioId
           AND estado = 'PENDIENTE';
         """;
@@ -74,7 +76,8 @@ public sealed class CargoSocioRepositorio : ICargoSocioRepositorio
             fecha,
             fila.Valor,
             fila.Pagado,
-            estado.Valor);
+            estado.Valor,
+            string.IsNullOrWhiteSpace(fila.ResolucionCondonacionId) ? null : Guid.ParseExact(fila.ResolucionCondonacionId, "D"));
 
         if (reconstruido.EsFallo)
         {
@@ -88,6 +91,7 @@ public sealed class CargoSocioRepositorio : ICargoSocioRepositorio
     public async Task<bool> MarcarCondonado(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid cargoSocioId,
+        Guid resolucionCondonacionId,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(transaccion);
@@ -95,7 +99,7 @@ public sealed class CargoSocioRepositorio : ICargoSocioRepositorio
         var filasAfectadas = await transaccion.Conexion.ExecuteAsync(
             new CommandDefinition(
                 SqlMarcarCondonado,
-                new { cargoSocioId },
+                new { cargoSocioId, resolucionCondonacionId },
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
 
@@ -112,5 +116,6 @@ public sealed class CargoSocioRepositorio : ICargoSocioRepositorio
         public long Valor { get; init; }
         public long Pagado { get; init; }
         public string EstadoTexto { get; init; } = string.Empty;
+        public string? ResolucionCondonacionId { get; init; }
     }
 }

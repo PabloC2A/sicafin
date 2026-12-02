@@ -40,7 +40,58 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
         "yyyy-MM-dd'T'HH:mm:ss.fffffffzzz",
     ];
 
-    /// <summary>Registra una sesión de órgano institucional evaluando su quórum (CA-1, CA-2).</summary>
+    /// <summary>Registra un órgano institucional antes de su primera sesión (Flujo 1a / CA-11, DEC-101).</summary>
+    public override async Task<RegistrarOrganoRespuesta> RegistrarOrgano(
+        RegistrarOrganoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloOrgano("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", false);
+        }
+
+        var tipo = MapearTipoOrganoATexto(request.Tipo);
+        if (tipo is null)
+        {
+            return FalloOrgano("E-GOB-TIPO-ORGANO", "Debe especificar un tipo de órgano válido.", false);
+        }
+
+        var modalidad = MapearModalidadAsambleaATexto(request.ModalidadAsamblea);
+        if (modalidad is null)
+        {
+            return FalloOrgano("E-GOB-MODALIDAD-ASAMBLEA", "Debe especificar una modalidad de asamblea válida.", false);
+        }
+
+        var respuesta = await servicio.RegistrarOrganoParaServicio(
+            new RegistrarOrganoComando(comandoId, tipo, request.EsUnipersonal, modalidad),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!respuesta.Exito || respuesta.Organo is null)
+        {
+            return FalloOrgano(
+                respuesta.CodigoError ?? "E-GOB-ORGANO",
+                respuesta.MensajeError ?? "No se pudo registrar el órgano institucional.",
+                respuesta.EsErrorTecnico);
+        }
+
+        var organo = respuesta.Organo;
+        return new RegistrarOrganoRespuesta
+        {
+            Exito = true,
+            Organo = new OrganoRegistradoContrato
+            {
+                OrganoId = organo.OrganoId.ToString("D"),
+                Tipo = MapearTipoOrganoAContrato(organo.Tipo),
+                EsUnipersonal = organo.EsUnipersonal,
+                ModalidadAsamblea = MapearModalidadAsambleaAContrato(organo.ModalidadAsamblea),
+            },
+        };
+    }
+
+    /// <summary>Registra una sesión de órgano institucional por conteos evaluando su quórum (CA-1, CA-2, CA-6, DEC-102).</summary>
     public override async Task<RegistrarSesionRespuesta> RegistrarSesion(
         RegistrarSesionSolicitud request,
         ServerCallContext context)
@@ -86,17 +137,6 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
             finUtc = finParsed;
         }
 
-        var asistentesIds = new List<Guid>(request.AsistentesHabilitadosIds.Count);
-        foreach (var asistenteTexto in request.AsistentesHabilitadosIds)
-        {
-            if (!IntentarParsearUuid(asistenteTexto, out var asistenteId))
-            {
-                return FalloSesion("E-GOB-ASISTENTE-ID", "Cada asistente habilitado debe tener un identificador UUID válido.", false);
-            }
-
-            asistentesIds.Add(asistenteId);
-        }
-
         var respuesta = await servicio.RegistrarSesionParaServicio(
             new RegistrarSesionComando(
                 comandoId,
@@ -107,8 +147,7 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
                 finUtc,
                 request.SociosHabilitados,
                 request.Presentes,
-                request.ConvocatoriaNumero,
-                asistentesIds),
+                request.ConvocatoriaNumero),
             context.CancellationToken).ConfigureAwait(false);
 
         if (!respuesta.Exito || respuesta.Sesion is null)
@@ -120,30 +159,26 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
         }
 
         var sesion = respuesta.Sesion;
-        var sesionContrato = new SesionRegistradaContrato
-        {
-            SesionId = sesion.SesionId.ToString("D"),
-            OrganoId = sesion.OrganoId.ToString("D"),
-            Clase = MapearClaseAContrato(sesion.Clase),
-            Modalidad = MapearModalidadAContrato(sesion.Modalidad),
-            InicioUtc = sesion.InicioUtc.ToString("O", CultureInfo.InvariantCulture),
-            FinUtc = sesion.FinUtc?.ToString("O", CultureInfo.InvariantCulture) ?? string.Empty,
-            SociosHabilitados = sesion.SociosHabilitados,
-            Presentes = sesion.Presentes,
-            Quorum = sesion.Quorum,
-            ConvocatoriaNumero = sesion.ConvocatoriaNumero,
-            FuentePadron = sesion.FuentePadron,
-        };
-        sesionContrato.AsistentesHabilitadosIds.AddRange(sesion.AsistentesHabilitadosIds.Select(static id => id.ToString("D")));
-
         return new RegistrarSesionRespuesta
         {
             Exito = true,
-            Sesion = sesionContrato,
+            Sesion = new SesionRegistradaContrato
+            {
+                SesionId = sesion.SesionId.ToString("D"),
+                OrganoId = sesion.OrganoId.ToString("D"),
+                Clase = MapearClaseAContrato(sesion.Clase),
+                Modalidad = MapearModalidadAContrato(sesion.Modalidad),
+                InicioUtc = sesion.InicioUtc.ToString("O", CultureInfo.InvariantCulture),
+                FinUtc = sesion.FinUtc?.ToString("O", CultureInfo.InvariantCulture) ?? string.Empty,
+                SociosHabilitados = sesion.SociosHabilitados,
+                Presentes = sesion.Presentes,
+                Quorum = sesion.Quorum,
+                ConvocatoriaNumero = sesion.ConvocatoriaNumero,
+            },
         };
     }
 
-    /// <summary>Adopta una resolución con acta digital firmada y efecto monetario opcional (CA-1..CA-4).</summary>
+    /// <summary>Adopta una resolución con acta digital firmada y efecto monetario opcional (CA-1, CA-5..CA-10).</summary>
     public override async Task<AdoptarResolucionRespuesta> AdoptarResolucion(
         AdoptarResolucionSolicitud request,
         ServerCallContext context)
@@ -165,18 +200,6 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
         if (materia is null)
         {
             return FalloResolucion("E-GOB-MATERIA-RESOLUCION", "Debe especificar una materia de resolución válida.", false);
-        }
-
-        var tipoMayoria = MapearTipoMayoriaATexto(request.TipoMayoria);
-        if (tipoMayoria is null)
-        {
-            return FalloResolucion("E-GOB-TIPO-MAYORIA", "Debe especificar explícitamente un tipo de mayoría de resolución válido.", false);
-        }
-
-        var clasificacionDecision = MapearClasificacionDecisionATexto(request.ClasificacionDecision);
-        if (clasificacionDecision is null)
-        {
-            return FalloResolucion("E-GOB-CLASIFICACION-DECISION", "Debe especificar explícitamente una clasificación normativa válida para la decisión.", false);
         }
 
         if (request.Acta is null)
@@ -322,8 +345,6 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
                 string.IsNullOrWhiteSpace(request.Acta.HuellaSha256Esperada) ? null : request.Acta.HuellaSha256Esperada,
                 tamanoBytesDeclarado,
                 conservarHasta),
-            tipoMayoria,
-            clasificacionDecision,
             tipoEfecto.Value,
             conceptoEntrada,
             cargoSocioId,
@@ -366,9 +387,7 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
                 },
                 ConceptoCargoId = resolucion.ConceptoCargoId?.ToString("D") ?? string.Empty,
                 CargoSocioCondonadoId = resolucion.CargoSocioCondonadoId?.ToString("D") ?? string.Empty,
-                TipoMayoria = MapearTipoMayoriaAContrato(resolucion.TipoMayoria),
                 VotoDirimentePresidente = resolucion.VotoDirimentePresidente,
-                ClasificacionDecision = MapearClasificacionDecisionAContrato(resolucion.ClasificacionDecision),
             },
         };
     }
@@ -414,6 +433,42 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
     private static bool IntentarParsearFecha(string? texto, out DateOnly valor) =>
         DateOnly.TryParseExact(texto?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out valor);
 
+    private static string? MapearTipoOrganoATexto(TipoOrganoContrato tipo) => tipo switch
+    {
+        TipoOrganoContrato.TipoOrganoGobierno => "GOBIERNO",
+        TipoOrganoContrato.TipoOrganoDirectivo => "DIRECTIVO",
+        TipoOrganoContrato.TipoOrganoControl => "CONTROL",
+        TipoOrganoContrato.TipoOrganoComiteCredito => "COMITE_CREDITO",
+        TipoOrganoContrato.TipoOrganoElectoral => "ELECTORAL",
+        TipoOrganoContrato.TipoOrganoCumplimiento => "CUMPLIMIENTO",
+        _ => null,
+    };
+
+    private static TipoOrganoContrato MapearTipoOrganoAContrato(string tipo) => tipo switch
+    {
+        "GOBIERNO" => TipoOrganoContrato.TipoOrganoGobierno,
+        "DIRECTIVO" => TipoOrganoContrato.TipoOrganoDirectivo,
+        "CONTROL" => TipoOrganoContrato.TipoOrganoControl,
+        "COMITE_CREDITO" => TipoOrganoContrato.TipoOrganoComiteCredito,
+        "ELECTORAL" => TipoOrganoContrato.TipoOrganoElectoral,
+        "CUMPLIMIENTO" => TipoOrganoContrato.TipoOrganoCumplimiento,
+        _ => TipoOrganoContrato.TipoOrganoNoEspecificado,
+    };
+
+    private static string? MapearModalidadAsambleaATexto(ModalidadAsambleaContrato modalidad) => modalidad switch
+    {
+        ModalidadAsambleaContrato.ModalidadAsambleaSocios => "SOCIOS",
+        ModalidadAsambleaContrato.ModalidadAsambleaRepresentantes => "REPRESENTANTES",
+        _ => null,
+    };
+
+    private static ModalidadAsambleaContrato MapearModalidadAsambleaAContrato(string modalidad) => modalidad switch
+    {
+        "SOCIOS" => ModalidadAsambleaContrato.ModalidadAsambleaSocios,
+        "REPRESENTANTES" => ModalidadAsambleaContrato.ModalidadAsambleaRepresentantes,
+        _ => ModalidadAsambleaContrato.ModalidadAsambleaNoEspecificada,
+    };
+
     private static string? MapearClaseATexto(ClaseSesionContrato clase) => clase switch
     {
         ClaseSesionContrato.ClaseSesionOrdinaria => "ORDINARIA",
@@ -452,6 +507,7 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
         MateriaResolucionContrato.MateriaResolucionExcedentes => "EXCEDENTES",
         MateriaResolucionContrato.MateriaResolucionAuditor => "AUDITOR",
         MateriaResolucionContrato.MateriaResolucionExclusion => "EXCLUSION",
+        MateriaResolucionContrato.MateriaResolucionEleccion => "ELECCION",
         MateriaResolucionContrato.MateriaResolucionReglamento => "REGLAMENTO",
         MateriaResolucionContrato.MateriaResolucionOtra => "OTRA",
         _ => null,
@@ -465,43 +521,10 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
         "EXCEDENTES" => MateriaResolucionContrato.MateriaResolucionExcedentes,
         "AUDITOR" => MateriaResolucionContrato.MateriaResolucionAuditor,
         "EXCLUSION" => MateriaResolucionContrato.MateriaResolucionExclusion,
+        "ELECCION" => MateriaResolucionContrato.MateriaResolucionEleccion,
         "REGLAMENTO" => MateriaResolucionContrato.MateriaResolucionReglamento,
         "OTRA" => MateriaResolucionContrato.MateriaResolucionOtra,
         _ => MateriaResolucionContrato.MateriaResolucionNoEspecificada,
-    };
-
-    private static string? MapearTipoMayoriaATexto(TipoMayoriaResolucionContrato tipoMayoria) => tipoMayoria switch
-    {
-        TipoMayoriaResolucionContrato.TipoMayoriaSimple => "MAYORIA_SIMPLE",
-        TipoMayoriaResolucionContrato.TipoMayoriaCalificadaDosTerciosAsistentes => "MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES",
-        TipoMayoriaResolucionContrato.TipoMayoriaCalificadaDosTerciosHabilitados => "MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS",
-        _ => null,
-    };
-
-    private static TipoMayoriaResolucionContrato MapearTipoMayoriaAContrato(string tipoMayoria) => tipoMayoria switch
-    {
-        "MAYORIA_SIMPLE" => TipoMayoriaResolucionContrato.TipoMayoriaSimple,
-        "MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES" => TipoMayoriaResolucionContrato.TipoMayoriaCalificadaDosTerciosAsistentes,
-        "MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS" => TipoMayoriaResolucionContrato.TipoMayoriaCalificadaDosTerciosHabilitados,
-        _ => TipoMayoriaResolucionContrato.TipoMayoriaNoEspecificada,
-    };
-
-    private static string? MapearClasificacionDecisionATexto(ClasificacionDecisionResolucionContrato clasificacion) => clasificacion switch
-    {
-        ClasificacionDecisionResolucionContrato.ClasificacionDecisionOrdinaria => "ORDINARIA",
-        ClasificacionDecisionResolucionContrato.ClasificacionDecisionEleccionORemocionDignatario => "ELECCION_O_REMOCION_DIGNATARIO",
-        ClasificacionDecisionResolucionContrato.ClasificacionDecisionExclusionSocio => "EXCLUSION_SOCIO",
-        ClasificacionDecisionResolucionContrato.ClasificacionDecisionDisolucionVoluntaria => "DISOLUCION_VOLUNTARIA",
-        _ => null,
-    };
-
-    private static ClasificacionDecisionResolucionContrato MapearClasificacionDecisionAContrato(string clasificacion) => clasificacion switch
-    {
-        "ORDINARIA" => ClasificacionDecisionResolucionContrato.ClasificacionDecisionOrdinaria,
-        "ELECCION_O_REMOCION_DIGNATARIO" => ClasificacionDecisionResolucionContrato.ClasificacionDecisionEleccionORemocionDignatario,
-        "EXCLUSION_SOCIO" => ClasificacionDecisionResolucionContrato.ClasificacionDecisionExclusionSocio,
-        "DISOLUCION_VOLUNTARIA" => ClasificacionDecisionResolucionContrato.ClasificacionDecisionDisolucionVoluntaria,
-        _ => ClasificacionDecisionResolucionContrato.ClasificacionDecisionNoEspecificada,
     };
 
     private static string? MapearClasificacionATexto(ClasificacionActaContrato clasificacion) => clasificacion switch
@@ -511,6 +534,13 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
         ClasificacionActaContrato.ClasificacionActaConfidencial => "CONFIDENCIAL",
         _ => null,
     };
+
+    private static RegistrarOrganoRespuesta FalloOrgano(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
 
     private static RegistrarSesionRespuesta FalloSesion(string codigo, string mensaje, bool esTecnico) =>
         new()

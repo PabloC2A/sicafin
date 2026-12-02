@@ -14,7 +14,7 @@ public enum TipoValorCargo
 
 /// <summary>
 /// Concepto de cargo parametrizado por resolución de órgano (<c>per_concepto_cargo</c>;
-/// <c>SCRUM-43 / CU-D4.3 CA-3</c>).
+/// <c>SCRUM-43 / CU-D4.3 CA-5</c>).
 /// </summary>
 public sealed class ConceptoCargo
 {

@@ -40,6 +40,7 @@ public sealed class ModuloGobierno : IModuloServicio
             return new AlmacenArchivoDigitalLocal(Path.Combine(carpetaBase, "archivos_digitales"));
         });
 
+        servicios.AddScoped<IOrganoRepositorio, OrganoRepositorio>();
         servicios.AddScoped<ISesionRepositorio, SesionRepositorio>();
         servicios.AddScoped<IConceptoCargoRepositorio, ConceptoCargoRepositorio>();
         servicios.AddScoped<ICargoSocioRepositorio, CargoSocioRepositorio>();

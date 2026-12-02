@@ -9,97 +9,10 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="Sesion"/> y <see cref="ResolucionOrgano"/>
-/// (<c>gob_organo</c>, <c>gob_sesion</c>, <c>gob_resolucion_organo</c>; <c>SCRUM-43</c>, <c>ADR-035</c>).
+/// (<c>gob_sesion</c>, <c>gob_resolucion_organo</c>; <c>SCRUM-43</c>, <c>ADR-035</c>).
 /// </summary>
 public sealed class SesionRepositorio : ISesionRepositorio
 {
-    private const string FuentePadronSociosActivos = "PADRON_SOCIOS_ACTIVOS";
-    private const string FuentePadronRepresentantesAsamblea = "PADRON_REPRESENTANTES_ASAMBLEA";
-    private const string FuentePadronDignatariosOrgano = "PADRON_DIGNATARIOS_ORGANO";
-
-    private const string SqlObtenerOrganoPorId = """
-        SELECT organo_id AS OrganoId,
-               tipo AS Tipo,
-               es_unipersonal AS EsUnipersonalEntero,
-               modalidad_asamblea AS ModalidadAsamblea
-        FROM gob_organo
-        WHERE organo_id = @organoId
-        LIMIT 1;
-        """;
-
-    private const string SqlEvaluacionHistoricaCandidatos = """
-        evaluados AS (
-            SELECT c.socio_id,
-                   c.estado,
-                   c.fecha_salida,
-                   (SELECT h.estado_nuevo
-                    FROM per_socio_estado_hist h
-                    WHERE h.socio_id = c.socio_id
-                      AND h.fecha_efecto <= @fechaSesion
-                    ORDER BY h.fecha_efecto DESC, h.hist_id DESC
-                    LIMIT 1) AS estado_hist_hasta_fecha,
-                   (SELECT h.estado_anterior
-                    FROM per_socio_estado_hist h
-                    WHERE h.socio_id = c.socio_id
-                      AND h.fecha_efecto > @fechaSesion
-                    ORDER BY h.fecha_efecto ASC, h.hist_id ASC
-                    LIMIT 1) AS estado_hist_previo_a_futuro
-            FROM candidatos c
-        )
-        SELECT e.socio_id AS SocioId,
-               CASE
-                   WHEN e.estado_hist_hasta_fecha IS NOT NULL THEN CASE WHEN e.estado_hist_hasta_fecha = 'ACTIVO' THEN 1 ELSE 0 END
-                   WHEN e.estado_hist_previo_a_futuro IS NOT NULL THEN CASE WHEN e.estado_hist_previo_a_futuro = 'ACTIVO' THEN 1 ELSE 0 END
-                   WHEN e.estado = 'ACTIVO' THEN CASE WHEN e.fecha_salida IS NULL OR e.fecha_salida > @fechaSesion THEN 1 ELSE 0 END
-                   WHEN e.fecha_salida IS NOT NULL THEN CASE WHEN e.fecha_salida > @fechaSesion THEN 1 ELSE 0 END
-                   ELSE 0
-               END AS ActivoEnFecha,
-               CASE
-                   WHEN e.estado_hist_hasta_fecha IS NULL
-                    AND e.estado_hist_previo_a_futuro IS NULL
-                    AND e.estado <> 'ACTIVO'
-                    AND e.fecha_salida IS NULL THEN 1
-                   ELSE 0
-               END AS EvidenciaIncompleta
-        FROM evaluados e
-        ORDER BY e.socio_id ASC;
-        """;
-
-    private const string SqlPadronSociosActivos = """
-        WITH candidatos AS (
-            SELECT s.socio_id, s.estado, s.fecha_salida
-            FROM per_socio s
-            WHERE s.fecha_ingreso <= @fechaSesion
-        ),
-        """ + "\n" + SqlEvaluacionHistoricaCandidatos;
-
-    private const string SqlPadronRepresentantesAsamblea = """
-        WITH candidatos AS (
-            SELECT DISTINCT s.socio_id, s.estado, s.fecha_salida
-            FROM gob_dignatario d
-            JOIN per_socio s ON s.socio_id = d.socio_id
-            WHERE d.organo_id = @organoId
-              AND d.cargo = 'REPRESENTANTE_ASAMBLEA'
-              AND d.calidad = 'PRINCIPAL'
-              AND d.posesion <= @fechaSesion
-              AND (d.cese IS NULL OR d.cese > @fechaSesion)
-              AND s.fecha_ingreso <= @fechaSesion
-        ),
-        """ + "\n" + SqlEvaluacionHistoricaCandidatos;
-
-    private const string SqlPadronDignatariosOrgano = """
-        WITH candidatos AS (
-            SELECT DISTINCT s.socio_id, s.estado, s.fecha_salida
-            FROM gob_dignatario d
-            JOIN per_socio s ON s.socio_id = d.socio_id
-            WHERE d.organo_id = @organoId
-              AND d.calidad = 'PRINCIPAL'
-              AND d.posesion <= @fechaSesion
-              AND (d.cese IS NULL OR d.cese > @fechaSesion)
-              AND s.fecha_ingreso <= @fechaSesion
-        ),
-        """ + "\n" + SqlEvaluacionHistoricaCandidatos;
-
     private const string SqlObtenerSesionPorId = """
         SELECT s.sesion_id AS SesionId,
                s.organo_id AS OrganoId,
@@ -199,85 +112,6 @@ public sealed class SesionRepositorio : ISesionRepositorio
     public SesionRepositorio()
     {
         ManejadoresDeTipo.Registrar();
-    }
-
-    /// <inheritdoc />
-    public async Task<OrganoGobiernoDto?> ObtenerOrganoPorId(
-        ITransaccionUnidadDeTrabajo transaccion,
-        Guid organoId,
-        CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(transaccion);
-
-        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaOrgano>(
-            transaccion,
-            SqlObtenerOrganoPorId,
-            new { organoId },
-            ct).ConfigureAwait(false);
-
-        return fila is null
-            ? null
-            : new OrganoGobiernoDto(
-                Guid.ParseExact(fila.OrganoId, "D"),
-                fila.Tipo,
-                fila.EsUnipersonalEntero == 1,
-                fila.ModalidadAsamblea);
-    }
-
-    /// <inheritdoc />
-    public async Task<PadronOrganoDto> ObtenerPadronHabilitadoEnFecha(
-        ITransaccionUnidadDeTrabajo transaccion,
-        OrganoGobiernoDto organo,
-        DateOnly fechaSesion,
-        CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(transaccion);
-        ArgumentNullException.ThrowIfNull(organo);
-
-        var fechaTexto = fechaSesion.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var tipo = organo.Tipo.Trim().ToUpperInvariant();
-        var modalidad = organo.ModalidadAsamblea?.Trim().ToUpperInvariant();
-
-        string fuente;
-        IReadOnlyList<FilaCandidatoPadron> filas;
-        if (string.Equals(tipo, "GOBIERNO", StringComparison.Ordinal))
-        {
-            if (string.Equals(modalidad, "REPRESENTANTES", StringComparison.Ordinal))
-            {
-                fuente = FuentePadronRepresentantesAsamblea;
-                filas = await ConsultaSql.ConsultarEnTransaccion<FilaCandidatoPadron>(
-                    transaccion,
-                    SqlPadronRepresentantesAsamblea,
-                    new { organoId = organo.OrganoId, fechaSesion = fechaTexto },
-                    ct).ConfigureAwait(false);
-            }
-            else
-            {
-                fuente = FuentePadronSociosActivos;
-                filas = await ConsultaSql.ConsultarEnTransaccion<FilaCandidatoPadron>(
-                    transaccion,
-                    SqlPadronSociosActivos,
-                    new { fechaSesion = fechaTexto },
-                    ct).ConfigureAwait(false);
-            }
-        }
-        else
-        {
-            fuente = FuentePadronDignatariosOrgano;
-            filas = await ConsultaSql.ConsultarEnTransaccion<FilaCandidatoPadron>(
-                transaccion,
-                SqlPadronDignatariosOrgano,
-                new { organoId = organo.OrganoId, fechaSesion = fechaTexto },
-                ct).ConfigureAwait(false);
-        }
-
-        var evidenciaIncompleta = filas.Any(static fila => fila.EvidenciaIncompleta == 1L);
-        var ids = filas
-            .Where(static fila => fila.ActivoEnFecha == 1L)
-            .Select(static fila => Guid.ParseExact(fila.SocioId, "D"))
-            .ToArray();
-
-        return new PadronOrganoDto(fuente, ids, evidenciaIncompleta);
     }
 
     /// <inheritdoc />
@@ -470,21 +304,6 @@ public sealed class SesionRepositorio : ISesionRepositorio
                 fila.EsSecretario == 1L,
                 fila.EsAuditor == 1L,
                 fila.TienePermiso == 1L);
-    }
-
-    private sealed class FilaCandidatoPadron
-    {
-        public string SocioId { get; init; } = string.Empty;
-        public long ActivoEnFecha { get; init; }
-        public long EvidenciaIncompleta { get; init; }
-    }
-
-    private sealed class FilaOrgano
-    {
-        public string OrganoId { get; init; } = string.Empty;
-        public string Tipo { get; init; } = string.Empty;
-        public long EsUnipersonalEntero { get; init; }
-        public string? ModalidadAsamblea { get; init; }
     }
 
     private sealed class FilaSesion
