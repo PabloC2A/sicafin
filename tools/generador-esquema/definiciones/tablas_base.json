@@ -1136,7 +1136,7 @@
         },
         {
           "nombre": "convocatoria_numero",
-          "ddl": "convocatoria_numero INTEGER NOT NULL CHECK (convocatoria_numero >= 0)"
+          "ddl": "convocatoria_numero INTEGER NOT NULL CHECK (convocatoria_numero IN (1, 2))"
         }
       ],
       "restricciones": [
@@ -1162,7 +1162,7 @@
         },
         {
           "nombre": "materia",
-          "ddl": "materia TEXT NOT NULL CHECK (materia IN ('APROBACION_EEFF', 'CREDITO', 'TASAS', 'EXCEDENTES', 'AUDITOR', 'EXCLUSION', 'REGLAMENTO', 'OTRA'))"
+          "ddl": "materia TEXT NOT NULL CHECK (materia IN ('APROBACION_EEFF', 'CREDITO', 'TASAS', 'EXCEDENTES', 'AUDITOR', 'EXCLUSION', 'ELECCION', 'REGLAMENTO', 'OTRA'))"
         },
         {
           "nombre": "texto",
@@ -1726,12 +1726,18 @@
         {
           "nombre": "estado",
           "ddl": "estado TEXT NOT NULL CHECK (estado IN ('PENDIENTE', 'PAGADO', 'CONDONADO'))"
+        },
+        {
+          "nombre": "resolucion_condonacion_id",
+          "ddl": "resolucion_condonacion_id TEXT CHECK (length(resolucion_condonacion_id) = 36)"
         }
       ],
       "restricciones": [
+        "CHECK ((estado = 'CONDONADO') = (resolucion_condonacion_id IS NOT NULL))",
         "FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
         "FOREIGN KEY (concepto_id) REFERENCES per_concepto_cargo (concepto_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
-        "FOREIGN KEY (sesion_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
+        "FOREIGN KEY (sesion_id) REFERENCES gob_sesion (sesion_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (resolucion_condonacion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
       ],
       "clausula_final": "STRICT"
     },
@@ -7981,6 +7987,7 @@
     "CREATE INDEX ix_per_cargo_socio__socio_id ON per_cargo_socio (socio_id);",
     "CREATE INDEX ix_per_cargo_socio__concepto_id ON per_cargo_socio (concepto_id);",
     "CREATE INDEX ix_per_cargo_socio__sesion_id ON per_cargo_socio (sesion_id);",
+    "CREATE INDEX ix_per_cargo_socio__resolucion_condonacion_id ON per_cargo_socio (resolucion_condonacion_id);",
     "CREATE INDEX ix_per_liquidacion_haberes__transaccion_id ON per_liquidacion_haberes (transaccion_id);",
     "CREATE INDEX ix_aho_componente_ahorro__resolucion_id ON aho_componente_ahorro (resolucion_id);",
     "CREATE INDEX ix_aho_saldo_componente__componente_id ON aho_saldo_componente (componente_id);",

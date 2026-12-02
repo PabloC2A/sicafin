@@ -76,7 +76,7 @@ public sealed class ErrorConexion : Exception
 public sealed class FabricaConexiones
 {
     /// <summary>Versión del esquema que entrega <c>database/sqlite/</c>.</summary>
-    public const int VersionEsquemaActual = 3;
+    public const int VersionEsquemaActual = 4;
 
     /// <summary>
     /// Pragmas de cada conexión, en el orden de <c>database/sqlite/00_pragmas.sql</c>

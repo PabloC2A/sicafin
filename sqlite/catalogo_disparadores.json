@@ -9,8 +9,8 @@
     "actor_sesion": "E-SEG-001"
   },
   "resumen": {
-    "clase_i": 865,
-    "clase_ii": 84,
+    "clase_i": 864,
+    "clase_ii": 85,
     "clase_iii": 23,
     "total": 972
   },
@@ -870,6 +870,14 @@
       "codigo_error": "E-AUD-019",
       "unidad_propietaria": "U-02 / SCRUM-50",
       "regla": "intencion_financiera_id es inmutable tras crear la solicitud de aprobacion"
+    },
+    {
+      "nombre": "trg_tes_transaccion__actor_sesion_aprobado_por_ins",
+      "tabla": "tes_transaccion",
+      "clase": "II",
+      "codigo_error": "E-SEG-001",
+      "unidad_propietaria": "SCRUM-83 / SCRUM-50",
+      "regla": "tes_transaccion.aprobado_por: exige solicitud de aprobacion APROBADA vigente, no reutilizada y aprobada por un actor distinto del registrador (Issue #64)"
     }
   ]
 }
