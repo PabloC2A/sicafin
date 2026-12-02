@@ -5,8 +5,18 @@
              x:Class="SICAFIN.Escritorio.App"
              RequestedThemeVariant="Light">
   <!-- Tema único (ADR-037, punto 5). -->
+  <Application.Resources>
+    <Color x:Key="SystemAccentColor">#1B4965</Color>
+    <Color x:Key="SystemAccentColorLight1">#245C7E</Color>
+    <Color x:Key="SystemAccentColorLight2">#2E7098</Color>
+    <Color x:Key="SystemAccentColorLight3">#3B84B0</Color>
+    <Color x:Key="SystemAccentColorDark1">#163E56</Color>
+    <Color x:Key="SystemAccentColorDark2">#123042</Color>
+    <Color x:Key="SystemAccentColorDark3">#0D2432</Color>
+  </Application.Resources>
   <Application.Styles>
     <sty:FluentAvaloniaTheme />
+    <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Tema.axaml" />
   </Application.Styles>
   <Application.DataTemplates>
     <DataTemplate DataType="pan:PantallaCatalogosExternosViewModel">
