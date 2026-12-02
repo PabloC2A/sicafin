@@ -71,4 +71,10 @@ public enum IconoSicafin
 
     /// <summary>Ayuda e información del sistema.</summary>
     Ayuda,
+
+    /// <summary>Cuentas y libretas de ahorro.</summary>
+    Ahorros,
+
+    /// <summary>Cartera y solicitudes de crédito.</summary>
+    Creditos,
 }

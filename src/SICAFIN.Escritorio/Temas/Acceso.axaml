@@ -1,0 +1,129 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <!-- Paleta luminosa exclusiva de la vista de inicio de sesión (migrada de SICAFIN.Desktop). -->
+      <SolidColorBrush x:Key="TintaAcceso" Color="#123042" />
+      <SolidColorBrush x:Key="TextoAtenuadoAcceso" Color="#48657A" />
+      <SolidColorBrush x:Key="FondoTarjetaModuloAcceso" Color="#250BA0BF" />
+      <SolidColorBrush x:Key="BordeTarjetaModuloAcceso" Color="#4DFFFFFF" />
+      <SolidColorBrush x:Key="FondoFormularioAcceso" Color="#FCFEFF" />
+      <Color x:Key="ColorFondoAcceso">#EFF7FB</Color>
+      <SolidColorBrush x:Key="FondoAcceso" Color="{StaticResource ColorFondoAcceso}" />
+      <SolidColorBrush x:Key="BordeMarcaAcceso" Color="#10B4AF" />
+      <Color x:Key="ColorPanelMarcaInicio">#07577E</Color>
+      <Color x:Key="ColorPanelMarcaMedio">#003451</Color>
+      <Color x:Key="ColorPanelMarcaFin">#002D49</Color>
+      <SolidColorBrush x:Key="TinteEsquinaMarcaAcceso" Color="#2501A4C5" />
+      <Color x:Key="ColorDesvanecidoSuaveAcceso">#B8000000</Color>
+      <Color x:Key="ColorDesvanecidoFuerteAcceso">#EF000000</Color>
+      <SolidColorBrush x:Key="LineaLemaAcceso" Color="#64E2CF" />
+      <SolidColorBrush x:Key="TextoLemaAcceso" Color="#E3F9F7" />
+      <SolidColorBrush x:Key="IconoConfianzaAcceso" Color="#86E9B5" />
+      <SolidColorBrush x:Key="SuperficieAvisoAcceso" Color="#E1F5F1" />
+      <SolidColorBrush x:Key="SuperficieIconoConfianzaAcceso" Color="#BDEFE5" />
+      <SolidColorBrush x:Key="CampoAcceso" Color="#EBFFFFFF" />
+      <SolidColorBrush x:Key="BordeAcceso" Color="#BDD5E2" />
+      <SolidColorBrush x:Key="ContornoCristalAcceso" Color="#F5FFFFFF" />
+      <LinearGradientBrush x:Key="AccionAcceso" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0" Color="#147E9D" />
+        <GradientStop Offset="1" Color="#1B4965" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="AccionAccesoHover" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0" Color="#116C87" />
+        <GradientStop Offset="1" Color="#163E56" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="AccionAccesoPresionado" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0" Color="#0E5B72" />
+        <GradientStop Offset="1" Color="#123042" />
+      </LinearGradientBrush>
+      <BoxShadows x:Key="SombraFormularioAcceso">0 14 40 0 #260D5575</BoxShadows>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <Style Selector="Border.tarjeta-modulo-acceso">
+    <Setter Property="Background" Value="{StaticResource FondoTarjetaModuloAcceso}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BordeTarjetaModuloAcceso}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="BoxShadow" Value="0 4 12 0 #1400182B" />
+  </Style>
+
+  <Style Selector="TextBlock.modulo-acceso">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="TextAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.formulario-acceso">
+    <Setter Property="Background" Value="{StaticResource FondoFormularioAcceso}" />
+    <Setter Property="BorderBrush" Value="{StaticResource ContornoCristalAcceso}" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="CornerRadius" Value="22" />
+  </Style>
+
+  <Style Selector="TextBlock.titulo-acceso">
+    <Setter Property="FontSize" Value="32" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{StaticResource TintaAcceso}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.etiqueta-acceso">
+    <Setter Property="Foreground" Value="{StaticResource TintaAcceso}" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="TextBox.campo-acceso">
+    <Setter Property="Background" Value="{StaticResource CampoAcceso}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BordeAcceso}" />
+    <Setter Property="Foreground" Value="{StaticResource TintaAcceso}" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="MinHeight" Value="54" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.enviar-acceso">
+    <Setter Property="Background" Value="{StaticResource AccionAcceso}" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="MinHeight" Value="54" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="Button.enviar-acceso:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AccionAccesoHover}" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+  </Style>
+
+  <Style Selector="Button.enviar-acceso:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AccionAccesoPresionado}" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+  </Style>
+
+  <Style Selector="Button.enviar-acceso:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AccionAcceso}" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+  </Style>
+
+  <Style Selector="TextBlock.titulo-confianza-acceso">
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource TintaAcceso}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.descripcion-confianza-acceso">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Foreground" Value="{StaticResource TintaAcceso}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+</Styles>

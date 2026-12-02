@@ -12,6 +12,15 @@
         Width="1280" Height="800"
         MinWidth="1024" MinHeight="680"
         WindowStartupLocation="CenterScreen">
+  <Window.Styles>
+    <Style Selector="Grid#RegionContenido">
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="Grid#RegionContenido.autenticado">
+      <Setter Property="Margin" Value="6,8,12,12" />
+    </Style>
+  </Window.Styles>
+
   <Window.DataTemplates>
     <DataTemplate DataType="pan:PantallaInstitucionViewModel">
       <pan:PantallaInstitucion />
@@ -42,12 +51,14 @@
   <Grid ColumnDefinitions="Auto,*" Background="{DynamicResource ColorSuperficiePagina}">
     <navc:BarraLateral x:Name="BarraLateralPrincipal"
                        Grid.Column="0"
-                       Margin="12,12,6,12" />
+                       Margin="12,12,6,12"
+                       IsVisible="{Binding EstaAutenticado}" />
 
     <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
       <diseno:BarraSuperior x:Name="BarraSuperiorPrincipal"
                             Grid.Row="0"
                             Margin="6,12,12,0"
+                            IsVisible="{Binding EstaAutenticado}"
                             AcercaDeSolicitado="AbrirAcercaDe" />
 
       <!-- Franja operativa para mensajes del canal y verificación pendiente (U-01 CA-13). -->
@@ -88,7 +99,9 @@
       </Border>
 
       <!-- Región de contenido principal (último ContentControl lógico para navegación). -->
-      <Grid Grid.Row="2" Margin="6,8,12,12">
+      <Grid x:Name="RegionContenido"
+            Grid.Row="2"
+            Classes.autenticado="{Binding EstaAutenticado}">
         <ContentControl x:Name="ContenidoPantalla"
                         Content="{Binding PantallaActiva}"
                         IsEnabled="{Binding ContenidoHabilitado}"
