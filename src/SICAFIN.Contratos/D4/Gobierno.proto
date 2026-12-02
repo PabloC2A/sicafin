@@ -42,6 +42,15 @@ enum TipoMayoriaResolucionContrato {
   TIPO_MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS = 3;
 }
 
+// Clasificación normativa obligatoria de la decisión adoptada (SEPS-2025-0148 Arts. 33, 56 y 318).
+enum ClasificacionDecisionResolucionContrato {
+  CLASIFICACION_DECISION_NO_ESPECIFICADA = 0;
+  CLASIFICACION_DECISION_ORDINARIA = 1;
+  CLASIFICACION_DECISION_ELECCION_O_REMOCION_DIGNATARIO = 2;
+  CLASIFICACION_DECISION_EXCLUSION_SOCIO = 3;
+  CLASIFICACION_DECISION_DISOLUCION_VOLUNTARIA = 4;
+}
+
 // Tipo de valor para un concepto de cargo derivado de resolución (per_concepto_cargo.tipo_valor).
 enum TipoValorCargoContrato {
   TIPO_VALOR_CARGO_NO_ESPECIFICADO = 0;
@@ -138,7 +147,7 @@ message AdoptarResolucionSolicitud {
   string cargo_socio_id = 13;
   TipoMayoriaResolucionContrato tipo_mayoria = 14;
   bool voto_dirimente_presidente = 15;
-  bool es_eleccion_o_remocion_dignatario = 16;
+  ClasificacionDecisionResolucionContrato clasificacion_decision = 16;
 }
 
 // Proyección de la resolución adoptada junto con su acta archivada y efecto monetario aplicado.
@@ -160,7 +169,7 @@ message ResolucionAdoptadaContrato {
   string cargo_socio_condonado_id = 15;
   TipoMayoriaResolucionContrato tipo_mayoria = 16;
   bool voto_dirimente_presidente = 17;
-  bool es_eleccion_o_remocion_dignatario = 18;
+  ClasificacionDecisionResolucionContrato clasificacion_decision = 18;
 }
 
 // Respuesta de adopción de resolución de órgano.

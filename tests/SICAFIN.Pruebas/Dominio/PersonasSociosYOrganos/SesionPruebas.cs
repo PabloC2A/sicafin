@@ -174,7 +174,9 @@ public sealed class SesionPruebas
             0,
             0,
             false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         var conQuorum = Sesion.Crear(
             Guid.CreateVersion7(),
@@ -197,7 +199,9 @@ public sealed class SesionPruebas
             1,
             1,
             false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         Assert.Equal("E-GOB-EMPATE-SIN-DIRIMENTE", conQuorum.Adoptar(
             Guid.CreateVersion7(),
@@ -208,7 +212,9 @@ public sealed class SesionPruebas
             3,
             1,
             false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         Assert.Equal("E-GOB-VOTACION-NO-APROBADA", conQuorum.Adoptar(
             Guid.CreateVersion7(),
@@ -219,7 +225,9 @@ public sealed class SesionPruebas
             4,
             1,
             false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         Assert.Equal("E-GOB-ACTA-REQUERIDA", conQuorum.Adoptar(
             Guid.CreateVersion7(),
@@ -230,7 +238,9 @@ public sealed class SesionPruebas
             1,
             0,
             false,
-            formulario).Error.Codigo);
+            formulario,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         var adoptada = conQuorum.Adoptar(
             Guid.CreateVersion7(),
@@ -241,7 +251,9 @@ public sealed class SesionPruebas
             1,
             0,
             votoSecreto: true,
-            acta);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria);
 
         Assert.True(adoptada.EsExito);
         Assert.Equal("RES-2026-001", adoptada.Valor.Numero);
@@ -345,7 +357,9 @@ public sealed class SesionPruebas
             0,
             0,
             false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         var informativaSinQuorum = Sesion.Crear(
             Guid.CreateVersion7(),
@@ -369,7 +383,9 @@ public sealed class SesionPruebas
             0,
             0,
             false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         var sesion = Sesion.Crear(
             Guid.CreateVersion7(),
@@ -392,7 +408,9 @@ public sealed class SesionPruebas
             votosContra: 1,
             abstenciones: 5,
             false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         Assert.Equal("E-GOB-VOTACION-NO-APROBADA", sesion.Adoptar(
             Guid.CreateVersion7(),
@@ -403,7 +421,9 @@ public sealed class SesionPruebas
             votosContra: 0,
             abstenciones: 5,
             false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         var aprobada = sesion.Adoptar(
             Guid.CreateVersion7(),
@@ -414,7 +434,9 @@ public sealed class SesionPruebas
             votosContra: 4,
             abstenciones: 0,
             false,
-            acta);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria);
         Assert.True(aprobada.EsExito);
     }
 
@@ -446,7 +468,8 @@ public sealed class SesionPruebas
             abstenciones: 0,
             votoSecreto: false,
             acta,
-            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes).Error.Codigo);
+            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         var dosTerciosAsistentesExacto = sesionNuevePresentes.Adoptar(
             Guid.CreateVersion7(),
@@ -458,7 +481,8 @@ public sealed class SesionPruebas
             abstenciones: 0,
             votoSecreto: false,
             acta,
-            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes);
+            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes,
+            ClasificacionDecisionResolucion.Ordinaria);
         Assert.True(dosTerciosAsistentesExacto.EsExito);
         Assert.Equal(TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes, dosTerciosAsistentesExacto.Valor.TipoMayoria);
 
@@ -484,7 +508,8 @@ public sealed class SesionPruebas
             abstenciones: 0,
             votoSecreto: false,
             acta,
-            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes).Error.Codigo);
+            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         Assert.True(sesionDiezPresentes.Adoptar(
             Guid.CreateVersion7(),
@@ -496,7 +521,8 @@ public sealed class SesionPruebas
             abstenciones: 0,
             votoSecreto: false,
             acta,
-            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes).EsExito);
+            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes,
+            ClasificacionDecisionResolucion.Ordinaria).EsExito);
 
         var sesionHabilitadosNueve = Sesion.Crear(
             Guid.CreateVersion7(),
@@ -520,7 +546,8 @@ public sealed class SesionPruebas
             abstenciones: 0,
             votoSecreto: false,
             acta,
-            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados).Error.Codigo);
+            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados,
+            ClasificacionDecisionResolucion.DisolucionVoluntaria).Error.Codigo);
 
         var dosTerciosHabilitadosExacto = sesionHabilitadosNueve.Adoptar(
             Guid.CreateVersion7(),
@@ -532,11 +559,18 @@ public sealed class SesionPruebas
             abstenciones: 0,
             votoSecreto: false,
             acta,
-            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados);
+            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados,
+            ClasificacionDecisionResolucion.DisolucionVoluntaria);
         Assert.True(dosTerciosHabilitadosExacto.EsExito);
         Assert.Equal(TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados, dosTerciosHabilitadosExacto.Valor.TipoMayoria);
+        Assert.Equal(ClasificacionDecisionResolucion.DisolucionVoluntaria, dosTerciosHabilitadosExacto.Valor.ClasificacionDecision);
 
+        Assert.Equal("E-GOB-TIPO-MAYORIA", ResolucionOrgano.ParsearTipoMayoria(null).Error.Codigo);
+        Assert.Equal("E-GOB-TIPO-MAYORIA", ResolucionOrgano.ParsearTipoMayoria("   ").Error.Codigo);
         Assert.Equal("E-GOB-TIPO-MAYORIA", ResolucionOrgano.ParsearTipoMayoria("UNANIMIDAD").Error.Codigo);
+        Assert.Equal("E-GOB-CLASIFICACION-DECISION", ResolucionOrgano.ParsearClasificacionDecision(null).Error.Codigo);
+        Assert.Equal("E-GOB-CLASIFICACION-DECISION", ResolucionOrgano.ParsearClasificacionDecision("   ").Error.Codigo);
+        Assert.Equal("E-GOB-CLASIFICACION-DECISION", ResolucionOrgano.ParsearClasificacionDecision("NO_EXISTE").Error.Codigo);
     }
 
     [Fact]
@@ -566,7 +600,9 @@ public sealed class SesionPruebas
             votosContra: 3,
             abstenciones: 0,
             votoSecreto: false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         var resueltaConDirimente = sesionSeis.Adoptar(
             Guid.CreateVersion7(),
@@ -579,6 +615,7 @@ public sealed class SesionPruebas
             votoSecreto: false,
             acta,
             TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria,
             votoDirimentePresidente: true);
         Assert.True(resueltaConDirimente.EsExito);
         Assert.True(resueltaConDirimente.Valor.VotoDirimentePresidente);
@@ -594,6 +631,7 @@ public sealed class SesionPruebas
             votoSecreto: false,
             acta,
             TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria,
             votoDirimentePresidente: true).Error.Codigo);
 
         Assert.Equal("E-GOB-VOTO-DIRIMENTE-NO-APLICA", sesionSeis.Adoptar(
@@ -607,6 +645,7 @@ public sealed class SesionPruebas
             votoSecreto: false,
             acta,
             TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria,
             votoDirimentePresidente: true).Error.Codigo);
 
         Assert.Equal("E-GOB-VOTO-DIRIMENTE-NO-APLICA", sesionSeis.Adoptar(
@@ -620,6 +659,7 @@ public sealed class SesionPruebas
             votoSecreto: false,
             acta,
             TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes,
+            ClasificacionDecisionResolucion.Ordinaria,
             votoDirimentePresidente: true).Error.Codigo);
 
         Assert.Equal("E-GOB-VOTO-DIRIMENTE-NO-APLICA", sesionSeis.Adoptar(
@@ -633,6 +673,7 @@ public sealed class SesionPruebas
             votoSecreto: false,
             acta,
             TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados,
+            ClasificacionDecisionResolucion.Ordinaria,
             votoDirimentePresidente: true).Error.Codigo);
 
         var sesionOchoConAbstenciones = Sesion.Crear(
@@ -658,6 +699,7 @@ public sealed class SesionPruebas
             votoSecreto: false,
             acta,
             TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria,
             votoDirimentePresidente: true).Error.Codigo);
 
         var sesionUnipersonal = Sesion.Crear(
@@ -683,6 +725,7 @@ public sealed class SesionPruebas
             votoSecreto: false,
             acta,
             TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria,
             votoDirimentePresidente: true).Error.Codigo);
 
         Assert.Equal("E-GOB-VOTACION-NO-APROBADA", sesionSeis.Adoptar(
@@ -694,7 +737,9 @@ public sealed class SesionPruebas
             votosContra: 0,
             abstenciones: 6,
             votoSecreto: false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         Assert.Equal("E-GOB-VOTACION-NO-APROBADA", sesionOchoConAbstenciones.Adoptar(
             Guid.CreateVersion7(),
@@ -705,7 +750,9 @@ public sealed class SesionPruebas
             votosContra: 3,
             abstenciones: 2,
             votoSecreto: false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         Assert.Equal("E-GOB-VOTACION-NO-APROBADA", sesionSeis.Adoptar(
             Guid.CreateVersion7(),
@@ -717,7 +764,8 @@ public sealed class SesionPruebas
             abstenciones: 0,
             votoSecreto: false,
             acta,
-            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes).Error.Codigo);
+            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         Assert.Equal("E-GOB-VOTACION-NO-APROBADA", sesionSeis.Adoptar(
             Guid.CreateVersion7(),
@@ -729,7 +777,8 @@ public sealed class SesionPruebas
             abstenciones: 0,
             votoSecreto: false,
             acta,
-            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados).Error.Codigo);
+            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
 
         Assert.Equal("E-GOB-VOTACION-NO-APROBADA", sesionUnipersonal.Adoptar(
             Guid.CreateVersion7(),
@@ -740,12 +789,14 @@ public sealed class SesionPruebas
             votosContra: 0,
             abstenciones: 1,
             votoSecreto: false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
     }
 
     [Fact]
     [Trait("Criterio", "SCRUM-43/CA-1")]
-    public void Adoptar_VotoSecretoObligatorio_EnExclusionYEleccionORemocionDeDignatarios()
+    public void Adoptar_ClasificacionObligatoriaVotoSecretoYDisolucionVoluntaria_ValidaReglasSinOmisiones()
     {
         var acta = CrearArchivoDePrueba(TipoDocumental.Acta);
         var sesion = Sesion.Crear(
@@ -756,9 +807,102 @@ public sealed class SesionPruebas
             ModalidadSesion.Presencial,
             Inicio,
             null,
-            sociosHabilitados: 10,
+            sociosHabilitados: 9,
             presentes: 8,
             convocatoriaNumero: 1).Valor;
+
+        Assert.Equal("E-GOB-TIPO-MAYORIA", sesion.Adoptar(
+            Guid.CreateVersion7(),
+            "RES-SIN-MAY",
+            MateriaResolucion.Reglamento,
+            "Tipo de mayoría no especificado.",
+            votosFavor: 7,
+            votosContra: 1,
+            abstenciones: 0,
+            votoSecreto: false,
+            acta,
+            (TipoMayoriaResolucion)0,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
+
+        Assert.Equal("E-GOB-CLASIFICACION-DECISION", sesion.Adoptar(
+            Guid.CreateVersion7(),
+            "RES-SIN-CLAS",
+            MateriaResolucion.Reglamento,
+            "Clasificación normativa no especificada.",
+            votosFavor: 7,
+            votosContra: 1,
+            abstenciones: 0,
+            votoSecreto: false,
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            (ClasificacionDecisionResolucion)0).Error.Codigo);
+
+        Assert.Equal("E-GOB-CLASIFICACION-INCOMPATIBLE", sesion.Adoptar(
+            Guid.CreateVersion7(),
+            "RES-EXC-INCOMP-1",
+            MateriaResolucion.Exclusion,
+            "Materia EXCLUSION con clasificación ORDINARIA.",
+            votosFavor: 7,
+            votosContra: 1,
+            abstenciones: 0,
+            votoSecreto: true,
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Error.Codigo);
+
+        Assert.Equal("E-GOB-CLASIFICACION-INCOMPATIBLE", sesion.Adoptar(
+            Guid.CreateVersion7(),
+            "RES-EXC-INCOMP-2",
+            MateriaResolucion.Reglamento,
+            "Materia REGLAMENTO con clasificación EXCLUSION_SOCIO.",
+            votosFavor: 7,
+            votosContra: 1,
+            abstenciones: 0,
+            votoSecreto: true,
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.ExclusionSocio).Error.Codigo);
+
+        Assert.Equal("E-GOB-MAYORIA-INSUFICIENTE-CLASIFICACION", sesion.Adoptar(
+            Guid.CreateVersion7(),
+            "RES-DIS-SIMPLE",
+            MateriaResolucion.Otra,
+            "Disolución voluntaria con mayoría simple.",
+            votosFavor: 7,
+            votosContra: 1,
+            abstenciones: 0,
+            votoSecreto: false,
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.DisolucionVoluntaria).Error.Codigo);
+
+        Assert.Equal("E-GOB-MAYORIA-INSUFICIENTE-CLASIFICACION", sesion.Adoptar(
+            Guid.CreateVersion7(),
+            "RES-DIS-23A",
+            MateriaResolucion.Otra,
+            "Disolución voluntaria con 2/3 de asistentes.",
+            votosFavor: 7,
+            votosContra: 1,
+            abstenciones: 0,
+            votoSecreto: false,
+            acta,
+            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes,
+            ClasificacionDecisionResolucion.DisolucionVoluntaria).Error.Codigo);
+
+        var disolucionValida = sesion.Adoptar(
+            Guid.CreateVersion7(),
+            "RES-DIS-23H",
+            MateriaResolucion.Otra,
+            "Disolución voluntaria con 2/3 de habilitados.",
+            votosFavor: 6,
+            votosContra: 2,
+            abstenciones: 0,
+            votoSecreto: false,
+            acta,
+            TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados,
+            ClasificacionDecisionResolucion.DisolucionVoluntaria);
+        Assert.True(disolucionValida.EsExito);
+        Assert.Equal(ClasificacionDecisionResolucion.DisolucionVoluntaria, disolucionValida.Valor.ClasificacionDecision);
 
         Assert.Equal("E-GOB-VOTO-SECRETO-REQUERIDO", sesion.Adoptar(
             Guid.CreateVersion7(),
@@ -769,7 +913,9 @@ public sealed class SesionPruebas
             votosContra: 1,
             abstenciones: 0,
             votoSecreto: false,
-            acta).Error.Codigo);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.ExclusionSocio).Error.Codigo);
 
         var exclusionSecreta = sesion.Adoptar(
             Guid.CreateVersion7(),
@@ -780,9 +926,12 @@ public sealed class SesionPruebas
             votosContra: 1,
             abstenciones: 0,
             votoSecreto: true,
-            acta);
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.ExclusionSocio);
         Assert.True(exclusionSecreta.EsExito);
         Assert.True(exclusionSecreta.Valor.VotoSecreto);
+        Assert.Equal(ClasificacionDecisionResolucion.ExclusionSocio, exclusionSecreta.Valor.ClasificacionDecision);
 
         Assert.Equal("E-GOB-VOTO-SECRETO-REQUERIDO", sesion.Adoptar(
             Guid.CreateVersion7(),
@@ -794,7 +943,8 @@ public sealed class SesionPruebas
             abstenciones: 0,
             votoSecreto: false,
             acta,
-            esEleccionORemocionDignatario: true).Error.Codigo);
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.EleccionORemocionDignatario).Error.Codigo);
 
         var eleccionSecreta = sesion.Adoptar(
             Guid.CreateVersion7(),
@@ -806,10 +956,11 @@ public sealed class SesionPruebas
             abstenciones: 0,
             votoSecreto: true,
             acta,
-            esEleccionORemocionDignatario: true);
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.EleccionORemocionDignatario);
         Assert.True(eleccionSecreta.EsExito);
         Assert.True(eleccionSecreta.Valor.VotoSecreto);
-        Assert.True(eleccionSecreta.Valor.EsEleccionORemocionDignatario);
+        Assert.Equal(ClasificacionDecisionResolucion.EleccionORemocionDignatario, eleccionSecreta.Valor.ClasificacionDecision);
     }
 
     private static ArchivoDigital CrearArchivoDePrueba(TipoDocumental tipo) =>

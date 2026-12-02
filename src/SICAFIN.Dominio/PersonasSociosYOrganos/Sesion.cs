@@ -68,6 +68,24 @@ public enum TipoMayoriaResolucion
 }
 
 /// <summary>
+/// Clasificación normativa obligatoria de la decisión adoptada (<c>SEPS-2025-0148</c> Arts. 33, 56 y 318).
+/// </summary>
+public enum ClasificacionDecisionResolucion
+{
+    /// <summary>Decisión general sujeta al tipo de mayoría explícitamente declarado.</summary>
+    Ordinaria = 1,
+
+    /// <summary>Elección o remoción de directivos o representante legal (Art. 33; exige voto secreto).</summary>
+    EleccionORemocionDignatario = 2,
+
+    /// <summary>Exclusión de socio (Art. 33; exige materia EXCLUSION y voto secreto).</summary>
+    ExclusionSocio = 3,
+
+    /// <summary>Disolución voluntaria (Art. 318 / SEPS-2025-0148 Art. 56; exige 2/3 de habilitados).</summary>
+    DisolucionVoluntaria = 4,
+}
+
+/// <summary>
 /// Resolución adoptada dentro de una sesión de órgano con quórum válido y respaldada por acta
 /// digital firmada (<c>gob_resolucion_organo</c>; <c>SCRUM-43 / CU-D4.3</c>).
 /// </summary>
@@ -91,8 +109,8 @@ public sealed class ResolucionOrgano
         bool votoSecreto,
         Guid archivoId,
         TipoMayoriaResolucion tipoMayoria,
-        bool votoDirimentePresidente,
-        bool esEleccionORemocionDignatario)
+        ClasificacionDecisionResolucion clasificacionDecision,
+        bool votoDirimentePresidente)
     {
         ResolucionId = resolucionId;
         SesionId = sesionId;
@@ -105,8 +123,8 @@ public sealed class ResolucionOrgano
         VotoSecreto = votoSecreto;
         ArchivoId = archivoId;
         TipoMayoria = tipoMayoria;
+        ClasificacionDecision = clasificacionDecision;
         VotoDirimentePresidente = votoDirimentePresidente;
-        EsEleccionORemocionDignatario = esEleccionORemocionDignatario;
     }
 
     /// <summary>Identificador único de la resolución (<c>gob_resolucion_organo.resolucion_id</c>).</summary>
@@ -142,11 +160,11 @@ public sealed class ResolucionOrgano
     /// <summary>Tipo de mayoría reglamentaria evaluada para aprobar la resolución.</summary>
     public TipoMayoriaResolucion TipoMayoria { get; }
 
+    /// <summary>Clasificación normativa explícita de la decisión adoptada (Arts. 33, 56 y 318).</summary>
+    public ClasificacionDecisionResolucion ClasificacionDecision { get; }
+
     /// <summary>Indica si la presidencia ejerció voto dirimente expreso para resolver un empate en mayoría simple.</summary>
     public bool VotoDirimentePresidente { get; }
-
-    /// <summary>Indica si la resolución corresponde a elección o remoción de dignatarios (Art. 33).</summary>
-    public bool EsEleccionORemocionDignatario { get; }
 
     internal static ResolucionOrgano CrearInterna(
         Guid resolucionId,
@@ -160,8 +178,8 @@ public sealed class ResolucionOrgano
         bool votoSecreto,
         Guid archivoId,
         TipoMayoriaResolucion tipoMayoria,
-        bool votoDirimentePresidente,
-        bool esEleccionORemocionDignatario) =>
+        ClasificacionDecisionResolucion clasificacionDecision,
+        bool votoDirimentePresidente) =>
         new(
             resolucionId,
             sesionId,
@@ -174,8 +192,8 @@ public sealed class ResolucionOrgano
             votoSecreto,
             archivoId,
             tipoMayoria,
-            votoDirimentePresidente,
-            esEleccionORemocionDignatario);
+            clasificacionDecision,
+            votoDirimentePresidente);
 
     /// <summary>Reconstruye una resolución existente desde almacenamiento confiable.</summary>
     public static ResolucionOrgano Reconstruir(
@@ -189,9 +207,9 @@ public sealed class ResolucionOrgano
         int abstenciones,
         bool votoSecreto,
         Guid archivoId,
-        TipoMayoriaResolucion tipoMayoria = TipoMayoriaResolucion.MayoriaSimple,
-        bool votoDirimentePresidente = false,
-        bool esEleccionORemocionDignatario = false) =>
+        TipoMayoriaResolucion tipoMayoria,
+        ClasificacionDecisionResolucion clasificacionDecision,
+        bool votoDirimentePresidente = false) =>
         new(
             resolucionId,
             sesionId,
@@ -204,8 +222,8 @@ public sealed class ResolucionOrgano
             votoSecreto,
             archivoId,
             tipoMayoria,
-            votoDirimentePresidente,
-            esEleccionORemocionDignatario);
+            clasificacionDecision,
+            votoDirimentePresidente);
 
     /// <summary>Convierte un literal persistido hacia <see cref="MateriaResolucion"/>.</summary>
     public static Resultado<MateriaResolucion> ParsearMateria(string? valor) =>
@@ -222,22 +240,26 @@ public sealed class ResolucionOrgano
             _ => Error.Funcional("E-GOB-MATERIA-RESOLUCION", "La materia indicada para la resolución no es válida."),
         };
 
-    /// <summary>Convierte un literal canónico hacia <see cref="TipoMayoriaResolucion"/>.</summary>
-    public static Resultado<TipoMayoriaResolucion> ParsearTipoMayoria(string? valor)
-    {
-        if (string.IsNullOrWhiteSpace(valor))
-        {
-            return TipoMayoriaResolucion.MayoriaSimple;
-        }
-
-        return valor.Trim().ToUpperInvariant() switch
+    /// <summary>Convierte un literal canónico hacia <see cref="TipoMayoriaResolucion"/> sin valor por omisión.</summary>
+    public static Resultado<TipoMayoriaResolucion> ParsearTipoMayoria(string? valor) =>
+        (valor?.Trim().ToUpperInvariant()) switch
         {
             "MAYORIA_SIMPLE" => TipoMayoriaResolucion.MayoriaSimple,
             "MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES" => TipoMayoriaResolucion.MayoriaCalificadaDosTerciosAsistentes,
             "MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS" => TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados,
-            _ => Error.Funcional("E-GOB-TIPO-MAYORIA", "El tipo de mayoría indicado para la resolución no es válido."),
+            _ => Error.Funcional("E-GOB-TIPO-MAYORIA", "Debe especificar explícitamente un tipo de mayoría válido para la resolución."),
         };
-    }
+
+    /// <summary>Convierte un literal canónico hacia <see cref="ClasificacionDecisionResolucion"/> sin valor por omisión.</summary>
+    public static Resultado<ClasificacionDecisionResolucion> ParsearClasificacionDecision(string? valor) =>
+        (valor?.Trim().ToUpperInvariant()) switch
+        {
+            "ORDINARIA" => ClasificacionDecisionResolucion.Ordinaria,
+            "ELECCION_O_REMOCION_DIGNATARIO" => ClasificacionDecisionResolucion.EleccionORemocionDignatario,
+            "EXCLUSION_SOCIO" => ClasificacionDecisionResolucion.ExclusionSocio,
+            "DISOLUCION_VOLUNTARIA" => ClasificacionDecisionResolucion.DisolucionVoluntaria,
+            _ => Error.Funcional("E-GOB-CLASIFICACION-DECISION", "Debe especificar explícitamente una clasificación normativa válida para la decisión."),
+        };
 
     /// <summary>Devuelve el literal canónico del tipo de mayoría indicado.</summary>
     public static string TextoTipoMayoria(TipoMayoriaResolucion tipoMayoria) => tipoMayoria switch
@@ -248,8 +270,21 @@ public sealed class ResolucionOrgano
         _ => throw new InvalidOperationException("Tipo de mayoría de resolución no soportado."),
     };
 
+    /// <summary>Devuelve el literal canónico de la clasificación normativa indicada.</summary>
+    public static string TextoClasificacionDecision(ClasificacionDecisionResolucion clasificacion) => clasificacion switch
+    {
+        ClasificacionDecisionResolucion.Ordinaria => "ORDINARIA",
+        ClasificacionDecisionResolucion.EleccionORemocionDignatario => "ELECCION_O_REMOCION_DIGNATARIO",
+        ClasificacionDecisionResolucion.ExclusionSocio => "EXCLUSION_SOCIO",
+        ClasificacionDecisionResolucion.DisolucionVoluntaria => "DISOLUCION_VOLUNTARIA",
+        _ => throw new InvalidOperationException("Clasificación normativa de resolución no soportada."),
+    };
+
     /// <summary>Devuelve el literal canónico del tipo de mayoría aplicado a esta resolución.</summary>
     public string TipoMayoriaComoTexto() => TextoTipoMayoria(TipoMayoria);
+
+    /// <summary>Devuelve el literal canónico de la clasificación normativa aplicada a esta resolución.</summary>
+    public string ClasificacionDecisionComoTexto() => TextoClasificacionDecision(ClasificacionDecision);
 
     /// <summary>Devuelve el literal canónico persistido en <c>gob_resolucion_organo.materia</c>.</summary>
     public string MateriaComoTexto() => Materia switch
@@ -464,7 +499,8 @@ public sealed class Sesion
 
     /// <summary>
     /// Adopta una resolución válida únicamente si la sesión contó con quórum (<c>CA-1</c>, <c>CA-2</c>),
-    /// cumple la mayoría diferenciada, el voto secreto obligatorio (Arts. 33 y 35) y el acta firmada digitalmente.
+    /// cumple la clasificación normativa explícita, la mayoría diferenciada, el voto secreto obligatorio
+    /// (Arts. 33, 35, 56 y 318) y el acta firmada digitalmente.
     /// </summary>
     public Resultado<ResolucionOrgano> Adoptar(
         Guid resolucionId,
@@ -476,9 +512,9 @@ public sealed class Sesion
         int abstenciones,
         bool votoSecreto,
         ArchivoDigital actaFirmada,
-        TipoMayoriaResolucion tipoMayoria = TipoMayoriaResolucion.MayoriaSimple,
-        bool votoDirimentePresidente = false,
-        bool esEleccionORemocionDignatario = false)
+        TipoMayoriaResolucion tipoMayoria,
+        ClasificacionDecisionResolucion clasificacionDecision,
+        bool votoDirimentePresidente = false)
     {
         if (Clase == ClaseSesion.Informativa)
         {
@@ -514,7 +550,27 @@ public sealed class Sesion
 
         if (!Enum.IsDefined(tipoMayoria))
         {
-            return Error.Funcional("E-GOB-TIPO-MAYORIA", "El tipo de mayoría indicado para la resolución no es válido.");
+            return Error.Funcional("E-GOB-TIPO-MAYORIA", "Debe especificar explícitamente un tipo de mayoría válido para la resolución.");
+        }
+
+        if (!Enum.IsDefined(clasificacionDecision))
+        {
+            return Error.Funcional("E-GOB-CLASIFICACION-DECISION", "Debe especificar explícitamente una clasificación normativa válida para la decisión.");
+        }
+
+        if ((materia == MateriaResolucion.Exclusion) != (clasificacionDecision == ClasificacionDecisionResolucion.ExclusionSocio))
+        {
+            return Error.Funcional(
+                "E-GOB-CLASIFICACION-INCOMPATIBLE",
+                "La materia EXCLUSION y la clasificación EXCLUSION_SOCIO deben corresponderse mutuamente.");
+        }
+
+        if (clasificacionDecision == ClasificacionDecisionResolucion.DisolucionVoluntaria
+            && tipoMayoria != TipoMayoriaResolucion.MayoriaCalificadaDosTerciosHabilitados)
+        {
+            return Error.Funcional(
+                "E-GOB-MAYORIA-INSUFICIENTE-CLASIFICACION",
+                "La disolución voluntaria exige mayoría calificada de al menos dos tercios de los socios o integrantes habilitados.");
         }
 
         var textoLimpio = texto?.Trim() ?? string.Empty;
@@ -537,7 +593,9 @@ public sealed class Sesion
                 "La suma de votos a favor, en contra y abstenciones no puede superar los presentes.");
         }
 
-        if ((materia == MateriaResolucion.Exclusion || esEleccionORemocionDignatario) && !votoSecreto)
+        if (clasificacionDecision is ClasificacionDecisionResolucion.EleccionORemocionDignatario
+            or ClasificacionDecisionResolucion.ExclusionSocio
+            && !votoSecreto)
         {
             return Error.Funcional(
                 "E-GOB-VOTO-SECRETO-REQUERIDO",
@@ -613,8 +671,8 @@ public sealed class Sesion
             votoSecreto,
             actaFirmada.ArchivoId,
             tipoMayoria,
-            votoDirimentePresidente,
-            esEleccionORemocionDignatario);
+            clasificacionDecision,
+            votoDirimentePresidente);
     }
 
     /// <summary>Convierte un literal persistido hacia <see cref="ClaseSesion"/>.</summary>

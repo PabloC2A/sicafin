@@ -105,7 +105,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     bytesActa,
                     IdPoliticaContableDigital,
                     huellaEsperada,
-                    bytesActa.LongLength)),
+                    bytesActa.LongLength),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA"),
             ct);
 
         Assert.True(resolucion.EsExito, resolucion.EsFallo ? resolucion.Error.Mensaje : string.Empty);
@@ -170,7 +172,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "acta-sin-quorum.pdf",
                     "INTERNA",
                     "Acta de constatación sin quórum"u8.ToArray(),
-                    IdPoliticaContableDigital)),
+                    IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA"),
             ct);
 
         Assert.True(rechazo.EsFallo);
@@ -229,6 +233,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "CONFIDENCIAL",
                     "Acta certificada de asamblea"u8.ToArray(),
                     IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA",
                 TipoEfectoMonetarioResolucion.CrearConceptoCargo,
                 new DatosConceptoCargoEntrada(
                     "cuota_mant_2026",
@@ -264,6 +270,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "INTERNA",
                     "Acta retroactiva"u8.ToArray(),
                     IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA",
                 TipoEfectoMonetarioResolucion.CrearConceptoCargo,
                 new DatosConceptoCargoEntrada(
                     "CUOTA_RETRO",
@@ -291,6 +299,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "INTERNA",
                     "Acta solapada"u8.ToArray(),
                     IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA",
                 TipoEfectoMonetarioResolucion.CrearConceptoCargo,
                 new DatosConceptoCargoEntrada(
                     "CUOTA_MANT_2026",
@@ -352,6 +362,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 "CONFIDENCIAL",
                 bytesActa,
                 IdPoliticaContableDigital),
+            "MAYORIA_SIMPLE",
+            "ORDINARIA",
             TipoEfectoMonetarioResolucion.CondonarCargoSocio,
             CargoSocioId: cargoPendienteId);
 
@@ -392,6 +404,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "CONFIDENCIAL",
                     "Acta 2"u8.ToArray(),
                     IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA",
                 TipoEfectoMonetarioResolucion.CondonarCargoSocio,
                 CargoSocioId: cargoPendienteId),
             ct);
@@ -414,6 +428,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "CONFIDENCIAL",
                     "Acta 3"u8.ToArray(),
                     IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA",
                 TipoEfectoMonetarioResolucion.CondonarCargoSocio,
                 CargoSocioId: cargoPagadoId),
             ct);
@@ -605,7 +621,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "acta-informativa.pdf",
                     "INTERNA",
                     "Acta de sesión informativa"u8.ToArray(),
-                    IdPoliticaContableDigital)),
+                    IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA"),
             ct);
         Assert.Equal("E-GOB-SESION-INFORMATIVA", rechazoInformativa.Error.Codigo);
     }
@@ -656,7 +674,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 "INTERNA",
                 bytesActa,
                 IdPoliticaContableDigital,
-                ConservarHasta: conservarHasta));
+                ConservarHasta: conservarHasta),
+            "MAYORIA_SIMPLE",
+            "ORDINARIA");
 
         var adoptada = await servicio.AdoptarResolucion(comando, ct);
         Assert.True(adoptada.EsExito, adoptada.EsFallo ? adoptada.Error.Mensaje : string.Empty);
@@ -737,7 +757,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "acta-pol.pdf",
                     "INTERNA",
                     bytesActa,
-                    Guid.CreateVersion7())),
+                    Guid.CreateVersion7()),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA"),
             ct);
         Assert.Equal("E-CMP-POLITICA-NO-ENCONTRADA", politicaInexistente.Error.Codigo);
 
@@ -757,7 +779,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "INTERNA",
                     bytesActa,
                     IdPoliticaContableDigital,
-                    TamanoBytesDeclarado: 0)),
+                    TamanoBytesDeclarado: 0),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA"),
             ct);
         Assert.Equal("E-CMP-TAMANO-INCONSISTENTE", tamanoCero.Error.Codigo);
 
@@ -795,7 +819,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "acta-baja.pdf",
                     "INTERNA",
                     bytesActa,
-                    IdPoliticaContableDigital)),
+                    IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA"),
             ct);
         Assert.Equal("E-SEG-SESION", rechazoResolucionPorBaja.Error.Codigo);
     }
@@ -867,6 +893,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "INTERNA",
                     "Bytes que deben eliminarse tras rollback"u8.ToArray(),
                     IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA",
                 TipoEfectoMonetarioResolucion.CondonarCargoSocio,
                 CargoSocioId: cargoPendienteId),
             ct);
@@ -904,6 +932,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "INTERNA",
                     "Bytes que deben eliminarse tras SqliteException"u8.ToArray(),
                     IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA",
                 TipoEfectoMonetarioResolucion.CrearConceptoCargo,
                 new DatosConceptoCargoEntrada("CUOTA_FALLO_SQL", "FIJO", 1500, FechaOperativaBase)),
             ct);
@@ -938,6 +968,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "INTERNA",
                     "Bytes con limpieza fallida"u8.ToArray(),
                     IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA",
                 TipoEfectoMonetarioResolucion.CrearConceptoCargo,
                 new DatosConceptoCargoEntrada("CUOTA_FALLO_IO", "FIJO", 1500, FechaOperativaBase)),
             ct);
@@ -977,7 +1009,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "acta-huerfana-04.pdf",
                     "INTERNA",
                     "Bytes que deben eliminarse tras Confirmar idempotente"u8.ToArray(),
-                    IdPoliticaContableDigital)),
+                    IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA"),
             ct);
 
         Assert.True(confirmacionOtroArchivo.EsExito);
@@ -1032,6 +1066,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 "INTERNA",
                 "Acta idempotencia vigencia concepto"u8.ToArray(),
                 IdPoliticaContableDigital),
+            "MAYORIA_SIMPLE",
+            "ORDINARIA",
             TipoEfectoMonetarioResolucion.CrearConceptoCargo,
             new DatosConceptoCargoEntrada(
                 "CUOTA_OPERATIVA_DIA",
@@ -1139,7 +1175,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 0,
                 0,
                 false,
-                null!),
+                null!,
+                "MAYORIA_SIMPLE",
+                "ORDINARIA"),
             ct);
         Assert.Equal("E-SEG-SESION", resolucionSinActor.Error.Codigo);
 
@@ -1165,7 +1203,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                         bytesActa,
                         IdPoliticaContableDigital,
                         huellaValida,
-                        bytesActa.LongLength)),
+                        bytesActa.LongLength),
+                    "MAYORIA_SIMPLE",
+                    "ORDINARIA"),
                 ct);
             Assert.True(rechazoPayloadValido.EsFallo);
             Assert.Equal("E-SEG-AUDITOR-SOLO-LECTURA", rechazoPayloadValido.Error.Codigo);
@@ -1187,7 +1227,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                         bytesActa,
                         Guid.CreateVersion7(),
                         new string('0', 64),
-                        9999L)),
+                        9999L),
+                    "MAYORIA_SIMPLE",
+                    "ORDINARIA"),
                 ct);
             Assert.True(rechazoPayloadInvalido.EsFallo);
             Assert.Equal("E-SEG-AUDITOR-SOLO-LECTURA", rechazoPayloadInvalido.Error.Codigo);
@@ -1246,6 +1288,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                         "INTERNA",
                         "Contenido acta trigger"u8.ToArray(),
                         IdPoliticaContableDigital),
+                    "MAYORIA_SIMPLE",
+                    "ORDINARIA",
                     TipoEfectoMonetarioResolucion.CrearConceptoCargo,
                     new DatosConceptoCargoEntrada("TRG_CONCEPTO", "FIJO", 1200, FechaOperativaBase)),
                 ct)).Valor;
@@ -1421,7 +1465,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 ("concepto_cargo", CrearMensajeContrato("D4.DatosConceptoCargoContrato",
                     ("codigo", "CARGO_GRPC_01"),
                     ("tipo_valor", 1),
-                    ("valor", 1500L))));
+                    ("valor", 1500L))),
+                ("tipo_mayoria", 1),
+                ("clasificacion_decision", 1));
 
             var respResolucion = await cliente.AdoptarResolucionAsync(reqResolucion, ct);
             Assert.True(LeerCampo<bool>(respResolucion, "exito"), respResolucion.ToString());
@@ -1442,6 +1488,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     ("abstenciones", 0),
                     ("voto_secreto", false),
                     ("tipo_mayoria", 1),
+                    ("clasificacion_decision", 1),
                     ("voto_dirimente_presidente", true),
                     ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
                         ("nombre_archivo", "acta-grpc-cond-02.pdf"),
@@ -1468,13 +1515,14 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     ("votos_contra", 1),
                     ("abstenciones", 0),
                     ("voto_secreto", false),
-                    ("es_eleccion_o_remocion_dignatario", true),
                     ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
                         ("nombre_archivo", "acta-grpc-dig.pdf"),
                         ("clasificacion", 2),
                         ("contenido", ByteString.CopyFrom(bytesActa)),
                         ("politica_retencion_id", IdPoliticaContableDigital.ToString("D")))),
-                    ("tipo_efecto", 0)),
+                    ("tipo_efecto", 0),
+                    ("tipo_mayoria", 1),
+                    ("clasificacion_decision", 2)),
                 ct);
             Assert.False(LeerCampo<bool>(respVotoSecretoRequerido, "exito"));
             Assert.Equal("E-GOB-VOTO-SECRETO-REQUERIDO", LeerCampo<string>(LeerCampo<IMessage>(respVotoSecretoRequerido, "error"), "codigo"));
@@ -1537,7 +1585,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                         ("contenido", ByteString.CopyFrom(bytesActa)),
                         ("politica_retencion_id", IdPoliticaContableDigital.ToString("D")),
                         ("tamano_bytes_declarado", 0L))),
-                    ("tipo_efecto", 0)),
+                    ("tipo_efecto", 0),
+                    ("tipo_mayoria", 1),
+                    ("clasificacion_decision", 1)),
                 ct);
             Assert.False(LeerCampo<bool>(respTamanoCero, "exito"));
             Assert.Equal("E-CMP-TAMANO-INCONSISTENTE", LeerCampo<string>(LeerCampo<IMessage>(respTamanoCero, "error"), "codigo"));
@@ -1559,7 +1609,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                         ("contenido", ByteString.CopyFrom(bytesActa)),
                         ("politica_retencion_id", IdPoliticaContableDigital.ToString("D")),
                         ("tamano_bytes_declarado", -1L))),
-                    ("tipo_efecto", 0)),
+                    ("tipo_efecto", 0),
+                    ("tipo_mayoria", 1),
+                    ("clasificacion_decision", 1)),
                 ct);
             Assert.False(LeerCampo<bool>(respTamanoNegativo, "exito"));
             Assert.Equal("E-CMP-TAMANO-INCONSISTENTE", LeerCampo<string>(LeerCampo<IMessage>(respTamanoNegativo, "error"), "codigo"));
@@ -1580,7 +1632,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                         ("clasificacion", 2),
                         ("contenido", ByteString.CopyFrom(bytesActa)),
                         ("politica_retencion_id", "no-es-uuid"))),
-                    ("tipo_efecto", 0)),
+                    ("tipo_efecto", 0),
+                    ("tipo_mayoria", 1),
+                    ("clasificacion_decision", 1)),
                 ct);
             Assert.False(LeerCampo<bool>(respPoliticaInvalida, "exito"));
             Assert.Equal("E-CMP-POLITICA-RETENCION", LeerCampo<string>(LeerCampo<IMessage>(respPoliticaInvalida, "error"), "codigo"));
@@ -1602,7 +1656,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                         ("contenido", ByteString.CopyFrom(bytesActa)),
                         ("politica_retencion_id", IdPoliticaContableDigital.ToString("D")),
                         ("conservar_hasta", "2026/12/31"))),
-                    ("tipo_efecto", 0)),
+                    ("tipo_efecto", 0),
+                    ("tipo_mayoria", 1),
+                    ("clasificacion_decision", 1)),
                 ct);
             Assert.False(LeerCampo<bool>(respConservarInvalido, "exito"));
             Assert.Equal("E-CMP-FECHA-INVALIDA", LeerCampo<string>(LeerCampo<IMessage>(respConservarInvalido, "error"), "codigo"));
@@ -1623,7 +1679,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                         ("clasificacion", 2),
                         ("contenido", ByteString.CopyFrom(bytesActa)),
                         ("politica_retencion_id", IdPoliticaContableDigital.ToString("D")))),
-                    ("tipo_efecto", 1)),
+                    ("tipo_efecto", 1),
+                    ("tipo_mayoria", 1),
+                    ("clasificacion_decision", 1)),
                 ct);
             Assert.False(LeerCampo<bool>(respEfectoConceptoSinDatos, "exito"));
             Assert.Equal("E-GOB-EFECTO-INCONSISTENTE", LeerCampo<string>(LeerCampo<IMessage>(respEfectoConceptoSinDatos, "error"), "codigo"));
@@ -1644,10 +1702,54 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                         ("clasificacion", 2),
                         ("contenido", ByteString.CopyFrom(bytesActa)),
                         ("politica_retencion_id", IdPoliticaContableDigital.ToString("D")))),
-                    ("tipo_efecto", 2)),
+                    ("tipo_efecto", 2),
+                    ("tipo_mayoria", 1),
+                    ("clasificacion_decision", 1)),
                 ct);
             Assert.False(LeerCampo<bool>(respEfectoCondonarSinCargo, "exito"));
             Assert.Equal("E-GOB-EFECTO-INCONSISTENTE", LeerCampo<string>(LeerCampo<IMessage>(respEfectoCondonarSinCargo, "error"), "codigo"));
+
+            var respSinMayoriaGrpc = await cliente.AdoptarResolucionAsync(
+                CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
+                    ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
+                    ("sesion_id", sesionIdTexto),
+                    ("numero", "RES-ERR-SIN-MAY"),
+                    ("materia", 7),
+                    ("texto", "Rechazo gRPC al omitir tipo_mayoria."),
+                    ("votos_favor", 5),
+                    ("votos_contra", 1),
+                    ("abstenciones", 0),
+                    ("voto_secreto", false),
+                    ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
+                        ("nombre_archivo", "acta-sin-may.pdf"),
+                        ("clasificacion", 2),
+                        ("contenido", ByteString.CopyFrom(bytesActa)),
+                        ("politica_retencion_id", IdPoliticaContableDigital.ToString("D")))),
+                    ("clasificacion_decision", 1)),
+                ct);
+            Assert.False(LeerCampo<bool>(respSinMayoriaGrpc, "exito"));
+            Assert.Equal("E-GOB-TIPO-MAYORIA", LeerCampo<string>(LeerCampo<IMessage>(respSinMayoriaGrpc, "error"), "codigo"));
+
+            var respSinClasifGrpc = await cliente.AdoptarResolucionAsync(
+                CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
+                    ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
+                    ("sesion_id", sesionIdTexto),
+                    ("numero", "RES-ERR-SIN-CLASIF"),
+                    ("materia", 8),
+                    ("texto", "Rechazo gRPC al omitir clasificacion_decision."),
+                    ("votos_favor", 5),
+                    ("votos_contra", 1),
+                    ("abstenciones", 0),
+                    ("voto_secreto", false),
+                    ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
+                        ("nombre_archivo", "acta-sin-clasif.pdf"),
+                        ("clasificacion", 2),
+                        ("contenido", ByteString.CopyFrom(bytesActa)),
+                        ("politica_retencion_id", IdPoliticaContableDigital.ToString("D")))),
+                    ("tipo_mayoria", 1)),
+                ct);
+            Assert.False(LeerCampo<bool>(respSinClasifGrpc, "exito"));
+            Assert.Equal("E-GOB-CLASIFICACION-DECISION", LeerCampo<string>(LeerCampo<IMessage>(respSinClasifGrpc, "error"), "codigo"));
 
             var respEfectoNingunoConCargo = await cliente.AdoptarResolucionAsync(
                 CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
@@ -1666,7 +1768,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                         ("contenido", ByteString.CopyFrom(bytesActa)),
                         ("politica_retencion_id", IdPoliticaContableDigital.ToString("D")))),
                     ("tipo_efecto", 0),
-                    ("cargo_socio_id", cargoPendienteId.ToString("D"))),
+                    ("cargo_socio_id", cargoPendienteId.ToString("D")),
+                    ("tipo_mayoria", 1),
+                    ("clasificacion_decision", 1)),
                 ct);
             Assert.False(LeerCampo<bool>(respEfectoNingunoConCargo, "exito"));
             Assert.Equal("E-GOB-EFECTO-INCONSISTENTE", LeerCampo<string>(LeerCampo<IMessage>(respEfectoNingunoConCargo, "error"), "codigo"));
@@ -1736,7 +1840,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "acta-1c-noq.pdf",
                     "INTERNA",
                     "Acta sin quórum 1ra convocatoria"u8.ToArray(),
-                    IdPoliticaContableDigital)),
+                    IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA"),
             ct);
         Assert.Equal("E-GOB-SIN-QUORUM", rechazoPrimeraSinQuorum.Error.Codigo);
 
@@ -1771,7 +1877,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "acta-2c-noq.pdf",
                     "INTERNA",
                     "Acta sin quórum 2da convocatoria"u8.ToArray(),
-                    IdPoliticaContableDigital)),
+                    IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA"),
             ct);
         Assert.Equal("E-GOB-SIN-QUORUM", rechazoSegundaSinQuorum.Error.Codigo);
 
@@ -1807,7 +1915,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     "acta-2c-ok.pdf",
                     "INTERNA",
                     "Acta válida 2da convocatoria"u8.ToArray(),
-                    IdPoliticaContableDigital)),
+                    IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA"),
             ct);
         Assert.True(resolucionSegunda.EsExito, resolucionSegunda.EsFallo ? resolucionSegunda.Error.Mensaje : string.Empty);
 
@@ -1846,7 +1956,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
         var escenario = PrepararEscenarioBase(setup);
         var (servicio, _) = CrearServicio(new FakeTimeProvider(AhoraBaseUtc));
 
-        var socioInactivoId = SembrarSocios(setup, cantidad: 1, prefijoNumero: "SOC-RET", prefijoIdentificacion: "1720", estado: "RETIRADO")[0];
+        var socioInactivoId = SembrarSocios(setup, cantidad: 1, prefijoNumero: "SOC-RET", prefijoIdentificacion: "1720", estado: "RETIRADO", fechaSalida: "2026-11-20")[0];
         var socioCesadoId = SembrarSocios(setup, cantidad: 1, prefijoNumero: "SOC-CES", prefijoIdentificacion: "1721")[0];
         SembrarDignatarios(setup, escenario.OrganoDirectivoId, [socioCesadoId], cargo: "VOCAL", posesion: "2026-01-01", cese: "2026-11-20", motivoCese: "RENUNCIA");
 
@@ -2072,7 +2182,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 1,
                 false,
                 new ActaResolucionEntrada("acta-23a-fail.pdf", "INTERNA", bytesActa, IdPoliticaContableDigital),
-                TipoMayoria: "MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES"),
+                "MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES",
+                "ORDINARIA"),
             ct)).Error.Codigo);
 
         var okDosTerciosAsistentes = await servicio.AdoptarResolucion(
@@ -2087,7 +2198,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 0,
                 false,
                 new ActaResolucionEntrada("acta-23a-ok.pdf", "INTERNA", bytesActa, IdPoliticaContableDigital),
-                TipoMayoria: "MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES"),
+                "MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES",
+                "ORDINARIA"),
             ct);
         Assert.True(okDosTerciosAsistentes.EsExito, okDosTerciosAsistentes.EsFallo ? okDosTerciosAsistentes.Error.Mensaje : string.Empty);
         Assert.Equal("MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES", okDosTerciosAsistentes.Valor.TipoMayoria);
@@ -2104,7 +2216,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 0,
                 false,
                 new ActaResolucionEntrada("acta-23h-fail.pdf", "INTERNA", bytesActa, IdPoliticaContableDigital),
-                TipoMayoria: "MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS"),
+                "MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS",
+                "ORDINARIA"),
             ct)).Error.Codigo);
 
         var okDosTerciosHabilitados = await servicio.AdoptarResolucion(
@@ -2119,7 +2232,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 0,
                 false,
                 new ActaResolucionEntrada("acta-23h-ok.pdf", "INTERNA", bytesActa, IdPoliticaContableDigital),
-                TipoMayoria: "MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS"),
+                "MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS",
+                "ORDINARIA"),
             ct);
         Assert.True(okDosTerciosHabilitados.EsExito, okDosTerciosHabilitados.EsFallo ? okDosTerciosHabilitados.Error.Mensaje : string.Empty);
         Assert.Equal("MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS", okDosTerciosHabilitados.Valor.TipoMayoria);
@@ -2135,7 +2249,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 3,
                 0,
                 false,
-                new ActaResolucionEntrada("acta-emp-nodir.pdf", "INTERNA", bytesActa, IdPoliticaContableDigital)),
+                new ActaResolucionEntrada("acta-emp-nodir.pdf", "INTERNA", bytesActa, IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA"),
             ct)).Error.Codigo);
 
         var cmdDirimenteId = Guid.CreateVersion7();
@@ -2150,7 +2266,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             0,
             false,
             new ActaResolucionEntrada("acta-emp-dir.pdf", "INTERNA", bytesActa, IdPoliticaContableDigital),
-            TipoMayoria: "MAYORIA_SIMPLE",
+            "MAYORIA_SIMPLE",
+            "ORDINARIA",
             VotoDirimentePresidente: true);
 
         var okDirimente = await servicio.AdoptarResolucion(cmdDirimente, ct);
@@ -2186,6 +2303,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 0,
                 false,
                 new ActaResolucionEntrada("acta-uni-dir.pdf", "INTERNA", bytesActa, IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "ORDINARIA",
                 VotoDirimentePresidente: true),
             ct)).Error.Codigo);
 
@@ -2200,7 +2319,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 1,
                 0,
                 false,
-                new ActaResolucionEntrada("acta-exc-pub.pdf", "CONFIDENCIAL", bytesActa, IdPoliticaContableDigital)),
+                new ActaResolucionEntrada("acta-exc-pub.pdf", "CONFIDENCIAL", bytesActa, IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "EXCLUSION_SOCIO"),
             ct)).Error.Codigo);
 
         var okExclusion = await servicio.AdoptarResolucion(
@@ -2214,7 +2335,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 1,
                 0,
                 true,
-                new ActaResolucionEntrada("acta-exc-sec.pdf", "CONFIDENCIAL", bytesActa, IdPoliticaContableDigital)),
+                new ActaResolucionEntrada("acta-exc-sec.pdf", "CONFIDENCIAL", bytesActa, IdPoliticaContableDigital),
+                "MAYORIA_SIMPLE",
+                "EXCLUSION_SOCIO"),
             ct);
         Assert.True(okExclusion.EsExito, okExclusion.EsFallo ? okExclusion.Error.Mensaje : string.Empty);
 
@@ -2230,7 +2353,8 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 0,
                 false,
                 new ActaResolucionEntrada("acta-dig-pub.pdf", "INTERNA", bytesActa, IdPoliticaContableDigital),
-                EsEleccionORemocionDignatario: true),
+                "MAYORIA_SIMPLE",
+                "ELECCION_O_REMOCION_DIGNATARIO"),
             ct)).Error.Codigo);
 
         var cmdEleccion = new AdoptarResolucionComando(
@@ -2244,13 +2368,14 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             0,
             true,
             new ActaResolucionEntrada("acta-dig-sec.pdf", "INTERNA", bytesActa, IdPoliticaContableDigital),
-            EsEleccionORemocionDignatario: true);
+            "MAYORIA_SIMPLE",
+            "ELECCION_O_REMOCION_DIGNATARIO");
         var okEleccion = await servicio.AdoptarResolucion(cmdEleccion, ct);
         Assert.True(okEleccion.EsExito, okEleccion.EsFallo ? okEleccion.Error.Mensaje : string.Empty);
-        Assert.True(okEleccion.Valor.EsEleccionORemocionDignatario);
+        Assert.Equal("ELECCION_O_REMOCION_DIGNATARIO", okEleccion.Valor.ClasificacionDecision);
 
         Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", (await servicio.AdoptarResolucion(
-            cmdEleccion with { EsEleccionORemocionDignatario = false },
+            cmdEleccion with { ClasificacionDecision = "ORDINARIA" },
             ct)).Error.Codigo);
 
         Assert.Equal(0L, setup.ExecuteScalar<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
@@ -2398,6 +2523,414 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 AsistentesHabilitadosIds: [principalesTres[0], suplentesTres[0]]),
             ct);
         Assert.Equal("E-GOB-ASISTENTE-NO-HABILITADO", sesionRepSuplente.Error.Codigo);
+        Assert.Equal(0L, setup.ExecuteScalar<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-43/CA-1")]
+    [Trait("Criterio", "SCRUM-43/CA-2")]
+    [Trait("Criterio", "SCRUM-43/CA-4")]
+    public async Task RegistrarSesion_CalculaPadronHistoricoALaFechaDeLaSesion_EnSociosRepresentantesYDignatariosYFallaSiFaltaEvidencia()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var setup = AbrirConexion();
+        var escenario = PrepararEscenarioBase(setup);
+        var (servicio, _) = CrearServicio(new FakeTimeProvider(AhoraBaseUtc));
+
+        var fechaSesionUtc = new DateTimeOffset(2026, 6, 15, 15, 0, 0, TimeSpan.Zero);
+
+        // Escenario histórico sobre los 10 socios base (ingresados 2026-01-01):
+        // - socio[0]: sigue ACTIVO.
+        // - socio[1]: se retiró DESPUÉS de la sesión (2026-07-10) -> estaba habilitado el 2026-06-15.
+        // - socio[2..9]: se retiraron ANTES de la sesión (2026-05-01) -> no estaban habilitados el 2026-06-15.
+        var socioActivo = escenario.SociosActivosIds[0];
+        var socioRetiradoDespues = escenario.SociosActivosIds[1];
+        var sociosRetiradosAntes = escenario.SociosActivosIds.Skip(2).ToArray();
+
+        setup.Execute(
+            """
+            UPDATE per_socio
+            SET estado = 'RETIRADO', fecha_salida = '2026-07-10'
+            WHERE socio_id = @id;
+            INSERT INTO per_socio_estado_hist (
+                hist_id, socio_id, estado_anterior, estado_nuevo, causa, fecha_solicitud, fecha_efecto
+            ) VALUES (
+                @histId, @id, 'ACTIVO', 'RETIRADO', 'RETIRO', '2026-07-05', '2026-07-10'
+            );
+            """,
+            new { id = socioRetiradoDespues.ToString("D"), histId = Guid.CreateVersion7().ToString("D") });
+
+        foreach (var socioPrevio in sociosRetiradosAntes)
+        {
+            setup.Execute(
+                """
+                UPDATE per_socio
+                SET estado = 'RETIRADO', fecha_salida = '2026-05-01'
+                WHERE socio_id = @id;
+                INSERT INTO per_socio_estado_hist (
+                    hist_id, socio_id, estado_anterior, estado_nuevo, causa, fecha_solicitud, fecha_efecto
+                ) VALUES (
+                    @histId, @id, 'ACTIVO', 'RETIRADO', 'RETIRO', '2026-04-25', '2026-05-01'
+                );
+                """,
+                new { id = socioPrevio.ToString("D"), histId = Guid.CreateVersion7().ToString("D") });
+        }
+
+        // Órganos de representantes y comité colegiado con dignatarios históricos:
+        // 1 activo + 1 retirado/cesado después (2026-07-10) + 1 cesado antes (2026-05-01).
+        var organoRepId = Guid.CreateVersion7();
+        var organoComiteId = Guid.CreateVersion7();
+        setup.Execute(
+            """
+            INSERT INTO gob_organo (organo_id, tipo, es_unipersonal, modalidad_asamblea)
+            VALUES (@repId, 'GOBIERNO', 0, 'REPRESENTANTES'),
+                   (@comiteId, 'COMITE_CREDITO', 0, 'SOCIOS');
+            """,
+            new { repId = organoRepId.ToString("D"), comiteId = organoComiteId.ToString("D") });
+
+        SembrarDignatarios(setup, organoRepId, [socioActivo], cargo: "REPRESENTANTE_ASAMBLEA", posesion: "2026-01-01");
+        SembrarDignatarios(setup, organoRepId, [socioRetiradoDespues], cargo: "REPRESENTANTE_ASAMBLEA", posesion: "2026-01-01", cese: "2026-07-10", motivoCese: "RENUNCIA");
+        SembrarDignatarios(setup, organoRepId, [sociosRetiradosAntes[0]], cargo: "REPRESENTANTE_ASAMBLEA", posesion: "2026-01-01", cese: "2026-05-01", motivoCese: "RENUNCIA");
+
+        SembrarDignatarios(setup, organoComiteId, [socioActivo], cargo: "PRESIDENTE", posesion: "2026-01-01");
+        SembrarDignatarios(setup, organoComiteId, [socioRetiradoDespues], cargo: "SECRETARIO", posesion: "2026-01-01", cese: "2026-07-10", motivoCese: "RENUNCIA");
+        SembrarDignatarios(setup, organoComiteId, [sociosRetiradosAntes[0]], cargo: "VOCAL", posesion: "2026-01-01", cese: "2026-05-01", motivoCese: "RENUNCIA");
+
+        using var contexto = SesionActual.Establecer(
+            escenario.UsuarioActasId,
+            "usuario.actas",
+            escenario.SesionActasId,
+            ["SECRETARIO"]);
+
+        // 1. Asamblea de socios: retirado posterior ausente sigue contando en denominador (1/2 -> sin quórum).
+        var asambleaSinQuorum = await servicio.RegistrarSesion(
+            new RegistrarSesionComando(
+                Guid.CreateVersion7(),
+                escenario.OrganoAsambleaId,
+                "ORDINARIA",
+                "PRESENCIAL",
+                fechaSesionUtc,
+                null,
+                SociosHabilitados: 0,
+                Presentes: 1,
+                ConvocatoriaNumero: 1,
+                AsistentesHabilitadosIds: [socioActivo]),
+            ct);
+        Assert.True(asambleaSinQuorum.EsExito, asambleaSinQuorum.EsFallo ? asambleaSinQuorum.Error.Mensaje : string.Empty);
+        Assert.Equal(2, asambleaSinQuorum.Valor.SociosHabilitados);
+        Assert.False(asambleaSinQuorum.Valor.Quorum);
+
+        // 2. Asamblea de socios: retirado posterior asistente es aceptado y logra quórum (2/2).
+        var asambleaConQuorum = await servicio.RegistrarSesion(
+            new RegistrarSesionComando(
+                Guid.CreateVersion7(),
+                escenario.OrganoAsambleaId,
+                "ORDINARIA",
+                "PRESENCIAL",
+                fechaSesionUtc.AddMinutes(30),
+                null,
+                SociosHabilitados: 2,
+                Presentes: 2,
+                ConvocatoriaNumero: 2,
+                AsistentesHabilitadosIds: [socioActivo, socioRetiradoDespues]),
+            ct);
+        Assert.True(asambleaConQuorum.EsExito, asambleaConQuorum.EsFallo ? asambleaConQuorum.Error.Mensaje : string.Empty);
+        Assert.Equal(2, asambleaConQuorum.Valor.SociosHabilitados);
+        Assert.True(asambleaConQuorum.Valor.Quorum);
+        Assert.Contains(socioRetiradoDespues, asambleaConQuorum.Valor.AsistentesHabilitadosIds);
+
+        // 3. Socio retirado antes de la sesión no está habilitado.
+        var asambleaRetiradoAntes = await servicio.RegistrarSesion(
+            new RegistrarSesionComando(
+                Guid.CreateVersion7(),
+                escenario.OrganoAsambleaId,
+                "ORDINARIA",
+                "PRESENCIAL",
+                fechaSesionUtc.AddHours(1),
+                null,
+                SociosHabilitados: 2,
+                Presentes: 2,
+                ConvocatoriaNumero: 1,
+                AsistentesHabilitadosIds: [socioActivo, sociosRetiradosAntes[0]]),
+            ct);
+        Assert.Equal("E-GOB-ASISTENTE-NO-HABILITADO", asambleaRetiradoAntes.Error.Codigo);
+
+        // 4. Representantes: retirado/cesado posterior cuenta en denominador (1/2 sin quórum; 2/2 con quórum).
+        var repSinQuorum = await servicio.RegistrarSesion(
+            new RegistrarSesionComando(
+                Guid.CreateVersion7(),
+                organoRepId,
+                "ORDINARIA",
+                "PRESENCIAL",
+                fechaSesionUtc.AddHours(2),
+                null,
+                SociosHabilitados: 0,
+                Presentes: 1,
+                ConvocatoriaNumero: 1,
+                AsistentesHabilitadosIds: [socioActivo]),
+            ct);
+        Assert.True(repSinQuorum.EsExito, repSinQuorum.EsFallo ? repSinQuorum.Error.Mensaje : string.Empty);
+        Assert.Equal(2, repSinQuorum.Valor.SociosHabilitados);
+        Assert.False(repSinQuorum.Valor.Quorum);
+
+        var repConQuorum = await servicio.RegistrarSesion(
+            new RegistrarSesionComando(
+                Guid.CreateVersion7(),
+                organoRepId,
+                "ORDINARIA",
+                "PRESENCIAL",
+                fechaSesionUtc.AddHours(3),
+                null,
+                SociosHabilitados: 2,
+                Presentes: 2,
+                ConvocatoriaNumero: 1,
+                AsistentesHabilitadosIds: [socioActivo, socioRetiradoDespues]),
+            ct);
+        Assert.True(repConQuorum.EsExito, repConQuorum.EsFallo ? repConQuorum.Error.Mensaje : string.Empty);
+        Assert.Equal(2, repConQuorum.Valor.SociosHabilitados);
+        Assert.True(repConQuorum.Valor.Quorum);
+
+        // 5. Dignatarios de órgano colegiado: retirado/cesado posterior cuenta en denominador y puede asistir.
+        var comiteSinQuorum = await servicio.RegistrarSesion(
+            new RegistrarSesionComando(
+                Guid.CreateVersion7(),
+                organoComiteId,
+                "ORDINARIA",
+                "PRESENCIAL",
+                fechaSesionUtc.AddHours(4),
+                null,
+                SociosHabilitados: 0,
+                Presentes: 1,
+                ConvocatoriaNumero: 1,
+                AsistentesHabilitadosIds: [socioActivo]),
+            ct);
+        Assert.True(comiteSinQuorum.EsExito, comiteSinQuorum.EsFallo ? comiteSinQuorum.Error.Mensaje : string.Empty);
+        Assert.Equal(2, comiteSinQuorum.Valor.SociosHabilitados);
+        Assert.False(comiteSinQuorum.Valor.Quorum);
+
+        var comiteConQuorum = await servicio.RegistrarSesion(
+            new RegistrarSesionComando(
+                Guid.CreateVersion7(),
+                organoComiteId,
+                "ORDINARIA",
+                "PRESENCIAL",
+                fechaSesionUtc.AddHours(5),
+                null,
+                SociosHabilitados: 2,
+                Presentes: 2,
+                ConvocatoriaNumero: 1,
+                AsistentesHabilitadosIds: [socioActivo, socioRetiradoDespues]),
+            ct);
+        Assert.True(comiteConQuorum.EsExito, comiteConQuorum.EsFallo ? comiteConQuorum.Error.Mensaje : string.Empty);
+        Assert.Equal(2, comiteConQuorum.Valor.SociosHabilitados);
+        Assert.True(comiteConQuorum.Valor.Quorum);
+
+        // 6. Sin evidencia histórica suficiente (estado RETIRADO sin fecha_salida ni per_socio_estado_hist):
+        //    falla cerrado con E-GOB-PADRON-HISTORICO-INCOMPLETO sin persistir sesiones.
+        _ = SembrarSocios(
+            setup,
+            cantidad: 1,
+            prefijoNumero: "SOC-INCOMPLETO",
+            prefijoIdentificacion: "1788",
+            estado: "RETIRADO",
+            fechaIngreso: "2026-01-01",
+            fechaSalida: null);
+
+        var sesionesAntes = setup.ExecuteScalar<long>("SELECT count(*) FROM gob_sesion;");
+        var falloEvidencia = await servicio.RegistrarSesion(
+            new RegistrarSesionComando(
+                Guid.CreateVersion7(),
+                escenario.OrganoAsambleaId,
+                "ORDINARIA",
+                "PRESENCIAL",
+                fechaSesionUtc.AddHours(6),
+                null,
+                SociosHabilitados: 0,
+                Presentes: 1,
+                ConvocatoriaNumero: 1,
+                AsistentesHabilitadosIds: [socioActivo]),
+            ct);
+        Assert.True(falloEvidencia.EsFallo);
+        Assert.Equal("E-GOB-PADRON-HISTORICO-INCOMPLETO", falloEvidencia.Error.Codigo);
+        Assert.Equal(sesionesAntes, setup.ExecuteScalar<long>("SELECT count(*) FROM gob_sesion;"));
+        Assert.Equal(0L, setup.ExecuteScalar<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-43/CA-1")]
+    [Trait("Criterio", "SCRUM-43/CA-4")]
+    public async Task AdoptarResolucion_ExigeTipoMayoriaYClasificacionExplicita_YValidaConsistenciaNormativa()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var setup = AbrirConexion();
+        var escenario = PrepararEscenarioBase(setup);
+        var (servicio, _) = CrearServicio(new FakeTimeProvider(AhoraBaseUtc));
+
+        using var contexto = SesionActual.Establecer(
+            escenario.UsuarioActasId,
+            "usuario.actas",
+            escenario.SesionActasId,
+            ["SECRETARIO"]);
+
+        var sesion = (await servicio.RegistrarSesion(
+            new RegistrarSesionComando(
+                Guid.CreateVersion7(),
+                escenario.OrganoAsambleaId,
+                "EXTRAORDINARIA",
+                "PRESENCIAL",
+                AhoraBaseUtc,
+                null,
+                SociosHabilitados: 10,
+                Presentes: 8,
+                ConvocatoriaNumero: 1,
+                AsistentesHabilitadosIds: escenario.SociosActivosIds.Take(8).ToArray()),
+            ct)).Valor;
+
+        var bytesActa = "Acta de validación de clasificación y mayoría explícita"u8.ToArray();
+        var acta = new ActaResolucionEntrada("acta-clasif.pdf", "INTERNA", bytesActa, IdPoliticaContableDigital);
+
+        // Omitir tipo de mayoría no puede activar mayoría simple por defecto.
+        Assert.Equal("E-GOB-TIPO-MAYORIA", (await servicio.AdoptarResolucion(
+            new AdoptarResolucionComando(
+                Guid.CreateVersion7(),
+                sesion.SesionId,
+                "RES-SIN-MAYORIA",
+                "REGLAMENTO",
+                "Omisión de tipo de mayoría.",
+                6,
+                2,
+                0,
+                false,
+                acta,
+                TipoMayoria: null,
+                ClasificacionDecision: "ORDINARIA"),
+            ct)).Error.Codigo);
+
+        Assert.Equal("E-GOB-TIPO-MAYORIA", (await servicio.AdoptarResolucion(
+            new AdoptarResolucionComando(
+                Guid.CreateVersion7(),
+                sesion.SesionId,
+                "RES-MAYORIA-VACIA",
+                "REGLAMENTO",
+                "Tipo de mayoría en blanco.",
+                6,
+                2,
+                0,
+                false,
+                acta,
+                TipoMayoria: "   ",
+                ClasificacionDecision: "ORDINARIA"),
+            ct)).Error.Codigo);
+
+        // Omitir clasificación de decisión no puede permitir votación abierta ni mayoría insuficiente.
+        Assert.Equal("E-GOB-CLASIFICACION-DECISION", (await servicio.AdoptarResolucion(
+            new AdoptarResolucionComando(
+                Guid.CreateVersion7(),
+                sesion.SesionId,
+                "RES-SIN-CLASIF",
+                "OTRA",
+                "Omisión de clasificación normativa.",
+                6,
+                2,
+                0,
+                false,
+                acta,
+                TipoMayoria: "MAYORIA_SIMPLE",
+                ClasificacionDecision: null),
+            ct)).Error.Codigo);
+
+        // Contradicción materia EXCLUSION vs clasificación ORDINARIA (y viceversa).
+        Assert.Equal("E-GOB-CLASIFICACION-INCOMPATIBLE", (await servicio.AdoptarResolucion(
+            new AdoptarResolucionComando(
+                Guid.CreateVersion7(),
+                sesion.SesionId,
+                "RES-EXC-ORD",
+                "EXCLUSION",
+                "Exclusión declarada indebidamente como ordinaria.",
+                6,
+                2,
+                0,
+                true,
+                acta,
+                TipoMayoria: "MAYORIA_SIMPLE",
+                ClasificacionDecision: "ORDINARIA"),
+            ct)).Error.Codigo);
+
+        Assert.Equal("E-GOB-CLASIFICACION-INCOMPATIBLE", (await servicio.AdoptarResolucion(
+            new AdoptarResolucionComando(
+                Guid.CreateVersion7(),
+                sesion.SesionId,
+                "RES-REG-EXC",
+                "REGLAMENTO",
+                "Clasificación de exclusión con materia de reglamento.",
+                6,
+                2,
+                0,
+                true,
+                acta,
+                TipoMayoria: "MAYORIA_SIMPLE",
+                ClasificacionDecision: "EXCLUSION_SOCIO"),
+            ct)).Error.Codigo);
+
+        // Disolución voluntaria (Art. 318 / Art. 56) rechaza mayoría simple o 2/3 de asistentes.
+        Assert.Equal("E-GOB-MAYORIA-INSUFICIENTE-CLASIFICACION", (await servicio.AdoptarResolucion(
+            new AdoptarResolucionComando(
+                Guid.CreateVersion7(),
+                sesion.SesionId,
+                "RES-DIS-SIMPLE",
+                "OTRA",
+                "Disolución voluntaria con mayoría simple improcedente.",
+                7,
+                1,
+                0,
+                false,
+                acta,
+                TipoMayoria: "MAYORIA_SIMPLE",
+                ClasificacionDecision: "DISOLUCION_VOLUNTARIA"),
+            ct)).Error.Codigo);
+
+        Assert.Equal("E-GOB-MAYORIA-INSUFICIENTE-CLASIFICACION", (await servicio.AdoptarResolucion(
+            new AdoptarResolucionComando(
+                Guid.CreateVersion7(),
+                sesion.SesionId,
+                "RES-DIS-23A",
+                "OTRA",
+                "Disolución voluntaria con 2/3 de asistentes improcedente.",
+                7,
+                1,
+                0,
+                false,
+                acta,
+                TipoMayoria: "MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES",
+                ClasificacionDecision: "DISOLUCION_VOLUNTARIA"),
+            ct)).Error.Codigo);
+
+        // Disolución voluntaria con 2/3 de habilitados (7/10 >= 6.67) sí procede y deja trazabilidad.
+        var cmdDisolucionId = Guid.CreateVersion7();
+        var okDisolucion = await servicio.AdoptarResolucion(
+            new AdoptarResolucionComando(
+                cmdDisolucionId,
+                sesion.SesionId,
+                "RES-DIS-23H-OK",
+                "OTRA",
+                "Disolución voluntaria aprobada con al menos 2/3 de socios habilitados.",
+                7,
+                1,
+                0,
+                false,
+                acta,
+                TipoMayoria: "MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS",
+                ClasificacionDecision: "DISOLUCION_VOLUNTARIA"),
+            ct);
+        Assert.True(okDisolucion.EsExito, okDisolucion.EsFallo ? okDisolucion.Error.Mensaje : string.Empty);
+        Assert.Equal("DISOLUCION_VOLUNTARIA", okDisolucion.Valor.ClasificacionDecision);
+        Assert.Equal("MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS", okDisolucion.Valor.TipoMayoria);
+
+        var jsonDisolucion = setup.ExecuteScalar<string>(
+            "SELECT resultado_json FROM aud_comando_procesado WHERE comando_id = @id;",
+            new { id = cmdDisolucionId.ToString("D") });
+        Assert.Contains("\"clasificacionDecision\":\"DISOLUCION_VOLUNTARIA\"", jsonDisolucion, StringComparison.Ordinal);
+
         Assert.Equal(0L, setup.ExecuteScalar<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
     }
 

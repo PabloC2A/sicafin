@@ -79,6 +79,8 @@ public sealed class CargoSocioPruebas
             1,
             0,
             false,
-            acta).Valor;
+            acta,
+            TipoMayoriaResolucion.MayoriaSimple,
+            ClasificacionDecisionResolucion.Ordinaria).Valor;
     }
 }

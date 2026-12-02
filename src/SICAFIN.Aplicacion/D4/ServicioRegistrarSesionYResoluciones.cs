@@ -17,7 +17,8 @@ public sealed record OrganoGobiernoDto(
 /// <summary>Padrón autoritativo de socios o dignatarios habilitados para una sesión (<c>SCRUM-43</c>).</summary>
 public sealed record PadronOrganoDto(
     string FuentePadron,
-    IReadOnlyList<Guid> SociosHabilitadosIds);
+    IReadOnlyList<Guid> SociosHabilitadosIds,
+    bool EvidenciaHistoricaIncompleta = false);
 
 /// <summary>Estado de autorización vivo del actor consultado dentro de la transacción actual.</summary>
 public sealed record AutorizacionGobiernoDto(
@@ -186,12 +187,12 @@ public sealed record AdoptarResolucionComando(
     int Abstenciones,
     bool VotoSecreto,
     ActaResolucionEntrada Acta,
+    string? TipoMayoria,
+    string? ClasificacionDecision,
     TipoEfectoMonetarioResolucion TipoEfecto = TipoEfectoMonetarioResolucion.Ninguno,
     DatosConceptoCargoEntrada? ConceptoCargo = null,
     Guid? CargoSocioId = null,
-    string TipoMayoria = "MAYORIA_SIMPLE",
-    bool VotoDirimentePresidente = false,
-    bool EsEleccionORemocionDignatario = false);
+    bool VotoDirimentePresidente = false);
 
 /// <summary>Resultado persistido al registrar una sesión de órgano.</summary>
 public sealed record SesionRegistrada(
@@ -226,10 +227,10 @@ public sealed record ResolucionAdoptada(
     TipoEfectoMonetarioResolucion TipoEfecto,
     Guid? ConceptoCargoId,
     Guid? CargoSocioCondonadoId,
-    DateOnly? ConceptoVigenteDesdeSolicitado = null,
-    string TipoMayoria = "MAYORIA_SIMPLE",
-    bool VotoDirimentePresidente = false,
-    bool EsEleccionORemocionDignatario = false);
+    DateOnly? ConceptoVigenteDesdeSolicitado,
+    string TipoMayoria,
+    string ClasificacionDecision,
+    bool VotoDirimentePresidente);
 
 /// <summary>Respuesta desacoplada de dominio para el adaptador gRPC al registrar sesiones (<c>ADR-034</c>).</summary>
 public sealed record RespuestaServicioSesion(
@@ -424,6 +425,14 @@ public sealed class ServicioRegistrarSesionYResoluciones
             var fechaSesion = DateOnly.FromDateTime(comando.InicioUtc.ToUniversalTime().DateTime);
             var padron = await _sesiones.ObtenerPadronHabilitadoEnFecha(tx, organo, fechaSesion, ct)
                 .ConfigureAwait(false);
+            if (padron.EvidenciaHistoricaIncompleta)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional(
+                    "E-GOB-PADRON-HISTORICO-INCOMPLETO",
+                    "No existe evidencia histórica suficiente (fecha de salida o historial de estado) para certificar el padrón habilitado a la fecha de la sesión.");
+            }
+
             if (padron.SociosHabilitadosIds.Count < 1)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
@@ -518,7 +527,7 @@ public sealed class ServicioRegistrarSesionYResoluciones
             return prevalidacion.Error;
         }
 
-        var (actorId, clasificacionActa, materia, tipoMayoria, tipoValorConcepto) = prevalidacion.Valor;
+        var (actorId, clasificacionActa, materia, tipoMayoria, clasificacionDecision, tipoValorConcepto) = prevalidacion.Valor;
         Guid? archivoGuardadoId = null;
 
         try
@@ -569,6 +578,7 @@ public sealed class ServicioRegistrarSesionYResoluciones
                     comando,
                     materia,
                     tipoMayoria,
+                    clasificacionDecision,
                     actaPreparada,
                     tipoValorConcepto,
                     ct).ConfigureAwait(false);
@@ -610,8 +620,8 @@ public sealed class ServicioRegistrarSesionYResoluciones
                 comando.VotoSecreto,
                 actaPreparada,
                 tipoMayoria,
-                comando.VotoDirimentePresidente,
-                comando.EsEleccionORemocionDignatario);
+                clasificacionDecision,
+                comando.VotoDirimentePresidente);
             if (resolucionResultado.EsFallo)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
@@ -725,8 +735,8 @@ public sealed class ServicioRegistrarSesionYResoluciones
                 cargoCondonadoId,
                 comando.ConceptoCargo?.VigenteDesde,
                 resolucion.TipoMayoriaComoTexto(),
-                resolucion.VotoDirimentePresidente,
-                resolucion.EsEleccionORemocionDignatario);
+                resolucion.ClasificacionDecisionComoTexto(),
+                resolucion.VotoDirimentePresidente);
 
             var confirmacion = await tx.Confirmar(
                 comando.ComandoId,
@@ -756,7 +766,7 @@ public sealed class ServicioRegistrarSesionYResoluciones
         }
     }
 
-    private Resultado<(Guid ActorId, ClasificacionArchivo ClasificacionActa, MateriaResolucion Materia, TipoMayoriaResolucion TipoMayoria, TipoValorCargo? TipoValor)> PrevalidarComandoResolucion(
+    private Resultado<(Guid ActorId, ClasificacionArchivo ClasificacionActa, MateriaResolucion Materia, TipoMayoriaResolucion TipoMayoria, ClasificacionDecisionResolucion ClasificacionDecision, TipoValorCargo? TipoValor)> PrevalidarComandoResolucion(
         AdoptarResolucionComando comando)
     {
         var actor = ValidarSesionBasica();
@@ -790,6 +800,12 @@ public sealed class ServicioRegistrarSesionYResoluciones
         if (tipoMayoria.EsFallo)
         {
             return tipoMayoria.Error;
+        }
+
+        var clasificacionDecision = ResolucionOrgano.ParsearClasificacionDecision(comando.ClasificacionDecision);
+        if (clasificacionDecision.EsFallo)
+        {
+            return clasificacionDecision.Error;
         }
 
         if (comando.Acta is null)
@@ -876,7 +892,7 @@ public sealed class ServicioRegistrarSesionYResoluciones
                 break;
         }
 
-        return (actor.Valor, clasificacion.Valor, materia.Valor, tipoMayoria.Valor, tipoValor);
+        return (actor.Valor, clasificacion.Valor, materia.Valor, tipoMayoria.Valor, clasificacionDecision.Valor, tipoValor);
     }
 
     private static Resultado<Guid[]> NormalizarYValidarAsistentes(RegistrarSesionComando comando)
@@ -1025,6 +1041,7 @@ public sealed class ServicioRegistrarSesionYResoluciones
         AdoptarResolucionComando comando,
         MateriaResolucion materia,
         TipoMayoriaResolucion tipoMayoria,
+        ClasificacionDecisionResolucion clasificacionDecision,
         ArchivoDigital actaActual,
         TipoValorCargo? tipoValorConcepto,
         CancellationToken ct)
@@ -1038,8 +1055,8 @@ public sealed class ServicioRegistrarSesionYResoluciones
             && previa.Abstenciones == comando.Abstenciones
             && previa.VotoSecreto == comando.VotoSecreto
             && string.Equals(previa.TipoMayoria, ResolucionOrgano.TextoTipoMayoria(tipoMayoria), StringComparison.Ordinal)
+            && string.Equals(previa.ClasificacionDecision, ResolucionOrgano.TextoClasificacionDecision(clasificacionDecision), StringComparison.Ordinal)
             && previa.VotoDirimentePresidente == comando.VotoDirimentePresidente
-            && previa.EsEleccionORemocionDignatario == comando.EsEleccionORemocionDignatario
             && string.Equals(previa.HuellaActaSha256, actaActual.Huella, StringComparison.Ordinal)
             && previa.TamanoActaBytes == actaActual.TamanoBytes
             && previa.TipoEfecto == comando.TipoEfecto;

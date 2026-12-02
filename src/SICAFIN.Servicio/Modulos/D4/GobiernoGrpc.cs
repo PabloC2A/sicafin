@@ -170,7 +170,13 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
         var tipoMayoria = MapearTipoMayoriaATexto(request.TipoMayoria);
         if (tipoMayoria is null)
         {
-            return FalloResolucion("E-GOB-TIPO-MAYORIA", "Debe especificar un tipo de mayoría de resolución válido.", false);
+            return FalloResolucion("E-GOB-TIPO-MAYORIA", "Debe especificar explícitamente un tipo de mayoría de resolución válido.", false);
+        }
+
+        var clasificacionDecision = MapearClasificacionDecisionATexto(request.ClasificacionDecision);
+        if (clasificacionDecision is null)
+        {
+            return FalloResolucion("E-GOB-CLASIFICACION-DECISION", "Debe especificar explícitamente una clasificación normativa válida para la decisión.", false);
         }
 
         if (request.Acta is null)
@@ -316,12 +322,12 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
                 string.IsNullOrWhiteSpace(request.Acta.HuellaSha256Esperada) ? null : request.Acta.HuellaSha256Esperada,
                 tamanoBytesDeclarado,
                 conservarHasta),
+            tipoMayoria,
+            clasificacionDecision,
             tipoEfecto.Value,
             conceptoEntrada,
             cargoSocioId,
-            tipoMayoria,
-            request.VotoDirimentePresidente,
-            request.EsEleccionORemocionDignatario);
+            request.VotoDirimentePresidente);
 
         var respuesta = await servicio.AdoptarResolucionParaServicio(comando, context.CancellationToken)
             .ConfigureAwait(false);
@@ -362,7 +368,7 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
                 CargoSocioCondonadoId = resolucion.CargoSocioCondonadoId?.ToString("D") ?? string.Empty,
                 TipoMayoria = MapearTipoMayoriaAContrato(resolucion.TipoMayoria),
                 VotoDirimentePresidente = resolucion.VotoDirimentePresidente,
-                EsEleccionORemocionDignatario = resolucion.EsEleccionORemocionDignatario,
+                ClasificacionDecision = MapearClasificacionDecisionAContrato(resolucion.ClasificacionDecision),
             },
         };
     }
@@ -466,7 +472,7 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
 
     private static string? MapearTipoMayoriaATexto(TipoMayoriaResolucionContrato tipoMayoria) => tipoMayoria switch
     {
-        TipoMayoriaResolucionContrato.TipoMayoriaNoEspecificada or TipoMayoriaResolucionContrato.TipoMayoriaSimple => "MAYORIA_SIMPLE",
+        TipoMayoriaResolucionContrato.TipoMayoriaSimple => "MAYORIA_SIMPLE",
         TipoMayoriaResolucionContrato.TipoMayoriaCalificadaDosTerciosAsistentes => "MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES",
         TipoMayoriaResolucionContrato.TipoMayoriaCalificadaDosTerciosHabilitados => "MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS",
         _ => null,
@@ -478,6 +484,24 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
         "MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES" => TipoMayoriaResolucionContrato.TipoMayoriaCalificadaDosTerciosAsistentes,
         "MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS" => TipoMayoriaResolucionContrato.TipoMayoriaCalificadaDosTerciosHabilitados,
         _ => TipoMayoriaResolucionContrato.TipoMayoriaNoEspecificada,
+    };
+
+    private static string? MapearClasificacionDecisionATexto(ClasificacionDecisionResolucionContrato clasificacion) => clasificacion switch
+    {
+        ClasificacionDecisionResolucionContrato.ClasificacionDecisionOrdinaria => "ORDINARIA",
+        ClasificacionDecisionResolucionContrato.ClasificacionDecisionEleccionORemocionDignatario => "ELECCION_O_REMOCION_DIGNATARIO",
+        ClasificacionDecisionResolucionContrato.ClasificacionDecisionExclusionSocio => "EXCLUSION_SOCIO",
+        ClasificacionDecisionResolucionContrato.ClasificacionDecisionDisolucionVoluntaria => "DISOLUCION_VOLUNTARIA",
+        _ => null,
+    };
+
+    private static ClasificacionDecisionResolucionContrato MapearClasificacionDecisionAContrato(string clasificacion) => clasificacion switch
+    {
+        "ORDINARIA" => ClasificacionDecisionResolucionContrato.ClasificacionDecisionOrdinaria,
+        "ELECCION_O_REMOCION_DIGNATARIO" => ClasificacionDecisionResolucionContrato.ClasificacionDecisionEleccionORemocionDignatario,
+        "EXCLUSION_SOCIO" => ClasificacionDecisionResolucionContrato.ClasificacionDecisionExclusionSocio,
+        "DISOLUCION_VOLUNTARIA" => ClasificacionDecisionResolucionContrato.ClasificacionDecisionDisolucionVoluntaria,
+        _ => ClasificacionDecisionResolucionContrato.ClasificacionDecisionNoEspecificada,
     };
 
     private static string? MapearClasificacionATexto(ClasificacionActaContrato clasificacion) => clasificacion switch
