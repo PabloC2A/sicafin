@@ -14,6 +14,11 @@ public sealed record OrganoGobiernoDto(
     bool EsUnipersonal,
     string? ModalidadAsamblea);
 
+/// <summary>Padrón autoritativo de socios o dignatarios habilitados para una sesión (<c>SCRUM-43</c>).</summary>
+public sealed record PadronOrganoDto(
+    string FuentePadron,
+    IReadOnlyList<Guid> SociosHabilitadosIds);
+
 /// <summary>Estado de autorización vivo del actor consultado dentro de la transacción actual.</summary>
 public sealed record AutorizacionGobiernoDto(
     bool UsuarioActivo,
@@ -29,6 +34,16 @@ public interface ISesionRepositorio
     Task<OrganoGobiernoDto?> ObtenerOrganoPorId(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid organoId,
+        CancellationToken ct = default);
+
+    /// <summary>
+    /// Obtiene el padrón autoritativo de socios o dignatarios habilitados vigentes para el órgano
+    /// en la fecha de la sesión.
+    /// </summary>
+    Task<PadronOrganoDto> ObtenerPadronHabilitadoEnFecha(
+        ITransaccionUnidadDeTrabajo transaccion,
+        OrganoGobiernoDto organo,
+        DateOnly fechaSesion,
         CancellationToken ct = default);
 
     /// <summary>Obtiene una sesión registrada en <c>gob_sesion</c>.</summary>
@@ -138,7 +153,8 @@ public sealed record RegistrarSesionComando(
     DateTimeOffset? FinUtc,
     int SociosHabilitados,
     int Presentes,
-    int ConvocatoriaNumero);
+    int ConvocatoriaNumero,
+    IReadOnlyList<Guid>? AsistentesHabilitadosIds = null);
 
 /// <summary>Datos de entrada del acta digital firmada que respalda una resolución.</summary>
 public sealed record ActaResolucionEntrada(
@@ -172,7 +188,10 @@ public sealed record AdoptarResolucionComando(
     ActaResolucionEntrada Acta,
     TipoEfectoMonetarioResolucion TipoEfecto = TipoEfectoMonetarioResolucion.Ninguno,
     DatosConceptoCargoEntrada? ConceptoCargo = null,
-    Guid? CargoSocioId = null);
+    Guid? CargoSocioId = null,
+    string TipoMayoria = "MAYORIA_SIMPLE",
+    bool VotoDirimentePresidente = false,
+    bool EsEleccionORemocionDignatario = false);
 
 /// <summary>Resultado persistido al registrar una sesión de órgano.</summary>
 public sealed record SesionRegistrada(
@@ -185,7 +204,10 @@ public sealed record SesionRegistrada(
     int SociosHabilitados,
     int Presentes,
     bool Quorum,
-    int ConvocatoriaNumero);
+    int ConvocatoriaNumero,
+    IReadOnlyList<Guid> AsistentesHabilitadosIds,
+    string FuentePadron,
+    int? SociosHabilitadosSolicitados = null);
 
 /// <summary>Resultado persistido al adoptar una resolución de órgano.</summary>
 public sealed record ResolucionAdoptada(
@@ -204,7 +226,10 @@ public sealed record ResolucionAdoptada(
     TipoEfectoMonetarioResolucion TipoEfecto,
     Guid? ConceptoCargoId,
     Guid? CargoSocioCondonadoId,
-    DateOnly? ConceptoVigenteDesdeSolicitado = null);
+    DateOnly? ConceptoVigenteDesdeSolicitado = null,
+    string TipoMayoria = "MAYORIA_SIMPLE",
+    bool VotoDirimentePresidente = false,
+    bool EsEleccionORemocionDignatario = false);
 
 /// <summary>Respuesta desacoplada de dominio para el adaptador gRPC al registrar sesiones (<c>ADR-034</c>).</summary>
 public sealed record RespuestaServicioSesion(
@@ -355,6 +380,15 @@ public sealed class ServicioRegistrarSesionYResoluciones
                 return permiso.Error;
             }
 
+            var asistentesValidados = NormalizarYValidarAsistentes(comando);
+            if (asistentesValidados.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return asistentesValidados.Error;
+            }
+
+            var asistentesCanonicos = asistentesValidados.Valor;
+
             var previo = await tx.YaProcesado(comando.ComandoId, OperacionRegistrarSesion, TablaSesion, ct)
                 .ConfigureAwait(false);
             if (previo.EsFallo)
@@ -367,7 +401,7 @@ public sealed class ServicioRegistrarSesionYResoluciones
             {
                 var resultadoPrevio = existente.Como<SesionRegistrada>();
                 await tx.Deshacer(ct).ConfigureAwait(false);
-                return SesionCoincideConComando(resultadoPrevio, comando, clase.Valor, modalidad.Valor)
+                return SesionCoincideConComando(resultadoPrevio, comando, clase.Valor, modalidad.Valor, asistentesCanonicos)
                     ? resultadoPrevio
                     : Error.Funcional(
                         "E-COM-IDEMPOTENCIA-CONFLICTO",
@@ -381,6 +415,43 @@ public sealed class ServicioRegistrarSesionYResoluciones
                 return Error.Funcional("E-GOB-ORGANO-NO-ENCONTRADO", "El órgano institucional indicado no existe.");
             }
 
+            if (comando.InicioUtc == default)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional("E-GOB-INICIO-REQUERIDO", "La fecha y hora de inicio de la sesión son obligatorias.");
+            }
+
+            var fechaSesion = DateOnly.FromDateTime(comando.InicioUtc.ToUniversalTime().DateTime);
+            var padron = await _sesiones.ObtenerPadronHabilitadoEnFecha(tx, organo, fechaSesion, ct)
+                .ConfigureAwait(false);
+            if (padron.SociosHabilitadosIds.Count < 1)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional(
+                    "E-GOB-SOCIOS-HABILITADOS-INVALIDOS",
+                    "El órgano institucional no cuenta con integrantes o socios habilitados vigentes para la fecha de la sesión.");
+            }
+
+            if (comando.SociosHabilitados > 0 && comando.SociosHabilitados != padron.SociosHabilitadosIds.Count)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional(
+                    "E-GOB-SOCIOS-HABILITADOS-INVALIDOS",
+                    "La cantidad de habilitados declarada no coincide con el padrón vigente del órgano en base de datos.");
+            }
+
+            var padronSet = padron.SociosHabilitadosIds.ToHashSet();
+            foreach (var asistenteId in asistentesCanonicos)
+            {
+                if (!padronSet.Contains(asistenteId))
+                {
+                    await tx.Deshacer(ct).ConfigureAwait(false);
+                    return Error.Funcional(
+                        "E-GOB-ASISTENTE-NO-HABILITADO",
+                        "Uno o más asistentes indicados no constan como habilitados vigentes en el padrón del órgano.");
+                }
+            }
+
             var sesionNueva = Sesion.Crear(
                 Guid.CreateVersion7(),
                 comando.OrganoId,
@@ -389,10 +460,9 @@ public sealed class ServicioRegistrarSesionYResoluciones
                 modalidad.Valor,
                 comando.InicioUtc,
                 comando.FinUtc,
-                comando.SociosHabilitados,
-                comando.Presentes,
-                comando.ConvocatoriaNumero,
-                organo.ModalidadAsamblea);
+                padron.SociosHabilitadosIds.Count,
+                asistentesCanonicos.Length,
+                comando.ConvocatoriaNumero);
 
             if (sesionNueva.EsFallo)
             {
@@ -413,7 +483,10 @@ public sealed class ServicioRegistrarSesionYResoluciones
                 sesionEntidad.SociosHabilitados,
                 sesionEntidad.Presentes,
                 sesionEntidad.Quorum,
-                sesionEntidad.ConvocatoriaNumero);
+                sesionEntidad.ConvocatoriaNumero,
+                asistentesCanonicos,
+                padron.FuentePadron,
+                comando.SociosHabilitados);
 
             return await tx.Confirmar(
                 comando.ComandoId,
@@ -445,7 +518,7 @@ public sealed class ServicioRegistrarSesionYResoluciones
             return prevalidacion.Error;
         }
 
-        var (actorId, clasificacionActa, materia, tipoValorConcepto) = prevalidacion.Valor;
+        var (actorId, clasificacionActa, materia, tipoMayoria, tipoValorConcepto) = prevalidacion.Valor;
         Guid? archivoGuardadoId = null;
 
         try
@@ -495,6 +568,7 @@ public sealed class ServicioRegistrarSesionYResoluciones
                     resultadoPrevio,
                     comando,
                     materia,
+                    tipoMayoria,
                     actaPreparada,
                     tipoValorConcepto,
                     ct).ConfigureAwait(false);
@@ -534,7 +608,10 @@ public sealed class ServicioRegistrarSesionYResoluciones
                 comando.VotosContra,
                 comando.Abstenciones,
                 comando.VotoSecreto,
-                actaPreparada);
+                actaPreparada,
+                tipoMayoria,
+                comando.VotoDirimentePresidente,
+                comando.EsEleccionORemocionDignatario);
             if (resolucionResultado.EsFallo)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
@@ -646,7 +723,10 @@ public sealed class ServicioRegistrarSesionYResoluciones
                 comando.TipoEfecto,
                 conceptoNuevo?.ConceptoId,
                 cargoCondonadoId,
-                comando.ConceptoCargo?.VigenteDesde);
+                comando.ConceptoCargo?.VigenteDesde,
+                resolucion.TipoMayoriaComoTexto(),
+                resolucion.VotoDirimentePresidente,
+                resolucion.EsEleccionORemocionDignatario);
 
             var confirmacion = await tx.Confirmar(
                 comando.ComandoId,
@@ -676,7 +756,7 @@ public sealed class ServicioRegistrarSesionYResoluciones
         }
     }
 
-    private Resultado<(Guid ActorId, ClasificacionArchivo ClasificacionActa, MateriaResolucion Materia, TipoValorCargo? TipoValor)> PrevalidarComandoResolucion(
+    private Resultado<(Guid ActorId, ClasificacionArchivo ClasificacionActa, MateriaResolucion Materia, TipoMayoriaResolucion TipoMayoria, TipoValorCargo? TipoValor)> PrevalidarComandoResolucion(
         AdoptarResolucionComando comando)
     {
         var actor = ValidarSesionBasica();
@@ -704,6 +784,12 @@ public sealed class ServicioRegistrarSesionYResoluciones
         if (materia.EsFallo)
         {
             return materia.Error;
+        }
+
+        var tipoMayoria = ResolucionOrgano.ParsearTipoMayoria(comando.TipoMayoria);
+        if (tipoMayoria.EsFallo)
+        {
+            return tipoMayoria.Error;
         }
 
         if (comando.Acta is null)
@@ -790,7 +876,64 @@ public sealed class ServicioRegistrarSesionYResoluciones
                 break;
         }
 
-        return (actor.Valor, clasificacion.Valor, materia.Valor, tipoValor);
+        return (actor.Valor, clasificacion.Valor, materia.Valor, tipoMayoria.Valor, tipoValor);
+    }
+
+    private static Resultado<Guid[]> NormalizarYValidarAsistentes(RegistrarSesionComando comando)
+    {
+        if (comando.SociosHabilitados < 0)
+        {
+            return Error.Funcional(
+                "E-GOB-SOCIOS-HABILITADOS-INVALIDOS",
+                "La cantidad de habilitados del órgano no puede ser negativa.");
+        }
+
+        if (comando.Presentes < 0)
+        {
+            return Error.Funcional(
+                "E-GOB-PRESENTES-INVALIDOS",
+                "La cantidad de asistentes presentes no puede ser negativa.");
+        }
+
+        var asistentesEntrada = comando.AsistentesHabilitadosIds;
+        var unicos = new HashSet<Guid>();
+        if (asistentesEntrada is not null)
+        {
+            foreach (var asistenteId in asistentesEntrada)
+            {
+                if (asistenteId == Guid.Empty)
+                {
+                    return Error.Funcional(
+                        "E-GOB-ASISTENTE-ID",
+                        "Cada asistente habilitado debe tener un identificador UUID válido.");
+                }
+
+                if (!unicos.Add(asistenteId))
+                {
+                    return Error.Funcional(
+                        "E-GOB-ASISTENTE-DUPLICADO",
+                        "No se permiten asistentes habilitados duplicados en el registro de la sesión.");
+                }
+            }
+        }
+
+        if (comando.Presentes > 0 && unicos.Count == 0)
+        {
+            return Error.Funcional(
+                "E-GOB-ASISTENCIA-REQUERIDA",
+                "Debe adjuntar la nómina verificable de asistentes habilitados cuando existen presentes.");
+        }
+
+        if (comando.Presentes != unicos.Count)
+        {
+            return Error.Funcional(
+                "E-GOB-PRESENTES-INVALIDOS",
+                "La cantidad de presentes declarada debe coincidir con la nómina de asistentes habilitados.");
+        }
+
+        return unicos
+            .OrderBy(static id => id.ToString("D"), StringComparer.Ordinal)
+            .ToArray();
     }
 
     private static bool ContieneCaracteresDeRutaInseguros(string nombre) =>
@@ -856,21 +999,32 @@ public sealed class ServicioRegistrarSesionYResoluciones
         SesionRegistrada previa,
         RegistrarSesionComando comando,
         ClaseSesion clase,
-        ModalidadSesion modalidad) =>
-        previa.OrganoId == comando.OrganoId
-        && string.Equals(previa.Clase, TextoClase(clase), StringComparison.Ordinal)
-        && string.Equals(previa.Modalidad, TextoModalidad(modalidad), StringComparison.Ordinal)
-        && previa.InicioUtc == comando.InicioUtc.ToUniversalTime()
-        && previa.FinUtc == comando.FinUtc?.ToUniversalTime()
-        && previa.SociosHabilitados == comando.SociosHabilitados
-        && previa.Presentes == comando.Presentes
-        && previa.ConvocatoriaNumero == comando.ConvocatoriaNumero;
+        ModalidadSesion modalidad,
+        Guid[] asistentesCanonicos)
+    {
+        var sociosCoinciden = previa.SociosHabilitadosSolicitados.HasValue
+            ? previa.SociosHabilitadosSolicitados.Value == comando.SociosHabilitados
+            : previa.SociosHabilitados == comando.SociosHabilitados;
+
+        var asistentesPrevios = previa.AsistentesHabilitadosIds ?? [];
+        return previa.OrganoId == comando.OrganoId
+            && string.Equals(previa.Clase, TextoClase(clase), StringComparison.Ordinal)
+            && string.Equals(previa.Modalidad, TextoModalidad(modalidad), StringComparison.Ordinal)
+            && previa.InicioUtc == comando.InicioUtc.ToUniversalTime()
+            && previa.FinUtc == comando.FinUtc?.ToUniversalTime()
+            && sociosCoinciden
+            && previa.Presentes == comando.Presentes
+            && previa.ConvocatoriaNumero == comando.ConvocatoriaNumero
+            && asistentesPrevios.Count == asistentesCanonicos.Length
+            && asistentesPrevios.SequenceEqual(asistentesCanonicos);
+    }
 
     private async Task<Resultado<ResolucionAdoptada>> ValidarIdempotenciaResolucionAsync(
         ITransaccionUnidadDeTrabajo tx,
         ResolucionAdoptada previa,
         AdoptarResolucionComando comando,
         MateriaResolucion materia,
+        TipoMayoriaResolucion tipoMayoria,
         ArchivoDigital actaActual,
         TipoValorCargo? tipoValorConcepto,
         CancellationToken ct)
@@ -883,6 +1037,9 @@ public sealed class ServicioRegistrarSesionYResoluciones
             && previa.VotosContra == comando.VotosContra
             && previa.Abstenciones == comando.Abstenciones
             && previa.VotoSecreto == comando.VotoSecreto
+            && string.Equals(previa.TipoMayoria, ResolucionOrgano.TextoTipoMayoria(tipoMayoria), StringComparison.Ordinal)
+            && previa.VotoDirimentePresidente == comando.VotoDirimentePresidente
+            && previa.EsEleccionORemocionDignatario == comando.EsEleccionORemocionDignatario
             && string.Equals(previa.HuellaActaSha256, actaActual.Huella, StringComparison.Ordinal)
             && previa.TamanoActaBytes == actaActual.TamanoBytes
             && previa.TipoEfecto == comando.TipoEfecto;

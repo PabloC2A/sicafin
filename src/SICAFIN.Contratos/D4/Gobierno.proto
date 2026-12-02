@@ -34,6 +34,14 @@ enum MateriaResolucionContrato {
   MATERIA_RESOLUCION_OTRA = 8;
 }
 
+// Tipo de mayoría exigible para la aprobación de una resolución (SEPS-2025-0148 Arts. 33 y 35).
+enum TipoMayoriaResolucionContrato {
+  TIPO_MAYORIA_NO_ESPECIFICADA = 0;
+  TIPO_MAYORIA_SIMPLE = 1;
+  TIPO_MAYORIA_CALIFICADA_DOS_TERCIOS_ASISTENTES = 2;
+  TIPO_MAYORIA_CALIFICADA_DOS_TERCIOS_HABILITADOS = 3;
+}
+
 // Tipo de valor para un concepto de cargo derivado de resolución (per_concepto_cargo.tipo_valor).
 enum TipoValorCargoContrato {
   TIPO_VALOR_CARGO_NO_ESPECIFICADO = 0;
@@ -87,6 +95,7 @@ message RegistrarSesionSolicitud {
   int32 socios_habilitados = 7;
   int32 presentes = 8;
   int32 convocatoria_numero = 9;
+  repeated string asistentes_habilitados_ids = 10;
 }
 
 // Proyección de la sesión persistida en gob_sesion.
@@ -101,6 +110,8 @@ message SesionRegistradaContrato {
   int32 presentes = 8;
   bool quorum = 9;
   int32 convocatoria_numero = 10;
+  repeated string asistentes_habilitados_ids = 11;
+  string fuente_padron = 12;
 }
 
 // Respuesta de registro de sesión de órgano.
@@ -125,6 +136,9 @@ message AdoptarResolucionSolicitud {
   TipoEfectoMonetarioResolucionContrato tipo_efecto = 11;
   DatosConceptoCargoContrato concepto_cargo = 12;
   string cargo_socio_id = 13;
+  TipoMayoriaResolucionContrato tipo_mayoria = 14;
+  bool voto_dirimente_presidente = 15;
+  bool es_eleccion_o_remocion_dignatario = 16;
 }
 
 // Proyección de la resolución adoptada junto con su acta archivada y efecto monetario aplicado.
@@ -144,6 +158,9 @@ message ResolucionAdoptadaContrato {
   TipoEfectoMonetarioResolucionContrato tipo_efecto = 13;
   string concepto_cargo_id = 14;
   string cargo_socio_condonado_id = 15;
+  TipoMayoriaResolucionContrato tipo_mayoria = 16;
+  bool voto_dirimente_presidente = 17;
+  bool es_eleccion_o_remocion_dignatario = 18;
 }
 
 // Respuesta de adopción de resolución de órgano.

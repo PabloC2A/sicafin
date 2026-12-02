@@ -13,6 +13,10 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
 /// </summary>
 public sealed class SesionRepositorio : ISesionRepositorio
 {
+    private const string FuentePadronSociosActivos = "PADRON_SOCIOS_ACTIVOS";
+    private const string FuentePadronRepresentantesAsamblea = "PADRON_REPRESENTANTES_ASAMBLEA";
+    private const string FuentePadronDignatariosOrgano = "PADRON_DIGNATARIOS_ORGANO";
+
     private const string SqlObtenerOrganoPorId = """
         SELECT organo_id AS OrganoId,
                tipo AS Tipo,
@@ -23,19 +27,59 @@ public sealed class SesionRepositorio : ISesionRepositorio
         LIMIT 1;
         """;
 
+    private const string SqlPadronSociosActivos = """
+        SELECT socio_id
+        FROM per_socio
+        WHERE estado = 'ACTIVO'
+          AND fecha_ingreso <= @fechaSesion
+          AND (fecha_salida IS NULL OR fecha_salida > @fechaSesion)
+        ORDER BY socio_id ASC;
+        """;
+
+    private const string SqlPadronRepresentantesAsamblea = """
+        SELECT DISTINCT d.socio_id
+        FROM gob_dignatario d
+        JOIN per_socio s ON s.socio_id = d.socio_id
+        WHERE d.organo_id = @organoId
+          AND d.cargo = 'REPRESENTANTE_ASAMBLEA'
+          AND d.calidad = 'PRINCIPAL'
+          AND d.posesion <= @fechaSesion
+          AND (d.cese IS NULL OR d.cese > @fechaSesion)
+          AND s.estado = 'ACTIVO'
+          AND s.fecha_ingreso <= @fechaSesion
+          AND (s.fecha_salida IS NULL OR s.fecha_salida > @fechaSesion)
+        ORDER BY d.socio_id ASC;
+        """;
+
+    private const string SqlPadronDignatariosOrgano = """
+        SELECT DISTINCT d.socio_id
+        FROM gob_dignatario d
+        JOIN per_socio s ON s.socio_id = d.socio_id
+        WHERE d.organo_id = @organoId
+          AND d.calidad = 'PRINCIPAL'
+          AND d.posesion <= @fechaSesion
+          AND (d.cese IS NULL OR d.cese > @fechaSesion)
+          AND s.estado = 'ACTIVO'
+          AND s.fecha_ingreso <= @fechaSesion
+          AND (s.fecha_salida IS NULL OR s.fecha_salida > @fechaSesion)
+        ORDER BY d.socio_id ASC;
+        """;
+
     private const string SqlObtenerSesionPorId = """
-        SELECT sesion_id AS SesionId,
-               organo_id AS OrganoId,
-               clase AS ClaseTexto,
-               modalidad AS ModalidadTexto,
-               inicio AS InicioTexto,
-               fin AS FinTexto,
-               socios_habilitados AS SociosHabilitados,
-               presentes AS Presentes,
-               quorum AS QuorumEntero,
-               convocatoria_numero AS ConvocatoriaNumero
-        FROM gob_sesion
-        WHERE sesion_id = @sesionId
+        SELECT s.sesion_id AS SesionId,
+               s.organo_id AS OrganoId,
+               o.es_unipersonal AS OrganoEsUnipersonalEntero,
+               s.clase AS ClaseTexto,
+               s.modalidad AS ModalidadTexto,
+               s.inicio AS InicioTexto,
+               s.fin AS FinTexto,
+               s.socios_habilitados AS SociosHabilitados,
+               s.presentes AS Presentes,
+               s.quorum AS QuorumEntero,
+               s.convocatoria_numero AS ConvocatoriaNumero
+        FROM gob_sesion s
+        JOIN gob_organo o ON o.organo_id = s.organo_id
+        WHERE s.sesion_id = @sesionId
         LIMIT 1;
         """;
 
@@ -146,6 +190,60 @@ public sealed class SesionRepositorio : ISesionRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<PadronOrganoDto> ObtenerPadronHabilitadoEnFecha(
+        ITransaccionUnidadDeTrabajo transaccion,
+        OrganoGobiernoDto organo,
+        DateOnly fechaSesion,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(organo);
+
+        var fechaTexto = fechaSesion.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var tipo = organo.Tipo.Trim().ToUpperInvariant();
+        var modalidad = organo.ModalidadAsamblea?.Trim().ToUpperInvariant();
+
+        string fuente;
+        IReadOnlyList<string> filas;
+        if (string.Equals(tipo, "GOBIERNO", StringComparison.Ordinal))
+        {
+            if (string.Equals(modalidad, "REPRESENTANTES", StringComparison.Ordinal))
+            {
+                fuente = FuentePadronRepresentantesAsamblea;
+                filas = await ConsultaSql.ConsultarEnTransaccion<string>(
+                    transaccion,
+                    SqlPadronRepresentantesAsamblea,
+                    new { organoId = organo.OrganoId, fechaSesion = fechaTexto },
+                    ct).ConfigureAwait(false);
+            }
+            else
+            {
+                fuente = FuentePadronSociosActivos;
+                filas = await ConsultaSql.ConsultarEnTransaccion<string>(
+                    transaccion,
+                    SqlPadronSociosActivos,
+                    new { fechaSesion = fechaTexto },
+                    ct).ConfigureAwait(false);
+            }
+        }
+        else
+        {
+            fuente = FuentePadronDignatariosOrgano;
+            filas = await ConsultaSql.ConsultarEnTransaccion<string>(
+                transaccion,
+                SqlPadronDignatariosOrgano,
+                new { organoId = organo.OrganoId, fechaSesion = fechaTexto },
+                ct).ConfigureAwait(false);
+        }
+
+        var ids = filas
+            .Select(static id => Guid.ParseExact(id, "D"))
+            .ToArray();
+
+        return new PadronOrganoDto(fuente, ids);
+    }
+
+    /// <inheritdoc />
     public async Task<Sesion?> ObtenerSesionPorId(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid sesionId,
@@ -192,7 +290,8 @@ public sealed class SesionRepositorio : ISesionRepositorio
             checked((int)fila.SociosHabilitados),
             checked((int)fila.Presentes),
             fila.QuorumEntero == 1,
-            checked((int)fila.ConvocatoriaNumero));
+            checked((int)fila.ConvocatoriaNumero),
+            fila.OrganoEsUnipersonalEntero == 1);
     }
 
     /// <inheritdoc />
@@ -348,6 +447,7 @@ public sealed class SesionRepositorio : ISesionRepositorio
     {
         public string SesionId { get; init; } = string.Empty;
         public string OrganoId { get; init; } = string.Empty;
+        public long OrganoEsUnipersonalEntero { get; init; }
         public string ClaseTexto { get; init; } = string.Empty;
         public string ModalidadTexto { get; init; } = string.Empty;
         public string InicioTexto { get; init; } = string.Empty;
