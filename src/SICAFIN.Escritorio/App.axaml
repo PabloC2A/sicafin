@@ -28,5 +28,8 @@
     <DataTemplate DataType="pan:PantallaConsultarTraduccionViewModel">
       <pan:PantallaConsultarTraduccion />
     </DataTemplate>
+    <DataTemplate DataType="pan:PantallaNormativaViewModel">
+      <pan:PantallaNormativa />
+    </DataTemplate>
   </Application.DataTemplates>
 </Application>
