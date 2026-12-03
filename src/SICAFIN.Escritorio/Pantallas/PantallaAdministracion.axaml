@@ -75,6 +75,7 @@
                    Grid.Row="0"
                    MaxWidth="420"
                    MaxHeight="440"
+                   Margin="0,0,40,0"
                    Stretch="Uniform"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Center">
@@ -89,7 +90,7 @@
                 <TextBlock Text="SICAFIN"
                            FontSize="46"
                            FontWeight="Bold"
-                           Foreground="#FFFFFF"
+                           Foreground="{StaticResource TextoSobreMarcaAcceso}"
                            HorizontalAlignment="Center" />
                 <StackPanel Orientation="Horizontal"
                             Spacing="12"
@@ -118,7 +119,7 @@
                     <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Personas}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
                               Width="28"
                               Height="28"
-                              Foreground="#FFFFFF"
+                              Foreground="{StaticResource TextoSobreMarcaAcceso}"
                               HorizontalAlignment="Center" />
                     <TextBlock Text="Socios" Classes="modulo-acceso" />
                   </StackPanel>
@@ -128,7 +129,7 @@
                     <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Ahorros}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
                               Width="28"
                               Height="28"
-                              Foreground="#FFFFFF"
+                              Foreground="{StaticResource TextoSobreMarcaAcceso}"
                               HorizontalAlignment="Center" />
                     <TextBlock Text="Ahorros" Classes="modulo-acceso" />
                   </StackPanel>
@@ -138,7 +139,7 @@
                     <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Creditos}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
                               Width="28"
                               Height="28"
-                              Foreground="#FFFFFF"
+                              Foreground="{StaticResource TextoSobreMarcaAcceso}"
                               HorizontalAlignment="Center" />
                     <TextBlock Text="Créditos" Classes="modulo-acceso" />
                   </StackPanel>
@@ -148,7 +149,7 @@
                     <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Contabilidad}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
                               Width="28"
                               Height="28"
-                              Foreground="#FFFFFF"
+                              Foreground="{StaticResource TextoSobreMarcaAcceso}"
                               HorizontalAlignment="Center" />
                     <TextBlock Text="Contabilidad" Classes="modulo-acceso" />
                   </StackPanel>
@@ -169,7 +170,7 @@
                         Foreground="{StaticResource IconoConfianzaAcceso}"
                         VerticalAlignment="Center" />
               <TextBlock Text="Gestión financiera segura,&#x0a;confiable y eficiente."
-                         Foreground="#FFFFFF"
+                         Foreground="{StaticResource TextoSobreMarcaAcceso}"
                          FontWeight="SemiBold"
                          FontSize="16"
                          VerticalAlignment="Center" />
@@ -188,7 +189,7 @@
                 Margin="20"
                 VerticalAlignment="Center"
                 CornerRadius="28"
-                Background="#FFFFFF"
+                Background="{StaticResource FondoTarjetaAcceso}"
                 BoxShadow="{StaticResource SombraFormularioAcceso}">
           <Border x:Name="FormularioAcceso" Classes="formulario-acceso" Padding="32">
             <StackPanel Spacing="18">
@@ -302,6 +303,12 @@
                   </StackPanel>
                 </Border>
               </Expander>
+
+              <Button x:Name="EnlaceAcercaDe"
+                      Classes="enlace-acceso"
+                      Content="Acerca de SICAFIN"
+                      Click="AbrirAcercaDe"
+                      AutomationProperties.Name="Acerca de SICAFIN" />
             </StackPanel>
           </Border>
         </Border>

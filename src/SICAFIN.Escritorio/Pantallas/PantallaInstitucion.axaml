@@ -12,9 +12,11 @@
                              RutaNavegacion="Administración › Institución y oficina"
                              Subtitulo="Configuración normativa SEPS, oficina única y vínculo común de la caja.">
       <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario"
+        <Button x:Name="BotonConsultarEncabezado"
+                Classes="boton-secundario"
                 Content="Consultar al servidor"
                 Command="{Binding ConsultarCommand}"
+                IsVisible="{Binding Consultado}"
                 IsEnabled="{Binding PuedeConsultar}" />
       </diseno:EncabezadoPagina.AccionesAdicionales>
     </diseno:EncabezadoPagina>

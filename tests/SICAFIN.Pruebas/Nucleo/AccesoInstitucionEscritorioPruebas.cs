@@ -1,4 +1,5 @@
 ﻿using System.Net.Http;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
@@ -50,6 +51,14 @@ public sealed class AccesoInstitucionEscritorioPruebas
                 Assert.True(botonIngreso.IsDefault);
                 Assert.Contains(vista.GetLogicalDescendants().OfType<Border>(), b => b.Classes.Contains("formulario-acceso"));
                 Assert.Equal(4, vista.GetLogicalDescendants().OfType<Border>().Count(b => b.Classes.Contains("tarjeta-modulo-acceso")));
+
+                var marca = Assert.Single(vista.GetLogicalDescendants().OfType<Viewbox>(), v => v.Name == "PresentacionMarca");
+                Assert.Equal(new Thickness(0, 0, 40, 0), marca.Margin);
+
+                var enlaceAcercaDe = Assert.Single(vista.GetLogicalDescendants().OfType<Button>(), b => b.Name == "EnlaceAcercaDe");
+                Assert.Equal("Acerca de SICAFIN", enlaceAcercaDe.Content);
+                Assert.Contains("enlace-acceso", enlaceAcercaDe.Classes);
+                Assert.True(enlaceAcercaDe.IsVisible);
             }
             finally
             {
@@ -81,12 +90,17 @@ public sealed class AccesoInstitucionEscritorioPruebas
                 var encabezado = Assert.Single(vista.GetLogicalDescendants().OfType<EncabezadoPagina>());
                 Assert.Equal("Institución y oficina", encabezado.Titulo);
 
+                var botonEncabezado = vista.FindControl<Button>("BotonConsultarEncabezado");
+                Assert.NotNull(botonEncabezado);
+                Assert.False(botonEncabezado.IsVisible);
+
                 var estadoVacio = Assert.Single(vista.GetLogicalDescendants().OfType<EstadoVacio>());
                 Assert.True(estadoVacio.IsVisible);
 
                 modelo.Consultado = true;
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(estadoVacio.IsVisible);
+                Assert.True(botonEncabezado.IsVisible);
 
                 Assert.Equal(2, vista.GetLogicalDescendants().OfType<InsigniaEstado>().Count());
                 Assert.NotNull(vista.FindControl<TextBox>("RucCaja"));

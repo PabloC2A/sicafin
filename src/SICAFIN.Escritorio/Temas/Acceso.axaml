@@ -37,7 +37,10 @@
         <GradientStop Offset="0" Color="#0E5B72" />
         <GradientStop Offset="1" Color="#123042" />
       </LinearGradientBrush>
+      <BoxShadows x:Key="SombraTarjetaModuloAcceso">0 4 12 0 #1400182B</BoxShadows>
       <BoxShadows x:Key="SombraFormularioAcceso">0 14 40 0 #260D5575</BoxShadows>
+      <SolidColorBrush x:Key="TextoSobreMarcaAcceso" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="FondoTarjetaAcceso" Color="#FFFFFF" />
     </ResourceDictionary>
   </Styles.Resources>
 
@@ -46,13 +49,13 @@
     <Setter Property="BorderBrush" Value="{StaticResource BordeTarjetaModuloAcceso}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="14" />
-    <Setter Property="BoxShadow" Value="0 4 12 0 #1400182B" />
+    <Setter Property="BoxShadow" Value="{StaticResource SombraTarjetaModuloAcceso}" />
   </Style>
 
   <Style Selector="TextBlock.modulo-acceso">
     <Setter Property="FontSize" Value="13" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Foreground" Value="{StaticResource TextoSobreMarcaAcceso}" />
     <Setter Property="TextAlignment" Value="Center" />
   </Style>
 
@@ -89,7 +92,7 @@
 
   <Style Selector="Button.enviar-acceso">
     <Setter Property="Background" Value="{StaticResource AccionAcceso}" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Foreground" Value="{StaticResource TextoSobreMarcaAcceso}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="MinHeight" Value="54" />
     <Setter Property="CornerRadius" Value="12" />
@@ -101,17 +104,37 @@
 
   <Style Selector="Button.enviar-acceso:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource AccionAccesoHover}" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Foreground" Value="{StaticResource TextoSobreMarcaAcceso}" />
   </Style>
 
   <Style Selector="Button.enviar-acceso:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource AccionAccesoPresionado}" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Foreground" Value="{StaticResource TextoSobreMarcaAcceso}" />
   </Style>
 
   <Style Selector="Button.enviar-acceso:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource AccionAcceso}" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Foreground" Value="{StaticResource TextoSobreMarcaAcceso}" />
+  </Style>
+
+  <Style Selector="Button.enlace-acceso">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{StaticResource TextoAtenuadoAcceso}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.enlace-acceso:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TintaAcceso}" />
+  </Style>
+
+  <Style Selector="Button.enlace-acceso:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TintaAcceso}" />
   </Style>
 
   <Style Selector="TextBlock.titulo-confianza-acceso">
