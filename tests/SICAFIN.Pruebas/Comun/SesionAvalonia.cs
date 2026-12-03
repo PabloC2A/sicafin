@@ -11,7 +11,7 @@ namespace SICAFIN.Pruebas.Comun;
 public static class SesionAvalonia
 {
     private static readonly Lazy<HeadlessUnitTestSession> _sesion =
-        new(() => HeadlessUnitTestSession.StartNew(typeof(SesionAvalonia)), LazyThreadSafetyMode.ExecutionAndPublication);
+        new(() => HeadlessUnitTestSession.StartNew(typeof(SesionAvalonia), AvaloniaTestIsolationLevel.PerAssembly), LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>Ejecuta <paramref name="accion"/> en el hilo de interfaz de la sesión.</summary>
     public static Task<T> Ejecutar<T>(Func<T> accion) =>

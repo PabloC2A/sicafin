@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaNormativa"
+             x:DataType="pan:PantallaNormativaViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="24,16,24,12" Spacing="8">
+      <TextBlock Text="Productos de ahorro" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Text="Consulte el estado, el saldo mínimo y las tasas nominales anuales registradas."
+                 TextWrapping="Wrap" />
+      <WrapPanel IsEnabled="{Binding PuedeEditar}" Orientation="Horizontal">
+        <CheckBox x:Name="SoloActivos" Content="Solo activos" Margin="0,0,16,0"
+                  IsChecked="{Binding SoloActivos, Mode=TwoWay}" />
+        <Button x:Name="ConsultarAhorro" Content="Consultar productos" Command="{Binding ConsultarCommand}" />
+      </WrapPanel>
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap"
+                           IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl Margin="24,0,24,12" ItemsSource="{Binding Productos}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="pan:FilaProductoAhorro">
+            <Border Margin="0,0,0,12" Padding="20" CornerRadius="12" BorderThickness="1"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+              <StackPanel Spacing="8">
+                <TextBlock Text="{Binding Nombre}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <TextBlock Text="{Binding Codigo}" />
+                  <TextBlock Text="{Binding Estado}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                  <StackPanel>
+                    <TextBlock Text="Monto mínimo de apertura" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding MinimoApertura}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1">
+                    <TextBlock Text="Saldo mínimo" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding SaldoMinimo}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+                <StackPanel>
+                  <TextBlock Text="Tasas nominales anuales y vigencias" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <SelectableTextBlock Text="{Binding Tasas}" TextWrapping="Wrap" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

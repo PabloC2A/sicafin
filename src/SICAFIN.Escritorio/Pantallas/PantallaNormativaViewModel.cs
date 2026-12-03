@@ -1,0 +1,138 @@
+﻿using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
+using SICAFIN.Contratos.D12;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Consulta los productos de ahorro y las vigencias de sus tasas (SCRUM-38).</summary>
+public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
+{
+    private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-EC");
+
+    /// <inheritdoc />
+    public string Titulo => "Productos de ahorro";
+
+    /// <inheritdoc />
+    public string Modulo => "Normas y parámetros";
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Permisos { get; } = ["d12.definir_producto_de_ahorro"];
+
+    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
+
+    [ObservableProperty]
+    public partial bool SoloActivos { get; set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<FilaProductoAhorro> Productos { get; private set; } = [];
+
+    [RelayCommand]
+    private async Task ConsultarAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        var soloActivos = SoloActivos;
+        Productos = [];
+        Mensaje = null;
+        Ocupado = true;
+        try
+        {
+            using var llamada = Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>()
+                .ConsultarProductosAhorroAsync(new ConsultarProductosAhorroSolicitud { SoloActivos = soloActivos },
+                    deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync;
+            if (ct.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (respuesta.Error is { } error)
+            {
+                Mensaje = string.IsNullOrWhiteSpace(error.Mensaje) ? "No se pudo consultar los productos de ahorro." : error.Mensaje;
+                NotificarErrorSesion(error.Codigo);
+                return;
+            }
+
+            Productos = respuesta.Productos.Select(Mapear).ToArray();
+            Mensaje = Productos.Count == 0
+                ? (soloActivos ? "No encontramos productos de ahorro activos." : "No encontramos productos de ahorro.")
+                : null;
+        }
+        catch (RpcException error)
+        {
+            if (!ct.IsCancellationRequested)
+            {
+                Mensaje = "No se pudo consultar. Compruebe la conexión e intente nuevamente.";
+                NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Al cerrar o cambiar de sesión se descarta la consulta anterior.
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
+    protected override void AlCambiarUsuario() => ConsultarCommand.Cancel();
+
+    protected override void AlLiberar() => ConsultarCommand.Cancel();
+
+    protected override void LimpiarFormulario()
+    {
+        SoloActivos = false;
+        Productos = [];
+    }
+
+    partial void OnSoloActivosChanged(bool value)
+    {
+        Productos = [];
+        Mensaje = null;
+    }
+
+    private static FilaProductoAhorro Mapear(ProductoAhorroDatos producto)
+    {
+        var estado = producto.Estado switch
+        {
+            "EN_EVALUACION" => "En evaluación",
+            "ACTIVO" => "Activo",
+            "SUSPENDIDO" => "Suspendido",
+            "RETIRADO" => "Retirado",
+            _ => producto.Estado,
+        };
+
+        var componente = producto.Componente;
+        var tasas = componente is { Tasas.Count: > 0 }
+            ? string.Join(Environment.NewLine, componente.Tasas
+                .OrderByDescending(tasa => tasa.VigenteDesde, StringComparer.Ordinal).Select(FormatearTasa))
+            : "Sin tasas registradas";
+
+        return new FilaProductoAhorro(
+            producto.Codigo, producto.Nombre, estado, FormatearUsd(producto.MontoMinimoAperturaCentavos),
+            componente is null ? "No informado" : FormatearUsd(componente.SaldoMinimoCentavos), tasas);
+    }
+
+    private static string FormatearUsd(long centavos) => $"USD {(centavos / 100m).ToString("N2", Cultura)}";
+
+    private static string FormatearTasa(TasaAhorroDatos tasa)
+    {
+        var porcentaje = (tasa.TasaNominalAnualMillonesimas / 10_000m).ToString("0.####", Cultura);
+        var vigencia = string.IsNullOrEmpty(tasa.VigenteHasta)
+            ? $"desde {tasa.VigenteDesde}"
+            : $"{tasa.VigenteDesde} a {tasa.VigenteHasta}";
+        return $"{porcentaje} % · {vigencia}";
+    }
+}
+
+/// <summary>Datos de consulta formateados para la presentación en escritorio.</summary>
+public sealed record FilaProductoAhorro(
+    string Codigo, string Nombre, string Estado, string MinimoApertura, string SaldoMinimo, string Tasas);
