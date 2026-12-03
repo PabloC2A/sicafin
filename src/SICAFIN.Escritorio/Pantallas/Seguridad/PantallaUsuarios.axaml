@@ -1,0 +1,173 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaUsuarios"
+             x:DataType="pan:PantallaUsuariosViewModel">
+  <DockPanel LastChildFill="True">
+    <diseno:EncabezadoPagina DockPanel.Dock="Top"
+                             Margin="16,12,16,12"
+                             Titulo="Usuarios y asignaciones"
+                             RutaNavegacion="Administración › Seguridad › Usuarios"
+                             Subtitulo="Credenciales, activación de segundo factor y asignación de roles en el sistema." />
+
+    <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,12" Spacing="6">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}"
+                             TextWrapping="Wrap"
+                             Foreground="{DynamicResource ColorTextoPrimario}"
+                             FontSize="{DynamicResource TamanoTextoDenso}"
+                             AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel MaxWidth="960" Margin="16,0,16,16" Spacing="16" HorizontalAlignment="Stretch">
+        <Border Classes="banner-informativo">
+          <TextBlock Text="Use los identificadores UUID que emite SICAFIN para la persona, el usuario y los roles."
+                     Classes="banner-informativo-texto" />
+        </Border>
+
+        <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <Border Classes="tarjeta">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Crear usuario" Classes="titulo-seccion" />
+
+              <diseno:GrillaCamposAdaptativa AnchoColapso="600"
+                                             ColumnasMaximas="2"
+                                             ColumnSpacing="16"
+                                             RowSpacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="UUID de persona existente" Classes="etiqueta-campo" />
+                  <TextBox x:Name="CampoPersonaId"
+                           Text="{Binding PersonaId, Mode=TwoWay}"
+                           AutomationProperties.Name="UUID de persona existente" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Nombre de usuario" Classes="etiqueta-campo" />
+                  <TextBox x:Name="CampoNombreUsuario"
+                           Text="{Binding NombreUsuario, Mode=TwoWay}"
+                           MaxLength="50"
+                           AutomationProperties.Name="Nombre de usuario" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Clave inicial" Classes="etiqueta-campo" />
+                  <form:CampoContrasenia x:Name="CampoClaveInicial"
+                                         Etiqueta="Clave inicial"
+                                         MarcaDeAgua="Clave inicial"
+                                         LongitudMaxima="256"
+                                         Texto="{Binding ContraseniaInicial, Mode=TwoWay}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Fecha de alta (aaaa-MM-dd)" Classes="etiqueta-campo" />
+                  <TextBox x:Name="CampoFechaAlta"
+                           Text="{Binding FechaAlta, Mode=TwoWay}"
+                           PlaceholderText="aaaa-MM-dd"
+                           AutomationProperties.Name="Fecha de alta" />
+                </StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+
+              <CheckBox x:Name="CasillaSegundoFactor"
+                        Content="Activar segundo factor"
+                        IsChecked="{Binding SegundoFactorActivo, Mode=TwoWay}" />
+
+              <StackPanel Spacing="4">
+                <TextBlock Text="Roles iniciales y vigencia" Classes="etiqueta-campo" />
+                <TextBlock Text="Uno por línea: UUID;aaaa-MM-dd;aaaa-MM-dd. Deje vacía la fecha final si no aplica."
+                           Classes="ayuda-campo" />
+                <TextBox x:Name="CampoRolesIniciales"
+                         Text="{Binding RolesInicialesTexto, Mode=TwoWay}"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         MinHeight="88"
+                         AutomationProperties.Name="Roles iniciales y vigencia" />
+              </StackPanel>
+
+              <Button x:Name="BotonCrearUsuario"
+                      Classes="boton-primario"
+                      Command="{Binding CrearUsuarioCommand}"
+                      HorizontalAlignment="Left"
+                      AutomationProperties.Name="Crear usuario">
+                <prim:EtiquetaIcono Icono="AccountPlusOutline" Texto="Crear usuario" TamanoIcono="16" />
+              </Button>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="tarjeta">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Asignar o retirar un rol" Classes="titulo-seccion" />
+
+              <diseno:GrillaCamposAdaptativa AnchoColapso="600"
+                                             ColumnasMaximas="2"
+                                             ColumnSpacing="16"
+                                             RowSpacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="UUID de usuario" Classes="etiqueta-campo" />
+                  <TextBox x:Name="CampoUsuarioId"
+                           Text="{Binding UsuarioId, Mode=TwoWay}"
+                           AutomationProperties.Name="UUID de usuario" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <TextBlock Text="UUID de rol" Classes="etiqueta-campo" />
+                  <TextBox x:Name="CampoRolId"
+                           Text="{Binding RolId, Mode=TwoWay}"
+                           AutomationProperties.Name="UUID de rol" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Inicio de vigencia (aaaa-MM-dd)" Classes="etiqueta-campo" />
+                  <TextBox x:Name="CampoDesde"
+                           Text="{Binding Desde, Mode=TwoWay}"
+                           PlaceholderText="aaaa-MM-dd"
+                           AutomationProperties.Name="Inicio de vigencia" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Fin de vigencia opcional (aaaa-MM-dd)" Classes="etiqueta-campo" />
+                  <TextBox x:Name="CampoHasta"
+                           Text="{Binding Hasta, Mode=TwoWay}"
+                           PlaceholderText="aaaa-MM-dd"
+                           AutomationProperties.Name="Fin de vigencia" />
+                </StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+
+              <Button x:Name="BotonAsignarRol"
+                      Classes="boton-secundario"
+                      Command="{Binding AsignarRolCommand}"
+                      HorizontalAlignment="Left"
+                      AutomationProperties.Name="Asignar rol">
+                <prim:EtiquetaIcono Icono="ShieldPlusOutline" Texto="Asignar rol" TamanoIcono="16" />
+              </Button>
+
+              <Border Height="1" Background="{DynamicResource ColorBorde}" Margin="0,4" />
+
+              <StackPanel Spacing="4">
+                <TextBlock Text="Fecha de retiro (aaaa-MM-dd)" Classes="etiqueta-campo" />
+                <TextBox x:Name="CampoFechaRetiro"
+                         Text="{Binding FechaRetiro, Mode=TwoWay}"
+                         PlaceholderText="aaaa-MM-dd"
+                         AutomationProperties.Name="Fecha de retiro" />
+              </StackPanel>
+
+              <Button x:Name="BotonRetirarRol"
+                      Classes="boton-peligro"
+                      Command="{Binding RetirarRolCommand}"
+                      HorizontalAlignment="Left"
+                      AutomationProperties.Name="Retirar rol">
+                <prim:EtiquetaIcono Icono="ShieldRemoveOutline" Texto="Retirar rol" TamanoIcono="16" />
+              </Button>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

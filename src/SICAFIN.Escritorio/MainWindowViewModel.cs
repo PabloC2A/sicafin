@@ -57,10 +57,92 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         AplicarEstado(_canal.ObtenerEstadoActual());
     }
 
-    /// <summary>Pantallas visibles para el menú lateral según estado de autenticación y permisos.</summary>
+    /// <summary>Pantallas autorizadas visibles para navegación según estado de autenticación y permisos.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MostrarSesionSinModulos))]
+    [NotifyPropertyChangedFor(nameof(PantallasBarraLateral), nameof(TienePantallasBarraLateral))]
+    [NotifyPropertyChangedFor(nameof(PantallasMenuInstitucion), nameof(TieneMenuInstitucion))]
+    [NotifyPropertyChangedFor(nameof(PantallasMenuContabilidad), nameof(TieneMenuContabilidad))]
+    [NotifyPropertyChangedFor(nameof(PantallasAdminSeguridad), nameof(PantallasAdminOrganizacion), nameof(PantallasAdminCatalogos), nameof(PantallasAdminProductos), nameof(TieneMenuAdministracion))]
     public partial IReadOnlyList<IPantalla> Pantallas { get; set; } = [];
+
+    /// <summary>Contador incremental que notifica cambios de menú al actualizar pantallas autorizadas.</summary>
+    [ObservableProperty]
+    public partial int VersionMenu { get; private set; }
+
+    partial void OnPantallasChanged(IReadOnlyList<IPantalla> value) => VersionMenu++;
+
+    /// <summary>Pantallas operativas mostradas en el menú principal de la barra lateral.</summary>
+    public IReadOnlyList<IPantalla> PantallasBarraLateral =>
+        [.. Pantallas.Where(EsPantallaOperativaLateral)];
+
+    /// <summary>Indica si existen pantallas operativas para mostrar el encabezado del menú lateral.</summary>
+    public bool TienePantallasBarraLateral => PantallasBarraLateral.Count > 0;
+
+    /// <summary>Pantallas operativas accesibles bajo el menú desplegable Institución.</summary>
+    public IReadOnlyList<IPantalla> PantallasMenuInstitucion =>
+        [.. Pantallas.Where(p => p is PantallaSociosViewModel or PantallaConsentimientoViewModel)];
+
+    /// <summary>Indica si el menú Institución de la barra superior tiene accesos autorizados.</summary>
+    public bool TieneMenuInstitucion => PantallasMenuInstitucion.Count > 0;
+
+    /// <summary>Indica si la pantalla activa pertenece al módulo Institución.</summary>
+    public bool EsModuloInstitucion =>
+        PantallaActiva is { } activa && PantallasMenuInstitucion.Contains(activa);
+
+    /// <summary>Pantallas del módulo Contabilidad accesibles desde la barra superior.</summary>
+    public IReadOnlyList<IPantalla> PantallasMenuContabilidad =>
+        [.. Pantallas.Where(p => p is PantallaContabilidadViewModel)];
+
+    /// <summary>Indica si el menú Contabilidad de la barra superior tiene accesos autorizados.</summary>
+    public bool TieneMenuContabilidad => PantallasMenuContabilidad.Count > 0;
+
+    /// <summary>Indica si la pantalla activa pertenece al módulo Contabilidad.</summary>
+    public bool EsModuloContabilidad =>
+        PantallaActiva is { } activa && PantallasMenuContabilidad.Contains(activa);
+
+    /// <summary>Pantallas de seguridad agrupadas bajo Administración en la barra superior.</summary>
+    public IReadOnlyList<IPantalla> PantallasAdminSeguridad =>
+        [.. Pantallas.Where(p => p is PantallaUsuariosViewModel or PantallaCrearRolViewModel or PantallaSuplenciaViewModel)];
+
+    /// <summary>Pantallas de organización agrupadas bajo Administración en la barra superior.</summary>
+    public IReadOnlyList<IPantalla> PantallasAdminOrganizacion =>
+        [.. Pantallas.Where(p => p is PantallaInstitucionViewModel)];
+
+    /// <summary>Pantallas de catálogos externos agrupadas bajo Administración en la barra superior.</summary>
+    public IReadOnlyList<IPantalla> PantallasAdminCatalogos =>
+        [.. Pantallas.Where(p => p is PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel)];
+
+    /// <summary>Pantallas de normas y productos agrupadas bajo Administración en la barra superior.</summary>
+    public IReadOnlyList<IPantalla> PantallasAdminProductos =>
+        [.. Pantallas.Where(p => p is PantallaNormativaViewModel)];
+
+    /// <summary>Indica si el menú Administración de la barra superior tiene accesos autorizados.</summary>
+    public bool TieneMenuAdministracion =>
+        PantallasAdminSeguridad.Count > 0
+        || PantallasAdminOrganizacion.Count > 0
+        || PantallasAdminCatalogos.Count > 0
+        || PantallasAdminProductos.Count > 0;
+
+    /// <summary>Indica si la pantalla activa pertenece al módulo Administración.</summary>
+    public bool EsModuloAdministracion =>
+        PantallaActiva is { } activa
+        && (PantallasAdminSeguridad.Contains(activa)
+            || PantallasAdminOrganizacion.Contains(activa)
+            || PantallasAdminCatalogos.Contains(activa)
+            || PantallasAdminProductos.Contains(activa));
+
+    private static bool EsPantallaOperativaLateral(IPantalla pantalla) =>
+        pantalla is not (PantallaAdministracionViewModel
+            or PantallaUsuariosViewModel
+            or PantallaCrearRolViewModel
+            or PantallaSuplenciaViewModel
+            or PantallaInstitucionViewModel
+            or PantallaCatalogosExternosViewModel
+            or PantallaCargarCatalogoViewModel
+            or PantallaConsultarTraduccionViewModel
+            or PantallaContabilidadViewModel
+            or PantallaNormativaViewModel);
 
     /// <summary>Indica si el usuario ya completó el inicio de sesión vigente.</summary>
     [ObservableProperty]
@@ -83,6 +165,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Pantalla actualmente desplegada en la región de contenido.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ContenidoHabilitado), nameof(TituloPantallaActiva), nameof(ModuloPantallaActiva))]
+    [NotifyPropertyChangedFor(nameof(EsModuloInstitucion), nameof(EsModuloContabilidad), nameof(EsModuloAdministracion))]
     public partial IPantalla? PantallaActiva { get; set; }
 
     /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>

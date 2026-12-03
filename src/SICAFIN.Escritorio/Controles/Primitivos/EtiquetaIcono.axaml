@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Escritorio.Controles.Primitivos.EtiquetaIcono">
+  <StackPanel Orientation="Horizontal"
+              Spacing="{Binding Separacion, RelativeSource={RelativeSource AncestorType=prim:EtiquetaIcono}}"
+              VerticalAlignment="Center">
+    <material:MaterialIcon x:Name="IconoEtiqueta"
+                           Kind="{Binding Icono, RelativeSource={RelativeSource AncestorType=prim:EtiquetaIcono}}"
+                           Width="{Binding TamanoIcono, RelativeSource={RelativeSource AncestorType=prim:EtiquetaIcono}}"
+                           Height="{Binding TamanoIcono, RelativeSource={RelativeSource AncestorType=prim:EtiquetaIcono}}" />
+    <TextBlock x:Name="TextoEtiqueta"
+               Text="{Binding Texto, RelativeSource={RelativeSource AncestorType=prim:EtiquetaIcono}}"
+               VerticalAlignment="Center"
+               FontWeight="SemiBold" />
+  </StackPanel>
+</UserControl>

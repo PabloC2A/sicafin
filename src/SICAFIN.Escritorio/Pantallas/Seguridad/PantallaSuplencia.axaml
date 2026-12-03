@@ -1,0 +1,138 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaSuplencia"
+             x:DataType="pan:PantallaSuplenciaViewModel">
+  <DockPanel LastChildFill="True">
+    <diseno:EncabezadoPagina DockPanel.Dock="Top"
+                             Margin="16,12,16,12"
+                             Titulo="Suplencia de cumplimiento"
+                             RutaNavegacion="Administración › Seguridad › Suplencias"
+                             Subtitulo="Registro y cierre de suplencias entre representante legal y oficial de cumplimiento." />
+
+    <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,12" Spacing="6">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}"
+                             TextWrapping="Wrap"
+                             Foreground="{DynamicResource ColorTextoPrimario}"
+                             FontSize="{DynamicResource TamanoTextoDenso}"
+                             AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel MaxWidth="960" Margin="16,0,16,16" Spacing="16" HorizontalAlignment="Stretch" IsEnabled="{Binding PuedeEditar}">
+        <Border x:Name="TarjetaRegistrarSuplencia" Classes="tarjeta" IsVisible="{Binding PuedeRegistrar}">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Grid.Column="0"
+                         Text="Registrar suplencia propia"
+                         Classes="titulo-seccion"
+                         VerticalAlignment="Center" />
+              <prim:InsigniaEstado Grid.Column="1" Texto="Registro propio" Tipo="activa" />
+            </Grid>
+
+            <diseno:GrillaCamposAdaptativa AnchoColapso="600"
+                                           ColumnasMaximas="2"
+                                           ColumnSpacing="16"
+                                           RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Fecha de inicio" Classes="etiqueta-campo" />
+                <DatePicker x:Name="SelectorDesde"
+                            SelectedDate="{Binding Desde}"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Fecha de inicio" />
+              </StackPanel>
+
+              <StackPanel Spacing="4">
+                <TextBlock Text="Fecha de fin" Classes="etiqueta-campo" />
+                <DatePicker x:Name="SelectorHasta"
+                            SelectedDate="{Binding Hasta}"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Fecha de fin" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="Motivo de la suplencia" Classes="etiqueta-campo" />
+              <TextBox x:Name="CampoMotivo"
+                       Text="{Binding Motivo}"
+                       MaxLength="2000"
+                       AcceptsReturn="True"
+                       TextWrapping="Wrap"
+                       MinHeight="88"
+                       AutomationProperties.Name="Motivo de la suplencia" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="UUID de la resolución (opcional)" Classes="etiqueta-campo" />
+              <TextBox x:Name="CampoResolucion"
+                       Text="{Binding ResolucionId}"
+                       MaxLength="36"
+                       AutomationProperties.Name="UUID de la resolución" />
+            </StackPanel>
+
+            <Button x:Name="BotonRegistrarSuplencia"
+                    Classes="boton-primario"
+                    Command="{Binding RegistrarCommand}"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.Name="Registrar suplencia">
+              <prim:EtiquetaIcono Icono="CalendarCheckOutline" Texto="Registrar suplencia" TamanoIcono="16" />
+            </Button>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="TarjetaCerrarSuplencia" Classes="tarjeta" IsVisible="{Binding PuedeCerrar}">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Grid.Column="0"
+                         Text="Cerrar suplencia"
+                         Classes="titulo-seccion"
+                         VerticalAlignment="Center" />
+              <prim:InsigniaEstado Grid.Column="1" Texto="Control administrativo" Tipo="pendiente" />
+            </Grid>
+
+            <diseno:GrillaCamposAdaptativa AnchoColapso="600"
+                                           ColumnasMaximas="2"
+                                           ColumnSpacing="16"
+                                           RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="UUID de la suplencia" Classes="etiqueta-campo" />
+                <TextBox x:Name="CampoSuplenciaId"
+                         Text="{Binding SuplenciaId}"
+                         MaxLength="36"
+                         AutomationProperties.Name="UUID de la suplencia" />
+              </StackPanel>
+
+              <StackPanel Spacing="4">
+                <TextBlock Text="Fecha de cierre" Classes="etiqueta-campo" />
+                <DatePicker x:Name="SelectorFechaCierre"
+                            SelectedDate="{Binding FechaCierre}"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Fecha de cierre" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+
+            <Border Classes="banner-advertencia">
+              <CheckBox x:Name="CasillaRevocar"
+                        Content="Revocar por retiro anticipado"
+                        IsChecked="{Binding Revocar}" />
+            </Border>
+
+            <Button x:Name="BotonCerrarSuplencia"
+                    Classes="boton-precaucion"
+                    Command="{Binding CerrarCommand}"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.Name="Cerrar suplencia">
+              <prim:EtiquetaIcono Icono="CalendarRemoveOutline" Texto="Cerrar suplencia" TamanoIcono="16" />
+            </Button>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

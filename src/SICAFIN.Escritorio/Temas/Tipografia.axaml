@@ -1,7 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
-    <FontFamily x:Key="FuenteAplicacion">Segoe UI Variable, Segoe UI, Inter, Arial</FontFamily>
+    <FontFamily x:Key="FuenteAplicacion">Inter, Segoe UI Variable, Segoe UI, Arial</FontFamily>
     <FontFamily x:Key="FuenteCodigo">Cascadia Mono, Consolas, Courier New</FontFamily>
 
     <x:Double x:Key="TamanoTituloPagina">26</x:Double>
