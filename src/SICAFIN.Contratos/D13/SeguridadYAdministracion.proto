@@ -344,6 +344,8 @@ service ServicioSeguridadYAdministracion {
   rpc RegistrarTablaReferencia (RegistrarTablaReferenciaSolicitud) returns (RegistrarTablaReferenciaRespuesta);
   rpc TraducirCodigoExterno (TraducirCodigoExternoSolicitud) returns (TraducirCodigoExternoRespuesta);
   rpc ListarCatalogosExternos (ListarCatalogosExternosSolicitud) returns (ListarCatalogosExternosRespuesta);
+  rpc ConfigurarCajasYTiposTransaccion (ConfigurarCajasYTiposTransaccionSolicitud) returns (ConfigurarCajasYTiposTransaccionRespuesta);
+  rpc ListarCajasYTiposTransaccion (ListarCajasYTiposTransaccionSolicitud) returns (ListarCajasYTiposTransaccionRespuesta);
 }
 
 // ============================================================================
@@ -558,4 +560,103 @@ message GestionarAccesoUsuarioRespuesta {
   // Total de sesiones activas revocadas en aud_sesion_usuario (aplica tanto a desbloqueo como a baja).
   int32 sesiones_cerradas = 9;
   sicafin.comun.v1.Error error = 10;
+}
+
+// ============================================================================
+// SCRUM-35 (CU-D13.4): Configurar cajas y tipos de transacción
+// ============================================================================
+
+// Tipo de caja operativo admitido en tes_caja (VENTANILLA / FONDO).
+enum TipoCajaContrato {
+  TIPO_CAJA_NO_ESPECIFICADO = 0;
+  TIPO_CAJA_VENTANILLA = 1;
+  TIPO_CAJA_FONDO = 2;
+}
+
+// Módulo funcional del tipo de transacción admitido en tes_tipo_transaccion.
+enum ModuloTransaccionContrato {
+  MODULO_TRANSACCION_NO_ESPECIFICADO = 0;
+  MODULO_TRANSACCION_AHO = 1;
+  MODULO_TRANSACCION_CRE = 2;
+  MODULO_TRANSACCION_PER = 3;
+  MODULO_TRANSACCION_TES = 4;
+  MODULO_TRANSACCION_CON = 5;
+}
+
+// Naturaleza operativa del tipo de transacción en tes_tipo_transaccion (I / E).
+enum NaturalezaTransaccionContrato {
+  NATURALEZA_TRANSACCION_NO_ESPECIFICADA = 0;
+  NATURALEZA_TRANSACCION_INGRESO = 1;
+  NATURALEZA_TRANSACCION_EGRESO = 2;
+}
+
+// Datos de entrada para registrar o actualizar una caja o fondo en tes_caja.
+// Si caja_id está vacío se realiza un alta; si contiene un UUID se actualiza el registro existente.
+message CajaEntradaContrato {
+  string caja_id = 1;
+  string oficina_id = 2;
+  TipoCajaContrato tipo = 3;
+  sicafin.comun.v1.Dinero limite_efectivo = 4;
+}
+
+// Datos de entrada para registrar o actualizar un tipo de transacción en tes_tipo_transaccion.
+// Si tipo_id está vacío se realiza un alta; si contiene un UUID se actualiza el registro existente.
+message TipoTransaccionEntradaContrato {
+  string tipo_id = 1;
+  string codigo = 2;
+  ModuloTransaccionContrato modulo = 3;
+  NaturalezaTransaccionContrato naturaleza = 4;
+  bool afecta_efectivo = 5;
+  bool permitida_norma = 6;
+  bool requiere_doble_firma = 7;
+  sicafin.comun.v1.Dinero monto_doble_firma = 8;
+}
+
+// Datos persistidos de una caja o fondo en tes_caja.
+message CajaDatosContrato {
+  string caja_id = 1;
+  string oficina_id = 2;
+  TipoCajaContrato tipo = 3;
+  sicafin.comun.v1.Dinero limite_efectivo = 4;
+}
+
+// Datos persistidos de un tipo de transacción en tes_tipo_transaccion.
+message TipoTransaccionDatosContrato {
+  string tipo_id = 1;
+  string codigo = 2;
+  ModuloTransaccionContrato modulo = 3;
+  NaturalezaTransaccionContrato naturaleza = 4;
+  bool afecta_efectivo = 5;
+  bool permitida_norma = 6;
+  bool requiere_doble_firma = 7;
+  sicafin.comun.v1.Dinero monto_doble_firma = 8;
+}
+
+// Comando para configurar cajas, fondos y tipos de transacción vigentes (CU-D13.4 CA-1, CA-2).
+message ConfigurarCajasYTiposTransaccionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  repeated CajaEntradaContrato cajas = 2;
+  repeated TipoTransaccionEntradaContrato tipos_transaccion = 3;
+}
+
+// Respuesta con las cajas y tipos de transacción vigentes tras ejecutar la configuración.
+message ConfigurarCajasYTiposTransaccionRespuesta {
+  bool exito = 1;
+  repeated CajaDatosContrato cajas = 2;
+  repeated TipoTransaccionDatosContrato tipos_transaccion = 3;
+  sicafin.comun.v1.Error error = 4;
+}
+
+// Consulta de cajas y tipos de transacción vigentes, filtrable por oficina y permiso normativo.
+message ListarCajasYTiposTransaccionSolicitud {
+  string oficina_id = 1;
+  bool solo_permitidos_norma = 2;
+}
+
+// Respuesta con el listado de cajas y tipos de transacción consultados.
+message ListarCajasYTiposTransaccionRespuesta {
+  bool exito = 1;
+  repeated CajaDatosContrato cajas = 2;
+  repeated TipoTransaccionDatosContrato tipos_transaccion = 3;
+  sicafin.comun.v1.Error error = 4;
 }
