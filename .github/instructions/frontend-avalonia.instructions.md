@@ -7,7 +7,7 @@ applyTo: "src/SICAFIN.Escritorio/**"
 Complementa `AGENTS.md` y sigue `.agents/skills/sicafin-frontend-avalonia/SKILL.md` (y `.agents/skills/sicafin-implementacion/SKILL.md`) para todo archivo bajo `src/SICAFIN.Escritorio/`.
 
 ## Desacoplamiento y contratos (`DEC-78`)
-- **Referencias permitidas:** solo `SICAFIN.Contratos`, `Avalonia`, `Avalonia.Desktop`, `FluentAvaloniaUI`, `CommunityToolkit.Mvvm` y `Grpc.Net.Client`.
+- **Referencias permitidas:** solo `SICAFIN.Contratos`, `Avalonia`, `Avalonia.Desktop`, `Avalonia.Fonts.Inter`, `Avalonia.Controls.DataGrid`, `Material.Icons.Avalonia`, `FluentAvaloniaUI`, `CommunityToolkit.Mvvm` y `Grpc.Net.Client`.
 - **Prohibido:** referenciar `SICAFIN.Infraestructura.Reportes`, `SICAFIN.Infraestructura.Datos`, `SICAFIN.Dominio`, `SICAFIN.Aplicacion`, `Dapper`, `Microsoft.Data.Sqlite`, `QuestPDF` o `ClosedXML`.
 - **Sin bloqueo por maquetas:** implementar pantallas directamente desde `<PLAN>/07_especificaciones_ia/unidades/` con el tema y controles estándar de `FluentAvaloniaUI`.
 
