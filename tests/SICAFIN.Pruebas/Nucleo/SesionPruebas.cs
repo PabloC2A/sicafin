@@ -1,9 +1,12 @@
 ﻿using System.Globalization;
 using Dapper;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
@@ -398,5 +401,180 @@ public sealed class SesionPruebas : BaseDePrueba
 
         // Al cerrar el ámbito de llamada gRPC, AsyncLocal vuelve a null.
         Assert.Null(SesionActual.ObtenerSesionSql());
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-6")]
+    public async Task ValidarToken_MediantePuertoDeInfraestructuraDatos_ValidaRolesYAlVencerCierraEnBaseDePrueba()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fabrica = CrearFabrica();
+        var inicio = new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
+        var reloj = new FakeTimeProvider(inicio);
+        var (usuarioId, sesionId, token) = SembrarUsuarioYSesion(
+            inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
+
+        using (var conexion = AbrirConexion())
+        {
+            await conexion.ExecuteAsync(
+                new CommandDefinition(
+                    """
+                    INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+                    VALUES (@usuarioId, '3a261ac5-b646-55ae-b064-d7fed20997c5', '2026-01-01', NULL, @asignadoPor);
+                    """,
+                    new
+                    {
+                        usuarioId = usuarioId.ToString("D"),
+                        asignadoPor = SesionActual.UsuarioSistemaId.ToString("D"),
+                    },
+                    cancellationToken: ct));
+        }
+
+        IRepositorioValidacionSesion repositorio = new RepositorioValidacionSesion(fabrica);
+        var validador = new ValidadorSesion(
+            repositorio,
+            Options.Create(new OpcionesSeguridad { MinutosInactividad = 15 }),
+            NullLogger<ValidadorSesion>.Instance,
+            reloj);
+        validador.RegistrarActividad(sesionId);
+
+        using var ambitoPrevio = SesionActual.SinSesion();
+        var valida = await validador.ValidarToken(token, ct);
+        Assert.True(valida.EsValida);
+        Assert.Equal(sesionId, valida.Sesion!.SesionId);
+        Assert.Equal(usuarioId, valida.Sesion.UsuarioId);
+        Assert.Contains("CAJERO", valida.Sesion.Roles);
+        Assert.Null(SesionActual.ObtenerSesionSql());
+
+        reloj.Advance(TimeSpan.FromMinutes(15).Add(TimeSpan.FromSeconds(1)));
+        var vencida = await validador.ValidarToken(token, ct);
+        Assert.False(vencida.EsValida);
+        Assert.Equal("E-SEG-SESION-VENCIDA", vencida.CodigoError);
+        Assert.Null(SesionActual.ObtenerSesionSql());
+
+        using var conexionVerificacion = AbrirConexion();
+        var fin = await conexionVerificacion.ExecuteScalarAsync<string?>(
+            "SELECT fin FROM aud_sesion_usuario WHERE sesion_usuario_id = @id;",
+            new { id = sesionId.ToString("D") });
+        Assert.False(string.IsNullOrWhiteSpace(fin));
+        Assert.Equal(0L, await conexionVerificacion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-6")]
+    public async Task ValidarToken_ConDobleDePuerto_MantieneGarantiasDeHuellaSistemaCtxSesionYAsyncLocal()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var inicio = new DateTimeOffset(2026, 11, 26, 15, 0, 0, TimeSpan.Zero);
+        var reloj = new FakeTimeProvider(inicio);
+        var usuarioId = Guid.CreateVersion7();
+        var sesionId = Guid.CreateVersion7();
+        const string token = "token-opaco-doble-0123456789abcdef";
+        var huellaEsperada = SesionActual.CalcularHuellaToken(token);
+
+        var doble = new RepositorioValidacionSesionDoble
+        {
+            SesionDevuelta = new SesionActivaParaValidacion(
+                sesionId,
+                usuarioId,
+                "cajero.doble",
+                new string('0', 64),
+                ["CAJERO"]),
+        };
+        var logger = new LoggerCaptura();
+        var validador = new ValidadorSesion(
+            doble,
+            Options.Create(new OpcionesSeguridad { MinutosInactividad = 10 }),
+            logger,
+            reloj);
+        validador.RegistrarActividad(sesionId);
+
+        using var ambitoPrevio = SesionActual.SinSesion();
+
+        // 1. Huella distinta a la esperada debe rechazarse con comparación en tiempo constante y pasar solo la huella al puerto.
+        var huellaDistinta = await validador.ValidarToken(token, ct);
+        Assert.False(huellaDistinta.EsValida);
+        Assert.Equal("E-SEG-SESION", huellaDistinta.CodigoError);
+        Assert.Equal(huellaEsperada, doble.UltimaHuellaConsultada);
+        Assert.DoesNotContain(token, doble.UltimaHuellaConsultada ?? string.Empty, StringComparison.Ordinal);
+
+        // 2. Si el puerto devolviera la sesión o usuario técnico de sistema, ValidadorSesion igual la rechaza.
+        doble.SesionDevuelta = new SesionActivaParaValidacion(
+            SesionActual.SesionTecnicaSistemaId,
+            SesionActual.UsuarioSistemaId,
+            "sistema",
+            huellaEsperada,
+            ["SISTEMA"]);
+        var sistema = await validador.ValidarToken(token, ct);
+        Assert.False(sistema.EsValida);
+        Assert.Equal("E-SEG-SESION", sistema.CodigoError);
+
+        // 3. Al vencer, el cierre recibe el contexto AsyncLocal de la sesión, restablece AsyncLocal y registra fallo de motor sin propagar excepción.
+        doble.SesionDevuelta = new SesionActivaParaValidacion(
+            sesionId,
+            usuarioId,
+            "cajero.doble",
+            huellaEsperada,
+            ["CAJERO"]);
+        doble.ResultadoCierre = new ResultadoCierreSesion(Exito: false, CodigoMotor: 5);
+
+        Assert.True((await validador.ValidarToken(token, ct)).EsValida);
+        reloj.Advance(TimeSpan.FromMinutes(10).Add(TimeSpan.FromSeconds(1)));
+
+        var vencida = await validador.ValidarToken(token, ct);
+        Assert.False(vencida.EsValida);
+        Assert.Equal("E-SEG-SESION-VENCIDA", vencida.CodigoError);
+        Assert.Equal(sesionId, doble.UltimoCierreSesionId);
+        Assert.Equal(sesionId, doble.CtxSesionDuranteCierre);
+        Assert.Null(SesionActual.ObtenerSesionSql());
+        Assert.Contains(logger.Eventos, e => e.EventId.Id == 1003 && e.Mensaje.Contains("SQLite 5", StringComparison.Ordinal));
+    }
+
+    private sealed class RepositorioValidacionSesionDoble : IRepositorioValidacionSesion
+    {
+        public SesionActivaParaValidacion? SesionDevuelta { get; set; }
+
+        public ResultadoCierreSesion ResultadoCierre { get; set; } = new(Exito: true);
+
+        public string? UltimaHuellaConsultada { get; private set; }
+
+        public Guid? UltimoCierreSesionId { get; private set; }
+
+        public Guid? CtxSesionDuranteCierre { get; private set; }
+
+        public Task<SesionActivaParaValidacion?> ObtenerSesionActivaPorHuella(
+            string huellaToken,
+            CancellationToken ct = default)
+        {
+            UltimaHuellaConsultada = huellaToken;
+            return Task.FromResult(SesionDevuelta);
+        }
+
+        public Task<ResultadoCierreSesion> CerrarSesionPorVencimiento(
+            Guid sesionId,
+            DateTimeOffset finUtc,
+            CancellationToken ct = default)
+        {
+            UltimoCierreSesionId = sesionId;
+            CtxSesionDuranteCierre = SesionActual.ObtenerSesionSql();
+            return Task.FromResult(ResultadoCierre);
+        }
+    }
+
+    private sealed class LoggerCaptura : ILogger<ValidadorSesion>
+    {
+        public List<(EventId EventId, string Mensaje)> Eventos { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            Eventos.Add((eventId, formatter(state, exception)));
     }
 }

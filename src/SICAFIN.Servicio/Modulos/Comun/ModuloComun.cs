@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -43,8 +44,13 @@ public sealed partial class ModuloComun : IModuloServicio
         servicios.AddSingleton<ITraductorErrores>(sp =>
         {
             var logger = sp.GetRequiredService<ILogger<TraductorErrores>>();
-            return new TraductorErrores((codigo, codigoMotor, detalle) =>
-                LogRechazoTraducido(logger, codigo, codigoMotor, SanitizarDetalle(detalle)));
+            return new TraductorErrores(registrarConExcepcion: (codigo, codigoMotor, detalle, excepcion) =>
+                LogRechazoTraducido(
+                    logger,
+                    codigo,
+                    codigoMotor,
+                    SanitizarDetalle(detalle),
+                    SanitizarExcepcion(excepcion)));
         });
 
         servicios.AddSingleton(sp =>
@@ -132,9 +138,16 @@ public sealed partial class ModuloComun : IModuloServicio
             return "(sin detalle)";
         }
 
-        var sinControles = new string(detalle.Select(static c => char.IsControl(c) ? ' ' : c).ToArray()).Trim();
+        const int limiteAnalisis = 4096;
+        var entradaAcotada = detalle.Length <= limiteAnalisis
+            ? detalle
+            : detalle[..limiteAnalisis];
+
+        var sinControles = new string(entradaAcotada.Select(static c => char.IsControl(c) ? ' ' : c).ToArray()).Trim();
         var redactado = DatosSensibles().Replace(sinControles, "${clave}=[REDACTADO]");
         redactado = HashesYClaves().Replace(redactado, "[REDACTADO]");
+        redactado = IdentificacionesYCorreos().Replace(redactado, static m =>
+            m.Groups["preservar"].Success ? m.Value : "[REDACTADO]");
 
         const int longitudMaxima = 512;
         return redactado.Length <= longitudMaxima
@@ -142,17 +155,91 @@ public sealed partial class ModuloComun : IModuloServicio
             : string.Concat(redactado.AsSpan(0, longitudMaxima), "...");
     }
 
+    private static ExcepcionSanitizada? SanitizarExcepcion(Exception? excepcion, int profundidad = 0)
+    {
+        if (excepcion is null || profundidad >= 8)
+        {
+            return null;
+        }
+
+        var mensajeSeguro = SanitizarDetalle(excepcion.Message);
+        var tipoOriginal = excepcion.GetType().FullName ?? excepcion.GetType().Name;
+
+        if (excepcion is AggregateException agregada && agregada.InnerExceptions.Count > 1)
+        {
+            var internas = agregada.InnerExceptions
+                .Select(e => SanitizarExcepcion(e, profundidad + 1))
+                .Where(static e => e is not null)
+                .Cast<Exception>()
+                .ToArray();
+            return new ExcepcionSanitizada(tipoOriginal, mensajeSeguro, excepcion.StackTrace, internas.FirstOrDefault(), internas);
+        }
+
+        var interna = SanitizarExcepcion(excepcion.InnerException, profundidad + 1);
+        return new ExcepcionSanitizada(tipoOriginal, mensajeSeguro, excepcion.StackTrace, interna, []);
+    }
+
     [LoggerMessage(EventId = 2001, Level = LogLevel.Warning, Message = "Rechazo de base de datos traducido al código {Codigo} (motor {CodigoMotor}): {Detalle}.")]
-    private static partial void LogRechazoTraducido(ILogger logger, string codigo, int codigoMotor, string detalle);
+    private static partial void LogRechazoTraducido(ILogger logger, string codigo, int codigoMotor, string detalle, Exception? excepcion);
 
     [LoggerMessage(EventId = 2002, Level = LogLevel.Information, Message = "Evento de persistencia {Tipo}: {Detalle}.")]
     private static partial void LogEventoPersistencia(ILogger logger, string tipo, string detalle);
 
-    [GeneratedRegex(@"(?<clave>Password|Pwd|ClaveBase|Contrasenia|Token|sicafin-sesion)[""']?\s*[:=]\s*(?:'[^']*(?:'|$)|""[^""]*(?:""|$)|[^\s;,}'""]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<clave>Password|Pwd|ClaveBase|Contrasenia[A-Za-z0-9_]*|Token|sicafin-sesion)[""']?\s*[:=]\s*(?:'[^']*(?:'|$)|""[^""]*(?:""|$)|[^\s;,}'""]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DatosSensibles();
 
     [GeneratedRegex(@"\$argon2id\$[^\s'""]+|x'[0-9a-fA-F]{16,}'", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex HashesYClaves();
+
+    [GeneratedRegex(
+        @"(?<correo>[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}\b)|(?<preservar>[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}|(?<![0-9a-fA-F])[0-9a-fA-F]{32,}(?![0-9a-fA-F])|\bE-[A-Z0-9]+(?:-[A-Z0-9]+)+\b)|(?<identificacion>(?<!\d)\d{10,13}(?!\d))",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex IdentificacionesYCorreos();
+
+    private sealed class ExcepcionSanitizada(
+        string tipoOriginal,
+        string mensajeSeguro,
+        string? trazaOriginal,
+        Exception? interna,
+        Exception[] internasAdicionales) : Exception(mensajeSeguro, interna)
+    {
+        public override string? StackTrace => trazaOriginal;
+
+        public override string ToString()
+        {
+            var sb = new StringBuilder();
+            sb.Append(tipoOriginal);
+            if (!string.IsNullOrEmpty(Message))
+            {
+                sb.Append(": ").Append(Message);
+            }
+
+            if (internasAdicionales.Length > 1)
+            {
+                for (var i = 0; i < internasAdicionales.Length; i++)
+                {
+                    sb.Append(Environment.NewLine)
+                        .Append(" ---> (Inner Exception #").Append(i).Append(") ")
+                        .Append(internasAdicionales[i])
+                        .Append("<---");
+                }
+            }
+            else if (InnerException is not null)
+            {
+                sb.Append(Environment.NewLine)
+                    .Append(" ---> ").Append(InnerException)
+                    .Append(Environment.NewLine)
+                    .Append("   --- End of inner exception stack trace ---");
+            }
+
+            if (!string.IsNullOrWhiteSpace(trazaOriginal))
+            {
+                sb.Append(Environment.NewLine).Append(trazaOriginal);
+            }
+
+            return sb.ToString();
+        }
+    }
 }
 
 /// <summary>Implementación gRPC del servicio común para verificación de comandos inciertos (U-01 CA-13).</summary>

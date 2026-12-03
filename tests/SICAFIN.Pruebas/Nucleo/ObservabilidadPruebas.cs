@@ -1,15 +1,19 @@
 ﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Text.RegularExpressions;
 using Dapper;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.EventLog;
 using Microsoft.Extensions.Options;
+using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio;
+using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.Nucleo;
@@ -175,6 +179,97 @@ public sealed partial class ObservabilidadPruebas : BaseDePrueba
         var proveedores = app.Services.GetServices<ILoggerProvider>();
 
         Assert.DoesNotContain(proveedores, p => p is EventLogLoggerProvider);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-14")]
+    public void HostServicio_EmiteTraceIdYSpanIdEnAmbitoDeLogCuandoHayActividadActiva()
+    {
+        using var app = Program.CrearAplicacion(["--Kestrel:Endpoints:Prueba:Url=http://127.0.0.1:0"]);
+        var tracking = app.Services.GetRequiredService<IOptions<LoggerFactoryOptions>>().Value.ActivityTrackingOptions;
+
+        Assert.True(
+            tracking.HasFlag(ActivityTrackingOptions.TraceId | ActivityTrackingOptions.SpanId),
+            $"Se esperaba TraceId | SpanId activos por defecto en el host, pero se obtuvo: {tracking}");
+
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.True(typeof(ISupportExternalScope).IsAssignableFrom(typeof(EventLogLoggerProvider)));
+        }
+
+        var proveedor = new ProveedorLogsConAmbito();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args =
+            [
+                "--Kestrel:Endpoints:Prueba:Url=http://127.0.0.1:0",
+                "--Logging:EventLog:LogLevel:Default=None",
+            ],
+            ContentRootPath = AppContext.BaseDirectory,
+        });
+        builder.Logging.AddProvider(proveedor);
+        _ = ServidorGrpc.Configurar(builder);
+        _ = RegistroServicios.Registrar(builder.Services, builder.Configuration);
+        using var appConCaptura = builder.Build();
+
+        using var actividad = new Activity("PruebaObservabilidadTraceId").Start();
+        Assert.NotNull(Activity.Current);
+
+        var traductor = appConCaptura.Services.GetRequiredService<ITraductorErrores>();
+        _ = traductor.Traducir(new InvalidOperationException("Fallo simulado para verificar TraceId y SpanId"));
+
+        var entrada = Assert.Single(proveedor.Registros);
+        Assert.Contains(
+            entrada.Ambitos,
+            p => string.Equals(p.Key, "TraceId", StringComparison.Ordinal)
+                 && string.Equals(p.Value?.ToString(), actividad.TraceId.ToString(), StringComparison.Ordinal));
+        Assert.Contains(
+            entrada.Ambitos,
+            p => string.Equals(p.Key, "SpanId", StringComparison.Ordinal)
+                 && string.Equals(p.Value?.ToString(), actividad.SpanId.ToString(), StringComparison.Ordinal));
+    }
+
+    private sealed class ProveedorLogsConAmbito : ILoggerProvider, ISupportExternalScope
+    {
+        private IExternalScopeProvider _scopes = new LoggerExternalScopeProvider();
+
+        public ConcurrentQueue<(string Mensaje, Exception? Excepcion, IReadOnlyList<KeyValuePair<string, object?>> Ambitos)> Registros { get; } = [];
+
+        public void SetScopeProvider(IExternalScopeProvider scopeProvider) => _scopes = scopeProvider;
+
+        public ILogger CreateLogger(string categoryName) => new LoggerConAmbito(Registros, () => _scopes);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class LoggerConAmbito(
+            ConcurrentQueue<(string Mensaje, Exception? Excepcion, IReadOnlyList<KeyValuePair<string, object?>> Ambitos)> registros,
+            Func<IExternalScopeProvider> obtenerScopes) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull =>
+                obtenerScopes().Push(state);
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(
+                LogLevel logLevel,
+                EventId eventId,
+                TState state,
+                Exception? exception,
+                Func<TState, Exception?, string> formatter)
+            {
+                var props = new List<KeyValuePair<string, object?>>();
+                obtenerScopes().ForEachScope(static (scope, lista) =>
+                {
+                    if (scope is IEnumerable<KeyValuePair<string, object?>> kvs)
+                    {
+                        lista.AddRange(kvs);
+                    }
+                }, props);
+                registros.Enqueue((formatter(state, exception), exception, props));
+            }
+        }
     }
 
     private sealed class ProveedorLogsMemoria : ILoggerProvider

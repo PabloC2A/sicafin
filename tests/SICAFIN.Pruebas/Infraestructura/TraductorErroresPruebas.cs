@@ -1,12 +1,16 @@
-﻿using System.Reflection;
+﻿using System.Collections.Concurrent;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.Comun;
 
@@ -151,6 +155,102 @@ public sealed partial class TraductorErroresPruebas : BaseDePrueba
 
         comando.CommandText = "SELECT vigente_hasta FROM cmp_producto_financiero WHERE producto_id = $producto;";
         Assert.Equal("2026-02-01", Assert.IsType<string>(comando.ExecuteScalar()));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-81/CA-1")]
+    [Trait("Criterio", "SCRUM-81/CA-2")]
+    public void ExcepcionNoSqlite_ConservaTrazaYMensajeSanitizadoEnLogInternoYSoloDevuelveCodigoGenerico()
+    {
+        var excepcion = LanzarExcepcionNoSqliteConDatosSensibles();
+
+        var registros = new ConcurrentQueue<(string Mensaje, Exception? Excepcion)>();
+        var servicios = new ServiceCollection();
+        servicios.AddLogging(b => b.AddProvider(new ProveedorLogsConExcepcion(registros)));
+        new ModuloComun().RegistrarServicios(servicios, new ConfigurationManager());
+        using var proveedor = servicios.BuildServiceProvider();
+        var traductor = proveedor.GetRequiredService<ITraductorErrores>();
+
+        var error = traductor.Traducir(excepcion);
+
+        Assert.Equal(TipoError.Tecnico, error.Tipo);
+        Assert.Equal(CodigosError.PersistenciaGenerico, error.Codigo);
+        Assert.Equal(MensajeGenerico, error.Mensaje);
+        Assert.DoesNotContain("clave_secreta", error.Mensaje, StringComparison.Ordinal);
+        Assert.DoesNotContain("1712345678", error.Mensaje, StringComparison.Ordinal);
+        Assert.DoesNotContain("socio@caja.ec", error.Mensaje, StringComparison.Ordinal);
+
+        Assert.True(registros.TryDequeue(out var log));
+        Assert.Contains(CodigosError.PersistenciaGenerico, log.Mensaje, StringComparison.Ordinal);
+        Assert.Contains("01920000-0000-7000-8000-000000000001", log.Mensaje, StringComparison.Ordinal);
+        Assert.DoesNotContain("clave_secreta", log.Mensaje, StringComparison.Ordinal);
+        Assert.DoesNotContain("1712345678", log.Mensaje, StringComparison.Ordinal);
+        Assert.DoesNotContain("socio@caja.ec", log.Mensaje, StringComparison.Ordinal);
+
+        Assert.NotNull(log.Excepcion);
+        Assert.Contains(nameof(LanzarExcepcionNoSqliteConDatosSensibles), log.Excepcion.StackTrace, StringComparison.Ordinal);
+        var textoExcepcion = log.Excepcion.ToString();
+        Assert.Contains("InvalidOperationException", textoExcepcion, StringComparison.Ordinal);
+        Assert.Contains(nameof(LanzarExcepcionNoSqliteConDatosSensibles), textoExcepcion, StringComparison.Ordinal);
+        Assert.Contains("01920000-0000-7000-8000-000000000001", textoExcepcion, StringComparison.Ordinal);
+        Assert.DoesNotContain("clave_secreta", textoExcepcion, StringComparison.Ordinal);
+        Assert.DoesNotContain("tok_interno", textoExcepcion, StringComparison.Ordinal);
+        Assert.DoesNotContain("1712345678", textoExcepcion, StringComparison.Ordinal);
+        Assert.DoesNotContain("1790012345001", textoExcepcion, StringComparison.Ordinal);
+        Assert.DoesNotContain("socio@caja.ec", textoExcepcion, StringComparison.Ordinal);
+
+        // Compatibilidad del constructor heredado de 3 argumentos y el sumidero de 4 argumentos.
+        string? detalleHeredado = null;
+        Exception? excepcionCapturada = null;
+        var traductorDirecto = new TraductorErrores(
+            (_, _, detalle) => detalleHeredado = detalle,
+            (_, _, _, ex) => excepcionCapturada = ex);
+
+        var errorDirecto = traductorDirecto.Traducir(excepcion);
+        Assert.Equal(CodigosError.PersistenciaGenerico, errorDirecto.Codigo);
+        Assert.NotNull(detalleHeredado);
+        Assert.Contains(nameof(LanzarExcepcionNoSqliteConDatosSensibles), detalleHeredado, StringComparison.Ordinal);
+        Assert.Contains("Fallo interno en repositorio", detalleHeredado, StringComparison.Ordinal);
+        Assert.Same(excepcion, excepcionCapturada);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static InvalidOperationException LanzarExcepcionNoSqliteConDatosSensibles()
+    {
+        try
+        {
+            throw new InvalidOperationException(
+                "Fallo interno en repositorio con Password=clave_secreta cedula 1712345678 correo socio@caja.ec sesion 01920000-0000-7000-8000-000000000001",
+                new ArgumentException("Detalle interno Token=tok_interno ruc 1790012345001"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex;
+        }
+    }
+
+    private sealed class ProveedorLogsConExcepcion(ConcurrentQueue<(string Mensaje, Exception? Excepcion)> destino) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => new LoggerConExcepcion(destino);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class LoggerConExcepcion(ConcurrentQueue<(string Mensaje, Exception? Excepcion)> destino) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(
+                LogLevel logLevel,
+                EventId eventId,
+                TState state,
+                Exception? exception,
+                Func<TState, Exception?, string> formatter) =>
+                destino.Enqueue((formatter(state, exception), exception));
+        }
     }
 
     private static ServiceProvider CrearProveedor()
