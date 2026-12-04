@@ -330,13 +330,13 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             _institucionId = _oficinaId = string.Empty;
             _hayVinculoVigente = false;
             MensajeHistorial = "Sin vínculos registrados.";
-            PublicarAviso(TipoNotificacion.Error, "Ingrese los datos para configurar la caja.");
+            PublicarAviso(TipoNotificacion.Informacion, "Ingrese los datos para configurar la caja.");
             return;
         }
 
         if (respuesta.Institucion is not { } institucion)
         {
-            Mensaje = "El servidor indicó que la caja está configurada sin devolver sus datos. Consulte nuevamente.";
+            PublicarAviso(TipoNotificacion.Error, "El servidor indicó que la caja está configurada sin devolver sus datos. Consulte nuevamente.");
             return;
         }
 
@@ -372,9 +372,15 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
                 $"{NombreVinculo(v.Tipo)} · {v.EntidadReferencia} · {v.VigenteDesde} a "
                 + (v.VigenteHasta.Length == 0 ? "la actualidad" : v.VigenteHasta)));
         Consultado = Configurada = true;
-        Mensaje = oficina is null || vinculo is null
-            ? "El servidor devolvió una configuración sin oficina o sin vínculo vigente. Esas actualizaciones requieren los datos registrados."
-            : null;
+        if (oficina is null || vinculo is null)
+        {
+            PublicarAviso(TipoNotificacion.Advertencia,
+                "El servidor devolvió una configuración sin oficina o sin vínculo vigente. Esas actualizaciones requieren los datos registrados.");
+        }
+        else
+        {
+            Mensaje = null;
+        }
     }
 
     private string NombreVinculo(TipoVinculoComunContrato tipo) =>

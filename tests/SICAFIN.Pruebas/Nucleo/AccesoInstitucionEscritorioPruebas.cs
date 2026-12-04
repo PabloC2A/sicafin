@@ -1,10 +1,14 @@
-﻿using System.Net.Http;
+﻿using System.Buffers.Binary;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Primitivos;
+using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -118,5 +122,77 @@ public sealed class AccesoInstitucionEscritorioPruebas
 
             return true;
         });
+    }
+
+    [Theory]
+    [InlineData(false, false, false, false, TipoNotificacion.Informacion, "Ingrese los datos para configurar la caja.")]
+    [InlineData(true, false, false, false, TipoNotificacion.Error, "El servidor indicó que la caja está configurada sin devolver sus datos. Consulte nuevamente.")]
+    [InlineData(true, true, false, true, TipoNotificacion.Advertencia, "El servidor devolvió una configuración sin oficina o sin vínculo vigente. Esas actualizaciones requieren los datos registrados.")]
+    [InlineData(true, true, true, false, TipoNotificacion.Advertencia, "El servidor devolvió una configuración sin oficina o sin vínculo vigente. Esas actualizaciones requieren los datos registrados.")]
+    [InlineData(true, true, true, true, null, null)]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task PantallaInstitucion_DistingueLaPrimeraConfiguracionDeUnaRespuestaIncompleta(
+        bool configurada, bool institucion, bool oficina, bool vinculo, TipoNotificacion? tipo, string? mensaje) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteConsultaInstitucion(configurada, institucion, oficina, vinculo);
+            using var canal = new CanalServicio(transporte);
+            using var modelo = new PantallaInstitucionViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            modelo.Mensaje = "Resultado anterior";
+            var avisos = new List<AvisoPantalla>();
+            modelo.AvisoEmitido += (_, aviso) => avisos.Add(aviso);
+
+            await modelo.ConsultarCommand.ExecuteAsync(null);
+
+            Assert.Equal(mensaje, modelo.Mensaje);
+            Assert.Equal(configurada && institucion, modelo.Configurada);
+            Assert.Equal(!configurada || institucion, modelo.Consultado);
+            if (tipo is null)
+            {
+                Assert.Empty(avisos);
+            }
+            else
+            {
+                var aviso = Assert.Single(avisos);
+                Assert.Equal(tipo.Value, aviso.Tipo);
+                Assert.Equal(mensaje, aviso.Mensaje);
+            }
+        });
+
+    private sealed class TransporteConsultaInstitucion(bool configurada, bool institucion, bool oficina, bool vinculo) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.EndsWith("/ObtenerConfiguracionInstitucional", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
+            // ObtenerConfiguracionInstitucionalRespuesta: exito, configurada y presencia de mensajes 3–5.
+            List<byte> carga = [8, 1, 16, configurada ? (byte)1 : (byte)0];
+            if (institucion)
+            {
+                carga.AddRange([26, 0]);
+            }
+
+            if (oficina)
+            {
+                carga.AddRange([34, 0]);
+            }
+
+            if (vinculo)
+            {
+                carga.AddRange([42, 0]);
+            }
+
+            var bytes = new byte[carga.Count + 5];
+            BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(1, 4), carga.Count);
+            carga.CopyTo(bytes, 5);
+            var respuesta = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Version = HttpVersion.Version20,
+                Content = new ByteArrayContent(bytes),
+            };
+            respuesta.Content.Headers.ContentType = new MediaTypeHeaderValue("application/grpc");
+            respuesta.TrailingHeaders.Add("grpc-status", "0");
+            return Task.FromResult(respuesta);
+        }
     }
 }
