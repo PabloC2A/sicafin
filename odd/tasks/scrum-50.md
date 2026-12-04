@@ -1,6 +1,6 @@
 # SCRUM-50 — Doble firma
 Objetivo: implementar contrato, dominio, backend y pruebas sobre master 76df548e; frontend pendiente de Denis según reparto del equipo.
-Rama: codex/scrum-50-doble-firma. Entrega: ask-on-risk. Runner: dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Historia=SCRUM-50".
+Rama: codex/scrum-50-doble-firma. Entrega: exception-ok (PR único con size:exception aprobado). Runner: dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Historia=SCRUM-50".
 
 ## Specs
 S1. "arregla scrum-50 entonces y empieza a programar, estoy corto de tiempo."
@@ -12,6 +12,8 @@ S4. "continua, denis hace la UI nosotros no". Continuación autorizada: completa
 S5. Ajuste explicado: agregar únicamente SICAFIN.Contratos a la lista permitida de SICAFIN.Pruebas, conservando comprobaciones y restricciones de producción. Aceptación PO: "me parece mejor.". Sin cambios de paquetes, csproj, esquema ni UI.
 
 S6. "vas a fusionar directo con master con --admin adicional ayudame a fusionar los pr que ya estan.". Autorización posterior: "si" a usar sesión actual gh en PabloC2A/sicafin para publicar SCRUM50, revisar PRs existentes y fusionar los listos. No se autoriza borrar ramas ni omitir fallos o revisiones solicitadas.
+
+S7. Aceptación PO: "si" a "¿Autorizás un único PR con `size:exception`, sujeto a CI y revisión de Denis antes de fusionarlo?". Autoriza PR único; no omitir CI ni revisión cruzada.
 
 ## Tasks
 T1 | S1-S3 | inline | verificado: contrato/dominio compilados; pruebas incluidas | commit: d92ee383 + corrección c0029b3e
@@ -25,7 +27,7 @@ T6 | S5 | inline, una excepción explícita a la fila de pruebas | verificado: R
 
 T7 | S6 | inline git/gh, mapeo delegado solo lectura | fusionados73/74/75; CI master4/4SUCCESS;76excluido | merges:5c6ff60b/5ad42cb9/4c4761b2
 T8 | S3-S6 | inline integración; compuerta larga delegada | verificado: compuerta/SCRUM50/arquitectura/suite/paridad correctas | commit:6e641a52
-T9 | S6 | inline publicación por PR | requiere decisión: size:exception para unidad cohesiva >400líneas; luego CI/revisión Denis | PR: pendiente
+T9 | S6-S7 | inline publicación por PR | en curso: excepción aprobada; publicar y solicitar revisión cruzada | PR: pendiente
 
 ## Log
 L1. "arregla scrum-50 entonces y empieza a programar, estoy corto de tiempo."
@@ -60,3 +62,5 @@ L17. Verificación final sobre6e641a52: compuerta filtradaexit0(restorelocked/fo
 L18. CI terminal de master4c4761b2: run47352930982 completed/success,4/4jobs,final04/12/2026 09:40:13Ecuador; padre reconsulta resultado. No ramas eliminadas; Jira35/85/89 mantienen revisión por pendientes reales. PublicaciónSCRUM50 detenida exclusivamente por decisión de tamaño(no por verificación): recomendar únicoPR size:exception para mantener unidad con sus pruebas; publicación autorizada, excepción de tamaño aún no ratificada. No se fusionará SCRUM50 sin revisión cruzada conforme a autorización dada.
 
 L19. Lectura final remota: master sigue4c4761b2 y CI completed/success. PR76 y nuevoPR77(SCRUM155 TLS,no duplica50) tienen CHANGES_REQUESTED;77ademásCI3/4segúnrevisión. Ambos excluidos. Jira50 comenta integración verificada y pendiente tamaño; sin cierre ni publicación propia todavía.
+
+L20. PO confirma "si" a PR único con size:exception y revisión/CI antes de fusión. Entrega cambia de ask-on-risk a exception-ok; se conserva unidad cohesiva y todas las pruebas. origin/master sigue4c4761b2; rama limpia9058440d; no PR duplicado ni issues abiertos. Etiqueta size:exception no existe y se crea únicamente para documentar esta excepción aprobada. No hay cambios ejecutables desde6e641a52; pruebas ya verificadas se mantienen, CI validará el head publicado.
