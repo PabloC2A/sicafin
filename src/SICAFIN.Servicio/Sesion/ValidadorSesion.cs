@@ -66,8 +66,11 @@ public sealed partial class ValidadorSesion : Interceptor
     private readonly ConcurrentDictionary<Guid, DateTimeOffset> _ultimaActividad = new();
     private long _ultimaPodaTicks;
 
-    /// <summary>Inicializa el validador de sesión gRPC usando la fábrica de conexiones por compatibilidad.</summary>
-    public ValidadorSesion(
+    /// <summary>
+    /// Inicializa el validador de sesión gRPC usando la fábrica de conexiones por compatibilidad.
+    /// Es <c>internal</c> para que el host componga solo mediante el puerto.
+    /// </summary>
+    internal ValidadorSesion(
         FabricaConexiones fabrica,
         IOptions<OpcionesSeguridad> opciones,
         ILogger<ValidadorSesion> logger,

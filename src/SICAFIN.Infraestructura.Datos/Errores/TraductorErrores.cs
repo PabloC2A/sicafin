@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.Puertos;
@@ -20,7 +21,11 @@ public sealed partial class TraductorErrores : ITraductorErrores
 
     /// <summary>Inicializa el traductor con sumideros opcionales de diagnóstico interno.</summary>
     /// <param name="registrarInterno">Sumidero opcional heredado (código estable, código SQLite, detalle).</param>
-    /// <param name="registrarConExcepcion">Sumidero opcional que recibe además la excepción original.</param>
+    /// <param name="registrarConExcepcion">
+    /// Sumidero opcional que recibe la excepción original y un detalle sin texto libre: el código
+    /// <c>E-…</c> del rechazo, la descripción fija del código de motor SQLite o el tipo de la
+    /// excepción ajena a SQLite (U-01 CA-14).
+    /// </param>
     public TraductorErrores(
         Action<string, int, string>? registrarInterno = null,
         Action<string, int, string, Exception?>? registrarConExcepcion = null)
@@ -42,7 +47,13 @@ public sealed partial class TraductorErrores : ITraductorErrores
             }
         }
 
-        return CrearError(CodigosError.PersistenciaGenerico, TipoError.Tecnico, -1, excepcion.ToString(), excepcion);
+        return CrearError(
+            CodigosError.PersistenciaGenerico,
+            TipoError.Tecnico,
+            -1,
+            _registrarInterno is null ? string.Empty : excepcion.ToString(),
+            excepcion,
+            detalleSeguro: excepcion.GetType().FullName);
     }
 
     /// <inheritdoc />
@@ -84,7 +95,13 @@ public sealed partial class TraductorErrores : ITraductorErrores
         return CrearError(codigoTecnico, TipoError.Tecnico, codigoMotor, detalle, excepcion);
     }
 
-    private Error CrearError(string codigo, TipoError tipo, int codigoMotor, string detalle, Exception? excepcion)
+    private Error CrearError(
+        string codigo,
+        TipoError tipo,
+        int codigoMotor,
+        string detalle,
+        Exception? excepcion,
+        string? detalleSeguro = null)
     {
         if (!_catalogo.TryGetValue(codigo, out var mensaje))
         {
@@ -93,8 +110,22 @@ public sealed partial class TraductorErrores : ITraductorErrores
         }
 
         _registrarInterno?.Invoke(codigo, codigoMotor, detalle);
-        _registrarConExcepcion?.Invoke(codigo, codigoMotor, detalle, excepcion);
+        _registrarConExcepcion?.Invoke(codigo, codigoMotor, detalleSeguro ?? DescribirSinTextoLibre(codigoMotor, detalle), excepcion);
         return tipo == TipoError.Funcional ? Error.Funcional(codigo, mensaje) : Error.Tecnico(codigo, mensaje);
+    }
+
+    // El mensaje del motor puede repetir datos de la operación: de él solo sale el código del rechazo.
+    private static string DescribirSinTextoLibre(int codigoMotor, string mensajeMotor)
+    {
+        var rechazo = CodigoDeRechazo().Match(mensajeMotor);
+        if (rechazo.Success)
+        {
+            return rechazo.Groups[1].Value;
+        }
+
+        // El constructor estático de SqliteConnection inicializa una sola vez el proveedor nativo.
+        RuntimeHelpers.RunClassConstructor(typeof(SqliteConnection).TypeHandle);
+        return sqlite3_errstr(codigoMotor).utf8_to_string();
     }
 
     private static Dictionary<string, string> CargarCatalogo()

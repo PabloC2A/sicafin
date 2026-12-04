@@ -182,7 +182,7 @@ public sealed partial class TraductorErroresPruebas : BaseDePrueba
 
         Assert.True(registros.TryDequeue(out var log));
         Assert.Contains(CodigosError.PersistenciaGenerico, log.Mensaje, StringComparison.Ordinal);
-        Assert.Contains("01920000-0000-7000-8000-000000000001", log.Mensaje, StringComparison.Ordinal);
+        Assert.DoesNotContain("01920000-0000-7000-8000-000000000001", log.Mensaje, StringComparison.Ordinal);
         Assert.DoesNotContain("clave_secreta", log.Mensaje, StringComparison.Ordinal);
         Assert.DoesNotContain("1712345678", log.Mensaje, StringComparison.Ordinal);
         Assert.DoesNotContain("socio@caja.ec", log.Mensaje, StringComparison.Ordinal);
@@ -192,7 +192,7 @@ public sealed partial class TraductorErroresPruebas : BaseDePrueba
         var textoExcepcion = log.Excepcion.ToString();
         Assert.Contains("InvalidOperationException", textoExcepcion, StringComparison.Ordinal);
         Assert.Contains(nameof(LanzarExcepcionNoSqliteConDatosSensibles), textoExcepcion, StringComparison.Ordinal);
-        Assert.Contains("01920000-0000-7000-8000-000000000001", textoExcepcion, StringComparison.Ordinal);
+        Assert.DoesNotContain("01920000-0000-7000-8000-000000000001", textoExcepcion, StringComparison.Ordinal);
         Assert.DoesNotContain("clave_secreta", textoExcepcion, StringComparison.Ordinal);
         Assert.DoesNotContain("tok_interno", textoExcepcion, StringComparison.Ordinal);
         Assert.DoesNotContain("1712345678", textoExcepcion, StringComparison.Ordinal);

@@ -1,11 +1,14 @@
-﻿using System.Globalization;
+﻿using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Grpc.Core;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
@@ -13,6 +16,7 @@ using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
+using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
@@ -39,6 +43,7 @@ public sealed partial class ModuloComun : IModuloServicio
             .Bind(configuracion.GetSection("Seguridad"))
             .ValidateOnStart();
         servicios.AddSingleton<ISesion, SesionActual>();
+        servicios.AddSingleton<IRepositorioValidacionSesion, RepositorioValidacionSesion>();
         servicios.AddSingleton<ValidadorSesion>();
 
         servicios.AddSingleton<ITraductorErrores>(sp =>
@@ -162,7 +167,12 @@ public sealed partial class ModuloComun : IModuloServicio
             return null;
         }
 
-        var mensajeSeguro = SanitizarDetalle(excepcion.Message);
+        // Ningún Message se copia: puede llevar datos personales o secretos que no reconoce un patrón.
+        var mensajeSeguro = excepcion is SqliteException sqlite
+            ? string.Create(
+                CultureInfo.InvariantCulture,
+                $"código de motor {sqlite.SqliteErrorCode}/{sqlite.SqliteExtendedErrorCode}")
+            : string.Empty;
         var tipoOriginal = excepcion.GetType().FullName ?? excepcion.GetType().Name;
 
         if (excepcion is AggregateException agregada && agregada.InnerExceptions.Count > 1)
@@ -172,11 +182,37 @@ public sealed partial class ModuloComun : IModuloServicio
                 .Where(static e => e is not null)
                 .Cast<Exception>()
                 .ToArray();
-            return new ExcepcionSanitizada(tipoOriginal, mensajeSeguro, excepcion.StackTrace, internas.FirstOrDefault(), internas);
+            return new ExcepcionSanitizada(tipoOriginal, mensajeSeguro, ConstruirTrazaSegura(excepcion), internas.FirstOrDefault(), internas);
         }
 
         var interna = SanitizarExcepcion(excepcion.InnerException, profundidad + 1);
-        return new ExcepcionSanitizada(tipoOriginal, mensajeSeguro, excepcion.StackTrace, interna, []);
+        return new ExcepcionSanitizada(tipoOriginal, mensajeSeguro, ConstruirTrazaSegura(excepcion), interna, []);
+    }
+
+    /// <summary>
+    /// Reconstruye la traza solo con marcos propios (tipo, método y línea), sin texto libre ni rutas
+    /// de la traza original (U-01 CA-14).
+    /// </summary>
+    private static string? ConstruirTrazaSegura(Exception excepcion)
+    {
+        try
+        {
+            var marcos = new StackTrace(excepcion, fNeedFileInfo: true)
+                .GetFrames()
+                .Select(static marco => (Metodo: DiagnosticMethodInfo.Create(marco), Linea: marco.GetFileLineNumber()))
+                .Where(static m => m.Metodo?.DeclaringTypeName.StartsWith("SICAFIN.", StringComparison.Ordinal) == true)
+                .Select(static m => string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"   en {m.Metodo!.DeclaringTypeName}.{m.Metodo.Name} (línea {m.Linea})"));
+
+            var traza = string.Join(Environment.NewLine, marcos);
+            return traza.Length == 0 ? null : traza;
+        }
+        catch (Exception)
+        {
+            // Registrar un fallo nunca puede reemplazar el error original.
+            return null;
+        }
     }
 
     [LoggerMessage(EventId = 2001, Level = LogLevel.Warning, Message = "Rechazo de base de datos traducido al código {Codigo} (motor {CodigoMotor}): {Detalle}.")]
@@ -199,11 +235,11 @@ public sealed partial class ModuloComun : IModuloServicio
     private sealed class ExcepcionSanitizada(
         string tipoOriginal,
         string mensajeSeguro,
-        string? trazaOriginal,
+        string? trazaSegura,
         Exception? interna,
         Exception[] internasAdicionales) : Exception(mensajeSeguro, interna)
     {
-        public override string? StackTrace => trazaOriginal;
+        public override string? StackTrace => trazaSegura;
 
         public override string ToString()
         {
@@ -232,9 +268,9 @@ public sealed partial class ModuloComun : IModuloServicio
                     .Append("   --- End of inner exception stack trace ---");
             }
 
-            if (!string.IsNullOrWhiteSpace(trazaOriginal))
+            if (trazaSegura is not null)
             {
-                sb.Append(Environment.NewLine).Append(trazaOriginal);
+                sb.Append(Environment.NewLine).Append(trazaSegura);
             }
 
             return sb.ToString();
