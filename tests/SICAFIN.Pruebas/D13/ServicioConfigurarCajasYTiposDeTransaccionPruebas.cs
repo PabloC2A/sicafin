@@ -429,7 +429,8 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 [
                     ("alta fuera del catálogo", string.Empty, "REMESA_EXTERIOR", ModuloTransaccionTes, NaturalezaTransaccionIngreso, "E-TES-TIPO-NO-PERMITIDO"),
                     ("alta que repite una categoría no permitida", string.Empty, "MULTA", ModuloTransaccionPer, NaturalezaTransaccionIngreso, "E-TES-TIPO-NO-PERMITIDO"),
-                    ("edición de MULTA", TipoMultaId, "MULTA", ModuloTransaccionPer, NaturalezaTransaccionIngreso, "E-TES-TIPO-NO-PERMITIDO"),
+                    ("alta que repite un código permitido", string.Empty, "RET_AHO", ModuloTransaccionAho, NaturalezaTransaccionEgreso, "E-TES-TIPO-NO-PERMITIDO"),
+                    ("edición de MULTA", TipoMultaId,"MULTA", ModuloTransaccionPer, NaturalezaTransaccionIngreso, "E-TES-TIPO-NO-PERMITIDO"),
                     ("edición de PAGO_NOMINA", TipoPagoNominaId, "PAGO_NOMINA", ModuloTransaccionTes, NaturalezaTransaccionEgreso, "E-TES-TIPO-NO-PERMITIDO"),
                     ("cambio de código de un tipo permitido", TipoRetAhoId, "REMESA_EXTERIOR", ModuloTransaccionAho, NaturalezaTransaccionEgreso, "E-TES-TIPO-CODIGO-INMUTABLE"),
                 ];
