@@ -137,6 +137,35 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     /// <summary>Información de la pantalla.</summary>
     public IReadOnlyList<string> Permisos { get; } = ["d8.mantener_plan_de_cuentas_y_matriz_contable"];
 
+    /// <summary>Formulario visible, seleccionado desde el menú de Contabilidad.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TituloSeccion), nameof(MostrarCuenta), nameof(MostrarMatriz), nameof(MostrarNomina), nameof(MostrarImportacion))]
+    public partial SeccionContable SeccionActiva { get; internal set; }
+
+    /// <summary>Título del formulario visible.</summary>
+    public string TituloSeccion => NombreSeccion(SeccionActiva);
+
+    /// <summary>Presenta el mantenimiento de cuentas.</summary>
+    public bool MostrarCuenta => SeccionActiva == SeccionContable.Cuenta;
+
+    /// <summary>Presenta la matriz contable.</summary>
+    public bool MostrarMatriz => SeccionActiva == SeccionContable.Matriz;
+
+    /// <summary>Presenta el formulario de conceptos de nómina.</summary>
+    public bool MostrarNomina => SeccionActiva == SeccionContable.Nomina;
+
+    /// <summary>Presenta la importación del plan de cuentas.</summary>
+    public bool MostrarImportacion => SeccionActiva == SeccionContable.Importacion;
+
+    internal static string NombreSeccion(SeccionContable seccion) => seccion switch
+    {
+        SeccionContable.Cuenta => "Cuentas contables",
+        SeccionContable.Matriz => "Matriz contable",
+        SeccionContable.Nomina => "Conceptos de nómina",
+        SeccionContable.Importacion => "Importar plan de cuentas",
+        _ => throw new ArgumentOutOfRangeException(nameof(seccion)),
+    };
+
     internal override string RolRequerido => "CONTADOR";
     /// <summary>Opciones disponibles para el formulario.</summary>
     public IReadOnlyList<OpcionContable> Naturalezas { get; } = [new("D", "Deudora"), new("A", "Acreedora")];
@@ -179,6 +208,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     /// <inheritdoc />
     protected override void AlCambiarUsuario()
     {
+        SeccionActiva = SeccionContable.Cuenta;
         _generacion++;
         Cancelar();
     }

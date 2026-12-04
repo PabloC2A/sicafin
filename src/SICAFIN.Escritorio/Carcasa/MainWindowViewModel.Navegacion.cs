@@ -135,4 +135,16 @@ public sealed partial class MainWindowViewModel
             PantallaActiva = pantalla;
         }
     }
+
+    [RelayCommand]
+    private void AbrirSeccionContable(SeccionContable seccion)
+    {
+        if (!Enum.IsDefined(seccion) || PantallasMenuContabilidad.OfType<PantallaContabilidadViewModel>().FirstOrDefault() is not { } contabilidad)
+        {
+            return;
+        }
+
+        contabilidad.SeccionActiva = seccion;
+        AbrirPantalla(contabilidad);
+    }
 }

@@ -87,7 +87,7 @@ public sealed partial class BarraSuperior : UserControl
         }
 
         PoblarMenuInstitucion(_modelo);
-        PoblarMenuPlano("MenuContabilidad", _modelo.PantallasMenuContabilidad, _modelo);
+        PoblarMenuContabilidad(_modelo);
         PoblarMenuAdministracion(_modelo);
     }
 
@@ -121,17 +121,40 @@ public sealed partial class BarraSuperior : UserControl
         flyout.Items.Add(socios);
     }
 
-    private void PoblarMenuPlano(string nombreBoton, IReadOnlyList<IPantalla> pantallas, MainWindowViewModel modelo)
+    private void PoblarMenuContabilidad(MainWindowViewModel modelo)
     {
-        if (this.FindControl<Button>(nombreBoton)?.Flyout is not MenuFlyout flyout)
+        if (this.FindControl<Button>("MenuContabilidad")?.Flyout is not MenuFlyout flyout)
         {
             return;
         }
 
         flyout.Items.Clear();
-        foreach (var pantalla in pantallas)
+        if (!modelo.TieneMenuContabilidad)
         {
-            flyout.Items.Add(CrearElementoPantalla(pantalla, modelo));
+            return;
+        }
+
+        foreach (var seccion in Enum.GetValues<SeccionContable>())
+        {
+            flyout.Items.Add(new MenuItem
+            {
+                Header = new EtiquetaIcono
+                {
+                    Icono = seccion switch
+                    {
+                        SeccionContable.Cuenta => MaterialIconKind.BookSearchOutline,
+                        SeccionContable.Matriz => MaterialIconKind.Calculator,
+                        SeccionContable.Nomina => MaterialIconKind.FileDocumentOutline,
+                        _ => MaterialIconKind.UploadOutline,
+                    },
+                    Texto = PantallaContabilidadViewModel.NombreSeccion(seccion),
+                    TamanoIcono = 18,
+                    Separacion = 10,
+                    Negrita = false,
+                },
+                Command = modelo.AbrirSeccionContableCommand,
+                CommandParameter = seccion,
+            });
         }
     }
 
@@ -145,7 +168,13 @@ public sealed partial class BarraSuperior : UserControl
         flyout.Items.Clear();
         AgregarSubmenuSiTiene(flyout, "Usuarios", modelo.PantallasAdminSeguridad, modelo);
         AgregarSubmenuSiTiene(flyout, "Organización", modelo.PantallasAdminOrganizacion, modelo);
-        AgregarSubmenuSiTiene(flyout, "Sistema", modelo.PantallasAdminCatalogos, modelo);
+        var catalogos = modelo.PantallasAdminCatalogos.OrderBy(p => p switch
+        {
+            PantallaCatalogosExternosViewModel => 0,
+            PantallaCargarCatalogoViewModel => 1,
+            _ => 2,
+        }).ToArray();
+        AgregarSubmenuSiTiene(flyout, "Sistema", catalogos, modelo);
         AgregarSubmenuSiTiene(flyout, "Productos", modelo.PantallasAdminProductos, modelo);
     }
 
