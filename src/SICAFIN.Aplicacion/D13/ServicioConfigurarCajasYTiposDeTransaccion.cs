@@ -23,9 +23,10 @@ public sealed record CajaEntrada(
     long LimiteEfectivoCentavos);
 
 /// <summary>
-/// Datos de entrada libres de dominio para crear o actualizar un tipo de transacción en
-/// <c>tes_tipo_transaccion</c> (<c>SCRUM-35</c>). Si <see cref="TipoId"/> es nulo o vacío, se crea
-/// un nuevo registro.
+/// Datos de entrada libres de dominio para configurar un tipo de transacción del catálogo
+/// (<c>tes_tipo_transaccion</c>, <c>SCRUM-35</c>). La elegibilidad normativa no es una entrada: la
+/// resuelve el servidor desde el catálogo, que es cerrado (<c>Art. 316</c>); por ello un
+/// <see cref="TipoId"/> nulo o vacío se rechaza.
 /// </summary>
 public sealed record TipoTransaccionEntrada(
     Guid? TipoId,
@@ -33,7 +34,6 @@ public sealed record TipoTransaccionEntrada(
     string Modulo,
     string Naturaleza,
     bool AfectaEfectivo,
-    bool PermitidaNorma,
     bool RequiereDobleFirma,
     long MontoDobleFirmaCentavos);
 
@@ -81,8 +81,8 @@ public sealed record RespuestaServicioCajasYTipos<T>(
 
 /// <summary>
 /// Caso de uso <c>CU-D13.4 Configurar cajas y tipos de transacción</c> (<c>SD-D13.4</c>, <c>SCRUM-35</c>):
-/// registra y actualiza cajas, fondos (<c>S-06</c>) y tipos de transacción permitidos por la norma
-/// con sus reglas de doble firma (<c>R-03</c>), en una única transacción <c>BEGIN IMMEDIATE</c>.
+/// registra y actualiza cajas y fondos (<c>S-06</c>) y configura los tipos de transacción permitidos
+/// del catálogo con sus reglas de doble firma (<c>R-03</c>), en una única transacción <c>BEGIN IMMEDIATE</c>.
 /// </summary>
 public sealed class ServicioConfigurarCajasYTiposDeTransaccion
 {
@@ -437,6 +437,13 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccion
         TipoTransaccionEntrada entrada,
         CancellationToken ct)
     {
+        if (entrada.TipoId is not { } tipoId || tipoId == Guid.Empty)
+        {
+            return Error.Funcional(
+                TipoTransaccion.CodigoNoPermitido,
+                "El catálogo de tipos de transacción es cerrado según la normativa vigente: solo puede configurar un tipo permitido ya registrado.");
+        }
+
         var modulo = TipoTransaccion.ParsearModulo(entrada.Modulo);
         if (modulo.EsFallo)
         {
@@ -449,54 +456,6 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccion
             return naturaleza.Error;
         }
 
-        var montoDobleFirma = Dinero.DeCentavos(entrada.MontoDobleFirmaCentavos);
-        return entrada.TipoId is { } tipoId && tipoId != Guid.Empty
-            ? await ActualizarTipoAsync(tx, tipoId, entrada, modulo.Valor, naturaleza.Valor, montoDobleFirma, ct).ConfigureAwait(false)
-            : await InsertarTipoAsync(tx, entrada, modulo.Valor, naturaleza.Valor, montoDobleFirma, ct).ConfigureAwait(false);
-    }
-
-    private async Task<Resultado<TipoTransaccion>> InsertarTipoAsync(
-        ITransaccionUnidadDeTrabajo tx,
-        TipoTransaccionEntrada entrada,
-        ModuloTransaccion modulo,
-        NaturalezaTransaccion naturaleza,
-        Dinero montoDobleFirma,
-        CancellationToken ct)
-    {
-        var creacion = TipoTransaccion.Crear(
-            Guid.CreateVersion7(),
-            entrada.Codigo,
-            modulo,
-            naturaleza,
-            entrada.AfectaEfectivo,
-            entrada.PermitidaNorma,
-            entrada.RequiereDobleFirma,
-            montoDobleFirma);
-        if (creacion.EsFallo)
-        {
-            return creacion.Error;
-        }
-
-        if (await _tiposTransaccion.ObtenerPorCodigo(tx, creacion.Valor.Codigo, ct).ConfigureAwait(false) is not null)
-        {
-            return Error.Funcional(
-                CodigosError.PersistenciaDuplicado,
-                $"Ya existe un tipo de transacción registrado con el código '{creacion.Valor.Codigo}'.");
-        }
-
-        await _tiposTransaccion.Insertar(tx, creacion.Valor, ct).ConfigureAwait(false);
-        return creacion.Valor;
-    }
-
-    private async Task<Resultado<TipoTransaccion>> ActualizarTipoAsync(
-        ITransaccionUnidadDeTrabajo tx,
-        Guid tipoId,
-        TipoTransaccionEntrada entrada,
-        ModuloTransaccion modulo,
-        NaturalezaTransaccion naturaleza,
-        Dinero montoDobleFirma,
-        CancellationToken ct)
-    {
         var existente = await _tiposTransaccion.ObtenerPorId(tx, tipoId, ct).ConfigureAwait(false);
         if (existente is null)
         {
@@ -505,23 +464,14 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccion
 
         var actualizacion = existente.Actualizar(
             entrada.Codigo,
-            modulo,
-            naturaleza,
+            modulo.Valor,
+            naturaleza.Valor,
             entrada.AfectaEfectivo,
-            entrada.PermitidaNorma,
             entrada.RequiereDobleFirma,
-            montoDobleFirma);
+            Dinero.DeCentavos(entrada.MontoDobleFirmaCentavos));
         if (actualizacion.EsFallo)
         {
             return actualizacion.Error;
-        }
-
-        var colision = await _tiposTransaccion.ObtenerPorCodigo(tx, existente.Codigo, ct).ConfigureAwait(false);
-        if (colision is not null && colision.TipoId != existente.TipoId)
-        {
-            return Error.Funcional(
-                CodigosError.PersistenciaDuplicado,
-                $"Ya existe otro tipo de transacción registrado con el código '{existente.Codigo}'.");
         }
 
         await _tiposTransaccion.Actualizar(tx, existente, ct).ConfigureAwait(false);
@@ -651,7 +601,6 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccion
                 Modulo = (t.Modulo ?? string.Empty).Trim().ToUpperInvariant(),
                 Naturaleza = NormalizarNaturalezaHuella(t.Naturaleza),
                 t.AfectaEfectivo,
-                t.PermitidaNorma,
                 t.RequiereDobleFirma,
                 t.MontoDobleFirmaCentavos,
             }).ToArray(),

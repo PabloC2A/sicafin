@@ -39,14 +39,17 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
     private const string RolAuditorId = "52eb93ee-18da-5c06-bc11-6359f09e6550";
     private const string PermisoConfigurarInstitucion = "d13.configurar_institucion_y_oficinas";
     private const string PermisoConfigurarCajasYTipos = "d13.configurar_cajas_y_tipos_de_transaccion";
-    private const string TipoDepAhoId = "2dd7baee-1f47-547f-a714-53cb4ad3d8e7";
     private const string TipoRetAhoId = "b2b741e1-404d-5647-8ca0-f06f78a8189f";
+    private const string TipoDesembolsoId = "ad587c0a-9859-5bee-bdda-c46d1804bea0";
+    private const string TipoMultaId = "2a822da0-1da8-5880-b91d-82473a3949ee";
+    private const string TipoPagoNominaId = "da908d70-8fa5-51f7-9fdf-9f71096a3038";
     private const string ContraseniaPrueba = "Clave!Cajas#2026";
 
     private const int TipoErrorFuncional = 1;
     private const int TipoCajaVentanilla = 1;
     private const int TipoCajaFondo = 2;
     private const int ModuloTransaccionAho = 1;
+    private const int ModuloTransaccionCre = 2;
     private const int ModuloTransaccionPer = 3;
     private const int ModuloTransaccionTes = 4;
     private const int NaturalezaTransaccionIngreso = 1;
@@ -92,23 +95,14 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                     ],
                     [
                         CrearTipoTransaccionEntrada(
-                            string.Empty,
-                            "REMESA_EXTERIOR",
-                            ModuloTransaccionTes,
-                            NaturalezaTransaccionIngreso,
-                            afectaEfectivo: true,
+                            TipoDesembolsoId,
+                            "DESEMB",
+                            ModuloTransaccionCre,
+                            NaturalezaTransaccionEgreso,
+                            afectaEfectivo: false,
                             permitidaNorma: true,
                             requiereDobleFirma: true,
                             montoDobleFirmaCentavos: 100_000L),
-                        CrearTipoTransaccionEntrada(
-                            string.Empty,
-                            "COBRO_COMISION",
-                            ModuloTransaccionPer,
-                            NaturalezaTransaccionIngreso,
-                            afectaEfectivo: true,
-                            permitidaNorma: true,
-                            requiereDobleFirma: false,
-                            montoDobleFirmaCentavos: 0L),
                         CrearTipoTransaccionEntrada(
                             TipoRetAhoId,
                             "RET_AHO",
@@ -137,15 +131,14 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 Assert.Equal(1_500_000L, LeerCentavos(fondoResp, "limite_efectivo"));
 
                 var tiposResp = LeerLista(respuestaAlta, "tipos_transaccion");
-                var remesaResp = Assert.Single(tiposResp, t => LeerTexto(t, "codigo") == "REMESA_EXTERIOR");
-                var remesaIdTexto = LeerTexto(remesaResp, "tipo_id");
-                Assert.True(Guid.TryParseExact(remesaIdTexto, "D", out var remesaId) && remesaId != Guid.Empty);
-                Assert.Equal(ModuloTransaccionTes, LeerInt(remesaResp, "modulo"));
-                Assert.Equal(NaturalezaTransaccionIngreso, LeerInt(remesaResp, "naturaleza"));
-                Assert.True(LeerBool(remesaResp, "afecta_efectivo"));
-                Assert.True(LeerBool(remesaResp, "permitida_norma"));
-                Assert.True(LeerBool(remesaResp, "requiere_doble_firma"));
-                Assert.Equal(100_000L, LeerCentavos(remesaResp, "monto_doble_firma"));
+                var desembolsoResp = Assert.Single(tiposResp, t => LeerTexto(t, "codigo") == "DESEMB");
+                Assert.Equal(TipoDesembolsoId, LeerTexto(desembolsoResp, "tipo_id"));
+                Assert.Equal(ModuloTransaccionCre, LeerInt(desembolsoResp, "modulo"));
+                Assert.Equal(NaturalezaTransaccionEgreso, LeerInt(desembolsoResp, "naturaleza"));
+                Assert.False(LeerBool(desembolsoResp, "afecta_efectivo"));
+                Assert.True(LeerBool(desembolsoResp, "permitida_norma"));
+                Assert.True(LeerBool(desembolsoResp, "requiere_doble_firma"));
+                Assert.Equal(100_000L, LeerCentavos(desembolsoResp, "monto_doble_firma"));
 
                 var retAhoResp = Assert.Single(tiposResp, t => LeerTexto(t, "codigo") == "RET_AHO");
                 Assert.Equal(TipoRetAhoId, LeerTexto(retAhoResp, "tipo_id"));
@@ -173,16 +166,17 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                     Assert.Equal((oficinaId, "VENTANILLA", 300_000L), (cajasBd[ventanillaIdTexto].OficinaId, cajasBd[ventanillaIdTexto].Tipo, cajasBd[ventanillaIdTexto].LimiteEfectivo));
                     Assert.Equal((oficinaId, "FONDO", 1_500_000L), (cajasBd[fondoIdTexto].OficinaId, cajasBd[fondoIdTexto].Tipo, cajasBd[fondoIdTexto].LimiteEfectivo));
 
-                    Assert.Equal(tiposIniciales + 2, await cn.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_tipo_transaccion;"));
-                    var remesaBd = await cn.QuerySingleAsync<(string TipoId, string Modulo, string Naturaleza, long AfectaEfectivo, long PermitidaNorma, long RequiereDobleFirma, long MontoDobleFirma)>(
+                    Assert.Equal(tiposIniciales, await cn.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_tipo_transaccion;"));
+                    var desembolsoBd = await cn.QuerySingleAsync<(string Modulo, string Naturaleza, long AfectaEfectivo, long PermitidaNorma, long RequiereDobleFirma, long MontoDobleFirma)>(
                         """
-                        SELECT tipo_id AS TipoId, modulo AS Modulo, naturaleza AS Naturaleza,
+                        SELECT modulo AS Modulo, naturaleza AS Naturaleza,
                                afecta_efectivo AS AfectaEfectivo, permitida_norma AS PermitidaNorma,
                                requiere_doble_firma AS RequiereDobleFirma, monto_doble_firma AS MontoDobleFirma
                         FROM tes_tipo_transaccion
-                        WHERE codigo = 'REMESA_EXTERIOR';
-                        """);
-                    Assert.Equal((remesaIdTexto, "TES", "I", 1L, 1L, 1L, 100_000L), remesaBd);
+                        WHERE tipo_id = @id;
+                        """,
+                        new { id = TipoDesembolsoId });
+                    Assert.Equal(("CRE", "E", 0L, 1L, 1L, 100_000L), desembolsoBd);
 
                     var retAhoBd = await cn.QuerySingleAsync<(long RequiereDobleFirma, long MontoDobleFirma)>(
                         "SELECT requiere_doble_firma AS RequiereDobleFirma, monto_doble_firma AS MontoDobleFirma FROM tes_tipo_transaccion WHERE tipo_id = @id;",
@@ -202,9 +196,8 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 Assert.Equal(2, cajasListadas.Length);
                 Assert.Equal(300_000L, LeerCentavos(Assert.Single(cajasListadas, c => LeerTexto(c, "caja_id") == ventanillaIdTexto), "limite_efectivo"));
                 Assert.Equal(1_500_000L, LeerCentavos(Assert.Single(cajasListadas, c => LeerTexto(c, "caja_id") == fondoIdTexto), "limite_efectivo"));
-                Assert.Equal((int)(tiposIniciales + 2), tiposListados.Length);
-                Assert.Contains(tiposListados, t => LeerTexto(t, "codigo") == "REMESA_EXTERIOR" && LeerCentavos(t, "monto_doble_firma") == 100_000L);
-                Assert.Contains(tiposListados, t => LeerTexto(t, "codigo") == "COBRO_COMISION" && !LeerBool(t, "requiere_doble_firma") && LeerCentavos(t, "monto_doble_firma") == 0L);
+                Assert.Equal((int)tiposIniciales, tiposListados.Length);
+                Assert.Contains(tiposListados, t => LeerTexto(t, "codigo") == "DESEMB" && LeerCentavos(t, "monto_doble_firma") == 100_000L);
                 Assert.Contains(tiposListados, t => LeerTexto(t, "codigo") == "RET_AHO" && LeerCentavos(t, "monto_doble_firma") == 50_000L);
                 Assert.Contains(tiposListados, t => LeerTexto(t, "codigo") == "MULTA" && !LeerBool(t, "permitida_norma"));
 
@@ -218,7 +211,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 var tiposPermitidos = LeerLista(listadoSoloPermitidos, "tipos_transaccion");
                 Assert.All(tiposPermitidos, t => Assert.True(LeerBool(t, "permitida_norma")));
                 Assert.DoesNotContain(tiposPermitidos, t => LeerTexto(t, "codigo") is "MULTA" or "PAGO_NOMINA");
-                Assert.Contains(tiposPermitidos, t => LeerTexto(t, "codigo") == "REMESA_EXTERIOR");
+                Assert.Contains(tiposPermitidos, t => LeerTexto(t, "codigo") == "DESEMB");
 
                 var listadoOtraOficina = await ListarCajasAsync(
                     invocador,
@@ -239,10 +232,10 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                     Assert.Equal(1L, await cnAud.ExecuteScalarAsync<long>(
                         "SELECT COUNT(*) FROM aud_bitacora_auditoria WHERE tabla = 'tes_caja' AND accion = 'UPDATE' AND sesion_usuario_id = @sid;",
                         new { sid = sesionAdminId }));
-                    Assert.Equal(2L, await cnAud.ExecuteScalarAsync<long>(
+                    Assert.Equal(0L, await cnAud.ExecuteScalarAsync<long>(
                         "SELECT COUNT(*) FROM aud_bitacora_auditoria WHERE tabla = 'tes_tipo_transaccion' AND accion = 'INSERT' AND sesion_usuario_id = @sid;",
                         new { sid = sesionAdminId }));
-                    Assert.Equal(1L, await cnAud.ExecuteScalarAsync<long>(
+                    Assert.Equal(2L, await cnAud.ExecuteScalarAsync<long>(
                         "SELECT COUNT(*) FROM aud_bitacora_auditoria WHERE tabla = 'tes_tipo_transaccion' AND accion = 'UPDATE' AND sesion_usuario_id = @sid;",
                         new { sid = sesionAdminId }));
                 }
@@ -276,10 +269,10 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                     [],
                     [
                         CrearTipoTransaccionEntrada(
-                            string.Empty,
-                            "SIN_INSTITUCION",
-                            ModuloTransaccionTes,
-                            NaturalezaTransaccionIngreso,
+                            TipoRetAhoId,
+                            "RET_AHO",
+                            ModuloTransaccionAho,
+                            NaturalezaTransaccionEgreso,
                             afectaEfectivo: true,
                             permitidaNorma: true,
                             requiereDobleFirma: false,
@@ -313,10 +306,10 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                     [CrearCajaEntrada(string.Empty, Guid.CreateVersion7().ToString("D"), TipoCajaVentanilla, 100_000L)],
                     [
                         CrearTipoTransaccionEntrada(
-                            string.Empty,
-                            "LOTE_ATOMICO_FALLIDO",
-                            ModuloTransaccionTes,
-                            NaturalezaTransaccionIngreso,
+                            TipoRetAhoId,
+                            "RET_AHO",
+                            ModuloTransaccionAho,
+                            NaturalezaTransaccionEgreso,
                             afectaEfectivo: false,
                             permitidaNorma: true,
                             requiereDobleFirma: false,
@@ -337,7 +330,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
     [Fact]
     [Trait("Criterio", "SCRUM-35/CA-1")]
     [Trait("Criterio", "SCRUM-35/CA-3")]
-    public async Task ConfigurarCajasYTiposTransaccion_ReglaNormativaDobleFirmaYMontosNegativos_RechazaSinModificarBase()
+    public async Task ConfigurarCajasYTiposTransaccion_ReglaDobleFirmaYMontosNegativos_RechazaSinModificarBase()
     {
         var ct = TestContext.Current.CancellationToken;
         var (rutaCifrada, claveBase) = PrepararBaseCifradaConTerritorioYUsuarios();
@@ -356,53 +349,15 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
             {
                 var oficinaId = await ConfigurarInstitucionBaseAsync(invocador, tokenAdmin, ct);
 
-                // 1. Nuevo tipo con permitida_norma = false (junto a una caja válida para comprobar atomicidad).
-                var solNoPermitidoNuevo = CrearSolicitudConfigurar(
-                    NuevoComandoId(),
-                    [CrearCajaEntrada(string.Empty, oficinaId, TipoCajaVentanilla, 200_000L)],
-                    [
-                        CrearTipoTransaccionEntrada(
-                            string.Empty,
-                            "TIPO_PROHIBIDO",
-                            ModuloTransaccionPer,
-                            NaturalezaTransaccionIngreso,
-                            afectaEfectivo: true,
-                            permitidaNorma: false,
-                            requiereDobleFirma: false,
-                            montoDobleFirmaCentavos: 0L),
-                    ]);
-
-                var respNoPermitidoNuevo = await ConfigurarCajasAsync(invocador, solNoPermitidoNuevo, tokenAdmin, ct);
-                AssertErrorFuncional(respNoPermitidoNuevo, "E-TES-TIPO-NO-PERMITIDO");
-
-                // 2. Actualización intentando desactivar permitida_norma en tipo existente.
-                var solNoPermitidoExistente = CrearSolicitudConfigurar(
-                    NuevoComandoId(),
-                    [],
-                    [
-                        CrearTipoTransaccionEntrada(
-                            TipoDepAhoId,
-                            "DEP_AHO",
-                            ModuloTransaccionAho,
-                            NaturalezaTransaccionIngreso,
-                            afectaEfectivo: true,
-                            permitidaNorma: false,
-                            requiereDobleFirma: false,
-                            montoDobleFirmaCentavos: 0L),
-                    ]);
-
-                var respNoPermitidoExistente = await ConfigurarCajasAsync(invocador, solNoPermitidoExistente, tokenAdmin, ct);
-                AssertErrorFuncional(respNoPermitidoExistente, "E-TES-TIPO-NO-PERMITIDO");
-
-                // 3. R-03: requiere_doble_firma = false con monto_doble_firma > 0.
+                // 1. R-03 (junto a una caja válida para comprobar atomicidad): requiere_doble_firma = false con monto_doble_firma > 0.
                 var solDobleFirmaInconsistente = CrearSolicitudConfigurar(
                     NuevoComandoId(),
                     [CrearCajaEntrada(string.Empty, oficinaId, TipoCajaFondo, 500_000L)],
                     [
                         CrearTipoTransaccionEntrada(
-                            string.Empty,
-                            "DOBLE_FIRMA_INVALIDA",
-                            ModuloTransaccionTes,
+                            TipoRetAhoId,
+                            "RET_AHO",
+                            ModuloTransaccionAho,
                             NaturalezaTransaccionEgreso,
                             afectaEfectivo: true,
                             permitidaNorma: true,
@@ -413,7 +368,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 var respDobleFirma = await ConfigurarCajasAsync(invocador, solDobleFirmaInconsistente, tokenAdmin, ct);
                 AssertErrorFuncional(respDobleFirma, "E-TES-DOBLE-FIRMA-INCONSISTENTE");
 
-                // 4. limite_efectivo < 0.
+                // 2. limite_efectivo < 0.
                 var solLimiteNegativo = CrearSolicitudConfigurar(
                     NuevoComandoId(),
                     [CrearCajaEntrada(string.Empty, oficinaId, TipoCajaVentanilla, -1L)],
@@ -422,15 +377,15 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 var respLimiteNegativo = await ConfigurarCajasAsync(invocador, solLimiteNegativo, tokenAdmin, ct);
                 AssertErrorFuncional(respLimiteNegativo);
 
-                // 5. monto_doble_firma < 0.
+                // 3. monto_doble_firma < 0.
                 var solMontoNegativo = CrearSolicitudConfigurar(
                     NuevoComandoId(),
                     [],
                     [
                         CrearTipoTransaccionEntrada(
-                            string.Empty,
-                            "MONTO_NEGATIVO",
-                            ModuloTransaccionTes,
+                            TipoRetAhoId,
+                            "RET_AHO",
+                            ModuloTransaccionAho,
                             NaturalezaTransaccionEgreso,
                             afectaEfectivo: true,
                             permitidaNorma: true,
@@ -439,17 +394,112 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                     ]);
 
                 var respMontoNegativo = await ConfigurarCajasAsync(invocador, solMontoNegativo, tokenAdmin, ct);
-                AssertErrorFuncional(respMontoNegativo);
+                AssertErrorFuncional(respMontoNegativo, "E-TES-DOBLE-FIRMA-MONTO-INVALIDO");
 
                 using var cn = fabrica.Abrir();
                 Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_caja;"));
                 Assert.Equal(tiposIniciales, await cn.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_tipo_transaccion;"));
-                Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
-                    "SELECT permitida_norma FROM tes_tipo_transaccion WHERE tipo_id = @id;",
-                    new { id = TipoDepAhoId }));
+                Assert.Equal((1L, 0L), await cn.QuerySingleAsync<(long, long)>(
+                    "SELECT requiere_doble_firma, monto_doble_firma FROM tes_tipo_transaccion WHERE tipo_id = @id;",
+                    new { id = TipoRetAhoId }));
                 Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
             },
             ct);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-35/CA-1")]
+    [Trait("Criterio", "SCRUM-35/CA-3")]
+    public async Task ConfigurarCajasYTiposTransaccion_CategoriaNoPermitidaEnAltaOEdicion_RechazaSinCambiosNiAuditoriaDeExito()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (rutaCifrada, claveBase) = PrepararBaseCifradaConTerritorioYUsuarios();
+        var fabrica = AbrirFabricaCifrada(rutaCifrada, claveBase);
+
+        await ConClienteGrpcAsync(
+            rutaCifrada,
+            claveBase,
+            async (invocador, tokenAdmin, _) =>
+            {
+                var oficinaId = await ConfigurarInstitucionBaseAsync(invocador, tokenAdmin, ct);
+                var antes = LeerEstadoConfiguracion(fabrica);
+
+                // El cliente declara permitida_norma = true: la elegibilidad la decide el catálogo del servidor.
+                (string Caso, string TipoId, string Codigo, int Modulo, int Naturaleza, string CodigoError)[] intentos =
+                [
+                    ("alta fuera del catálogo", string.Empty, "REMESA_EXTERIOR", ModuloTransaccionTes, NaturalezaTransaccionIngreso, "E-TES-TIPO-NO-PERMITIDO"),
+                    ("alta que repite una categoría no permitida", string.Empty, "MULTA", ModuloTransaccionPer, NaturalezaTransaccionIngreso, "E-TES-TIPO-NO-PERMITIDO"),
+                    ("edición de MULTA", TipoMultaId, "MULTA", ModuloTransaccionPer, NaturalezaTransaccionIngreso, "E-TES-TIPO-NO-PERMITIDO"),
+                    ("edición de PAGO_NOMINA", TipoPagoNominaId, "PAGO_NOMINA", ModuloTransaccionTes, NaturalezaTransaccionEgreso, "E-TES-TIPO-NO-PERMITIDO"),
+                    ("cambio de código de un tipo permitido", TipoRetAhoId, "REMESA_EXTERIOR", ModuloTransaccionAho, NaturalezaTransaccionEgreso, "E-TES-TIPO-CODIGO-INMUTABLE"),
+                ];
+
+                foreach (var intento in intentos)
+                {
+                    var solicitud = CrearSolicitudConfigurar(
+                        NuevoComandoId(),
+                        [CrearCajaEntrada(string.Empty, oficinaId, TipoCajaVentanilla, 200_000L)],
+                        [
+                            CrearTipoTransaccionEntrada(
+                                intento.TipoId,
+                                intento.Codigo,
+                                intento.Modulo,
+                                intento.Naturaleza,
+                                afectaEfectivo: true,
+                                permitidaNorma: true,
+                                requiereDobleFirma: true,
+                                montoDobleFirmaCentavos: 10_000L),
+                        ]);
+
+                    var respuesta = await ConfigurarCajasAsync(invocador, solicitud, tokenAdmin, ct);
+
+                    Assert.False(LeerBool(respuesta, "exito"), intento.Caso);
+                    AssertErrorFuncional(respuesta, intento.CodigoError);
+                    Assert.Equal(antes, LeerEstadoConfiguracion(fabrica));
+                }
+
+                // CA-1: un tipo permitido del catálogo se configura sin que el cliente declare la norma.
+                var permitida = CrearSolicitudConfigurar(
+                    NuevoComandoId(),
+                    [],
+                    [
+                        CrearTipoTransaccionEntrada(
+                            TipoRetAhoId,
+                            "RET_AHO",
+                            ModuloTransaccionAho,
+                            NaturalezaTransaccionEgreso,
+                            afectaEfectivo: true,
+                            permitidaNorma: false,
+                            requiereDobleFirma: true,
+                            montoDobleFirmaCentavos: 75_000L),
+                    ]);
+
+                var respuestaPermitida = await ConfigurarCajasAsync(invocador, permitida, tokenAdmin, ct);
+
+                AssertExito(respuestaPermitida);
+                var retAho = Assert.Single(LeerLista(respuestaPermitida, "tipos_transaccion"));
+                Assert.True(LeerBool(retAho, "permitida_norma"));
+                Assert.Equal(75_000L, LeerCentavos(retAho, "monto_doble_firma"));
+            },
+            ct);
+    }
+
+    private static string LeerEstadoConfiguracion(FabricaConexiones fabrica)
+    {
+        using var cn = fabrica.Abrir();
+        return cn.ExecuteScalar<string>(
+            """
+            SELECT
+                (SELECT group_concat(fila, ';') FROM (
+                    SELECT concat_ws('|', tipo_id, codigo, modulo, naturaleza, afecta_efectivo,
+                                     permitida_norma, requiere_doble_firma, monto_doble_firma) AS fila
+                    FROM tes_tipo_transaccion ORDER BY tipo_id))
+                || '#cajas=' || (SELECT COUNT(*) FROM tes_caja)
+                || '#auditoria=' || (SELECT COUNT(*) FROM aud_bitacora_auditoria
+                                     WHERE tabla IN ('tes_caja', 'tes_tipo_transaccion', 'aud_comando_procesado'))
+                || '#comandos=' || (SELECT COUNT(*) FROM aud_comando_procesado
+                                    WHERE operacion = 'D13.ConfigurarCajasYTiposTransaccion');
+            """)!;
     }
 
     [Fact]
@@ -481,10 +531,10 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                         [CrearCajaEntrada(string.Empty, oficinaId, TipoCajaVentanilla, limiteEfectivoCentavos)],
                         [
                             CrearTipoTransaccionEntrada(
-                                string.Empty,
-                                "COBRO_SERVICIO",
-                                ModuloTransaccionTes,
-                                NaturalezaTransaccionIngreso,
+                                TipoRetAhoId,
+                                "RET_AHO",
+                                ModuloTransaccionAho,
+                                NaturalezaTransaccionEgreso,
                                 afectaEfectivo: true,
                                 permitidaNorma: true,
                                 requiereDobleFirma: true,
@@ -498,7 +548,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 using (var cn = fabrica.Abrir())
                 {
                     Assert.Equal(1L, await cn.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_caja;"));
-                    Assert.Equal(tiposIniciales + 1, await cn.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_tipo_transaccion;"));
+                    Assert.Equal(tiposIniciales, await cn.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_tipo_transaccion;"));
                     eventosDespuesPrimera = await cn.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM aud_bitacora_auditoria;");
                     Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
                         "SELECT COUNT(*) FROM aud_comando_procesado WHERE comando_id = @id;",
@@ -519,7 +569,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 using (var cnTrasRepeticion = fabrica.Abrir())
                 {
                     Assert.Equal(1L, await cnTrasRepeticion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_caja;"));
-                    Assert.Equal(tiposIniciales + 1, await cnTrasRepeticion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_tipo_transaccion;"));
+                    Assert.Equal(tiposIniciales, await cnTrasRepeticion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_tipo_transaccion;"));
                     Assert.Equal(eventosDespuesPrimera, await cnTrasRepeticion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM aud_bitacora_auditoria;"));
                     Assert.Equal(1L, await cnTrasRepeticion.ExecuteScalarAsync<long>(
                         "SELECT COUNT(*) FROM aud_comando_procesado WHERE comando_id = @id;",
@@ -536,7 +586,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
 
                 using var cnFinal = fabrica.Abrir();
                 Assert.Equal(1L, await cnFinal.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_caja;"));
-                Assert.Equal(tiposIniciales + 1, await cnFinal.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_tipo_transaccion;"));
+                Assert.Equal(tiposIniciales, await cnFinal.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_tipo_transaccion;"));
                 Assert.Equal(eventosDespuesPrimera, await cnFinal.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM aud_bitacora_auditoria;"));
                 Assert.Equal(0L, await cnFinal.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
             },

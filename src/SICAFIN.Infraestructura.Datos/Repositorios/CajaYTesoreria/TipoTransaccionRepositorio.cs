@@ -31,13 +31,6 @@ public sealed class TipoTransaccionRepositorio : ITipoTransaccionRepositorio
         LIMIT 1;
         """;
 
-    internal const string SqlObtenerPorCodigo = $"""
-        SELECT {Columnas}
-        FROM tes_tipo_transaccion
-        WHERE codigo = @codigo
-        LIMIT 1;
-        """;
-
     internal const string SqlListar = $"""
         SELECT {Columnas}
         FROM tes_tipo_transaccion
@@ -45,23 +38,11 @@ public sealed class TipoTransaccionRepositorio : ITipoTransaccionRepositorio
         ORDER BY modulo ASC, codigo ASC;
         """;
 
-    internal const string SqlInsertar = """
-        INSERT INTO tes_tipo_transaccion (
-            tipo_id, codigo, modulo, naturaleza, afecta_efectivo,
-            permitida_norma, requiere_doble_firma, monto_doble_firma
-        ) VALUES (
-            @tipoId, @codigo, @modulo, @naturaleza, @afectaEfectivo,
-            @permitidaNorma, @requiereDobleFirma, @montoDobleFirma
-        );
-        """;
-
     internal const string SqlActualizar = """
         UPDATE tes_tipo_transaccion
-        SET codigo = @codigo,
-            modulo = @modulo,
+        SET modulo = @modulo,
             naturaleza = @naturaleza,
             afecta_efectivo = @afectaEfectivo,
-            permitida_norma = @permitidaNorma,
             requiere_doble_firma = @requiereDobleFirma,
             monto_doble_firma = @montoDobleFirma
         WHERE tipo_id = @tipoId;
@@ -91,24 +72,6 @@ public sealed class TipoTransaccionRepositorio : ITipoTransaccionRepositorio
     }
 
     /// <inheritdoc />
-    public async Task<TipoTransaccion?> ObtenerPorCodigo(
-        ITransaccionUnidadDeTrabajo transaccion,
-        string codigo,
-        CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(transaccion);
-        ArgumentException.ThrowIfNullOrWhiteSpace(codigo);
-
-        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaTipoTransaccion>(
-            transaccion,
-            SqlObtenerPorCodigo,
-            new { codigo = codigo.Trim().ToUpperInvariant() },
-            ct).ConfigureAwait(false);
-
-        return fila is null ? null : Mapear(fila);
-    }
-
-    /// <inheritdoc />
     public async Task<IReadOnlyList<TipoTransaccion>> Listar(
         ITransaccionUnidadDeTrabajo transaccion,
         bool soloPermitidosNorma = false,
@@ -123,23 +86,6 @@ public sealed class TipoTransaccionRepositorio : ITipoTransaccionRepositorio
             ct).ConfigureAwait(false);
 
         return filas.Select(Mapear).ToArray();
-    }
-
-    /// <inheritdoc />
-    public Task Insertar(
-        ITransaccionUnidadDeTrabajo transaccion,
-        TipoTransaccion tipoTransaccion,
-        CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(transaccion);
-        ArgumentNullException.ThrowIfNull(tipoTransaccion);
-
-        return transaccion.Conexion.ExecuteAsync(
-            new CommandDefinition(
-                SqlInsertar,
-                ParametrosPersistencia(tipoTransaccion),
-                transaccion.Transaccion,
-                cancellationToken: ct));
     }
 
     /// <inheritdoc />
@@ -162,11 +108,9 @@ public sealed class TipoTransaccionRepositorio : ITipoTransaccionRepositorio
     private static object ParametrosPersistencia(TipoTransaccion tipo) => new
     {
         tipoId = tipo.TipoId,
-        codigo = tipo.Codigo,
         modulo = tipo.ModuloComoTexto(),
         naturaleza = tipo.NaturalezaComoTexto(),
         afectaEfectivo = tipo.AfectaEfectivo ? 1L : 0L,
-        permitidaNorma = tipo.PermitidaNorma ? 1L : 0L,
         requiereDobleFirma = tipo.RequiereDobleFirma ? 1L : 0L,
         montoDobleFirma = tipo.MontoDobleFirma,
     };

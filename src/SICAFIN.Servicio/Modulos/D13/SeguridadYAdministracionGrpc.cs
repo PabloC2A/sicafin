@@ -1552,7 +1552,6 @@ public sealed partial class SeguridadYAdministracionGrpc(
                 ConvertirModuloTransaccionTexto(t.Modulo),
                 ConvertirNaturalezaTransaccionTexto(t.Naturaleza),
                 t.AfectaEfectivo,
-                t.PermitidaNorma,
                 t.RequiereDobleFirma,
                 t.MontoDobleFirma?.Centavos ?? 0));
         }

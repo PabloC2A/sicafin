@@ -9,23 +9,20 @@ public sealed class TipoTransaccionPruebas
 {
     [Fact]
     [Trait("Criterio", "SCRUM-35/CA-1")]
-    public void Crear_DatosValidos_NormalizaCodigoYEvaluaDobleFirmaR03()
+    public void Actualizar_TipoPermitido_ConfiguraAtributosYEvaluaDobleFirmaR03()
     {
-        var tipoId = Guid.CreateVersion7();
-        var resultado = TipoTransaccion.Crear(
-            tipoId,
-            "  ret_especial ",
+        var tipo = TipoDeCatalogo("RET_AHO", permitidaNorma: true);
+
+        var resultado = tipo.Actualizar(
+            "  ret_aho ",
             ModuloTransaccion.Aho,
             NaturalezaTransaccion.Egreso,
             afectaEfectivo: true,
-            permitidaNorma: true,
             requiereDobleFirma: true,
             Dinero.DeDolares(500m));
 
         Assert.True(resultado.EsExito);
-        var tipo = resultado.Valor;
-        Assert.Equal(tipoId, tipo.TipoId);
-        Assert.Equal("RET_ESPECIAL", tipo.Codigo);
+        Assert.Equal("RET_AHO", tipo.Codigo);
         Assert.Equal("AHO", tipo.ModuloComoTexto());
         Assert.Equal("E", tipo.NaturalezaComoTexto());
         Assert.True(tipo.AfectaEfectivo);
@@ -38,113 +35,48 @@ public sealed class TipoTransaccionPruebas
         Assert.True(tipo.RequiereDobleFirmaPara(Dinero.DeCentavos(100_000)));
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(false, "MULTA", ModuloTransaccion.Per, NaturalezaTransaccion.Ingreso, false, 0L, "E-TES-TIPO-NO-PERMITIDO")]
+    [InlineData(true, "REMESA_EXTERIOR", ModuloTransaccion.Per, NaturalezaTransaccion.Ingreso, false, 0L, "E-TES-TIPO-CODIGO-INMUTABLE")]
+    [InlineData(true, "   ", ModuloTransaccion.Per, NaturalezaTransaccion.Ingreso, false, 0L, "E-TES-TIPO-CODIGO-INMUTABLE")]
+    [InlineData(true, "MULTA", (ModuloTransaccion)99, NaturalezaTransaccion.Ingreso, false, 0L, "E-TES-TIPO-MODULO-INVALIDO")]
+    [InlineData(true, "MULTA", ModuloTransaccion.Per, (NaturalezaTransaccion)99, false, 0L, "E-TES-TIPO-NATURALEZA-INVALIDA")]
+    [InlineData(true, "MULTA", ModuloTransaccion.Per, NaturalezaTransaccion.Ingreso, false, 10_000L, "E-TES-DOBLE-FIRMA-INCONSISTENTE")]
+    [InlineData(true, "MULTA", ModuloTransaccion.Per, NaturalezaTransaccion.Ingreso, true, -1L, "E-TES-DOBLE-FIRMA-MONTO-INVALIDO")]
     [Trait("Criterio", "SCRUM-35/CA-1")]
-    public void Crear_NoPermitidaNormaODobleFirmaInconsistente_RechazaConCodigosEstables()
+    public void Actualizar_Invalida_RechazaConCodigoEstableSinMutar(
+        bool permitidaNorma,
+        string codigo,
+        ModuloTransaccion modulo,
+        NaturalezaTransaccion naturaleza,
+        bool requiereDobleFirma,
+        long montoCentavos,
+        string codigoError)
     {
-        var noPermitida = TipoTransaccion.Crear(
+        var tipo = TipoDeCatalogo("MULTA", permitidaNorma);
+
+        var resultado = tipo.Actualizar(
+            codigo, modulo, naturaleza, afectaEfectivo: false, requiereDobleFirma, Dinero.DeCentavos(montoCentavos));
+
+        Assert.True(resultado.EsFallo);
+        Assert.Equal(codigoError, resultado.Error.Codigo);
+        Assert.Equal("MULTA", tipo.Codigo);
+        Assert.Equal(permitidaNorma, tipo.PermitidaNorma);
+        Assert.True(tipo.AfectaEfectivo);
+        Assert.False(tipo.RequiereDobleFirma);
+        Assert.Equal(0L, tipo.MontoDobleFirma.Centavos);
+    }
+
+    private static TipoTransaccion TipoDeCatalogo(string codigo, bool permitidaNorma) =>
+        TipoTransaccion.Reconstruir(
             Guid.CreateVersion7(),
-            "MULTA_NUEVA",
+            codigo,
             ModuloTransaccion.Per,
             NaturalezaTransaccion.Ingreso,
             afectaEfectivo: true,
-            permitidaNorma: false,
+            permitidaNorma,
             requiereDobleFirma: false,
             Dinero.Cero);
-        Assert.True(noPermitida.EsFallo);
-        Assert.Equal("E-TES-TIPO-NO-PERMITIDO", noPermitida.Error.Codigo);
-
-        var dobleFirmaInconsistente = TipoTransaccion.Crear(
-            Guid.CreateVersion7(),
-            "DEP_ESPECIAL",
-            ModuloTransaccion.Aho,
-            NaturalezaTransaccion.Ingreso,
-            afectaEfectivo: true,
-            permitidaNorma: true,
-            requiereDobleFirma: false,
-            Dinero.DeDolares(100m));
-        Assert.True(dobleFirmaInconsistente.EsFallo);
-        Assert.Equal("E-TES-DOBLE-FIRMA-INCONSISTENTE", dobleFirmaInconsistente.Error.Codigo);
-
-        var montoNegativo = TipoTransaccion.Crear(
-            Guid.CreateVersion7(),
-            "DEP_NEG",
-            ModuloTransaccion.Aho,
-            NaturalezaTransaccion.Ingreso,
-            afectaEfectivo: true,
-            permitidaNorma: true,
-            requiereDobleFirma: true,
-            Dinero.DeCentavos(-1));
-        Assert.True(montoNegativo.EsFallo);
-        Assert.Equal("E-TES-DOBLE-FIRMA-MONTO-INVALIDO", montoNegativo.Error.Codigo);
-    }
-
-    [Fact]
-    [Trait("Criterio", "SCRUM-35/CA-1")]
-    public void Crear_CodigoModuloNaturalezaOIdInvalidos_RechazaCorrectamente()
-    {
-        var idVacio = TipoTransaccion.Crear(
-            Guid.Empty, "DEP_TEST", ModuloTransaccion.Tes, NaturalezaTransaccion.Ingreso, true, true, false, Dinero.Cero);
-        Assert.Equal("E-TES-TIPO-ID-INVALIDO", idVacio.Error.Codigo);
-
-        var codigoVacio = TipoTransaccion.Crear(
-            Guid.CreateVersion7(), "   ", ModuloTransaccion.Tes, NaturalezaTransaccion.Ingreso, true, true, false, Dinero.Cero);
-        Assert.Equal("E-TES-TIPO-CODIGO-INVALIDO", codigoVacio.Error.Codigo);
-
-        var codigoLargo = TipoTransaccion.Crear(
-            Guid.CreateVersion7(), new string('A', 201), ModuloTransaccion.Tes, NaturalezaTransaccion.Ingreso, true, true, false, Dinero.Cero);
-        Assert.Equal("E-TES-TIPO-CODIGO-INVALIDO", codigoLargo.Error.Codigo);
-
-        var moduloInvalido = TipoTransaccion.Crear(
-            Guid.CreateVersion7(), "DEP_TEST", (ModuloTransaccion)99, NaturalezaTransaccion.Ingreso, true, true, false, Dinero.Cero);
-        Assert.Equal("E-TES-TIPO-MODULO-INVALIDO", moduloInvalido.Error.Codigo);
-
-        var naturalezaInvalida = TipoTransaccion.Crear(
-            Guid.CreateVersion7(), "DEP_TEST", ModuloTransaccion.Tes, (NaturalezaTransaccion)99, true, true, false, Dinero.Cero);
-        Assert.Equal("E-TES-TIPO-NATURALEZA-INVALIDA", naturalezaInvalida.Error.Codigo);
-    }
-
-    [Fact]
-    [Trait("Criterio", "SCRUM-35/CA-1")]
-    public void Reconstruir_PermiteLeerFilasSemillaConPermitidaNormaFalsa_YActualizarExigeNorma()
-    {
-        var multa = TipoTransaccion.Reconstruir(
-            Guid.CreateVersion7(),
-            "MULTA",
-            ModuloTransaccion.Per,
-            NaturalezaTransaccion.Ingreso,
-            afectaEfectivo: true,
-            permitidaNorma: false,
-            requiereDobleFirma: false,
-            Dinero.Cero);
-
-        Assert.False(multa.PermitidaNorma);
-        Assert.False(multa.RequiereDobleFirmaPara(Dinero.DeDolares(10m)));
-
-        var rechazo = multa.Actualizar(
-            "MULTA",
-            ModuloTransaccion.Per,
-            NaturalezaTransaccion.Ingreso,
-            afectaEfectivo: true,
-            permitidaNorma: false,
-            requiereDobleFirma: false,
-            Dinero.Cero);
-        Assert.True(rechazo.EsFallo);
-        Assert.Equal("E-TES-TIPO-NO-PERMITIDO", rechazo.Error.Codigo);
-
-        var habilitado = multa.Actualizar(
-            "multa_habilitada",
-            ModuloTransaccion.Tes,
-            NaturalezaTransaccion.Ingreso,
-            afectaEfectivo: false,
-            permitidaNorma: true,
-            requiereDobleFirma: true,
-            Dinero.Cero);
-        Assert.True(habilitado.EsExito);
-        Assert.Equal("MULTA_HABILITADA", multa.Codigo);
-        Assert.True(multa.PermitidaNorma);
-        Assert.True(multa.RequiereDobleFirmaPara(Dinero.DeCentavos(1)));
-    }
 
     [Theory]
     [InlineData("aho", ModuloTransaccion.Aho, "AHO")]

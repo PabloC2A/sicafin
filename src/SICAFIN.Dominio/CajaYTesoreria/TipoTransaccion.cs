@@ -21,12 +21,13 @@ public enum NaturalezaTransaccion
 
 /// <summary>
 /// Definición configurable de un tipo de transacción financiera y su regla de doble firma
-/// (<c>tes_tipo_transaccion</c>; <c>SCRUM-35</c> / <c>CU-D13.4</c>, <c>R-03</c>).
+/// (<c>tes_tipo_transaccion</c>; <c>SCRUM-35</c> / <c>CU-D13.4</c>, <c>R-03</c>). El código y la
+/// elegibilidad normativa pertenecen al catálogo cerrado (<c>Art. 316</c>) y no se modifican.
 /// </summary>
 public sealed class TipoTransaccion
 {
-    /// <summary>Longitud máxima permitida por <c>tes_tipo_transaccion.codigo</c>.</summary>
-    public const int LongitudMaximaCodigo = 200;
+    /// <summary>Código de error de una categoría ausente o no permitida en el catálogo normativo.</summary>
+    public const string CodigoNoPermitido = "E-TES-TIPO-NO-PERMITIDO";
 
     /// <summary>Límite físico superior admitido por <c>tes_tipo_transaccion.monto_doble_firma</c> en centavos.</summary>
     public const long MontoMaximoCentavos = 999_999_999_999_999L;
@@ -55,7 +56,7 @@ public sealed class TipoTransaccion
     public Guid TipoId { get; }
 
     /// <summary>Código único normalizado del tipo de transacción.</summary>
-    public string Codigo { get; private set; }
+    public string Codigo { get; }
 
     /// <summary>Módulo funcional asociado al tipo de transacción.</summary>
     public ModuloTransaccion Modulo { get; private set; }
@@ -67,57 +68,13 @@ public sealed class TipoTransaccion
     public bool AfectaEfectivo { get; private set; }
 
     /// <summary>Indica si el tipo de transacción está habilitado por la normativa vigente.</summary>
-    public bool PermitidaNorma { get; private set; }
+    public bool PermitidaNorma { get; }
 
     /// <summary>Indica si la operación requiere doble firma de supervisor.</summary>
     public bool RequiereDobleFirma { get; private set; }
 
     /// <summary>Umbral mínimo desde el cual aplica doble firma (<c>0</c> exige doble firma para todo monto cuando está activa).</summary>
     public Dinero MontoDobleFirma { get; private set; }
-
-    /// <summary>
-    /// Crea un nuevo tipo de transacción aplicando la regla normativa de habilitación y la regla
-    /// <c>R-03</c> de consistencia de doble firma.
-    /// </summary>
-    public static Resultado<TipoTransaccion> Crear(
-        Guid tipoId,
-        string codigo,
-        ModuloTransaccion modulo,
-        NaturalezaTransaccion naturaleza,
-        bool afectaEfectivo,
-        bool permitidaNorma,
-        bool requiereDobleFirma,
-        Dinero montoDobleFirma)
-    {
-        if (tipoId == Guid.Empty)
-        {
-            return Error.Funcional(
-                "E-TES-TIPO-ID-INVALIDO",
-                "El identificador del tipo de transacción es obligatorio.");
-        }
-
-        var validacion = ValidarConfiguracion(
-            codigo,
-            modulo,
-            naturaleza,
-            permitidaNorma,
-            requiereDobleFirma,
-            montoDobleFirma);
-        if (validacion.EsFallo)
-        {
-            return validacion.Error;
-        }
-
-        return new TipoTransaccion(
-            tipoId,
-            validacion.Valor,
-            modulo,
-            naturaleza,
-            afectaEfectivo,
-            permitidaNorma,
-            requiereDobleFirma,
-            montoDobleFirma);
-    }
 
     /// <summary>
     /// Reconstruye un tipo de transacción desde la base de datos, incluyendo filas históricas o
@@ -143,35 +100,41 @@ public sealed class TipoTransaccion
             montoDobleFirma);
 
     /// <summary>
-    /// Actualiza un tipo de transacción verificando las mismas reglas normativas y de doble firma
-    /// (<c>R-03</c>) sin mutar el estado si alguna validación falla.
+    /// Actualiza los atributos operativos de un tipo permitido del catálogo aplicando <c>R-03</c>,
+    /// sin mutar el estado si alguna validación falla. <paramref name="codigo"/> identifica la
+    /// categoría y debe coincidir con el registrado; <see cref="PermitidaNorma"/> no es modificable.
     /// </summary>
     public Resultado Actualizar(
         string codigo,
         ModuloTransaccion modulo,
         NaturalezaTransaccion naturaleza,
         bool afectaEfectivo,
-        bool permitidaNorma,
         bool requiereDobleFirma,
         Dinero montoDobleFirma)
     {
-        var validacion = ValidarConfiguracion(
-            codigo,
-            modulo,
-            naturaleza,
-            permitidaNorma,
-            requiereDobleFirma,
-            montoDobleFirma);
+        if (!PermitidaNorma)
+        {
+            return Error.Funcional(
+                CodigoNoPermitido,
+                "Solo los tipos de transacción permitidos por la normativa vigente pueden configurarse.");
+        }
+
+        if (!string.Equals(codigo?.Trim(), Codigo, StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.Funcional(
+                "E-TES-TIPO-CODIGO-INMUTABLE",
+                "El código identifica la categoría del catálogo y no puede cambiarse.");
+        }
+
+        var validacion = ValidarConfiguracion(modulo, naturaleza, requiereDobleFirma, montoDobleFirma);
         if (validacion.EsFallo)
         {
             return validacion.Error;
         }
 
-        Codigo = validacion.Valor;
         Modulo = modulo;
         Naturaleza = naturaleza;
         AfectaEfectivo = afectaEfectivo;
-        PermitidaNorma = permitidaNorma;
         RequiereDobleFirma = requiereDobleFirma;
         MontoDobleFirma = montoDobleFirma;
         return Resultado.Exito();
@@ -234,29 +197,12 @@ public sealed class TipoTransaccion
     /// <summary>Devuelve el literal canónico SQLite de <see cref="Naturaleza"/>.</summary>
     public string NaturalezaComoTexto() => FormatearNaturaleza(Naturaleza);
 
-    private static Resultado<string> ValidarConfiguracion(
-        string? codigo,
+    private static Resultado ValidarConfiguracion(
         ModuloTransaccion modulo,
         NaturalezaTransaccion naturaleza,
-        bool permitidaNorma,
         bool requiereDobleFirma,
         Dinero montoDobleFirma)
     {
-        if (string.IsNullOrWhiteSpace(codigo))
-        {
-            return Error.Funcional(
-                "E-TES-TIPO-CODIGO-INVALIDO",
-                "El código del tipo de transacción es obligatorio.");
-        }
-
-        var codigoLimpio = codigo.Trim().ToUpperInvariant();
-        if (codigoLimpio.Length > LongitudMaximaCodigo)
-        {
-            return Error.Funcional(
-                "E-TES-TIPO-CODIGO-INVALIDO",
-                "El código del tipo de transacción no debe superar los 200 caracteres.");
-        }
-
         if (!Enum.IsDefined(modulo))
         {
             return Error.Funcional(
@@ -269,13 +215,6 @@ public sealed class TipoTransaccion
             return Error.Funcional(
                 "E-TES-TIPO-NATURALEZA-INVALIDA",
                 "La naturaleza del tipo de transacción debe ser I (Ingreso) o E (Egreso).");
-        }
-
-        if (!permitidaNorma)
-        {
-            return Error.Funcional(
-                "E-TES-TIPO-NO-PERMITIDO",
-                "Solo los tipos de transacción permitidos por la normativa vigente pueden configurarse.");
         }
 
         if (montoDobleFirma.Centavos < 0 || montoDobleFirma.Centavos > MontoMaximoCentavos)
@@ -292,6 +231,6 @@ public sealed class TipoTransaccion
                 "No se puede configurar un monto de doble firma mayor a cero cuando la doble firma está desactivada.");
         }
 
-        return codigoLimpio;
+        return Resultado.Exito();
     }
 }
