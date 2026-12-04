@@ -1,22 +1,26 @@
 ﻿using System.Security.Cryptography;
-using Grpc.Core;
-using Google.Protobuf;
-using SICAFIN.Contratos.D2;
-using SICAFIN.Servicio.Modulos.D2;
+using System.Text.Json;
 using Dapper;
+using Google.Protobuf;
+using Grpc.Core;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
-using SICAFIN.Aplicacion.D2;
 using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.D2;
+using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Contratos.D2;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
-using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
+using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
+using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
+using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Servicio.Modulos.D2;
 using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.D2;
@@ -172,38 +176,11 @@ public sealed class ServicioAprobarOperacionConDobleFirmaPruebas : BaseDePrueba
     [Trait("Criterio", "SCRUM-50/CA-7")]
     public async Task Resolucion_SeConsumeUnaSolaVezPorContabilizarSinAlterarse()
     {
-        Sembrar("ORDEN_PAGO");
-        var tipo = Guid.Parse("2ad3fbf2-a982-51b0-8e8a-5756c50519c3");
-        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
-        using (var cn = AbrirConexion())
-        {
-            cn.Execute(
-                """
-                INSERT INTO con_ejercicio(ejercicio_id,anio,estado) VALUES(@ejercicio,2026,'ABIERTO');
-                INSERT INTO con_periodo_contable(periodo_contable_id,ejercicio_id,mes,estado) VALUES(@periodo,@ejercicio,11,'ABIERTO');
-                INSERT INTO con_matriz_contable(matriz_id,tipo_id,cuenta_debe_id,cuenta_haber_id,vigente_desde)
-                VALUES(@matriz,@tipo,'e8cbb0d6-5969-5ede-9fee-e2cac0bee255','27b70578-b359-529a-ba71-b7841e92c041','2026-01-01');
-                """, new { ejercicio = Guid.CreateVersion7(), periodo = Guid.CreateVersion7(), matriz = Guid.CreateVersion7(), tipo });
-        }
-
-        ResolucionSolicitudDto original;
-        using (SesionActual.Establecer(_supervisor, "supervisor", _sesionSupervisor, ["SUPERVISOR"]))
-        {
-            var aprobacion = await CrearServicio().Aprobar(Guid.CreateVersion7(), _solicitud, TestContext.Current.CancellationToken);
-            Assert.True(aprobacion.EsExito, aprobacion.EsFallo ? aprobacion.Error.Codigo : null);
-            original = aprobacion.Valor;
-        }
-
+        var (original, operacion) = await ConfirmarOrdenAprobada();
         using var sesion = SesionActual.Establecer(_solicitante, "solicitante", _sesionSolicitante, ["CAJERO"]);
-        var fabrica = new FabricaConexiones(new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true }, SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        var traductor = new TraductorErrores();
-        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 17, 0, 0, TimeSpan.Zero));
-        var servicio = new Contabilizar(new UnidadDeTrabajo(fabrica, traductor, reloj), new SesionActual(), traductor,
-            reloj, new AsientoContableRepositorio(), new TransaccionRepositorio());
+        var tipo = Guid.Parse("2ad3fbf2-a982-51b0-8e8a-5756c50519c3");
+        var servicio = CrearContabilizar();
         var solicitud = new SolicitudContabilizacion(tipo, Dinero.DeCentavos(150000), "Orden aprobada", SolicitudAprobacionId: _solicitud);
-        var resultado = await servicio.Ejecutar(new ComandoContabilizacion(Guid.CreateVersion7(), "PRUEBA_ORDEN_PAGO", solicitud), TestContext.Current.CancellationToken);
-        Assert.True(resultado.EsExito, resultado.EsFallo ? resultado.Error.Codigo + ": " + resultado.Error.Mensaje : null);
         var repeticion = await servicio.Ejecutar(new ComandoContabilizacion(Guid.CreateVersion7(), "PRUEBA_ORDEN_PAGO", solicitud), TestContext.Current.CancellationToken);
         Assert.Equal("E-TES-013", repeticion.Error.Codigo);
         using var consulta = AbrirConexion();
@@ -216,6 +193,9 @@ public sealed class ServicioAprobarOperacionConDobleFirmaPruebas : BaseDePrueba
         Assert.Equal(original.Estado, vista.Valor.Estado);
         Assert.Equal(original.FechaResolucionUtc, vista.Valor.FechaResolucion);
         Assert.Equal(original.ResueltaPor, vista.Valor.AprobadorId);
+        Assert.Equal(1, consulta.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_bitacora_auditoria WHERE tabla='aud_solicitud_aprobacion' AND registro_id=@id AND accion='INSERT' AND sesion_usuario_id=@sesion", new { id = _solicitud, sesion = _sesionSolicitante }));
+        Assert.Equal(1, consulta.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_bitacora_auditoria WHERE tabla='aud_solicitud_aprobacion' AND registro_id=@id AND accion='UPDATE' AND sesion_usuario_id=@sesion", new { id = _solicitud, sesion = _sesionSupervisor }));
+        Assert.Equal(1, consulta.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_bitacora_auditoria WHERE tabla='tes_transaccion' AND registro_id=@id AND accion='INSERT' AND sesion_usuario_id=@sesion", new { id = operacion.TransaccionId, sesion = _sesionSolicitante }));
     }
 
     [Theory]
@@ -268,6 +248,228 @@ public sealed class ServicioAprobarOperacionConDobleFirmaPruebas : BaseDePrueba
         Assert.Equal(1, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_comando_procesado WHERE registro_id=@id", new { id = _solicitud }));
     }
 
+    [Theory]
+    [InlineData("2ad3fbf2-a982-51b0-8e8a-5756c50519c3", "E-TES-005")]
+    [InlineData("da908d70-8fa5-51f7-9fdf-9f71096a3038", "E-TES-010")]
+    [Trait("Criterio", "SCRUM-50/CA-3")]
+    public void SegundoCandadoFinanciero_TraduceRechazoSinEscrituras(string tipo, string codigo)
+    {
+        Sembrar();
+        SesionDePrueba = _sesionSolicitante;
+        using var cn = AbrirConexion();
+        var anterior = CapturarEstado(cn);
+        var ex = Assert.Throws<SqliteException>(() => cn.Execute(
+            """
+            INSERT INTO tes_transaccion(transaccion_id,comprobante,tipo_id,fecha_contable,fecha_hora_real,
+                valor,registrado_por,asiento_id,hash_registro)
+            VALUES(@id,'RECHAZO-PRUEBA',@tipo,'2026-11-26','2026-11-26T17:00:00.000Z',150000,@actor,@asiento,@huella);
+            """, new { id = Guid.CreateVersion7(), tipo, actor = _solicitante, asiento = Guid.CreateVersion7(), huella = new string('a', 64) }));
+        VerificarErrorTraducido(ex, codigo);
+        Assert.Equal(anterior, CapturarEstado(cn));
+        Assert.Equal(0, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota"));
+    }
+
+    [Theory]
+    [InlineData("UPDATE tes_transaccion SET comprobante=comprobante WHERE transaccion_id=@id", "E-DAT-002")]
+    [InlineData("DELETE FROM tes_transaccion WHERE transaccion_id=@id", "E-DAT-001")]
+    [InlineData("UPDATE aud_solicitud_aprobacion SET operacion=operacion WHERE solicitud_aprobacion_id=@solicitud", "E-DAT-002")]
+    [InlineData("DELETE FROM aud_solicitud_aprobacion WHERE solicitud_aprobacion_id=@solicitud", "E-DAT-001")]
+    [InlineData("UPDATE aud_solicitud_aprobacion SET estado='RECHAZADA' WHERE solicitud_aprobacion_id=@solicitud", "E-AUD-011")]
+    [Trait("Criterio", "SCRUM-50/CA-3")]
+    [Trait("Criterio", "SCRUM-50/CA-7")]
+    public async Task RegistrosConfirmados_RechazanMutacionYBorradoSinCambiarEvidencia(string sql, string codigo)
+    {
+        var (_, operacion) = await ConfirmarOrdenAprobada();
+        SesionDePrueba = _sesionSupervisor;
+        using var cn = AbrirConexion();
+        var anterior = CapturarEstado(cn);
+        var ex = Assert.Throws<SqliteException>(() => cn.Execute(sql, new { id = operacion.TransaccionId, solicitud = _solicitud }));
+        VerificarErrorTraducido(ex, codigo);
+        Assert.Equal(anterior, CapturarEstado(cn));
+        Assert.Equal(0, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-50/CA-3")]
+    public async Task Grpc_SegundaResolucionDevuelveCodigoFuncionalSinTextoSql()
+    {
+        await ConfirmarOrdenAprobada();
+        using var sesion = SesionActual.Establecer(_supervisor, "supervisor", _sesionSupervisor, ["SUPERVISOR"]);
+        using var cn = AbrirConexion();
+        var anterior = CapturarEstado(cn);
+        var respuesta = await new SupervisionDeCajaGrpc(CrearServicio()).ResolverSolicitud(
+            new ResolverSolicitudAprobacionSolicitud { ComandoId = new() { Valor = Guid.CreateVersion7().ToString("D") }, SolicitudId = _solicitud.ToString("D"), Aprobar = false, MotivoRechazo = "Otra decisión." }, new ContextoGrpc());
+        Assert.NotNull(respuesta.Error);
+        Assert.Equal("E-AUD-011", respuesta.Error.Codigo);
+        Assert.Equal(SICAFIN.Contratos.Comun.TipoError.Funcional, respuesta.Error.Tipo);
+        Assert.DoesNotContain("SQL", respuesta.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(anterior, CapturarEstado(cn));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-50/CA-3")]
+    public async Task Contabilizar_TipoNoPermitidoDevuelveRechazoFuncionalSinEscrituras()
+    {
+        Sembrar("PAGO_NOMINA");
+        var tipo = Guid.Parse("da908d70-8fa5-51f7-9fdf-9f71096a3038");
+        PrepararContabilidad(tipo);
+        using (SesionActual.Establecer(_supervisor, "supervisor", _sesionSupervisor, ["SUPERVISOR"]))
+        {
+            Assert.True((await CrearServicio().Aprobar(Guid.CreateVersion7(), _solicitud, TestContext.Current.CancellationToken)).EsExito);
+        }
+
+        using var sesion = SesionActual.Establecer(_solicitante, "solicitante", _sesionSolicitante, ["CAJERO"]);
+        using var cn = AbrirConexion();
+        var anterior = CapturarEstado(cn);
+        var solicitud = new SolicitudContabilizacion(tipo, Dinero.DeCentavos(150000), "Tipo no permitido", SolicitudAprobacionId: _solicitud);
+        var resultado = await CrearContabilizar().Ejecutar(new ComandoContabilizacion(Guid.CreateVersion7(), "PRUEBA_TIPO_PROHIBIDO", solicitud), TestContext.Current.CancellationToken);
+        Assert.Equal("E-TES-010", resultado.Error.Codigo);
+        Assert.Equal(TipoError.Funcional, resultado.Error.Tipo);
+        Assert.DoesNotContain("SQL", resultado.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(anterior, CapturarEstado(cn));
+    }
+
+    [Theory]
+    [InlineData("ASIENTO", "E-TES-005")]
+    [InlineData("TIPO", "E-TES-010")]
+    [InlineData("MUTAR_TRANSACCION", "E-DAT-002")]
+    [InlineData("BORRAR_TRANSACCION", "E-DAT-001")]
+    [InlineData("MUTAR_SOLICITUD", "E-DAT-002")]
+    [InlineData("BORRAR_SOLICITUD", "E-DAT-001")]
+    [InlineData("RESOLVER", "E-AUD-011")]
+    [Trait("Criterio", "SCRUM-50/CA-3")]
+    public async Task Grpc_RechazoFisicoInyectadoSeTraduceYRevierte(string caso, string codigo)
+    {
+        var (_, operacion) = await ConfirmarOrdenAprobada();
+        var pendiente = Guid.CreateVersion7();
+        SesionDePrueba = _sesionSolicitante;
+        using var cn = AbrirConexion();
+        cn.Execute(
+            """
+            INSERT INTO aud_intencion_financiera SELECT @intencion,version,tipo_operacion,cuenta_id,componente_id,
+                monto_centavos,turno_id,fecha_operativa,solicitante_id,payload_canonico_json,huella_intencion,creada_en
+                FROM aud_intencion_financiera WHERE intencion_financiera_id=@anterior;
+            INSERT INTO aud_solicitud_aprobacion SELECT @pendiente,operacion,tabla,registro_id,solicitante_id,
+                NULL,'PENDIENTE',fecha_solicitud,NULL,@intencion FROM aud_solicitud_aprobacion WHERE solicitud_aprobacion_id=@solicitud;
+            """, new { intencion = Guid.CreateVersion7(), anterior = _intencion, pendiente, solicitud = _solicitud });
+        var sql = caso switch
+        {
+            "MUTAR_TRANSACCION" => "UPDATE tes_transaccion SET comprobante=comprobante WHERE transaccion_id=@id",
+            "BORRAR_TRANSACCION" => "DELETE FROM tes_transaccion WHERE transaccion_id=@id",
+            "MUTAR_SOLICITUD" => "UPDATE aud_solicitud_aprobacion SET operacion=operacion WHERE solicitud_aprobacion_id=@solicitud",
+            "BORRAR_SOLICITUD" => "DELETE FROM aud_solicitud_aprobacion WHERE solicitud_aprobacion_id=@solicitud",
+            "RESOLVER" => "UPDATE aud_solicitud_aprobacion SET estado='RECHAZADA' WHERE solicitud_aprobacion_id=@solicitud",
+            _ => """
+                INSERT INTO tes_transaccion(transaccion_id,comprobante,tipo_id,fecha_contable,fecha_hora_real,valor,registrado_por,asiento_id,hash_registro)
+                VALUES(@nuevo,'RECHAZO-INYECTADO',@tipo,'2026-11-26','2026-11-26T17:00:00.000Z',150000,@actor,@asiento,@huella)
+                """,
+        };
+        var parametros = new
+        {
+            id = operacion.TransaccionId,
+            solicitud = _solicitud,
+            nuevo = Guid.CreateVersion7(),
+            actor = _supervisor,
+            tipo = caso == "TIPO" ? "da908d70-8fa5-51f7-9fdf-9f71096a3038" : "2ad3fbf2-a982-51b0-8e8a-5756c50519c3",
+            asiento = Guid.CreateVersion7(),
+            huella = new string('a', 64)
+        };
+        using var sesion = SesionActual.Establecer(_supervisor, "supervisor", _sesionSupervisor, ["SUPERVISOR"]);
+        var anterior = CapturarEstado(cn);
+        var servicio = CrearServicio(new RepositorioConRechazoFisico(sql, parametros));
+        var respuesta = await new SupervisionDeCajaGrpc(servicio).ResolverSolicitud(
+            new ResolverSolicitudAprobacionSolicitud { ComandoId = new() { Valor = Guid.CreateVersion7().ToString("D") }, SolicitudId = pendiente.ToString("D"), Aprobar = true }, new ContextoGrpc());
+        Assert.NotNull(respuesta.Error);
+        Assert.Equal(codigo, respuesta.Error.Codigo);
+        Assert.Equal(SICAFIN.Contratos.Comun.TipoError.Funcional, respuesta.Error.Tipo);
+        Assert.DoesNotContain("SQL", respuesta.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("tes_transaccion", respuesta.Error.Mensaje, StringComparison.Ordinal);
+        Assert.DoesNotContain("aud_solicitud_aprobacion", respuesta.Error.Mensaje, StringComparison.Ordinal);
+        Assert.Equal(anterior, CapturarEstado(cn));
+        Assert.Equal(0, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota"));
+    }
+
+    // Inyección de fallo de persistencia: lectura, permisos y reglas reales; la escritura provoca
+    // un rechazo del esquema entregado para verificar toda la ruta aplicación → traductor → gRPC.
+    private sealed class RepositorioConRechazoFisico(string sql, object parametros) : ISolicitudAprobacionRepositorio
+    {
+        private readonly SolicitudAprobacionRepositorio _real = new();
+        public Task<SolicitudAprobacionDto?> Obtener(ITransaccionUnidadDeTrabajo tx, Guid solicitudId, CancellationToken ct) => _real.Obtener(tx, solicitudId, ct);
+        public async Task<bool> Resolver(ITransaccionUnidadDeTrabajo tx, SolicitudAprobacion solicitud, CancellationToken ct)
+        {
+            await tx.Conexion.ExecuteAsync(new CommandDefinition(sql, parametros, tx.Transaccion, cancellationToken: ct));
+            Assert.Fail("El disparador real debe rechazar la escritura inyectada.");
+            return false;
+        }
+    }
+
+    private static void VerificarErrorTraducido(SqliteException ex, string codigo)
+    {
+        Assert.Contains(codigo, ex.Message, StringComparison.Ordinal);
+        var error = new TraductorErrores().Traducir(ex);
+        Assert.Equal(codigo, error.Codigo);
+        Assert.Equal(TipoError.Funcional, error.Tipo);
+        Assert.DoesNotContain("SQLite", error.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("tes_transaccion", error.Mensaje, StringComparison.Ordinal);
+        Assert.DoesNotContain("aud_solicitud_aprobacion", error.Mensaje, StringComparison.Ordinal);
+    }
+
+    private static string CapturarEstado(SqliteConnection cn) => JsonSerializer.Serialize(new
+    {
+        Solicitudes = cn.Query("SELECT * FROM aud_solicitud_aprobacion ORDER BY solicitud_aprobacion_id").Select(f => (IDictionary<string, object>)f).ToArray(),
+        Transacciones = cn.Query("SELECT * FROM tes_transaccion ORDER BY transaccion_id").Select(f => (IDictionary<string, object>)f).ToArray(),
+        Asientos = cn.Query("SELECT * FROM con_asiento_contable ORDER BY asiento_id").Select(f => (IDictionary<string, object>)f).ToArray(),
+        Comandos = cn.Query("SELECT * FROM aud_comando_procesado ORDER BY comando_id").Select(f => (IDictionary<string, object>)f).ToArray(),
+        Bitacora = cn.Query("SELECT * FROM aud_bitacora_auditoria ORDER BY evento_id").Select(f => (IDictionary<string, object>)f).ToArray(),
+    });
+
+    private async Task<(ResolucionSolicitudDto Resolucion, ResultadoContabilizacion Operacion)> ConfirmarOrdenAprobada()
+    {
+        Sembrar("ORDEN_PAGO");
+        var tipo = Guid.Parse("2ad3fbf2-a982-51b0-8e8a-5756c50519c3");
+        PrepararContabilidad(tipo);
+
+        ResolucionSolicitudDto original;
+        using (SesionActual.Establecer(_supervisor, "supervisor", _sesionSupervisor, ["SUPERVISOR"]))
+        {
+            var aprobacion = await CrearServicio().Aprobar(Guid.CreateVersion7(), _solicitud, TestContext.Current.CancellationToken);
+            Assert.True(aprobacion.EsExito, aprobacion.EsFallo ? aprobacion.Error.Codigo : null);
+            original = aprobacion.Valor;
+        }
+
+        using var sesion = SesionActual.Establecer(_solicitante, "solicitante", _sesionSolicitante, ["CAJERO"]);
+        var solicitud = new SolicitudContabilizacion(tipo, Dinero.DeCentavos(150000), "Orden aprobada", SolicitudAprobacionId: _solicitud);
+        var resultado = await CrearContabilizar().Ejecutar(new ComandoContabilizacion(Guid.CreateVersion7(), "PRUEBA_ORDEN_PAGO", solicitud), TestContext.Current.CancellationToken);
+        Assert.True(resultado.EsExito, resultado.EsFallo ? resultado.Error.Codigo + ": " + resultado.Error.Mensaje : null);
+        return (original, resultado.Valor);
+    }
+
+    private void PrepararContabilidad(Guid tipo)
+    {
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute(
+                """
+                INSERT INTO con_ejercicio(ejercicio_id,anio,estado) VALUES(@ejercicio,2026,'ABIERTO');
+                INSERT INTO con_periodo_contable(periodo_contable_id,ejercicio_id,mes,estado) VALUES(@periodo,@ejercicio,11,'ABIERTO');
+                INSERT INTO con_matriz_contable(matriz_id,tipo_id,cuenta_debe_id,cuenta_haber_id,vigente_desde)
+                VALUES(@matriz,@tipo,'e8cbb0d6-5969-5ede-9fee-e2cac0bee255','27b70578-b359-529a-ba71-b7841e92c041','2026-01-01');
+                """, new { ejercicio = Guid.CreateVersion7(), periodo = Guid.CreateVersion7(), matriz = Guid.CreateVersion7(), tipo });
+        }
+
+    }
+
+    private Contabilizar CrearContabilizar()
+    {
+        var fabrica = new FabricaConexiones(new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true }, SesionActual.ObtenerSesionSql);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        var traductor = new TraductorErrores();
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 17, 0, 0, TimeSpan.Zero));
+        return new Contabilizar(new UnidadDeTrabajo(fabrica, traductor, reloj), new SesionActual(), traductor,
+            reloj, new AsientoContableRepositorio(), new TransaccionRepositorio());
+    }
+
     private sealed class ContextoGrpc : ServerCallContext
     {
         protected override string MethodCore => "ResolverSolicitud";
@@ -284,13 +486,13 @@ public sealed class ServicioAprobarOperacionConDobleFirmaPruebas : BaseDePrueba
         protected override Task WriteResponseHeadersAsyncCore(Metadata responseHeaders) => Task.CompletedTask;
     }
 
-    private ServicioAprobarOperacionConDobleFirma CrearServicio()
+    private ServicioAprobarOperacionConDobleFirma CrearServicio(ISolicitudAprobacionRepositorio? solicitudes = null)
     {
         var fabrica = new FabricaConexiones(new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true }, SesionActual.ObtenerSesionSql);
         Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
         var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 16, 0, 0, TimeSpan.Zero));
         var traductor = new TraductorErrores();
-        return new(new UnidadDeTrabajo(fabrica, traductor, reloj), new SolicitudAprobacionRepositorio(),
+        return new(new UnidadDeTrabajo(fabrica, traductor, reloj), solicitudes ?? new SolicitudAprobacionRepositorio(),
             new SesionUsuarioRepositorio(), new SesionActual(), traductor, reloj);
     }
 

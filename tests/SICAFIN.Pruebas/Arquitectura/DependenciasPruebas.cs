@@ -18,7 +18,7 @@ public sealed partial class DependenciasPruebas
 {
     private const string ProyectoPruebas = "SICAFIN.Pruebas";
 
-    /// <summary>Tabla «Puede depender de» de la ficha U-00.</summary>
+    /// <summary>Tabla U-00 con acceso a Contratos para pruebas gRPC aprobado por el PO (SCRUM-50).</summary>
     private static readonly Dictionary<string, string[]> Permitidas = new(StringComparer.Ordinal)
     {
         ["SICAFIN.Escritorio"] = ["SICAFIN.Contratos"],
@@ -35,7 +35,7 @@ public sealed partial class DependenciasPruebas
         ["SICAFIN.Infraestructura.Operacion"] = ["SICAFIN.Aplicacion", "SICAFIN.Dominio", "SICAFIN.Infraestructura.Datos"],
         [ProyectoPruebas] =
         [
-            "SICAFIN.Escritorio", "SICAFIN.Servicio", "SICAFIN.Aplicacion", "SICAFIN.Dominio",
+            "SICAFIN.Escritorio", "SICAFIN.Servicio", "SICAFIN.Contratos", "SICAFIN.Aplicacion", "SICAFIN.Dominio",
             "SICAFIN.Infraestructura.Datos", "SICAFIN.Infraestructura.Reportes", "SICAFIN.Infraestructura.Operacion",
         ],
     };
@@ -61,6 +61,18 @@ public sealed partial class DependenciasPruebas
     public static TheoryData<string> ProyectosDeProducto => new(Permitidas.Keys.Where(p => p != ProyectoPruebas));
 
     // ---------- CA-2 · Fronteras entre proyectos ----------
+    [Fact]
+    [Trait("Criterio", "U-00/CA-2")]
+    public void Contratos_SoloSePermiteEnEscritorioServicioYPruebas()
+    {
+        var proyectosPermitidos = Permitidas
+            .Where(p => p.Value.Contains("SICAFIN.Contratos", StringComparer.Ordinal))
+            .Select(p => p.Key)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Equal(["SICAFIN.Escritorio", "SICAFIN.Pruebas", "SICAFIN.Servicio"], proyectosPermitidos);
+    }
 
     [Theory]
     [MemberData(nameof(Proyectos))]

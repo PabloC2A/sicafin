@@ -31,10 +31,14 @@ public sealed class SupervisionDeCajaGrpc(ServicioAprobarOperacionConDobleFirma 
         {
             Solicitud = new SolicitudAprobacionContrato
             {
-                SolicitudId = s.SolicitudId.ToString("D"), Operacion = s.Operacion,
-                SolicitanteId = s.SolicitanteId.ToString("D"), Solicitante = s.Solicitante,
-                AprobadorId = s.AprobadorId?.ToString("D") ?? string.Empty, Estado = s.Estado,
-                MontoCentavos = s.MontoCentavos, FechaSolicitudUtc = Fecha(s.FechaSolicitud),
+                SolicitudId = s.SolicitudId.ToString("D"),
+                Operacion = s.Operacion,
+                SolicitanteId = s.SolicitanteId.ToString("D"),
+                Solicitante = s.Solicitante,
+                AprobadorId = s.AprobadorId?.ToString("D") ?? string.Empty,
+                Estado = s.Estado,
+                MontoCentavos = s.MontoCentavos,
+                FechaSolicitudUtc = Fecha(s.FechaSolicitud),
                 FechaResolucionUtc = s.FechaResolucion is { } fecha ? Fecha(fecha) : string.Empty,
                 MotivoRechazo = s.MotivoRechazo ?? string.Empty,
             },
@@ -66,8 +70,10 @@ public sealed class SupervisionDeCajaGrpc(ServicioAprobarOperacionConDobleFirma 
 
         return new()
         {
-            SolicitudId = s.SolicitudId.ToString("D"), Estado = s.Estado,
-            ResueltaPor = s.ResueltaPor.ToString("D"), FechaResolucionUtc = Fecha(s.FechaResolucionUtc),
+            SolicitudId = s.SolicitudId.ToString("D"),
+            Estado = s.Estado,
+            ResueltaPor = s.ResueltaPor.ToString("D"),
+            FechaResolucionUtc = Fecha(s.FechaResolucionUtc),
             MotivoRechazo = s.MotivoRechazo ?? string.Empty,
         };
     }
@@ -79,12 +85,15 @@ public sealed class SupervisionDeCajaGrpc(ServicioAprobarOperacionConDobleFirma 
 
     private static Error ErrorEntrada() => new()
     {
-        Codigo = "E-COM-COMANDO-ID", Mensaje = "Indique identificadores UUID válidos en minúsculas.", Tipo = TipoError.Funcional,
+        Codigo = "E-COM-COMANDO-ID",
+        Mensaje = "Indique identificadores UUID válidos en minúsculas.",
+        Tipo = TipoError.Funcional,
     };
 
     private static Error MapearError<T>(RespuestaSolicitud<T> respuesta) => new()
     {
-        Codigo = respuesta.CodigoError ?? "E-AUD-SOLICITUD", Mensaje = respuesta.MensajeError ?? "No se puede procesar la solicitud.",
+        Codigo = respuesta.CodigoError ?? "E-AUD-SOLICITUD",
+        Mensaje = respuesta.MensajeError ?? "No se puede procesar la solicitud.",
         Tipo = respuesta.EsErrorTecnico ? TipoError.Tecnico : TipoError.Funcional,
     };
 }
