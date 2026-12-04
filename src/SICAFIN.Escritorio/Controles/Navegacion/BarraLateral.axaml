@@ -3,6 +3,7 @@
              xmlns:vm="using:SICAFIN.Escritorio"
              xmlns:nav="using:SICAFIN.Escritorio.Navegacion"
              xmlns:navc="using:SICAFIN.Escritorio.Controles.Navegacion"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Controles.Navegacion.BarraLateral"
              x:DataType="vm:MainWindowViewModel"
              x:Name="RaizBarraLateral"
@@ -60,6 +61,7 @@
             </TextBlock.IsVisible>
           </TextBlock>
           <ListBox x:Name="ListaPantallas"
+                     IsVisible="{Binding TienePantallasBarraLateral}"
                    Classes="lista-barra-lateral"
                    Classes.colapsada="{Binding BarraLateralColapsada}"
                    ItemsSource="{Binding PantallasBarraLateral}"
@@ -69,7 +71,7 @@
             <DataTemplate x:DataType="nav:IPantalla">
               <Grid ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding Titulo}">
                 <PathIcon Grid.Column="0"
-                          Data="{Binding Modulo, Converter={x:Static navc:ModuloAIconoConverter.Instancia}}"
+                          Data="{Binding Modulo, Converter={x:Static conv:ModuloAIconoConverter.Instancia}}"
                           Width="18" Height="18"
                           VerticalAlignment="Center"
                           Foreground="{DynamicResource ColorTextoBarraLateral}" />

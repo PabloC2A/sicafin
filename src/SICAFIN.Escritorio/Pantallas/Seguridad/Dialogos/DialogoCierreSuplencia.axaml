@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoCierreSuplencia"
+             x:DataType="pan:PantallaSuplenciaViewModel">
+  <dialogos:DialogoFormulario x:Name="DialogoCerrarSuplencia"
+                              Titulo="Cerrar suplencia"
+                              Subtitulo="Revise el identificador y la fecha antes de confirmar."
+                              MostrarBotonAceptar="False"
+                              ComandoCancelar="{Binding CancelarCierreCommand}"
+                              MensajeError="{Binding Mensaje}"
+                              Ocupado="{Binding Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <StackPanel Spacing="6">
+          <TextBlock Text="UUID de la suplencia" Classes="etiqueta-campo" />
+          <TextBox x:Name="CampoSuplenciaId" Text="{Binding SuplenciaId}" MaxLength="36"
+                   AutomationProperties.Name="UUID de la suplencia" />
+          <TextBlock Text="Si selecciona una fila antes de abrir el diálogo, el identificador se completa automáticamente."
+                     Classes="texto-secundario" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+          <TextBlock Text="Fecha de cierre" Classes="etiqueta-campo" />
+          <form:CampoFecha x:Name="SelectorFechaCierre"
+                              SelectedDate="{Binding FechaCierre, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                              HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="Fecha de cierre" />
+        </StackPanel>
+        <Border Classes.banner-informativo="{Binding !Revocar}"
+                Classes.banner-advertencia="{Binding Revocar}">
+          <StackPanel Spacing="4">
+            <CheckBox x:Name="CasillaRevocar" Content="Revocar por retiro anticipado" IsChecked="{Binding Revocar}" />
+            <TextBlock Text="Si deja la casilla sin marcar, la suplencia se finaliza."
+                       Classes="texto-secundario" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <Button x:Name="BotonCerrarSuplencia"
+              Classes.boton-primario="{Binding !Revocar}"
+              Classes.boton-precaucion="{Binding Revocar}"
+              Command="{Binding CerrarCommand}"
+              IsEnabled="{Binding PuedeEditar}"
+              Content="Confirmar cierre" />
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>

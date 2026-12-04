@@ -3,6 +3,8 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaInstitucion"
              x:DataType="pan:PantallaInstitucionViewModel">
   <DockPanel LastChildFill="True">
@@ -34,7 +36,7 @@
     </StackPanel>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel MaxWidth="960" Margin="16,0,16,16" Spacing="16" HorizontalAlignment="Stretch">
+      <StackPanel Margin="24,0,24,32" Spacing="16" HorizontalAlignment="Stretch">
         <prim:EstadoVacio IsVisible="{Binding !Consultado}"
                           IsEnabled="{Binding PuedeConsultar}"
                           Icono="Institucion"
@@ -102,12 +104,12 @@
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4">
                   <TextBlock Text="Fecha de la resolución" Classes="etiqueta-campo" />
-                  <DatePicker SelectedDate="{Binding FechaResolucion, Mode=TwoWay}"
+                  <form:CampoFecha SelectedDate="{Binding FechaResolucion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                               AutomationProperties.Name="Fecha de la resolución" />
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
                   <TextBlock Text="Fecha límite de regularización" Classes="etiqueta-campo" />
-                  <DatePicker SelectedDate="{Binding FechaLimiteRegularizacion, Mode=TwoWay}"
+                  <form:CampoFecha SelectedDate="{Binding FechaLimiteRegularizacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                               AutomationProperties.Name="Fecha límite de regularización" />
                 </StackPanel>
                 <StackPanel Grid.Row="3" Grid.Column="0" Spacing="4">
@@ -152,7 +154,7 @@
                 </StackPanel>
                 <StackPanel Grid.Row="6" Grid.Column="0" Spacing="4">
                   <TextBlock Text="Última actualización UAFE (opcional)" Classes="etiqueta-campo" />
-                  <DatePicker SelectedDate="{Binding FechaUltimaActualizacionUafe, Mode=TwoWay}"
+                  <form:CampoFecha SelectedDate="{Binding FechaUltimaActualizacionUafe, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                               AutomationProperties.Name="Última actualización UAFE (opcional)" />
                 </StackPanel>
                 <StackPanel Grid.Row="6" Grid.Column="1" Spacing="4">
@@ -244,12 +246,12 @@
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
                   <TextBlock Text="Inicio de vigencia" Classes="etiqueta-campo" />
-                  <DatePicker SelectedDate="{Binding VigenteDesde, Mode=TwoWay}"
+                  <form:CampoFecha SelectedDate="{Binding VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                               AutomationProperties.Name="Inicio de vigencia" />
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4" IsVisible="{Binding Configurada}">
                   <TextBlock Text="Cierre del vínculo anterior" Classes="etiqueta-campo" />
-                  <DatePicker SelectedDate="{Binding FechaCierreAnterior, Mode=TwoWay}"
+                  <form:CampoFecha SelectedDate="{Binding FechaCierreAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                               AutomationProperties.Name="Cierre del vínculo anterior" />
                 </StackPanel>
               </Grid>

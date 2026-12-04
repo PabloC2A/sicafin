@@ -3,7 +3,7 @@ using Avalonia.Data.Converters;
 using Avalonia.Media;
 using SICAFIN.Escritorio.Controles.Primitivos;
 
-namespace SICAFIN.Escritorio.Controles.Navegacion;
+namespace SICAFIN.Escritorio.Presentacion.Convertidores;
 
 /// <summary>Convierte el nombre de módulo de una pantalla en una geometría vectorial institucional.</summary>
 public sealed class ModuloAIconoConverter : IValueConverter

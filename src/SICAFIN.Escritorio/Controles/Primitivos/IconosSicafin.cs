@@ -4,8 +4,6 @@
 
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
-using System.Globalization;
-using Avalonia.Data.Converters;
 using Avalonia.Media;
 
 namespace SICAFIN.Escritorio.Controles.Primitivos;
@@ -52,19 +50,4 @@ public static class IconosSicafin
         Rutas.TryGetValue(icono, out var ruta)
             ? Geometrias.GetOrAdd(icono, static (_, datos) => StreamGeometry.Parse(datos), ruta)
             : null;
-}
-
-/// <summary>Convierte un valor <see cref="IconoSicafin"/> en su <see cref="Geometry"/> para <see cref="Avalonia.Controls.PathIcon"/>.</summary>
-public sealed class IconoAGeometriaConverter : IValueConverter
-{
-    /// <summary>Instancia compartida del convertidor.</summary>
-    public static IconoAGeometriaConverter Instancia { get; } = new();
-
-    /// <inheritdoc />
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is IconoSicafin icono ? IconosSicafin.ObtenerGeometria(icono) : null;
-
-    /// <inheritdoc />
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        throw new NotSupportedException();
 }

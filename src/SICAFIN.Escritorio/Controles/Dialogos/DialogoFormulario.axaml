@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Controles.Dialogos.DialogoFormulario"
+             x:Name="Raiz"
+             MinWidth="0"
+             MaxWidth="720">
+  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="20" Margin="28">
+    <dialogos:EncabezadoDialogo x:Name="EncabezadoPrincipal"
+                                Titulo="{Binding #Raiz.Titulo}"
+                                Subtitulo="{Binding #Raiz.Subtitulo}"
+                                ComandoCerrar="{Binding #Raiz.ComandoCancelar}"
+                                MostrarCerrar="{Binding #Raiz.MostrarBotonCerrar}" />
+
+    <Border Grid.Row="1"
+            x:Name="AlertaError"
+            Classes="alerta-error-formulario">
+      <TextBlock Text="{Binding #Raiz.MensajeError}"
+                 Classes="alerta-error-formulario-texto" />
+    </Border>
+
+    <ScrollViewer x:Name="DesplazamientoFormulario"
+                  Grid.Row="2"
+                  MaxHeight="520"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+      <ContentControl x:Name="CuerpoFormulario"
+                      Content="{Binding #Raiz.ContenidoFormulario}"
+                      HorizontalContentAlignment="Stretch"
+                      Padding="0,0,16,0" />
+    </ScrollViewer>
+
+    <StackPanel Grid.Row="3"
+                x:Name="FilaOcupado"
+                AutomationProperties.Name="Proceso en curso"
+                AutomationProperties.LiveSetting="Polite"
+                Orientation="Horizontal"
+                Spacing="12"
+                VerticalAlignment="Center">
+      <ProgressBar IsIndeterminate="True"
+                   Width="140"
+                   Height="6"
+                   Foreground="{DynamicResource ColorSecundario}"
+                   VerticalAlignment="Center" />
+      <TextBlock Text="{Binding #Raiz.MensajeOcupado}"
+                 FontSize="{DynamicResource TamanoTextoDenso}"
+                 FontWeight="SemiBold"
+                 Foreground="{DynamicResource ColorTextoPrimario}"
+                 VerticalAlignment="Center"
+                 TextWrapping="Wrap" />
+    </StackPanel>
+
+    <WrapPanel Grid.Row="4" HorizontalAlignment="Right" Orientation="Horizontal">
+      <Button x:Name="BotonCancelar"
+              Margin="0,4,12,0"
+              Classes="boton-secundario"
+              AutomationProperties.Name="{Binding #Raiz.TextoCancelar}"
+              Content="{Binding #Raiz.TextoCancelar}"
+              Command="{Binding #Raiz.ComandoCancelar}" />
+      <ContentControl x:Name="ContenedorAccionesAdicionales"
+                      Margin="0,4,0,0"
+                      Content="{Binding #Raiz.AccionesAdicionales}"
+                      IsVisible="{Binding #Raiz.AccionesAdicionales, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <Button x:Name="BotonAceptar"
+              Margin="0,4,0,0"
+              Classes="boton-primario"
+              AutomationProperties.Name="{Binding #Raiz.TextoAceptar}"
+              Content="{Binding #Raiz.TextoAceptar}"
+              Command="{Binding #Raiz.ComandoAceptar}"
+              CommandParameter="{Binding #Raiz.ParametroAceptar}" />
+    </WrapPanel>
+  </Grid>
+</UserControl>

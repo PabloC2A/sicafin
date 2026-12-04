@@ -4,9 +4,23 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Fila de suplencia mostrada en la tabla de control administrativo.</summary>
+/// <param name="SuplenciaId">Identificador UUID de la suplencia.</param>
+/// <param name="Periodo">Rango de fechas configurado para la suplencia.</param>
+/// <param name="Motivo">Justificación registrada.</param>
+/// <param name="Resolucion">UUID de resolución de respaldo o guion.</param>
+/// <param name="Estado">Estado textual de la suplencia.</param>
+public sealed record FilaSuplenciaTabla(
+    string SuplenciaId,
+    string Periodo,
+    string Motivo,
+    string Resolucion,
+    string Estado);
 
 /// <summary>Registro y cierre de la suplencia del oficial de cumplimiento.</summary>
 public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
@@ -14,6 +28,8 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     // Identificadores estables de los roles institucionales que exige RegistrarSuplencia.
     private const string RepresentanteLegalId = "4c87f77b-deed-55a2-ac01-f70f80e03581";
     private const string OficialCumplimientoId = "3907235b-8e5f-5c1a-9303-cf24aa7c4dbd";
+
+    private readonly List<FilaSuplenciaTabla> _suplenciasSesion = [];
 
     /// <inheritdoc />
     public string Titulo => "Suplencia de cumplimiento";
@@ -24,6 +40,13 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos => [];
 
+    /// <summary>Paginador local para la tabla de suplencias registradas en la sesión.</summary>
+    public PaginadorLista<FilaSuplenciaTabla> PaginadorSuplencias { get; } = new(8);
+
+    /// <summary>Fila seleccionada actualmente en la tabla de suplencias.</summary>
+    [ObservableProperty]
+    public partial FilaSuplenciaTabla? SuplenciaSeleccionada { get; set; }
+
     /// <summary>El representante legal puede registrar su propia suplencia.</summary>
     [ObservableProperty]
     public partial bool PuedeRegistrar { get; private set; }
@@ -32,18 +55,9 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     [ObservableProperty]
     public partial bool PuedeCerrar { get; private set; }
 
-    internal void EstablecerAutorizacion(bool esRepresentante, bool esAdministrador)
-    {
-        PuedeRegistrar = esRepresentante;
-        PuedeCerrar = esRepresentante || esAdministrador;
-    }
-
-    /// <inheritdoc />
-    protected override void AlCambiarUsuario()
-    {
-        PuedeRegistrar = false;
-        PuedeCerrar = false;
-    }
+    /// <summary>Indica si está abierto el formulario de cierre.</summary>
+    [ObservableProperty]
+    public partial bool MostrarCierre { get; private set; }
 
     /// <summary>Inicio solicitado para la suplencia.</summary>
     [ObservableProperty]
@@ -73,6 +87,58 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     [ObservableProperty]
     public partial bool Revocar { get; set; }
 
+    internal void EstablecerAutorizacion(bool esRepresentante, bool esAdministrador)
+    {
+        PuedeRegistrar = esRepresentante;
+        PuedeCerrar = esRepresentante || esAdministrador;
+    }
+
+    partial void OnSuplenciaSeleccionadaChanged(FilaSuplenciaTabla? value)
+    {
+        if (value is not null)
+        {
+            SuplenciaId = value.SuplenciaId;
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void AlCambiarUsuario()
+    {
+        PuedeRegistrar = false;
+        PuedeCerrar = false;
+        MostrarCierre = false;
+        SuplenciaSeleccionada = null;
+        _suplenciasSesion.Clear();
+        PaginadorSuplencias.RefrescarFuente(_suplenciasSesion);
+    }
+
+    [RelayCommand]
+    private void AbrirCierre()
+    {
+        if (!PuedeCerrar || !PuedeEditar)
+        {
+            return;
+        }
+
+        Mensaje = string.Empty;
+        MostrarCierre = true;
+    }
+
+    [RelayCommand]
+    private void CancelarCierre()
+    {
+        if (Ocupado)
+        {
+            return;
+        }
+
+        MostrarCierre = false;
+        FechaCierre = null;
+        Revocar = false;
+        SuplenciaId = SuplenciaSeleccionada?.SuplenciaId ?? string.Empty;
+        Mensaje = string.Empty;
+    }
+
     [RelayCommand]
     private Task RegistrarAsync(CancellationToken ct)
     {
@@ -100,6 +166,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
             resolucion = id.ToString("D");
         }
 
+        var motivoRegistrado = Motivo.Trim();
         var solicitud = new RegistrarSuplenciaSolicitud
         {
             UsuarioSuplenteId = usuario.ToString("D"),
@@ -108,7 +175,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
             ResolucionOrganoControlId = resolucion,
             Desde = FechaIso(desde),
             Hasta = FechaIso(hasta),
-            Motivo = Motivo.Trim(),
+            Motivo = motivoRegistrado,
         };
 
         return EjecutarEscrituraAsync(
@@ -123,6 +190,12 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
             respuesta => respuesta.Exito ? null : respuesta.Error ?? new Error { Mensaje = "No se pudo registrar la suplencia." },
             respuesta =>
             {
+                RegistrarSuplenciaEnTabla(
+                    respuesta.SuplenciaRolId,
+                    $"{respuesta.Desde} al {respuesta.Hasta}",
+                    motivoRegistrado,
+                    resolucion.Length > 0 ? resolucion : "—",
+                    TextoEstado(respuesta.Estado));
                 LimpiarFormulario();
                 SuplenciaId = respuesta.SuplenciaRolId;
                 Mensaje = $"Suplencia registrada por {respuesta.DiasHabiles} días hábiles. Identificador: {respuesta.SuplenciaRolId}";
@@ -166,11 +239,15 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
             respuesta => respuesta.Exito ? null : respuesta.Error ?? new Error { Mensaje = "No se pudo cerrar la suplencia." },
             respuesta =>
             {
+                MostrarCierre = false;
+                var estado = TextoEstado(respuesta.Estado);
+                ActualizarEstadoSuplenciaEnTabla(respuesta.SuplenciaRolId, estado);
                 SuplenciaId = string.Empty;
                 FechaCierre = null;
                 Revocar = false;
-                var estado = respuesta.Estado == EstadoSuplenciaRol.Revocada ? "revocada" : "finalizada";
-                Mensaje = $"Suplencia {estado}. Fecha de cierre: {respuesta.FechaCierre}";
+                Mensaje = respuesta.Estado is EstadoSuplenciaRol.Finalizada or EstadoSuplenciaRol.Revocada
+                    ? $"Suplencia {estado.ToLowerInvariant()}. Fecha de cierre: {respuesta.FechaCierre}"
+                    : "El servidor confirmó la operación, pero no informó un estado de cierre.";
             },
             ct);
     }
@@ -182,6 +259,33 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         Motivo = ResolucionId = SuplenciaId = string.Empty;
         Revocar = false;
     }
+
+    private void RegistrarSuplenciaEnTabla(string id, string periodo, string motivo, string resolucion, string estado)
+    {
+        var fila = new FilaSuplenciaTabla(id, periodo, motivo, resolucion, estado);
+        _suplenciasSesion.RemoveAll(s => string.Equals(s.SuplenciaId, id, StringComparison.OrdinalIgnoreCase));
+        _suplenciasSesion.Insert(0, fila);
+        PaginadorSuplencias.RefrescarFuente(_suplenciasSesion);
+        SuplenciaSeleccionada = fila;
+    }
+
+    private void ActualizarEstadoSuplenciaEnTabla(string id, string nuevoEstado)
+    {
+        var indice = _suplenciasSesion.FindIndex(s => string.Equals(s.SuplenciaId, id, StringComparison.OrdinalIgnoreCase));
+        if (indice >= 0)
+        {
+            _suplenciasSesion[indice] = _suplenciasSesion[indice] with { Estado = nuevoEstado };
+            PaginadorSuplencias.EstablecerFuente(_suplenciasSesion);
+        }
+    }
+
+    private static string TextoEstado(EstadoSuplenciaRol estado) => estado switch
+    {
+        EstadoSuplenciaRol.Vigente => "Vigente",
+        EstadoSuplenciaRol.Finalizada => "Finalizada",
+        EstadoSuplenciaRol.Revocada => "Revocada",
+        _ => "No informado",
+    };
 
     private static string FechaIso(DateTimeOffset fecha) => fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

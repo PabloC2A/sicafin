@@ -3,85 +3,198 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:sys="using:System"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCrearRol"
              x:DataType="pan:PantallaCrearRolViewModel">
-  <DockPanel LastChildFill="True">
-    <diseno:EncabezadoPagina DockPanel.Dock="Top"
-                             Margin="16,12,16,12"
-                             Titulo="Crear rol"
-                             RutaNavegacion="Administración › Seguridad › Roles"
-                             Subtitulo="Defina los permisos y sus topes para este rol." />
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="16" Margin="24,24,24,32">
+      <diseno:EncabezadoPagina x:Name="EncabezadoRoles"
+                               Titulo="{Binding Titulo}"
+                               RutaNavegacion="Inicio › Administración › Roles"
+                               Subtitulo="Consulte los accesos de cada perfil o cree un rol con los permisos necesarios."
+                               TextoAccionPrimaria="{Binding TextoAccionEncabezado}"
+                               ComandoAccionPrimaria="{Binding AlternarFormularioCommand}"
+                               MostrarAccionPrimaria="{Binding PuedeEditar}" />
 
-    <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,12" Spacing="6">
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}"
-                             TextWrapping="Wrap"
-                             Foreground="{DynamicResource ColorTextoPrimario}"
-                             FontSize="{DynamicResource TamanoTextoDenso}"
-                             AutomationProperties.LiveSetting="Polite" />
-      </Border>
-    </StackPanel>
 
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <diseno:GrillaCamposAdaptativa MaxWidth="960"
-                                     Margin="16,0,16,16"
-                                     AnchoColapso="680"
+      <diseno:GrillaCamposAdaptativa AnchoColapso="780"
                                      ColumnasMaximas="2"
-                                     ColumnSpacing="16"
-                                     RowSpacing="16"
+                                     ColumnSpacing="24"
+                                     RowSpacing="20"
                                      IsEnabled="{Binding PuedeEditar}">
-        <Border Classes="tarjeta" VerticalAlignment="Top">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Datos del rol" Classes="titulo-seccion" />
+        <!-- Columna izquierda: creación de rol y perfiles confirmados durante la sesión. -->
+        <StackPanel Spacing="14">
+          <Border Classes="tarjeta"
+                  Padding="24"
+                  IsVisible="{Binding MostrarFormulario}">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Crear nuevo rol" Classes="encabezado-tarjeta" />
 
-            <StackPanel Spacing="4">
-              <TextBlock Text="Nombre del rol" Classes="etiqueta-campo" />
-              <TextBox x:Name="CampoNombreRol"
-                       Text="{Binding Nombre, Mode=TwoWay}"
-                       MaxLength="200"
-                       PlaceholderText="Ej: Oficial de Crédito"
-                       AutomationProperties.Name="Nombre del rol" />
+              <StackPanel Spacing="6">
+                <TextBlock Text="Nombre del rol *" Classes="etiqueta-campo" />
+                <TextBox x:Name="CampoNombreRol"
+                         Text="{Binding Nombre, Mode=TwoWay}"
+                         MaxLength="200"
+                         PlaceholderText="Ej: Oficial de Crédito"
+                         AutomationProperties.Name="Nombre del rol" />
+              </StackPanel>
+
+              <StackPanel Spacing="6">
+                <TextBlock Text="Roles incompatibles (opcional)" Classes="etiqueta-campo" />
+                <TextBlock Text="Escriba el identificador UUID de cada rol incompatible, uno por línea."
+                           Classes="ayuda-campo" />
+                <TextBox x:Name="CampoIncompatibles"
+                         Text="{Binding IncompatiblesTexto, Mode=TwoWay}"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         MinHeight="110"
+                         AutomationProperties.Name="Identificadores de roles incompatibles" />
+              </StackPanel>
             </StackPanel>
+          </Border>
 
-            <StackPanel Spacing="4">
-              <TextBlock Text="Roles incompatibles (opcional)" Classes="etiqueta-campo" />
-              <TextBlock Text="Escriba el identificador UUID de cada rol incompatible, uno por línea."
-                         Classes="ayuda-campo" />
-              <TextBox x:Name="CampoIncompatibles"
-                       Text="{Binding IncompatiblesTexto, Mode=TwoWay}"
-                       AcceptsReturn="True"
-                       TextWrapping="Wrap"
-                       MinHeight="110"
-                       AutomationProperties.Name="Identificadores de roles incompatibles" />
+          <Border Classes="tarjeta"
+                  Padding="20"
+                  IsVisible="{Binding !MostrarFormulario}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Perfiles creados en esta sesión" Classes="encabezado-tarjeta" />
+              <TextBlock Text="No consulta los perfiles creados antes de esta sesión."
+                         Classes="texto-secundario"
+                         TextWrapping="Wrap" />
+              <TextBox x:Name="CampoBusquedaRoles"
+                       Text="{Binding BusquedaRoles, Mode=TwoWay}"
+                       PlaceholderText="Buscar rol por nombre"
+                       AutomationProperties.Name="Buscar roles" />
+              <TextBlock Text="Seleccione un perfil para consultar sus permisos."
+                         Classes="texto-secundario"
+                         TextWrapping="Wrap" />
+
+              <ListBox Classes="tabla-virtualizada"
+                       ItemsSource="{Binding RolesVisibles}"
+                       SelectedItem="{Binding RolSeleccionado, Mode=TwoWay}"
+                       IsVisible="{Binding HayRolesVisibles}"
+                       MinHeight="120"
+                       MaxHeight="440">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:FilaRolTabla">
+                    <Grid ColumnDefinitions="*,Auto" Margin="8,6" ColumnSpacing="8">
+                      <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Nombre}"
+                                   TextWrapping="Wrap"
+                                   FontWeight="SemiBold"
+                                   FontSize="{DynamicResource TamanoTextoCuerpo}"
+                                   Foreground="{DynamicResource ColorTextoPrimario}"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding Nombre}" />
+                        <TextBlock Classes="texto-secundario" TextTrimming="CharacterEllipsis">
+                          <Run Text="{Binding CantidadPermisos}" FontWeight="SemiBold" /><Run Text=" permisos · " /><Run Text="{Binding RolId}" />
+                        </TextBlock>
+                      </StackPanel>
+                      <Border Grid.Column="1" Classes="insignia" VerticalAlignment="Center">
+                        <TextBlock Classes="insignia-texto" Text="Creado" />
+                      </Border>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+
+              <prim:EstadoVacio x:Name="EstadoVacioRoles"
+                                Icono="Configuracion"
+                                Titulo="Sin perfiles de esta sesión para mostrar"
+                                Mensaje="Revise la búsqueda o cree un nuevo rol desde el botón superior."
+                                MostrarAccion="False"
+                                IsVisible="{Binding SinRolesVisibles}" />
             </StackPanel>
-          </StackPanel>
-        </Border>
+          </Border>
+        </StackPanel>
 
-        <Border Classes="tarjeta" VerticalAlignment="Top">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Permisos y topes en centavos" Classes="titulo-seccion" />
-            <TextBlock Text="Escriba un permiso por línea con el formato código;centavos. Ejemplo: d13.iniciar_sesion;0"
-                       Classes="ayuda-campo" />
+        <!-- Columna derecha: permisos del nuevo rol o detalle del perfil seleccionado. -->
+        <StackPanel Spacing="14">
+          <Border Classes="tarjeta" Padding="24">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Permisos del nuevo rol"
+                         Classes="encabezado-tarjeta"
+                         IsVisible="{Binding MostrarFormulario}" />
+              <TextBlock Text="{Binding RolSeleccionado.Nombre, TargetNullValue='Detalle del rol', FallbackValue='Detalle del rol'}"
+                         Classes="encabezado-tarjeta"
+                         IsVisible="{Binding !MostrarFormulario}"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip.Tip="{Binding RolSeleccionado.Nombre}" />
 
-            <TextBox x:Name="CampoPermisos"
-                     Text="{Binding PermisosTexto, Mode=TwoWay}"
-                     AcceptsReturn="True"
-                     TextWrapping="Wrap"
-                     MinHeight="180"
-                     AutomationProperties.Name="Permisos y topes en centavos" />
+              <Border Classes="banner-advertencia" IsVisible="{Binding MostrarFormulario}">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Revise la segregación de funciones"
+                             FontWeight="SemiBold"
+                             Classes="banner-advertencia-texto" />
+                  <TextBlock Text="Cada rol debe declarar explícitamente sus permisos y los roles incompatibles exigidos por norma."
+                             Classes="banner-advertencia-texto"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
 
-            <Button x:Name="BotonCrearRol"
-                    Classes="boton-primario"
-                    Command="{Binding CrearCommand}"
-                    HorizontalAlignment="Right"
-                    AutomationProperties.Name="Crear rol">
-              <prim:EtiquetaIcono Icono="ShieldCheckOutline" Texto="Crear rol" TamanoIcono="16" />
-            </Button>
-          </StackPanel>
-        </Border>
+              <StackPanel Spacing="12" IsVisible="{Binding MostrarFormulario}">
+                <TextBlock Text="Permisos y topes en centavos *" Classes="etiqueta-campo" />
+                <TextBlock Text="Escriba un permiso por línea con el formato código;centavos. Ejemplo: d13.iniciar_sesion;0"
+                           Classes="ayuda-campo" />
+
+                <TextBox x:Name="CampoPermisos"
+                         Text="{Binding PermisosTexto, Mode=TwoWay}"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         MinHeight="180"
+                         AutomationProperties.Name="Permisos y topes en centavos" />
+
+                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                  <Button AutomationProperties.Name="Cancelar"
+                          Classes="boton-secundario"
+                          Content="Cancelar"
+                          Command="{Binding AlternarFormularioCommand}" />
+                  <Button x:Name="BotonCrearRol"
+                          Classes="boton-primario"
+                          Command="{Binding CrearCommand}"
+                          AutomationProperties.Name="Crear rol">
+                    <prim:EtiquetaIcono Icono="ShieldCheckOutline" Texto="Crear rol" TamanoIcono="16" />
+                  </Button>
+                </StackPanel>
+              </StackPanel>
+
+              <StackPanel Spacing="8" IsVisible="{Binding !MostrarFormulario}">
+                <TextBlock Text="Seleccione un perfil para consultar sus permisos."
+                           Classes="texto-secundario"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNull}}" />
+                <TextBlock Text="Accesos asignados · consulta"
+                           Classes="leyenda-campo"
+                           IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <ItemsControl ItemsSource="{Binding RolSeleccionado.Permisos}"
+                              IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="sys:String">
+                      <Border Background="{DynamicResource ColorSuperficieAtenuada}"
+                              BorderBrush="{DynamicResource ColorBorde}"
+                              BorderThickness="1"
+                              CornerRadius="6"
+                              Padding="10,6"
+                              Margin="0,0,6,6">
+                        <TextBlock Text="{Binding}"
+                                   FontSize="{DynamicResource TamanoTextoDenso}"
+                                   Foreground="{DynamicResource ColorTextoPrimario}" />
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
       </diseno:GrillaCamposAdaptativa>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

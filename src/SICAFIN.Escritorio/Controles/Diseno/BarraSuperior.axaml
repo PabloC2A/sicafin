@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Escritorio"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Controles.Diseno.BarraSuperior"
              x:DataType="vm:MainWindowViewModel">
   <UserControl.Styles>
@@ -41,6 +42,22 @@
       <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
       <Setter Property="BorderThickness" Value="0,0,0,2" />
       <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
+    </Style>
+
+    <!-- El velo modal atenúa la barra por sí solo. El bloqueo no cambia su paleta. -->
+    <Style Selector="Button.barra-herramientas-icono:disabled, Button.barra-herramientas-enlace:disabled">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.barra-herramientas-icono:disabled /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.barra-herramientas-enlace:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimarioAtenuado}" />
+    </Style>
+    <Style Selector="Button.barra-herramientas-enlace.activo:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ColorSobrePrimarioHover}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
+      <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
     </Style>
 
     <Style Selector="Menu.menu-barra-superior">
@@ -84,7 +101,7 @@
                 Command="{Binding AlternarBarraLateralCommand}"
                 AutomationProperties.Name="{Binding TextoAlternarBarraLateral}"
                 ToolTip.Tip="{Binding TextoAlternarBarraLateral}">
-          <PathIcon Data="{Binding IconoAlternarBarraLateral, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+          <PathIcon Data="{Binding IconoAlternarBarraLateral, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                     Width="20" Height="20"
                     Foreground="{DynamicResource ColorSobrePrimario}" />
         </Button>

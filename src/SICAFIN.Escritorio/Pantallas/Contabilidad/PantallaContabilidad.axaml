@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaContabilidad"
              x:DataType="pan:PantallaContabilidadViewModel">
   <UserControl.Styles>
@@ -48,7 +50,7 @@
     <TabControl Margin="24,0,24,0" IsEnabled="{Binding PuedeEditar}">
       <TabItem Header="Cuenta">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <Border Classes="seccion" Margin="0,8,0,0" MaxWidth="900">
+          <Border Classes="seccion" Margin="0,8,0,0">
             <StackPanel Spacing="12">
               <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="10">
                 <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
@@ -82,7 +84,7 @@
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
                   <TextBlock Text="Vigente desde" />
-                  <DatePicker SelectedDate="{Binding Cuenta.VigenteDesde, Mode=TwoWay}" AutomationProperties.Name="Vigente desde" />
+                  <form:CampoFecha SelectedDate="{Binding Cuenta.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
                 </StackPanel>
                 <StackPanel Grid.Row="3" Grid.Column="0" Spacing="4">
                   <TextBlock Text="UUID de la resolución de aprobación" TextWrapping="Wrap" />
@@ -103,7 +105,7 @@
 
       <TabItem Header="Matriz">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <Border Classes="seccion" Margin="0,8,0,0" MaxWidth="900">
+          <Border Classes="seccion" Margin="0,8,0,0">
             <StackPanel Spacing="12">
               <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="10">
                 <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
@@ -151,7 +153,7 @@
                 </StackPanel>
                 <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4">
                   <TextBlock Text="Vigente desde" />
-                  <DatePicker SelectedDate="{Binding Matriz.VigenteDesde, Mode=TwoWay}" AutomationProperties.Name="Vigente desde" />
+                  <form:CampoFecha SelectedDate="{Binding Matriz.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
                 </StackPanel>
               </Grid>
               <Button Classes="accent" Content="Guardar regla contable" Command="{Binding GuardarMatrizCommand}" />
@@ -162,7 +164,7 @@
 
       <TabItem Header="Nómina">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <Border Classes="seccion" Margin="0,8,0,0" MaxWidth="900">
+          <Border Classes="seccion" Margin="0,8,0,0">
             <StackPanel Spacing="12">
               <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="10">
                 <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
@@ -215,7 +217,7 @@
                 </StackPanel>
                 <StackPanel Grid.Row="4" Grid.Column="0" Spacing="4">
                   <TextBlock Text="Vigente desde" />
-                  <DatePicker SelectedDate="{Binding Concepto.VigenteDesde, Mode=TwoWay}" AutomationProperties.Name="Vigente desde" />
+                  <form:CampoFecha SelectedDate="{Binding Concepto.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
                 </StackPanel>
               </Grid>
               <Button Classes="accent" Content="Guardar concepto" Command="{Binding GuardarConceptoCommand}" />
@@ -226,7 +228,7 @@
 
       <TabItem Header="Importar CSV">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <Border Classes="seccion" Margin="0,8,0,0" MaxWidth="900">
+          <Border Classes="seccion" Margin="0,8,0,0">
             <StackPanel Spacing="12">
               <TextBlock Text="Archivo CSV UTF-8 de hasta 2 MiB. Use comas, fechas AAAA-MM-DD e indicadores 0 o 1."
                          TextWrapping="Wrap" />

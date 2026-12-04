@@ -143,9 +143,9 @@ public sealed partial class BarraSuperior : UserControl
         }
 
         flyout.Items.Clear();
-        AgregarSubmenuSiTiene(flyout, "Seguridad", modelo.PantallasAdminSeguridad, modelo);
+        AgregarSubmenuSiTiene(flyout, "Usuarios", modelo.PantallasAdminSeguridad, modelo);
         AgregarSubmenuSiTiene(flyout, "Organización", modelo.PantallasAdminOrganizacion, modelo);
-        AgregarSubmenuSiTiene(flyout, "Catálogos", modelo.PantallasAdminCatalogos, modelo);
+        AgregarSubmenuSiTiene(flyout, "Sistema", modelo.PantallasAdminCatalogos, modelo);
         AgregarSubmenuSiTiene(flyout, "Productos", modelo.PantallasAdminProductos, modelo);
     }
 

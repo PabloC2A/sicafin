@@ -1,0 +1,235 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SICAFIN.Escritorio"
+        xmlns:nav="using:SICAFIN.Escritorio.Navegacion"
+        xmlns:navc="using:SICAFIN.Escritorio.Controles.Navegacion"
+        xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+        xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+        xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+        xmlns:material="using:Material.Icons.Avalonia"
+        xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+        x:Class="SICAFIN.Escritorio.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Titulo}"
+        Icon="/Assets/Conexion/SicafinIcono.ico"
+        Width="1280" Height="800"
+        MinWidth="1024" MinHeight="680"
+        WindowStartupLocation="CenterScreen">
+  <Window.Styles>
+    <Style Selector="dialogos|CapaDialogo">
+      <Setter Property="Background" Value="{DynamicResource ColorVeloModal}" />
+      <Setter Property="ZIndex" Value="100" />
+    </Style>
+    <Style Selector="dialogos|CapaDialogo dialogos|SuperficieModal">
+      <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource SombraTarjeta}" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Grid#RegionContenido">
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="Grid#RegionContenido.autenticado">
+      <Setter Property="Margin" Value="0" />
+    </Style>
+  </Window.Styles>
+
+  <Window.DataTemplates>
+    <DataTemplate DataType="pan:PantallaInstitucionViewModel">
+      <pan:PantallaInstitucion />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaUsuariosViewModel">
+      <pan:PantallaUsuarios />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaSuplenciaViewModel">
+      <pan:PantallaSuplencia />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaConsentimientoViewModel">
+      <pan:PantallaConsentimiento />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCrearRolViewModel">
+      <pan:PantallaCrearRol />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaAdministracionViewModel">
+      <pan:PantallaAdministracion />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaContabilidadViewModel">
+      <pan:PantallaContabilidad />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaSociosViewModel">
+      <pan:PantallaSocios />
+    </DataTemplate>
+  </Window.DataTemplates>
+  <!-- Ventana principal con menú del catálogo y región de contenido (U-00 CA-6, U-01 CA-12). -->
+  <Grid Background="{DynamicResource ColorSuperficiePagina}">
+    <!-- El velo y la carcasa son hermanos para que el modal cubra toda la ventana. -->
+    <dialogos:CapaDialogo x:Name="ModalCerrarSuplencia" AnchoPreferido="580"
+                          IsVisible="{Binding SuplenciaActiva.MostrarCierre, FallbackValue=False}"
+                          ComandoCerrar="{Binding SuplenciaActiva.CancelarCierreCommand}">
+      <dialogos:SuperficieModal>
+        <pan:DialogoCierreSuplencia x:Name="FormularioCierreSuplencia" DataContext="{Binding SuplenciaActiva}" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+    <dialogos:CapaDialogo x:Name="ModalNuevoUsuario" AnchoPreferido="640"
+                          IsVisible="{Binding UsuariosActiva.MostrarModalNuevoUsuario, FallbackValue=False}"
+                          ComandoCerrar="{Binding UsuariosActiva.CerrarFormularioNuevoUsuarioCommand}">
+      <dialogos:SuperficieModal>
+        <pan:DialogoNuevoUsuario x:Name="FormularioNuevoUsuario" DataContext="{Binding UsuariosActiva}" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+    <dialogos:CapaDialogo x:Name="PanelRolesUsuario" Lateral="True"
+                          IsVisible="{Binding UsuariosActiva.MostrarPanelRoles, FallbackValue=False}"
+                          ComandoCerrar="{Binding UsuariosActiva.CerrarPanelRolesCommand}">
+      <dialogos:SuperficieModal x:Name="SuperficieRolesUsuario">
+        <pan:PanelRolesUsuario x:Name="FormularioRolesUsuario" DataContext="{Binding UsuariosActiva}" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+
+    <!-- Notificación flotante con cierre automático (1:1 con MainShellView). -->
+    <Border x:Name="NotificacionFlotante"
+            ZIndex="1200"
+            AutomationProperties.Name="{Binding TituloNotificacion}"
+            AutomationProperties.HelpText="{Binding MensajeNotificacion}"
+            AutomationProperties.LiveSetting="Assertive"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            Margin="16,96,16,0"
+            MaxWidth="480"
+            Padding="20"
+            Background="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Superficie}"
+            BorderBrush="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Borde}"
+            BorderThickness="1"
+            CornerRadius="10"
+            BoxShadow="0 8 24 0 #33000000"
+            IsVisible="{Binding HayNotificacionAbierta}">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+        <material:MaterialIcon Grid.Column="0"
+                               Kind="{Binding IconoNotificacion}"
+                               Width="24"
+                               Height="24"
+                               Foreground="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}"
+                               VerticalAlignment="Top" />
+        <StackPanel Grid.Column="1" Spacing="4">
+          <TextBlock Text="{Binding TituloNotificacion}"
+                     FontWeight="SemiBold"
+                     Foreground="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}" />
+          <TextBlock Text="{Binding MensajeNotificacion}"
+                     TextWrapping="Wrap"
+                     Foreground="{DynamicResource ColorTextoPrimario}" />
+        </StackPanel>
+        <Button x:Name="BotonCerrarNotificacion"
+                Grid.Column="2"
+                Classes="boton-accion-fila"
+                AutomationProperties.Name="Cerrar notificación"
+                Command="{Binding CerrarNotificacionCommand}"
+                Background="Transparent"
+                BorderThickness="0"
+                Padding="0"
+                Width="28"
+                Height="28"
+                MinWidth="28"
+                MinHeight="28"
+                VerticalAlignment="Top"
+                Cursor="Hand">
+          <material:MaterialIcon Kind="Close"
+                                 Width="18"
+                                 Height="18"
+                                 Foreground="{DynamicResource ColorTextoSecundario}" />
+        </Button>
+      </Grid>
+    </Border>
+    <Grid ColumnDefinitions="Auto,*">
+      <Grid.IsEnabled>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="!#ModalCerrarSuplencia.IsVisible" />
+          <Binding Path="!#ModalNuevoUsuario.IsVisible" />
+          <Binding Path="!#PanelRolesUsuario.IsVisible" />
+        </MultiBinding>
+      </Grid.IsEnabled>
+      <navc:BarraLateral x:Name="BarraLateralPrincipal"
+                         Grid.Column="0"
+                         Margin="12,12,6,12"
+                         IsVisible="{Binding EstaAutenticado}" />
+
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
+        <diseno:BarraSuperior x:Name="BarraSuperiorPrincipal"
+                              Grid.Row="0"
+                              Margin="6,12,12,0"
+                              IsVisible="{Binding EstaAutenticado}"
+                              AcercaDeSolicitado="AbrirAcercaDe" />
+
+        <!-- Franja operativa para mensajes del canal y verificación pendiente (U-01 CA-13). -->
+        <Border Grid.Row="1"
+                Margin="6,8,12,0"
+                Padding="14,10"
+                CornerRadius="{DynamicResource RadioMediano}"
+                Background="{DynamicResource ColorSuperficieAdvertencia}"
+                BorderBrush="{DynamicResource ColorAdvertencia}"
+                BorderThickness="1"
+                IsVisible="{Binding MostrarBannerEstado}">
+          <StackPanel Spacing="8">
+            <SelectableTextBlock Text="{Binding MensajeEstado}"
+                                 TextWrapping="Wrap"
+                                 Foreground="{DynamicResource ColorTextoAdvertencia}"
+                                 FontWeight="Medium"
+                                 AutomationProperties.LiveSetting="Polite"
+                                 IsVisible="{Binding MensajeEstado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <WrapPanel ItemSpacing="8" LineSpacing="6">
+              <Button Content="Verificar operación pendiente"
+                      Classes="accent"
+                      Command="{Binding VerificarCapturaCommand}"
+                      IsVisible="{Binding PuedeVerificarCaptura}" />
+              <StackPanel Orientation="Horizontal"
+                          Spacing="8"
+                          VerticalAlignment="Center"
+                          IsVisible="{Binding RequiereCuentaDeCaptura}">
+                <TextBlock Text="La operación pendiente se verifica con la cuenta que la inició."
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource ColorTextoAdvertencia}"
+                           TextWrapping="Wrap" />
+                <Button Content="Volver al acceso"
+                        Classes="boton-secundario"
+                        Command="{Binding ReautenticarCapturaCommand}" />
+              </StackPanel>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Región de contenido principal (último ContentControl lógico para navegación). -->
+        <Grid x:Name="RegionContenido"
+              Grid.Row="2"
+              Classes.autenticado="{Binding EstaAutenticado}">
+          <ContentControl x:Name="ContenidoPantalla"
+                          Content="{Binding PantallaActiva}"
+                          IsEnabled="{Binding ContenidoHabilitado}"
+                          HorizontalContentAlignment="Stretch"
+                          VerticalContentAlignment="Stretch" />
+
+          <Border MaxWidth="480"
+                  Padding="28"
+                  CornerRadius="{DynamicResource RadioGrande}"
+                  Background="{DynamicResource ColorSuperficie}"
+                  BorderBrush="{DynamicResource ColorBorde}"
+                  BorderThickness="1"
+                  BoxShadow="{DynamicResource SombraTarjeta}"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  IsVisible="{Binding MostrarSesionSinModulos}">
+            <StackPanel Spacing="10" HorizontalAlignment="Center" IsVisible="{Binding MostrarSesionSinModulos}">
+              <TextBlock Text="Sesión iniciada"
+                         Classes="titulo-seccion"
+                         TextAlignment="Center"
+                         AutomationProperties.LiveSetting="Polite" />
+              <TextBlock Text="{Binding UsuarioAutenticado}"
+                         Classes="texto-cuerpo"
+                         FontWeight="SemiBold"
+                         TextAlignment="Center" />
+              <TextBlock Text="No hay módulos disponibles para su sesión."
+                         Classes="texto-secundario"
+                         TextAlignment="Center" />
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Grid>
+    </Grid>
+  </Grid>
+</Window>

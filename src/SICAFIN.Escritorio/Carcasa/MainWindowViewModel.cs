@@ -1,0 +1,169 @@
+﻿using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio;
+
+/// <summary>
+/// Estado de la ventana principal: menú del catálogo, pantalla activa y estado de captura; sin
+/// lógica de negocio (U-00 CA-6, U-01 CA-12, CA-13, SCRUM-31).
+/// </summary>
+public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
+{
+    private readonly CanalServicio? _canal;
+    private readonly IReadOnlyList<IPantalla> _todasLasPantallas = [];
+    private readonly PantallaAdministracionViewModel? _pantallaLogin;
+    private readonly PantallaEscrituraViewModel[] _pantallasDeCaptura = [];
+    private int _liberado;
+    private string? _mensajeEstadoCanal;
+    private PantallaEscrituraViewModel? _pantallaObservada;
+    private CancellationTokenSource? _cierreNotificacionCts;
+
+    /// <summary>Constructor sin argumentos para compatibilidad de pruebas visuales de arranque.</summary>
+    public MainWindowViewModel()
+    {
+        Pantallas = [];
+    }
+
+    /// <summary>Inicializa el modelo principal con el catálogo de pantallas y el canal gRPC.</summary>
+    public MainWindowViewModel(CatalogoPantallas catalogo, CanalServicio canal)
+    {
+        ArgumentNullException.ThrowIfNull(catalogo);
+        ArgumentNullException.ThrowIfNull(canal);
+
+        _todasLasPantallas = catalogo.Pantallas;
+        _pantallasDeCaptura = _todasLasPantallas.OfType<PantallaEscrituraViewModel>().ToArray();
+        _pantallaLogin = _todasLasPantallas.OfType<PantallaAdministracionViewModel>().FirstOrDefault();
+        if (_pantallaLogin is not null)
+        {
+            _pantallaLogin.SesionIniciada += AlIniciarSesion;
+            Pantallas = [_pantallaLogin];
+            PantallaActiva = _pantallaLogin;
+        }
+        else
+        {
+            Pantallas = _todasLasPantallas;
+        }
+
+        foreach (var pantalla in _pantallasDeCaptura)
+        {
+            pantalla.ErrorSesion += ManejarErrorSesion;
+        }
+
+        _canal = canal;
+        _canal.EstadoCambiado += ActualizarEstadoCanal;
+        AplicarEstado(_canal.ObtenerEstadoActual());
+    }
+
+    /// <summary>Título de la ventana.</summary>
+    [ObservableProperty]
+    public partial string Titulo { get; set; } = "SICAFIN";
+
+    /// <summary>Pantalla actualmente desplegada en la región de contenido.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado), nameof(TituloPantallaActiva), nameof(ModuloPantallaActiva), nameof(SuplenciaActiva), nameof(UsuariosActiva))]
+    [NotifyPropertyChangedFor(nameof(EsModuloInstitucion), nameof(EsModuloContabilidad), nameof(EsModuloAdministracion))]
+    public partial IPantalla? PantallaActiva { get; set; }
+
+    /// <summary>Pantalla de suplencias cuyo diálogo puede ocupar la ventana completa.</summary>
+    public PantallaSuplenciaViewModel? SuplenciaActiva => PantallaActiva as PantallaSuplenciaViewModel;
+
+    /// <summary>Pantalla de usuarios que presenta formularios sobre la carcasa.</summary>
+    public PantallaUsuariosViewModel? UsuariosActiva => PantallaActiva as PantallaUsuariosViewModel;
+
+    /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarBannerEstado))]
+    public partial string? MensajeEstado { get; set; }
+
+    /// <summary>Indica si la región de captura está habilitada para nuevas operaciones.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado), nameof(PuedeVerificarCaptura), nameof(RequiereCuentaDeCaptura), nameof(MostrarBannerEstado))]
+    public partial bool CapturaHabilitada { get; set; } = true;
+
+    /// <summary>Indica si debe mostrarse la franja operativa de estado o verificación pendiente.</summary>
+    public bool MostrarBannerEstado =>
+        !string.IsNullOrWhiteSpace(MensajeEstado) || PuedeVerificarCaptura || RequiereCuentaDeCaptura;
+
+    /// <summary>Mantiene disponibles el acceso y la verificación sin habilitar nuevas capturas.</summary>
+    public bool ContenidoHabilitado => CapturaHabilitada || PantallaActiva is PantallaAdministracionViewModel or PantallaEscrituraViewModel;
+
+    /// <summary>Indica si la sesión actual puede consultar el resultado de la captura pendiente.</summary>
+    public bool PuedeVerificarCaptura => EstaAutenticado && BuscarPantallaPendiente() is not null;
+
+    /// <summary>Indica que hace falta iniciar sesión con la cuenta que realizó la captura.</summary>
+    public bool RequiereCuentaDeCaptura => EstaAutenticado && !CapturaHabilitada && !PuedeVerificarCaptura;
+
+    partial void OnPantallaActivaChanged(IPantalla? value)
+    {
+        if (_pantallaObservada is not null)
+        {
+            _pantallaObservada.PropertyChanged -= AlCambiarPropiedadPantalla;
+            _pantallaObservada = null;
+        }
+
+        LimpiarNotificacion();
+
+        if (value is PantallaEscrituraViewModel pantallaEscritura)
+        {
+            _pantallaObservada = pantallaEscritura;
+            _pantallaObservada.PropertyChanged += AlCambiarPropiedadPantalla;
+        }
+    }
+
+    /// <summary>Desuscribe los eventos del canal para evitar fugas y actualizaciones tras el cierre.</summary>
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _liberado, 1) != 0)
+        {
+            return;
+        }
+
+        CancelarTemporizadorNotificacion();
+        if (_pantallaObservada is not null)
+        {
+            _pantallaObservada.PropertyChanged -= AlCambiarPropiedadPantalla;
+            _pantallaObservada = null;
+        }
+
+        if (_pantallaLogin is not null)
+        {
+            _pantallaLogin.SesionIniciada -= AlIniciarSesion;
+        }
+
+        if (_canal is not null)
+        {
+            _canal.EstadoCambiado -= ActualizarEstadoCanal;
+        }
+
+        foreach (var pantalla in _pantallasDeCaptura)
+        {
+            pantalla.ErrorSesion -= ManejarErrorSesion;
+            pantalla.Dispose();
+        }
+    }
+
+    private void EjecutarEnHiloUi(Action accion)
+    {
+        if (Volatile.Read(ref _liberado) != 0)
+        {
+            return;
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            accion();
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (Volatile.Read(ref _liberado) == 0)
+            {
+                accion();
+            }
+        });
+    }
+}

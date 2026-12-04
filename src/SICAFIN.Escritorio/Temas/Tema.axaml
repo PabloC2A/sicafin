@@ -9,4 +9,6 @@
   <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Tarjetas.axaml" />
   <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Insignias.axaml" />
   <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Pestanas.axaml" />
+  <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Tablas.axaml" />
+  <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Dialogos.axaml" />
 </Styles>

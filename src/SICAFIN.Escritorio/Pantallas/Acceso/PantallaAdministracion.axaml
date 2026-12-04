@@ -3,6 +3,7 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:conexion="using:SICAFIN.Escritorio.Conexion"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAdministracion"
              x:DataType="pan:PantallaAdministracionViewModel">
   <UserControl.Styles>
@@ -116,7 +117,7 @@
               <UniformGrid Columns="4" Height="92">
                 <Border Classes="tarjeta-modulo-acceso" Margin="4">
                   <StackPanel Spacing="7" VerticalAlignment="Center">
-                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Personas}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Personas}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                               Width="28"
                               Height="28"
                               Foreground="{StaticResource TextoSobreMarcaAcceso}"
@@ -126,7 +127,7 @@
                 </Border>
                 <Border Classes="tarjeta-modulo-acceso" Margin="4">
                   <StackPanel Spacing="7" VerticalAlignment="Center">
-                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Ahorros}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Ahorros}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                               Width="28"
                               Height="28"
                               Foreground="{StaticResource TextoSobreMarcaAcceso}"
@@ -136,7 +137,7 @@
                 </Border>
                 <Border Classes="tarjeta-modulo-acceso" Margin="4">
                   <StackPanel Spacing="7" VerticalAlignment="Center">
-                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Creditos}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Creditos}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                               Width="28"
                               Height="28"
                               Foreground="{StaticResource TextoSobreMarcaAcceso}"
@@ -146,7 +147,7 @@
                 </Border>
                 <Border Classes="tarjeta-modulo-acceso" Margin="4">
                   <StackPanel Spacing="7" VerticalAlignment="Center">
-                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Contabilidad}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Contabilidad}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                               Width="28"
                               Height="28"
                               Foreground="{StaticResource TextoSobreMarcaAcceso}"
@@ -164,7 +165,7 @@
                   Margin="10,8,0,4"
                   Padding="0">
             <StackPanel Orientation="Horizontal" Spacing="14">
-              <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Seguridad}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+              <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Seguridad}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                         Width="38"
                         Height="38"
                         Foreground="{StaticResource IconoConfianzaAcceso}"
@@ -200,7 +201,7 @@
               <StackPanel Spacing="14" IsEnabled="{Binding !Ocupado}">
                 <StackPanel Spacing="6">
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Personas}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Personas}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                               Width="20"
                               Height="20"
                               Foreground="{StaticResource TintaAcceso}"
@@ -215,7 +216,7 @@
 
                 <StackPanel Spacing="6">
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Seguridad}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Seguridad}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                               Width="20"
                               Height="20"
                               Foreground="{StaticResource TintaAcceso}"
@@ -238,7 +239,7 @@
                       IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                   <PathIcon Grid.Column="0"
-                            Data="{Binding Source={x:Static prim:IconoSicafin.Error}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                            Data="{Binding Source={x:Static prim:IconoSicafin.Error}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                             Width="18"
                             Height="18"
                             VerticalAlignment="Top"
@@ -269,7 +270,7 @@
                           CornerRadius="25"
                           Background="{StaticResource SuperficieIconoConfianzaAcceso}"
                           VerticalAlignment="Center">
-                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Seguridad}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+                    <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Seguridad}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                               Width="24"
                               Height="24"
                               Foreground="{DynamicResource ColorPrimario}"
