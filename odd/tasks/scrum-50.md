@@ -11,6 +11,8 @@ S4. "continua, denis hace la UI nosotros no". Continuación autorizada: completa
 
 S5. Ajuste explicado: agregar únicamente SICAFIN.Contratos a la lista permitida de SICAFIN.Pruebas, conservando comprobaciones y restricciones de producción. Aceptación PO: "me parece mejor.". Sin cambios de paquetes, csproj, esquema ni UI.
 
+S6. "vas a fusionar directo con master con --admin adicional ayudame a fusionar los pr que ya estan.". Autorización posterior: "si" a usar sesión actual gh en PabloC2A/sicafin para publicar SCRUM50, revisar PRs existentes y fusionar los listos. No se autoriza borrar ramas ni omitir fallos o revisiones solicitadas.
+
 ## Tasks
 T1 | S1-S3 | inline | verificado: contrato/dominio compilados; pruebas incluidas | commit: d92ee383 + corrección c0029b3e
 T2 | S1-S3 | inline | backend verificado: 31/31; UI a cargo de Denis | commit: d92ee383 + c0029b3e + fff16a34
@@ -20,6 +22,10 @@ T4 | S3-S4 | inline, pruebas de comportamiento existente | verificado: 31/31 SCR
 T5 | S3-S4 | delegado para compuerta larga y lectura independiente | parcial: compuerta aprobada; arquitectura corregida y recheck 64/64; TLS y paridad pendientes | commit: fff16a34
 
 T6 | S5 | inline, una excepción explícita a la fila de pruebas | verificado: RED 38/2fallos; GREEN CA2 38/38 y arquitectura 64/64 | commit: fff16a34
+
+T7 | S6 | inline git/gh, mapeo delegado solo lectura | en curso: candidatos73/74/75 aprobados y CI4/4;76excluido | evidencia: heads en L13
+T8 | S3-S6 | inline implementación; compuerta larga delegada | pendiente: integrar master y comprobar compatibilidad SCRUM50 | commit: pendiente
+T9 | S6 | inline publicación por PR | pendiente: estrategia de tamaño y revisión cruzada | PR: pendiente
 
 ## Log
 L1. "arregla scrum-50 entonces y empieza a programar, estoy corto de tiempo."
@@ -43,3 +49,6 @@ L10. Verificación independiente: compuerta filtrada exit0, restore locked/forma
 L11. PO acepta la propuesta concreta con "me parece mejor.". Se modifica solo la fila de pruebas, no el algoritmo de validación ni las listas productivas. Se agrega regresión del conjunto exacto autorizado para Contratos: Escritorio, Servicio y Pruebas. RED observado en U00/CA2:37total/36correctas/1fallo exacto por Contratos en Pruebas. Riesgo:none: política de dependencias exclusivamente de tests, sin cambios de contrato público o comportamiento productivo. La autorización sustituye únicamente el bloqueo de política de L10; TLS y paridad siguen pendientes.
 
 L12. Ajuste explícito aprobado: única adición a Permitidas[ProyectoPruebas] y regresión del conjunto exacto. Algoritmo y ocho filas productivas intactos; sin csproj/lockfiles/paquetes. RED con regresión nueva:38total/36correctas/2fallos; GREEN U00/CA2 38/38, suite Arquitectura64/64, SCRUM50 31/31, buildRelease0warnings y formato completo correcto. No se repite suite global; se revalida el área corregida. fff16a34 contiene321líneas autorales(test/normalización). Native assess desde44da1bc4:medium, review_due=false, under_budget; no inicia revisión ni avanza límite revisado44da1bc4. Revisión aprobada anterior permanece consumida. No PR/push; TLS conocido y paridad drawio no se declaran resueltos. Master local96687a28 todavía no integrado; compatibilidad con ese avance queda para preparar entrega. Risk:none para esta unidad, sin cambio funcional productivo.
+
+L13. Autorización remota explícita del usuario tras pregunta por destino/operación/sesión: "si"; gh api user=PabloC2A, origin=https://github.com/PabloC2A/sicafin.git. Readiness independiente: PR73@36655e8cff90d9e67b622a2747010696d72e0d35, PR74@e2ff181bb79ff728bc49edfa67ebc619b383aebe y PR75@d38253bdc4daa9f97bda882badb02309db1599ef: aprobaciones deDenis exactas, CI4/4 vigente,0hilos pendientes,MERGEABLE/CLEAN sobre96687a28. Intersecciones de archivos vacías, sin dependencia de commits entre sí; orden73→74→75 con relectura antes de cada operación y headfijado. PR76 CHANGES_REQUESTED: excluido; no editar UI. Master exige revisión1 y checksstrict, sin modificar protección. El permiso --admin no cubre omitir fallos ni cambios solicitados.
+L14. Registro de skills resuelto en checkout principal: chained-pr y work-unit-commits desde C:/Users/Pablo/.claude/skills. Diff SCRUM50 en f01d69a9=1140líneas(incluye seguimiento); unidad inicial no admite división cohesiva por capas sin entregar feature incompleta. Una pasada de división: implementación inicial es una unidad y cobertura posterior otra; slice inicial aún supera400. Publicación pendiente de decisión de cadena o size:exception, sin reescribir historia ni recortar pruebas.
