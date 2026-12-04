@@ -96,7 +96,7 @@ public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : Pan
         var solicitud = new CrearRolSolicitud { Nombre = Nombre.Trim() };
         if (solicitud.Nombre.Length is 0 or > 200)
         {
-            Mensaje = "Ingrese un nombre de hasta 200 caracteres.";
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un nombre de hasta 200 caracteres.");
             return Task.CompletedTask;
         }
 
@@ -108,7 +108,7 @@ public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : Pan
                 || !long.TryParse(partes[1].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var centavos)
                 || centavos > 999_999_999_999_999L || !codigos.Add(partes[0].Trim()))
             {
-                Mensaje = "Ingrese cada permiso una sola vez como código;centavos, con un tope entero entre 0 y 999999999999999.";
+                PublicarAviso(TipoNotificacion.Error, "Ingrese cada permiso una sola vez como código;centavos, con un tope entero entre 0 y 999999999999999.");
                 return Task.CompletedTask;
             }
 
@@ -118,7 +118,7 @@ public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : Pan
 
         if (solicitud.Permisos.Count == 0)
         {
-            Mensaje = "Ingrese al menos un permiso con su tope en centavos.";
+            PublicarAviso(TipoNotificacion.Error, "Ingrese al menos un permiso con su tope en centavos.");
             return Task.CompletedTask;
         }
 
@@ -127,7 +127,7 @@ public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : Pan
         {
             if (!Guid.TryParseExact(linea, "D", out var id) || id == Guid.Empty || !ids.Add(id))
             {
-                Mensaje = "Ingrese cada identificador de rol incompatible una sola vez en formato UUID.";
+                PublicarAviso(TipoNotificacion.Error, "Ingrese cada identificador de rol incompatible una sola vez en formato UUID.");
                 return Task.CompletedTask;
             }
 
@@ -149,7 +149,7 @@ public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : Pan
                 RegistrarRolEnLista(respuesta);
                 LimpiarFormulario();
                 MostrarFormulario = false;
-                Mensaje = $"Rol creado. Identificador: {respuesta.RolId}";
+                PublicarAviso(TipoNotificacion.Exito, $"Rol creado. Identificador: {respuesta.RolId}");
             },
             ct);
     }

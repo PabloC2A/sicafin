@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -10,6 +11,8 @@ namespace SICAFIN.Escritorio.Pantallas;
 public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDisposable
 {
     private Operacion? _operacion;
+    private string? _mensaje;
+    private TipoNotificacion _tipoMensaje;
     private Guid? _usuarioId;
     private int _versionSesion;
     private int _liberado;
@@ -34,8 +37,34 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     internal virtual string? RolRequerido => null;
 
     /// <summary>Resultado de la última acción.</summary>
-    [ObservableProperty]
-    public partial string? Mensaje { get; set; }
+    public string? Mensaje
+    {
+        get => _mensaje;
+        set => PublicarAviso(TipoNotificacion.Informacion, value);
+    }
+
+    /// <summary>Resultado que corresponde al área de error de un diálogo.</summary>
+    public string? MensajeErrorActual => TipoMensaje == TipoNotificacion.Error ? Mensaje : null;
+
+    /// <summary>Resultado que se muestra fuera del área de error de un diálogo.</summary>
+    public string? MensajeInformativoActual => TipoMensaje != TipoNotificacion.Error ? Mensaje : null;
+
+    /// <summary>Tipo de resultado seleccionado por la operación.</summary>
+    protected TipoNotificacion TipoMensaje => _tipoMensaje;
+
+    internal event Action<PantallaEscrituraViewModel, AvisoPantalla>? AvisoEmitido;
+
+    internal void PublicarAviso(TipoNotificacion tipo, string? mensaje, string? codigo = null)
+    {
+        _tipoMensaje = tipo;
+        SetProperty(ref _mensaje, mensaje, nameof(Mensaje));
+        OnPropertyChanged(nameof(MensajeErrorActual));
+        OnPropertyChanged(nameof(MensajeInformativoActual));
+        if (!string.IsNullOrWhiteSpace(mensaje))
+        {
+            AvisoEmitido?.Invoke(this, new AvisoPantalla(tipo, mensaje, codigo));
+        }
+    }
 
     /// <summary>Indica que se está enviando o verificando.</summary>
     [ObservableProperty]
@@ -88,7 +117,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     {
         if (Ocupado || !Canal.PuedeIniciarNuevaCaptura || !Canal.IntentarTomarCapturaPantalla())
         {
-            Mensaje = "Hay otra operación en curso o pendiente de verificación. Intente nuevamente cuando termine.";
+            PublicarAviso(TipoNotificacion.Advertencia, "Hay otra operación en curso o pendiente de verificación. Intente nuevamente cuando termine.");
             return;
         }
 
@@ -154,7 +183,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     {
         if (Ocupado || !Canal.PuedeIniciarNuevaCaptura || !Canal.IntentarTomarCapturaPantalla())
         {
-            Mensaje = "Hay otra operación en curso o pendiente de verificación. Intente nuevamente cuando termine.";
+            PublicarAviso(TipoNotificacion.Advertencia, "Hay otra operación en curso o pendiente de verificación. Intente nuevamente cuando termine.");
             return;
         }
 
@@ -265,9 +294,9 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
         }
 
         LimpiarFormulario();
-        Mensaje = string.IsNullOrWhiteSpace(confirmacion.RegistroId)
+        PublicarAviso(TipoNotificacion.Exito, string.IsNullOrWhiteSpace(confirmacion.RegistroId)
             ? "El servidor confirmó la operación."
-            : $"El servidor confirmó la operación. Identificador del registro: {confirmacion.RegistroId}";
+            : $"El servidor confirmó la operación. Identificador del registro: {confirmacion.RegistroId}");
     }
 
     /// <summary>Notifica al shell un error de sesión.</summary>
@@ -275,7 +304,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
 
     private void MostrarError(string? codigo, string? mensaje)
     {
-        Mensaje = string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación." : mensaje;
+        PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación." : mensaje, codigo);
         ErrorSesion?.Invoke(codigo);
     }
 

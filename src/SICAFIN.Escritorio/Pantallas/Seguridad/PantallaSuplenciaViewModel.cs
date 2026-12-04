@@ -136,7 +136,6 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         FechaCierre = null;
         Revocar = false;
         SuplenciaId = SuplenciaSeleccionada?.SuplenciaId ?? string.Empty;
-        Mensaje = string.Empty;
     }
 
     [RelayCommand]
@@ -144,13 +143,13 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     {
         if (!PuedeRegistrar || UsuarioActualId is not { } usuario)
         {
-            Mensaje = "Inicie sesión como representante legal para registrar su suplencia.";
+            PublicarAviso(TipoNotificacion.Error, "Inicie sesión como representante legal para registrar su suplencia.");
             return Task.CompletedTask;
         }
 
         if (Desde is not { } desde || Hasta is not { } hasta || hasta.Date < desde.Date || string.IsNullOrWhiteSpace(Motivo))
         {
-            Mensaje = "Ingrese el motivo y un período con fecha de fin igual o posterior al inicio.";
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el motivo y un período con fecha de fin igual o posterior al inicio.");
             return Task.CompletedTask;
         }
 
@@ -159,7 +158,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         {
             if (!Guid.TryParseExact(resolucion, "D", out var id) || id == Guid.Empty)
             {
-                Mensaje = "Ingrese el UUID de la resolución o deje el campo vacío.";
+                PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la resolución o deje el campo vacío.");
                 return Task.CompletedTask;
             }
 
@@ -198,7 +197,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
                     TextoEstado(respuesta.Estado));
                 LimpiarFormulario();
                 SuplenciaId = respuesta.SuplenciaRolId;
-                Mensaje = $"Suplencia registrada por {respuesta.DiasHabiles} días hábiles. Identificador: {respuesta.SuplenciaRolId}";
+                PublicarAviso(TipoNotificacion.Exito, $"Suplencia registrada por {respuesta.DiasHabiles} días hábiles. Identificador: {respuesta.SuplenciaRolId}");
             },
             ct);
     }
@@ -208,14 +207,14 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     {
         if (!PuedeCerrar || UsuarioActualId is null)
         {
-            Mensaje = "No tiene autorización para solicitar el cierre de suplencias.";
+            PublicarAviso(TipoNotificacion.Error, "No tiene autorización para solicitar el cierre de suplencias.");
             return Task.CompletedTask;
         }
 
         if (!Guid.TryParseExact(SuplenciaId.Trim(), "D", out var suplenciaId) || suplenciaId == Guid.Empty
             || FechaCierre is not { } fecha)
         {
-            Mensaje = "Ingrese el UUID de la suplencia y seleccione la fecha de cierre.";
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la suplencia y seleccione la fecha de cierre.");
             return Task.CompletedTask;
         }
 
@@ -245,9 +244,14 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
                 SuplenciaId = string.Empty;
                 FechaCierre = null;
                 Revocar = false;
-                Mensaje = respuesta.Estado is EstadoSuplenciaRol.Finalizada or EstadoSuplenciaRol.Revocada
-                    ? $"Suplencia {estado.ToLowerInvariant()}. Fecha de cierre: {respuesta.FechaCierre}"
-                    : "El servidor confirmó la operación, pero no informó un estado de cierre.";
+                if (respuesta.Estado is EstadoSuplenciaRol.Finalizada or EstadoSuplenciaRol.Revocada)
+                {
+                    PublicarAviso(TipoNotificacion.Exito, $"Suplencia {estado.ToLowerInvariant()}. Fecha de cierre: {respuesta.FechaCierre}");
+                }
+                else
+                {
+                    PublicarAviso(TipoNotificacion.Advertencia, "El servidor confirmó la operación, pero no informó un estado de cierre.");
+                }
             },
             ct);
     }

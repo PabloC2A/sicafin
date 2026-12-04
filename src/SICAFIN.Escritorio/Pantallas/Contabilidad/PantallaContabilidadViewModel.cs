@@ -216,7 +216,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         }
         if (!int.TryParse(Cuenta.Nivel, out var nivel))
         {
-            Mensaje = "Ingrese el nivel como número entero.";
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el nivel como número entero.");
             return Task.CompletedTask;
         }
         var datos = new CuentaContableDatos
@@ -275,7 +275,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         {
             if (!long.TryParse(Concepto.Porcentaje, out var porcentaje))
             {
-                Mensaje = "Ingrese el porcentaje como entero en millonésimas.";
+                PublicarAviso(TipoNotificacion.Error, "Ingrese el porcentaje como entero en millonésimas.");
                 return Task.CompletedTask;
             }
             datos.PorcentajeMillonesimas = porcentaje;
@@ -291,7 +291,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         }
         if (_csv is null)
         {
-            Mensaje = "Seleccione un archivo CSV.";
+            PublicarAviso(TipoNotificacion.Error, "Seleccione un archivo CSV.");
             return Task.CompletedTask;
         }
         return RegistrarAsync("CargarPlanCuentas", "con_plan_cuenta", null,
@@ -395,7 +395,18 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
             Mostrar(error.Codigo, error.Mensaje);
             return;
         }
-        Mensaje = Errores.Count > 0 ? "Revise los errores de las filas; no se guardó el lote." : RegistrosId.Count > 0 ? "Operación registrada." : "El servidor no confirmó registros.";
+        if (Errores.Count > 0)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Revise los errores de las filas; no se guardó el lote.");
+        }
+        else if (RegistrosId.Count > 0)
+        {
+            PublicarAviso(TipoNotificacion.Exito, "Operación registrada.");
+        }
+        else
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "El servidor no confirmó registros.");
+        }
     }
     private void Mostrar(string? codigo, string? mensaje)
     {
@@ -404,7 +415,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
             NotificarErrorSesion(codigo);
             return;
         }
-        Mensaje = string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación." : mensaje;
+        PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación." : mensaje, codigo);
     }
     private static string Fecha(DateTimeOffset? fecha) => fecha?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
     private DateTime Plazo() => _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(30));
@@ -413,7 +424,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     {
         if (_archivos is null)
         {
-            Mensaje = "El selector de archivos no está disponible.";
+            PublicarAviso(TipoNotificacion.Error, "El selector de archivos no está disponible.");
             return;
         }
         await _archivos.SeleccionarAsync(CargarCsvAsync, token);
@@ -423,12 +434,12 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     {
         if (_archivos is null)
         {
-            Mensaje = "El selector de archivos no está disponible.";
+            PublicarAviso(TipoNotificacion.Error, "El selector de archivos no está disponible.");
             return;
         }
         if (await _archivos.GuardarPlantillaAsync(token) && !token.IsCancellationRequested)
         {
-            Mensaje = "Plantilla CSV guardada.";
+            PublicarAviso(TipoNotificacion.Exito, "Plantilla CSV guardada.");
         }
     }, ct);
     private async Task EjecutarArchivoAsync(Func<CancellationToken, Task> accion, CancellationToken ct)
@@ -450,7 +461,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         {
             if (generacion == _generacion && !ct.IsCancellationRequested)
             {
-                Mensaje = "No se pudo acceder al archivo seleccionado.";
+                PublicarAviso(TipoNotificacion.Error, "No se pudo acceder al archivo seleccionado.");
             }
         }
         finally
@@ -481,7 +492,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
                 {
                     if (generacion == _generacion)
                     {
-                        Mensaje = "El CSV supera el límite de 2 MiB.";
+                        PublicarAviso(TipoNotificacion.Error, "El CSV supera el límite de 2 MiB.");
                     }
                     return;
                 }

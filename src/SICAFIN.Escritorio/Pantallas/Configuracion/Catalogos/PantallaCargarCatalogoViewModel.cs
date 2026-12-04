@@ -73,7 +73,7 @@ public sealed partial class PantallaCargarCatalogoViewModel(CanalServicio canal)
         if (solicitud.EnteCodigo.Length == 0 || solicitud.EnteNombre.Length == 0 || solicitud.Numero.Length == 0
             || solicitud.Nombre.Length == 0 || solicitud.VersionFuente.Length == 0 || !EsFecha(solicitud.VigenteDesde))
         {
-            Mensaje = "Complete los datos del catálogo. La vigencia usa el formato AAAA-MM-DD.";
+            PublicarAviso(TipoNotificacion.Error, "Complete los datos del catálogo. La vigencia usa el formato AAAA-MM-DD.");
             return Task.CompletedTask;
         }
 
@@ -87,7 +87,7 @@ public sealed partial class PantallaCargarCatalogoViewModel(CanalServicio canal)
                 string.Equals(fila[0], solicitud.ListaVerificacion, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(fila[1], solicitud.ValorVerificacion, StringComparison.OrdinalIgnoreCase)))
         {
-            Mensaje = "Verifique una lista y un código interno incluidos en la carga e indique la fecha del hecho (AAAA-MM-DD).";
+            PublicarAviso(TipoNotificacion.Error, "Verifique una lista y un código interno incluidos en la carga e indique la fecha del hecho (AAAA-MM-DD).");
             return Task.CompletedTask;
         }
 
@@ -120,7 +120,7 @@ public sealed partial class PantallaCargarCatalogoViewModel(CanalServicio canal)
             respuesta =>
             {
                 LimpiarFormulario();
-                Mensaje = $"Carga confirmada. Código externo verificado: {respuesta.CodigoVerificado}.";
+                PublicarAviso(TipoNotificacion.Exito, $"Carga confirmada. Código externo verificado: {respuesta.CodigoVerificado}.");
             },
             ct);
     }
@@ -148,7 +148,7 @@ public sealed partial class PantallaCargarCatalogoViewModel(CanalServicio canal)
                 || c.Take(obligatorias).Any(string.IsNullOrEmpty) || !EsFecha(c[obligatorias - 1])
                 || (c.Length > obligatorias && c[obligatorias].Length > 0 && !EsFecha(c[obligatorias])))
             {
-                Mensaje = $"{seccion}, fila {i + 1}: revise las columnas separadas por tabulaciones y las fechas AAAA-MM-DD.";
+                PublicarAviso(TipoNotificacion.Error, $"{seccion}, fila {i + 1}: revise las columnas separadas por tabulaciones y las fechas AAAA-MM-DD.");
                 return null;
             }
 
@@ -157,7 +157,7 @@ public sealed partial class PantallaCargarCatalogoViewModel(CanalServicio canal)
 
         if (filas.Count == 0)
         {
-            Mensaje = $"{seccion}: ingrese al menos una fila.";
+            PublicarAviso(TipoNotificacion.Error, $"{seccion}: ingrese al menos una fila.");
             return null;
         }
 

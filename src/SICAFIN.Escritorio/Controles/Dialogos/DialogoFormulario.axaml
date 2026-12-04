@@ -15,7 +15,7 @@
     <Border Grid.Row="1"
             x:Name="AlertaError"
             Classes="alerta-error-formulario">
-      <TextBlock Text="{Binding #Raiz.MensajeError}"
+      <SelectableTextBlock Text="{Binding #Raiz.MensajeError}" TextWrapping="Wrap"
                  Classes="alerta-error-formulario-texto" />
     </Border>
 

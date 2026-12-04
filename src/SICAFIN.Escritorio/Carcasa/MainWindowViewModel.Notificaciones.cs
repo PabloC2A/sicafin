@@ -1,5 +1,4 @@
-﻿using System.ComponentModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using SICAFIN.Escritorio.Navegacion;
@@ -58,7 +57,10 @@ public sealed partial class MainWindowViewModel
             }
             : titulo.Trim();
         MensajeNotificacion = mensaje.Trim();
-        IniciarCierreAutomaticoNotificacion();
+        if (tipo != TipoNotificacion.Error)
+        {
+            IniciarCierreAutomaticoNotificacion();
+        }
     }
 
     /// <summary>Cierra y limpia inmediatamente la notificación flotante activa.</summary>
@@ -72,72 +74,25 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void CerrarNotificacion() => LimpiarNotificacion();
 
-    private void AlCambiarPropiedadPantalla(object? sender, PropertyChangedEventArgs e)
+    private void AlEmitirAvisoPantalla(PantallaEscrituraViewModel pantalla, AvisoPantalla aviso)
     {
-        if (e.PropertyName != nameof(PantallaEscrituraViewModel.Mensaje)
-            || sender is not PantallaEscrituraViewModel pantalla)
-        {
-            return;
-        }
-
         EjecutarEnHiloUi(() =>
         {
             if (Volatile.Read(ref _liberado) != 0
                 || !ReferenceEquals(PantallaActiva, pantalla)
-                || string.IsNullOrWhiteSpace(pantalla.Mensaje)
                 || ModalAbiertoEnCarcasa())
             {
                 return;
             }
 
-            MostrarNotificacion(ClasificarMensaje(pantalla.Mensaje), pantalla.Mensaje);
+            var mensaje = string.IsNullOrWhiteSpace(aviso.Codigo) ? aviso.Mensaje : $"{aviso.Mensaje} ({aviso.Codigo})";
+            MostrarNotificacion(aviso.Tipo, mensaje);
         });
     }
 
     private bool ModalAbiertoEnCarcasa() =>
         UsuariosActiva is { MostrarModalNuevoUsuario: true } or { MostrarPanelRoles: true }
         || SuplenciaActiva is { MostrarCierre: true };
-
-    internal static TipoNotificacion ClasificarMensaje(string mensaje)
-    {
-        if (mensaje.StartsWith("E-", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("no se pudo", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("no tiene", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("ingrese", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("seleccione", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("rechaz", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("inválid", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("error", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("no confirm", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("no coincide", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("no encontr", StringComparison.OrdinalIgnoreCase))
-        {
-            return TipoNotificacion.Error;
-        }
-
-        if (mensaje.Contains("pendiente", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("otra operación", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("revocad", StringComparison.OrdinalIgnoreCase))
-        {
-            return TipoNotificacion.Advertencia;
-        }
-
-        if (mensaje.Contains("creado", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("registrad", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("asignado", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("retiro de rol", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("actualizad", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("guardad", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("otorgad", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("finalizada", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("configurada", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("estado:", StringComparison.OrdinalIgnoreCase))
-        {
-            return TipoNotificacion.Exito;
-        }
-
-        return TipoNotificacion.Informacion;
-    }
 
     private void IniciarCierreAutomaticoNotificacion()
     {

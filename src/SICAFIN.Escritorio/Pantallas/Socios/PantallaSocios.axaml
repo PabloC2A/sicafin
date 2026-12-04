@@ -13,9 +13,15 @@
                              RutaNavegacion="Inicio › Socios › Personas y contactos"
                              Subtitulo="Busque una persona registrada para revisar o actualizar sus contactos." />
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,32" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <StackPanel Margin="24,0,24,32" Spacing="16">
         <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-        <Border Classes="tarjeta">
+
+        <Border Classes="banner-informativo"
+                IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
+                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </Border>
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="8">
             <TextBlock Text="Buscar persona registrada" Classes="encabezado-tarjeta" />
             <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
@@ -41,7 +47,7 @@
                           Mensaje="Ingrese su documento para abrir la ficha de contactos."
                           MostrarAccion="False"
                           IsVisible="{Binding !HayPersona}" />
-        <Border Classes="tarjeta" IsVisible="{Binding HayPersona}">
+        <Border Classes="tarjeta" IsVisible="{Binding HayPersona}" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="12">
             <StackPanel Spacing="4">
               <TextBlock Text="{Binding NombrePersona}" Classes="encabezado-tarjeta" TextWrapping="Wrap" />

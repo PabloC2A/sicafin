@@ -72,7 +72,7 @@
     <Setter Property="Padding" Value="12" />
   </Style>
 
-  <Style Selector="TextBlock.alerta-error-formulario-texto">
+  <Style Selector="SelectableTextBlock.alerta-error-formulario-texto">
     <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
     <Setter Property="Foreground" Value="{DynamicResource ColorTextoError}" />
     <Setter Property="TextWrapping" Value="Wrap" />

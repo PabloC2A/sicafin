@@ -29,7 +29,7 @@ public sealed partial class CampoContrasenia : UserControl
 
     /// <summary>Propiedad del texto indicativo del campo vacío.</summary>
     public static readonly StyledProperty<string> MarcaDeAguaProperty =
-        AvaloniaProperty.Register<CampoContrasenia, string>(nameof(MarcaDeAgua), "Escribe tu contraseña");
+        AvaloniaProperty.Register<CampoContrasenia, string>(nameof(MarcaDeAgua), "Ingrese su contraseña");
 
     /// <summary>Propiedad que indica si la contraseña se muestra en claro temporalmente.</summary>
     public static readonly StyledProperty<bool> ReveladaProperty =

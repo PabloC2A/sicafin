@@ -58,9 +58,9 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
 
             if (!respuesta.Exito || respuesta.Error is not null)
             {
-                Mensaje = string.IsNullOrWhiteSpace(respuesta.Error?.Mensaje)
+                PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(respuesta.Error?.Mensaje)
                     ? "No se pudo consultar los catálogos externos."
-                    : respuesta.Error.Mensaje;
+                    : respuesta.Error.Mensaje, respuesta.Error?.Codigo);
                 NotificarErrorSesion(respuesta.Error?.Codigo);
                 return;
             }
@@ -77,7 +77,7 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
         {
             if (!ct.IsCancellationRequested)
             {
-                Mensaje = "No se pudo consultar. Compruebe la conexión e intente nuevamente.";
+                PublicarAviso(TipoNotificacion.Error, "No se pudo consultar. Compruebe la conexión e intente nuevamente.");
                 NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
             }
         }

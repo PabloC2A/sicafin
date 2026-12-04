@@ -58,13 +58,13 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
         var valor = ValorInterno?.Trim();
         if (string.IsNullOrEmpty(lista) || string.IsNullOrEmpty(valor))
         {
-            Mensaje = "Ingrese la lista y el código interno.";
+            PublicarAviso(TipoNotificacion.Error, "Ingrese la lista y el código interno.");
             return;
         }
 
         if (!DateOnly.TryParseExact(FechaHecho?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha))
         {
-            Mensaje = "Ingrese la fecha del hecho en formato AAAA-MM-DD.";
+            PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha del hecho en formato AAAA-MM-DD.");
             return;
         }
 
@@ -90,9 +90,9 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
 
             if (!respuesta.Exito || respuesta.Error is not null)
             {
-                Mensaje = string.IsNullOrWhiteSpace(respuesta.Error?.Mensaje)
+                PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(respuesta.Error?.Mensaje)
                     ? "No se pudo consultar la traducción del código."
-                    : respuesta.Error.Mensaje;
+                    : respuesta.Error.Mensaje, respuesta.Error?.Codigo);
                 NotificarErrorSesion(respuesta.Error?.Codigo);
             }
             else if (!respuesta.Encontrado)
@@ -108,7 +108,7 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
         {
             if (!ct.IsCancellationRequested)
             {
-                Mensaje = "No se pudo consultar. Compruebe la conexión e intente nuevamente.";
+                PublicarAviso(TipoNotificacion.Error, "No se pudo consultar. Compruebe la conexión e intente nuevamente.");
                 NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
             }
         }

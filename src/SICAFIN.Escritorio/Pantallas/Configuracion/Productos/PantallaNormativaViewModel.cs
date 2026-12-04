@@ -55,7 +55,7 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
 
             if (respuesta.Error is { } error)
             {
-                Mensaje = string.IsNullOrWhiteSpace(error.Mensaje) ? "No se pudo consultar los productos de ahorro." : error.Mensaje;
+                PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(error.Mensaje) ? "No se pudo consultar los productos de ahorro." : error.Mensaje, error.Codigo);
                 NotificarErrorSesion(error.Codigo);
                 return;
             }
@@ -69,7 +69,7 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
         {
             if (!ct.IsCancellationRequested)
             {
-                Mensaje = "No se pudo consultar. Compruebe la conexión e intente nuevamente.";
+                PublicarAviso(TipoNotificacion.Error, "No se pudo consultar. Compruebe la conexión e intente nuevamente.");
                 NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
             }
         }

@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Material.Icons;
 using Material.Icons.Avalonia;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Diseno;
@@ -129,6 +130,12 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<BarraFiltros>());
                 var tablaUsuarios = Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<TablaEstandar>());
                 Assert.False(tablaUsuarios.IsVisible);
+                const string usuarioId = "9c87f77b-deed-55a2-ac01-f70f80e03581";
+                usuariosVm.UsuarioSeleccionado = new FilaUsuarioTabla(usuarioId, "cuenta.prueba", null, string.Empty, null, "Activo", true, false);
+                Dispatcher.UIThread.RunJobs();
+                var idUsuario = Assert.IsType<SelectableTextBlock>(vistaUsuarios.FindControl<SelectableTextBlock>("IdentificadorUsuarioSeleccionado"));
+                Assert.Equal(usuarioId, idUsuario.Text);
+                Assert.True(idUsuario.IsEffectivelyVisible);
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<EstadoVacio>());
                 Assert.IsType<Button>(vistaUsuarios.FindControl<Button>("BotonPrepararDesbloqueo"));
@@ -471,6 +478,7 @@ public sealed class SeguridadEscritorioPruebas
         using var manejador = new SocketsHttpHandler();
         using var composicion = new Composicion(manejador);
         var modelo = composicion.ModeloPrincipal;
+        using var canalPrueba = new CanalServicio(new SocketsHttpHandler());
         modelo.DuracionNotificacion = TimeSpan.FromSeconds(5);
 
         var rolesVm = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaCrearRolViewModel>());
@@ -488,26 +496,53 @@ public sealed class SeguridadEscritorioPruebas
                 var tarjeta = Assert.IsType<Border>(ventana.FindControl<Border>("NotificacionFlotante"));
                 Assert.False(tarjeta.IsVisible);
 
-                rolesVm.Mensaje = "Rol creado. Identificador: abc";
+                rolesVm.PublicarAviso(TipoNotificacion.Exito, "Rol creado. Identificador: abc");
                 Dispatcher.UIThread.RunJobs();
 
                 Assert.True(modelo.HayNotificacionAbierta);
                 Assert.True(tarjeta.IsVisible);
                 Assert.Equal(TipoNotificacion.Exito, modelo.TipoNotificacionActual);
                 Assert.Equal("Operación exitosa", modelo.TituloNotificacion);
+                var paginaRol = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaCrearRol>());
+                var resultado = Assert.IsType<SelectableTextBlock>(paginaRol.FindControl<SelectableTextBlock>("ResultadoOperacion"));
+                Assert.Equal("Rol creado. Identificador: abc", resultado.Text);
+                Assert.True(resultado.IsEffectivelyVisible);
+
+                const string rolId = "8c87f77b-deed-55a2-ac01-f70f80e03581";
+                rolesVm.RolSeleccionado = new FilaRolTabla(rolId, "Rol de prueba", 0, []);
+                Dispatcher.UIThread.RunJobs();
+                var identificador = Assert.IsType<SelectableTextBlock>(paginaRol.FindControl<SelectableTextBlock>("IdentificadorRolSeleccionado"));
+                Assert.Equal(rolId, identificador.Text);
+                Assert.True(identificador.IsEffectivelyVisible);
 
                 modelo.CerrarNotificacionCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(modelo.HayNotificacionAbierta);
                 Assert.False(tarjeta.IsVisible);
+                Assert.True(resultado.IsEffectivelyVisible);
 
-                rolesVm.Mensaje = "Ingrese un nombre de hasta 200 caracteres.";
+                rolesVm.PublicarAviso(TipoNotificacion.Error, "Ingrese un nombre de hasta 200 caracteres.");
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(TipoNotificacion.Error, modelo.TipoNotificacionActual);
                 Assert.True(tarjeta.IsVisible);
 
+                using var pantallaPrueba = new PantallaPruebaDeAviso(canalPrueba);
+                modelo.PantallaActiva = pantallaPrueba;
+                await pantallaPrueba.RechazarRolDuplicadoAsync();
+                Assert.Equal(TipoNotificacion.Error, modelo.TipoNotificacionActual);
+                Assert.Equal("Ya existe un rol registrado con ese nombre.", pantallaPrueba.Mensaje);
+                modelo.CerrarNotificacionCommand.Execute(null);
+                await pantallaPrueba.RechazarRolDuplicadoAsync();
+                Assert.Contains("E-AUD-019", modelo.MensajeNotificacion);
+                Assert.True(modelo.HayNotificacionAbierta);
+                Assert.Equal(TipoNotificacion.Error, modelo.TipoNotificacionActual);
                 modelo.DuracionNotificacion = TimeSpan.FromMilliseconds(100);
-                rolesVm.Mensaje = "Otra operación está pendiente.";
+                await Task.Delay(200, TestContext.Current.CancellationToken);
+                Assert.True(modelo.HayNotificacionAbierta);
+                modelo.PantallaActiva = rolesVm;
+
+                modelo.DuracionNotificacion = TimeSpan.FromMilliseconds(100);
+                rolesVm.PublicarAviso(TipoNotificacion.Advertencia, "Otra operación está pendiente.");
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(TipoNotificacion.Advertencia, modelo.TipoNotificacionActual);
 
@@ -525,5 +560,19 @@ public sealed class SeguridadEscritorioPruebas
                 ventana.Close();
             }
         });
+    }
+
+    private sealed class PantallaPruebaDeAviso(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
+    {
+        public string Titulo => "Prueba de aviso";
+        public string Modulo => string.Empty;
+        public IReadOnlyList<string> Permisos => [];
+
+        public Task RechazarRolDuplicadoAsync() => EjecutarEscrituraAsync(
+            "D13.CrearRol",
+            (_, _) => Task.FromResult(new Error { Codigo = "E-AUD-019", Mensaje = "Ya existe un rol registrado con ese nombre." }),
+            error => error,
+            _ => throw new InvalidOperationException("La operación fue rechazada."),
+            TestContext.Current.CancellationToken);
     }
 }

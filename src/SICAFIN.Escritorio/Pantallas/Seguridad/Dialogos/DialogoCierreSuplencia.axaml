@@ -11,7 +11,7 @@
                               Subtitulo="Revise el identificador y la fecha antes de confirmar."
                               MostrarBotonAceptar="False"
                               ComandoCancelar="{Binding CancelarCierreCommand}"
-                              MensajeError="{Binding Mensaje}"
+                              MensajeError="{Binding MensajeErrorActual}"
                               Ocupado="{Binding Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">

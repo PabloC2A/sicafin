@@ -100,7 +100,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (_pantallaObservada is not null)
         {
-            _pantallaObservada.PropertyChanged -= AlCambiarPropiedadPantalla;
+            _pantallaObservada.AvisoEmitido -= AlEmitirAvisoPantalla;
             _pantallaObservada = null;
         }
 
@@ -109,7 +109,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (value is PantallaEscrituraViewModel pantallaEscritura)
         {
             _pantallaObservada = pantallaEscritura;
-            _pantallaObservada.PropertyChanged += AlCambiarPropiedadPantalla;
+            _pantallaObservada.AvisoEmitido += AlEmitirAvisoPantalla;
         }
     }
 
@@ -124,7 +124,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         CancelarTemporizadorNotificacion();
         if (_pantallaObservada is not null)
         {
-            _pantallaObservada.PropertyChanged -= AlCambiarPropiedadPantalla;
+            _pantallaObservada.AvisoEmitido -= AlEmitirAvisoPantalla;
             _pantallaObservada = null;
         }
 

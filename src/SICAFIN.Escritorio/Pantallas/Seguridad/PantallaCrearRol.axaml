@@ -19,6 +19,12 @@
 
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
 
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
+                             TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+
       <diseno:GrillaCamposAdaptativa AnchoColapso="780"
                                      ColumnasMaximas="2"
                                      ColumnSpacing="24"
@@ -122,6 +128,12 @@
                          IsVisible="{Binding !MostrarFormulario}"
                          TextTrimming="CharacterEllipsis"
                          ToolTip.Tip="{Binding RolSeleccionado.Nombre}" />
+
+              <StackPanel Spacing="4" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Text="Identificador del rol" Classes="etiqueta-campo" />
+                <SelectableTextBlock x:Name="IdentificadorRolSeleccionado" Text="{Binding RolSeleccionado.RolId}"
+                                     Classes="entidad-mono" TextWrapping="Wrap" />
+              </StackPanel>
 
               <Border Classes="banner-advertencia" IsVisible="{Binding MostrarFormulario}">
                 <StackPanel Spacing="4">

@@ -144,7 +144,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         {
             if (_archivos is null)
             {
-                Mensaje = "El selector de archivos no está disponible.";
+                PublicarAviso(TipoNotificacion.Error, "El selector de archivos no está disponible.");
                 return;
             }
 
@@ -156,7 +156,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
             {
                 if (!token.IsCancellationRequested)
                 {
-                    Mensaje = "No se pudo abrir el archivo. Compruebe sus permisos e intente nuevamente.";
+                    PublicarAviso(TipoNotificacion.Error, "No se pudo abrir el archivo. Compruebe sus permisos e intente nuevamente.");
                 }
             }
         }, ct);
@@ -168,7 +168,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         var nombreSeguro = NombreSeguro(nombre);
         if (nombreSeguro.Length is 0 or > 200)
         {
-            Mensaje = "El nombre del archivo debe tener entre 1 y 200 caracteres.";
+            PublicarAviso(TipoNotificacion.Error, "El nombre del archivo debe tener entre 1 y 200 caracteres.");
             return;
         }
 
@@ -188,7 +188,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
                 {
                     if (generacion == _generacion && persona == PersonaId)
                     {
-                        Mensaje = "El respaldo supera el límite de 31 MiB.";
+                        PublicarAviso(TipoNotificacion.Error, "El respaldo supera el límite de 31 MiB.");
                     }
                     return;
                 }
@@ -203,7 +203,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
 
             if (memoria.Length == 0)
             {
-                Mensaje = "Seleccione un archivo de respaldo con contenido.";
+                PublicarAviso(TipoNotificacion.Error, "Seleccione un archivo de respaldo con contenido.");
                 return;
             }
 
@@ -282,13 +282,13 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         var finalidad = Finalidad.Trim();
         if (finalidad.Length is 0 or > 2000)
         {
-            Mensaje = "Ingrese una finalidad de hasta 2000 caracteres.";
+            PublicarAviso(TipoNotificacion.Error, "Ingrese una finalidad de hasta 2000 caracteres.");
             return;
         }
 
         if (otorgar && _archivo is null)
         {
-            Mensaje = "Adjunte el consentimiento firmado por la persona titular.";
+            PublicarAviso(TipoNotificacion.Error, "Adjunte el consentimiento firmado por la persona titular.");
             return;
         }
 
@@ -297,7 +297,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         {
             if (!TryUuid(PoliticaRetencionId, out var politica))
             {
-                Mensaje = "Ingrese el UUID de la política de retención correspondiente al respaldo.";
+                PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la política de retención correspondiente al respaldo.");
                 return;
             }
 
@@ -395,7 +395,8 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
 
         if (generacion == _generacion)
         {
-            Mensaje = Mensaje is null ? confirmacion : $"{confirmacion} {Mensaje}";
+            PublicarAviso(TipoMensaje == TipoNotificacion.Error ? TipoNotificacion.Advertencia : TipoNotificacion.Exito,
+                Mensaje is null ? confirmacion : $"{confirmacion} {Mensaje}");
         }
     }
 
@@ -405,7 +406,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         {
             if (_archivos is null)
             {
-                Mensaje = "El selector de archivos no está disponible.";
+                PublicarAviso(TipoNotificacion.Error, "El selector de archivos no está disponible.");
                 return;
             }
 
@@ -419,14 +420,14 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
             {
                 if (await _archivos.GuardarAsync(archivo, token) && generacion == _generacion)
                 {
-                    Mensaje = "Respaldo guardado.";
+                    PublicarAviso(TipoNotificacion.Exito, "Respaldo guardado.");
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
             {
                 if (generacion == _generacion && !token.IsCancellationRequested)
                 {
-                    Mensaje = "No se pudo guardar el respaldo en la ubicación elegida.";
+                    PublicarAviso(TipoNotificacion.Error, "No se pudo guardar el respaldo en la ubicación elegida.");
                 }
             }
         }, ct);
@@ -458,7 +459,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         if (respuesta.Contenido.IsEmpty || respuesta.TamanoBytes != respuesta.Contenido.Length
             || !string.Equals(respuesta.Huella, huella, StringComparison.OrdinalIgnoreCase))
         {
-            Mensaje = "El contenido del respaldo no coincide con su huella o tamaño registrados.";
+            PublicarAviso(TipoNotificacion.Error, "El contenido del respaldo no coincide con su huella o tamaño registrados.");
             return null;
         }
 
@@ -505,7 +506,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
             return true;
         }
 
-        Mensaje = "Ingrese el UUID de la persona registrada.";
+        PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la persona registrada.");
         return false;
     }
 
@@ -539,7 +540,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
             return;
         }
 
-        Mensaje = string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación." : mensaje;
+        PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación." : mensaje, codigo);
     }
 
     /// <inheritdoc />

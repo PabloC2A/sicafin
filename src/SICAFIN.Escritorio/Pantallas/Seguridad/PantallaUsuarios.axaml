@@ -22,6 +22,12 @@
 
         <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
 
+        <Border Classes="banner-informativo"
+                IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
+                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </Border>
+
         <diseno:BarraFiltros Modo="Automatico"
                              TextoBusqueda="{Binding TextoBusqueda, Mode=TwoWay}"
                              MarcadorBusqueda="Buscar por código o identificador de rol inicial…"
@@ -96,10 +102,16 @@
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
 
+            <StackPanel Spacing="4" IsVisible="{Binding UsuarioSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="Identificador de la cuenta seleccionada" Classes="etiqueta-campo" />
+              <SelectableTextBlock x:Name="IdentificadorUsuarioSeleccionado" Text="{Binding UsuarioSeleccionado.UsuarioId}"
+                                   Classes="entidad-mono" TextWrapping="Wrap" />
+            </StackPanel>
+
             <prim:EstadoVacio x:Name="EstadoVacioUsuarios"
                               Icono="Personas"
                               Titulo="Sin cuentas de esta sesión para mostrar"
-                              Mensaje="Aún no crea cuentas en esta sesión o ninguna coincide con la búsqueda."
+                              Mensaje="No se han creado cuentas en esta sesión o ninguna coincide con la búsqueda."
                               MostrarAccion="False">
               <prim:EstadoVacio.IsVisible>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">

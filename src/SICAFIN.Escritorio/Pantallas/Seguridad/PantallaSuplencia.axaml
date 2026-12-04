@@ -11,7 +11,7 @@
   <Grid>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Auto">
-    <StackPanel Spacing="16" Margin="24,24,24,32" IsEnabled="{Binding PuedeEditar}">
+    <StackPanel Spacing="16" Margin="24,24,24,32">
       <diseno:EncabezadoPagina x:Name="EncabezadoSuplencia"
                                Titulo="Suplencia de cumplimiento"
                                RutaNavegacion="Inicio › Administración › Suplencias"
@@ -19,7 +19,13 @@
 
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
 
-      <Border Classes="tarjeta">
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
+                             TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+
+      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
         <StackPanel Spacing="12">
           <DockPanel LastChildFill="True">
             <Button x:Name="BotonAbrirCierre"
@@ -108,7 +114,7 @@
         </StackPanel>
       </Border>
 
-        <Border x:Name="TarjetaRegistrarSuplencia" Classes="tarjeta" IsVisible="{Binding PuedeRegistrar}">
+        <Border x:Name="TarjetaRegistrarSuplencia" Classes="tarjeta" IsVisible="{Binding PuedeRegistrar}" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="12">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
               <TextBlock Grid.Column="0"

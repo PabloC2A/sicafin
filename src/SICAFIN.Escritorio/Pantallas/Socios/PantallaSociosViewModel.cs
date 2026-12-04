@@ -90,7 +90,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
         Mensaje = null;
         if (TipoIdentificacion is not { } tipo || string.IsNullOrWhiteSpace(Identificacion))
         {
-            Mensaje = "Seleccione el tipo e ingrese el número de identificación.";
+            PublicarAviso(TipoNotificacion.Error, "Seleccione el tipo e ingrese el número de identificación.");
             return;
         }
 
@@ -115,7 +115,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
 
         if (TipoContacto is not { } tipo || string.IsNullOrWhiteSpace(Valor))
         {
-            Mensaje = "Seleccione el tipo de contacto e ingrese su valor.";
+            PublicarAviso(TipoNotificacion.Error, "Seleccione el tipo de contacto e ingrese su valor.");
             return;
         }
 
@@ -206,7 +206,8 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
         await ConsultarAsync(busqueda, generacion, ct);
         if (generacion == _generacion)
         {
-            Mensaje = Mensaje is null ? "Contacto guardado." : $"Contacto guardado. {Mensaje}";
+            PublicarAviso(TipoMensaje == TipoNotificacion.Error ? TipoNotificacion.Advertencia : TipoNotificacion.Exito,
+                Mensaje is null ? "Contacto guardado." : $"Contacto guardado. {Mensaje}");
         }
     }
 
@@ -225,7 +226,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
 
             if (!respuesta.Exito)
             {
-                Mensaje = respuesta.Error?.Mensaje ?? "No se pudo consultar a la persona.";
+                PublicarAviso(TipoNotificacion.Error, respuesta.Error?.Mensaje ?? "No se pudo consultar a la persona.", respuesta.Error?.Codigo);
                 NotificarErrorSesion(respuesta.Error?.Codigo);
             }
             else if (!respuesta.Encontrada || respuesta.Persona is null)
@@ -242,7 +243,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
         {
             if (generacion == _generacion)
             {
-                Mensaje = "No se pudo consultar a la persona. Compruebe la conexión e intente nuevamente.";
+                PublicarAviso(TipoNotificacion.Error, "No se pudo consultar a la persona. Compruebe la conexión e intente nuevamente.");
                 NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
             }
         }

@@ -253,9 +253,9 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         await ConsultarInternoAsync(generacion, ct);
         if (generacion == _generacion)
         {
-            Mensaje = Consultado
+            PublicarAviso(Consultado ? TipoNotificacion.Exito : TipoNotificacion.Advertencia, Consultado
                 ? Mensaje is null ? "Operación confirmada." : $"Operación confirmada. {Mensaje}"
-                : $"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}";
+                : $"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}");
         }
     }
 
@@ -330,7 +330,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             _institucionId = _oficinaId = string.Empty;
             _hayVinculoVigente = false;
             MensajeHistorial = "Sin vínculos registrados.";
-            Mensaje = "Ingrese los datos para configurar la caja.";
+            PublicarAviso(TipoNotificacion.Error, "Ingrese los datos para configurar la caja.");
             return;
         }
 
@@ -398,7 +398,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
 
         if (Ruc.Trim().Length != 13 || !Ruc.Trim().All(char.IsAsciiDigit))
         {
-            Mensaje = "Ingrese los 13 dígitos del RUC de la caja.";
+            PublicarAviso(TipoNotificacion.Error, "Ingrese los 13 dígitos del RUC de la caja.");
             return Task.CompletedTask;
         }
 
@@ -406,13 +406,13 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             || FechaResolucion is null || FechaLimiteRegularizacion is null
             || new[] { Denominacion, ResolucionSeps, Telefono, CorreoElectronico }.Any(string.IsNullOrWhiteSpace))
         {
-            Mensaje = "Complete los datos de la caja, incluidas las fechas de resolución y de regularización.";
+            PublicarAviso(TipoNotificacion.Error, "Complete los datos de la caja, incluidas las fechas de resolución y de regularización.");
             return Task.CompletedTask;
         }
 
         if (new[] { ParroquiaId, CodigoSeps, Direccion }.Any(string.IsNullOrWhiteSpace))
         {
-            Mensaje = "Ingrese el código de parroquia, el código SEPS y la dirección de la oficina.";
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el código de parroquia, el código SEPS y la dirección de la oficina.");
             return Task.CompletedTask;
         }
 
@@ -472,7 +472,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
 
         if (string.IsNullOrWhiteSpace(Direccion))
         {
-            Mensaje = "Ingrese la dirección de la oficina.";
+            PublicarAviso(TipoNotificacion.Error, "Ingrese la dirección de la oficina.");
             return Task.CompletedTask;
         }
 
@@ -503,7 +503,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
 
         if (FechaCierreAnterior is null)
         {
-            Mensaje = "Seleccione la fecha de cierre del vínculo anterior.";
+            PublicarAviso(TipoNotificacion.Error, "Seleccione la fecha de cierre del vínculo anterior.");
             return Task.CompletedTask;
         }
 
@@ -529,7 +529,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             return true;
         }
 
-        Mensaje = "Seleccione el tipo y el inicio de vigencia e ingrese el documento legal del vínculo.";
+        PublicarAviso(TipoNotificacion.Error, "Seleccione el tipo y el inicio de vigencia e ingrese el documento legal del vínculo.");
         return false;
     }
 
@@ -549,9 +549,9 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
                 await ConsultarInternoAsync(generacion, ct, operacion);
                 if (generacion == _generacion)
                 {
-                    Mensaje = Consultado
+                    PublicarAviso(Consultado ? TipoNotificacion.Exito : TipoNotificacion.Advertencia, Consultado
                         ? Mensaje is null ? "Operación confirmada." : $"Operación confirmada. {Mensaje}"
-                        : $"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}";
+                        : $"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}");
                 }
             }
             finally
@@ -574,7 +574,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             return;
         }
 
-        Mensaje = string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación. Compruebe la conexión." : mensaje;
+        PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación. Compruebe la conexión." : mensaje, codigo);
     }
 
     private sealed record Respuesta(bool Exito, Error? Error);

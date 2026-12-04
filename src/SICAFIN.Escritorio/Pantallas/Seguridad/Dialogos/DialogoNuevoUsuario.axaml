@@ -14,7 +14,7 @@
                               MostrarBotonAceptar="False"
                               TextoCancelar="Cancelar"
                               ComandoCancelar="{Binding CerrarFormularioNuevoUsuarioCommand}"
-                              MensajeError="{Binding Mensaje}"
+                              MensajeError="{Binding MensajeErrorActual}"
                               Ocupado="{Binding Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
@@ -48,7 +48,7 @@
             <TextBlock Text="Clave inicial *" Classes="etiqueta-campo" />
             <form:CampoContrasenia x:Name="CampoClaveInicial"
                                    Etiqueta="Clave inicial"
-                                   MarcaDeAgua="Mínimo 6 caracteres"
+                                   MarcaDeAgua="Ingrese la clave inicial"
                                    LongitudMaxima="256"
                                    Texto="{Binding ContraseniaInicial, Mode=TwoWay}" />
           </StackPanel>
