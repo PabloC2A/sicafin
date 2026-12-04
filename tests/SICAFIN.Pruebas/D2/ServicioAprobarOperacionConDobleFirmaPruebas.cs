@@ -1,4 +1,8 @@
 ﻿using System.Security.Cryptography;
+using Grpc.Core;
+using Google.Protobuf;
+using SICAFIN.Contratos.D2;
+using SICAFIN.Servicio.Modulos.D2;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
@@ -212,6 +216,72 @@ public sealed class ServicioAprobarOperacionConDobleFirmaPruebas : BaseDePrueba
         Assert.Equal(original.Estado, vista.Valor.Estado);
         Assert.Equal(original.FechaResolucionUtc, vista.Valor.FechaResolucion);
         Assert.Equal(original.ResueltaPor, vista.Valor.AprobadorId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Criterio", "SCRUM-50/CA-1")]
+    public async Task Grpc_ExigeDecisionYConservaRechazoExplicito(bool decisionPresente)
+    {
+        Sembrar();
+        using var sesion = SesionActual.Establecer(_supervisor, "supervisor", _sesionSupervisor, ["SUPERVISOR"]);
+        var solicitud = new ResolverSolicitudAprobacionSolicitud { ComandoId = new() { Valor = Guid.CreateVersion7().ToString("D") }, SolicitudId = _solicitud.ToString("D"), MotivoRechazo = "Documento incompleto." };
+        if (decisionPresente)
+        {
+            solicitud.Aprobar = false;
+        }
+
+        var respuesta = await new SupervisionDeCajaGrpc(CrearServicio()).ResolverSolicitud(ResolverSolicitudAprobacionSolicitud.Parser.ParseFrom(solicitud.ToByteArray()), new ContextoGrpc());
+        if (decisionPresente)
+        {
+            Assert.Null(respuesta.Error);
+            Assert.Equal("RECHAZADA", respuesta.Estado);
+            return;
+        }
+
+        Assert.NotNull(respuesta.Error);
+        Assert.Equal("E-AUD-DECISION", respuesta.Error.Codigo);
+        using var cn = AbrirConexion();
+        Assert.Equal("PENDIENTE", cn.ExecuteScalar<string>("SELECT estado FROM aud_solicitud_aprobacion WHERE solicitud_aprobacion_id=@id", new { id = _solicitud }));
+        Assert.Equal(0, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_comando_procesado WHERE registro_id=@id", new { id = _solicitud }));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    [Trait("Criterio", "SCRUM-50/CA-6")]
+    public async Task Aprobacion_ReintentoConMotivoAusenteEquivalenteRecuperaComprobante(string? motivo)
+    {
+        Sembrar();
+        using var sesion = SesionActual.Establecer(_supervisor, "supervisor", _sesionSupervisor, ["SUPERVISOR"]);
+        var comando = Guid.CreateVersion7();
+        var original = await CrearServicio().Aprobar(comando, _solicitud, TestContext.Current.CancellationToken);
+        Assert.True(original.EsExito);
+        var solicitud = new ResolverSolicitudAprobacionSolicitud { ComandoId = new() { Valor = comando.ToString("D") }, SolicitudId = _solicitud.ToString("D"), Aprobar = true, MotivoRechazo = motivo ?? string.Empty };
+        var repetido = await new SupervisionDeCajaGrpc(CrearServicio()).ResolverSolicitud(ResolverSolicitudAprobacionSolicitud.Parser.ParseFrom(solicitud.ToByteArray()), new ContextoGrpc());
+        Assert.Null(repetido.Error);
+        Assert.Equal(original.Valor.Estado, repetido.Estado);
+        Assert.Equal(original.Valor.ResueltaPor.ToString("D"), repetido.ResueltaPor);
+        using var cn = AbrirConexion();
+        Assert.Equal(1, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_comando_procesado WHERE registro_id=@id", new { id = _solicitud }));
+    }
+
+    private sealed class ContextoGrpc : ServerCallContext
+    {
+        protected override string MethodCore => "ResolverSolicitud";
+        protected override string HostCore => "localhost";
+        protected override string PeerCore => "prueba";
+        protected override DateTime DeadlineCore => DateTime.MaxValue;
+        protected override Metadata RequestHeadersCore { get; } = new();
+        protected override CancellationToken CancellationTokenCore => TestContext.Current.CancellationToken;
+        protected override Metadata ResponseTrailersCore { get; } = new();
+        protected override Status StatusCore { get; set; }
+        protected override WriteOptions? WriteOptionsCore { get; set; }
+        protected override AuthContext AuthContextCore { get; } = new(null, new Dictionary<string, List<AuthProperty>>());
+        protected override ContextPropagationToken CreatePropagationTokenCore(ContextPropagationOptions? options) => throw new NotSupportedException();
+        protected override Task WriteResponseHeadersAsyncCore(Metadata responseHeaders) => Task.CompletedTask;
     }
 
     private ServicioAprobarOperacionConDobleFirma CrearServicio()

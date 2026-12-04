@@ -52,6 +52,11 @@ public sealed class SupervisionDeCajaGrpc(ServicioAprobarOperacionConDobleFirma 
             return new() { Error = ErrorEntrada() };
         }
 
+        if (!request.HasAprobar)
+        {
+            return new() { Error = new Error { Codigo = "E-AUD-DECISION", Mensaje = "Indique si aprueba o rechaza la solicitud.", Tipo = TipoError.Funcional } };
+        }
+
         var respuesta = await servicio.ResolverParaServicio(
             new ResolverSolicitudComando(comandoId, id, request.Aprobar, request.MotivoRechazo), context.CancellationToken).ConfigureAwait(false);
         if (respuesta.Datos is not { } s)

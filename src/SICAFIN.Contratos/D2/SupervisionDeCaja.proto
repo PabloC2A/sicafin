@@ -10,7 +10,7 @@ message ConsultarSolicitudAprobacionSolicitud { string solicitud_id = 1; }
 message ResolverSolicitudAprobacionSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string solicitud_id = 2;
-  bool aprobar = 3;
+  optional bool aprobar = 3;
   string motivo_rechazo = 4;
 }
 

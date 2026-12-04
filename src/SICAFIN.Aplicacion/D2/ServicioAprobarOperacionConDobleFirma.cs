@@ -90,7 +90,7 @@ public sealed class ServicioAprobarOperacionConDobleFirma(
             return Error.Funcional("E-COM-COMANDO-ID", "Indique identificadores válidos para el comando y la solicitud.");
         }
 
-        var motivo = comando.Motivo?.Trim();
+        var motivo = string.IsNullOrWhiteSpace(comando.Motivo) ? null : comando.Motivo.Trim();
         if (comando.Aprobar && !string.IsNullOrEmpty(motivo))
         {
             return Error.Funcional("E-AUD-MOTIVO", "El motivo de rechazo corresponde únicamente a una solicitud rechazada.");
