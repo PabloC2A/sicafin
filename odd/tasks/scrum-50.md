@@ -27,7 +27,7 @@ T6 | S5 | inline, una excepción explícita a la fila de pruebas | verificado: R
 
 T7 | S6 | inline git/gh, mapeo delegado solo lectura | fusionados73/74/75; CI master4/4SUCCESS;76excluido | merges:5c6ff60b/5ad42cb9/4c4761b2
 T8 | S3-S6 | inline integración; compuerta larga delegada | verificado: compuerta/SCRUM50/arquitectura/suite/paridad correctas | commit:6e641a52
-T9 | S6-S7 | inline publicación por PR | en curso: excepción aprobada; publicar y solicitar revisión cruzada | PR: pendiente
+T9 | S6-S7 | inline publicación por PR | PR publicado con size:exception y revisión solicitada; CI/aprobación pendientes | PR:78
 
 ## Log
 L1. "arregla scrum-50 entonces y empieza a programar, estoy corto de tiempo."
@@ -64,3 +64,5 @@ L18. CI terminal de master4c4761b2: run47352930982 completed/success,4/4jobs,fin
 L19. Lectura final remota: master sigue4c4761b2 y CI completed/success. PR76 y nuevoPR77(SCRUM155 TLS,no duplica50) tienen CHANGES_REQUESTED;77ademásCI3/4segúnrevisión. Ambos excluidos. Jira50 comenta integración verificada y pendiente tamaño; sin cierre ni publicación propia todavía.
 
 L20. PO confirma "si" a PR único con size:exception y revisión/CI antes de fusión. Entrega cambia de ask-on-risk a exception-ok; se conserva unidad cohesiva y todas las pruebas. origin/master sigue4c4761b2; rama limpia9058440d; no PR duplicado ni issues abiertos. Etiqueta size:exception no existe y se crea únicamente para documentar esta excepción aprobada. No hay cambios ejecutables desde6e641a52; pruebas ya verificadas se mantienen, CI validará el head publicado.
+
+L21. PR78 creado https://github.com/PabloC2A/sicafin/pull/78 contra master4c4761b2, rama publicada por sesión gh autorizada. Head inicial867c27bc; size:exception aplicada y revisión solicitada a RDenis19. Snapshot de apertura1161líneas(1159adiciones+2eliminaciones), incluida documentación; excepción PO explícita. Este seguimiento se publica como ajuste documental pasivo; fuentes siguen idénticas a6e641a52. No se fusiona hasta CI/aprobación vigentes ni se cierra Jira por UI pendiente. Política de entrega exception-ok, sin cadenas ni ramas eliminadas.
