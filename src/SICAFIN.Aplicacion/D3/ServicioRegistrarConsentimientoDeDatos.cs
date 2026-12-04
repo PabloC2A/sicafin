@@ -363,14 +363,15 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
         ArgumentNullException.ThrowIfNull(comando);
 
         return EjecutarRegistroAsync(
-            comando.ComandoId,
-            comando.PersonaId,
-            comando.Finalidad,
-            comando.Respaldo,
-            OperacionOtorgar,
-            requiereRespaldo: true,
-            static (persona, consentimientoId, finalidad, ahoraUtc, archivoId) =>
-                persona.OtorgarConsentimiento(consentimientoId, finalidad, ahoraUtc, archivoId ?? Guid.Empty),
+            new SolicitudRegistro(
+                comando.ComandoId,
+                comando.PersonaId,
+                comando.Finalidad,
+                comando.Respaldo,
+                OperacionOtorgar,
+                RequiereRespaldo: true,
+                static (persona, consentimientoId, finalidad, ahoraUtc, archivoId) =>
+                    persona.OtorgarConsentimiento(consentimientoId, finalidad, ahoraUtc, archivoId ?? Guid.Empty)),
             ct);
     }
 
@@ -385,33 +386,54 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
         ArgumentNullException.ThrowIfNull(comando);
 
         return EjecutarRegistroAsync(
-            comando.ComandoId,
-            comando.PersonaId,
-            comando.Finalidad,
-            comando.Respaldo,
-            OperacionRevocar,
-            requiereRespaldo: false,
-            static (persona, consentimientoId, finalidad, ahoraUtc, archivoId) =>
-                persona.RevocarConsentimiento(consentimientoId, finalidad, ahoraUtc, archivoId),
+            new SolicitudRegistro(
+                comando.ComandoId,
+                comando.PersonaId,
+                comando.Finalidad,
+                comando.Respaldo,
+                OperacionRevocar,
+                RequiereRespaldo: false,
+                static (persona, consentimientoId, finalidad, ahoraUtc, archivoId) =>
+                    persona.RevocarConsentimiento(consentimientoId, finalidad, ahoraUtc, archivoId)),
             ct);
     }
 
     private async Task<Resultado<ConsentimientoRegistrado>> EjecutarRegistroAsync(
-        Guid comandoId,
-        Guid personaId,
-        string finalidad,
-        DatosArchivoRespaldo? respaldo,
-        string operacion,
-        bool requiereRespaldo,
-        Func<Persona, Guid, string, DateTimeOffset, Guid?, Resultado<ConsentimientoDatos>> accionDominio,
+        SolicitudRegistro solicitud,
         CancellationToken ct)
     {
-        if (comandoId == Guid.Empty)
+        var contexto = PrepararContextoRegistro(solicitud);
+        if (contexto.EsFallo)
+        {
+            return contexto.Error;
+        }
+
+        var estadoArchivo = new EstadoRespaldoGuardado();
+        try
+        {
+            await using var tx = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            return await EjecutarRegistroEnTransaccionAsync(tx, solicitud, contexto.Valor, estadoArchivo, ct).ConfigureAwait(false);
+        }
+        catch (DbException ex)
+        {
+            await LimpiarArchivoHuerfanoAsync(estadoArchivo.ArchivoId).ConfigureAwait(false);
+            return _traductorErrores.Traducir(ex);
+        }
+        catch
+        {
+            await LimpiarArchivoHuerfanoAsync(estadoArchivo.ArchivoId).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private Resultado<ContextoRegistro> PrepararContextoRegistro(SolicitudRegistro solicitud)
+    {
+        if (solicitud.ComandoId == Guid.Empty)
         {
             return Error.Funcional("E-COM-COMANDO-ID", "El identificador del comando es obligatorio.");
         }
 
-        if (personaId == Guid.Empty)
+        if (solicitud.PersonaId == Guid.Empty)
         {
             return Error.Funcional("E-PER-PERSONA-REQUERIDA", "El identificador de la persona es obligatorio.");
         }
@@ -422,154 +444,240 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
             return sesionActiva.Error;
         }
 
-        var actorId = sesionActiva.Valor;
         var ahoraUtc = _reloj.GetUtcNow().ToUniversalTime();
-        var faltaRespaldoFirmado = requiereRespaldo && respaldo?.Contenido is not { IsEmpty: false };
-        var respaldoPreparado = faltaRespaldoFirmado || respaldo is null
+        var faltaRespaldoFirmado = solicitud.RequiereRespaldo && solicitud.Respaldo?.Contenido is not { IsEmpty: false };
+        var respaldoPreparado = faltaRespaldoFirmado || solicitud.Respaldo is null
             ? Resultado<RespaldoPreparado?>.Exito(null)
-            : ConstruirRespaldo(respaldo, ahoraUtc, actorId);
+            : ConstruirRespaldo(solicitud.Respaldo, ahoraUtc, sesionActiva.Valor);
 
-        if (respaldoPreparado.EsFallo)
+        return respaldoPreparado.EsFallo
+            ? respaldoPreparado.Error
+            : new ContextoRegistro(sesionActiva.Valor, ahoraUtc, faltaRespaldoFirmado, respaldoPreparado.Valor);
+    }
+
+    private async Task<Resultado<ConsentimientoRegistrado>> EjecutarRegistroEnTransaccionAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        SolicitudRegistro solicitud,
+        ContextoRegistro contexto,
+        EstadoRespaldoGuardado estadoArchivo,
+        CancellationToken ct)
+    {
+        var precondicion = await ValidarPrecondicionesTransaccionAsync(tx, contexto, ct).ConfigureAwait(false);
+        if (precondicion.EsFallo)
         {
-            return respaldoPreparado.Error;
+            await tx.Deshacer(ct).ConfigureAwait(false);
+            return precondicion.Error;
         }
 
-        Guid? archivoGuardadoId = null;
-        try
+        var previo = await VerificarIdempotenciaAsync(tx, solicitud, contexto.RespaldoPreparado, ct).ConfigureAwait(false);
+        if (previo.EsFallo)
         {
-            await using var tx = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-
-            var permiso = await ValidarPermisoEnTransaccionAsync(tx, actorId, ct).ConfigureAwait(false);
-            if (permiso.EsFallo)
-            {
-                await tx.Deshacer(ct).ConfigureAwait(false);
-                return permiso.Error;
-            }
-
-            if (faltaRespaldoFirmado)
-            {
-                await tx.Deshacer(ct).ConfigureAwait(false);
-                return Error.Funcional(
-                    "E-CMP-RESPALDO-REQUERIDO",
-                    "Debe adjuntar el respaldo digital firmado del consentimiento.");
-            }
-
-            var previo = await tx.YaProcesado(comandoId, operacion, EntidadTabla, ct).ConfigureAwait(false);
-            if (previo.EsFallo)
-            {
-                await tx.Deshacer(ct).ConfigureAwait(false);
-                return previo.Error;
-            }
-
-            if (previo.Valor is { } existente)
-            {
-                var resultadoPrevio = ResolverIdempotencia(existente, personaId, finalidad);
-                if (resultadoPrevio.EsFallo)
-                {
-                    await tx.Deshacer(ct).ConfigureAwait(false);
-                    return resultadoPrevio.Error;
-                }
-
-                var archivoPrevio = resultadoPrevio.Valor.ArchivoId is { } idPrevio
-                    ? await _archivos.ObtenerPorId(tx, idPrevio, ct).ConfigureAwait(false)
-                    : null;
-                await tx.Deshacer(ct).ConfigureAwait(false);
-
-                if (resultadoPrevio.Valor.ArchivoId is not null && archivoPrevio is null)
-                {
-                    return Error.Tecnico(
-                        "E-CMP-RESPALDO-NO-DISPONIBLE",
-                        "Los metadatos del respaldo digital no se encuentran disponibles.");
-                }
-
-                if (!RespaldosCoinciden(archivoPrevio, respaldoPreparado.Valor?.Archivo))
-                {
-                    return Error.Funcional(
-                        "E-COM-IDEMPOTENCIA-CONFLICTO",
-                        "El identificador del comando ya fue utilizado con un respaldo distinto.");
-                }
-
-                return resultadoPrevio;
-            }
-
-            var persona = await _personas.ObtenerPorId(tx, personaId, ct).ConfigureAwait(false);
-            if (persona is null)
-            {
-                await tx.Deshacer(ct).ConfigureAwait(false);
-                return Error.Funcional("E-PER-NO-ENCONTRADA", "La persona indicada no existe en el registro institucional.");
-            }
-
-            var consentimientoId = Guid.CreateVersion7();
-            var archivoId = respaldoPreparado.Valor?.Archivo.ArchivoId;
-            var operacionDominio = accionDominio(persona, consentimientoId, finalidad, ahoraUtc, archivoId);
-            if (operacionDominio.EsFallo)
-            {
-                await tx.Deshacer(ct).ConfigureAwait(false);
-                return operacionDominio.Error;
-            }
-
-            if (respaldoPreparado.Valor is { } preparado)
-            {
-                await _archivos.Insertar(tx, preparado.Archivo, ct).ConfigureAwait(false);
-                if (preparado.Contenido is { } bytes)
-                {
-                    if (_almacen is null)
-                    {
-                        await tx.Deshacer(ct).ConfigureAwait(false);
-                        return Error.Tecnico(
-                            "E-CMP-ALMACEN-NO-CONFIGURADO",
-                            "El almacén binario de archivos digitales no está configurado en el servicio.");
-                    }
-
-                    await _almacen.Guardar(preparado.Archivo.ArchivoId, bytes, ct).ConfigureAwait(false);
-                    archivoGuardadoId = preparado.Archivo.ArchivoId;
-                }
-            }
-
-            var registro = operacionDominio.Valor;
-            await _consentimientos.Insertar(tx, registro, ct).ConfigureAwait(false);
-
-            var salida = new ConsentimientoRegistrado(
-                registro.ConsentimientoId,
-                registro.PersonaId,
-                registro.Finalidad,
-                registro.Otorgado,
-                registro.FechaUtc,
-                registro.ArchivoId);
-
-            var confirmacion = await tx.Confirmar(
-                comandoId,
-                operacion,
-                EntidadTabla,
-                registro.ConsentimientoId.ToString("D"),
-                salida,
-                ct).ConfigureAwait(false);
-
-            if (confirmacion.EsFallo && archivoGuardadoId is { } idHuerfano && _almacen is not null)
-            {
-                await _almacen.EliminarSiExiste(idHuerfano, CancellationToken.None).ConfigureAwait(false);
-            }
-
-            return confirmacion;
+            return previo.Error;
         }
-        catch (DbException ex)
+
+        if (previo.Valor is { } existente)
         {
-            if (archivoGuardadoId is { } idHuerfano && _almacen is not null)
-            {
-                await _almacen.EliminarSiExiste(idHuerfano, CancellationToken.None).ConfigureAwait(false);
-            }
-
-            return _traductorErrores.Traducir(ex);
+            return existente;
         }
-        catch
+
+        return await PersistirYConfirmarConsentimientoAsync(tx, solicitud, contexto, estadoArchivo, ct).ConfigureAwait(false);
+    }
+
+    private async Task<Resultado> ValidarPrecondicionesTransaccionAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        ContextoRegistro contexto,
+        CancellationToken ct)
+    {
+        var permiso = await ValidarPermisoEnTransaccionAsync(tx, contexto.ActorId, ct).ConfigureAwait(false);
+        if (permiso.EsFallo)
         {
-            if (archivoGuardadoId is { } idHuerfano && _almacen is not null)
-            {
-                await _almacen.EliminarSiExiste(idHuerfano, CancellationToken.None).ConfigureAwait(false);
-            }
-
-            throw;
+            return permiso.Error;
         }
+
+        return contexto.FaltaRespaldoFirmado
+            ? Error.Funcional(
+                "E-CMP-RESPALDO-REQUERIDO",
+                "Debe adjuntar el respaldo digital firmado del consentimiento.")
+            : Resultado.Exito();
+    }
+
+    private async Task<Resultado<ConsentimientoRegistrado?>> VerificarIdempotenciaAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        SolicitudRegistro solicitud,
+        RespaldoPreparado? respaldoSolicitado,
+        CancellationToken ct)
+    {
+        var previo = await tx.YaProcesado(solicitud.ComandoId, solicitud.Operacion, EntidadTabla, ct).ConfigureAwait(false);
+        if (previo.EsFallo)
+        {
+            await tx.Deshacer(ct).ConfigureAwait(false);
+            return previo.Error;
+        }
+
+        if (previo.Valor is not { } existente)
+        {
+            return Resultado<ConsentimientoRegistrado?>.Exito(null);
+        }
+
+        var resultadoPrevio = ResolverIdempotencia(existente, solicitud.PersonaId, solicitud.Finalidad);
+        if (resultadoPrevio.EsFallo)
+        {
+            await tx.Deshacer(ct).ConfigureAwait(false);
+            return resultadoPrevio.Error;
+        }
+
+        return await ValidarRespaldoIdempotenteAsync(tx, resultadoPrevio.Valor, respaldoSolicitado, ct).ConfigureAwait(false);
+    }
+
+    private async Task<Resultado<ConsentimientoRegistrado?>> ValidarRespaldoIdempotenteAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        ConsentimientoRegistrado resultadoPrevio,
+        RespaldoPreparado? respaldoSolicitado,
+        CancellationToken ct)
+    {
+        var archivoPrevio = resultadoPrevio.ArchivoId is { } idPrevio
+            ? await _archivos.ObtenerPorId(tx, idPrevio, ct).ConfigureAwait(false)
+            : null;
+        await tx.Deshacer(ct).ConfigureAwait(false);
+
+        if (resultadoPrevio.ArchivoId is not null && archivoPrevio is null)
+        {
+            return Error.Tecnico(
+                "E-CMP-RESPALDO-NO-DISPONIBLE",
+                "Los metadatos del respaldo digital no se encuentran disponibles.");
+        }
+
+        if (!RespaldosCoinciden(archivoPrevio, respaldoSolicitado?.Archivo))
+        {
+            return Error.Funcional(
+                "E-COM-IDEMPOTENCIA-CONFLICTO",
+                "El identificador del comando ya fue utilizado con un respaldo distinto.");
+        }
+
+        return resultadoPrevio;
+    }
+
+    private async Task<Resultado<ConsentimientoRegistrado>> PersistirYConfirmarConsentimientoAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        SolicitudRegistro solicitud,
+        ContextoRegistro contexto,
+        EstadoRespaldoGuardado estadoArchivo,
+        CancellationToken ct)
+    {
+        var persona = await _personas.ObtenerPorId(tx, solicitud.PersonaId, ct).ConfigureAwait(false);
+        if (persona is null)
+        {
+            await tx.Deshacer(ct).ConfigureAwait(false);
+            return Error.Funcional("E-PER-NO-ENCONTRADA", "La persona indicada no existe en el registro institucional.");
+        }
+
+        var consentimientoId = Guid.CreateVersion7();
+        var archivoId = contexto.RespaldoPreparado?.Archivo.ArchivoId;
+        var operacionDominio = solicitud.AccionDominio(persona, consentimientoId, solicitud.Finalidad, contexto.AhoraUtc, archivoId);
+        if (operacionDominio.EsFallo)
+        {
+            await tx.Deshacer(ct).ConfigureAwait(false);
+            return operacionDominio.Error;
+        }
+
+        var respaldoGuardado = await PersistirRespaldoAsync(tx, contexto.RespaldoPreparado, estadoArchivo, ct).ConfigureAwait(false);
+        if (respaldoGuardado.EsFallo)
+        {
+            await tx.Deshacer(ct).ConfigureAwait(false);
+            return respaldoGuardado.Error;
+        }
+
+        return await InsertarYConfirmarConsentimientoAsync(tx, solicitud, operacionDominio.Valor, estadoArchivo, ct).ConfigureAwait(false);
+    }
+
+    private async Task<Resultado> PersistirRespaldoAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        RespaldoPreparado? preparado,
+        EstadoRespaldoGuardado estadoArchivo,
+        CancellationToken ct)
+    {
+        if (preparado is null)
+        {
+            return Resultado.Exito();
+        }
+
+        await _archivos.Insertar(tx, preparado.Archivo, ct).ConfigureAwait(false);
+        if (preparado.Contenido is not { } bytes)
+        {
+            return Resultado.Exito();
+        }
+
+        if (_almacen is null)
+        {
+            return Error.Tecnico(
+                "E-CMP-ALMACEN-NO-CONFIGURADO",
+                "El almacén binario de archivos digitales no está configurado en el servicio.");
+        }
+
+        await _almacen.Guardar(preparado.Archivo.ArchivoId, bytes, ct).ConfigureAwait(false);
+        estadoArchivo.ArchivoId = preparado.Archivo.ArchivoId;
+        return Resultado.Exito();
+    }
+
+    private async Task<Resultado<ConsentimientoRegistrado>> InsertarYConfirmarConsentimientoAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        SolicitudRegistro solicitud,
+        ConsentimientoDatos registro,
+        EstadoRespaldoGuardado estadoArchivo,
+        CancellationToken ct)
+    {
+        await _consentimientos.Insertar(tx, registro, ct).ConfigureAwait(false);
+
+        var salida = new ConsentimientoRegistrado(
+            registro.ConsentimientoId,
+            registro.PersonaId,
+            registro.Finalidad,
+            registro.Otorgado,
+            registro.FechaUtc,
+            registro.ArchivoId);
+
+        var confirmacion = await tx.Confirmar(
+            solicitud.ComandoId,
+            solicitud.Operacion,
+            EntidadTabla,
+            registro.ConsentimientoId.ToString("D"),
+            salida,
+            ct).ConfigureAwait(false);
+
+        if (confirmacion.EsFallo)
+        {
+            await LimpiarArchivoHuerfanoAsync(estadoArchivo.ArchivoId).ConfigureAwait(false);
+        }
+
+        return confirmacion;
+    }
+
+    private async Task LimpiarArchivoHuerfanoAsync(Guid? archivoGuardadoId)
+    {
+        if (archivoGuardadoId is { } idHuerfano && _almacen is not null)
+        {
+            await _almacen.EliminarSiExiste(idHuerfano, CancellationToken.None).ConfigureAwait(false);
+        }
+    }
+
+    private sealed record SolicitudRegistro(
+        Guid ComandoId,
+        Guid PersonaId,
+        string Finalidad,
+        DatosArchivoRespaldo? Respaldo,
+        string Operacion,
+        bool RequiereRespaldo,
+        Func<Persona, Guid, string, DateTimeOffset, Guid?, Resultado<ConsentimientoDatos>> AccionDominio);
+
+    private sealed record ContextoRegistro(
+        Guid ActorId,
+        DateTimeOffset AhoraUtc,
+        bool FaltaRespaldoFirmado,
+        RespaldoPreparado? RespaldoPreparado);
+
+    private sealed class EstadoRespaldoGuardado
+    {
+        public Guid? ArchivoId { get; set; }
     }
 
     private Resultado<Guid> ValidarSesionActiva() =>
