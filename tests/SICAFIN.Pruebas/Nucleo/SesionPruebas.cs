@@ -1,5 +1,7 @@
 ﻿using System.Globalization;
 using Dapper;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -8,6 +10,7 @@ using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Servicio.Modulos.Comun;
 using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.Nucleo;
@@ -528,6 +531,28 @@ public sealed class SesionPruebas : BaseDePrueba
         Assert.Equal(sesionId, doble.CtxSesionDuranteCierre);
         Assert.Null(SesionActual.ObtenerSesionSql());
         Assert.Contains(logger.Eventos, e => e.EventId.Id == 1003 && e.Mensaje.Contains("SQLite 5", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-6")]
+    public async Task ModuloComun_ComponeValidadorSesionConElPuertoDeValidacionRegistrado()
+    {
+        var servicios = new ServiceCollection();
+        servicios.AddLogging();
+        new ModuloComun().RegistrarServicios(servicios, new ConfigurationManager());
+
+        var registro = Assert.Single(servicios, d => d.ServiceType == typeof(IRepositorioValidacionSesion));
+        Assert.Equal(typeof(RepositorioValidacionSesion), registro.ImplementationType);
+        Assert.Equal(ServiceLifetime.Singleton, registro.Lifetime);
+
+        var doble = new RepositorioValidacionSesionDoble();
+        servicios.AddSingleton<IRepositorioValidacionSesion>(doble);
+        using var proveedor = servicios.BuildServiceProvider();
+
+        var validador = proveedor.GetRequiredService<ValidadorSesion>();
+        _ = await validador.ValidarToken("token-sintetico", TestContext.Current.CancellationToken);
+
+        Assert.NotNull(doble.UltimaHuellaConsultada);
     }
 
     private sealed class RepositorioValidacionSesionDoble : IRepositorioValidacionSesion
