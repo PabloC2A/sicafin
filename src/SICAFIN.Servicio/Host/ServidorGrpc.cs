@@ -33,7 +33,10 @@ public static partial class ServidorGrpc
     private static readonly byte[] EntropiaCertificado = "SICAFIN.Servicio.CertificadoTls.v1"u8.ToArray();
 
     /// <summary>Configura gRPC, TLS obligatorio con base de datos, limitación de tasa y registro.</summary>
-    public static X509Certificate2? Configurar(WebApplicationBuilder builder)
+    public static X509Certificate2? Configurar(WebApplicationBuilder builder) =>
+        Configurar(builder, out _);
+
+    internal static X509Certificate2? Configurar(WebApplicationBuilder builder, out CertificadosTls? certificados)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
@@ -48,87 +51,96 @@ public static partial class ServidorGrpc
             RemoverVisorEventosWindows(builder.Logging);
         }
 
-        var certificadoTls = ConfigurarCertificadoTls(builder);
-        if (certificadoTls is not null)
+        certificados = ConfigurarCertificadoTls(builder);
+        try
         {
-            builder.Services.AddHostedService(sp => new MonitorVencimientoCertificado(
-                certificadoTls,
-                sp.GetRequiredService<ILogger<MonitorVencimientoCertificado>>(),
-                sp.GetRequiredService<TimeProvider>()));
-        }
-
-        builder.Services.AddGrpc(opciones =>
-        {
-            opciones.MaxReceiveMessageSize = LimiteMensajeBytes;
-            opciones.MaxSendMessageSize = LimiteMensajeBytes;
-            opciones.EnableDetailedErrors = false;
-            opciones.Interceptors.Add<ValidadorSesion>();
-        });
-
-        var limiteGlobal = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:GlobalPorMinuto", 600));
-        var limiteAuth = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:AutenticacionPorMinuto", 10));
-        var limiteCriticos = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:CriticosPorMinuto", 120));
-
-        builder.Services.AddRateLimiter(opciones =>
-        {
-            opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            opciones.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(contexto =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    ObtenerClaveIp(contexto),
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = limiteGlobal,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0,
-                        AutoReplenishment = true,
-                    }));
-
-            opciones.OnRejected = (contexto, _) =>
+            if (certificados is not null)
             {
-                var respuesta = contexto.HttpContext.Response;
-                if (!respuesta.HasStarted)
+                var certificadoTls = certificados.Hoja;
+                builder.Services.AddHostedService(sp => new MonitorVencimientoCertificado(
+                    certificadoTls,
+                    sp.GetRequiredService<ILogger<MonitorVencimientoCertificado>>(),
+                    sp.GetRequiredService<TimeProvider>()));
+            }
+
+            builder.Services.AddGrpc(opciones =>
+            {
+                opciones.MaxReceiveMessageSize = LimiteMensajeBytes;
+                opciones.MaxSendMessageSize = LimiteMensajeBytes;
+                opciones.EnableDetailedErrors = false;
+                opciones.Interceptors.Add<ValidadorSesion>();
+            });
+
+            var limiteGlobal = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:GlobalPorMinuto", 600));
+            var limiteAuth = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:AutenticacionPorMinuto", 10));
+            var limiteCriticos = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:CriticosPorMinuto", 120));
+
+            builder.Services.AddRateLimiter(opciones =>
+            {
+                opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                opciones.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(contexto =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        ObtenerClaveIp(contexto),
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = limiteGlobal,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0,
+                            AutoReplenishment = true,
+                        }));
+
+                opciones.OnRejected = (contexto, _) =>
                 {
-                    if (contexto.HttpContext.Request.ContentType?.StartsWith("application/grpc", StringComparison.OrdinalIgnoreCase) == true)
+                    var respuesta = contexto.HttpContext.Response;
+                    if (!respuesta.HasStarted)
                     {
-                        respuesta.StatusCode = StatusCodes.Status200OK;
-                        respuesta.ContentType = "application/grpc";
-                        respuesta.Headers["grpc-status"] = "8"; // ResourceExhausted: nunca dispara reintento de transporte
-                        respuesta.Headers["grpc-message"] = Uri.EscapeDataString("E-SEG-LIMITE-TASA: Demasiadas solicitudes; intente más tarde.");
-                        respuesta.Headers["codigo-error"] = "E-SEG-LIMITE-TASA";
+                        if (contexto.HttpContext.Request.ContentType?.StartsWith("application/grpc", StringComparison.OrdinalIgnoreCase) == true)
+                        {
+                            respuesta.StatusCode = StatusCodes.Status200OK;
+                            respuesta.ContentType = "application/grpc";
+                            respuesta.Headers["grpc-status"] = "8"; // ResourceExhausted: nunca dispara reintento de transporte
+                            respuesta.Headers["grpc-message"] = Uri.EscapeDataString("E-SEG-LIMITE-TASA: Demasiadas solicitudes; intente más tarde.");
+                            respuesta.Headers["codigo-error"] = "E-SEG-LIMITE-TASA";
+                        }
+                        else
+                        {
+                            respuesta.StatusCode = StatusCodes.Status429TooManyRequests;
+                        }
                     }
-                    else
-                    {
-                        respuesta.StatusCode = StatusCodes.Status429TooManyRequests;
-                    }
-                }
 
-                return ValueTask.CompletedTask;
-            };
+                    return ValueTask.CompletedTask;
+                };
 
-            opciones.AddPolicy(PoliticaTasaAutenticacion, contexto =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    ObtenerClaveIp(contexto),
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = limiteAuth,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0,
-                        AutoReplenishment = true,
-                    }));
+                opciones.AddPolicy(PoliticaTasaAutenticacion, contexto =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        ObtenerClaveIp(contexto),
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = limiteAuth,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0,
+                            AutoReplenishment = true,
+                        }));
 
-            opciones.AddPolicy(PoliticaTasaCriticos, contexto =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    ObtenerClaveIp(contexto),
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = limiteCriticos,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0,
-                        AutoReplenishment = true,
-                    }));
-        });
+                opciones.AddPolicy(PoliticaTasaCriticos, contexto =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        ObtenerClaveIp(contexto),
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = limiteCriticos,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0,
+                            AutoReplenishment = true,
+                        }));
+            });
 
-        return certificadoTls;
+            return certificados?.Hoja;
+        }
+        catch
+        {
+            certificados?.Dispose();
+            throw;
+        }
     }
 
     /// <summary>
@@ -182,7 +194,7 @@ public static partial class ServidorGrpc
         }
     }
 
-    private static X509Certificate2? ConfigurarCertificadoTls(WebApplicationBuilder builder)
+    private static CertificadosTls? ConfigurarCertificadoTls(WebApplicationBuilder builder)
     {
         ValidarSinCertificadosKestrel(builder.Configuration);
 
@@ -201,36 +213,36 @@ public static partial class ServidorGrpc
             return null;
         }
 
-        if (!TieneSanDnsEIpLan(certificado))
+        var certificados = new CertificadosTls(certificado, adicionales);
+        try
         {
-            certificado.Dispose();
-            if (adicionales is not null)
+            if (!TieneSanDnsEIpLan(certificado))
             {
-                foreach (var extra in adicionales)
-                {
-                    extra.Dispose();
-                }
+                throw new InvalidOperationException(
+                    "El certificado TLS del servicio debe incluir SAN con nombre DNS y dirección IP de la LAN (ADR-032).");
             }
 
-            throw new InvalidOperationException(
-                "El certificado TLS del servicio debe incluir SAN con nombre DNS y dirección IP de la LAN (ADR-032).");
-        }
+            builder.Services.AddSingleton(_ => certificados);
 
-        builder.Services.AddSingleton(_ => new CertificadosTls(certificado, adicionales));
-
-        builder.WebHost.ConfigureKestrel(kestrel =>
-        {
-            kestrel.ConfigureHttpsDefaults(https =>
+            builder.WebHost.ConfigureKestrel(kestrel =>
             {
-                https.ServerCertificate = certificado;
-                if (adicionales is { Count: > 0 })
+                kestrel.ConfigureHttpsDefaults(https =>
                 {
-                    https.ServerCertificateChain = adicionales;
-                }
+                    https.ServerCertificate = certificado;
+                    if (adicionales is { Count: > 0 })
+                    {
+                        https.ServerCertificateChain = adicionales;
+                    }
+                });
             });
-        });
 
-        return certificado;
+            return certificados;
+        }
+        catch
+        {
+            certificados.Dispose();
+            throw;
+        }
     }
 
     private static void ValidarSinCertificadosKestrel(ConfigurationManager configuracion)
@@ -434,12 +446,19 @@ public static partial class ServidorGrpc
 /// </summary>
 internal sealed class CertificadosTls(X509Certificate2 hoja, X509Certificate2Collection? intermedios) : IDisposable
 {
+    private int _liberado;
+
     public X509Certificate2 Hoja { get; } = hoja;
 
     public X509Certificate2Collection? Intermedios { get; } = intermedios;
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _liberado, 1) != 0)
+        {
+            return;
+        }
+
         Hoja.Dispose();
         foreach (var intermedio in Intermedios ?? [])
         {

@@ -434,7 +434,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         }
         finally
         {
-            RetirarDelAlmacenDelUsuario(nombreCa);
+            RetirarDeAlmacenesIntermedios(nombreCa);
         }
     }
 
@@ -526,11 +526,12 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             Assert.Equal("E-SEG-SESION", respuesta.Trailers.GetValue("codigo-error"));
 
             await aplicacion.StopAsync(ct);
+            Assert.Equal(0, ContarEnAlmacenesIntermedios(nombreRaiz));
         }
         finally
         {
-            RetirarDelAlmacenDelUsuario(nombreIntermedia);
-            RetirarDelAlmacenDelUsuario(nombreRaiz);
+            RetirarDeAlmacenesIntermedios(nombreIntermedia);
+            RetirarDeAlmacenesIntermedios(nombreRaiz);
         }
     }
 
@@ -1041,30 +1042,65 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         }
         finally
         {
-            RetirarDelAlmacenDelUsuario(nombreCa);
+            RetirarDeAlmacenesIntermedios(nombreCa);
         }
     }
 
     private static int ContarEnAlmacenesIntermedios(string sujeto)
     {
         var total = 0;
-        foreach (var ubicacion in new[] { StoreLocation.CurrentUser, StoreLocation.LocalMachine })
+        foreach (var ubicacion in new[] { StoreLocation.LocalMachine, StoreLocation.CurrentUser })
         {
             using var almacen = new X509Store(StoreName.CertificateAuthority, ubicacion);
             almacen.Open(OpenFlags.ReadOnly);
-            total += almacen.Certificates.Count(c => c.Subject == sujeto);
+            var certificados = almacen.Certificates;
+            try
+            {
+                total += certificados.Count(c => c.Subject == sujeto);
+            }
+            finally
+            {
+                foreach (var certificado in certificados)
+                {
+                    certificado.Dispose();
+                }
+            }
         }
 
         return total;
     }
 
-    private static void RetirarDelAlmacenDelUsuario(string sujeto)
+    private static void RetirarDeAlmacenesIntermedios(string sujeto)
     {
-        using var almacen = new X509Store(StoreName.CertificateAuthority, StoreLocation.CurrentUser);
-        almacen.Open(OpenFlags.ReadWrite);
-        foreach (var certificado in almacen.Certificates.Where(c => c.Subject == sujeto).ToArray())
+        foreach (var ubicacion in new[] { StoreLocation.LocalMachine, StoreLocation.CurrentUser })
         {
-            almacen.Remove(certificado);
+            using var almacen = new X509Store(StoreName.CertificateAuthority, ubicacion);
+            try
+            {
+                almacen.Open(ubicacion == StoreLocation.LocalMachine
+                    ? OpenFlags.ReadWrite | OpenFlags.OpenExistingOnly
+                    : OpenFlags.ReadWrite);
+            }
+            catch (CryptographicException) when (ubicacion == StoreLocation.LocalMachine)
+            {
+                continue;
+            }
+
+            var certificados = almacen.Certificates;
+            try
+            {
+                foreach (var certificado in certificados.Where(c => c.Subject == sujeto).ToArray())
+                {
+                    almacen.Remove(certificado);
+                }
+            }
+            finally
+            {
+                foreach (var certificado in certificados)
+                {
+                    certificado.Dispose();
+                }
+            }
         }
     }
 
@@ -1073,35 +1109,93 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
     public async Task Detencion_LiberaElCertificadoCargadoDesdeArchivo()
     {
         var ct = TestContext.Current.CancellationToken;
+        var marca = Guid.CreateVersion7().ToString("N");
+        var nombreRaiz = $"CN=SICAFIN CA Raiz Lib {marca}";
+        var nombreIntermedia = $"CN=SICAFIN CA Intermedia Lib {marca}";
         using var rsaCa = RSA.Create(2048);
-        using var certCa = CrearCaInterna(rsaCa);
+        using var certCa = CrearCaInterna(rsaCa, nombreRaiz);
+        using var rsaIntermedia = RSA.Create(2048);
+        using var intermedia = CrearCaIntermedia(nombreIntermedia, rsaIntermedia, certCa);
         using var rsaSrv = RSA.Create(2048);
-        using var certSrv = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, incluirIp: true);
-        var rutaPfx = Path.Combine(CarpetaTemporal, $"liberacion-{Guid.CreateVersion7():N}.pfx");
+        using var certSrv = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, intermedia, incluirIp: true);
+        using var intermediaPublica = X509CertificateLoader.LoadCertificate(intermedia.RawData);
+        var rutaPfx = Path.Combine(CarpetaTemporal, $"liberacion-{marca}.pfx");
         const string clavePfx = "clave-liberacion";
-        File.WriteAllBytes(rutaPfx, certSrv.Export(X509ContentType.Pfx, clavePfx));
-        var rutaCifrada = CrearBaseCifradaConSesion("grpc-liberacion.db", "clave-liberacion", out _, out _, out _, out _);
+        File.WriteAllBytes(rutaPfx, new X509Certificate2Collection { certSrv, intermediaPublica }.Export(X509ContentType.Pfx, clavePfx)!);
+        var rutaCifrada = CrearBaseCifradaConSesion($"grpc-liberacion-{marca}.db", "clave-liberacion", out _, out _, out _, out _);
 
-        X509Certificate2 cargado;
-        await using (var aplicacion = Program.CrearAplicacion(
-            [
-                "--environment=Development",
-                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
-                $"--Servidor:Certificado:Ruta={rutaPfx}",
-                $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
-                $"--Datos:RutaBase={rutaCifrada}",
-                "--Datos:ClaveBase=clave-liberacion",
-                "--Datos:Proteccion=Ninguna",
-            ],
-            typeof(ServidorGrpcPruebas).Assembly))
+        X509Certificate2 hojaCargada;
+        X509Certificate2 intermedioCargado;
+        try
         {
-            await aplicacion.StartAsync(ct);
-            cargado = aplicacion.Services.GetRequiredService<CertificadosTls>().Hoja;
-            Assert.NotEqual(IntPtr.Zero, cargado.Handle);
-            await aplicacion.StopAsync(ct);
-        }
+            await using (var aplicacion = Program.CrearAplicacion(
+                [
+                    "--environment=Development",
+                    "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                    $"--Servidor:Certificado:Ruta={rutaPfx}",
+                    $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+                    $"--Datos:RutaBase={rutaCifrada}",
+                    "--Datos:ClaveBase=clave-liberacion",
+                    "--Datos:Proteccion=Ninguna",
+                ],
+                typeof(ServidorGrpcPruebas).Assembly))
+            {
+                await aplicacion.StartAsync(ct);
+                var certificados = aplicacion.Services.GetRequiredService<CertificadosTls>();
+                hojaCargada = certificados.Hoja;
+                intermedioCargado = Assert.Single(certificados.Intermedios!);
+                Assert.NotEqual(IntPtr.Zero, hojaCargada.Handle);
+                Assert.NotEqual(IntPtr.Zero, intermedioCargado.Handle);
+                await aplicacion.StopAsync(ct);
+            }
 
-        Assert.Equal(IntPtr.Zero, cargado.Handle);
+            Assert.Equal(IntPtr.Zero, hojaCargada.Handle);
+            Assert.Equal(IntPtr.Zero, intermedioCargado.Handle);
+        }
+        finally
+        {
+            RetirarDeAlmacenesIntermedios(nombreIntermedia);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Criterio", "U-01/CA-6")]
+    public void CrearAplicacion_SiFallaElArranque_LiberaHojaEIntermedios(bool fallaDespuesDeBuild)
+    {
+        var marca = Guid.CreateVersion7().ToString("N");
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa, $"CN=SICAFIN CA Falla {marca}");
+        using var rsaIntermedia = RSA.Create(2048);
+        using var intermedia = CrearCaIntermedia($"CN=SICAFIN CA Intermedia Falla {marca}", rsaIntermedia, certCa);
+        using var rsaSrv = RSA.Create(2048);
+        using var certSrv = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, intermedia, incluirIp: true);
+        using var intermediaPublica = X509CertificateLoader.LoadCertificate(intermedia.RawData);
+        var rutaPfx = Path.Combine(CarpetaTemporal, $"falla-arranque-{marca}.pfx");
+        const string clavePfx = "clave-falla";
+        File.WriteAllBytes(rutaPfx, new X509Certificate2Collection { certSrv, intermediaPublica }.Export(X509ContentType.Pfx, clavePfx)!);
+
+        var rutaInexistente = Path.Combine(CarpetaTemporal, $"no-existe-{marca}.db");
+        string[] args =
+        [
+            "--environment=Development",
+            "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+            $"--Servidor:Certificado:Ruta={rutaPfx}",
+            $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+            $"--Datos:RutaBase={rutaInexistente}",
+            "--Datos:ClaveBase=clave-falla",
+            fallaDespuesDeBuild ? "--Datos:Proteccion=Ninguna" : "--Datos:Proteccion=Invalido",
+        ];
+
+        CertificadosTls? certificados = null;
+        var error = Assert.ThrowsAny<Exception>(() =>
+            Program.CrearAplicacion(args, out certificados, typeof(ServidorGrpcPruebas).Assembly));
+
+        Assert.NotNull(error);
+        Assert.NotNull(certificados);
+        Assert.Equal(IntPtr.Zero, certificados.Hoja.Handle);
+        Assert.Equal(IntPtr.Zero, Assert.Single(certificados.Intermedios!).Handle);
     }
 
     private static async Task ExigirRechazoTlsReal(

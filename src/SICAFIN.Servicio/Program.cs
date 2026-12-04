@@ -32,8 +32,15 @@ public static class Program
     /// Construye el host descubriendo además módulos <see cref="IModuloServicio"/> en
     /// <paramref name="ensambladosAdicionales"/> (U-01 CA-11).
     /// </summary>
-    public static WebApplication CrearAplicacion(string[] args, params Assembly[] ensambladosAdicionales)
+    public static WebApplication CrearAplicacion(string[] args, params Assembly[] ensambladosAdicionales) =>
+        CrearAplicacion(args, out _, ensambladosAdicionales);
+
+    internal static WebApplication CrearAplicacion(
+        string[] args,
+        out CertificadosTls? certificadosTls,
+        params Assembly[] ensambladosAdicionales)
     {
+        certificadosTls = null;
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             Args = args,
@@ -43,26 +50,40 @@ public static class Program
         ValidarPuntosDeConexion(builder.Configuration);
 
         builder.Host.UseWindowsService(opciones => opciones.ServiceName = NombreServicio);
-        var certificadoTls = ServidorGrpc.Configurar(builder);
-        var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration, ensambladosAdicionales);
-
-        var aplicacion = builder.Build();
-
-        // Resolverlo deja al contenedor como responsable de liberar los certificados con el host.
-        _ = aplicacion.Services.GetService<CertificadosTls>();
-
-        var loggerCertificado = aplicacion.Services.GetRequiredService<ILoggerFactory>().CreateLogger("SICAFIN.Servicio.Host.ServidorGrpc");
-        ServidorGrpc.VerificarVencimientoCertificado(certificadoTls, loggerCertificado, aplicacion.Services.GetRequiredService<TimeProvider>());
-
-        // Verifica cifrado e integridad de la base al arrancar, antes de abrir el puerto de escucha.
-        if (!string.IsNullOrWhiteSpace(builder.Configuration["Datos:RutaBase"]))
+        WebApplication? aplicacion = null;
+        try
         {
-            _ = aplicacion.Services.GetRequiredService<FabricaConexiones>();
-        }
+            var certificadoTls = ServidorGrpc.Configurar(builder, out certificadosTls);
+            var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration, ensambladosAdicionales);
 
-        aplicacion.UseRateLimiter();
-        RegistroServicios.Mapear(aplicacion, modulos);
-        return aplicacion;
+            aplicacion = builder.Build();
+
+            // Resolverlo deja al contenedor como responsable de liberar los certificados con el host.
+            _ = aplicacion.Services.GetService<CertificadosTls>();
+
+            var loggerCertificado = aplicacion.Services.GetRequiredService<ILoggerFactory>().CreateLogger("SICAFIN.Servicio.Host.ServidorGrpc");
+            ServidorGrpc.VerificarVencimientoCertificado(certificadoTls, loggerCertificado, aplicacion.Services.GetRequiredService<TimeProvider>());
+
+            // Verifica cifrado e integridad de la base al arrancar, antes de abrir el puerto de escucha.
+            if (!string.IsNullOrWhiteSpace(builder.Configuration["Datos:RutaBase"]))
+            {
+                _ = aplicacion.Services.GetRequiredService<FabricaConexiones>();
+            }
+
+            aplicacion.UseRateLimiter();
+            RegistroServicios.Mapear(aplicacion, modulos);
+            return aplicacion;
+        }
+        catch
+        {
+            if (aplicacion is not null)
+            {
+                aplicacion.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+
+            certificadosTls?.Dispose();
+            throw;
+        }
     }
 
     private static void ValidarPuntosDeConexion(ConfigurationManager configuracion)
