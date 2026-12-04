@@ -1,9 +1,13 @@
-﻿using System.Net;
+﻿using System.Collections;
+using System.Net;
 using System.Net.Http.Headers;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Avalonia.Threading;
 using Dapper;
+using Google.Protobuf;
+using Grpc.Core;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http.Features;
@@ -11,8 +15,6 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Aplicacion.D11;
 using SICAFIN.Aplicacion.D13;
-using SICAFIN.Contratos.D11;
-using SICAFIN.Contratos.D13;
 using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Navegacion;
@@ -21,6 +23,7 @@ using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Pruebas.D12;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
@@ -174,91 +177,81 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             const string desde = "2026-01-01";
             const string permiso = ServicioMantenerListasFactoresYSenalesDeAlerta.PermisoMantener;
             var rolOficialId = Rol.OficialCumplimientoId.ToString("D");
-            var seguridad = canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
-            var prevencion = canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();
+
+            Task<IMessage> SeguridadAsync(string metodo, IMessage solicitud) =>
+                InvocarRpcAsync(canal, "D13.ServicioSeguridadYAdministracion", metodo, solicitud, ct);
+
+            Task<IMessage> CrearRolConPermisoAsync(string nombre)
+            {
+                var solicitud = Solicitud("D13.CrearRolSolicitud", ("nombre", nombre));
+                LeerCampo<IList>(solicitud, "permisos").Add(
+                    Contrato("D13.PermisoRolContrato", ("permiso", permiso)));
+                return SeguridadAsync("CrearRol", solicitud);
+            }
 
             // The seeded role has no permissions and cannot be redefined through CrearRol.
             Assert.Equal(0L, await cn.ExecuteScalarAsync<long>(
                 "SELECT count(*) FROM aud_rol_permiso WHERE permiso = @permiso;", new { permiso }));
-            var redefinicion = await seguridad.CrearRolAsync(
-                SolicitudRol(Rol.NombreOficialCumplimiento, permiso), cancellationToken: ct);
-            Assert.False(redefinicion.Exito);
-            Assert.Equal("E-AUD-019", redefinicion.Error.Codigo);
+            ExigirRechazo(await CrearRolConPermisoAsync(Rol.NombreOficialCumplimiento), "E-AUD-019");
 
-            var complemento = await seguridad.CrearRolAsync(
-                SolicitudRol("COMPLEMENTO_OFICIAL_CUMPLIMIENTO", permiso), cancellationToken: ct);
-            Assert.True(complemento.Exito, complemento.Error?.Mensaje);
+            var complementoId = LeerCampo<string>(
+                ExigirExito(await CrearRolConPermisoAsync("COMPLEMENTO_OFICIAL_CUMPLIMIENTO")), "rol_id");
 
             async Task<string> CrearUsuarioAsync(string nombre, string cedula, string rolId)
             {
                 // Bootstrap: person registration belongs to D3 and grants no access by itself.
-                var solicitud = new CrearUsuarioSolicitud
-                {
-                    ComandoId = NuevoComandoId(),
-                    PersonaId = SembrarPersonaEnConexion(cn, cedula).ToString("D"),
-                    NombreUsuario = nombre,
-                    ContraseniaInicial = clave,
-                };
-                solicitud.Roles.Add(new AsignacionRolSolicitudItem { RolId = rolId, Desde = desde });
-                var creado = await seguridad.CrearUsuarioAsync(solicitud, cancellationToken: ct);
-                Assert.True(creado.Exito, creado.Error?.Mensaje);
-                return creado.UsuarioId;
+                var solicitud = Solicitud(
+                    "D13.CrearUsuarioSolicitud",
+                    ("persona_id", SembrarPersonaEnConexion(cn, cedula).ToString("D")),
+                    ("nombre_usuario", nombre),
+                    ("contrasenia_inicial", clave));
+                LeerCampo<IList>(solicitud, "roles").Add(
+                    Contrato("D13.AsignacionRolSolicitudItem", ("rol_id", rolId), ("desde", desde)));
+                return LeerCampo<string>(ExigirExito(await SeguridadAsync("CrearUsuario", solicitud)), "usuario_id");
             }
 
-            async Task<MantenerElementoDeLavadoRespuesta> MantenerComoAsync(string nombre)
+            async Task<IMessage> MantenerComoAsync(string nombre)
             {
-                var sesion = await seguridad.IniciarSesionAsync(
-                    new IniciarSesionSolicitud
-                    {
-                        ComandoId = NuevoComandoId(),
-                        NombreUsuario = nombre,
-                        Contrasenia = clave,
-                        Ip = "127.0.0.1",
-                        Dispositivo = "QA",
-                    },
-                    cancellationToken: ct);
-                Assert.True(sesion.Exito, sesion.Error?.Mensaje);
-                canal.EstablecerSesion(sesion.TokenSesion);
-                return await prevencion.MantenerElementoDeLavadoAsync(
-                    new MantenerElementoDeLavadoSolicitud
-                    {
-                        ComandoId = NuevoComandoId(),
-                        ListaControl = new DatosListaControl { Fuente = "Lista consolidada ONU", FechaVersion = "2026-11-25" },
-                    },
-                    cancellationToken: ct);
+                var sesion = ExigirExito(await SeguridadAsync("IniciarSesion", Solicitud(
+                    "D13.IniciarSesionSolicitud",
+                    ("nombre_usuario", nombre),
+                    ("contrasenia", clave),
+                    ("ip", "127.0.0.1"),
+                    ("dispositivo", "QA"))));
+                canal.EstablecerSesion(LeerCampo<string>(sesion, "token_sesion"));
+                var lista = Contrato(
+                    "D11.DatosListaControl", ("fuente", "Lista consolidada ONU"), ("fecha_version", "2026-11-25"));
+                return await InvocarRpcAsync(
+                    canal,
+                    "D11.ServicioPrevencionDeLavado",
+                    "MantenerElementoDeLavado",
+                    Solicitud("D11.MantenerElementoDeLavadoSolicitud", ("lista_control", lista)),
+                    ct);
             }
 
             var oficialId = await CrearUsuarioAsync("oficial.cumplimiento", "1701000089", rolOficialId);
-            await CrearUsuarioAsync("solo.complemento", "1710034065", complemento.RolId);
+            await CrearUsuarioAsync("solo.complemento", "1710034065", complementoId);
 
             // Role without the permission: denied.
-            var sinPermiso = await MantenerComoAsync("oficial.cumplimiento");
-            Assert.False(sinPermiso.Exito);
-            Assert.Equal("E-SEG-PERMISO", sinPermiso.Error.Codigo);
+            ExigirRechazo(await MantenerComoAsync("oficial.cumplimiento"), "E-SEG-PERMISO");
 
             canal.EstablecerSesion(admin.TokenSesion);
-            var asignacion = await seguridad.AsignarRolAsync(
-                new AsignarRolSolicitud
-                {
-                    ComandoId = NuevoComandoId(),
-                    UsuarioId = oficialId,
-                    RolId = complemento.RolId,
-                    Desde = desde,
-                },
-                cancellationToken: ct);
-            Assert.True(asignacion.Exito, asignacion.Error?.Mensaje);
+            ExigirExito(await SeguridadAsync("AsignarRol", Solicitud(
+                "D13.AsignarRolSolicitud",
+                ("usuario_id", oficialId),
+                ("rol_id", complementoId),
+                ("desde", desde))));
 
-            var autorizado = await MantenerComoAsync("oficial.cumplimiento");
-            Assert.True(autorizado.Exito, autorizado.Error?.Mensaje);
-            Assert.Equal(autorizado.ElementoId, await cn.ExecuteScalarAsync<string>("SELECT lista_id FROM pla_lista_control;"));
+            var autorizado = ExigirExito(await MantenerComoAsync("oficial.cumplimiento"));
+            Assert.Equal(
+                LeerCampo<string>(autorizado, "elemento_id"),
+                await cn.ExecuteScalarAsync<string>("SELECT lista_id FROM pla_lista_control;"));
 
             // Permission without the officer role: denied.
-            var sinRol = await MantenerComoAsync("solo.complemento");
-            Assert.False(sinRol.Exito);
-            Assert.Equal("E-SEG-PERMISO", sinRol.Error.Codigo);
+            ExigirRechazo(await MantenerComoAsync("solo.complemento"), "E-SEG-PERMISO");
 
             Assert.Equal(1L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM pla_lista_control;"));
-            Assert.Equal(complemento.RolId, await cn.ExecuteScalarAsync<string>(
+            Assert.Equal(complementoId, await cn.ExecuteScalarAsync<string>(
                 "SELECT rol_id FROM aud_rol_permiso WHERE permiso = @permiso;", new { permiso }));
             Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
                 """
@@ -269,14 +262,50 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
         });
 
-    private static SICAFIN.Contratos.Comun.ComandoId NuevoComandoId() =>
-        new() { Valor = Guid.CreateVersion7().ToString("D") };
+    // The test project cannot reference SICAFIN.Contratos (U-00/CA-2): messages and clients are loaded by reflection.
+    private static IMessage Contrato(string nombre, params (string Campo, object Valor)[] valores) =>
+        ServicioDefinirProductoDeAhorroPruebas.CrearContrato(nombre, valores);
 
-    private static CrearRolSolicitud SolicitudRol(string nombre, string permiso)
+    private static IMessage Solicitud(string nombre, params (string Campo, object Valor)[] valores) =>
+        Contrato(
+            nombre,
+            [("comando_id", Contrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))), .. valores]);
+
+    private static T LeerCampo<T>(IMessage mensaje, string campo) =>
+        ServicioDefinirProductoDeAhorroPruebas.LeerCampo<T>(mensaje, campo);
+
+    private static async Task<IMessage> InvocarRpcAsync(
+        CanalServicio canal,
+        string servicio,
+        string metodo,
+        IMessage solicitud,
+        CancellationToken ct)
     {
-        var solicitud = new CrearRolSolicitud { ComandoId = NuevoComandoId(), Nombre = nombre };
-        solicitud.Permisos.Add(new PermisoRolContrato { Permiso = permiso });
-        return solicitud;
+        var nombreServicio = servicio[(servicio.IndexOf('.', StringComparison.Ordinal) + 1)..];
+        var tipoCliente = Assembly.Load("SICAFIN.Contratos")
+            .GetType($"SICAFIN.Contratos.{servicio}+{nombreServicio}Client", throwOnError: true)!;
+        var cliente = typeof(CanalServicio).GetMethod(nameof(CanalServicio.Cliente))!
+            .MakeGenericMethod(tipoCliente)
+            .Invoke(canal, null);
+        var operacion = tipoCliente.GetMethod(
+            $"{metodo}Async",
+            [solicitud.GetType(), typeof(Metadata), typeof(DateTime?), typeof(CancellationToken)])!;
+        dynamic llamada = operacion.Invoke(cliente, [solicitud, null, null, ct])!;
+        return (IMessage)await llamada.ResponseAsync;
+    }
+
+    private static IMessage ExigirExito(IMessage respuesta)
+    {
+        Assert.True(
+            LeerCampo<bool>(respuesta, "exito"),
+            ServicioDefinirProductoDeAhorroPruebas.LeerCampoOpcional<IMessage>(respuesta, "error")?.ToString());
+        return respuesta;
+    }
+
+    private static void ExigirRechazo(IMessage respuesta, string codigo)
+    {
+        Assert.False(LeerCampo<bool>(respuesta, "exito"));
+        Assert.Equal(codigo, LeerCampo<string>(LeerCampo<IMessage>(respuesta, "error"), "codigo"));
     }
 
     private static CrearRolComando ComandoCrearRol(string nombre) =>
