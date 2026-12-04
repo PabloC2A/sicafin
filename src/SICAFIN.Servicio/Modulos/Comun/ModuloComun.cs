@@ -1,10 +1,15 @@
-﻿using System.Globalization;
+﻿using System.Diagnostics;
+using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using Grpc.Core;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
@@ -12,6 +17,8 @@ using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
+using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
+using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
@@ -38,13 +45,19 @@ public sealed partial class ModuloComun : IModuloServicio
             .Bind(configuracion.GetSection("Seguridad"))
             .ValidateOnStart();
         servicios.AddSingleton<ISesion, SesionActual>();
+        servicios.AddSingleton<IRepositorioValidacionSesion, RepositorioValidacionSesion>();
         servicios.AddSingleton<ValidadorSesion>();
 
         servicios.AddSingleton<ITraductorErrores>(sp =>
         {
             var logger = sp.GetRequiredService<ILogger<TraductorErrores>>();
-            return new TraductorErrores((codigo, codigoMotor, detalle) =>
-                LogRechazoTraducido(logger, codigo, codigoMotor, SanitizarDetalle(detalle)));
+            return new TraductorErrores(registrarConExcepcion: (codigo, codigoMotor, detalle, excepcion) =>
+                LogRechazoTraducido(
+                    logger,
+                    codigo,
+                    codigoMotor,
+                    SanitizarDetalle(detalle),
+                    SanitizarExcepcion(excepcion)));
         });
 
         servicios.AddSingleton(sp =>
@@ -96,6 +109,8 @@ public sealed partial class ModuloComun : IModuloServicio
         servicios.AddScoped<IAsientoContableRepositorio, AsientoContableRepositorio>();
         servicios.AddScoped<ITransaccionRepositorio, TransaccionRepositorio>();
         servicios.AddScoped<Contabilizar>();
+        servicios.AddScoped<ILimitesNormativosRepositorio, LimitesNormativosRepositorio>();
+        servicios.AddScoped<VerificarLimites>();
     }
 
     /// <inheritdoc />
@@ -132,9 +147,16 @@ public sealed partial class ModuloComun : IModuloServicio
             return "(sin detalle)";
         }
 
-        var sinControles = new string(detalle.Select(static c => char.IsControl(c) ? ' ' : c).ToArray()).Trim();
+        const int limiteAnalisis = 4096;
+        var entradaAcotada = detalle.Length <= limiteAnalisis
+            ? detalle
+            : detalle[..limiteAnalisis];
+
+        var sinControles = new string(entradaAcotada.Select(static c => char.IsControl(c) ? ' ' : c).ToArray()).Trim();
         var redactado = DatosSensibles().Replace(sinControles, "${clave}=[REDACTADO]");
         redactado = HashesYClaves().Replace(redactado, "[REDACTADO]");
+        redactado = IdentificacionesYCorreos().Replace(redactado, static m =>
+            m.Groups["preservar"].Success ? m.Value : "[REDACTADO]");
 
         const int longitudMaxima = 512;
         return redactado.Length <= longitudMaxima
@@ -142,17 +164,122 @@ public sealed partial class ModuloComun : IModuloServicio
             : string.Concat(redactado.AsSpan(0, longitudMaxima), "...");
     }
 
+    private static ExcepcionSanitizada? SanitizarExcepcion(Exception? excepcion, int profundidad = 0)
+    {
+        if (excepcion is null || profundidad >= 8)
+        {
+            return null;
+        }
+
+        // Ningún Message se copia: puede llevar datos personales o secretos que no reconoce un patrón.
+        var mensajeSeguro = excepcion is SqliteException sqlite
+            ? string.Create(
+                CultureInfo.InvariantCulture,
+                $"código de motor {sqlite.SqliteErrorCode}/{sqlite.SqliteExtendedErrorCode}")
+            : string.Empty;
+        var tipoOriginal = excepcion.GetType().FullName ?? excepcion.GetType().Name;
+
+        if (excepcion is AggregateException agregada && agregada.InnerExceptions.Count > 1)
+        {
+            var internas = agregada.InnerExceptions
+                .Select(e => SanitizarExcepcion(e, profundidad + 1))
+                .Where(static e => e is not null)
+                .Cast<Exception>()
+                .ToArray();
+            return new ExcepcionSanitizada(tipoOriginal, mensajeSeguro, ConstruirTrazaSegura(excepcion), internas.FirstOrDefault(), internas);
+        }
+
+        var interna = SanitizarExcepcion(excepcion.InnerException, profundidad + 1);
+        return new ExcepcionSanitizada(tipoOriginal, mensajeSeguro, ConstruirTrazaSegura(excepcion), interna, []);
+    }
+
+    /// <summary>
+    /// Reconstruye la traza solo con marcos propios (tipo, método y línea), sin texto libre ni rutas
+    /// de la traza original (U-01 CA-14).
+    /// </summary>
+    private static string? ConstruirTrazaSegura(Exception excepcion)
+    {
+        try
+        {
+            var marcos = new StackTrace(excepcion, fNeedFileInfo: true)
+                .GetFrames()
+                .Select(static marco => (Metodo: DiagnosticMethodInfo.Create(marco), Linea: marco.GetFileLineNumber()))
+                .Where(static m => m.Metodo?.DeclaringTypeName.StartsWith("SICAFIN.", StringComparison.Ordinal) == true)
+                .Select(static m => string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"   en {m.Metodo!.DeclaringTypeName}.{m.Metodo.Name} (línea {m.Linea})"));
+
+            var traza = string.Join(Environment.NewLine, marcos);
+            return traza.Length == 0 ? null : traza;
+        }
+        catch (Exception)
+        {
+            // Registrar un fallo nunca puede reemplazar el error original.
+            return null;
+        }
+    }
+
     [LoggerMessage(EventId = 2001, Level = LogLevel.Warning, Message = "Rechazo de base de datos traducido al código {Codigo} (motor {CodigoMotor}): {Detalle}.")]
-    private static partial void LogRechazoTraducido(ILogger logger, string codigo, int codigoMotor, string detalle);
+    private static partial void LogRechazoTraducido(ILogger logger, string codigo, int codigoMotor, string detalle, Exception? excepcion);
 
     [LoggerMessage(EventId = 2002, Level = LogLevel.Information, Message = "Evento de persistencia {Tipo}: {Detalle}.")]
     private static partial void LogEventoPersistencia(ILogger logger, string tipo, string detalle);
 
-    [GeneratedRegex(@"(?<clave>Password|Pwd|ClaveBase|Contrasenia|Token|sicafin-sesion)[""']?\s*[:=]\s*(?:'[^']*(?:'|$)|""[^""]*(?:""|$)|[^\s;,}'""]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<clave>Password|Pwd|ClaveBase|Contrasenia[A-Za-z0-9_]*|Token|sicafin-sesion)[""']?\s*[:=]\s*(?:'[^']*(?:'|$)|""[^""]*(?:""|$)|[^\s;,}'""]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DatosSensibles();
 
     [GeneratedRegex(@"\$argon2id\$[^\s'""]+|x'[0-9a-fA-F]{16,}'", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex HashesYClaves();
+
+    [GeneratedRegex(
+        @"(?<correo>[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}\b)|(?<preservar>[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}|(?<![0-9a-fA-F])[0-9a-fA-F]{32,}(?![0-9a-fA-F])|\bE-[A-Z0-9]+(?:-[A-Z0-9]+)+\b)|(?<identificacion>(?<!\d)\d{10,13}(?!\d))",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex IdentificacionesYCorreos();
+
+    private sealed class ExcepcionSanitizada(
+        string tipoOriginal,
+        string mensajeSeguro,
+        string? trazaSegura,
+        Exception? interna,
+        Exception[] internasAdicionales) : Exception(mensajeSeguro, interna)
+    {
+        public override string? StackTrace => trazaSegura;
+
+        public override string ToString()
+        {
+            var sb = new StringBuilder();
+            sb.Append(tipoOriginal);
+            if (!string.IsNullOrEmpty(Message))
+            {
+                sb.Append(": ").Append(Message);
+            }
+
+            if (internasAdicionales.Length > 1)
+            {
+                for (var i = 0; i < internasAdicionales.Length; i++)
+                {
+                    sb.Append(Environment.NewLine)
+                        .Append(" ---> (Inner Exception #").Append(i).Append(") ")
+                        .Append(internasAdicionales[i])
+                        .Append("<---");
+                }
+            }
+            else if (InnerException is not null)
+            {
+                sb.Append(Environment.NewLine)
+                    .Append(" ---> ").Append(InnerException)
+                    .Append(Environment.NewLine)
+                    .Append("   --- End of inner exception stack trace ---");
+            }
+
+            if (trazaSegura is not null)
+            {
+                sb.Append(Environment.NewLine).Append(trazaSegura);
+            }
+
+            return sb.ToString();
+        }
+    }
 }
 
 /// <summary>Implementación gRPC del servicio común para verificación de comandos inciertos (U-01 CA-13).</summary>
