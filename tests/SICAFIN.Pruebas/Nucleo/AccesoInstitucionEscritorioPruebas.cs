@@ -93,6 +93,7 @@ public sealed class AccesoInstitucionEscritorioPruebas
 
                 var encabezado = Assert.Single(vista.GetLogicalDescendants().OfType<EncabezadoPagina>());
                 Assert.Equal("Institución y oficina", encabezado.Titulo);
+                Assert.True(vista.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>().Count() >= 3);
 
                 var botonEncabezado = vista.FindControl<Button>("BotonConsultarEncabezado");
                 Assert.NotNull(botonEncabezado);

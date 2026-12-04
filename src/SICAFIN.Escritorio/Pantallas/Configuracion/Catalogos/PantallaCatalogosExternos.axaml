@@ -2,55 +2,70 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:d13="using:SICAFIN.Contratos.D13"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCatalogosExternos"
              x:DataType="pan:PantallaCatalogosExternosViewModel">
-  <DockPanel>
-    <StackPanel DockPanel.Dock="Top" Margin="24,16,24,12" Spacing="8">
-      <TextBlock Text="Catálogos externos" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" />
-      <TextBlock Text="Consulte los catálogos registrados. Deje el código vacío para ver todos."
-                 TextWrapping="Wrap" />
-      <StackPanel IsEnabled="{Binding PuedeEditar}" Spacing="6">
-        <TextBlock Text="Código del ente (opcional)" />
-        <WrapPanel Orientation="Horizontal">
-          <TextBox x:Name="CodigoEnte" MaxLength="200" Text="{Binding CodigoEnte, Mode=TwoWay}" Margin="0,0,12,4"
-                   MinWidth="180" PlaceholderText="Ejemplo: SEPS" AutomationProperties.Name="Código del ente" />
-          <Button x:Name="ConsultarCatalogos" Content="Consultar catálogos" Command="{Binding ConsultarCommand}" />
-        </WrapPanel>
-      </StackPanel>
-      <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap"
-                           IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                           AutomationProperties.LiveSetting="Polite" />
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Catálogos externos"
+                               RutaNavegacion="Inicio › Administración › Sistema › Catálogos externos"
+                               Subtitulo="Consulte las versiones y vigencias de los catálogos registrados por cada ente." />
+      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Filtrar por ente" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Deje el código vacío para ver todos los catálogos."
+                     Classes="texto-secundario" TextWrapping="Wrap" />
+          <DockPanel LastChildFill="True">
+            <Button x:Name="ConsultarCatalogos" DockPanel.Dock="Right" Margin="12,0,0,0"
+                    Classes="boton-primario" Content="Consultar catálogos" Command="{Binding ConsultarCommand}" />
+            <TextBox x:Name="CodigoEnte" MaxLength="200" Text="{Binding CodigoEnte, Mode=TwoWay}"
+                     PlaceholderText="Código del ente, por ejemplo SEPS" AutomationProperties.Name="Código del ente" />
+          </DockPanel>
+        </StackPanel>
+      </Border>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <prim:EstadoVacio Icono="BandejaVacia" Titulo="Sin resultados para mostrar"
+                        Mensaje="Consulte los catálogos registrados o cambie el filtro por ente."
+                        MostrarAccion="False" IsVisible="{Binding !Catalogos.Count}" />
+      <Border Classes="tarjeta" IsVisible="{Binding Catalogos.Count}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Catálogos registrados" Classes="encabezado-tarjeta" />
+          <tablas:TablaEstandar AnchoMinimoContenido="700">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="*,*,90,100,140" ColumnSpacing="12">
+                <TextBlock Text="CATÁLOGO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="ENTE" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="NÚMERO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="VERSIÓN" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="4" Text="VIGENTE DESDE" Classes="encabezado-lista-entidad" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ItemsControl ItemsSource="{Binding Catalogos}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="d13:CatalogoExternoDatosContrato">
+                    <Border Classes="fila-datos">
+                      <Grid ColumnDefinitions="*,*,90,100,140" ColumnSpacing="12">
+                        <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding EnteNombre}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding Numero}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding VersionFuente}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding VigenteDesde}" VerticalAlignment="Center" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </tablas:TablaEstandar.Filas>
+          </tablas:TablaEstandar>
+        </StackPanel>
+      </Border>
     </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <ItemsControl Margin="24,0,24,12" ItemsSource="{Binding Catalogos}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="d13:CatalogoExternoDatosContrato">
-            <Border Margin="0,0,0,12" Padding="20" CornerRadius="12" BorderThickness="1"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
-              <StackPanel Spacing="8">
-                <TextBlock Text="{Binding Nombre}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding EnteNombre}" TextWrapping="Wrap" />
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                  <StackPanel>
-                    <TextBlock Text="Número" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Numero}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  </StackPanel>
-                  <StackPanel Grid.Column="1">
-                    <TextBlock Text="Versión" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding VersionFuente}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  </StackPanel>
-                  <StackPanel Grid.Column="2">
-                    <TextBlock Text="Vigente desde" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding VigenteDesde}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  </StackPanel>
-                </Grid>
-              </StackPanel>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </ScrollViewer>
-  </DockPanel>
+  </ScrollViewer>
 </UserControl>

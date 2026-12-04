@@ -9,6 +9,9 @@ using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles.Diseno;
+using SICAFIN.Escritorio.Controles.Formularios;
+using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -48,6 +51,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
                 Assert.Contains(ventana.GetVisualDescendants(), v => v.GetType().Name == "PantallaCatalogosExternos");
+                Assert.Contains(ventana.GetVisualDescendants().OfType<EncabezadoPagina>(), c => c.Titulo == "Catálogos externos");
                 var boton = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarCatalogos");
                 var filtro = Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(), c => c.Name == "CodigoEnte");
                 Assert.Equal(200, filtro.MaxLength);
@@ -59,6 +63,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Assert.Contains("Superintendencia de Economía Popular y Solidaria", Textos(ventana));
                 Assert.Contains("2026.11", Textos(ventana));
                 Assert.Contains("2026-11-28", Textos(ventana));
+                Assert.Single(ventana.GetVisualDescendants().OfType<TablaEstandar>());
 
                 filtro.Text = " BCE ";
                 transporte.Salida = "vacio";
@@ -104,18 +109,20 @@ public sealed class CatalogosExternosEscritorioPruebas
             {
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
-                var controles = ventana.GetVisualDescendants().OfType<TextBox>().ToDictionary(c => c.Name!);
+                var controles = ventana.GetVisualDescendants().OfType<TextBox>()
+                    .Where(c => c.Name is { } nombre && !nombre.StartsWith("PART_", StringComparison.Ordinal))
+                    .ToDictionary(c => c.Name!);
                 controles["EnteCodigo"].Text = "SEPS";
                 controles["EnteNombre"].Text = "Ente de prueba";
                 controles["Numero"].Text = "018";
                 controles["NombreCatalogo"].Text = "Destinos de crédito";
                 controles["VersionFuente"].Text = "2026.11";
-                controles["VigenteDesde"].Text = "2026-11-28";
+                FijarFecha(ventana, "VigenteDesde", new DateTime(2026, 11, 28));
                 controles["Valores"].Text = "001\tProductivo\t2026-11-28";
                 controles["Homologaciones"].Text = "DESTINOS\tP\t001\t2026-11-28";
                 controles["ListaVerificacion"].Text = "DESTINOS";
                 controles["ValorVerificacion"].Text = "P";
-                controles["FechaVerificacion"].Text = "2026-11-29";
+                FijarFecha(ventana, "FechaVerificacion", new DateTime(2026, 11, 29));
                 var confirmar = Assert.Single(ventana.GetVisualDescendants().OfType<CheckBox>(), c => c.Name == "ConfirmarCarga");
                 var enviar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Assert.Single(
                     ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "EnviarCarga").Command);
@@ -164,18 +171,21 @@ public sealed class CatalogosExternosEscritorioPruebas
             using var composicion = new Composicion(transporte);
             await EntrarAsync(composicion);
             var modelo = composicion.ModeloPrincipal;
-            modelo.AbrirPantallaCommand.Execute(Assert.Single(modelo.Pantallas, p => p.Titulo == "Consultar traducción de códigos"));
+            var pantalla = Assert.Single(modelo.Pantallas.OfType<PantallaConsultarTraduccionViewModel>());
+            modelo.AbrirPantallaCommand.Execute(pantalla);
             var ventana = composicion.CrearVentanaPrincipal();
             try
             {
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
-                var controles = ventana.GetVisualDescendants().OfType<TextBox>().ToDictionary(c => c.Name!);
+                var controles = ventana.GetVisualDescendants().OfType<TextBox>()
+                    .Where(c => c.Name is { } nombre && !nombre.StartsWith("PART_", StringComparison.Ordinal))
+                    .ToDictionary(c => c.Name!);
                 var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Assert.Single(
                     ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarTraduccion").Command);
                 controles["ListaInterna"].Text = " DESTINOS ";
                 controles["ValorInterno"].Text = "P";
-                controles["FechaHecho"].Text = "2026-02-30";
+                pantalla.FechaHecho = "2026-02-30";
                 Assert.Equal(200, controles["CodigoEnte"].MaxLength);
                 controles["CodigoEnte"].Text = " SEPS ";
                 controles["NumeroCatalogo"].Text = "018";
@@ -185,13 +195,13 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Assert.Empty(transporte.FechasTraduccion);
                 Assert.Contains("Ingrese la fecha del hecho en formato AAAA-MM-DD.", Textos(ventana));
 
-                controles["FechaHecho"].Text = "2026-11-29";
+                FijarFecha(ventana, "FechaHecho", new DateTime(2026, 11, 29));
                 await consultar.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Contains("001", Textos(ventana));
                 Assert.Contains("Crédito productivo", Textos(ventana));
 
-                controles["FechaHecho"].Text = "2026-11-27";
+                FijarFecha(ventana, "FechaHecho", new DateTime(2026, 11, 27));
                 Dispatcher.UIThread.RunJobs();
                 Assert.DoesNotContain("001", Textos(ventana));
                 await consultar.ExecuteAsync(null);
@@ -215,6 +225,13 @@ public sealed class CatalogosExternosEscritorioPruebas
             }
         });
 
+
+    private static void FijarFecha(Window ventana, string nombre, DateTime fecha)
+    {
+        var campo = Assert.Single(ventana.GetVisualDescendants().OfType<CampoFecha>(), c => c.Name == nombre);
+        campo.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, fecha);
+        Dispatcher.UIThread.RunJobs();
+    }
 
     private static string?[] Textos(Window ventana) =>
         [.. ventana.GetVisualDescendants().OfType<TextBlock>().Select(c => c.Text),
