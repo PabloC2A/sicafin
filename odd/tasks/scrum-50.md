@@ -19,13 +19,13 @@ T2 | S1-S3 | inline | backend verificado: 31/31; UI a cargo de Denis | commit: d
 T3 | S1-S3 | delegado verificador riesgo2/4 | recheck aprobado limitado: puerto3/3 y SCRUM50 10/10 | commit: d92ee383 + corrección c0029b3e
 
 T4 | S3-S4 | inline, pruebas de comportamiento existente | verificado: 31/31 SCRUM50 | commit: fff16a34
-T5 | S3-S4 | delegado para compuerta larga y lectura independiente | parcial: compuerta aprobada; arquitectura corregida y recheck 64/64; TLS y paridad pendientes | commit: fff16a34
+T5 | S3-S4 | delegado para compuerta larga y lectura independiente | verificado en master integrado:829total/828correctas/0fallidas/1omitida; paridad completa | commit: fff16a34 + integración6e641a52
 
 T6 | S5 | inline, una excepción explícita a la fila de pruebas | verificado: RED 38/2fallos; GREEN CA2 38/38 y arquitectura 64/64 | commit: fff16a34
 
-T7 | S6 | inline git/gh, mapeo delegado solo lectura | en curso: candidatos73/74/75 aprobados y CI4/4;76excluido | evidencia: heads en L13
-T8 | S3-S6 | inline implementación; compuerta larga delegada | pendiente: integrar master y comprobar compatibilidad SCRUM50 | commit: pendiente
-T9 | S6 | inline publicación por PR | pendiente: estrategia de tamaño y revisión cruzada | PR: pendiente
+T7 | S6 | inline git/gh, mapeo delegado solo lectura | fusionados73/74/75; CI master4/4SUCCESS;76excluido | merges:5c6ff60b/5ad42cb9/4c4761b2
+T8 | S3-S6 | inline integración; compuerta larga delegada | verificado: compuerta/SCRUM50/arquitectura/suite/paridad correctas | commit:6e641a52
+T9 | S6 | inline publicación por PR | requiere decisión: size:exception para unidad cohesiva >400líneas; luego CI/revisión Denis | PR: pendiente
 
 ## Log
 L1. "arregla scrum-50 entonces y empieza a programar, estoy corto de tiempo."
@@ -52,3 +52,11 @@ L12. Ajuste explícito aprobado: única adición a Permitidas[ProyectoPruebas] y
 
 L13. Autorización remota explícita del usuario tras pregunta por destino/operación/sesión: "si"; gh api user=PabloC2A, origin=https://github.com/PabloC2A/sicafin.git. Readiness independiente: PR73@36655e8cff90d9e67b622a2747010696d72e0d35, PR74@e2ff181bb79ff728bc49edfa67ebc619b383aebe y PR75@d38253bdc4daa9f97bda882badb02309db1599ef: aprobaciones deDenis exactas, CI4/4 vigente,0hilos pendientes,MERGEABLE/CLEAN sobre96687a28. Intersecciones de archivos vacías, sin dependencia de commits entre sí; orden73→74→75 con relectura antes de cada operación y headfijado. PR76 CHANGES_REQUESTED: excluido; no editar UI. Master exige revisión1 y checksstrict, sin modificar protección. El permiso --admin no cubre omitir fallos ni cambios solicitados.
 L14. Registro de skills resuelto en checkout principal: chained-pr y work-unit-commits desde C:/Users/Pablo/.claude/skills. Diff SCRUM50 en f01d69a9=1140líneas(incluye seguimiento); unidad inicial no admite división cohesiva por capas sin entregar feature incompleta. Una pasada de división: implementación inicial es una unidad y cobertura posterior otra; slice inicial aún supera400. Publicación pendiente de decisión de cadena o size:exception, sin reescribir historia ni recortar pruebas.
+
+L15. PR73/74/75 fusionados en remoto con --merge --admin --match-head-commit, tras relectura de aprobación y cuatro checks correctos de cada head. Merges5c6ff60b/5ad42cb9/4c4761b2; no se borran ramas. PR74/75 BEHIND tras fusión anterior: admin omite exigencia de actualizar base, no revisiones ni CI fallido; esta limitación se explicita. Master combinado4c4761b2 CI run47352930982 en seguimiento delegado(readonly). PR76 sigue excluido CHANGES_REQUESTED. Jira35/85/89 mantienenEnrevision por alcance parcial; comentarios de fusión publicados.
+L16. Integración local por merge6e641a52 de origin/master4c4761b2 en ramaSCRUM50, sin conflictos ni cambios propios de compatibilidad; buildRelease0warnings. Comp puerta/Suite noCarga delegadas en foreground con SHA exacto; no se afirma éxito hasta devolución. Diff feature1149líneasantesdelnuevoLog, sinUI/esquema.
+
+L17. Verificación final sobre6e641a52: compuerta filtradaexit0(restorelocked/formato/buildRelease0warnings/Historia50 31/31/SQLite30/30). SuiteRelease noCarga829total=828correctas/0fallidas/1omitida prevista ProcesoHijoEscrituraSinConfirmar; Arquitectura64/64. FalloTLS anterior no reproducido, sin atribuir arreglo. Paridad cerrada con API oficial --dir-planificacion: python -B -I -X utf8 database/sqlite/pruebas/verificar_entrega.py --dir-planificacion C:/Users/Pablo/Desktop/dev_sicafin/Planificacion,183/183tablasdrawio yxlsx correctos; padre repiteexit0. Se elimina solo caché generada __pycache__ bajo pruebasSQLite. Sin cambios fuente propios tras merge.
+L18. CI terminal de master4c4761b2: run47352930982 completed/success,4/4jobs,final04/12/2026 09:40:13Ecuador; padre reconsulta resultado. No ramas eliminadas; Jira35/85/89 mantienen revisión por pendientes reales. PublicaciónSCRUM50 detenida exclusivamente por decisión de tamaño(no por verificación): recomendar únicoPR size:exception para mantener unidad con sus pruebas; publicación autorizada, excepción de tamaño aún no ratificada. No se fusionará SCRUM50 sin revisión cruzada conforme a autorización dada.
+
+L19. Lectura final remota: master sigue4c4761b2 y CI completed/success. PR76 y nuevoPR77(SCRUM155 TLS,no duplica50) tienen CHANGES_REQUESTED;77ademásCI3/4segúnrevisión. Ambos excluidos. Jira50 comenta integración verificada y pendiente tamaño; sin cierre ni publicación propia todavía.
