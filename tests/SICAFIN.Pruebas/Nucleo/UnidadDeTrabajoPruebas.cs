@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
@@ -461,6 +462,88 @@ public sealed class UnidadDeTrabajoPruebas : BaseDePrueba
         Assert.DoesNotContain("json_tok_789", sanitizado, StringComparison.Ordinal);
         Assert.DoesNotContain("0123456789ABCDEF", sanitizado, StringComparison.Ordinal);
         Assert.DoesNotContain("sin_cerrar", sanitizado, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-14")]
+    public void SanitizarDetalle_RedactaCedulaRucYCorreoSinAlterarUuidsCodigosNiNumerosDeEvento()
+    {
+        const string entrada =
+            "Rechazo E-DAT-001 (motor 19, evento 2001) en sesion 01920000-0000-7000-8000-000000000001 " +
+            "y registro 01920000000070008000000000000001: cedula 1712345678, ruc '1790012345001', " +
+            "correo usuario.prueba@coop.fin.ec, alterno 1712345678@caja.ec y codigo E-COM-IDEMPOTENCIA-CONFLICTO";
+
+        var sanitizado = ModuloComun.SanitizarDetalle(entrada);
+
+        Assert.Contains("E-DAT-001", sanitizado, StringComparison.Ordinal);
+        Assert.Contains("E-COM-IDEMPOTENCIA-CONFLICTO", sanitizado, StringComparison.Ordinal);
+        Assert.Contains("motor 19, evento 2001", sanitizado, StringComparison.Ordinal);
+        Assert.Contains("01920000-0000-7000-8000-000000000001", sanitizado, StringComparison.Ordinal);
+        Assert.Contains("01920000000070008000000000000001", sanitizado, StringComparison.Ordinal);
+
+        Assert.DoesNotContain("1712345678", sanitizado, StringComparison.Ordinal);
+        Assert.DoesNotContain("1790012345001", sanitizado, StringComparison.Ordinal);
+        Assert.DoesNotContain("usuario.prueba@coop.fin.ec", sanitizado, StringComparison.Ordinal);
+        Assert.DoesNotContain("coop.fin.ec", sanitizado, StringComparison.Ordinal);
+        Assert.DoesNotContain("caja.ec", sanitizado, StringComparison.Ordinal);
+        Assert.Contains("[REDACTADO]", sanitizado, StringComparison.Ordinal);
+
+        // Correo cuyo usuario comienza con patrón E-... tampoco se filtra sin redactar.
+        var correoConPrefijoCodigo = ModuloComun.SanitizarDetalle("Aviso E-USER-123@caja.ec con E-DAT-004");
+        Assert.DoesNotContain("E-USER-123@caja.ec", correoConPrefijoCodigo, StringComparison.Ordinal);
+        Assert.DoesNotContain("caja.ec", correoConPrefijoCodigo, StringComparison.Ordinal);
+        Assert.Contains("E-DAT-004", correoConPrefijoCodigo, StringComparison.Ordinal);
+
+        // Correos seguidos inmediatamente de punto final o comilla de cierre también se redactan.
+        var correoConPunto = ModuloComun.SanitizarDetalle(
+            "No se pudo enviar al correo socio@caja.ec. Respaldo: 'usuario.prueba@coop.fin.ec.' ContraseniaInicial=MiClave123");
+        Assert.DoesNotContain("socio@caja.ec", correoConPunto, StringComparison.Ordinal);
+        Assert.DoesNotContain("usuario.prueba@coop.fin.ec", correoConPunto, StringComparison.Ordinal);
+        Assert.DoesNotContain("MiClave123", correoConPunto, StringComparison.Ordinal);
+
+        // Entrada extensa repetitiva sin '@' se acota antes de evaluar regex (anti-ReDoS).
+        var entradaMasiva = string.Concat(Enumerable.Repeat("a.", 200_000));
+        var inicio = System.Diagnostics.Stopwatch.GetTimestamp();
+        var resultadoMasivo = ModuloComun.SanitizarDetalle(entradaMasiva);
+        var transcurrido = System.Diagnostics.Stopwatch.GetElapsedTime(inicio);
+        Assert.True(transcurrido < TimeSpan.FromSeconds(1), $"SanitizarDetalle tardó demasiado: {transcurrido.TotalMilliseconds:F1} ms");
+        Assert.EndsWith("...", resultadoMasivo, StringComparison.Ordinal);
+        Assert.Equal(515, resultadoMasivo.Length);
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-4")]
+    public void TraductorErroresRespaldo_ExcepcionNoSqlite_ConservaDetalleYExcepcionSinExponerAlCliente()
+    {
+        var excepcion = LanzarExcepcionRespaldo();
+        string? detalleHeredado = null;
+        Exception? excepcionCapturada = null;
+        var traductor = new TraductorErroresRespaldo(
+            (_, _, detalle) => detalleHeredado = detalle,
+            (_, _, _, ex) => excepcionCapturada = ex);
+
+        var error = traductor.Traducir(excepcion);
+
+        Assert.Equal(TipoError.Tecnico, error.Tipo);
+        Assert.Equal("E-DAT-000", error.Codigo);
+        Assert.DoesNotContain("Fallo no SQLite simulado", error.Mensaje, StringComparison.Ordinal);
+        Assert.NotNull(detalleHeredado);
+        Assert.Contains("Fallo no SQLite simulado", detalleHeredado, StringComparison.Ordinal);
+        Assert.Contains(nameof(LanzarExcepcionRespaldo), detalleHeredado, StringComparison.Ordinal);
+        Assert.Same(excepcion, excepcionCapturada);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static InvalidOperationException LanzarExcepcionRespaldo()
+    {
+        try
+        {
+            throw new InvalidOperationException("Fallo no SQLite simulado");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex;
+        }
     }
 
     private sealed class ProveedorLogsCaptura(ConcurrentQueue<string> destino) : ILoggerProvider

@@ -2,14 +2,12 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text;
-using Dapper;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Options;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Conexion;
-using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 
 namespace SICAFIN.Servicio.Sesion;
@@ -61,26 +59,42 @@ public sealed partial class ValidadorSesion : Interceptor
     private const string CodigoSesionInvalida = "E-SEG-SESION";
     private const string CodigoSesionVencida = "E-SEG-SESION-VENCIDA";
 
-    private readonly FabricaConexiones _fabrica;
+    private readonly IRepositorioValidacionSesion _repositorio;
     private readonly IOptions<OpcionesSeguridad> _opciones;
     private readonly ILogger<ValidadorSesion> _logger;
     private readonly TimeProvider _reloj;
     private readonly ConcurrentDictionary<Guid, DateTimeOffset> _ultimaActividad = new();
     private long _ultimaPodaTicks;
 
-    /// <summary>Inicializa el validador de sesión gRPC.</summary>
-    public ValidadorSesion(
+    /// <summary>
+    /// Inicializa el validador de sesión gRPC usando la fábrica de conexiones por compatibilidad.
+    /// Es <c>internal</c> para que el host componga solo mediante el puerto.
+    /// </summary>
+    internal ValidadorSesion(
         FabricaConexiones fabrica,
         IOptions<OpcionesSeguridad> opciones,
         ILogger<ValidadorSesion> logger,
         TimeProvider? reloj = null)
+        : this(
+            new RepositorioValidacionSesion(fabrica),
+            opciones,
+            logger,
+            reloj)
     {
-        ArgumentNullException.ThrowIfNull(fabrica);
+    }
+
+    /// <summary>Inicializa el validador de sesión gRPC mediante el puerto de validación en persistencia.</summary>
+    public ValidadorSesion(
+        IRepositorioValidacionSesion repositorio,
+        IOptions<OpcionesSeguridad> opciones,
+        ILogger<ValidadorSesion> logger,
+        TimeProvider? reloj = null)
+    {
+        ArgumentNullException.ThrowIfNull(repositorio);
         ArgumentNullException.ThrowIfNull(opciones);
         ArgumentNullException.ThrowIfNull(logger);
 
-        ManejadoresDeTipo.Registrar();
-        _fabrica = fabrica;
+        _repositorio = repositorio;
         _opciones = opciones;
         _logger = logger;
         _reloj = reloj ?? TimeProvider.System;
@@ -231,67 +245,31 @@ public sealed partial class ValidadorSesion : Interceptor
 
         var huella = SesionActual.CalcularHuellaToken(limpio);
 
-        FilaSesion? fila;
-        IReadOnlyList<string> roles;
-        await using (var conexion = _fabrica.Abrir())
+        var sesion = await _repositorio.ObtenerSesionActivaPorHuella(huella, ct).ConfigureAwait(false);
+        if (sesion is null ||
+            sesion.UsuarioId == SesionActual.UsuarioSistemaId ||
+            sesion.SesionId == SesionActual.SesionTecnicaSistemaId ||
+            string.IsNullOrWhiteSpace(sesion.HuellaToken) ||
+            !HuellasCoinciden(huella, sesion.HuellaToken))
         {
-            const string sqlSesion = """
-                SELECT s.sesion_usuario_id AS SesionId,
-                       s.usuario_id AS UsuarioId,
-                       u.nombre_usuario AS NombreUsuario,
-                       s.huella_token AS HuellaToken
-                FROM aud_sesion_usuario s
-                JOIN aud_usuario u ON u.usuario_id = s.usuario_id
-                WHERE s.huella_token = @huella
-                  AND s.resultado = 'EXITO'
-                  AND s.fin IS NULL
-                  AND u.estado = 'ACTIVO'
-                  AND u.fecha_baja IS NULL
-                  AND s.usuario_id <> @usuarioSistema
-                  AND s.sesion_usuario_id <> @sesionSistema
-                LIMIT 1;
-                """;
-
-            fila = await conexion.QueryFirstOrDefaultAsync<FilaSesion>(
-                new CommandDefinition(
-                    sqlSesion,
-                    new
-                    {
-                        huella,
-                        usuarioSistema = SesionActual.UsuarioSistemaId,
-                        sesionSistema = SesionActual.SesionTecnicaSistemaId,
-                    },
-                    cancellationToken: ct)).ConfigureAwait(false);
-
-            if (fila is null ||
-                string.IsNullOrWhiteSpace(fila.HuellaToken) ||
-                !HuellasCoinciden(huella, fila.HuellaToken))
-            {
-                return ResultadoValidacionSesion.Rechazada(CodigoSesionInvalida, "La sesión es inválida, expiró o fue cerrada.");
-            }
-
-            var ahora = _reloj.GetUtcNow();
-            if (!_ultimaActividad.TryGetValue(fila.SesionId, out var ultimaActividad)
-                || ahora - ultimaActividad > TimeSpan.FromMinutes(Opciones.MinutosInactividad))
-            {
-                _ultimaActividad.TryRemove(fila.SesionId, out _);
-                await CerrarSesionPorVencimiento(fila.SesionId, fila.UsuarioId, fila.NombreUsuario, ahora).ConfigureAwait(false);
-                return ResultadoValidacionSesion.Rechazada(
-                    CodigoSesionVencida,
-                    "La sesión expiró por inactividad o reinicio del servicio; inicie sesión nuevamente.");
-            }
-
-            _ultimaActividad.AddOrUpdate(fila.SesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
-
-            roles = (await conexion.QueryAsync<string>(
-                new CommandDefinition(
-                    SesionUsuarioRepositorio.SqlRolesVigentes,
-                    new { usuarioId = fila.UsuarioId },
-                    cancellationToken: ct)).ConfigureAwait(false))
-                .AsList();
+            return ResultadoValidacionSesion.Rechazada(CodigoSesionInvalida, "La sesión es inválida, expiró o fue cerrada.");
         }
 
-        return ResultadoValidacionSesion.Valida(new DatosSesionValidada(fila.SesionId, fila.UsuarioId, fila.NombreUsuario, roles));
+        var ahora = _reloj.GetUtcNow();
+        if (!_ultimaActividad.TryGetValue(sesion.SesionId, out var ultimaActividad)
+            || ahora - ultimaActividad > TimeSpan.FromMinutes(Opciones.MinutosInactividad))
+        {
+            _ultimaActividad.TryRemove(sesion.SesionId, out _);
+            await CerrarSesionPorVencimiento(sesion.SesionId, sesion.UsuarioId, sesion.NombreUsuario, ahora).ConfigureAwait(false);
+            return ResultadoValidacionSesion.Rechazada(
+                CodigoSesionVencida,
+                "La sesión expiró por inactividad o reinicio del servicio; inicie sesión nuevamente.");
+        }
+
+        _ultimaActividad.AddOrUpdate(sesion.SesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
+
+        return ResultadoValidacionSesion.Valida(
+            new DatosSesionValidada(sesion.SesionId, sesion.UsuarioId, sesion.NombreUsuario, sesion.Roles));
     }
 
     private async Task CerrarSesionPorVencimiento(
@@ -300,31 +278,15 @@ public sealed partial class ValidadorSesion : Interceptor
         string nombreUsuario,
         DateTimeOffset finUtc)
     {
-        try
+        using var ambito = SesionActual.Establecer(usuarioId, nombreUsuario, sesionId, []);
+        var resultado = await _repositorio.CerrarSesionPorVencimiento(
+            sesionId,
+            finUtc.ToUniversalTime(),
+            CancellationToken.None).ConfigureAwait(false);
+
+        if (!resultado.Exito)
         {
-            using var ambito = SesionActual.Establecer(usuarioId, nombreUsuario, sesionId, []);
-            await using var conexion = _fabrica.Abrir();
-            await using var tx = conexion.BeginTransaction(deferred: false);
-
-            const string sqlCerrar = """
-                UPDATE aud_sesion_usuario
-                SET fin = @finUtc
-                WHERE sesion_usuario_id = @sesionId
-                  AND fin IS NULL;
-                """;
-
-            await conexion.ExecuteAsync(
-                new CommandDefinition(
-                    sqlCerrar,
-                    new { sesionId, finUtc = finUtc.ToUniversalTime() },
-                    tx,
-                    cancellationToken: CancellationToken.None)).ConfigureAwait(false);
-
-            await tx.CommitAsync(CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (SqliteException ex)
-        {
-            LogCierreSesionVencidaFallido(_logger, sesionId, ex.SqliteErrorCode);
+            LogCierreSesionVencidaFallido(_logger, sesionId, resultado.CodigoMotor ?? -1);
         }
     }
 
@@ -363,10 +325,4 @@ public sealed partial class ValidadorSesion : Interceptor
 
     [LoggerMessage(EventId = 1003, Level = LogLevel.Warning, Message = "No se pudo registrar el cierre de la sesión vencida {SesionId} (SQLite {CodigoMotor}).")]
     private static partial void LogCierreSesionVencidaFallido(ILogger logger, Guid sesionId, int codigoMotor);
-
-    private sealed record FilaSesion(
-        Guid SesionId,
-        Guid UsuarioId,
-        string NombreUsuario,
-        string? HuellaToken);
 }
