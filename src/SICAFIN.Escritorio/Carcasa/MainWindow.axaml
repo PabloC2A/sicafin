@@ -112,9 +112,9 @@
           <TextBlock Text="{Binding TituloNotificacion}"
                      FontWeight="SemiBold"
                      Foreground="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}" />
-          <TextBlock Text="{Binding MensajeNotificacion}"
-                     TextWrapping="Wrap"
-                     Foreground="{DynamicResource ColorTextoPrimario}" />
+          <SelectableTextBlock Text="{Binding MensajeNotificacion}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource ColorTextoPrimario}" />
         </StackPanel>
         <Button x:Name="BotonCerrarNotificacion"
                 Grid.Column="2"

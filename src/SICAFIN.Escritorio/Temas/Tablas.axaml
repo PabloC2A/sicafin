@@ -41,7 +41,7 @@
     <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
   </Style>
 
-  <Style Selector="TextBlock.entidad-mono">
+  <Style Selector="TextBlock.entidad-mono, SelectableTextBlock.entidad-mono">
     <Setter Property="FontFamily" Value="{DynamicResource FuenteCodigo}" />
     <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDenso}" />
     <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
