@@ -30,6 +30,12 @@ public interface IEstrategiaComandoIdempotente<T>
     string EntidadTabla { get; }
 
     /// <summary>
+    /// Autorización del actor. Cuando existe, se evalúa dentro de la transacción antes de devolver un
+    /// reintento, de modo que quien perdió el permiso no recibe el resultado guardado.
+    /// </summary>
+    Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>>? Autorizar => null;
+
+    /// <summary>
     /// Valida precondiciones dentro de la transacción <c>BEGIN IMMEDIATE</c> antes de verificar o
     /// ejecutar el comando (por ejemplo, permisos vivos del actor).
     /// </summary>
@@ -89,10 +95,13 @@ public sealed class EjecutorComandoIdempotente
 
         try
         {
-            var previo = await VerificarIdempotenciaPreviaAsync(estrategia, ct).ConfigureAwait(false);
-            if (previo.Resuelto)
+            if (estrategia.Autorizar is null)
             {
-                return previo.Resultado!;
+                var previo = await VerificarIdempotenciaPreviaAsync(estrategia, ct).ConfigureAwait(false);
+                if (previo.Resuelto)
+                {
+                    return previo.Resultado!;
+                }
             }
 
             return await EjecutarDentroDeTransaccionAsync(estrategia, ct).ConfigureAwait(false);
@@ -112,12 +121,13 @@ public sealed class EjecutorComandoIdempotente
         string entidadTabla,
         Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado<SalidaComando<T>>>> ejecutar,
         Func<ComandoProcesado, Resultado<T>>? resolverIdempotencia = null,
+        Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>>? autorizar = null,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(ejecutar);
 
         return Ejecutar(
-            new EstrategiaDelegada<T>(comandoId, operacion, entidadTabla, ejecutar, resolverIdempotencia),
+            new EstrategiaDelegada<T>(comandoId, operacion, entidadTabla, ejecutar, resolverIdempotencia, autorizar),
             ct);
     }
 
@@ -145,7 +155,7 @@ public sealed class EjecutorComandoIdempotente
             entidadTabla,
             ejecutar,
             resolverIdempotencia,
-            ct).ConfigureAwait(false));
+            ct: ct).ConfigureAwait(false));
 
     private static Resultado ValidarMetadatosComando<T>(IEstrategiaComandoIdempotente<T> estrategia)
     {
@@ -190,6 +200,16 @@ public sealed class EjecutorComandoIdempotente
         var tx = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
         try
         {
+            if (estrategia.Autorizar is { } autorizar)
+            {
+                var autorizado = await autorizar(tx, ct).ConfigureAwait(false);
+                if (autorizado.EsFallo)
+                {
+                    await DeshacerSeguroAsync(tx, ct).ConfigureAwait(false);
+                    return autorizado.Error;
+                }
+            }
+
             var previo = await VerificarIdempotenciaEnTransaccionAsync(tx, estrategia, ct).ConfigureAwait(false);
             if (previo.Resuelto)
             {
@@ -292,8 +312,11 @@ public sealed class EjecutorComandoIdempotente
         string operacion,
         string entidadTabla,
         Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado<SalidaComando<T>>>> ejecutar,
-        Func<ComandoProcesado, Resultado<T>>? resolverIdempotencia) : IEstrategiaComandoIdempotente<T>
+        Func<ComandoProcesado, Resultado<T>>? resolverIdempotencia,
+        Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>>? autorizar) : IEstrategiaComandoIdempotente<T>
     {
+        public Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>>? Autorizar => autorizar;
+
         public Guid ComandoId => comandoId;
 
         public string Operacion => operacion;
