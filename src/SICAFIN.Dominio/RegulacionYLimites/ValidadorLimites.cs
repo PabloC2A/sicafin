@@ -9,7 +9,7 @@ public enum NivelEvaluacionLimite
     /// <summary>La operación cumple el límite y está por debajo del umbral preventivo del 90 %.</summary>
     Permitido,
 
-    /// <summary>La operación alcanza o supera el 90 % del límite sin sobrepasarlo; emite alerta sin bloquear (CA-2).</summary>
+    /// <summary>La operación alcanza o supera el 90 % del límite sin sobrepasarlo; devuelve una advertencia sin bloquear. La unidad consumidora la registra y presenta (CA-2).</summary>
     AlertaNoventaPorCiento,
 
     /// <summary>La operación incumple el límite vigente y debe bloquearse con mensaje funcional.</summary>
@@ -80,10 +80,10 @@ public sealed record ResultadoEvaluacionLimites(IReadOnlyList<EvaluacionLimite> 
     /// <summary>Indica si ningún límite evaluado resultó bloqueado.</summary>
     public bool Permitida => Bloqueo is null;
 
-    /// <summary>Indica si se debe notificar al representante legal.</summary>
+    /// <summary>Indica si el representante legal es destinatario del aviso que registra la unidad consumidora.</summary>
     public bool AlertaRepresentanteLegal => Evaluaciones.Any(static e => e.AlertaRepresentanteLegal);
 
-    /// <summary>Indica si se debe notificar al oficial de cumplimiento.</summary>
+    /// <summary>Indica si el oficial de cumplimiento es destinatario del aviso que registra la unidad consumidora.</summary>
     public bool AlertaOficialCumplimiento => Evaluaciones.Any(static e => e.AlertaOficialCumplimiento);
 
     /// <summary>Indica si alguna evaluación generó alerta preventiva o regulatoria.</summary>

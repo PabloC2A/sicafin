@@ -791,6 +791,49 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
         Assert.Equal(CodigosError.Reg013, sinFechaAbierta.Error.Codigo);
     }
 
+    // ---------- CA-2 · Advertencia que recibe la unidad consumidora ----------
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-85/CA-2")]
+    public async Task EvaluacionesEnTransaccion_AlNoventaPorCiento_EntreganAdvertenciaParaAmbosRolesSinBloquearNiRegistrar()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var escenario = SembrarEscenarioPla(incluirOficialVigente: true);
+        var (servicio, unidad, _, _) = CrearServicio();
+        using var ambito = SesionActual.Establecer(escenario.UsuarioId, "cajero.resu", escenario.SesionUsuarioId, ["CAJERO"]);
+
+        await using (var tx = await unidad.Iniciar(ct))
+        {
+            var prudencial = await servicio.VerificarLimitesPrudencialesEnTransaccion(
+                tx,
+                new VerificarLimitesPrudencialesComando(ActivosProyectados: Dinero.DeDolares(360_000.00m)),
+                ct);
+            var resu = await servicio.EvaluarTopeResuEnTransaccion(
+                tx,
+                new VerificarTopeResuComando(escenario.CuentaAhorroId, Dinero.DeCentavos(999_999L), "Deposito USD 9.999,99"),
+                ct);
+
+            Assert.True(prudencial.EsExito);
+            Assert.True(prudencial.Valor.Permitida);
+            Assert.True(resu.EsExito);
+            AssertAdvertenciaParaAmbosRoles(Assert.Single(prudencial.Valor.Evaluaciones), TipoLimiteNormativo.TopeActivos);
+            AssertAdvertenciaParaAmbosRoles(resu.Valor.Evaluacion, TipoLimiteNormativo.TopeResu);
+            await tx.Deshacer(ct);
+        }
+
+        using var cn = AbrirConexion();
+        Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM pla_alerta_lavado;"));
+    }
+
+    private static void AssertAdvertenciaParaAmbosRoles(EvaluacionLimite evaluacion, TipoLimiteNormativo tipo)
+    {
+        Assert.Equal(tipo, evaluacion.Tipo);
+        Assert.Equal(NivelEvaluacionLimite.AlertaNoventaPorCiento, evaluacion.Nivel);
+        Assert.True(evaluacion.AlertaRepresentanteLegal);
+        Assert.True(evaluacion.AlertaOficialCumplimiento);
+        Assert.Null(evaluacion.CodigoError);
+    }
+
     // ---------- CA-2 + CA-3 · Límites prudenciales reales desde reg_parametro_normativo ----------
 
     [Fact]
