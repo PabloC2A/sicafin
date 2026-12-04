@@ -1,14 +1,19 @@
-﻿using System.Net;
+﻿using System.Collections;
+using System.Net;
 using System.Net.Http.Headers;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Avalonia.Threading;
 using Dapper;
+using Google.Protobuf;
+using Grpc.Core;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Aplicacion.D11;
 using SICAFIN.Aplicacion.D13;
 using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Escritorio;
@@ -18,6 +23,7 @@ using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Pruebas.D12;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
@@ -158,6 +164,149 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             alteracion.Rollback();
             Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
         });
+
+    // No operation edits an existing role: the seeded officer role receives the D11 permission
+    // through a complementary role, and the service evaluates the union of the user's permissions.
+    [Fact]
+    [Trait("Historia", "SCRUM-89")]
+    [Trait("Criterio", "SCRUM-89/CA-1")]
+    public Task PermisoDeListas_ConcedidoConRolComplementario_HabilitaSoloAlOficialDeCumplimiento() =>
+        ConAdministradorPorGrpcAsync(async (canal, _, cn, admin, ct) =>
+        {
+            const string clave = "OficialPrueba#2026";
+            const string desde = "2026-01-01";
+            const string permiso = ServicioMantenerListasFactoresYSenalesDeAlerta.PermisoMantener;
+            var rolOficialId = Rol.OficialCumplimientoId.ToString("D");
+
+            Task<IMessage> SeguridadAsync(string metodo, IMessage solicitud) =>
+                InvocarRpcAsync(canal, "D13.ServicioSeguridadYAdministracion", metodo, solicitud, ct);
+
+            Task<IMessage> CrearRolConPermisoAsync(string nombre)
+            {
+                var solicitud = Solicitud("D13.CrearRolSolicitud", ("nombre", nombre));
+                LeerCampo<IList>(solicitud, "permisos").Add(
+                    Contrato("D13.PermisoRolContrato", ("permiso", permiso)));
+                return SeguridadAsync("CrearRol", solicitud);
+            }
+
+            // The seeded role has no permissions and cannot be redefined through CrearRol.
+            Assert.Equal(0L, await cn.ExecuteScalarAsync<long>(
+                "SELECT count(*) FROM aud_rol_permiso WHERE permiso = @permiso;", new { permiso }));
+            ExigirRechazo(await CrearRolConPermisoAsync(Rol.NombreOficialCumplimiento), "E-AUD-019");
+
+            var complementoId = LeerCampo<string>(
+                ExigirExito(await CrearRolConPermisoAsync("COMPLEMENTO_OFICIAL_CUMPLIMIENTO")), "rol_id");
+
+            async Task<string> CrearUsuarioAsync(string nombre, string cedula, string rolId)
+            {
+                // Bootstrap: person registration belongs to D3 and grants no access by itself.
+                var solicitud = Solicitud(
+                    "D13.CrearUsuarioSolicitud",
+                    ("persona_id", SembrarPersonaEnConexion(cn, cedula).ToString("D")),
+                    ("nombre_usuario", nombre),
+                    ("contrasenia_inicial", clave));
+                LeerCampo<IList>(solicitud, "roles").Add(
+                    Contrato("D13.AsignacionRolSolicitudItem", ("rol_id", rolId), ("desde", desde)));
+                return LeerCampo<string>(ExigirExito(await SeguridadAsync("CrearUsuario", solicitud)), "usuario_id");
+            }
+
+            async Task<IMessage> MantenerComoAsync(string nombre)
+            {
+                var sesion = ExigirExito(await SeguridadAsync("IniciarSesion", Solicitud(
+                    "D13.IniciarSesionSolicitud",
+                    ("nombre_usuario", nombre),
+                    ("contrasenia", clave),
+                    ("ip", "127.0.0.1"),
+                    ("dispositivo", "QA"))));
+                canal.EstablecerSesion(LeerCampo<string>(sesion, "token_sesion"));
+                var lista = Contrato(
+                    "D11.DatosListaControl", ("fuente", "Lista consolidada ONU"), ("fecha_version", "2026-11-25"));
+                return await InvocarRpcAsync(
+                    canal,
+                    "D11.ServicioPrevencionDeLavado",
+                    "MantenerElementoDeLavado",
+                    Solicitud("D11.MantenerElementoDeLavadoSolicitud", ("lista_control", lista)),
+                    ct);
+            }
+
+            var oficialId = await CrearUsuarioAsync("oficial.cumplimiento", "1701000089", rolOficialId);
+            await CrearUsuarioAsync("solo.complemento", "1710034065", complementoId);
+
+            // Role without the permission: denied.
+            ExigirRechazo(await MantenerComoAsync("oficial.cumplimiento"), "E-SEG-PERMISO");
+
+            canal.EstablecerSesion(admin.TokenSesion);
+            ExigirExito(await SeguridadAsync("AsignarRol", Solicitud(
+                "D13.AsignarRolSolicitud",
+                ("usuario_id", oficialId),
+                ("rol_id", complementoId),
+                ("desde", desde))));
+
+            var autorizado = ExigirExito(await MantenerComoAsync("oficial.cumplimiento"));
+            Assert.Equal(
+                LeerCampo<string>(autorizado, "elemento_id"),
+                await cn.ExecuteScalarAsync<string>("SELECT lista_id FROM pla_lista_control;"));
+
+            // Permission without the officer role: denied.
+            ExigirRechazo(await MantenerComoAsync("solo.complemento"), "E-SEG-PERMISO");
+
+            Assert.Equal(1L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM pla_lista_control;"));
+            Assert.Equal(complementoId, await cn.ExecuteScalarAsync<string>(
+                "SELECT rol_id FROM aud_rol_permiso WHERE permiso = @permiso;", new { permiso }));
+            Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
+                """
+                SELECT count(*) FROM aud_bitacora_auditoria
+                WHERE tabla = 'aud_rol_permiso' AND accion = 'INSERT' AND sesion_usuario_id = @sesion;
+                """,
+                new { sesion = admin.SesionUsuarioId.ToString("D") }));
+            Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
+        });
+
+    // The test project cannot reference SICAFIN.Contratos (U-00/CA-2): messages and clients are loaded by reflection.
+    private static IMessage Contrato(string nombre, params (string Campo, object Valor)[] valores) =>
+        ServicioDefinirProductoDeAhorroPruebas.CrearContrato(nombre, valores);
+
+    private static IMessage Solicitud(string nombre, params (string Campo, object Valor)[] valores) =>
+        Contrato(
+            nombre,
+            [("comando_id", Contrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))), .. valores]);
+
+    private static T LeerCampo<T>(IMessage mensaje, string campo) =>
+        ServicioDefinirProductoDeAhorroPruebas.LeerCampo<T>(mensaje, campo);
+
+    private static async Task<IMessage> InvocarRpcAsync(
+        CanalServicio canal,
+        string servicio,
+        string metodo,
+        IMessage solicitud,
+        CancellationToken ct)
+    {
+        var nombreServicio = servicio[(servicio.IndexOf('.', StringComparison.Ordinal) + 1)..];
+        var tipoCliente = Assembly.Load("SICAFIN.Contratos")
+            .GetType($"SICAFIN.Contratos.{servicio}+{nombreServicio}Client", throwOnError: true)!;
+        var cliente = typeof(CanalServicio).GetMethod(nameof(CanalServicio.Cliente))!
+            .MakeGenericMethod(tipoCliente)
+            .Invoke(canal, null);
+        var operacion = tipoCliente.GetMethod(
+            $"{metodo}Async",
+            [solicitud.GetType(), typeof(Metadata), typeof(DateTime?), typeof(CancellationToken)])!;
+        dynamic llamada = operacion.Invoke(cliente, [solicitud, null, null, ct])!;
+        return (IMessage)await llamada.ResponseAsync;
+    }
+
+    private static IMessage ExigirExito(IMessage respuesta)
+    {
+        Assert.True(
+            LeerCampo<bool>(respuesta, "exito"),
+            ServicioDefinirProductoDeAhorroPruebas.LeerCampoOpcional<IMessage>(respuesta, "error")?.ToString());
+        return respuesta;
+    }
+
+    private static void ExigirRechazo(IMessage respuesta, string codigo)
+    {
+        Assert.False(LeerCampo<bool>(respuesta, "exito"));
+        Assert.Equal(codigo, LeerCampo<string>(LeerCampo<IMessage>(respuesta, "error"), "codigo"));
+    }
 
     private static CrearRolComando ComandoCrearRol(string nombre) =>
         new(Guid.CreateVersion7(), nombre, [new PermisoRolSolicitado("d1.depositar", 123456)], []);
@@ -922,23 +1071,13 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
         string? rolId,
         IReadOnlyList<string>? permisosRol)
     {
-        var personaId = Guid.CreateVersion7();
         var usuarioId = Guid.CreateVersion7();
-        var tipoId = tipoPersona == "J" ? "R" : "C";
 
         using var tx = cn.BeginTransaction(deferred: false);
 
+        var personaId = SembrarPersonaEnConexion(cn, cedula, tipoPersona, tx);
         cn.Execute(
             """
-            INSERT INTO per_persona (
-                persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos, razon_social,
-                fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
-                actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en
-            ) VALUES (
-                @personaId, @tipoPersona, @tipoId, @cedula, 'Usuario', @apellidos, @razonSocial,
-                '1990-01-15', 'M', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR',
-                'EMPLEADO', 'SERVICIOS', 100000, 0, '2026-11-26T08:00:00.000Z'
-            );
             INSERT INTO aud_usuario (
                 usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta
             ) VALUES (
@@ -948,11 +1087,6 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             new
             {
                 personaId = personaId.ToString("D"),
-                tipoPersona,
-                tipoId,
-                cedula,
-                apellidos = tipoPersona == "N" ? "Prueba" : null,
-                razonSocial = tipoPersona == "J" ? "Entidad Prueba" : null,
                 usuarioId = usuarioId.ToString("D"),
                 nombreUsuario,
                 hashClave,
@@ -992,6 +1126,40 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
 
         tx.Commit();
         return usuarioId;
+    }
+
+    private static Guid SembrarPersonaEnConexion(
+        SqliteConnection cn,
+        string cedula,
+        string tipoPersona = "N",
+        SqliteTransaction? tx = null)
+    {
+        var personaId = Guid.CreateVersion7();
+
+        cn.Execute(
+            """
+            INSERT INTO per_persona (
+                persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos, razon_social,
+                fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en
+            ) VALUES (
+                @personaId, @tipoPersona, @tipoId, @cedula, 'Usuario', @apellidos, @razonSocial,
+                '1990-01-15', 'M', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR',
+                'EMPLEADO', 'SERVICIOS', 100000, 0, '2026-11-26T08:00:00.000Z'
+            );
+            """,
+            new
+            {
+                personaId = personaId.ToString("D"),
+                tipoPersona,
+                tipoId = tipoPersona == "J" ? "R" : "C",
+                cedula,
+                apellidos = tipoPersona == "N" ? "Prueba" : null,
+                razonSocial = tipoPersona == "J" ? "Entidad Prueba" : null,
+            },
+            tx);
+
+        return personaId;
     }
 
     private static void EjecutarSqlDirecto(SqliteConnection conexion, string sql)

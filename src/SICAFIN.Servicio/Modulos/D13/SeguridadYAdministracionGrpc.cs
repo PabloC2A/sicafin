@@ -8,7 +8,7 @@ namespace SICAFIN.Servicio.Modulos.D13;
 
 /// <summary>
 /// Adaptador gRPC del módulo D13 Seguridad y administración (<c>SCRUM-31</c>, <c>SCRUM-32</c>,
-/// <c>SCRUM-34</c>, <c>SCRUM-36</c>, <c>SCRUM-142</c>); delega toda la lógica de negocio en los
+/// <c>SCRUM-34</c>, <c>SCRUM-35</c>, <c>SCRUM-36</c>, <c>SCRUM-142</c>); delega toda la lógica de negocio en los
 /// servicios de aplicación y mantiene el límite de tasa diferenciado entre autenticación anónima y
 /// administración autenticada.
 /// </summary>
@@ -18,6 +18,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
     ServicioDesbloquearODarDeBajaAUnUsuario servicioDesbloquearODarDeBaja,
     ServicioConfigurarInstitucionYOficinas servicioConfigurarInstitucion,
     ServicioMantenerCatalogosExternos servicioCatalogosExternos,
+    ServicioConfigurarCajasYTiposDeTransaccion servicioConfigurarCajasYTipos,
     ValidadorSesion validadorSesion,
     ILogger<SeguridadYAdministracionGrpc> logger) : ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionBase
 {

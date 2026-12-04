@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Infraestructura.Datos;
@@ -16,6 +17,7 @@ using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
+using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
@@ -107,6 +109,8 @@ public sealed partial class ModuloComun : IModuloServicio
         servicios.AddScoped<IAsientoContableRepositorio, AsientoContableRepositorio>();
         servicios.AddScoped<ITransaccionRepositorio, TransaccionRepositorio>();
         servicios.AddScoped<Contabilizar>();
+        servicios.AddScoped<ILimitesNormativosRepositorio, LimitesNormativosRepositorio>();
+        servicios.AddScoped<VerificarLimites>();
     }
 
     /// <inheritdoc />

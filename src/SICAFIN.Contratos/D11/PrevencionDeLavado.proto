@@ -1,0 +1,55 @@
+﻿syntax = "proto3";
+
+package sicafin.d11.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.D11";
+
+import "Comun/comun.proto";
+
+// Dimension de la matriz de riesgo (pla_factor_riesgo.dimension).
+enum DimensionFactorRiesgoContrato {
+  DIMENSION_FACTOR_RIESGO_NO_ESPECIFICADA = 0;
+  DIMENSION_FACTOR_RIESGO_CONTRAPARTE = 1;
+  DIMENSION_FACTOR_RIESGO_PRODUCTO = 2;
+  DIMENSION_FACTOR_RIESGO_CANAL = 3;
+  DIMENSION_FACTOR_RIESGO_GEOGRAFIA = 4;
+}
+
+message DatosListaControl {
+  string fuente = 1;
+  // Formato yyyy-MM-dd.
+  string fecha_version = 2;
+}
+
+message DatosFactorRiesgo {
+  DimensionFactorRiesgoContrato dimension = 1;
+  string descripcion = 2;
+  sicafin.comun.v1.Tasa peso = 3;
+  int32 metodologia_version = 4;
+}
+
+message DatosSenalAlerta {
+  string codigo = 1;
+  string descripcion = 2;
+  string tipologia = 3;
+}
+
+// CU-D11.6 (SCRUM-89): registra exactamente uno de los tres elementos.
+message MantenerElementoDeLavadoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  oneof elemento {
+    DatosListaControl lista_control = 2;
+    DatosFactorRiesgo factor_riesgo = 3;
+    DatosSenalAlerta senal_alerta = 4;
+  }
+}
+
+message MantenerElementoDeLavadoRespuesta {
+  bool exito = 1;
+  string elemento_id = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+service ServicioPrevencionDeLavado {
+  rpc MantenerElementoDeLavado (MantenerElementoDeLavadoSolicitud) returns (MantenerElementoDeLavadoRespuesta);
+}
