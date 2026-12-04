@@ -38,7 +38,7 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
     /// temporal de Oficial de Cumplimiento quede habilitado si la suplencia del Representante Legal
     /// ya no se encuentra <c>VIGENTE</c> (SCRUM-31, SCRUM-32, Issue #20).
     /// </summary>
-    public const string SqlRolesVigentes = """
+    internal const string SqlRolesVigentes = """
         SELECT DISTINCT r.nombre
         FROM aud_usuario_rol ur
         JOIN aud_rol r ON r.rol_id = ur.rol_id

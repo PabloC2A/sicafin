@@ -48,12 +48,17 @@ public static class MetricasPersistencia
 public sealed partial class TraductorErroresRespaldo : ITraductorErrores
 {
     private readonly Action<string, int, string>? _registrarInterno;
+    private readonly Action<string, int, string, Exception?>? _registrarConExcepcion;
 
     /// <summary>Crea el traductor de respaldo.</summary>
     /// <param name="registrarInterno">Sumidero opcional de diagnóstico interno (código estable, código SQLite, detalle).</param>
-    public TraductorErroresRespaldo(Action<string, int, string>? registrarInterno = null)
+    /// <param name="registrarConExcepcion">Sumidero opcional que recibe además la excepción original.</param>
+    public TraductorErroresRespaldo(
+        Action<string, int, string>? registrarInterno = null,
+        Action<string, int, string, Exception?>? registrarConExcepcion = null)
     {
         _registrarInterno = registrarInterno;
+        _registrarConExcepcion = registrarConExcepcion;
     }
 
     /// <inheritdoc />
@@ -64,21 +69,24 @@ public sealed partial class TraductorErroresRespaldo : ITraductorErrores
         var sql = BuscarSqliteException(excepcion);
         if (sql is not null)
         {
-            return TraducirRechazoBase(sql.SqliteErrorCode, sql.Message);
+            return TraducirRechazoBaseInterno(sql.SqliteErrorCode, sql.Message, excepcion);
         }
 
-        _registrarInterno?.Invoke("E-DAT-000", -1, excepcion.GetType().Name);
+        RegistrarDiagnostico("E-DAT-000", -1, excepcion.ToString(), excepcion);
         return Error.Tecnico("E-DAT-000", "No se pudo completar la operación en la base de datos.");
     }
 
     /// <inheritdoc />
-    public Error TraducirRechazoBase(int codigoMotor, string mensajeMotor)
+    public Error TraducirRechazoBase(int codigoMotor, string mensajeMotor) =>
+        TraducirRechazoBaseInterno(codigoMotor, mensajeMotor, excepcion: null);
+
+    private Error TraducirRechazoBaseInterno(int codigoMotor, string mensajeMotor, Exception? excepcion)
     {
         var texto = mensajeMotor ?? string.Empty;
         var detalle = string.IsNullOrWhiteSpace(texto) ? $"SQLite Error {codigoMotor}" : texto;
         if (codigoMotor is 5 or 6)
         {
-            _registrarInterno?.Invoke("E-DAT-OCUPADO", codigoMotor, detalle);
+            RegistrarDiagnostico("E-DAT-OCUPADO", codigoMotor, detalle, excepcion);
             return Error.Tecnico("E-DAT-OCUPADO", "La base de datos está ocupada atendiendo otra operación; intente nuevamente.");
         }
 
@@ -87,16 +95,22 @@ public sealed partial class TraductorErroresRespaldo : ITraductorErrores
         if (coincidencia.Success || codigoMotor == 19)
         {
             var codigo = coincidencia.Success ? coincidencia.Groups[1].Value : "E-DAT-000";
-            _registrarInterno?.Invoke(codigo, codigoMotor, detalle);
+            RegistrarDiagnostico(codigo, codigoMotor, detalle, excepcion);
             return Error.Funcional(
                 codigo,
                 "La operación fue rechazada por las reglas de integridad de la base de datos.");
         }
 
-        _registrarInterno?.Invoke("E-DAT-MOTOR", codigoMotor, detalle);
+        RegistrarDiagnostico("E-DAT-MOTOR", codigoMotor, detalle, excepcion);
         return Error.Tecnico(
             "E-DAT-MOTOR",
             "No se pudo completar la operación por un error técnico del motor de base de datos.");
+    }
+
+    private void RegistrarDiagnostico(string codigo, int codigoMotor, string detalle, Exception? excepcion)
+    {
+        _registrarInterno?.Invoke(codigo, codigoMotor, detalle);
+        _registrarConExcepcion?.Invoke(codigo, codigoMotor, detalle, excepcion);
     }
 
     private static SqliteException? BuscarSqliteException(Exception excepcion)
