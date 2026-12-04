@@ -216,6 +216,8 @@ public static partial class ServidorGrpc
                 "El certificado TLS del servicio debe incluir SAN con nombre DNS y dirección IP de la LAN (ADR-032).");
         }
 
+        builder.Services.AddSingleton(_ => new CertificadosTls(certificado, adicionales));
+
         builder.WebHost.ConfigureKestrel(kestrel =>
         {
             kestrel.ConfigureHttpsDefaults(https =>
@@ -298,19 +300,51 @@ public static partial class ServidorGrpc
             throw new InvalidOperationException($"El archivo PKCS#12 '{rutaCertificado}' no contiene ningún certificado.");
         }
 
-        if (coleccion.Count > 1)
+        adicionales = SepararIntermedios(coleccion, hoja);
+        return hoja;
+    }
+
+    /// <summary>
+    /// Devuelve solo los certificados intermedios que acompañan a la hoja. Las raíces autofirmadas no se
+    /// envían: la estación confía en su propia copia de la CA interna (ADR-032) y, en Windows, .NET guarda
+    /// de forma permanente en el almacén del equipo las que recibe y no puede encadenar. Los intermedios sí
+    /// se envían porque la estación los necesita, aunque .NET también pueda guardarlos en ese almacén.
+    /// </summary>
+    private static X509Certificate2Collection? SepararIntermedios(
+        X509Certificate2Collection coleccion,
+        X509Certificate2 hoja)
+    {
+        var intermedios = new X509Certificate2Collection();
+        foreach (var certificado in coleccion)
         {
-            adicionales = [];
-            foreach (var certificado in coleccion)
+            if (ReferenceEquals(certificado, hoja))
             {
-                if (!ReferenceEquals(certificado, hoja))
-                {
-                    adicionales.Add(certificado);
-                }
+                continue;
             }
+
+            if (EsRaizAutofirmada(certificado))
+            {
+                certificado.Dispose();
+                continue;
+            }
+
+            intermedios.Add(certificado);
         }
 
-        return hoja;
+        return intermedios.Count > 0 ? intermedios : null;
+    }
+
+    private static bool EsRaizAutofirmada(X509Certificate2 certificado)
+    {
+        if (!certificado.SubjectName.RawData.AsSpan().SequenceEqual(certificado.IssuerName.RawData))
+        {
+            return false;
+        }
+
+        // Un certificado de relevo de clave comparte nombre con su emisor, pero lo firma otra clave.
+        var emisor = certificado.Extensions.OfType<X509AuthorityKeyIdentifierExtension>().FirstOrDefault()?.KeyIdentifier;
+        var propia = certificado.Extensions.OfType<X509SubjectKeyIdentifierExtension>().FirstOrDefault();
+        return emisor is null || propia is null || emisor.Value.Span.SequenceEqual(propia.SubjectKeyIdentifierBytes.Span);
     }
 
     private static string? ResolverContraseniaCertificado(ConfigurationManager configuracion)
@@ -392,6 +426,26 @@ public static partial class ServidorGrpc
 
     [LoggerMessage(EventId = 1002, Level = LogLevel.Warning, Message = "El certificado TLS del servicio vence en {DiasRestantes} días ({FechaVencimientoUtc:O}); renuévelo antes de su expiración (ADR-032).")]
     private static partial void LogCertificadoPorVencer(ILogger logger, int diasRestantes, DateTimeOffset fechaVencimientoUtc);
+}
+
+/// <summary>
+/// Dueño de los certificados cargados para TLS; el contenedor los libera al desechar el host. Cargar un
+/// PKCS#12 crea en Windows un archivo de clave privada que solo se borra al liberar el certificado.
+/// </summary>
+internal sealed class CertificadosTls(X509Certificate2 hoja, X509Certificate2Collection? intermedios) : IDisposable
+{
+    public X509Certificate2 Hoja { get; } = hoja;
+
+    public X509Certificate2Collection? Intermedios { get; } = intermedios;
+
+    public void Dispose()
+    {
+        Hoja.Dispose();
+        foreach (var intermedio in Intermedios ?? [])
+        {
+            intermedio.Dispose();
+        }
+    }
 }
 
 internal sealed class MonitorVencimientoCertificado(

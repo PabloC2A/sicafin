@@ -1,6 +1,8 @@
 ﻿using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
+using System.Net.Security;
+using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -396,33 +398,153 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
     public async Task CanalServicio_RechazaHojaConEmisorCaFalsoAunquePresenteCertificadoPublicoRealDeLaCa()
     {
         var ct = TestContext.Current.CancellationToken;
-        var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
-        var rutaCifrada = CrearBaseCifradaConSesion("grpc-adv-falsa.db", claveCruda, out var tokenValido, out _, out _, out var comandoId);
-
+        var nombreCa = $"CN=SICAFIN CA Suplantada {Guid.CreateVersion7():N}";
         using var rsaCaReal = RSA.Create(2048);
-        using var certCaReal = CrearCaInterna(rsaCaReal);
+        using var certCaReal = CrearCaInterna(rsaCaReal, nombreCa);
         using var rsaCaFalsa = RSA.Create(2048);
-        using var certCaFalsa = CrearCaInterna(rsaCaFalsa);
-
+        using var certCaFalsa = CrearCaInterna(rsaCaFalsa, nombreCa);
         using var rsaHoja = RSA.Create(2048);
-        using var certHojaFalsa = CrearCertificadoFirmadoPorCa("CN=localhost", rsaHoja, certCaFalsa, incluirIp: true);
+        using var hojaEnMemoria = CrearCertificadoFirmadoPorCa("CN=localhost", rsaHoja, certCaFalsa, incluirIp: true);
+        using var hojaFalsa = X509CertificateLoader.LoadPkcs12(hojaEnMemoria.Export(X509ContentType.Pfx, "x"), "x");
         using var certCaRealPublica = X509CertificateLoader.LoadCertificate(certCaReal.RawData);
 
-        var coleccionPfx = new X509Certificate2Collection { certHojaFalsa, certCaRealPublica };
-        var rutaPfx = Path.Combine(CarpetaTemporal, "adv-cadena-falsa.pfx");
-        const string clavePfx = "clave-adv-1";
-        File.WriteAllBytes(rutaPfx, coleccionPfx.Export(X509ContentType.Pfx, clavePfx)!);
+        // Servidor hostil: no usa el código del servicio y envía la raíz real junto a la hoja falsa.
+        using var escucha = new TcpListener(IPAddress.Loopback, 0);
+        try
+        {
+            escucha.Start();
+            var contexto = SslStreamCertificateContext.Create(hojaFalsa, [certCaRealPublica], offline: true);
+            var atencion = AtenderUnaConexionTlsAsync(escucha, contexto, ct);
 
-        await ExigirRechazoTlsReal(
-            rutaPfx,
-            clavePfx,
-            rutaCifrada,
-            claveCruda,
-            certCaReal,
-            CanalServicio.CalcularHuellaSpki(certCaReal),
-            tokenValido,
-            comandoId,
-            ct);
+            using var canal = new CanalServicio(new OpcionesCanalServicio
+            {
+                DireccionServidor = $"https://127.0.0.1:{((IPEndPoint)escucha.LocalEndpoint).Port}",
+                CertificadoCaInterna = certCaReal,
+                HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCaReal),
+            });
+            var cliente = canal.Cliente<ClienteEstadoPrueba>();
+
+            var rpc = await Assert.ThrowsAsync<RpcException>(
+                () => cliente.ConsultarComandoAsync(Guid.CreateVersion7().ToString("D"), ct));
+
+            Assert.True(
+                ContieneExcepcion<AuthenticationException>(rpc) || ContieneExcepcion<AuthenticationException>(rpc.Status.DebugException),
+                $"Se esperaba AuthenticationException, pero se obtuvo: {rpc}");
+            await atencion;
+        }
+        finally
+        {
+            RetirarDelAlmacenDelUsuario(nombreCa);
+        }
+    }
+
+    private static async Task AtenderUnaConexionTlsAsync(
+        TcpListener escucha,
+        SslStreamCertificateContext contexto,
+        CancellationToken ct)
+    {
+        using var conexion = await escucha.AcceptTcpClientAsync(ct);
+        await using var tls = new SslStream(conexion.GetStream());
+        try
+        {
+            await tls.AuthenticateAsServerAsync(
+                new SslServerAuthenticationOptions
+                {
+                    ServerCertificateContext = contexto,
+                    ApplicationProtocols = [SslApplicationProtocol.Http2],
+                },
+                ct);
+            // La estación rechaza tras recibir el certificado: la lectura termina al cerrar la conexión.
+            _ = await tls.ReadAsync(new byte[1], ct);
+        }
+        catch (Exception ex) when (ex is IOException or AuthenticationException)
+        {
+            // Rechazo esperado desde la estación.
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Criterio", "U-01/CA-9")]
+    public async Task CanalServicio_ConectaCuandoElPfxIncluyeLaCadenaCompleta(bool conIntermedia)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var marca = Guid.CreateVersion7().ToString("N");
+        var nombreRaiz = $"CN=SICAFIN CA Raiz {marca}";
+        var nombreIntermedia = $"CN=SICAFIN CA Intermedia {marca}";
+        using var rsaRaiz = RSA.Create(2048);
+        using var raiz = CrearCaInterna(rsaRaiz, nombreRaiz);
+        using var rsaIntermedia = RSA.Create(2048);
+        using var intermedia = CrearCaIntermedia(nombreIntermedia, rsaIntermedia, raiz);
+        using var rsaHoja = RSA.Create(2048);
+        using var hoja = CrearCertificadoFirmadoPorCa(
+            "CN=localhost", rsaHoja, conIntermedia ? intermedia : raiz, incluirIp: true);
+        using var raizPublica = X509CertificateLoader.LoadCertificate(raiz.RawData);
+        using var intermediaPublica = X509CertificateLoader.LoadCertificate(intermedia.RawData);
+
+        var coleccion = new X509Certificate2Collection { hoja, raizPublica };
+        if (conIntermedia)
+        {
+            coleccion.Add(intermediaPublica);
+        }
+
+        var rutaPfx = Path.Combine(CarpetaTemporal, $"cadena-{marca}.pfx");
+        const string clavePfx = "clave-cadena";
+        File.WriteAllBytes(rutaPfx, coleccion.Export(X509ContentType.Pfx, clavePfx)!);
+        var rutaCifrada = CrearBaseCifradaConSesion($"grpc-cadena-{marca}.db", "clave-cadena", out _, out _, out _, out var comandoId);
+
+        try
+        {
+            await using var aplicacion = Program.CrearAplicacion(
+                [
+                    "--environment=Development",
+                    "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                    "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
+                    $"--Servidor:Certificado:Ruta={rutaPfx}",
+                    $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+                    $"--Datos:RutaBase={rutaCifrada}",
+                    "--Datos:ClaveBase=clave-cadena",
+                    "--Datos:Proteccion=Ninguna",
+                ],
+                typeof(ServidorGrpcPruebas).Assembly);
+            await aplicacion.StartAsync(ct);
+
+            using var canal = new CanalServicio(new OpcionesCanalServicio
+            {
+                DireccionServidor = aplicacion.Services.GetRequiredService<IServer>()
+                    .Features.GetRequiredFeature<IServerAddressesFeature>()
+                    .Addresses.Single(),
+                CertificadoCaInterna = raiz,
+                HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(raiz),
+            });
+
+            // Sin sesión: que responda el servicio demuestra que la estación aceptó el certificado.
+            var respuesta = await Assert.ThrowsAsync<RpcException>(
+                () => canal.Cliente<ClienteEstadoPrueba>().ConsultarComandoAsync(comandoId.ToString("D"), ct));
+            Assert.Equal(StatusCode.Unauthenticated, respuesta.StatusCode);
+            Assert.Equal("E-SEG-SESION", respuesta.Trailers.GetValue("codigo-error"));
+
+            await aplicacion.StopAsync(ct);
+        }
+        finally
+        {
+            RetirarDelAlmacenDelUsuario(nombreIntermedia);
+            RetirarDelAlmacenDelUsuario(nombreRaiz);
+        }
+    }
+
+    private static X509Certificate2 CrearCaIntermedia(string sujeto, RSA rsa, X509Certificate2 raiz)
+    {
+        var req = new CertificateRequest(sujeto, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
+        using var publica = req.Create(
+            raiz,
+            DateTimeOffset.UtcNow.AddHours(-1),
+            DateTimeOffset.UtcNow.AddDays(80),
+            BitConverter.GetBytes(Random.Shared.NextInt64()));
+        return publica.CopyWithPrivateKey(rsa);
     }
 
     [Fact]
@@ -883,6 +1005,105 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         Assert.Contains("Datos:Proteccion", error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    [Trait("Criterio", "U-01/CA-6")]
+    public async Task Arranque_PfxConRaizDeLaCa_NoAgregaCertificadosAlAlmacenDelEquipo()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var nombreCa = $"CN=SICAFIN CA Almacen {Guid.CreateVersion7():N}";
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa, nombreCa);
+        using var rsaSrv = RSA.Create(2048);
+        using var certSrv = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, incluirIp: true);
+        using var certCaPublica = X509CertificateLoader.LoadCertificate(certCa.RawData);
+        var rutaPfx = Path.Combine(CarpetaTemporal, $"con-raiz-{Guid.CreateVersion7():N}.pfx");
+        const string clavePfx = "clave-con-raiz";
+        File.WriteAllBytes(rutaPfx, new X509Certificate2Collection { certSrv, certCaPublica }.Export(X509ContentType.Pfx, clavePfx)!);
+        var rutaCifrada = CrearBaseCifradaConSesion("grpc-almacen.db", "clave-almacen", out _, out _, out _, out _);
+
+        try
+        {
+            await using var aplicacion = Program.CrearAplicacion(
+                [
+                    "--environment=Development",
+                    "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                    $"--Servidor:Certificado:Ruta={rutaPfx}",
+                    $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+                    $"--Datos:RutaBase={rutaCifrada}",
+                    "--Datos:ClaveBase=clave-almacen",
+                    "--Datos:Proteccion=Ninguna",
+                ],
+                typeof(ServidorGrpcPruebas).Assembly);
+            await aplicacion.StartAsync(ct);
+            await aplicacion.StopAsync(ct);
+
+            Assert.Equal(0, ContarEnAlmacenesIntermedios(nombreCa));
+        }
+        finally
+        {
+            RetirarDelAlmacenDelUsuario(nombreCa);
+        }
+    }
+
+    private static int ContarEnAlmacenesIntermedios(string sujeto)
+    {
+        var total = 0;
+        foreach (var ubicacion in new[] { StoreLocation.CurrentUser, StoreLocation.LocalMachine })
+        {
+            using var almacen = new X509Store(StoreName.CertificateAuthority, ubicacion);
+            almacen.Open(OpenFlags.ReadOnly);
+            total += almacen.Certificates.Count(c => c.Subject == sujeto);
+        }
+
+        return total;
+    }
+
+    private static void RetirarDelAlmacenDelUsuario(string sujeto)
+    {
+        using var almacen = new X509Store(StoreName.CertificateAuthority, StoreLocation.CurrentUser);
+        almacen.Open(OpenFlags.ReadWrite);
+        foreach (var certificado in almacen.Certificates.Where(c => c.Subject == sujeto).ToArray())
+        {
+            almacen.Remove(certificado);
+        }
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-01/CA-6")]
+    public async Task Detencion_LiberaElCertificadoCargadoDesdeArchivo()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa);
+        using var rsaSrv = RSA.Create(2048);
+        using var certSrv = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certCa, incluirIp: true);
+        var rutaPfx = Path.Combine(CarpetaTemporal, $"liberacion-{Guid.CreateVersion7():N}.pfx");
+        const string clavePfx = "clave-liberacion";
+        File.WriteAllBytes(rutaPfx, certSrv.Export(X509ContentType.Pfx, clavePfx));
+        var rutaCifrada = CrearBaseCifradaConSesion("grpc-liberacion.db", "clave-liberacion", out _, out _, out _, out _);
+
+        X509Certificate2 cargado;
+        await using (var aplicacion = Program.CrearAplicacion(
+            [
+                "--environment=Development",
+                "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
+                $"--Servidor:Certificado:Ruta={rutaPfx}",
+                $"--Servidor:Certificado:Contrasenia={ProtegerParaPrueba(clavePfx)}",
+                $"--Datos:RutaBase={rutaCifrada}",
+                "--Datos:ClaveBase=clave-liberacion",
+                "--Datos:Proteccion=Ninguna",
+            ],
+            typeof(ServidorGrpcPruebas).Assembly))
+        {
+            await aplicacion.StartAsync(ct);
+            cargado = aplicacion.Services.GetRequiredService<CertificadosTls>().Hoja;
+            Assert.NotEqual(IntPtr.Zero, cargado.Handle);
+            await aplicacion.StopAsync(ct);
+        }
+
+        Assert.Equal(IntPtr.Zero, cargado.Handle);
+    }
+
     private static async Task ExigirRechazoTlsReal(
         string rutaPfx,
         string clavePfx,
@@ -958,9 +1179,11 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             ? ServidorGrpc.ProtegerContraseniaCertificado(contrasenia)
             : throw new PlatformNotSupportedException("La protección DPAPI solo se prueba en Windows.");
 
-    private static X509Certificate2 CrearCaInterna(RSA rsaCa)
+    // Nombre propio por CA: un certificado homónimo que haya quedado en el equipo no interfiere.
+    private static X509Certificate2 CrearCaInterna(RSA rsaCa, string? sujeto = null)
     {
-        var req = new CertificateRequest("CN=SICAFIN CA Interna", rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        sujeto ??= $"CN=SICAFIN CA Prueba {Guid.CreateVersion7():N}";
+        var req = new CertificateRequest(sujeto, rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
         return req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(90));

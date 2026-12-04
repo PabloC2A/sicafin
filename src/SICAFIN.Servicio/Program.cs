@@ -48,6 +48,9 @@ public static class Program
 
         var aplicacion = builder.Build();
 
+        // Resolverlo deja al contenedor como responsable de liberar los certificados con el host.
+        _ = aplicacion.Services.GetService<CertificadosTls>();
+
         var loggerCertificado = aplicacion.Services.GetRequiredService<ILoggerFactory>().CreateLogger("SICAFIN.Servicio.Host.ServidorGrpc");
         ServidorGrpc.VerificarVencimientoCertificado(certificadoTls, loggerCertificado, aplicacion.Services.GetRequiredService<TimeProvider>());
 
