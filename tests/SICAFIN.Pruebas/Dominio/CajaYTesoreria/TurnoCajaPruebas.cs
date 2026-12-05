@@ -61,6 +61,21 @@ public sealed class TurnoCajaPruebas
         Assert.Equal("E-TES-TURNO-CAJA-NO-VENTANILLA", resultado.Error.Codigo);
     }
 
+    [Theory]
+    [InlineData(true, false, "E-TES-008")]
+    [InlineData(false, true, "E-TES-009")]
+    [Trait("Criterio", "SCRUM-45/CA-2")]
+    [Trait("Criterio", "SCRUM-45/CA-3")]
+    public void ValidarDisponibilidad_TurnoYaAbierto_RechazaConCodigoFuncional(
+        bool cajaOcupada, bool cajeroOcupado, string codigo)
+    {
+        var resultado = TurnoCaja.ValidarDisponibilidad(cajaOcupada, cajeroOcupado);
+
+        Assert.True(resultado.EsFallo);
+        Assert.Equal(TipoError.Funcional, resultado.Error.Tipo);
+        Assert.Equal(codigo, resultado.Error.Codigo);
+    }
+
     private static Caja CrearCaja(TipoCaja tipo) =>
         Caja.Crear(Guid.CreateVersion7(), Guid.CreateVersion7(), tipo, Dinero.DeCentavos(5000L)).Valor;
 

@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package sicafin.d1.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.D1";
+
+import "Comun/comun.proto";
+
+// Comando CU-D1.1 (SCRUM-45). La sesión determina al cajero y el servidor resuelve la fecha operativa.
+message AbrirTurnoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string caja_id = 2;
+  sicafin.comun.v1.Dinero saldo_inicial = 3;
+}
+
+// Turno de ventanilla abierto en la fecha operativa del servidor (AAAA-MM-DD).
+message AbrirTurnoRespuesta {
+  bool exito = 1;
+  string turno_id = 2;
+  string caja_id = 3;
+  string cajero_id = 4;
+  string fecha = 5;
+  sicafin.comun.v1.Dinero saldo_inicial = 6;
+  sicafin.comun.v1.Dinero saldo_sistema = 7;
+  string estado = 8;
+  sicafin.comun.v1.Error error = 9;
+}
+
+service ServicioVentanilla {
+  rpc AbrirTurno (AbrirTurnoSolicitud) returns (AbrirTurnoRespuesta);
+}

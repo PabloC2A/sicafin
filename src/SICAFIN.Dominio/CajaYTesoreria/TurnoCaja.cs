@@ -23,6 +23,19 @@ public sealed class TurnoCaja
         Estado = EstadoTurno.Abierto;
     }
 
+    /// <summary>Rechaza otra apertura si la caja o el cajero ya tienen un turno abierto.</summary>
+    public static Resultado ValidarDisponibilidad(bool cajaOcupada, bool cajeroOcupado)
+    {
+        if (cajaOcupada)
+        {
+            return Error.Funcional(CodigosError.Tes008, "La caja ya tiene un turno abierto. Consulte ese turno antes de abrir otro.");
+        }
+
+        return cajeroOcupado
+            ? Error.Funcional(CodigosError.Tes009, "El cajero ya tiene un turno abierto en otra caja. Consulte ese turno antes de continuar.")
+            : Resultado.Exito();
+    }
+
     /// <summary>Identificador del turno.</summary>
     public Guid TurnoId { get; }
 
