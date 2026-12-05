@@ -295,8 +295,10 @@ public sealed class NormativaEscritorioPruebas
             {
                 var admin = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "MenuAdministracion");
                 var flyout = Assert.IsType<MenuFlyout>(admin.Flyout);
-                var grupo = Assert.Single(flyout.Items.OfType<MenuItem>(), item => item.Header is "Productos");
-                Assert.Single(grupo.Items.OfType<MenuItem>());
+                var grupo = Assert.Single(flyout.Items.OfType<MenuItem>(), item =>
+                    item.Header is SICAFIN.Escritorio.Controles.Primitivos.EtiquetaIcono { Texto: "Productos" });
+                Assert.Empty(grupo.Items);
+                Assert.Same(pantalla, grupo.CommandParameter);
                 await pantalla.ConsultarCommand.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 var paginador = pantalla.PaginadorProductos;

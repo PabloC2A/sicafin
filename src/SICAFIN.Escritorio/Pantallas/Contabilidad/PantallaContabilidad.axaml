@@ -8,9 +8,25 @@
              x:DataType="pan:PantallaContabilidadViewModel">
   <DockPanel>
     <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="{Binding TituloSeccion}"
+                             Titulo="Cuentas contables"
                              RutaNavegacion="Inicio › Contabilidad"
                              Subtitulo="Configure las cuentas y sus relaciones según los datos autorizados para la caja." />
+    <WrapPanel x:Name="SeccionesCuentasContables" DockPanel.Dock="Top" Margin="24,0,24,10"
+               ItemSpacing="8" LineSpacing="6" IsEnabled="{Binding !Ocupado}"
+               AutomationProperties.Name="Secciones de cuentas contables">
+      <Button Content="Plan de cuentas" Command="{Binding ElegirSeccionCommand}"
+              CommandParameter="{x:Static pan:SeccionContable.Cuenta}"
+              Classes.boton-primario="{Binding MostrarCuenta}" Classes.boton-secundario="{Binding !MostrarCuenta}" />
+      <Button Content="Matriz contable" Command="{Binding ElegirSeccionCommand}"
+              CommandParameter="{x:Static pan:SeccionContable.Matriz}"
+              Classes.boton-primario="{Binding MostrarMatriz}" Classes.boton-secundario="{Binding !MostrarMatriz}" />
+      <Button Content="Conceptos de nómina" Command="{Binding ElegirSeccionCommand}"
+              CommandParameter="{x:Static pan:SeccionContable.Nomina}"
+              Classes.boton-primario="{Binding MostrarNomina}" Classes.boton-secundario="{Binding !MostrarNomina}" />
+      <Button Content="Importar plan de cuentas" Command="{Binding ElegirSeccionCommand}"
+              CommandParameter="{x:Static pan:SeccionContable.Importacion}"
+              Classes.boton-primario="{Binding MostrarImportacion}" Classes.boton-secundario="{Binding !MostrarImportacion}" />
+    </WrapPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="24,8,24,12" Spacing="6">
       <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
       <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
@@ -46,7 +62,7 @@
         <Border x:Name="FormularioCuenta" Classes="tarjeta" IsVisible="{Binding MostrarCuenta}">
           <StackPanel Spacing="16">
             <TextBlock Text="Datos de la cuenta" Classes="encabezado-tarjeta" />
-            <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+            <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="240" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Código contable" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <TextBox x:Name="CodigoCuenta" Text="{Binding Cuenta.Codigo, Mode=TwoWay}" MaxLength="200"
@@ -56,6 +72,15 @@
                 <TextBlock Text="Nombre" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <TextBox Text="{Binding Cuenta.Nombre, Mode=TwoWay}" MaxLength="200"
                          AutomationProperties.Name="Nombre" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Naturaleza" Classes="etiqueta-campo" />
+                <ComboBox x:Name="NaturalezaCuenta" ItemsSource="{Binding Naturalezas}" SelectedValue="{Binding Cuenta.Naturaleza, Mode=TwoWay}"
+                          SelectedValueBinding="{CompiledBinding Codigo, DataType=pan:OpcionContable}" HorizontalAlignment="Stretch" AutomationProperties.Name="Naturaleza">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:OpcionContable"><TextBlock Text="{Binding Nombre}" Classes="etiqueta-campo" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Nivel" Classes="etiqueta-campo" TextWrapping="Wrap" />
@@ -68,30 +93,28 @@
                          AutomationProperties.Name="Código de la cuenta padre (según nivel)" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Naturaleza" Classes="etiqueta-campo" />
-                <ComboBox x:Name="NaturalezaCuenta" ItemsSource="{Binding Naturalezas}" SelectedValue="{Binding Cuenta.Naturaleza, Mode=TwoWay}"
-                          SelectedValueBinding="{CompiledBinding Codigo, DataType=pan:OpcionContable}" HorizontalAlignment="Stretch" AutomationProperties.Name="Naturaleza">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="pan:OpcionContable"><TextBlock Text="{Binding Nombre}" Classes="etiqueta-campo" /></DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-              </StackPanel>
-              <StackPanel Spacing="4">
                 <TextBlock Text="Vigente desde" Classes="etiqueta-campo" />
                 <form:CampoFecha SelectedDate="{Binding Cuenta.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
               </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <StackPanel Spacing="6">
+              <TextBlock Text="Opciones de la cuenta" Classes="etiqueta-campo" />
+              <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="200" ColumnSpacing="16" RowSpacing="4">
+                <CheckBox Content="Cuenta de movimiento" IsChecked="{Binding Cuenta.Movimiento, Mode=TwoWay}" />
+                <CheckBox Content="Reportable a la SEPS" IsChecked="{Binding Cuenta.ReportableSeps, Mode=TwoWay}" />
+                <CheckBox Content="Usada por la caja" IsChecked="{Binding Cuenta.UsadaPorCaja, Mode=TwoWay}" />
+              </diseno:GrillaCamposAdaptativa>
+            </StackPanel>
+            <diseno:GrillaCamposAdaptativa AnchoColapso="620" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="6">
               <StackPanel Spacing="4">
                 <TextBlock Text="UUID de la resolución de aprobación" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <TextBox Text="{Binding Cuenta.ResolucionId, Mode=TwoWay}" MaxLength="36"
                          AutomationProperties.Name="UUID de la resolución de aprobación" />
               </StackPanel>
-              <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+              <TextBlock Classes="ayuda-campo" VerticalAlignment="Center" TextWrapping="Wrap"
                          Text="Las cuentas que usa la caja requieren una resolución con acta aprobada para ese alcance." />
             </diseno:GrillaCamposAdaptativa>
-            <CheckBox Content="Cuenta de movimiento" IsChecked="{Binding Cuenta.Movimiento, Mode=TwoWay}" />
-            <CheckBox Content="Reportable a la SEPS" IsChecked="{Binding Cuenta.ReportableSeps, Mode=TwoWay}" />
-            <CheckBox Content="Usada por la caja" IsChecked="{Binding Cuenta.UsadaPorCaja, Mode=TwoWay}" />
-            <Button Classes="boton-primario" HorizontalAlignment="Left" Content="Guardar cuenta" Command="{Binding GuardarCuentaCommand}" />
+            <Button Classes="boton-primario" HorizontalAlignment="Right" Content="Guardar cuenta" Command="{Binding GuardarCuentaCommand}" />
           </StackPanel>
         </Border>
 

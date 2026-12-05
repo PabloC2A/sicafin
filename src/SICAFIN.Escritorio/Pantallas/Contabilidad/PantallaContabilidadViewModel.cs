@@ -131,7 +131,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         _canal = canal;
     }
     /// <summary>Información de la pantalla.</summary>
-    public string Titulo => "Plan de cuentas y matriz contable";
+    public string Titulo => "Cuentas contables";
     /// <summary>Información de la pantalla.</summary>
     public string Modulo => "Contabilidad y cierre";
     /// <summary>Información de la pantalla.</summary>
@@ -159,12 +159,21 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
 
     internal static string NombreSeccion(SeccionContable seccion) => seccion switch
     {
-        SeccionContable.Cuenta => "Cuentas contables",
+        SeccionContable.Cuenta => "Plan de cuentas",
         SeccionContable.Matriz => "Matriz contable",
         SeccionContable.Nomina => "Conceptos de nómina",
         SeccionContable.Importacion => "Importar plan de cuentas",
         _ => throw new ArgumentOutOfRangeException(nameof(seccion)),
     };
+
+    [RelayCommand]
+    private void ElegirSeccion(SeccionContable seccion)
+    {
+        if (!Ocupado && Enum.IsDefined(seccion))
+        {
+            SeccionActiva = seccion;
+        }
+    }
 
     internal override string RolRequerido => "CONTADOR";
     /// <summary>Opciones disponibles para el formulario.</summary>

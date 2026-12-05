@@ -129,32 +129,9 @@ public sealed partial class BarraSuperior : UserControl
         }
 
         flyout.Items.Clear();
-        if (!modelo.TieneMenuContabilidad)
+        if (modelo.PantallasMenuContabilidad is [var pantalla])
         {
-            return;
-        }
-
-        foreach (var seccion in Enum.GetValues<SeccionContable>())
-        {
-            flyout.Items.Add(new MenuItem
-            {
-                Header = new EtiquetaIcono
-                {
-                    Icono = seccion switch
-                    {
-                        SeccionContable.Cuenta => MaterialIconKind.BookSearchOutline,
-                        SeccionContable.Matriz => MaterialIconKind.Calculator,
-                        SeccionContable.Nomina => MaterialIconKind.FileDocumentOutline,
-                        _ => MaterialIconKind.UploadOutline,
-                    },
-                    Texto = PantallaContabilidadViewModel.NombreSeccion(seccion),
-                    TamanoIcono = 18,
-                    Separacion = 10,
-                    Negrita = false,
-                },
-                Command = modelo.AbrirSeccionContableCommand,
-                CommandParameter = seccion,
-            });
+            flyout.Items.Add(CrearElementoPantalla(pantalla, modelo));
         }
     }
 
@@ -166,45 +143,33 @@ public sealed partial class BarraSuperior : UserControl
         }
 
         flyout.Items.Clear();
-        AgregarSubmenuSiTiene(flyout, "Usuarios", modelo.PantallasAdminSeguridad, modelo);
-        AgregarSubmenuSiTiene(flyout, "Organización", modelo.PantallasAdminOrganizacion, modelo);
-        var catalogos = modelo.PantallasAdminCatalogos.OrderBy(p => p switch
-        {
-            PantallaCatalogosExternosViewModel => 0,
-            PantallaCargarCatalogoViewModel => 1,
-            _ => 2,
-        }).ToArray();
-        AgregarSubmenuSiTiene(flyout, "Sistema", catalogos, modelo);
-        AgregarSubmenuSiTiene(flyout, "Productos", modelo.PantallasAdminProductos, modelo);
+        AgregarAccesoArea(flyout, "Usuarios", MaterialIconKind.AccountGroupOutline, modelo.PantallasAdminSeguridad, modelo);
+        AgregarAccesoArea(flyout, "Organización", MaterialIconKind.OfficeBuildingOutline, modelo.PantallasAdminOrganizacion, modelo);
+        AgregarAccesoArea(flyout, "Sistema", MaterialIconKind.CogOutline, modelo.PantallasAdminSistema, modelo);
+        AgregarAccesoArea(flyout, "Productos", MaterialIconKind.PiggyBankOutline, modelo.PantallasAdminProductos, modelo);
     }
 
-    private static void AgregarSubmenuSiTiene(
+    private static void AgregarAccesoArea(
         MenuFlyout flyout,
         string titulo,
+        MaterialIconKind icono,
         IReadOnlyList<IPantalla> pantallas,
         MainWindowViewModel modelo)
     {
-        if (pantallas.Count == 0)
+        if (pantallas.Count > 0)
         {
-            return;
+            flyout.Items.Add(CrearElementoPantalla(pantallas[0], modelo, titulo, icono));
         }
-
-        var grupo = new MenuItem { Header = titulo };
-        foreach (var pantalla in pantallas)
-        {
-            grupo.Items.Add(CrearElementoPantalla(pantalla, modelo));
-        }
-
-        flyout.Items.Add(grupo);
     }
 
-    private static MenuItem CrearElementoPantalla(IPantalla pantalla, MainWindowViewModel modelo) =>
+    private static MenuItem CrearElementoPantalla(
+        IPantalla pantalla, MainWindowViewModel modelo, string? titulo = null, MaterialIconKind? icono = null) =>
         new()
         {
             Header = new EtiquetaIcono
             {
-                Icono = ObtenerIcono(pantalla),
-                Texto = pantalla.Titulo,
+                Icono = icono ?? ObtenerIcono(pantalla),
+                Texto = titulo ?? pantalla.Titulo,
                 TamanoIcono = 18,
                 Separacion = 10,
                 Negrita = false,
