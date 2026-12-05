@@ -1,5 +1,9 @@
-﻿using System.Text;
+﻿using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text;
 using Microsoft.Data.Sqlite;
+
+[assembly: InternalsVisibleTo("SICAFIN.Infraestructura.Operacion")]
 
 namespace SICAFIN.Infraestructura.Datos.Conexion;
 
@@ -41,6 +45,21 @@ public static class VerificacionArranque
     public static ResultadoArranque Verificar(FabricaConexiones fabrica)
     {
         ArgumentNullException.ThrowIfNull(fabrica);
+        try
+        {
+            using var exclusion = fabrica.AdquirirExclusionCompartida();
+            return Verificar(fabrica, exclusion);
+        }
+        catch (ErrorConexion error)
+        {
+            return new ResultadoArranque(EstadoArranque.Fallido, null, fabrica.Opciones.VersionEsquemaEsperada, [error.Message]);
+        }
+    }
+
+    internal static ResultadoArranque Verificar(FabricaConexiones fabrica, ExclusionArchivoBase exclusion)
+    {
+        ArgumentNullException.ThrowIfNull(fabrica);
+        fabrica.ValidarExclusion(exclusion, requiereExclusiva: false);
         var opciones = fabrica.Opciones;
         var fallas = new List<string>();
 
@@ -64,7 +83,7 @@ public static class VerificacionArranque
         int? version = null;
         try
         {
-            using var conexion = fabrica.AbrirSinVerificar();
+            using var conexion = fabrica.AbrirDuranteExclusion(exclusion);
             ComprobarPragma(conexion, "foreign_keys", 1L, fallas);
             ComprobarPragma(conexion, "journal_mode", "wal", fallas);
             ComprobarPragma(conexion, "synchronous", 2L, fallas);
@@ -83,13 +102,12 @@ public static class VerificacionArranque
                 fallas.Add("La función ctx_sesion() no está registrada.");
             }
 
-            var integridad = Escalar(conexion, "PRAGMA integrity_check;") as string;
-            if (!string.Equals(integridad, "ok", StringComparison.Ordinal))
+            if (!EsIntegridadOk(conexion))
             {
                 fallas.Add("PRAGMA integrity_check no devolvió «ok»: la base está dañada.");
             }
 
-            version = Convert.ToInt32(Escalar(conexion, "PRAGMA user_version;"), System.Globalization.CultureInfo.InvariantCulture);
+            version = ObtenerVersionEsquema(conexion);
             if (version > opciones.VersionEsquemaEsperada)
             {
                 fallas.Add($"La base tiene la versión de esquema {version}, posterior a la {opciones.VersionEsquemaEsperada} que espera este software.");
@@ -119,13 +137,27 @@ public static class VerificacionArranque
         return leidos >= CabeceraSqlite.Length && inicio[..CabeceraSqlite.Length].SequenceEqual(CabeceraSqlite);
     }
 
+    /// <summary>Indica si <c>PRAGMA integrity_check</c> devuelve «ok» en <paramref name="conexion"/>.</summary>
+    internal static bool EsIntegridadOk(SqliteConnection conexion)
+    {
+        ArgumentNullException.ThrowIfNull(conexion);
+        return string.Equals(Escalar(conexion, "PRAGMA integrity_check;") as string, "ok", StringComparison.Ordinal);
+    }
+
     /// <summary>Lanza <see cref="ErrorConexion"/> si <c>PRAGMA integrity_check</c> no devuelve «ok».</summary>
     internal static void ExigirIntegridad(SqliteConnection conexion)
     {
-        if (!string.Equals(Escalar(conexion, "PRAGMA integrity_check;") as string, "ok", StringComparison.Ordinal))
+        if (!EsIntegridadOk(conexion))
         {
             throw new ErrorConexion("PRAGMA integrity_check no devolvió «ok».");
         }
+    }
+
+    /// <summary>Obtiene el valor actual de <c>PRAGMA user_version</c> en <paramref name="conexion"/>.</summary>
+    internal static int ObtenerVersionEsquema(SqliteConnection conexion)
+    {
+        ArgumentNullException.ThrowIfNull(conexion);
+        return Convert.ToInt32(Escalar(conexion, "PRAGMA user_version;"), CultureInfo.InvariantCulture);
     }
 
     private static void ComprobarPragma(SqliteConnection conexion, string pragma, object esperado, List<string> fallas)

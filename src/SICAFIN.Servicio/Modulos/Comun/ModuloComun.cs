@@ -4,7 +4,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Grpc.Core;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
@@ -19,6 +21,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
@@ -85,6 +88,9 @@ public sealed partial class ModuloComun : IModuloServicio
                 VersionEsquemaEsperada = configuracion.GetValue("Datos:VersionEsquemaEsperada", FabricaConexiones.VersionEsquemaActual),
             };
 
+            opciones = FabricaConexiones.RecuperarRotacionPendiente(
+                opciones,
+                ResolverRutaConfiguracionRotacion(configuracion, proteccion));
             var fabrica = new FabricaConexiones(opciones, SesionActual.ObtenerSesionSql);
             var arranque = fabrica.VerificarArranque();
             if (arranque.Estado == EstadoArranque.Fallido)
@@ -111,6 +117,8 @@ public sealed partial class ModuloComun : IModuloServicio
         servicios.AddScoped<Contabilizar>();
         servicios.AddScoped<ILimitesNormativosRepositorio, LimitesNormativosRepositorio>();
         servicios.AddScoped<VerificarLimites>();
+        servicios.AddSingleton<IRespaldoBase, RespaldoBase>();
+        servicios.AddSingleton<IActualizadorBase, ActualizadorBase>();
     }
 
     /// <inheritdoc />
@@ -118,6 +126,33 @@ public sealed partial class ModuloComun : IModuloServicio
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         endpoints.MapGrpcService<ServicioComunGrpc>().RequireRateLimiting(ServidorGrpc.PoliticaTasaCriticos);
+    }
+
+    /// <summary>Identifica el archivo que aporta la clave efectiva; una anulación no se atribuye a un JSON anterior.</summary>
+    internal static string? ResolverRutaConfiguracionRotacion(IConfiguration configuracion, ProteccionClave proteccion)
+    {
+        if (configuracion is not IConfigurationRoot raiz)
+        {
+            return null;
+        }
+
+        var proveedorClave = raiz.Providers.LastOrDefault(static proveedor => proveedor.TryGet("Datos:ClaveBase", out _));
+        if (proveedorClave is not JsonConfigurationProvider json ||
+            json.Source.FileProvider is not PhysicalFileProvider proveedorArchivos ||
+            string.IsNullOrEmpty(json.Source.Path))
+        {
+            return null;
+        }
+
+        if (proteccion == ProteccionClave.Ninguna &&
+            !ReferenceEquals(proveedorClave, raiz.Providers.LastOrDefault(static proveedor => proveedor.TryGet("Datos:Proteccion", out _))))
+        {
+            // El mismo archivo debe poder persistir la transición a DPAPI sin que otro proveedor la anule.
+            return null;
+        }
+
+        var archivo = proveedorArchivos.GetFileInfo(json.Source.Path);
+        return archivo.Exists && archivo.PhysicalPath is { } ruta ? Path.GetFullPath(ruta) : null;
     }
 
     private static ProteccionClave ResolverProteccionClave(string? valorConfigurado)

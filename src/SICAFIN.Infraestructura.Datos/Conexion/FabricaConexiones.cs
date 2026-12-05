@@ -1,7 +1,10 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
+using System.Security;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 
 [assembly: InternalsVisibleTo("SICAFIN.Pruebas")]
@@ -42,6 +45,9 @@ public sealed class OpcionesConexion
     /// la configuración del servicio.
     /// </summary>
     internal bool SinCifradoParaPruebas { get; init; }
+
+    /// <summary>Inyección interna para probar estados detenidos entre la publicación y persistencia.</summary>
+    internal Action<PuntoRotacionDurable>? InyectarFallaRotacionDurable { get; init; }
 }
 
 /// <summary>Error de conexión sin datos sensibles: el mensaje nunca contiene la clave.</summary>
@@ -73,7 +79,7 @@ public sealed class ErrorConexion : Exception
 /// pragmas de <c>00_pragmas.sql</c> aplicados y las funciones <c>sha256()</c> y
 /// <c>ctx_sesion()</c> registradas. Sin <c>Pooling</c>: ninguna conexión hereda estado de otra.
 /// </summary>
-public sealed class FabricaConexiones
+public sealed partial class FabricaConexiones
 {
     /// <summary>Versión del esquema que entrega <c>database/sqlite/</c>.</summary>
     public const int VersionEsquemaActual = 4;
@@ -94,6 +100,7 @@ public sealed class FabricaConexiones
     ];
 
     private const string ParametrosCifrado = "cipher=sqlcipher&legacy=4";
+    private static readonly JsonSerializerOptions OpcionesJsonConfiguracion = new() { WriteIndented = true };
 
     private readonly OpcionesConexion _opciones;
     private readonly Func<Guid?> _sesionActual;
@@ -121,7 +128,29 @@ public sealed class FabricaConexiones
     /// Ejecuta la verificación de arranque y guarda su resultado. Hasta que no dé
     /// <see cref="EstadoArranque.Operativo"/>, <see cref="Abrir"/> no entrega conexiones.
     /// </summary>
-    public ResultadoArranque VerificarArranque() => _arranque = VerificacionArranque.Verificar(this);
+    public ResultadoArranque VerificarArranque()
+    {
+        try
+        {
+            using var admision = AdquirirExclusionCompartida();
+            return _arranque = VerificacionArranque.Verificar(this, admision);
+        }
+        catch (ErrorConexion error)
+        {
+            return new ResultadoArranque(
+                EstadoArranque.Fallido,
+                null,
+                _opciones.VersionEsquemaEsperada,
+                [error.Message]);
+        }
+    }
+
+    /// <summary>Verifica el arranque bajo la exclusión exclusiva que ya posee la restauración.</summary>
+    internal ResultadoArranque VerificarArranqueDuranteMantenimiento(ExclusionArchivoBase exclusion)
+    {
+        ValidarExclusion(exclusion, requiereExclusiva: true);
+        return _arranque = VerificacionArranque.Verificar(this, exclusion);
+    }
 
     /// <summary>Abre una conexión para la operación normal.</summary>
     /// <exception cref="ErrorConexion">El arranque no se verificó o no está operativo.</exception>
@@ -167,10 +196,32 @@ public sealed class FabricaConexiones
             throw new ErrorConexion("Una base sin cifrar no tiene clave que rotar.");
         }
 
-        var claveActual = ClaveEnClaro();
-        VerificarRespaldo(rutaRespaldoVerificado, claveActual);
+        if (_opciones.Proteccion == ProteccionClave.Dpapi)
+        {
+            throw new ErrorConexion("La rotación directa no admite claves DPAPI; use RotarClaveYPersistirConfiguracion para registrar una ruta de recuperación JSON.");
+        }
 
-        using (var conexion = AbrirSinVerificar())
+        if (!OperatingSystem.IsWindows())
+        {
+            throw new ErrorConexion("La intención durable de rotación requiere DPAPI en Windows.");
+        }
+
+        return RotarClaveDirectamenteConIntencion(claveNueva, rutaRespaldoVerificado);
+    }
+
+    private OpcionesConexion AplicarRekeyVerificado(string claveActual, string claveNueva, ExclusionArchivoBase exclusion)
+    {
+        var opcionesActuales = new OpcionesConexion
+        {
+            RutaBase = _opciones.RutaBase,
+            ClaveBase = claveActual,
+            Proteccion = ProteccionClave.Ninguna,
+            VersionEsquemaEsperada = _opciones.VersionEsquemaEsperada,
+        };
+
+        var fabricaActual = new FabricaConexiones(opcionesActuales, _sesionActual);
+        fabricaActual.VaciarWalSiExiste(exclusion);
+        using (var conexion = fabricaActual.AbrirDuranteMantenimiento(exclusion))
         using (var comando = conexion.CreateCommand())
         {
             // Mismo esquema de cifrado que la apertura (ADR-031): SQLCipher v4 con legacy=4.
@@ -186,7 +237,7 @@ public sealed class FabricaConexiones
             VersionEsquemaEsperada = _opciones.VersionEsquemaEsperada,
         };
 
-        using (var conClaveNueva = new FabricaConexiones(nuevas, _sesionActual).AbrirSinVerificar())
+        using (var conClaveNueva = new FabricaConexiones(nuevas, _sesionActual).AbrirDuranteMantenimiento(exclusion))
         {
             VerificacionArranque.ExigirIntegridad(conClaveNueva);
         }
@@ -204,6 +255,196 @@ public sealed class FabricaConexiones
         return nuevas;
     }
 
+    /// <summary>
+    /// Rota la clave de cifrado (ADR-031) y actualiza atómicamente <c>Datos:ClaveBase</c> protegida
+    /// con DPAPI en un archivo JSON de configuración mediante archivo temporal y copia <c>.bak</c>,
+    /// revirtiendo la clave y la configuración si falla la persistencia.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    public OpcionesConexion RotarClaveYPersistirConfiguracion(
+        string claveNueva,
+        string rutaRespaldoVerificado,
+        string rutaConfiguracionJson)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(claveNueva);
+        ArgumentException.ThrowIfNullOrWhiteSpace(rutaRespaldoVerificado);
+        ArgumentException.ThrowIfNullOrWhiteSpace(rutaConfiguracionJson);
+        if (!OperatingSystem.IsWindows())
+        {
+            throw new ErrorConexion("La custodia DPAPI de configuración solo está disponible en Windows.");
+        }
+
+        if (_opciones.SinCifradoParaPruebas)
+        {
+            throw new ErrorConexion("Una base sin cifrar no tiene clave que rotar.");
+        }
+
+        return RotarClavePersistiendoConfiguracion(claveNueva, rutaRespaldoVerificado, rutaConfiguracionJson);
+    }
+
+    /// <summary>
+    /// Crea o abre un archivo de respaldo destino cifrado (<c>cipher=sqlcipher&amp;legacy=4</c>) usando
+    /// la clave configurada para copiar con <see cref="SqliteConnection.BackupDatabase(SqliteConnection)"/>.
+    /// </summary>
+    public SqliteConnection AbrirDestinoRespaldoCifrado(string rutaDestino)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rutaDestino);
+        if (_opciones.SinCifradoParaPruebas)
+        {
+            throw new ErrorConexion("No se permite generar un respaldo desde una fábrica sin cifrado.");
+        }
+
+        var rutaCompleta = Path.GetFullPath(rutaDestino);
+        var carpeta = Path.GetDirectoryName(rutaCompleta);
+        if (!string.IsNullOrEmpty(carpeta))
+        {
+            Directory.CreateDirectory(carpeta);
+        }
+
+        var cadena = new SqliteConnectionStringBuilder(CadenaConexion(rutaCompleta, ClaveEnClaro(), cifrada: true))
+        {
+            Mode = SqliteOpenMode.ReadWriteCreate,
+        }.ToString();
+
+        var conexion = new SqliteConnection(cadena);
+        try
+        {
+            conexion.Open();
+            return conexion;
+        }
+        catch (SqliteException error)
+        {
+            conexion.Dispose();
+            throw new ErrorConexion($"No se pudo crear el archivo cifrado de respaldo (SQLite Error {error.SqliteErrorCode}).", error);
+        }
+        catch
+        {
+            conexion.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Abre en modo solo lectura un archivo de respaldo cifrado usando la clave configurada y exige
+    /// que su cabecera no esté en texto plano.
+    /// </summary>
+    public SqliteConnection AbrirRespaldoConClaveConfigurada(string rutaArchivo)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rutaArchivo);
+        if (_opciones.SinCifradoParaPruebas)
+        {
+            throw new ErrorConexion("No se permite verificar respaldos desde una fábrica sin cifrado.");
+        }
+
+        if (!File.Exists(rutaArchivo))
+        {
+            throw new ErrorConexion("No existe el archivo de respaldo indicado.");
+        }
+
+        if (VerificacionArranque.CabeceraEsTextoPlano(rutaArchivo))
+        {
+            throw new ErrorConexion("El respaldo está sin cifrar: su encabezado es «SQLite format 3».");
+        }
+
+        var cadena = new SqliteConnectionStringBuilder(CadenaConexion(rutaArchivo, ClaveEnClaro(), cifrada: true))
+        {
+            Mode = SqliteOpenMode.ReadOnly,
+        }.ToString();
+
+        var conexion = new SqliteConnection(cadena);
+        try
+        {
+            conexion.Open();
+            using var comando = conexion.CreateCommand();
+            comando.CommandText = "SELECT count(*) FROM sqlite_schema;";
+            comando.ExecuteScalar();
+            return conexion;
+        }
+        catch (SqliteException error)
+        {
+            conexion.Dispose();
+            throw new ErrorConexion(
+                error.SqliteErrorCode == 26
+                    ? "El respaldo no abre con la clave configurada o no es una base válida (SQLite Error 26)."
+                    : $"No se pudo abrir el respaldo (SQLite Error {error.SqliteErrorCode}).",
+                error);
+        }
+        catch
+        {
+            conexion.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Intenta abrir el archivo indicado con la clave suministrada. Si el archivo está cifrado con
+    /// otra clave, lanza <see cref="ErrorConexion"/> (SQLite Error 26).
+    /// </summary>
+    public static void IntentarAbrirConClave(string rutaArchivo, string clave)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rutaArchivo);
+        ArgumentException.ThrowIfNullOrWhiteSpace(clave);
+
+        var cadena = new SqliteConnectionStringBuilder(CadenaConexion(rutaArchivo, clave, cifrada: true))
+        {
+            Mode = SqliteOpenMode.ReadOnly,
+        }.ToString();
+
+        using var conexion = new SqliteConnection(cadena);
+        try
+        {
+            conexion.Open();
+            using var comando = conexion.CreateCommand();
+            comando.CommandText = "SELECT count(*) FROM sqlite_schema;";
+            comando.ExecuteScalar();
+        }
+        catch (SqliteException error)
+        {
+            throw new ErrorConexion(
+                error.SqliteErrorCode == 26
+                    ? "La clave suministrada no abre el archivo cifrado (SQLite Error 26)."
+                    : $"No se pudo abrir el archivo cifrado (SQLite Error {error.SqliteErrorCode}).",
+                error);
+        }
+    }
+
+    /// <summary>
+    /// Si la base principal existe y puede abrirse con la clave configurada, vacía el WAL mediante
+    /// <c>PRAGMA wal_checkpoint(TRUNCATE);</c> antes de una restauración (SCRUM-139 CA-4).
+    /// </summary>
+    public void VaciarWalSiExiste()
+    {
+        using var exclusion = AdquirirExclusionMantenimiento();
+        VaciarWalSiExiste(exclusion);
+    }
+
+    /// <summary>Ejecuta y valida el checkpoint bajo la exclusión exclusiva de mantenimiento.</summary>
+    internal void VaciarWalSiExiste(ExclusionArchivoBase exclusion)
+    {
+        ValidarExclusion(exclusion, requiereExclusiva: true);
+        if (!File.Exists(_opciones.RutaBase) || _opciones.SinCifradoParaPruebas)
+        {
+            return;
+        }
+
+        using var conexion = AbrirDuranteMantenimiento(exclusion);
+        using var comando = conexion.CreateCommand();
+        comando.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+        using var lector = comando.ExecuteReader();
+        if (!lector.Read())
+        {
+            throw new ErrorConexion("SQLite no devolvió el estado de wal_checkpoint(TRUNCATE); no se reemplazó la base.");
+        }
+
+        var ocupado = lector.GetInt64(0);
+        var marcosWal = lector.GetInt64(1);
+        var marcosCopiados = lector.GetInt64(2);
+        if (ocupado != 0 || (marcosWal != -1 && marcosWal != marcosCopiados))
+        {
+            throw new ErrorConexion("wal_checkpoint(TRUNCATE) no completó el vaciado (busy o marcos pendientes); no se reemplazó la base.");
+        }
+    }
+
     /// <summary>Protege una clave con DPAPI para guardarla en la configuración del servicio.</summary>
     [SupportedOSPlatform("windows")]
     public static string ProtegerClave(string clave)
@@ -212,13 +453,85 @@ public sealed class FabricaConexiones
         return Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(clave), null, DataProtectionScope.CurrentUser));
     }
 
+    /// <summary>Adquiere admisión compartida para una conexión o verificación de arranque.</summary>
+    internal ExclusionArchivoBase AdquirirExclusionCompartida() => AdquirirExclusion(exclusiva: false);
+
+    /// <summary>Adquiere exclusión exclusiva para una restauración y su verificación.</summary>
+    internal ExclusionArchivoBase AdquirirExclusionMantenimiento() => AdquirirExclusion(exclusiva: true);
+
+    /// <summary>Comprueba que la admisión pertenece a esta ruta canónica y sigue activa.</summary>
+    internal void ValidarExclusion(ExclusionArchivoBase exclusion, bool requiereExclusiva)
+    {
+        ArgumentNullException.ThrowIfNull(exclusion);
+        var comparacion = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (!exclusion.EstaActiva || !string.Equals(exclusion.RutaCanonica, Path.GetFullPath(_opciones.RutaBase), comparacion))
+        {
+            throw new ErrorConexion("La exclusión de archivo no está activa o no corresponde a esta base.");
+        }
+
+        if (requiereExclusiva && !exclusion.EsExclusiva)
+        {
+            throw new ErrorConexion("La operación requiere una exclusión exclusiva de mantenimiento.");
+        }
+    }
+
+    private ExclusionArchivoBase AdquirirExclusion(bool exclusiva)
+    {
+        var rutaCanonica = Path.GetFullPath(_opciones.RutaBase);
+        var rutaExclusion = rutaCanonica + ".sicafin.lease";
+        try
+        {
+            var flujo = new FileStream(
+                rutaExclusion,
+                FileMode.OpenOrCreate,
+                FileAccess.ReadWrite,
+                exclusiva ? FileShare.None : FileShare.ReadWrite,
+                bufferSize: 1,
+                FileOptions.None);
+            return new ExclusionArchivoBase(rutaCanonica, exclusiva, flujo);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            throw new ErrorConexion(
+                exclusiva
+                    ? "No se pudo adquirir la exclusión exclusiva; hay conexiones activas o no se puede acceder al archivo de admisión."
+                    : "No se pudo admitir una conexión: la base está en mantenimiento o el archivo de admisión no está disponible.",
+                error);
+        }
+    }
+
     /// <summary>Abre, aplica la clave, los pragmas y las funciones, sin mirar el estado de arranque.</summary>
     internal SqliteConnection AbrirSinVerificar()
     {
-        var conexion = new SqliteConnection(CadenaConexion(_opciones.SinCifradoParaPruebas ? null : ClaveEnClaro()));
+        var exclusion = AdquirirExclusionCompartida();
+        return AbrirSinVerificar(exclusion, liberarExclusionAlCerrar: true);
+    }
+
+    /// <summary>Abre explícitamente mientras una operación de mantenimiento conserva la exclusión exclusiva.</summary>
+    internal SqliteConnection AbrirDuranteMantenimiento(ExclusionArchivoBase exclusion)
+    {
+        ValidarExclusion(exclusion, requiereExclusiva: true);
+        return AbrirSinVerificar(exclusion, liberarExclusionAlCerrar: false);
+    }
+
+    /// <summary>Abre bajo una admisión ya validada (compartida para arranque o exclusiva para mantenimiento).</summary>
+    internal SqliteConnection AbrirDuranteExclusion(ExclusionArchivoBase exclusion)
+    {
+        ValidarExclusion(exclusion, requiereExclusiva: false);
+        return AbrirSinVerificar(exclusion, liberarExclusionAlCerrar: false);
+    }
+
+    private SqliteConnection AbrirSinVerificar(ExclusionArchivoBase exclusion, bool liberarExclusionAlCerrar)
+    {
+        SqliteConnection? conexion = null;
         try
         {
+            conexion = new SqliteConnection(CadenaConexion(_opciones.SinCifradoParaPruebas ? null : ClaveEnClaro()));
             conexion.Open();
+            if (liberarExclusionAlCerrar)
+            {
+                conexion.Disposed += (_, _) => exclusion.Dispose();
+            }
             using (var comando = conexion.CreateCommand())
             {
                 // La primera lectura obliga a descifrar: una clave errónea falla aquí.
@@ -236,7 +549,12 @@ public sealed class FabricaConexiones
         }
         catch (SqliteException error)
         {
-            conexion.Dispose();
+            conexion?.Dispose();
+            if (liberarExclusionAlCerrar)
+            {
+                exclusion.Dispose();
+            }
+
             throw new ErrorConexion(
                 error.SqliteErrorCode == 26
                     ? "No se pudo abrir la base: la clave no corresponde o el archivo no es una base de SICAFIN (SQLite Error 26)."
@@ -245,7 +563,12 @@ public sealed class FabricaConexiones
         }
         catch
         {
-            conexion.Dispose();
+            conexion?.Dispose();
+            if (liberarExclusionAlCerrar)
+            {
+                exclusion.Dispose();
+            }
+
             throw;
         }
     }
@@ -341,4 +664,48 @@ public sealed class FabricaConexiones
     }
 
     private static string Literal(string texto) => "'" + texto.Replace("'", "''", StringComparison.Ordinal) + "'";
+
+    private static void IntentarEliminarArchivo(string ruta)
+    {
+        try
+        {
+            if (File.Exists(ruta))
+            {
+                File.Delete(ruta);
+            }
+        }
+        catch (IOException)
+        {
+            // Limpieza de archivo temporal tras fallo.
+        }
+    }
+}
+
+
+/// <summary>Handle de admisión a un archivo de base; el archivo de exclusión permanece en disco.</summary>
+internal sealed class ExclusionArchivoBase : IDisposable
+{
+    private readonly FileStream _flujo;
+    private int _liberada;
+
+    internal ExclusionArchivoBase(string rutaCanonica, bool esExclusiva, FileStream flujo)
+    {
+        RutaCanonica = rutaCanonica;
+        EsExclusiva = esExclusiva;
+        _flujo = flujo;
+    }
+
+    internal string RutaCanonica { get; }
+
+    internal bool EsExclusiva { get; }
+
+    internal bool EstaActiva => Volatile.Read(ref _liberada) == 0;
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _liberada, 1) == 0)
+        {
+            _flujo.Dispose();
+        }
+    }
 }
