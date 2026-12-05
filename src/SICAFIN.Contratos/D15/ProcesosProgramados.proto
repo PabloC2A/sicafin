@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package sicafin.d15.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.D15";
+
+import "Comun/comun.proto";
+
+// Comando CU-D15.7 (SCRUM-61): sella la bitácora por fecha operativa o rango explícito de eventos.
+message SellarBitacoraSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  // Fecha opcional en formato AAAA-MM-DD; si se omite, el servidor usa la fecha UTC actual.
+  string fecha = 2;
+  // Rango opcional de eventos [evento_desde, evento_hasta]; ambos deben ser positivos si se especifican.
+  optional int64 evento_desde = 3;
+  optional int64 evento_hasta = 4;
+  // Política de retención documental opcional (UUID); por defecto usa la política BITACORA DIGITAL.
+  string politica_retencion_id = 5;
+}
+
+message SelloBitacoraDatos {
+  string sello_id = 1;
+  string fecha = 2;
+  int64 evento_desde = 3;
+  int64 evento_hasta = 4;
+  int32 cantidad_eventos = 5;
+  string hash_raiz = 6;
+  string comprobante_archivo_id = 7;
+  string comprobante_nombre = 8;
+  string comprobante_huella_sha256 = 9;
+  int64 comprobante_tamano_bytes = 10;
+  string emitido_en_utc = 11;
+}
+
+message SellarBitacoraRespuesta {
+  bool exito = 1;
+  SelloBitacoraDatos sello = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarSellosBitacoraSolicitud {
+  // Fecha opcional en formato AAAA-MM-DD; si se omite, lista los sellos registrados.
+  string fecha = 1;
+}
+
+message ConsultarSellosBitacoraRespuesta {
+  bool exito = 1;
+  repeated SelloBitacoraDatos sellos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+service ServicioProcesosProgramados {
+  rpc SellarBitacora (SellarBitacoraSolicitud) returns (SellarBitacoraRespuesta);
+  rpc ConsultarSellosBitacora (ConsultarSellosBitacoraSolicitud) returns (ConsultarSellosBitacoraRespuesta);
+}
