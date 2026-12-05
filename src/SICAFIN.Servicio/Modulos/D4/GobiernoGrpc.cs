@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.D4;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D4;
+using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D4;
@@ -13,7 +14,10 @@ namespace SICAFIN.Servicio.Modulos.D4;
 /// valida sintaxis estricta de transporte y delega la lógica transaccional en la capa de Aplicación.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
-public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
+public sealed partial class GobiernoGrpc(
+    ServicioRegistrarSesionYResoluciones servicio,
+    ConsultaSql? consultas = null,
+    ServicioVerificarRequisitosDelCargo? verificacionRequisitos = null)
     : ServicioGobierno.ServicioGobiernoBase
 {
     private static readonly string[] FormatosFechaHoraUtcZ =
@@ -392,6 +396,211 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
         };
     }
 
+    /// <summary>Consulta requisitos vigentes, pendientes y composición del órgano para un dignatario (<c>CU-D4.2</c>).</summary>
+    public override async Task<ConsultarRequisitosDignatarioRespuesta> ConsultarRequisitosDignatario(
+        ConsultarRequisitosDignatarioSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!IntentarParsearUuid(request.DignatarioId, out var dignatarioId))
+        {
+            return FalloConsultarRequisitos("E-GOB-DIGNATARIO", "El identificador del dignatario no tiene el formato UUID requerido.", false);
+        }
+
+        var servicioRequisitos = ResolverServicioRequisitos(context);
+        if (servicioRequisitos is null)
+        {
+            return FalloConsultarRequisitos("E-GOB-SERVICIO-NO-DISPONIBLE", "El servicio de verificación de requisitos no está configurado.", true);
+        }
+
+        var respuesta = await servicioRequisitos.ConsultarRequisitosDignatarioParaServicio(
+            dignatarioId,
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloConsultarRequisitos(
+                respuesta.Error?.Codigo ?? "E-GOB-CONSULTA",
+                respuesta.Error?.Mensaje ?? "No se pudieron consultar los requisitos del dignatario.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        var salida = new ConsultarRequisitosDignatarioRespuesta
+        {
+            Exito = true,
+            DignatarioId = datos.DignatarioId.ToString("D"),
+            OrganoId = datos.OrganoId.ToString("D"),
+            TipoOrgano = MapearTipoOrganoAContrato(datos.TipoOrgano),
+            CargoDignatario = datos.CargoDignatario,
+            GrupoId = datos.GrupoId.ToString("D"),
+            CodigoGrupo = datos.CodigoGrupo,
+            FechaOperativa = datos.FechaOperativa.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ComposicionOrgano = MapearComposicionAContrato(datos.ComposicionOrgano),
+        };
+        salida.RequisitosVigentes.AddRange(datos.RequisitosVigentes.Select(MapearRequisitoAContrato));
+        salida.RequisitosPendientes.AddRange(datos.RequisitosPendientes.Select(MapearRequisitoAContrato));
+        return salida;
+    }
+
+    /// <summary>Registra la verificación de un requisito de cargo con respaldo documental (<c>CU-D4.2</c>).</summary>
+    public override async Task<VerificarRequisitoRespuesta> VerificarRequisito(
+        VerificarRequisitoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloVerificarRequisito("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearUuid(request.DignatarioId, out var dignatarioId))
+        {
+            return FalloVerificarRequisito("E-GOB-DIGNATARIO", "El identificador del dignatario no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearUuid(request.RequisitoId, out var requisitoId))
+        {
+            return FalloVerificarRequisito("E-GOB-VERIFICACION", "El identificador del requisito no tiene el formato UUID requerido.", false);
+        }
+
+        if (request.Respaldo is null)
+        {
+            return FalloVerificarRequisito("E-GOB-RESPALDO-REQUERIDO", "Debe adjuntar los datos del respaldo documental.", false);
+        }
+
+        var clasificacion = MapearClasificacionATexto(request.Respaldo.Clasificacion);
+        if (clasificacion is null)
+        {
+            return FalloVerificarRequisito("E-CMP-CLASIFICACION", "Debe especificar una clasificación documental válida para el respaldo.", false);
+        }
+
+        if (!IntentarParsearUuid(request.Respaldo.PoliticaRetencionId, out var politicaId))
+        {
+            return FalloVerificarRequisito("E-CMP-POLITICA-RETENCION", "El identificador de la política de retención no tiene formato UUID válido.", false);
+        }
+
+        DateOnly? conservarHasta = null;
+        if (!string.IsNullOrWhiteSpace(request.Respaldo.ConservarHasta))
+        {
+            if (!IntentarParsearFecha(request.Respaldo.ConservarHasta, out var fecha))
+            {
+                return FalloVerificarRequisito("E-CMP-FECHA-INVALIDA", "La fecha conservar_hasta del respaldo debe tener formato yyyy-MM-dd.", false);
+            }
+
+            conservarHasta = fecha;
+        }
+
+        long? tamanoDeclarado = null;
+        if (request.Respaldo.HasTamanoBytesDeclarado)
+        {
+            if (request.Respaldo.TamanoBytesDeclarado < 0)
+            {
+                return FalloVerificarRequisito("E-CMP-TAMANO-INCONSISTENTE", "El tamaño declarado para el respaldo no puede ser negativo.", false);
+            }
+
+            tamanoDeclarado = request.Respaldo.TamanoBytesDeclarado;
+        }
+
+        var servicioRequisitos = ResolverServicioRequisitos(context);
+        if (servicioRequisitos is null)
+        {
+            return FalloVerificarRequisito("E-GOB-SERVICIO-NO-DISPONIBLE", "El servicio de verificación de requisitos no está configurado.", true);
+        }
+
+        var comando = new VerificarRequisitoComando(
+            comandoId,
+            dignatarioId,
+            requisitoId,
+            request.Cumple,
+            string.IsNullOrWhiteSpace(request.Observacion) ? null : request.Observacion,
+            new RespaldoRequisitoEntrada(
+                request.Respaldo.NombreArchivo,
+                clasificacion,
+                request.Respaldo.Contenido.Memory,
+                politicaId,
+                string.IsNullOrWhiteSpace(request.Respaldo.HuellaSha256Esperada) ? null : request.Respaldo.HuellaSha256Esperada,
+                tamanoDeclarado,
+                conservarHasta));
+
+        var respuesta = await servicioRequisitos.VerificarRequisitoParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloVerificarRequisito(
+                respuesta.Error?.Codigo ?? "E-GOB-VERIFICACION",
+                respuesta.Error?.Mensaje ?? "No se pudo registrar la verificación del requisito.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        var verificacion = new VerificacionRequisitoContrato
+        {
+            VerificacionId = datos.VerificacionId.ToString("D"),
+            DignatarioId = datos.DignatarioId.ToString("D"),
+            RequisitoId = datos.RequisitoId.ToString("D"),
+            GrupoId = datos.GrupoId.ToString("D"),
+            CodigoGrupo = datos.CodigoGrupo,
+            Fecha = datos.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Cumple = datos.Cumple,
+            ArchivoId = datos.ArchivoId.ToString("D"),
+            HuellaRespaldoSha256 = datos.HuellaRespaldoSha256,
+            TamanoRespaldoBytes = datos.TamanoRespaldoBytes,
+            ResponsableId = datos.ResponsableId.ToString("D"),
+            Observacion = datos.Observacion ?? string.Empty,
+            ComposicionOrgano = MapearComposicionAContrato(datos.ComposicionOrgano),
+        };
+        verificacion.RequisitosPendientes.AddRange(datos.RequisitosPendientes.Select(MapearRequisitoAContrato));
+
+        return new VerificarRequisitoRespuesta
+        {
+            Exito = true,
+            Verificacion = verificacion,
+        };
+    }
+
+    private ServicioVerificarRequisitosDelCargo? ResolverServicioRequisitos(ServerCallContext context)
+    {
+        if (verificacionRequisitos is not null)
+        {
+            return verificacionRequisitos;
+        }
+
+        try
+        {
+            return context.GetHttpContext()?.RequestServices?.GetService<ServicioVerificarRequisitosDelCargo>();
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private static RequisitoCargoContrato MapearRequisitoAContrato(RequisitoCargoDto r) =>
+        new()
+        {
+            RequisitoId = r.RequisitoId.ToString("D"),
+            CargoNormativo = r.CargoNormativo,
+            Requisito = r.Requisito,
+            VigenteDesde = r.VigenteDesde.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            VigenteHasta = r.VigenteHasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+        };
+
+    private static ComposicionOrganoContrato MapearComposicionAContrato(ComposicionOrganoDto c) =>
+        new()
+        {
+            Evaluable = c.Evaluable,
+            Cumple = c.Cumple,
+            Exigidos = c.Exigidos,
+            Principales = c.Principales,
+            Suplentes = c.Suplentes,
+        };
+
     private static bool IntentarParsearUuid(string? texto, out Guid valor)
     {
         if (Guid.TryParseExact(texto?.Trim(), "D", out var parsed) && parsed != Guid.Empty)
@@ -550,6 +759,20 @@ public sealed class GobiernoGrpc(ServicioRegistrarSesionYResoluciones servicio)
         };
 
     private static AdoptarResolucionRespuesta FalloResolucion(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static ConsultarRequisitosDignatarioRespuesta FalloConsultarRequisitos(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static VerificarRequisitoRespuesta FalloVerificarRequisito(string codigo, string mensaje, bool esTecnico) =>
         new()
         {
             Exito = false,

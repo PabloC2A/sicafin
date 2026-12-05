@@ -39,6 +39,26 @@ public sealed class Dignatario
         return new Dignatario(dignatarioId, cargo, organo);
     }
 
+    /// <summary>
+    /// Devuelve la categoría normativa en <c>reg_requisito_cargo.cargo</c> aplicable al dignatario,
+    /// o <c>null</c> si su cargo u órgano no requiere verificación en <c>reg_requisito_cargo</c>.
+    /// </summary>
+    public string? CargoRequisitoAplicable()
+    {
+        if (Cargo == "REPRESENTANTE_LEGAL")
+        {
+            return "REPRESENTANTE_LEGAL";
+        }
+
+        if (Organo.Tipo is TipoOrgano.Directivo or TipoOrgano.Control
+            && Cargo is "PRESIDENTE" or "VICEPRESIDENTE" or "SECRETARIO" or "VOCAL")
+        {
+            return "VOCAL";
+        }
+
+        return null;
+    }
+
     /// <summary>Verifica correspondencia, vigencia y observación con respaldo y fecha explícitos.</summary>
     public Resultado<VerificacionRequisito> VerificarRequisito(
         RequisitoCargo requisito, bool cumple, ArchivoDigital respaldo, DateOnly fecha, Guid responsableId, string? observacion)
@@ -48,10 +68,11 @@ public sealed class Dignatario
             return Error.Funcional("E-GOB-VERIFICACION", "El requisito, respaldo y responsable son obligatorios.");
         }
 
-        bool cargoCorresponde = (requisito.Cargo == "REPRESENTANTE_LEGAL" && Cargo == "REPRESENTANTE_LEGAL") ||
-            (requisito.Cargo == "VOCAL" && Organo.Tipo is TipoOrgano.Directivo or TipoOrgano.Control &&
-             Cargo is "PRESIDENTE" or "VICEPRESIDENTE" or "SECRETARIO" or "VOCAL");
-        if (!cargoCorresponde || requisito.VigenteDesde > fecha || (requisito.VigenteHasta is not null && requisito.VigenteHasta < fecha))
+        var cargoAplicable = CargoRequisitoAplicable();
+        if (cargoAplicable is null
+            || requisito.Cargo != cargoAplicable
+            || requisito.VigenteDesde > fecha
+            || (requisito.VigenteHasta is not null && requisito.VigenteHasta < fecha))
         {
             return Error.Funcional("E-GOB-001", "El requisito no corresponde al cargo del dignatario o no está vigente a la fecha.");
         }

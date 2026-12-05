@@ -1,15 +1,19 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D4;
+using SICAFIN.Aplicacion.Puertos.Gobierno;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Repositorios.Gobierno;
 using SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
+using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
 using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D4;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D4 Gobierno (<c>SCRUM-43</c>,
+/// Registro modular de dependencias y endpoint gRPC para D4 Gobierno (<c>SCRUM-43</c>, <c>SCRUM-107</c>;
 /// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloGobierno : IModuloServicio
@@ -20,6 +24,7 @@ public sealed class ModuloGobierno : IModuloServicio
         ArgumentNullException.ThrowIfNull(servicios);
         ArgumentNullException.ThrowIfNull(configuracion);
 
+        servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.TryAddScoped<IArchivoDigitalRepositorio, ArchivoDigitalRepositorio>();
         servicios.TryAddSingleton<IAlmacenArchivoDigital>(sp =>
         {
@@ -44,7 +49,10 @@ public sealed class ModuloGobierno : IModuloServicio
         servicios.AddScoped<ISesionRepositorio, SesionRepositorio>();
         servicios.AddScoped<IConceptoCargoRepositorio, ConceptoCargoRepositorio>();
         servicios.AddScoped<ICargoSocioRepositorio, CargoSocioRepositorio>();
+        servicios.AddScoped<IGrupoCajaRepositorio, GrupoCajaRepositorio>();
+        servicios.AddScoped<IVerificacionRequisitoRepositorio, VerificacionRequisitoRepositorio>();
         servicios.AddScoped<ServicioRegistrarSesionYResoluciones>();
+        servicios.AddScoped<ServicioVerificarRequisitosDelCargo>();
     }
 
     /// <inheritdoc />

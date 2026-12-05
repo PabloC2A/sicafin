@@ -179,4 +179,40 @@ public sealed class ArchivoDigitalPruebas
         Assert.Equal("E-CMP-TAMANO-INCONSISTENTE", ArchivoDigital.RegistrarActa(
             Guid.CreateVersion7(), "acta.pdf", ClasificacionArchivo.Interna, contenido, ahora, usr, pol, tamanoDeclarado: -5).Error.Codigo);
     }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-107")]
+    [Trait("Criterio", "SCRUM-107/CA-1")]
+    public void RegistrarEvidencia_ValidaContenidoRutasClasificacionYTipoEvidencia()
+    {
+        var contenido = "Certificado de cumplimiento del requisito"u8.ToArray();
+        var huella = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(contenido));
+        var ahora = DateTimeOffset.UtcNow;
+        var usr = Guid.CreateVersion7();
+        var pol = Guid.CreateVersion7();
+
+        var valido = ArchivoDigital.RegistrarEvidencia(
+            Guid.CreateVersion7(),
+            "  certificado-requisito.pdf  ",
+            ClasificacionArchivo.Confidencial,
+            contenido,
+            ahora,
+            usr,
+            pol,
+            huellaEsperada: huella,
+            tamanoDeclarado: contenido.LongLength);
+
+        Assert.True(valido.EsExito, valido.EsFallo ? valido.Error.Mensaje : string.Empty);
+        Assert.Equal(TipoDocumental.Evidencia, valido.Valor.TipoDocumental);
+        Assert.Equal("EVIDENCIA", valido.Valor.TipoDocumentalComoTexto());
+        Assert.Equal("certificado-requisito.pdf", valido.Valor.Nombre);
+        Assert.Equal(huella, valido.Valor.Huella);
+
+        Assert.Equal("E-CMP-CLASIFICACION", ArchivoDigital.RegistrarEvidencia(
+            Guid.CreateVersion7(), "ev.pdf", ClasificacionArchivo.ReservadaPla, contenido, ahora, usr, pol).Error.Codigo);
+        Assert.Equal("E-CMP-NOMBRE-ARCHIVO", ArchivoDigital.RegistrarEvidencia(
+            Guid.CreateVersion7(), "../ev.pdf", ClasificacionArchivo.Interna, contenido, ahora, usr, pol).Error.Codigo);
+        Assert.Equal("E-CMP-CONTENIDO-VACIO", ArchivoDigital.RegistrarEvidencia(
+            Guid.CreateVersion7(), "ev.pdf", ClasificacionArchivo.Interna, ReadOnlySpan<byte>.Empty, ahora, usr, pol).Error.Codigo);
+    }
 }
