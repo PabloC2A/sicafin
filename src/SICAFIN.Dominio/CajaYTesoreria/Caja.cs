@@ -1,4 +1,5 @@
 ﻿using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
 
 namespace SICAFIN.Dominio.CajaYTesoreria;
 
@@ -92,6 +93,26 @@ public sealed class Caja
         Tipo = tipo;
         LimiteEfectivo = limiteEfectivo;
         return Resultado.Exito();
+    }
+
+    /// <summary>Abre un turno en esta caja en la fecha operativa resuelta por la aplicación.</summary>
+    public Resultado<TurnoCaja> AbrirTurno(Usuario cajero, Dinero saldoInicial, DateOnly fechaOperativa)
+    {
+        if (Tipo != TipoCaja.Ventanilla)
+        {
+            return Error.Funcional(
+                "E-TES-TURNO-CAJA-NO-VENTANILLA",
+                "Solo se abre un turno en una caja de tipo ventanilla.");
+        }
+
+        if (saldoInicial.Centavos < 0 || saldoInicial.Centavos > LimiteEfectivo.Centavos)
+        {
+            return Error.Funcional(
+                "E-TES-TURNO-SALDO-INVALIDO",
+                "El saldo inicial no puede ser negativo ni superar el límite de efectivo de la caja.");
+        }
+
+        return new TurnoCaja(Guid.CreateVersion7(), CajaId, cajero.UsuarioId, fechaOperativa, saldoInicial);
     }
 
     /// <summary>Convierte el literal SQLite (<c>VENTANILLA</c> o <c>FONDO</c>) hacia <see cref="TipoCaja"/>.</summary>
