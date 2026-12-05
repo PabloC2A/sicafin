@@ -201,12 +201,12 @@ public sealed partial class FabricaConexiones
             throw new ErrorConexion("La rotación directa no admite claves DPAPI; use RotarClaveYPersistirConfiguracion para registrar una ruta de recuperación JSON.");
         }
 
-        if (!OperatingSystem.IsWindows())
+        if (_opciones.InyectarFallaRotacionDurable is not null)
         {
-            throw new ErrorConexion("La intención durable de rotación requiere DPAPI en Windows.");
+            throw new ErrorConexion("La rotación directa sin configuración JSON no admite intención durable; use RotarClaveYPersistirConfiguracion.");
         }
 
-        return RotarClaveDirectamenteConIntencion(claveNueva, rutaRespaldoVerificado);
+        return RotarClaveDirectamenteSinIntencion(claveNueva, rutaRespaldoVerificado);
     }
 
     private OpcionesConexion AplicarRekeyVerificado(string claveActual, string claveNueva, ExclusionArchivoBase exclusion)

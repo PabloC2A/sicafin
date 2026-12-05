@@ -126,8 +126,7 @@ public sealed partial class FabricaConexiones
         };
     }
 
-    [SupportedOSPlatform("windows")]
-    private OpcionesConexion RotarClaveDirectamenteConIntencion(string claveNueva, string rutaRespaldoVerificado)
+    private OpcionesConexion RotarClaveDirectamenteSinIntencion(string claveNueva, string rutaRespaldoVerificado)
     {
         using var exclusion = AdquirirExclusionMantenimiento();
         ExigirSinIntencionRotacion(_opciones.RutaBase);
@@ -135,17 +134,11 @@ public sealed partial class FabricaConexiones
         var claveActual = ClaveEnClaro();
         if (string.Equals(claveActual, claveNueva, StringComparison.Ordinal))
         {
-            throw new ErrorConexion("La clave nueva debe ser distinta de la clave actual; no se publicó la intención de rotación.");
+            throw new ErrorConexion("La clave nueva debe ser distinta de la clave actual; no se inició la rotación.");
         }
 
         VerificarRespaldo(rutaRespaldoVerificado, claveActual);
-        CrearIntencionRotacion(_opciones.RutaBase, claveActual, claveNueva, rutaConfiguracionJson: null);
-        _opciones.InyectarFallaRotacionDurable?.Invoke(PuntoRotacionDurable.IntencionPublicada);
-
-        var nuevas = AplicarRekeyVerificado(claveActual, claveNueva, exclusion);
-        _opciones.InyectarFallaRotacionDurable?.Invoke(PuntoRotacionDurable.BaseRekeyeada);
-        EliminarIntencionRotacion(_opciones.RutaBase);
-        return nuevas;
+        return AplicarRekeyVerificado(claveActual, claveNueva, exclusion);
     }
 
     [SupportedOSPlatform("windows")]
@@ -288,7 +281,6 @@ public sealed partial class FabricaConexiones
         }
     }
 
-    [SupportedOSPlatform("windows")]
     private static void ExigirSinIntencionRotacion(string rutaBase)
     {
         if (IntentoLeerArchivo(RutaIntencionRotacion(rutaBase), out _))
@@ -298,8 +290,13 @@ public sealed partial class FabricaConexiones
     }
 
     [SupportedOSPlatform("windows")]
-    private static void CrearIntencionRotacion(string rutaBase, string claveAnterior, string claveNueva, string? rutaConfiguracionJson)
+    private static void CrearIntencionRotacion(string rutaBase, string claveAnterior, string claveNueva, string rutaConfiguracionJson)
     {
+        if (string.IsNullOrWhiteSpace(rutaConfiguracionJson))
+        {
+            throw new ErrorConexion("La intención durable de rotación exige una ruta de configuración JSON efectiva; no se publicó el marcador ni se cambió la clave.");
+        }
+
         var rutaCanonica = Path.GetFullPath(rutaBase);
         if (string.Equals(claveAnterior, claveNueva, StringComparison.Ordinal))
         {
@@ -313,7 +310,7 @@ public sealed partial class FabricaConexiones
             rutaCanonica,
             claveAnterior,
             claveNueva,
-            rutaConfiguracionJson is null ? null : Path.GetFullPath(rutaConfiguracionJson));
+            Path.GetFullPath(rutaConfiguracionJson));
         var bytes = JsonSerializer.SerializeToUtf8Bytes(intencion);
         var protegida = ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser);
         var temporal = rutaMarcador + $".{Guid.CreateVersion7():N}.tmp";
@@ -600,7 +597,7 @@ public sealed partial class FabricaConexiones
         throw new ErrorConexion($"La propiedad {nombre} no contiene texto válido; no se modificó la base ni la configuración.");
     }
 
-    private sealed record IntencionRotacion(int Version, string RutaBase, string ClaveAnterior, string ClaveNueva, string? RutaConfiguracionJson);
+    private sealed record IntencionRotacion(int Version, string RutaBase, string ClaveAnterior, string ClaveNueva, string RutaConfiguracionJson);
 
     private sealed record EstadoConfiguracionJson(
         JsonObject Datos,

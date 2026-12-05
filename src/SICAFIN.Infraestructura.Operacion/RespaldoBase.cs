@@ -63,13 +63,19 @@ public sealed class RespaldoBase : IRespaldoBase
             return Error.Funcional("E-OPE-RESPALDO-RUTA", "Indique una ruta válida para guardar el respaldo cifrado.");
         }
 
+        var destinoCompleto = Path.GetFullPath(destino);
+        var rutaBase = Path.GetFullPath(_fabrica.Opciones.RutaBase);
+        if (DestinoInterfiereConBase(destinoCompleto, rutaBase))
+        {
+            return Error.Funcional("E-OPE-RESPALDO-RUTA", "El destino del respaldo interfiere con la base activa o sus archivos operativos.");
+        }
+
         var arranque = _fabrica.Arranque ?? _fabrica.VerificarArranque();
         if (arranque.Estado == EstadoArranque.Fallido)
         {
             return Error.Tecnico("E-OPE-RESPALDO-ARRANQUE", "La base de datos no superó la verificación de arranque; no es posible generar el respaldo.");
         }
 
-        var destinoCompleto = Path.GetFullPath(destino);
         var carpetaDestino = Path.GetDirectoryName(destinoCompleto);
         if (string.IsNullOrEmpty(carpetaDestino))
         {
@@ -85,6 +91,12 @@ public sealed class RespaldoBase : IRespaldoBase
             using (var conexionDestino = _fabrica.AbrirDestinoRespaldoCifrado(rutaTemporal))
             {
                 origen.BackupDatabase(conexionDestino);
+                using var modoDiario = conexionDestino.CreateCommand();
+                modoDiario.CommandText = "PRAGMA journal_mode = DELETE;";
+                if (!string.Equals(Convert.ToString(modoDiario.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture), "delete", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Error.Tecnico("E-OPE-RESPALDO-INTEGRIDAD", "No fue posible generar una imagen de respaldo autónoma.");
+                }
             }
 
             ct.ThrowIfCancellationRequested();
@@ -145,6 +157,32 @@ public sealed class RespaldoBase : IRespaldoBase
             return origen.Error;
         }
 
+        try
+        {
+            using var guardaOrigen = AbrirRespaldoEstable(origen.Valor);
+            if (VerificacionArranque.CabeceraEsTextoPlano(origen.Valor))
+            {
+                return Error.Funcional("E-OPE-RESPALDO-TEXTO-PLANO", "El respaldo está sin cifrar: su cabecera inicia con «SQLite format 3».");
+            }
+
+            using var imagen = await ImagenRespaldo.Crear(origen.Valor, ct).ConfigureAwait(false);
+            return await VerificarCopiaEstable(imagen.Ruta, huellaEsperada, ct).ConfigureAwait(false);
+        }
+        catch (IOException error)
+        {
+            return Error.Tecnico("E-OPE-RESPALDO-IO", $"No se pudo leer el respaldo: {error.Message}");
+        }
+    }
+
+    private async Task<Resultado<bool>> VerificarCopiaEstable(string ruta, string huellaEsperada, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var origen = ValidarRutaRespaldo(ruta, huellaEsperada);
+        if (origen.EsFallo)
+        {
+            return origen.Error;
+        }
+
         var rutaCompleta = origen.Valor;
         try
         {
@@ -163,6 +201,13 @@ public sealed class RespaldoBase : IRespaldoBase
 
             using (var conexion = _fabrica.AbrirRespaldoConClaveConfigurada(rutaCompleta))
             {
+                using var modoDiario = conexion.CreateCommand();
+                modoDiario.CommandText = "PRAGMA journal_mode;";
+                if (string.Equals(Convert.ToString(modoDiario.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture), "wal", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Error.Funcional("E-OPE-RESPALDO-NO-AUTONOMO", "El respaldo depende del modo WAL y no es una imagen autónoma.");
+                }
+
                 if (!ContenidoRespaldoValido(conexion))
                 {
                     return Error.Tecnico("E-OPE-RESPALDO-INTEGRIDAD", "El respaldo no superó integridad, llaves foráneas o cadena de bitácora.");
@@ -231,16 +276,23 @@ public sealed class RespaldoBase : IRespaldoBase
 
         try
         {
-            // Mantiene estable el archivo de origen desde la huella hasta terminar la copia.
-            using (AbrirRespaldoEstable(rutaRespaldo))
+            using var guardaOrigen = AbrirRespaldoEstable(rutaRespaldo);
+            if (VerificacionArranque.CabeceraEsTextoPlano(rutaRespaldo))
             {
-                var verificacion = await VerificarCopia(rutaRespaldo, huellaEsperada, ct).ConfigureAwait(false);
+                return Error.Funcional("E-OPE-RESPALDO-TEXTO-PLANO", "El respaldo está sin cifrar: su cabecera inicia con «SQLite format 3».");
+            }
+
+            // La misma imagen aislada se verifica y se consume; SQLite no incorpora auxiliares del origen.
+            using (var imagen = await ImagenRespaldo.Crear(rutaRespaldo, ct).ConfigureAwait(false))
+            using (AbrirRespaldoEstable(imagen.Ruta))
+            {
+                var verificacion = await VerificarCopiaEstable(imagen.Ruta, huellaEsperada, ct).ConfigureAwait(false);
                 if (verificacion.EsFallo)
                 {
                     return Resultado.Fallo(verificacion.Error);
                 }
 
-                using var origen = _fabrica.AbrirRespaldoConClaveConfigurada(rutaRespaldo);
+                using var origen = _fabrica.AbrirRespaldoConClaveConfigurada(imagen.Ruta);
                 using var destino = _fabrica.AbrirDestinoRespaldoCifrado(rutaTemporal);
                 origen.BackupDatabase(destino);
             }
@@ -358,14 +410,8 @@ public sealed class RespaldoBase : IRespaldoBase
                 return false;
             }
 
-            var huella = await CalcularSha256Minusculo(metadato.Ruta, ct).ConfigureAwait(false);
-            if (!string.Equals(huella, metadato.HuellaSha256, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-
-            using var conexion = _fabrica.AbrirRespaldoConClaveConfigurada(metadato.Ruta);
-            return ContenidoRespaldoValido(conexion);
+            var verificacion = await VerificarCopia(metadato.Ruta, metadato.HuellaSha256, ct).ConfigureAwait(false);
+            return verificacion.EsExito && verificacion.Valor;
         }
         catch (Exception error) when (error is ErrorConexion or SqliteException or IOException or UnauthorizedAccessException)
         {
@@ -512,6 +558,84 @@ public sealed class RespaldoBase : IRespaldoBase
         bitacora.CommandText = "SELECT count(*) FROM v_aud_cadena_rota;";
         return Convert.ToInt64(bitacora.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) == 0;
     }
+    private static bool DestinoInterfiereConBase(string destino, string rutaBase)
+    {
+        var protegidas = new[]
+        {
+            rutaBase,
+            rutaBase + "-wal",
+            rutaBase + "-shm",
+            rutaBase + "-journal",
+            rutaBase + ".sicafin.lease",
+            rutaBase + ".sicafin.rotacion-pendiente.dpapi",
+            rutaBase + ".restore.bak",
+            Path.ChangeExtension(rutaBase, ".rpo.json"),
+        };
+        foreach (var candidata in new[] { destino, destino + ".bak" })
+        {
+            if (protegidas.Any(protegida => string.Equals(candidata, protegida, StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+        }
+
+        // No se admiten rutas con enlaces: una comparación textual no identifica sus destinos.
+        foreach (var ruta in new[] { destino, rutaBase })
+        {
+            for (var actual = ruta; actual is not null; actual = Path.GetDirectoryName(actual))
+            {
+                if ((File.Exists(actual) || Directory.Exists(actual)) &&
+                    (File.GetAttributes(actual) & FileAttributes.ReparsePoint) != 0)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private sealed class ImagenRespaldo(string carpeta, string ruta) : IDisposable
+    {
+        public string Ruta { get; } = ruta;
+
+        public static async Task<ImagenRespaldo> Crear(string origen, CancellationToken ct)
+        {
+            var carpeta = Path.Combine(Path.GetTempPath(), $"sicafin-respaldo-{Guid.CreateVersion7():N}");
+            Directory.CreateDirectory(carpeta);
+            var imagen = new ImagenRespaldo(carpeta, Path.Combine(carpeta, "imagen.db"));
+            try
+            {
+                using var lectura = AbrirRespaldoEstable(origen);
+                using var escritura = new FileStream(imagen.Ruta, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+                await lectura.CopyToAsync(escritura, ct).ConfigureAwait(false);
+                return imagen;
+            }
+            catch
+            {
+                imagen.Dispose();
+                throw;
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (var archivo in new[] { Ruta, Ruta + "-wal", Ruta + "-shm", Ruta + "-journal" })
+            {
+                IntentarEliminar(archivo);
+            }
+
+            try
+            {
+                Directory.Delete(carpeta);
+            }
+            catch (IOException)
+            {
+                // La limpieza no modifica ni sustituye la base activa.
+            }
+        }
+    }
+
     private static Resultado<string> ValidarRutaRespaldo(string ruta, string huellaEsperada)
     {
         if (string.IsNullOrWhiteSpace(ruta) || string.IsNullOrWhiteSpace(huellaEsperada))
@@ -523,6 +647,11 @@ public sealed class RespaldoBase : IRespaldoBase
         if (!File.Exists(rutaCompleta))
         {
             return Error.Funcional("E-OPE-RESPALDO-NO-ENCONTRADO", "No existe el archivo de respaldo indicado.");
+        }
+
+        if (File.Exists(rutaCompleta + "-wal") || File.Exists(rutaCompleta + "-journal"))
+        {
+            return Error.Funcional("E-OPE-RESPALDO-NO-AUTONOMO", "El respaldo tiene archivos de recuperación y no es una imagen autónoma.");
         }
 
         return Resultado<string>.Exito(rutaCompleta);

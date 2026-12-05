@@ -5,6 +5,8 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.Comun;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Pruebas.Comun;
@@ -216,7 +218,11 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
                 INSERT INTO prueba_hija_fk (id, padre_id) VALUES (1, 1);
                 DELETE FROM prueba_padre_fk WHERE id = 1;
                 """);
+            Assert.Equal("delete", Escalar(conexion, "PRAGMA journal_mode = DELETE;"));
         }
+
+        Assert.False(File.Exists(rutaRespaldo + "-wal"));
+        Assert.False(File.Exists(rutaRespaldo + "-journal"));
 
         var verificacion = await new RespaldoBase(Fabrica(rutaRespaldo, clave), TimeProvider.System)
             .VerificarCopia(rutaRespaldo, Huella(rutaRespaldo), TestContext.Current.CancellationToken);
@@ -308,6 +314,126 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Historia", "SCRUM-140")]
+    [Trait("Criterio", "SCRUM-140/CA-1")]
+    public async Task ActualizadorBase_SinCambiosPermiteConexionActiva()
+    {
+        var clave = ClaveAleatoria();
+        var ruta = CrearCopiaCifrada("migracion-sin-cambios.db", clave);
+        var fabrica = Fabrica(ruta, clave);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        using var conexion = fabrica.Abrir();
+        var actualizador = new ActualizadorBase(fabrica);
+
+        var resultado = await actualizador.AplicarMigraciones(FabricaConexiones.VersionEsquemaActual, TestContext.Current.CancellationToken);
+
+        Assert.True(resultado.EsExito, resultado.EsFallo ? resultado.Error.Mensaje : string.Empty);
+        Assert.Equal(1L, Escalar(conexion, "SELECT 1;"));
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-140")]
+    [Trait("Criterio", "SCRUM-140/CA-2")]
+    public async Task ActualizadorBase_RespaldoCaducadoNoAlteraBaseNiVersion()
+    {
+        var clave = ClaveAleatoria();
+        var versionInicial = FabricaConexiones.VersionEsquemaActual - 1;
+        var ruta = CrearCopiaCifrada("migracion-respaldo-caducado.db", clave, versionInicial);
+        var fabrica = Fabrica(ruta, clave);
+        Assert.Equal(EstadoArranque.Restringido, fabrica.VerificarArranque().Estado);
+        var reloj = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var respaldo = new RespaldoBase(fabrica, reloj);
+        var copia = await respaldo.GenerarCopia(Path.Combine(CarpetaTemporal, "migracion-caducada-copia.db"), TestContext.Current.CancellationToken);
+        Assert.True(copia.EsExito, copia.EsFallo ? copia.Error.Mensaje : string.Empty);
+        reloj.Advance(TimeSpan.FromMinutes(31));
+        var actualizador = ActualizadorBase.ConMigraciones(fabrica, new Dictionary<int, string>
+        {
+            [FabricaConexiones.VersionEsquemaActual] = "CREATE TABLE migracion_caducada (id INTEGER) STRICT;",
+        }, respaldo);
+        var bytesAntes = await File.ReadAllBytesAsync(ruta, TestContext.Current.CancellationToken);
+
+        var resultado = await actualizador.AplicarMigraciones(FabricaConexiones.VersionEsquemaActual, TestContext.Current.CancellationToken);
+
+        Assert.True(resultado.EsFallo);
+        Assert.Equal("E-OPE-MIGRACION-RESPALDO", resultado.Error.Codigo);
+        Assert.Equal(versionInicial, await actualizador.ObtenerVersionActual(TestContext.Current.CancellationToken));
+        Assert.Equal(bytesAntes, await File.ReadAllBytesAsync(ruta, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-140")]
+    [Trait("Criterio", "SCRUM-140/CA-2")]
+    public async Task ActualizadorBase_MantieneExclusionMientrasEsperaVerificacionDeRespaldo()
+    {
+        var clave = ClaveAleatoria();
+        var versionInicial = FabricaConexiones.VersionEsquemaActual - 1;
+        var ruta = CrearCopiaCifrada("migracion-verificacion-espera.db", clave, versionInicial);
+        var fabrica = Fabrica(ruta, clave);
+        Assert.Equal(EstadoArranque.Restringido, fabrica.VerificarArranque().Estado);
+        var respaldo = new RespaldoDemorado();
+        var actualizador = ActualizadorBase.ConMigraciones(fabrica, new Dictionary<int, string>
+        {
+            [FabricaConexiones.VersionEsquemaActual] = "CREATE TABLE migracion_espera (id INTEGER) STRICT;",
+        }, respaldo);
+        var bytesAntes = await File.ReadAllBytesAsync(ruta, TestContext.Current.CancellationToken);
+        var migracion = actualizador.AplicarMigraciones(FabricaConexiones.VersionEsquemaActual, TestContext.Current.CancellationToken);
+        try
+        {
+            await respaldo.Inicio.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.Throws<ErrorConexion>(() => Fabrica(ruta, clave).AbrirAdministracionTecnica());
+        }
+        finally
+        {
+            respaldo.Resultado.TrySetResult(false);
+        }
+
+        var resultado = await migracion;
+        Assert.True(resultado.EsFallo);
+        Assert.Equal("E-OPE-MIGRACION-RESPALDO", resultado.Error.Codigo);
+        Assert.Equal(versionInicial, await actualizador.ObtenerVersionActual(TestContext.Current.CancellationToken));
+        Assert.Equal(bytesAntes, await File.ReadAllBytesAsync(ruta, TestContext.Current.CancellationToken));
+    }
+
+    private sealed class RespaldoDemorado : IRespaldoBase
+    {
+        public TaskCompletionSource<bool> Inicio { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<bool> Resultado { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<bool> HayRespaldoVigente(CancellationToken ct = default)
+        {
+            Inicio.TrySetResult(true);
+            return Resultado.Task.WaitAsync(ct);
+        }
+
+        public Task<Resultado<RespaldoVerificado>> GenerarCopia(string destino, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<Resultado<bool>> VerificarCopia(string ruta, string huellaEsperada, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<Resultado> Restaurar(string ruta, string huellaEsperada, CancellationToken ct = default) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-140")]
+    [Trait("Criterio", "SCRUM-140/CA-2")]
+    public async Task ActualizadorBase_SinRespaldoVigenteNoAlteraBaseNiVersion()
+    {
+        var clave = ClaveAleatoria();
+        var versionInicial = FabricaConexiones.VersionEsquemaActual - 1;
+        var ruta = CrearCopiaCifrada("migracion-sin-respaldo.db", clave, versionInicial);
+        var fabrica = Fabrica(ruta, clave);
+        Assert.Equal(EstadoArranque.Restringido, fabrica.VerificarArranque().Estado);
+        var actualizador = ActualizadorBase.ConMigraciones(fabrica, new Dictionary<int, string>
+        {
+            [FabricaConexiones.VersionEsquemaActual] = "CREATE TABLE migracion_no_autorizada (id INTEGER) STRICT;",
+        });
+        var bytesAntes = await File.ReadAllBytesAsync(ruta, TestContext.Current.CancellationToken);
+
+        var resultado = await actualizador.AplicarMigraciones(FabricaConexiones.VersionEsquemaActual, TestContext.Current.CancellationToken);
+
+        Assert.True(resultado.EsFallo);
+        Assert.Equal("E-OPE-MIGRACION-RESPALDO", resultado.Error.Codigo);
+        Assert.Equal(versionInicial, await actualizador.ObtenerVersionActual(TestContext.Current.CancellationToken));
+        Assert.Equal(bytesAntes, await File.ReadAllBytesAsync(ruta, TestContext.Current.CancellationToken));
+    }
+    [Fact]
+    [Trait("Historia", "SCRUM-140")]
     [Trait("Criterio", "SCRUM-140/CA-2")]
     public void RecuperarRotacionPendiente_SinIntencionRetornaOpcionesSinEscribir()
     {
@@ -348,6 +474,109 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
 
         Assert.Equal(bytesAntes, await File.ReadAllBytesAsync(fixture.RutaBase, TestContext.Current.CancellationToken));
         Assert.False(File.Exists(marcador));
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-140")]
+    [Trait("Criterio", "SCRUM-140/CA-2")]
+    public async Task RotarClave_LaboratorioSinJsonNoPublicaMarcadorYPermiteArranqueSinRutaJson()
+    {
+        var claveAnterior = ClaveAleatoria();
+        var claveNueva = ClaveAleatoria();
+        var rutaBase = CrearCopiaCifrada("rotacion-directa-sin-marcador.db", claveAnterior);
+        var fabrica = Fabrica(rutaBase, claveAnterior);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+
+        var rutaRespaldo = Path.Combine(CarpetaTemporal, "rotacion-directa-sin-marcador-respaldo.db");
+        var copia = await new RespaldoBase(fabrica, TimeProvider.System)
+            .GenerarCopia(rutaRespaldo, TestContext.Current.CancellationToken);
+        Assert.True(copia.EsExito, copia.EsFallo ? copia.Error.Mensaje : string.Empty);
+
+        var nuevas = fabrica.RotarClave(claveNueva, rutaRespaldo);
+        var marcador = Path.GetFullPath(rutaBase) + ".sicafin.rotacion-pendiente.dpapi";
+        Assert.False(File.Exists(marcador));
+
+        var recuperadas = FabricaConexiones.RecuperarRotacionPendiente(nuevas, rutaConfiguracionJson: null);
+        Assert.Same(nuevas, recuperadas);
+        Assert.Equal(EstadoArranque.Operativo, new FabricaConexiones(recuperadas, () => null).VerificarArranque().Estado);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-140")]
+    [Trait("Criterio", "SCRUM-140/CA-2")]
+    public async Task RotarClave_LaboratorioConInyeccionDurableRechazaAntesDeMutarYSinMarcador()
+    {
+        var claveAnterior = ClaveAleatoria();
+        var rutaBase = CrearCopiaCifrada("rotacion-directa-rechaza-durable.db", claveAnterior);
+        var fabrica = Fabrica(rutaBase, claveAnterior);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+
+        var rutaRespaldo = Path.Combine(CarpetaTemporal, "rotacion-directa-rechaza-durable-respaldo.db");
+        var copia = await new RespaldoBase(fabrica, TimeProvider.System)
+            .GenerarCopia(rutaRespaldo, TestContext.Current.CancellationToken);
+        Assert.True(copia.EsExito, copia.EsFallo ? copia.Error.Mensaje : string.Empty);
+
+        var bytesAntes = await File.ReadAllBytesAsync(rutaBase, TestContext.Current.CancellationToken);
+        var fabricaConInyeccion = new FabricaConexiones(
+            new OpcionesConexion
+            {
+                RutaBase = rutaBase,
+                ClaveBase = claveAnterior,
+                Proteccion = ProteccionClave.Ninguna,
+                InyectarFallaRotacionDurable = static _ => { },
+            },
+            static () => null);
+
+        Assert.Throws<ErrorConexion>(() => fabricaConInyeccion.RotarClave(ClaveAleatoria(), rutaRespaldo));
+
+        var marcador = Path.GetFullPath(rutaBase) + ".sicafin.rotacion-pendiente.dpapi";
+        Assert.False(File.Exists(marcador));
+        Assert.Equal(bytesAntes, await File.ReadAllBytesAsync(rutaBase, TestContext.Current.CancellationToken));
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-140")]
+    [Trait("Criterio", "SCRUM-140/CA-2")]
+    [SupportedOSPlatform("windows")]
+    public async Task RotarClave_ConMarcadorPendienteRechazaAntesDeMutarYConservaMarcador()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var fixture = await CrearFixtureRotacionDurable("directa-con-marcador-pendiente");
+        var fabricaInterrumpida = new FabricaConexiones(
+            new OpcionesConexion
+            {
+                RutaBase = fixture.RutaBase,
+                ClaveBase = fixture.Opciones.ClaveBase,
+                Proteccion = ProteccionClave.Dpapi,
+                InyectarFallaRotacionDurable = punto =>
+                {
+                    if (punto == PuntoRotacionDurable.IntencionPublicada)
+                    {
+                        throw new InvalidOperationException("Interrupción sintética después de publicar la intención.");
+                    }
+                },
+            },
+            static () => null);
+
+        Assert.Throws<InvalidOperationException>(() => fabricaInterrumpida.RotarClaveYPersistirConfiguracion(
+            fixture.ClaveNueva,
+            fixture.RutaRespaldo,
+            fixture.RutaConfiguracion));
+
+        var marcador = Path.GetFullPath(fixture.RutaBase) + ".sicafin.rotacion-pendiente.dpapi";
+        var bytesMarcadorAntes = await File.ReadAllBytesAsync(marcador, TestContext.Current.CancellationToken);
+        var bytesBaseAntes = await File.ReadAllBytesAsync(fixture.RutaBase, TestContext.Current.CancellationToken);
+
+        var fabricaDirecta = Fabrica(fixture.RutaBase, fixture.ClaveAnterior);
+        Assert.Throws<ErrorConexion>(() => fabricaDirecta.RotarClave(ClaveAleatoria(), fixture.RutaRespaldo));
+
+        Assert.Equal(bytesMarcadorAntes, await File.ReadAllBytesAsync(marcador, TestContext.Current.CancellationToken));
+        Assert.Equal(bytesBaseAntes, await File.ReadAllBytesAsync(fixture.RutaBase, TestContext.Current.CancellationToken));
     }
     [Fact]
     [Trait("Historia", "SCRUM-140")]
@@ -657,7 +886,10 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
                 """,
         };
 
-        var actualizador = ActualizadorBase.ConMigraciones(fabrica, scripts);
+        var respaldo = new RespaldoBase(fabrica, TimeProvider.System);
+        var copia = await respaldo.GenerarCopia(Path.Combine(CarpetaTemporal, "migrar.db-respaldo.db"), TestContext.Current.CancellationToken);
+        Assert.True(copia.EsExito, copia.EsFallo ? copia.Error.Mensaje : string.Empty);
+        var actualizador = ActualizadorBase.ConMigraciones(fabrica, scripts, respaldo);
         Assert.Equal(FabricaConexiones.VersionEsquemaActual - 2, await actualizador.ObtenerVersionActual(TestContext.Current.CancellationToken));
 
         var resultado = await actualizador.AplicarMigraciones(FabricaConexiones.VersionEsquemaActual, TestContext.Current.CancellationToken);
@@ -723,7 +955,10 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
                 INSERT INTO migracion_transaccional (id, padre_id) VALUES (1, '00000000-0000-7000-8000-000000000099');
                 """,
         };
-        var actualizador = ActualizadorBase.ConMigraciones(fabrica, scripts);
+        var respaldo = new RespaldoBase(fabrica, TimeProvider.System);
+        var copia = await respaldo.GenerarCopia(Path.Combine(CarpetaTemporal, "migracion-fk-invalida.db-respaldo.db"), TestContext.Current.CancellationToken);
+        Assert.True(copia.EsExito, copia.EsFallo ? copia.Error.Mensaje : string.Empty);
+        var actualizador = ActualizadorBase.ConMigraciones(fabrica, scripts, respaldo);
 
         var resultado = await actualizador.AplicarMigraciones(FabricaConexiones.VersionEsquemaActual, TestContext.Current.CancellationToken);
 

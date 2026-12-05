@@ -13,20 +13,28 @@ namespace SICAFIN.Infraestructura.Operacion;
 public sealed class ActualizadorBase : IActualizadorBase
 {
     private readonly FabricaConexiones _fabrica;
+    private readonly IRespaldoBase? _respaldo;
     private readonly IReadOnlyDictionary<int, string> _scriptsPorVersion;
 
     /// <summary>Crea el actualizador sin scripts externos adicionales.</summary>
     /// <param name="fabrica">Fábrica de conexiones con soporte de administración técnica.</param>
     public ActualizadorBase(FabricaConexiones fabrica)
-        : this(fabrica, new Dictionary<int, string>())
+        : this(fabrica, new Dictionary<int, string>(), null)
     {
     }
 
-    private ActualizadorBase(FabricaConexiones fabrica, IReadOnlyDictionary<int, string> scriptsPorVersion)
+    /// <summary>Crea el actualizador con comprobación de respaldo vigente.</summary>
+    public ActualizadorBase(FabricaConexiones fabrica, IRespaldoBase respaldo)
+        : this(fabrica, new Dictionary<int, string>(), respaldo ?? throw new ArgumentNullException(nameof(respaldo)))
+    {
+    }
+
+    private ActualizadorBase(FabricaConexiones fabrica, IReadOnlyDictionary<int, string> scriptsPorVersion, IRespaldoBase? respaldo)
     {
         ArgumentNullException.ThrowIfNull(fabrica);
         ArgumentNullException.ThrowIfNull(scriptsPorVersion);
         _fabrica = fabrica;
+        _respaldo = respaldo;
         _scriptsPorVersion = scriptsPorVersion;
     }
 
@@ -35,11 +43,12 @@ public sealed class ActualizadorBase : IActualizadorBase
     /// </summary>
     public static ActualizadorBase ConMigraciones(
         FabricaConexiones fabrica,
-        IReadOnlyDictionary<int, string> scriptsPorVersion)
+        IReadOnlyDictionary<int, string> scriptsPorVersion,
+        IRespaldoBase? respaldo = null)
     {
         ArgumentNullException.ThrowIfNull(scriptsPorVersion);
         var copia = new Dictionary<int, string>(scriptsPorVersion);
-        return new ActualizadorBase(fabrica, copia);
+        return new ActualizadorBase(fabrica, copia, respaldo);
     }
 
     /// <inheritdoc />
@@ -52,151 +61,179 @@ public sealed class ActualizadorBase : IActualizadorBase
     }
 
     /// <inheritdoc />
-    public Task<Resultado<bool>> AplicarMigraciones(int versionObjetivo, CancellationToken ct = default)
+    public async Task<Resultado<bool>> AplicarMigraciones(int versionObjetivo, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
         if (versionObjetivo <= 0)
         {
-            return Task.FromResult<Resultado<bool>>(
-                Error.Funcional("E-OPE-MIGRACION-VERSION", "La versión objetivo de migración debe ser mayor que cero."));
+            return
+                Error.Funcional("E-OPE-MIGRACION-VERSION", "La versión objetivo de migración debe ser mayor que cero.");
         }
 
         try
         {
-            using var conexion = _fabrica.AbrirAdministracionTecnica();
-            var versionActual = VerificacionArranque.ObtenerVersionEsquema(conexion);
-
-            if (versionActual > versionObjetivo)
+            int versionObservada;
+            using (var lectura = _fabrica.AbrirAdministracionTecnica())
             {
-                return Task.FromResult<Resultado<bool>>(
-                    Error.Funcional(
-                        "E-OPE-MIGRACION-RETROCESO",
-                        $"La base tiene la versión {versionActual}, superior a la versión objetivo {versionObjetivo}."));
+                versionObservada = VerificacionArranque.ObtenerVersionEsquema(lectura);
             }
 
-            var requiereMigracion = versionActual < versionObjetivo;
-            if (requiereMigracion)
+            for (var version = versionObservada + 1; version <= versionObjetivo; version++)
             {
-                for (var version = versionActual + 1; version <= versionObjetivo; version++)
+                if (!_scriptsPorVersion.TryGetValue(version, out var sql) || string.IsNullOrWhiteSpace(sql))
                 {
-                    if (!_scriptsPorVersion.TryGetValue(version, out var sql) || string.IsNullOrWhiteSpace(sql))
-                    {
-                        return Task.FromResult<Resultado<bool>>(
-                            Error.Funcional(
-                                "E-OPE-MIGRACION-FALTA",
-                                $"No existe un script de migración para la versión {version}."));
-                    }
+                    return Error.Funcional(
+                        "E-OPE-MIGRACION-FALTA",
+                        $"No existe un script de migración para la versión {version}.");
                 }
-
-                if (!VaciarWal(conexion))
-                {
-                    return Task.FromResult<Resultado<bool>>(
-                        Error.Tecnico(
-                            "E-OPE-MIGRACION-WAL-OCUPADO",
-                            "No se pudo vaciar el registro WAL antes de migrar; detenga las operaciones activas."));
-                }
-
-                // SCRUM-140 CA-1: PRAGMA foreign_keys = OFF debe ejecutarse FUERA de la transacción DDL.
-                Ejecutar(conexion, "PRAGMA foreign_keys = OFF;");
             }
 
-            try
+            using (var exclusion = versionObservada >= versionObjetivo
+                ? _fabrica.AdquirirExclusionCompartida()
+                : _fabrica.AdquirirExclusionMantenimiento())
             {
-                using var transaccion = conexion.BeginTransaction(deferred: false);
+                using var conexion = _fabrica.AbrirDuranteExclusion(exclusion);
+                var versionActual = VerificacionArranque.ObtenerVersionEsquema(conexion);
+
+                if (versionActual > versionObjetivo)
+                {
+                    return
+                        Error.Funcional(
+                            "E-OPE-MIGRACION-RETROCESO",
+                            $"La base tiene la versión {versionActual}, superior a la versión objetivo {versionObjetivo}.");
+                }
+
+                var requiereMigracion = versionActual < versionObjetivo;
                 if (requiereMigracion)
                 {
+                    if (!exclusion.EsExclusiva)
+                    {
+                        return Error.Tecnico("E-OPE-MIGRACION-CONCURRENCIA", "La versión cambió durante la verificación; vuelva a intentar la migración.");
+                    }
+
                     for (var version = versionActual + 1; version <= versionObjetivo; version++)
                     {
-                        ct.ThrowIfCancellationRequested();
-                        var sql = _scriptsPorVersion[version];
-                        using (var comandoScript = conexion.CreateCommand())
+                        if (!_scriptsPorVersion.TryGetValue(version, out var sql) || string.IsNullOrWhiteSpace(sql))
                         {
-                            comandoScript.Transaction = transaccion;
-                            comandoScript.CommandText = sql;
-                            comandoScript.ExecuteNonQuery();
+                            return
+                                Error.Funcional(
+                                    "E-OPE-MIGRACION-FALTA",
+                                    $"No existe un script de migración para la versión {version}.");
                         }
-
-                        using var comandoVersion = conexion.CreateCommand();
-                        comandoVersion.Transaction = transaccion;
-                        comandoVersion.CommandText = $"PRAGMA user_version = {version.ToString(CultureInfo.InvariantCulture)};";
-                        comandoVersion.ExecuteNonQuery();
                     }
-                }
 
-                using (var comandoVersionValidada = conexion.CreateCommand())
-                {
-                    comandoVersionValidada.Transaction = transaccion;
-                    comandoVersionValidada.CommandText = "PRAGMA user_version;";
-                    if (Convert.ToInt32(comandoVersionValidada.ExecuteScalar(), CultureInfo.InvariantCulture) != versionObjetivo)
+                    if (_respaldo is null || !await _respaldo.HayRespaldoVigente(ct).ConfigureAwait(false))
                     {
-                        return Task.FromResult<Resultado<bool>>(
-                            Error.Tecnico(
-                                "E-OPE-MIGRACION-VERSION",
-                                "La versión de esquema no coincide con la versión objetivo dentro de la transacción."));
+                        return Error.Funcional(
+                            "E-OPE-MIGRACION-RESPALDO",
+                            "Genere un respaldo cifrado verificado vigente antes de actualizar la base.");
                     }
-                }
 
-                if (TieneErroresLlaveForanea(conexion, transaccion))
-                {
-                    return Task.FromResult<Resultado<bool>>(
-                        Error.Tecnico("E-OPE-MIGRACION-FK", "La migración dejó inconsistencias en llaves foráneas (PRAGMA foreign_key_check)."));
-                }
-
-                using (var comandoIntegridad = conexion.CreateCommand())
-                {
-                    comandoIntegridad.Transaction = transaccion;
-                    comandoIntegridad.CommandText = "PRAGMA integrity_check;";
-                    using var lector = comandoIntegridad.ExecuteReader();
-                    if (!lector.Read() || !string.Equals(lector.GetString(0), "ok", StringComparison.OrdinalIgnoreCase))
+                    try
                     {
-                        return Task.FromResult<Resultado<bool>>(
-                            Error.Tecnico("E-OPE-MIGRACION-INTEGRIDAD", "La base no superó PRAGMA integrity_check tras la migración."));
+                        _fabrica.VaciarWalSiExiste(exclusion);
                     }
+                    catch (ErrorConexion)
+                    {
+                        return Error.Tecnico(
+                            "E-OPE-MIGRACION-WAL-OCUPADO",
+                            "No se pudo vaciar el registro WAL antes de migrar; detenga las operaciones activas.");
+                    }
+
+                    // SCRUM-140 CA-1: PRAGMA foreign_keys = OFF debe ejecutarse FUERA de la transacción DDL.
+                    Ejecutar(conexion, "PRAGMA foreign_keys = OFF;");
                 }
 
-                if (TieneCadenaBitacoraRota(conexion, transaccion))
+                try
                 {
-                    return Task.FromResult<Resultado<bool>>(
-                        Error.Tecnico("E-OPE-MIGRACION-BITACORA", "La cadena de bitácora presenta inconsistencias tras la migración."));
-                }
+                    using var transaccion = conexion.BeginTransaction(deferred: false);
+                    if (requiereMigracion)
+                    {
+                        for (var version = versionActual + 1; version <= versionObjetivo; version++)
+                        {
+                            ct.ThrowIfCancellationRequested();
+                            var sql = _scriptsPorVersion[version];
+                            using (var comandoScript = conexion.CreateCommand())
+                            {
+                                comandoScript.Transaction = transaccion;
+                                comandoScript.CommandText = sql;
+                                comandoScript.ExecuteNonQuery();
+                            }
 
-                transaccion.Commit();
-            }
-            finally
-            {
-                if (requiereMigracion)
+                            using var comandoVersion = conexion.CreateCommand();
+                            comandoVersion.Transaction = transaccion;
+                            comandoVersion.CommandText = $"PRAGMA user_version = {version.ToString(CultureInfo.InvariantCulture)};";
+                            comandoVersion.ExecuteNonQuery();
+                        }
+                    }
+
+                    using (var comandoVersionValidada = conexion.CreateCommand())
+                    {
+                        comandoVersionValidada.Transaction = transaccion;
+                        comandoVersionValidada.CommandText = "PRAGMA user_version;";
+                        if (Convert.ToInt32(comandoVersionValidada.ExecuteScalar(), CultureInfo.InvariantCulture) != versionObjetivo)
+                        {
+                            return
+                                Error.Tecnico(
+                                    "E-OPE-MIGRACION-VERSION",
+                                    "La versión de esquema no coincide con la versión objetivo dentro de la transacción.");
+                        }
+                    }
+
+                    if (TieneErroresLlaveForanea(conexion, transaccion))
+                    {
+                        return
+                            Error.Tecnico("E-OPE-MIGRACION-FK", "La migración dejó inconsistencias en llaves foráneas (PRAGMA foreign_key_check).");
+                    }
+
+                    using (var comandoIntegridad = conexion.CreateCommand())
+                    {
+                        comandoIntegridad.Transaction = transaccion;
+                        comandoIntegridad.CommandText = "PRAGMA integrity_check;";
+                        using var lector = comandoIntegridad.ExecuteReader();
+                        if (!lector.Read() || !string.Equals(lector.GetString(0), "ok", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return
+                                Error.Tecnico("E-OPE-MIGRACION-INTEGRIDAD", "La base no superó PRAGMA integrity_check tras la migración.");
+                        }
+                    }
+
+                    if (TieneCadenaBitacoraRota(conexion, transaccion))
+                    {
+                        return
+                            Error.Tecnico("E-OPE-MIGRACION-BITACORA", "La cadena de bitácora presenta inconsistencias tras la migración.");
+                    }
+
+                    transaccion.Commit();
+                }
+                finally
                 {
-                    Ejecutar(conexion, "PRAGMA foreign_keys = ON;");
+                    if (requiereMigracion)
+                    {
+                        Ejecutar(conexion, "PRAGMA foreign_keys = ON;");
+                    }
                 }
             }
 
             var arranque = _fabrica.VerificarArranque();
             if (arranque.Estado != EstadoArranque.Operativo)
             {
-                return Task.FromResult<Resultado<bool>>(
-                    Error.Tecnico("E-OPE-MIGRACION-VALIDACION", string.Join(" ", arranque.Fallas)));
+                return
+                    Error.Tecnico("E-OPE-MIGRACION-VALIDACION", string.Join(" ", arranque.Fallas));
             }
 
-            return Task.FromResult(Resultado<bool>.Exito(true));
+            return Resultado<bool>.Exito(true);
         }
         catch (ErrorConexion error)
         {
-            return Task.FromResult<Resultado<bool>>(Error.Tecnico("E-OPE-MIGRACION-CONEXION", error.Message));
+            return Error.Tecnico("E-OPE-MIGRACION-CONEXION", error.Message);
         }
         catch (SqliteException error)
         {
-            return Task.FromResult<Resultado<bool>>(
-                Error.Tecnico("E-OPE-MIGRACION-MOTOR", $"No se pudo aplicar la migración (SQLite Error {error.SqliteErrorCode})."));
+            return
+                Error.Tecnico("E-OPE-MIGRACION-MOTOR", $"No se pudo aplicar la migración (SQLite Error {error.SqliteErrorCode}).");
         }
     }
-    private static bool VaciarWal(SqliteConnection conexion)
-    {
-        using var comando = conexion.CreateCommand();
-        comando.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
-        using var lector = comando.ExecuteReader();
-        return !lector.Read() || lector.GetInt64(0) == 0;
-    }
-
     private static void Ejecutar(SqliteConnection conexion, string sql)
     {
         using var comando = conexion.CreateCommand();
