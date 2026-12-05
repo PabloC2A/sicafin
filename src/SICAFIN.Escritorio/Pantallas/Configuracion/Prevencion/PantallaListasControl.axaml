@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaListasControl"
+             x:DataType="pan:PantallaListasControlViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Listas de control"
+                               RutaNavegacion="Inicio › Administración › Sistema › Listas de control"
+                               Subtitulo="Registre la fuente y la fecha de una versión de lista de control." />
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="16">
+          <TextBlock Text="Datos de la versión" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Este registro no descarga el contenido de la lista ni ejecuta controles."
+                     Classes="texto-secundario" TextWrapping="Wrap" />
+          <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12"
+                                         IsEnabled="{Binding PuedeEditar}">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Fuente *" Classes="etiqueta-campo" />
+              <TextBox x:Name="FuenteLista" Text="{Binding Fuente, Mode=TwoWay}" MaxLength="200"
+                       AutomationProperties.Name="Fuente de la lista" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Fecha de versión *" Classes="etiqueta-campo" />
+              <form:CampoFecha x:Name="VersionLista" AutomationProperties.Name="Fecha de versión de la lista"
+                  SelectedDate="{Binding Version, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+          <WrapPanel HorizontalAlignment="Right">
+            <Button x:Name="RegistrarLista" Classes="boton-primario" Content="Registrar versión"
+                    IsEnabled="{Binding PuedeEditar}" Command="{Binding RegistrarCommand}" />
+          </WrapPanel>
+          <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+          <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

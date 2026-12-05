@@ -22,6 +22,9 @@
     <material:MaterialIconStyles />
   </Application.Styles>
   <Application.DataTemplates>
+    <DataTemplate DataType="pan:PantallaListasControlViewModel">
+      <pan:PantallaListasControl />
+    </DataTemplate>
     <DataTemplate DataType="pan:PantallaAdoptarResolucionViewModel">
       <pan:PantallaAdoptarResolucion />
     </DataTemplate>

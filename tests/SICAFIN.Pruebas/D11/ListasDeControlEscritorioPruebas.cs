@@ -1,0 +1,164 @@
+﻿using System.Buffers.Binary;
+using System.Collections;
+using System.Net;
+using System.Reflection;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Input;
+using Google.Protobuf;
+using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles.Formularios;
+using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Pruebas.Comun;
+
+namespace SICAFIN.Pruebas.D11;
+
+[Trait("Historia", "SCRUM-89")]
+public sealed class ListasDeControlEscritorioPruebas
+{
+    private const string Permiso = "d11.mantener_listas_factores_y_senales_de_alerta";
+
+    [Theory]
+    [InlineData("OFICIAL_CUMPLIMIENTO", true)]
+    [InlineData("OFICIAL_CUMPLIMIENTO", false)]
+    [InlineData("ADMINISTRADOR_SISTEMA", true)]
+    [Trait("Criterio", "SCRUM-89/CA-1")]
+    [Trait("Criterio", "SCRUM-89/CA-2")]
+    public Task Listas_RespetaAccesoYCapturaLaVersionSinReenviar(string rol, bool permiso) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new Transporte(rol, permiso);
+            using var composicion = new Composicion(transporte);
+            var modelo = composicion.ModeloPrincipal;
+            var acceso = Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
+            acceso.NombreUsuario = "cumplimiento.prueba";
+            acceso.Contrasenia = "ClaveSintetica";
+            await acceso.IniciarSesionCommand.ExecuteAsync(null);
+            Assert.True(modelo.EstaAutenticado);
+            var pantallas = modelo.PantallasAdminSistema.Where(p => p.Titulo == "Listas de control");
+            if (rol != "OFICIAL_CUMPLIMIENTO" || !permiso)
+            {
+                Assert.Empty(pantallas);
+                Assert.Equal(0, transporte.Altas);
+                return;
+            }
+
+            var pantalla = Assert.Single(pantallas);
+            Assert.DoesNotContain(pantalla, modelo.PantallasBarraLateral);
+            modelo.AbrirPantallaCommand.Execute(pantalla);
+            var ventana = composicion.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var fuente = Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(), x => x.Name == "FuenteLista");
+                var fecha = Assert.Single(ventana.GetVisualDescendants().OfType<CampoFecha>(), x => x.Name == "VersionLista");
+                var guardar = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), x => x.Name == "RegistrarLista");
+                var comando = Assert.IsAssignableFrom<IAsyncRelayCommand>(guardar.Command);
+                fuente.Text = " Fuente sintética ";
+                await comando.ExecuteAsync(null);
+                Assert.Equal(0, transporte.Altas);
+                fecha.SelectedDate = new DateTime(2026, 11, 30);
+                await comando.ExecuteAsync(null);
+                Assert.True(modelo.PuedeVerificarCaptura);
+                Assert.Equal(1, transporte.Altas);
+                Assert.Equal("Fuente sintética", transporte.Fuente);
+                Assert.Equal("2026-11-30", transporte.Fecha);
+                transporte.Confirmar = true;
+                transporte.Tabla = "pla_factor_riesgo";
+                await modelo.VerificarCapturaCommand.ExecuteAsync(null);
+                Assert.True(modelo.PuedeVerificarCaptura);
+                transporte.Tabla = "pla_lista_control";
+                await modelo.VerificarCapturaCommand.ExecuteAsync(null);
+                Assert.False(modelo.PuedeVerificarCaptura);
+                Assert.Equal(1, transporte.Altas);
+                var vista = Assert.IsAssignableFrom<PantallaEscrituraViewModel>(pantalla);
+                Assert.Contains(transporte.ListaId, vista.Mensaje, StringComparison.Ordinal);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    private sealed class Transporte(string rol, bool permiso) : HttpMessageHandler
+    {
+        private string? _comando;
+        public int Altas { get; private set; }
+        public string Fuente { get; private set; } = string.Empty;
+        public string Fecha { get; private set; } = string.Empty;
+        public bool Confirmar { get; set; }
+        public string Tabla { get; set; } = "pla_lista_control";
+        public string ListaId { get; } = Guid.CreateVersion7().ToString("D");
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var metodo = request.RequestUri!.Segments[^1];
+            if (metodo == "IniciarSesion")
+            {
+                var acceso = Mensaje("D13.IniciarSesionRespuesta", ("exito", true), ("token_sesion", "token-sintetico"),
+                    ("usuario_id", Guid.CreateVersion7().ToString("D")), ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")));
+                ((IList)Campo(acceso, "roles")!).Add(rol);
+                if (permiso)
+                {
+                    ((IList)Campo(acceso, "permisos")!).Add(Permiso);
+                }
+
+                return Grpc(acceso);
+            }
+
+            Assert.Equal("token-sintetico", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
+            var bytes = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
+            if (metodo == "MantenerElementoDeLavado")
+            {
+                var solicitud = Mensaje("D11.MantenerElementoDeLavadoSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
+                _comando = (string)Campo((IMessage)Campo(solicitud, "comando_id")!, "valor")!;
+                Assert.Equal(7, Guid.Parse(_comando).Version);
+                Assert.Null(Campo(solicitud, "factor_riesgo"));
+                Assert.Null(Campo(solicitud, "senal_alerta"));
+                var lista = Assert.IsAssignableFrom<IMessage>(Campo(solicitud, "lista_control"));
+                Fuente = (string)Campo(lista, "fuente")!;
+                Fecha = (string)Campo(lista, "fecha_version")!;
+                Altas++;
+                return Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta"), "2");
+            }
+
+            Assert.Equal("ConsultarEstadoComando", metodo);
+            var consulta = Mensaje("Comun.ConsultaEstadoComandoSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
+            Assert.Equal(_comando, Campo((IMessage)Campo(consulta, "comando_id")!, "valor"));
+            var json = System.Text.Json.JsonSerializer.Serialize(new { elementoId = ListaId, huella = new string('a', 64) });
+            return Grpc(Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", Confirmar),
+                ("operacion", "D11.MantenerElementoDeLavado"), ("entidad_tabla", Tabla),
+                ("registro_id", ListaId), ("resultado_json", json)));
+        }
+    }
+
+    private static object? Campo(IMessage mensaje, string campo) => mensaje.Descriptor.FindFieldByName(campo).Accessor.GetValue(mensaje);
+
+    private static IMessage Mensaje(string tipo, params (string Campo, object Valor)[] valores)
+    {
+        var ensamblado = Assembly.Load("SICAFIN.Contratos");
+        var mensaje = (IMessage)Activator.CreateInstance(ensamblado.GetType($"SICAFIN.Contratos.{tipo}", throwOnError: true)!)!;
+        foreach (var (campo, valor) in valores)
+        {
+            mensaje.Descriptor.FindFieldByName(campo).Accessor.SetValue(mensaje, valor);
+        }
+        return mensaje;
+    }
+
+    private static HttpResponseMessage Grpc(IMessage mensaje, string estado = "0")
+    {
+        var bytes = new byte[5 + mensaje.CalculateSize()];
+        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(1, 4), bytes.Length - 5);
+        mensaje.ToByteArray().CopyTo(bytes, 5);
+        var respuesta = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Version = HttpVersion.Version20,
+            Content = new ByteArrayContent(estado == "0" ? bytes : []),
+        };
+        respuesta.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/grpc");
+        respuesta.TrailingHeaders.Add("grpc-status", estado);
+        return respuesta;
+    }
+}
