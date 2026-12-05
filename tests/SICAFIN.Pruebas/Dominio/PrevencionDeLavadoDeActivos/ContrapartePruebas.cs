@@ -68,4 +68,102 @@ public sealed class ContrapartePruebas
         Assert.True(resultado.EsFallo);
         Assert.Null(contraparte.NivelRiesgoActual);
     }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-44/CA-1")]
+    public void ContraparteCrear_ValidaRolYFrecuenciaDentroDeLimiteNormativo()
+    {
+        var fecha = new DateOnly(2026, 11, 26);
+        var personaId = Guid.CreateVersion7();
+
+        var valida = Contraparte.Crear(Guid.CreateVersion7(), personaId, "socio", 12, 12, fecha);
+        Assert.True(valida.EsExito);
+        Assert.Equal("SOCIO", valida.Valor.TipoRol);
+        Assert.Equal(12, valida.Valor.FrecuenciaActualizacionMeses);
+
+        Assert.Equal("E-PLA-CONTRAPARTE-ROL", Contraparte.Crear(Guid.CreateVersion7(), personaId, "CLIENTE", 12, 12, fecha).Error.Codigo);
+        Assert.Equal("E-PLA-CONTRAPARTE-FRECUENCIA", Contraparte.Crear(Guid.CreateVersion7(), personaId, "SOCIO", 0, 12, fecha).Error.Codigo);
+        Assert.Equal("E-PLA-CONTRAPARTE-FRECUENCIA", Contraparte.Crear(Guid.CreateVersion7(), personaId, "SOCIO", 13, 12, fecha).Error.Codigo);
+        Assert.Equal("E-PLA-CONTRAPARTE-FRECUENCIA", Contraparte.Crear(Guid.CreateVersion7(), personaId, "SOCIO", 7, 6, fecha).Error.Codigo);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-44/CA-1")]
+    public void DebidaDiligencia_CalcularFechaLimite_DescuentaFinesDeSemanaYFeriadosYPermiteProrrogaUafe()
+    {
+        var inicio = new DateOnly(2026, 11, 26); // Jueves
+        var feriado = new DateOnly(2026, 11, 30); // Lunes feriado
+
+        // 5 días término desde 2026-11-26 saltando 28/29 (fin de semana) y 30 (feriado):
+        // 27 (1), 1 (2), 2 (3), 3 (4), 4 (5) -> 2026-12-04.
+        var sinProrroga = DebidaDiligencia.CalcularFechaLimiteVerificacion(inicio, 0, [feriado]);
+        Assert.True(sinProrroga.EsExito);
+        Assert.Equal(new DateOnly(2026, 12, 4), sinProrroga.Valor);
+
+        // Con +3 días de prórroga UAFE (8 días término total):
+        // 5/6 fin de semana; 7 (6), 8 (7), 9 (8) -> 2026-12-09.
+        var conProrroga = DebidaDiligencia.CalcularFechaLimiteVerificacion(inicio, 3, [feriado]);
+        Assert.True(conProrroga.EsExito);
+        Assert.Equal(new DateOnly(2026, 12, 9), conProrroga.Valor);
+
+        Assert.Equal("E-PLA-PRORROGA-UAFE", DebidaDiligencia.CalcularFechaLimiteVerificacion(inicio, -1).Error.Codigo);
+        Assert.Equal("E-PLA-PRORROGA-UAFE", DebidaDiligencia.CalcularFechaLimiteVerificacion(inicio, 4).Error.Codigo);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-44/CA-1")]
+    [Trait("Criterio", "SCRUM-44/CA-2")]
+    [Trait("Criterio", "SCRUM-44/CA-3")]
+    public void IniciarDiligencia_AplicaReglasSimplificadaVsReforzadaYSuspensionPorListas()
+    {
+        var fecha = new DateOnly(2026, 11, 26);
+        var analista = Guid.CreateVersion7();
+        var contraparte = Contraparte.Crear(Guid.CreateVersion7(), Guid.CreateVersion7(), "SOCIO", 12, 12, fecha).Valor;
+
+        Assert.Equal(
+            "E-PLA-DILIGENCIA-TIPO",
+            contraparte.IniciarDiligencia(Guid.CreateVersion7(), "ESTANDAR", "VINCULACION", "Medidas", fecha, 0, false, false, false, analista).Error.Codigo);
+
+        Assert.Equal(
+            "E-PLA-DILIGENCIA-REFORZADA-REQUERIDA",
+            contraparte.IniciarDiligencia(Guid.CreateVersion7(), "SIMPLIFICADA", "VINCULACION", "Medidas", fecha, 0, false, esPep: true, false, analista).Error.Codigo);
+
+        Assert.Equal(
+            "E-PLA-DILIGENCIA-REFORZADA-REQUERIDA",
+            contraparte.IniciarDiligencia(Guid.CreateVersion7(), "SIMPLIFICADA", "VINCULACION", "Medidas", fecha, 0, false, false, existeSospecha: true, analista).Error.Codigo);
+
+        var suspendida = contraparte.IniciarDiligencia(Guid.CreateVersion7(), "SIMPLIFICADA", "VINCULACION", "Bloqueo", fecha, 0, coincidenciaEnListas: true, false, false, analista);
+        Assert.True(suspendida.EsExito);
+        Assert.True(suspendida.Valor.BloqueaOperaciones);
+        Assert.Equal("NO_CONFORME", suspendida.Valor.Resultado);
+        Assert.Equal("E-PLA-DILIGENCIA-BLOQUEADA", suspendida.Valor.Concluir(false).Error.Codigo);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-44/CA-3")]
+    public void DeclaracionPepCrear_ValidaCategoriaVigenciaYCamposObligatorios()
+    {
+        var desde = new DateOnly(2026, 1, 1);
+        var valida = DeclaracionPep.Crear(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            "pep_nacional",
+            "Asambleísta",
+            "Asamblea Nacional",
+            Guid.CreateVersion7(),
+            "Remuneración pública documentada",
+            desde,
+            null,
+            "Cónyuge");
+        Assert.True(valida.EsExito);
+        Assert.Equal("PEP_NACIONAL", valida.Valor.Categoria);
+
+        Assert.Equal(
+            "E-PLA-PEP-CATEGORIA",
+            DeclaracionPep.Crear(Guid.CreateVersion7(), Guid.CreateVersion7(), "OTRA", "Cargo", "Inst", null, "Origen", desde, null, "Ninguno").Error.Codigo);
+
+        Assert.Equal(
+            "E-PLA-PEP-VIGENCIA",
+            DeclaracionPep.Crear(Guid.CreateVersion7(), Guid.CreateVersion7(), "PEP_NACIONAL", "Cargo", "Inst", null, "Origen", desde, desde.AddDays(-1), "Ninguno").Error.Codigo);
+    }
 }
