@@ -99,6 +99,14 @@
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
 
+    <dialogos:CapaDialogo x:Name="ModalReferencia" AnchoPreferido="620"
+                         IsVisible="{Binding CatalogosActiva.MostrarReferencia, FallbackValue=False}"
+                         ComandoCerrar="{Binding CatalogosActiva.CancelarReferenciaCommand}">
+      <dialogos:SuperficieModal>
+        <pan:DialogoRegistrarReferencia DataContext="{Binding CatalogosActiva}" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+
     <!-- Notificación flotante con cierre automático (1:1 con MainShellView). -->
     <Border x:Name="NotificacionFlotante"
             ZIndex="1200"
@@ -160,6 +168,7 @@
           <Binding Path="!#PanelRolesUsuario.IsVisible" />
           <Binding Path="!#PanelAltaAhorro.IsVisible" />
           <Binding Path="!#SuperficieAccionAhorro.IsVisible" />
+          <Binding Path="!#ModalReferencia.IsVisible" />
         </MultiBinding>
       </Grid.IsEnabled>
       <navc:BarraLateral x:Name="BarraLateralPrincipal"

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -26,6 +27,12 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
 
     [ObservableProperty]
     public partial IReadOnlyList<CatalogoExternoDatosContrato> Catalogos { get; private set; } = [];
+
+    /// <summary>Paginación local de los catálogos de la consulta vigente.</summary>
+    public PaginadorLista<CatalogoExternoDatosContrato> PaginadorCatalogos { get; } = new();
+
+    partial void OnCatalogosChanged(IReadOnlyList<CatalogoExternoDatosContrato> value) =>
+        PaginadorCatalogos.RefrescarFuente(value);
 
     partial void OnCodigoEnteChanged(string value)
     {
@@ -91,13 +98,21 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
         }
     }
 
-    protected override void AlCambiarUsuario() => ConsultarCommand.Cancel();
+    protected override void AlCambiarUsuario() => CancelarOperacionesCatalogos();
 
-    protected override void AlLiberar() => ConsultarCommand.Cancel();
+    protected override void AlLiberar() => CancelarOperacionesCatalogos();
 
     protected override void LimpiarFormulario()
     {
         CodigoEnte = string.Empty;
         Catalogos = [];
+        LimpiarReferencia();
+    }
+
+    private void CancelarOperacionesCatalogos()
+    {
+        ConsultarCommand.Cancel();
+        ConfirmarReferenciaCommand.Cancel();
+        VerificarCommand.Cancel();
     }
 }

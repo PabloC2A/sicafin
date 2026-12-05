@@ -93,6 +93,7 @@ public sealed partial class MainWindowViewModel
     private bool ModalAbiertoEnCarcasa() =>
         UsuariosActiva is { MostrarModalNuevoUsuario: true } or { MostrarPanelRoles: true }
         || ProductosAhorroActiva is { MostrarEditorProducto: true } or { AccionCambio: not null }
+        || CatalogosActiva is { MostrarReferencia: true }
         || SuplenciaActiva is { MostrarCierre: true };
 
     private void IniciarCierreAutomaticoNotificacion()

@@ -11,7 +11,14 @@
     <StackPanel Margin="24,24,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Catálogos externos"
                                RutaNavegacion="Inicio › Administración › Sistema › Catálogos externos"
-                               Subtitulo="Consulte las versiones y vigencias de los catálogos registrados por cada ente." />
+                               Subtitulo="Consulte catálogos por ente o registre una tabla de referencia.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button x:Name="NuevaReferencia" Classes="boton-primario" Command="{Binding NuevaReferenciaCommand}"
+                  IsEnabled="{Binding PuedeEditar}">
+            <prim:EtiquetaIcono Icono="Plus" Texto="Registrar tabla de referencia" TamanoIcono="16" />
+          </Button>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
         <StackPanel Spacing="8">
           <TextBlock Text="Filtrar por ente" Classes="encabezado-tarjeta" />
@@ -47,7 +54,7 @@
               </Grid>
             </tablas:TablaEstandar.Encabezado>
             <tablas:TablaEstandar.Filas>
-              <ItemsControl ItemsSource="{Binding Catalogos}">
+              <ItemsControl ItemsSource="{Binding PaginadorCatalogos.Elementos}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="d13:CatalogoExternoDatosContrato">
                     <Border Classes="fila-datos">
@@ -63,6 +70,9 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie>
+              <tablas:PaginacionControl DataContext="{Binding PaginadorCatalogos}" />
+            </tablas:TablaEstandar.Pie>
           </tablas:TablaEstandar>
         </StackPanel>
       </Border>
