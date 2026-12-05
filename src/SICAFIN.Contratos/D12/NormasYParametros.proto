@@ -126,7 +126,78 @@ message ListadoProductosAhorroRespuesta {
   sicafin.comun.v1.Error error = 2;
 }
 
-// Contrato del módulo D12 · Normas y parámetros (SCRUM-38 · CU-D12.1).
+// Posición de imputación para un producto de crédito y canal de pago (SCRUM-65 · CU-D12.3).
+message PosicionImputacionDatos {
+  string producto_id = 1;
+  string canal_id = 2;
+  string componente = 3; // MORA | INTERES | CAPITAL
+  int32 orden = 4;
+}
+
+message CanalPagoDatos {
+  string canal_id = 1;
+  string codigo = 2;
+  string producto_id = 3;
+  string resolucion_id = 4;
+  repeated PosicionImputacionDatos orden_imputacion = 5;
+}
+
+message CanalPagoPublicacionDatos {
+  string canal_id = 1;
+  string codigo = 2;
+  repeated PosicionImputacionDatos orden_imputacion = 3;
+}
+
+message ConfigurarCanalPagoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string codigo_canal = 2;
+  string producto_id = 3;
+  repeated PosicionImputacionDatos orden_imputacion = 4;
+  string resolucion_id = 5;
+}
+
+message ConfigurarCanalPagoRespuesta {
+  bool exito = 1;
+  CanalPagoDatos canal = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ValidarDescuentoRolPagosSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string socio_id = 2;
+  string autorizacion_escrita_archivo_id = 3;
+  int64 remuneracion_informada_centavos = 4;
+  int64 descuento_solicitado_centavos = 5;
+}
+
+message ValidacionDescuentoRolPagosDatos {
+  string canal_id = 1;
+  string socio_id = 2;
+  string autorizacion_escrita_archivo_id = 3;
+  int64 remuneracion_informada_centavos = 4;
+  int64 descuento_solicitado_centavos = 5;
+  int64 descuento_maximo_permitido_centavos = 6;
+  int64 porcentaje_maximo_millonesimas = 7;
+  string fecha_evaluacion = 8; // AAAA-MM-DD
+}
+
+message ValidarDescuentoRolPagosRespuesta {
+  bool exito = 1;
+  ValidacionDescuentoRolPagosDatos validacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarCanalesPagoSolicitud {
+  string producto_id = 1;
+}
+
+message ConsultarCanalesPagoRespuesta {
+  bool exito = 1;
+  repeated CanalPagoPublicacionDatos canales = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Contrato del módulo D12 · Normas y parámetros (SCRUM-38 · CU-D12.1 y SCRUM-65 · CU-D12.3).
 service ServicioNormasYParametros {
   rpc DefinirProductoAhorro (DefinirProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc ActivarProductoAhorro (ActivarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
@@ -134,4 +205,7 @@ service ServicioNormasYParametros {
   rpc RetirarProductoAhorro (RetirarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc FijarTasaAhorro (FijarTasaAhorroSolicitud) returns (TasaAhorroRespuesta);
   rpc ConsultarProductosAhorro (ConsultarProductosAhorroSolicitud) returns (ListadoProductosAhorroRespuesta);
+  rpc ConfigurarCanalPago (ConfigurarCanalPagoSolicitud) returns (ConfigurarCanalPagoRespuesta);
+  rpc ValidarDescuentoRolPagos (ValidarDescuentoRolPagosSolicitud) returns (ValidarDescuentoRolPagosRespuesta);
+  rpc ConsultarCanalesPago (ConsultarCanalesPagoSolicitud) returns (ConsultarCanalesPagoRespuesta);
 }

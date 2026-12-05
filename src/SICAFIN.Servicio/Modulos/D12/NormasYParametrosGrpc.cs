@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using Grpc.Core;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D12;
 using SICAFIN.Contratos.D12;
 using ErrorContrato = SICAFIN.Contratos.Comun.Error;
@@ -7,8 +8,10 @@ using TipoErrorContrato = SICAFIN.Contratos.Comun.TipoError;
 
 namespace SICAFIN.Servicio.Modulos.D12;
 
-/// <summary>Adaptador gRPC de <c>CU-D12.1 Definir producto de ahorro</c> (SCRUM-38).</summary>
-public sealed class NormasYParametrosGrpc(ServicioDefinirProductoDeAhorro servicio)
+/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38 y <c>CU-D12.3</c> SCRUM-65).</summary>
+public sealed class NormasYParametrosGrpc(
+    ServicioDefinirProductoDeAhorro servicio,
+    ServicioConfigurarCanalesDePago? canalesPago = null)
     : ServicioNormasYParametros.ServicioNormasYParametrosBase
 {
     public override async Task<ProductoAhorroRespuesta> DefinirProductoAhorro(
@@ -142,6 +145,158 @@ public sealed class NormasYParametrosGrpc(ServicioDefinirProductoDeAhorro servic
 
         return salida;
     }
+
+    /// <summary>Configura o actualiza un canal de pago y su orden de imputación (<c>SCRUM-65</c>).</summary>
+    public override async Task<ConfigurarCanalPagoRespuesta> ConfigurarCanalPago(
+        ConfigurarCanalPagoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicioCanales = ObtenerServicioCanales();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.ProductoId, "D", out var productoId);
+        _ = Guid.TryParseExact(request.ResolucionId, "D", out var resolucionId);
+
+        var orden = request.OrdenImputacion
+            .Select(p => new PosicionImputacionEntrada(p.Componente, p.Orden))
+            .ToArray();
+
+        var respuesta = await servicioCanales.ConfigurarCanal(
+            new ConfigurarCanalPagoComando(comandoId, request.CodigoCanal, productoId, orden, resolucionId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new ConfigurarCanalPagoRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        var canal = respuesta.Datos!;
+        var datos = new CanalPagoDatos
+        {
+            CanalId = FormatearGuid(canal.CanalId),
+            Codigo = canal.Codigo,
+            ProductoId = FormatearGuid(canal.ProductoId),
+            ResolucionId = FormatearGuid(canal.ResolucionId),
+        };
+        foreach (var pos in canal.OrdenImputacion)
+        {
+            datos.OrdenImputacion.Add(MapearPosicionImputacion(pos));
+        }
+
+        return new ConfigurarCanalPagoRespuesta
+        {
+            Exito = true,
+            Canal = datos,
+        };
+    }
+
+    /// <summary>Valida la autorización escrita y el tope de descuento por rol de pagos (<c>SCRUM-65/CA-2</c>).</summary>
+    public override async Task<ValidarDescuentoRolPagosRespuesta> ValidarDescuentoRolPagos(
+        ValidarDescuentoRolPagosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicioCanales = ObtenerServicioCanales();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.SocioId, "D", out var socioId);
+        var archivoValido = IdentificadorOpcional(request.AutorizacionEscritaArchivoId, out var archivoId);
+        var archivoFinal = archivoValido ? archivoId : Guid.Empty;
+
+        var respuesta = await servicioCanales.ValidarDescuentoRolPagos(
+            new ValidarDescuentoRolPagosComando(
+                comandoId,
+                socioId,
+                archivoFinal,
+                request.RemuneracionInformadaCentavos,
+                request.DescuentoSolicitadoCentavos),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new ValidarDescuentoRolPagosRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        var v = respuesta.Datos!;
+        return new ValidarDescuentoRolPagosRespuesta
+        {
+            Exito = true,
+            Validacion = new ValidacionDescuentoRolPagosDatos
+            {
+                CanalId = FormatearGuid(v.CanalId),
+                SocioId = FormatearGuid(v.SocioId),
+                AutorizacionEscritaArchivoId = FormatearGuid(v.AutorizacionEscritaArchivoId),
+                RemuneracionInformadaCentavos = v.RemuneracionInformadaCentavos,
+                DescuentoSolicitadoCentavos = v.DescuentoSolicitadoCentavos,
+                DescuentoMaximoPermitidoCentavos = v.DescuentoMaximoPermitidoCentavos,
+                PorcentajeMaximoMillonesimas = v.PorcentajeMaximoMillonesimas,
+                FechaEvaluacion = FormatearFecha(v.FechaEvaluacion),
+            },
+        };
+    }
+
+    /// <summary>Consulta los canales de pago y su orden de imputación vigente publicados para socios (<c>SCRUM-65</c>).</summary>
+    public override async Task<ConsultarCanalesPagoRespuesta> ConsultarCanalesPago(
+        ConsultarCanalesPagoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!IdentificadorOpcional(request.ProductoId, out var productoId))
+        {
+            return new ConsultarCanalesPagoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        var servicioCanales = ObtenerServicioCanales();
+        var respuesta = await servicioCanales.ConsultarCanalesPago(productoId, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new ConsultarCanalesPagoRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        var salida = new ConsultarCanalesPagoRespuesta { Exito = true };
+        foreach (var canal in respuesta.Datos!)
+        {
+            var item = new CanalPagoPublicacionDatos
+            {
+                CanalId = FormatearGuid(canal.CanalId),
+                Codigo = canal.Codigo,
+            };
+            foreach (var pos in canal.OrdenImputacion)
+            {
+                item.OrdenImputacion.Add(MapearPosicionImputacion(pos));
+            }
+
+            salida.Canales.Add(item);
+        }
+
+        return salida;
+    }
+
+    private ServicioConfigurarCanalesDePago ObtenerServicioCanales() =>
+        canalesPago ?? throw new InvalidOperationException(
+            "El servicio ServicioConfigurarCanalesDePago no está configurado en NormasYParametrosGrpc.");
+
+    private static PosicionImputacionDatos MapearPosicionImputacion(PosicionImputacionDto pos) => new()
+    {
+        ProductoId = FormatearGuid(pos.ProductoId),
+        CanalId = FormatearGuid(pos.CanalId),
+        Componente = pos.Componente,
+        Orden = pos.Orden,
+    };
+
+    private static ErrorContrato CrearError(ErrorAplicacion error) => new()
+    {
+        Codigo = error.Codigo,
+        Mensaje = error.Mensaje,
+        Tipo = error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+    };
 
     private static bool TryConvertirEvaluacion(
         EvaluacionRiesgoProductoDatos? datos,

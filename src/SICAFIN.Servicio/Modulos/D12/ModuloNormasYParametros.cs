@@ -1,17 +1,27 @@
-﻿using SICAFIN.Aplicacion.D12;
+﻿using Microsoft.Extensions.DependencyInjection.Extensions;
+using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.D12;
+using SICAFIN.Aplicacion.Puertos.NormasYParametros;
+using SICAFIN.Infraestructura.Datos.Repositorios.NormasYParametros;
 using SICAFIN.Infraestructura.Datos.Repositorios.ProductosYAhorro;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D12;
 
-/// <summary>Registra el módulo D12 de Normas y parámetros (<c>CU-D12.1</c>).</summary>
+/// <summary>Registra el módulo D12 de Normas y parámetros (<c>CU-D12.1</c> y <c>CU-D12.3</c>).</summary>
 public sealed class ModuloNormasYParametros : IModuloServicio
 {
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
+        ArgumentNullException.ThrowIfNull(servicios);
+        ArgumentNullException.ThrowIfNull(configuracion);
+
+        servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.AddScoped<IProductoFinancieroRepositorio, ProductoFinancieroRepositorio>();
         servicios.AddScoped<IComponenteAhorroRepositorio, ComponenteAhorroRepositorio>();
+        servicios.AddScoped<ICanalPagoRepositorio, CanalPagoRepositorio>();
         servicios.AddScoped<ServicioDefinirProductoDeAhorro>();
+        servicios.AddScoped<ServicioConfigurarCanalesDePago>();
     }
 
     public void MapearEndpoints(IEndpointRouteBuilder endpoints) =>
