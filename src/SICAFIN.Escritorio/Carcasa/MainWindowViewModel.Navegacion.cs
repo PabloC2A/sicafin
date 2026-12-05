@@ -67,13 +67,15 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Opciones de Sistema dentro de Administración, en orden de presentación.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminSistema =>
-        [.. Pantallas.Where(p => p is PantallaCrearRolViewModel or PantallaListasControlViewModel
+        [.. Pantallas.Where(p => p is PantallaCrearRolViewModel or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel
                 or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel)
             .OrderBy(p => p switch
             {
                 PantallaCrearRolViewModel => 0,
                 PantallaCatalogosExternosViewModel => 2,
                 PantallaCargarCatalogoViewModel => 3,
+                PantallaListasControlViewModel => 5,
+                PantallaFactoresRiesgoViewModel => 6,
                 _ => 4,
             })];
 
@@ -104,7 +106,7 @@ public sealed partial class MainWindowViewModel
             {
                 PantallaUsuariosViewModel or PantallaSuplenciaViewModel => PantallasAdminSeguridad,
                 PantallaInstitucionViewModel => PantallasAdminOrganizacion,
-                PantallaCrearRolViewModel or PantallaListasControlViewModel or PantallaCatalogosExternosViewModel
+                PantallaCrearRolViewModel or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaCatalogosExternosViewModel
                     or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel => PantallasAdminSistema,
                 PantallaNormativaViewModel => PantallasAdminProductos,
                 _ => [],
@@ -129,6 +131,7 @@ public sealed partial class MainWindowViewModel
             or PantallaSuplenciaViewModel
             or PantallaInstitucionViewModel
             or PantallaListasControlViewModel
+            or PantallaFactoresRiesgoViewModel
             or PantallaCatalogosExternosViewModel
             or PantallaCargarCatalogoViewModel
             or PantallaConsultarTraduccionViewModel

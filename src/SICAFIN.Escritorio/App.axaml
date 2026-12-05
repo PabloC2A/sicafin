@@ -22,6 +22,9 @@
     <material:MaterialIconStyles />
   </Application.Styles>
   <Application.DataTemplates>
+    <DataTemplate DataType="pan:PantallaFactoresRiesgoViewModel">
+      <pan:PantallaFactoresRiesgo />
+    </DataTemplate>
     <DataTemplate DataType="pan:PantallaListasControlViewModel">
       <pan:PantallaListasControl />
     </DataTemplate>

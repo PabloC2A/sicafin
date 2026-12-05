@@ -20,15 +20,16 @@ public sealed class ListasDeControlEscritorioPruebas
     private const string Permiso = "d11.mantener_listas_factores_y_senales_de_alerta";
 
     [Theory]
-    [InlineData("OFICIAL_CUMPLIMIENTO", true)]
-    [InlineData("OFICIAL_CUMPLIMIENTO", false)]
-    [InlineData("ADMINISTRADOR_SISTEMA", true)]
+    [InlineData("OFICIAL_CUMPLIMIENTO", true, false)]
+    [InlineData("OFICIAL_CUMPLIMIENTO", true, true)]
+    [InlineData("OFICIAL_CUMPLIMIENTO", false, false)]
+    [InlineData("ADMINISTRADOR_SISTEMA", true, false)]
     [Trait("Criterio", "SCRUM-89/CA-1")]
     [Trait("Criterio", "SCRUM-89/CA-2")]
-    public Task Listas_RespetaAccesoYCapturaLaVersionSinReenviar(string rol, bool permiso) =>
+    public Task Listas_RespetaAccesoYCapturaLaVersionSinReenviar(string rol, bool permiso, bool directa) =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
-            using var transporte = new Transporte(rol, permiso);
+            using var transporte = new Transporte(rol, permiso) { Directa = directa };
             using var composicion = new Composicion(transporte);
             var modelo = composicion.ModeloPrincipal;
             var acceso = Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
@@ -61,10 +62,20 @@ public sealed class ListasDeControlEscritorioPruebas
                 Assert.Equal(0, transporte.Altas);
                 fecha.SelectedDate = new DateTime(2026, 11, 30);
                 await comando.ExecuteAsync(null);
-                Assert.True(modelo.PuedeVerificarCaptura);
                 Assert.Equal(1, transporte.Altas);
                 Assert.Equal("Fuente sintética", transporte.Fuente);
                 Assert.Equal("2026-11-30", transporte.Fecha);
+                if (directa)
+                {
+                    Assert.False(modelo.PuedeVerificarCaptura);
+                    Assert.Equal(0, transporte.Consultas);
+                    Assert.Null(fuente.Text);
+                    Assert.Null(fecha.SelectedDate);
+                    Assert.Contains(transporte.ListaId, Assert.IsAssignableFrom<PantallaEscrituraViewModel>(pantalla).Mensaje, StringComparison.Ordinal);
+                    return;
+                }
+
+                Assert.True(modelo.PuedeVerificarCaptura);
                 transporte.Confirmar = true;
                 transporte.Tabla = "pla_factor_riesgo";
                 await modelo.VerificarCapturaCommand.ExecuteAsync(null);
@@ -82,10 +93,78 @@ public sealed class ListasDeControlEscritorioPruebas
             }
         });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Criterio", "SCRUM-89/CA-1")]
+    public Task Factores_RegistraSoloElFactorConPesoEnteroYVersionCero(bool perderRespuesta) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new Transporte("OFICIAL_CUMPLIMIENTO", true) { Factor = true, PerderFactor = perderRespuesta };
+            using var composicion = new Composicion(transporte);
+            var modelo = composicion.ModeloPrincipal;
+            var acceso = Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
+            acceso.NombreUsuario = "cumplimiento.prueba";
+            acceso.Contrasenia = "ClaveSintetica";
+            await acceso.IniciarSesionCommand.ExecuteAsync(null);
+            var pantalla = Assert.Single(modelo.PantallasAdminSistema, p => p.Titulo == "Factores de riesgo");
+            Assert.DoesNotContain(pantalla, modelo.PantallasBarraLateral);
+            modelo.AbrirPantallaCommand.Execute(pantalla);
+            var ventana = composicion.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                T Control<T>(string nombre) where T : Avalonia.Controls.Control =>
+                    Assert.Single(ventana.GetVisualDescendants().OfType<T>(), x => x.Name == nombre);
+                var dimension = Control<ComboBox>("DimensionFactor");
+                var descripcion = Control<TextBox>("DescripcionFactor");
+                var peso = Control<TextBox>("PesoFactor");
+                var version = Control<TextBox>("VersionMetodologia");
+                var guardar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Control<Button>("RegistrarFactor").Command);
+                dimension.SelectedIndex = 2;
+                descripcion.Text = " Factor sintético ";
+                version.Text = "0";
+                peso.Text = "1,5";
+                await guardar.ExecuteAsync(null);
+                Assert.Equal(0, transporte.Altas);
+                peso.Text = "1000000000";
+                await guardar.ExecuteAsync(null);
+                Assert.Equal(0, transporte.Altas);
+                peso.Text = "999999999";
+                await guardar.ExecuteAsync(null);
+                if (perderRespuesta)
+                {
+                    Assert.True(modelo.PuedeVerificarCaptura);
+                    transporte.Confirmar = true;
+                    await modelo.VerificarCapturaCommand.ExecuteAsync(null);
+                    Assert.True(modelo.PuedeVerificarCaptura);
+                    transporte.Tabla = "pla_factor_riesgo";
+                    await modelo.VerificarCapturaCommand.ExecuteAsync(null);
+                }
+                Assert.Equal(1, transporte.Altas);
+                Assert.Equal(perderRespuesta ? 3 : 0, transporte.Consultas);
+                Assert.False(modelo.PuedeVerificarCaptura);
+                Assert.Contains(transporte.ListaId, Assert.IsAssignableFrom<PantallaEscrituraViewModel>(pantalla).Mensaje, StringComparison.Ordinal);
+                Assert.Null(descripcion.Text);
+                Assert.Null(peso.Text);
+                Assert.Null(version.Text);
+                Assert.Null(dimension.SelectedItem);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
     private sealed class Transporte(string rol, bool permiso) : HttpMessageHandler
     {
         private string? _comando;
         public int Altas { get; private set; }
+        public int Consultas { get; private set; }
+        public bool Factor { get; init; }
+        public bool PerderFactor { get; init; }
+        public bool Directa { get; init; }
         public string Fuente { get; private set; } = string.Empty;
         public string Fecha { get; private set; } = string.Empty;
         public bool Confirmar { get; set; }
@@ -115,16 +194,33 @@ public sealed class ListasDeControlEscritorioPruebas
                 var solicitud = Mensaje("D11.MantenerElementoDeLavadoSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
                 _comando = (string)Campo((IMessage)Campo(solicitud, "comando_id")!, "valor")!;
                 Assert.Equal(7, Guid.Parse(_comando).Version);
+                if (Factor)
+                {
+                    Assert.Null(Campo(solicitud, "lista_control"));
+                    Assert.Null(Campo(solicitud, "senal_alerta"));
+                    var factor = Assert.IsAssignableFrom<IMessage>(Campo(solicitud, "factor_riesgo"));
+                    Assert.Equal(3, Convert.ToInt32(Campo(factor, "dimension"), System.Globalization.CultureInfo.InvariantCulture));
+                    Assert.Equal("Factor sintético", Campo(factor, "descripcion"));
+                    Assert.Equal(0, Campo(factor, "metodologia_version"));
+                    Assert.Equal(999_999_999L, Campo(Assert.IsAssignableFrom<IMessage>(Campo(factor, "peso")), "millonesimas"));
+                    Altas++;
+                    return PerderFactor
+                        ? Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta"), "2")
+                        : Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta", ("exito", true), ("elemento_id", ListaId)));
+                }
                 Assert.Null(Campo(solicitud, "factor_riesgo"));
                 Assert.Null(Campo(solicitud, "senal_alerta"));
                 var lista = Assert.IsAssignableFrom<IMessage>(Campo(solicitud, "lista_control"));
                 Fuente = (string)Campo(lista, "fuente")!;
                 Fecha = (string)Campo(lista, "fecha_version")!;
                 Altas++;
-                return Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta"), "2");
+                return Directa
+                    ? Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta", ("exito", true), ("elemento_id", ListaId)))
+                    : Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta"), "2");
             }
 
             Assert.Equal("ConsultarEstadoComando", metodo);
+            Consultas++;
             var consulta = Mensaje("Comun.ConsultaEstadoComandoSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
             Assert.Equal(_comando, Campo((IMessage)Campo(consulta, "comando_id")!, "valor"));
             var json = System.Text.Json.JsonSerializer.Serialize(new { elementoId = ListaId, huella = new string('a', 64) });
