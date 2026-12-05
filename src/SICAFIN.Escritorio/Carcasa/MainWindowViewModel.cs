@@ -63,7 +63,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Pantalla actualmente desplegada en la región de contenido.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado), nameof(TituloPantallaActiva), nameof(ModuloPantallaActiva), nameof(SuplenciaActiva), nameof(UsuariosActiva))]
+    [NotifyPropertyChangedFor(nameof(ContenidoHabilitado), nameof(TituloPantallaActiva), nameof(ModuloPantallaActiva), nameof(SuplenciaActiva), nameof(UsuariosActiva), nameof(ProductosAhorroActiva))]
     [NotifyPropertyChangedFor(nameof(EsModuloInstitucion), nameof(EsModuloContabilidad), nameof(EsModuloAdministracion))]
     public partial IPantalla? PantallaActiva { get; set; }
 
@@ -72,6 +72,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Pantalla de usuarios que presenta formularios sobre la carcasa.</summary>
     public PantallaUsuariosViewModel? UsuariosActiva => PantallaActiva as PantallaUsuariosViewModel;
+
+    /// <summary>Pantalla de productos de ahorro que presenta formularios en la carcasa.</summary>
+    public PantallaNormativaViewModel? ProductosAhorroActiva => PantallaActiva as PantallaNormativaViewModel;
 
     /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>
     [ObservableProperty]

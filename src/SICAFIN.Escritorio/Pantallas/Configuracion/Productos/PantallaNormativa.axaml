@@ -1,13 +1,24 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaNormativa"
              x:DataType="pan:PantallaNormativaViewModel">
   <DockPanel>
-    <StackPanel DockPanel.Dock="Top" Margin="24,16,24,12" Spacing="8">
-      <TextBlock Text="Productos de ahorro" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" />
-      <TextBlock Text="Consulte el estado, el saldo mínimo y las tasas nominales anuales registradas."
-                 TextWrapping="Wrap" />
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,12"
+                             Titulo="Productos de ahorro" RutaNavegacion="Inicio › Administración › Productos › Ahorros"
+                             Subtitulo="Consulte las condiciones de ahorro y gestione cada producto según su estado.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button x:Name="NuevoProductoAhorro" Classes="boton-primario"
+                Command="{Binding NuevoProductoCommand}" IsEnabled="{Binding PuedeEditar}"
+                AutomationProperties.Name="Nuevo producto de ahorro">
+          <prim:EtiquetaIcono Icono="Plus" Texto="Nuevo producto de ahorro" TamanoIcono="16" />
+        </Button>
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+    <StackPanel DockPanel.Dock="Top" Margin="24,0,24,12" Spacing="8">
       <WrapPanel IsEnabled="{Binding PuedeEditar}" Orientation="Horizontal">
         <CheckBox x:Name="SoloActivos" Content="Solo activos" Margin="0,0,16,0"
                   IsChecked="{Binding SoloActivos, Mode=TwoWay}" />
@@ -18,38 +29,57 @@
                            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                            AutomationProperties.LiveSetting="Polite" />
     </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <ItemsControl Margin="24,0,24,12" ItemsSource="{Binding Productos}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="pan:FilaProductoAhorro">
-            <Border Margin="0,0,0,12" Padding="20" CornerRadius="12" BorderThickness="1"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
-              <StackPanel Spacing="8">
-                <TextBlock Text="{Binding Nombre}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                  <TextBlock Text="{Binding Codigo}" />
-                  <TextBlock Text="{Binding Estado}" />
-                </StackPanel>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                  <StackPanel>
-                    <TextBlock Text="Monto mínimo de apertura" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding MinimoApertura}" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <tablas:TablaEstandar Margin="24,0,24,16" AnchoMinimoContenido="900"
+                          IsVisible="{Binding PaginadorProductos.HayResultados}">
+      <tablas:TablaEstandar.Encabezado>
+        <Grid ColumnDefinitions="2*,105,115,105,2*,205" ColumnSpacing="12">
+          <TextBlock Text="PRODUCTO" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="1" Text="ESTADO" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="2" Text="APERTURA" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="3" Text="SALDO MÍNIMO" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="4" Text="TASA ANUAL Y VIGENCIA" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" />
+        </Grid>
+      </tablas:TablaEstandar.Encabezado>
+      <tablas:TablaEstandar.Filas>
+        <ItemsControl ItemsSource="{Binding PaginadorProductos.Elementos}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="pan:FilaProductoAhorro">
+              <Border Classes="fila-datos">
+                <Grid ColumnDefinitions="2*,105,115,105,2*,205" ColumnSpacing="12">
+                  <StackPanel Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Codigo}" Classes="texto-secundario" TextWrapping="Wrap" />
                   </StackPanel>
-                  <StackPanel Grid.Column="1">
-                    <TextBlock Text="Saldo mínimo" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding SaldoMinimo}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding Estado}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="{Binding MinimoApertura}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="3" Text="{Binding SaldoMinimo}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <SelectableTextBlock Grid.Column="4" Text="{Binding Tasas}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <WrapPanel Grid.Column="5"
+                             IsEnabled="{Binding $parent[pan:PantallaNormativa].((pan:PantallaNormativaViewModel)DataContext).PuedeEditar}">
+                    <Button x:Name="ActivarAhorro" Classes="boton-secundario" Content="Activar" Margin="0,0,6,4"
+                            Command="{Binding $parent[pan:PantallaNormativa].((pan:PantallaNormativaViewModel)DataContext).ActivarCommand}"
+                            CommandParameter="{Binding}" IsVisible="{Binding PuedeActivar}" />
+                    <Button x:Name="SuspenderAhorro" Classes="boton-secundario" Content="Suspender" Margin="0,0,6,4"
+                            Command="{Binding $parent[pan:PantallaNormativa].((pan:PantallaNormativaViewModel)DataContext).SuspenderCommand}"
+                            CommandParameter="{Binding}" IsVisible="{Binding PuedeSuspender}" />
+                    <Button x:Name="FijarTasaAhorro" Classes="boton-secundario" Content="Fijar tasa" Margin="0,0,6,4"
+                            Command="{Binding $parent[pan:PantallaNormativa].((pan:PantallaNormativaViewModel)DataContext).FijarTasaCommand}"
+                            CommandParameter="{Binding}" IsVisible="{Binding PuedeFijarTasa}" />
+                    <Button x:Name="RetirarAhorro" Classes="boton-precaucion" Content="Retirar" Margin="0,0,6,4"
+                            Command="{Binding $parent[pan:PantallaNormativa].((pan:PantallaNormativaViewModel)DataContext).RetirarCommand}"
+                            CommandParameter="{Binding}" IsVisible="{Binding PuedeRetirar}" />
+                    <TextBlock Text="Sin acciones" Classes="texto-secundario" IsVisible="{Binding SinAcciones}" />
+                  </WrapPanel>
                 </Grid>
-                <StackPanel>
-                  <TextBlock Text="Tasas nominales anuales y vigencias" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  <SelectableTextBlock Text="{Binding Tasas}" TextWrapping="Wrap" />
-                </StackPanel>
-              </StackPanel>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </ScrollViewer>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </tablas:TablaEstandar.Filas>
+      <tablas:TablaEstandar.Pie>
+        <tablas:PaginacionControl DataContext="{Binding PaginadorProductos}" />
+      </tablas:TablaEstandar.Pie>
+    </tablas:TablaEstandar>
   </DockPanel>
 </UserControl>

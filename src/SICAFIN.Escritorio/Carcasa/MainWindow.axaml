@@ -83,6 +83,21 @@
         <pan:PanelRolesUsuario x:Name="FormularioRolesUsuario" DataContext="{Binding UsuariosActiva}" />
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
+    <dialogos:CapaDialogo x:Name="PanelAltaAhorro" Lateral="True"
+                         IsVisible="{Binding ProductosAhorroActiva.MostrarEditorProducto, FallbackValue=False}"
+                         ComandoCerrar="{Binding ProductosAhorroActiva.CancelarAltaCommand}">
+      <dialogos:SuperficieModal>
+        <pan:EditorProductoAhorro DataContext="{Binding ProductosAhorroActiva}" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+    <dialogos:CapaDialogo x:Name="SuperficieAccionAhorro" AnchoPreferido="580"
+                         Lateral="{Binding ProductosAhorroActiva.MostrarDrawerActivacion, FallbackValue=False}"
+                         IsVisible="{Binding ProductosAhorroActiva.MostrarFormularioCambio, FallbackValue=False}"
+                         ComandoCerrar="{Binding ProductosAhorroActiva.CancelarCambioCommand}">
+      <dialogos:SuperficieModal>
+        <pan:DialogoAccionAhorro DataContext="{Binding ProductosAhorroActiva}" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
 
     <!-- Notificación flotante con cierre automático (1:1 con MainShellView). -->
     <Border x:Name="NotificacionFlotante"
@@ -143,6 +158,8 @@
           <Binding Path="!#ModalCerrarSuplencia.IsVisible" />
           <Binding Path="!#ModalNuevoUsuario.IsVisible" />
           <Binding Path="!#PanelRolesUsuario.IsVisible" />
+          <Binding Path="!#PanelAltaAhorro.IsVisible" />
+          <Binding Path="!#SuperficieAccionAhorro.IsVisible" />
         </MultiBinding>
       </Grid.IsEnabled>
       <navc:BarraLateral x:Name="BarraLateralPrincipal"

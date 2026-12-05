@@ -3,12 +3,16 @@ using System.Collections;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles.Dialogos;
+using SICAFIN.Escritorio.Controles.Formularios;
+using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Pruebas.Comun;
@@ -31,6 +35,86 @@ public sealed class NormativaEscritorioPruebas
             Assert.DoesNotContain(composicion.ModeloPrincipal.Pantallas, p => p is PantallaNormativaViewModel);
         });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Criterio", "SCRUM-38/CA-5")]
+    [Trait("Criterio", "SCRUM-38/CA-7")]
+    public Task Normativa_AltaUsaContratoExactoYConservaCapturaSiSePierdeLaRespuesta(bool recuperar) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var transporte = new Transporte("REPRESENTANTE_LEGAL", true) { PerderRespuestaAlta = recuperar };
+            using var composicion = new Composicion(transporte);
+            await EntrarAsync(composicion);
+            var pantalla = Assert.Single(composicion.ModeloPrincipal.Pantallas.OfType<PantallaNormativaViewModel>());
+            await ConVistaAsync(composicion, pantalla, async ventana =>
+            {
+                var nuevo = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "NuevoProductoAhorro");
+                nuevo.Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                var panel = Assert.Single(ventana.GetVisualDescendants().OfType<CapaDialogo>(), c => c.Name == "PanelAltaAhorro");
+                Assert.True(panel.Lateral && panel.IsEffectivelyVisible);
+
+                void CambiarTexto(string nombre, string valor) =>
+                    Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(), t => t.Name == nombre).Text = valor;
+
+                CambiarTexto("CodigoProductoAhorro", "AHO-NUEVO");
+                CambiarTexto("NombreProductoAhorro", "Ahorro de prueba");
+                CambiarTexto("MinimoAperturaAhorro", "15,00");
+                CambiarTexto("SaldoMinimoAhorro", "5.01");
+                CambiarTexto("TasaInicialAhorro", "4,01234");
+                var resolucion = Guid.CreateVersion7();
+                CambiarTexto("ResolucionProductoAhorro", resolucion.ToString("D"));
+                Assert.Single(ventana.GetVisualDescendants().OfType<CampoFecha>(), f => f.Name == "VigenciaProductoAhorro")
+                    .SelectedDate = new DateTime(2026, 11, 28);
+                var guardar = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "GuardarProductoAhorro");
+                var comando = Assert.IsAssignableFrom<IAsyncRelayCommand>(guardar.Command);
+                await comando.ExecuteAsync(null);
+                Assert.Empty(transporte.Altas);
+                Assert.True(guardar.IsEffectivelyVisible);
+                Assert.Contains("Tasa", pantalla.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+                CambiarTexto("TasaInicialAhorro", "4,0123");
+                if (recuperar)
+                {
+                    CambiarTexto("AporteProductoAhorro", "0");
+                    Assert.Single(ventana.GetVisualDescendants().OfType<ComboBox>(), c => c.Name == "PeriodicidadProductoAhorro")
+                        .SelectedIndex = 1;
+                }
+                await comando.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                if (recuperar)
+                {
+                    Assert.True(guardar.IsEffectivelyVisible);
+                    Assert.False(guardar.IsEffectivelyEnabled);
+                    Assert.True(composicion.ModeloPrincipal.PuedeVerificarCaptura);
+                    var cantidadEnvios = transporte.Altas.Count;
+                    transporte.ConfirmarAlta = true;
+                    await pantalla.VerificarCommand.ExecuteAsync(null);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(cantidadEnvios, transporte.Altas.Count);
+                    Assert.False(composicion.ModeloPrincipal.PuedeVerificarCaptura);
+                }
+                Assert.NotEmpty(transporte.Altas);
+                var alta = transporte.Altas[0];
+                Assert.All(transporte.Altas, intento => Assert.Equal(alta, intento));
+                Assert.Equal(7, Guid.Parse(Campo<string>(Campo<IMessage>(alta, "comando_id"), "valor")).Version);
+                Assert.Equal("AHO-NUEVO", Campo<string>(alta, "codigo"));
+                Assert.Equal("Ahorro de prueba", Campo<string>(alta, "nombre"));
+                Assert.Equal(1500, Campo<long>(alta, "monto_minimo_apertura_centavos"));
+                Assert.Equal(501, Campo<long>(alta, "saldo_minimo_centavos"));
+                Assert.Equal(40_123, Campo<long>(alta, "tasa_nominal_anual_millonesimas"));
+                Assert.Equal("2026-11-28", Campo<string>(alta, "vigente_desde"));
+                Assert.Equal(resolucion.ToString("D"), Campo<string>(alta, "resolucion_id"));
+                Assert.False(Campo<bool>(alta, "activar_al_definir"));
+                Assert.Equal(recuperar, alta.Descriptor.FindFieldByName("aporte_periodico_centavos").Accessor.HasValue(alta));
+                Assert.Equal(0, Campo<long>(alta, "aporte_periodico_centavos"));
+                Assert.Equal(recuperar ? "MENSUAL" : string.Empty, Campo<string>(alta, "periodicidad"));
+                Assert.Contains(transporte.ProductoId, pantalla.Mensaje, StringComparison.Ordinal);
+                Assert.False(guardar.IsEffectivelyVisible);
+            });
+        });
+
     [Fact]
     public Task Normativa_ConsultaPorGrpcYMuestraImportesTasasYEstadosSinConservarFilasAnteriores() =>
         SesionAvalonia.EjecutarAsync(async () =>
@@ -49,6 +133,8 @@ public sealed class NormativaEscritorioPruebas
 
                 await consultar.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
+                var paginacion = Assert.Single(ventana.GetVisualDescendants().OfType<PaginacionControl>());
+                Assert.True(paginacion.IsEffectivelyVisible);
                 Assert.Contains("Ahorro a la vista", Textos(ventana));
                 Assert.Contains("Activo", Textos(ventana));
                 Assert.Contains("USD 15,00", Textos(ventana));
@@ -59,6 +145,7 @@ public sealed class NormativaEscritorioPruebas
                 transporte.Salida = "vacio";
                 await consultar.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
+                Assert.False(paginacion.IsEffectivelyVisible);
                 Assert.Contains("No encontramos productos de ahorro activos.", Textos(ventana));
                 Assert.DoesNotContain("Ahorro a la vista", Textos(ventana));
 
@@ -72,6 +159,154 @@ public sealed class NormativaEscritorioPruebas
                 Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
                 Assert.False(modelo.EstaAutenticado);
                 Assert.Equal([false, true, true, true], transporte.Filtros);
+            });
+        });
+
+    [Theory]
+    [InlineData("Activar", "EN_EVALUACION", false, false)]
+    [InlineData("Activar", "SUSPENDIDO", true, false)]
+    [InlineData("Suspender", "ACTIVO", true, false)]
+    [InlineData("Retirar", "SUSPENDIDO", true, false)]
+    [InlineData("FijarTasa", "ACTIVO", true, false)]
+    [InlineData("FijarTasa", "ACTIVO", true, true)]
+    [Trait("Criterio", "SCRUM-38/CA-2")]
+    [Trait("Criterio", "SCRUM-38/CA-3")]
+    [Trait("Criterio", "SCRUM-38/CA-4")]
+    [Trait("Criterio", "SCRUM-38/CA-5")]
+    [Trait("Criterio", "SCRUM-38/CA-7")]
+    public Task Normativa_OperaElProductoConsultadoConElFormularioCorrespondiente(
+        string accion, string estado, bool evaluacionExistente, bool recuperar) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new Transporte("REPRESENTANTE_LEGAL", true)
+            {
+                Estado = estado,
+                EvaluacionExistente = evaluacionExistente,
+                PerderRespuestaCambio = recuperar,
+            };
+            using var composicion = new Composicion(transporte);
+            await EntrarAsync(composicion);
+            var pantalla = Assert.Single(composicion.ModeloPrincipal.Pantallas.OfType<PantallaNormativaViewModel>());
+            await ConVistaAsync(composicion, pantalla, async ventana =>
+            {
+                T Visible<T>(string nombre) where T : Control => Assert.Single(
+                    ventana.GetVisualDescendants().OfType<T>(), c => c.Name == nombre && c.IsEffectivelyVisible);
+                await Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConsultarAhorro").Command).ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Visible<Button>(accion + "Ahorro").Command!.Execute(Visible<Button>(accion + "Ahorro").CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                var drawer = accion == "Activar" && !evaluacionExistente;
+                Assert.Equal(drawer, Visible<CapaDialogo>("SuperficieAccionAhorro").Lateral);
+                Assert.False(Visible<Button>("MenuAdministracion").IsEffectivelyEnabled);
+                var resolucion = Guid.CreateVersion7().ToString("D");
+                Visible<TextBox>("ResolucionAccionAhorro").Text = resolucion;
+                var aceptar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConfirmarAccionAhorro").Command);
+                if (drawer)
+                {
+                    Visible<TextBox>("RiesgosAhorro").Text = "Riesgo sintético";
+                    Visible<ComboBox>("NivelRiesgoAhorro").SelectedIndex = 0;
+                    Visible<TextBox>("ControlesAhorro").Text = "Control sintético";
+                    Visible<CampoFecha>("FechaEvaluacionAhorro").SelectedDate = new DateTime(2026, 11, 27);
+                }
+                if (accion == "Retirar")
+                {
+                    Visible<CheckBox>("IndicarFechaRetiroAhorro").IsChecked = true;
+                    Dispatcher.UIThread.RunJobs();
+                    await aceptar.ExecuteAsync(null);
+                    Assert.Empty(transporte.Cambios);
+                    Visible<CampoFecha>("FechaAccionAhorro").SelectedDate = new DateTime(2026, 12, 31);
+                }
+                else if (accion == "FijarTasa")
+                {
+                    Visible<CampoFecha>("FechaAccionAhorro").SelectedDate = new DateTime(2026, 12, 1);
+                    Visible<TextBox>("TasaAccionAhorro").Text = "4,01234";
+                }
+
+                if (accion == "FijarTasa")
+                {
+                    await aceptar.ExecuteAsync(null);
+                    Assert.Empty(transporte.Cambios);
+                    Visible<TextBox>("TasaAccionAhorro").Text = recuperar ? "4,0123" : "0";
+                }
+                await aceptar.ExecuteAsync(null);
+                if (recuperar)
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(composicion.ModeloPrincipal.PuedeVerificarCaptura);
+                    Assert.False(Visible<Button>("ConfirmarAccionAhorro").IsEffectivelyEnabled);
+                    transporte.ConfirmarCambio = true;
+                    transporte.TablaCambio = "cmp_producto_financiero";
+                    var verificar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("VerificarAccionAhorro").Command);
+                    await verificar.ExecuteAsync(null);
+                    Assert.True(composicion.ModeloPrincipal.PuedeVerificarCaptura);
+                    Assert.DoesNotContain(transporte.TasaId, pantalla.Mensaje ?? string.Empty, StringComparison.Ordinal);
+                    transporte.TablaCambio = "aho_tasa_ahorro";
+                    await verificar.ExecuteAsync(null);
+                    Assert.False(composicion.ModeloPrincipal.PuedeVerificarCaptura);
+                }
+
+                var (metodo, captura) = Assert.Single(transporte.Cambios);
+                Assert.Equal(accion == "FijarTasa" ? "FijarTasaAhorro" : accion + "ProductoAhorro", metodo);
+                Assert.Equal(transporte.ProductoId, Campo<string>(captura, "producto_id"));
+                Assert.Equal(resolucion, Campo<string>(captura, "resolucion_id"));
+                Assert.Equal(7, Guid.Parse(Campo<string>(Campo<IMessage>(captura, "comando_id"), "valor")).Version);
+                if (accion == "Activar")
+                {
+                    var evaluacion = Campo<IMessage?>(captura, "evaluacion_riesgo");
+                    if (drawer)
+                    {
+                        Assert.NotNull(evaluacion);
+                        Assert.Equal("BAJO", Campo<string>(evaluacion, "nivel_riesgo"));
+                        Assert.Equal("2026-11-27", Campo<string>(evaluacion, "fecha"));
+                    }
+                    else
+                    {
+                        Assert.Null(evaluacion);
+                    }
+                }
+                if (accion == "Retirar")
+                {
+                    Assert.Equal("2026-12-31", Campo<string>(captura, "vigente_hasta"));
+                }
+                if (accion == "FijarTasa")
+                {
+                    Assert.Equal(recuperar ? 40_123 : 0L, Campo<long>(captura, "tasa_nominal_anual_millonesimas"));
+                    Assert.Equal("2026-12-01", Campo<string>(captura, "vigente_desde"));
+                    Assert.Contains(transporte.TasaId, pantalla.Mensaje, StringComparison.Ordinal);
+                }
+                else
+                {
+                    Assert.Contains(transporte.ProductoId, pantalla.Mensaje, StringComparison.Ordinal);
+                }
+            });
+        });
+
+    [Fact]
+    public Task Normativa_ConservaElSubmenuYPaginaOchoFilasSinAccionesParaRetirados() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new Transporte("REPRESENTANTE_LEGAL", true) { Estado = "RETIRADO", CantidadProductos = 9 };
+            using var composicion = new Composicion(transporte);
+            await EntrarAsync(composicion);
+            var modelo = composicion.ModeloPrincipal;
+            var pantalla = Assert.IsType<PantallaNormativaViewModel>(Assert.Single(modelo.PantallasAdminProductos));
+            Assert.DoesNotContain(pantalla, modelo.PantallasBarraLateral);
+            await ConVistaAsync(composicion, pantalla, async ventana =>
+            {
+                var admin = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "MenuAdministracion");
+                var flyout = Assert.IsType<MenuFlyout>(admin.Flyout);
+                var grupo = Assert.Single(flyout.Items.OfType<MenuItem>(), item => item.Header is "Productos");
+                Assert.Single(grupo.Items.OfType<MenuItem>());
+                await pantalla.ConsultarCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                var paginador = pantalla.PaginadorProductos;
+                Assert.Equal(8, paginador.Elementos.Count);
+                Assert.Equal(2, paginador.TotalPaginas);
+                Assert.All(paginador.Elementos, fila => Assert.True(fila.SinAcciones));
+                Assert.DoesNotContain(ventana.GetVisualDescendants().OfType<Button>(), b =>
+                    b.IsEffectivelyVisible && b.Name is "ActivarAhorro" or "SuspenderAhorro" or "RetirarAhorro" or "FijarTasaAhorro");
+                paginador.PaginaActual = 2;
+                Assert.Single(paginador.Elementos);
             });
         });
 
@@ -109,6 +344,19 @@ public sealed class NormativaEscritorioPruebas
     {
         public string? Salida { get; set; }
         public List<bool> Filtros { get; } = [];
+        public List<IMessage> Altas { get; } = [];
+        public bool PerderRespuestaAlta { get; init; }
+        public bool ConfirmarAlta { get; set; }
+        public string ProductoId { get; } = Guid.CreateVersion7().ToString("D");
+        public string ComponenteId { get; } = Guid.CreateVersion7().ToString("D");
+        public string TasaId { get; } = Guid.CreateVersion7().ToString("D");
+        public string Estado { get; set; } = "ACTIVO";
+        public bool EvaluacionExistente { get; init; }
+        public bool PerderRespuestaCambio { get; init; }
+        public bool ConfirmarCambio { get; set; }
+        public string TablaCambio { get; set; } = "aho_tasa_ahorro";
+        public int CantidadProductos { get; init; } = 1;
+        public List<(string Metodo, IMessage Captura)> Cambios { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -126,9 +374,75 @@ public sealed class NormativaEscritorioPruebas
                 return Grpc(acceso);
             }
 
-            Assert.Equal("/sicafin.d12.v1.ServicioNormasYParametros/ConsultarProductosAhorro", request.RequestUri.AbsolutePath);
             Assert.Equal("sesion-sintetica", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
             var datos = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
+            if (request.RequestUri.AbsolutePath == "/sicafin.d12.v1.ServicioNormasYParametros/DefinirProductoAhorro")
+            {
+                var alta = Mensaje("D12.DefinirProductoAhorroSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
+                Altas.Add(alta);
+                return PerderRespuestaAlta
+                    ? Grpc(Mensaje("D12.ProductoAhorroRespuesta"), "14")
+                    : Grpc(Mensaje("D12.ProductoAhorroRespuesta",
+                        ("producto", Mensaje("D12.ProductoAhorroDatos", ("producto_id", ProductoId),
+                            ("estado", "EN_EVALUACION"), ("nombre", Campo<string>(alta, "nombre"))))));
+            }
+            if (request.RequestUri.AbsolutePath == "/sicafin.comun.v1.ServicioComun/ConsultarEstadoComando")
+            {
+                var consulta = Mensaje("Comun.ConsultaEstadoComandoSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
+                if (Cambios.Count > 0)
+                {
+                    var (metodo, cambio) = Cambios[0];
+                    Assert.Equal(Campo<IMessage>(cambio, "comando_id"), Campo<IMessage>(consulta, "comando_id"));
+                    return Grpc(ConfirmarCambio
+                        ? Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", true), ("operacion", metodo),
+                            ("registro_id", TasaId), ("entidad_tabla", TablaCambio),
+                            ("resultado_json", JsonSerializer.Serialize(new
+                            {
+                                huella = new string('a', 64),
+                                respuesta = new
+                                {
+                                    tasaId = TasaId,
+                                    componenteId = ComponenteId,
+                                    tasaNominalAnualMillonesimas = Campo<long>(cambio, "tasa_nominal_anual_millonesimas"),
+                                    vigenteDesde = Campo<string>(cambio, "vigente_desde"),
+                                    resolucionId = Campo<string>(cambio, "resolucion_id"),
+                                },
+                            })))
+                        : Mensaje("Comun.ConsultaEstadoComandoRespuesta"));
+                }
+                Assert.Equal(Campo<IMessage>(Altas[0], "comando_id"), Campo<IMessage>(consulta, "comando_id"));
+                return Grpc(ConfirmarAlta
+                    ? Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", true),
+                        ("operacion", "DefinirProductoAhorro"), ("registro_id", ProductoId))
+                    : Mensaje("Comun.ConsultaEstadoComandoRespuesta"));
+            }
+
+            var operacion = request.RequestUri.Segments[^1];
+            if (operacion is "ActivarProductoAhorro" or "SuspenderProductoAhorro" or "RetirarProductoAhorro" or "FijarTasaAhorro")
+            {
+                var cambio = Mensaje($"D12.{operacion}Solicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
+                Cambios.Add((operacion, cambio));
+                if (operacion == "FijarTasaAhorro")
+                {
+                    return PerderRespuestaCambio
+                        ? Grpc(Mensaje("D12.TasaAhorroRespuesta"), "2")
+                        : Grpc(Mensaje("D12.TasaAhorroRespuesta", ("tasa", Mensaje("D12.TasaAhorroDatos",
+                            ("tasa_id", TasaId), ("componente_id", ComponenteId),
+                            ("tasa_nominal_anual_millonesimas", Campo<long>(cambio, "tasa_nominal_anual_millonesimas")),
+                            ("vigente_desde", Campo<string>(cambio, "vigente_desde")), ("resolucion_id", Campo<string>(cambio, "resolucion_id"))))));
+                }
+                Estado = operacion switch
+                {
+                    "ActivarProductoAhorro" => "ACTIVO",
+                    "SuspenderProductoAhorro" => "SUSPENDIDO",
+                    _ => "RETIRADO",
+                };
+                return Grpc(Mensaje("D12.ProductoAhorroRespuesta", ("producto", Mensaje("D12.ProductoAhorroDatos",
+                    ("producto_id", ProductoId), ("estado", Estado), ("resolucion_id", Campo<string>(cambio, "resolucion_id")),
+                    ("vigente_hasta", operacion == "RetirarProductoAhorro" ? Campo<string>(cambio, "vigente_hasta") : string.Empty)))));
+            }
+
+            Assert.Equal("/sicafin.d12.v1.ServicioNormasYParametros/ConsultarProductosAhorro", request.RequestUri.AbsolutePath);
             var solicitud = Mensaje("D12.ConsultarProductosAhorroSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
             var filtro = solicitud.Descriptor.FindFieldByName("solo_activos");
             Filtros.Add((bool)filtro.Accessor.GetValue(solicitud));
@@ -150,12 +464,17 @@ public sealed class NormativaEscritorioPruebas
                     Mensaje("Comun.Error", ("codigo", "E-SEG-SESION-VENCIDA"), ("mensaje", "La sesión caducó.")))));
             }
 
-            var componente = Mensaje("D12.ComponenteAhorroDatos", ("saldo_minimo_centavos", 501L));
+            var componente = Mensaje("D12.ComponenteAhorroDatos", ("componente_id", ComponenteId), ("saldo_minimo_centavos", 501L));
             Repetido(componente, "tasas").Add(Mensaje("D12.TasaAhorroDatos",
                 ("tasa_nominal_anual_millonesimas", 40_123L), ("vigente_desde", "2026-11-28"), ("vigente_hasta", "2026-12-31")));
-            Repetido(respuesta, "productos").Add(Mensaje("D12.ProductoAhorroDatos", ("codigo", "AHO-VISTA"),
-                ("nombre", "Ahorro a la vista"), ("estado", "ACTIVO"), ("monto_minimo_apertura_centavos", 1500L),
-                ("componente", componente)));
+            for (var i = 0; i < CantidadProductos; i++)
+            {
+                Repetido(respuesta, "productos").Add(Mensaje("D12.ProductoAhorroDatos", ("codigo", "AHO-VISTA"),
+                    ("producto_id", i == 0 ? ProductoId : Guid.CreateVersion7().ToString("D")),
+                    ("evaluacion_riesgo_id", EvaluacionExistente ? Guid.CreateVersion7().ToString("D") : string.Empty),
+                    ("nombre", "Ahorro a la vista"), ("estado", Estado), ("monto_minimo_apertura_centavos", 1500L),
+                    ("componente", componente)));
+            }
             return Grpc(respuesta);
         }
     }
@@ -174,6 +493,9 @@ public sealed class NormativaEscritorioPruebas
 
     private static IList Repetido(IMessage mensaje, string campo) =>
         (IList)mensaje.Descriptor.FindFieldByName(campo).Accessor.GetValue(mensaje);
+
+    private static T Campo<T>(IMessage mensaje, string campo) =>
+        (T)mensaje.Descriptor.FindFieldByName(campo).Accessor.GetValue(mensaje);
 
     private static HttpResponseMessage Grpc(IMessage mensaje, string estado = "0")
     {

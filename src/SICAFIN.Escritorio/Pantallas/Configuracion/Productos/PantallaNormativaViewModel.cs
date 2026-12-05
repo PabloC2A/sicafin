@@ -4,11 +4,12 @@ using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.D12;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Consulta los productos de ahorro y las vigencias de sus tasas (SCRUM-38).</summary>
+/// <summary>Consulta y mantiene productos de ahorro (SCRUM-38).</summary>
 public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
     private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-EC");
@@ -29,6 +30,12 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
 
     [ObservableProperty]
     public partial IReadOnlyList<FilaProductoAhorro> Productos { get; private set; } = [];
+
+    /// <summary>Paginación local de los productos consultados.</summary>
+    public PaginadorLista<FilaProductoAhorro> PaginadorProductos { get; } = new();
+
+    partial void OnProductosChanged(IReadOnlyList<FilaProductoAhorro> value) =>
+        PaginadorProductos.RefrescarFuente(value);
 
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)
@@ -83,14 +90,27 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
         }
     }
 
-    protected override void AlCambiarUsuario() => ConsultarCommand.Cancel();
+    protected override void AlCambiarUsuario()
+    {
+        CancelarOperaciones();
+        SoloActivos = false;
+    }
 
-    protected override void AlLiberar() => ConsultarCommand.Cancel();
+    protected override void AlLiberar() => CancelarOperaciones();
 
     protected override void LimpiarFormulario()
     {
-        SoloActivos = false;
+        LimpiarEditorProducto();
+        LimpiarCambio();
         Productos = [];
+    }
+
+    private void CancelarOperaciones()
+    {
+        ConsultarCommand.Cancel();
+        GuardarProductoCommand.Cancel();
+        ConfirmarCambioCommand.Cancel();
+        VerificarCommand.Cancel();
     }
 
     partial void OnSoloActivosChanged(bool value)
@@ -118,7 +138,10 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
 
         return new FilaProductoAhorro(
             producto.Codigo, producto.Nombre, estado, FormatearUsd(producto.MontoMinimoAperturaCentavos),
-            componente is null ? "No informado" : FormatearUsd(componente.SaldoMinimoCentavos), tasas);
+            componente is null ? "No informado" : FormatearUsd(componente.SaldoMinimoCentavos), tasas,
+            Guid.TryParseExact(producto.ProductoId, "D", out var productoId) ? productoId : Guid.Empty, producto.Estado,
+            Guid.TryParseExact(componente?.ComponenteId, "D", out var componenteId) ? componenteId : Guid.Empty,
+            Guid.TryParseExact(producto.EvaluacionRiesgoId, "D", out var evaluacionId) && evaluacionId != Guid.Empty);
     }
 
     private static string FormatearUsd(long centavos) => $"USD {(centavos / 100m).ToString("N2", Cultura)}";
@@ -135,4 +158,13 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
 
 /// <summary>Datos de consulta formateados para la presentación en escritorio.</summary>
 public sealed record FilaProductoAhorro(
-    string Codigo, string Nombre, string Estado, string MinimoApertura, string SaldoMinimo, string Tasas);
+    string Codigo, string Nombre, string Estado, string MinimoApertura, string SaldoMinimo, string Tasas,
+    Guid ProductoId, string EstadoCodigo, Guid ComponenteId, bool TieneEvaluacion)
+{
+    public bool PuedeActivar => ProductoId != Guid.Empty && EstadoCodigo is "EN_EVALUACION" or "SUSPENDIDO";
+    public bool PuedeSuspender => ProductoId != Guid.Empty && EstadoCodigo == "ACTIVO";
+    public bool PuedeRetirar => ProductoId != Guid.Empty && EstadoCodigo is "ACTIVO" or "SUSPENDIDO";
+    public bool PuedeFijarTasa => ProductoId != Guid.Empty && ComponenteId != Guid.Empty
+        && EstadoCodigo is "ACTIVO" or "SUSPENDIDO" or "EN_EVALUACION";
+    public bool SinAcciones => !(PuedeActivar || PuedeSuspender || PuedeRetirar || PuedeFijarTasa);
+}
