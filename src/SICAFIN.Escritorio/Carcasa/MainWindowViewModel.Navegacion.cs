@@ -34,7 +34,8 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Pantallas operativas accesibles bajo el menú desplegable Institución.</summary>
     public IReadOnlyList<IPantalla> PantallasMenuInstitucion =>
-        [.. Pantallas.Where(p => p is PantallaSociosViewModel or PantallaConsentimientoViewModel)];
+        [.. Pantallas.Where(p => p is PantallaSociosViewModel or PantallaConsentimientoViewModel or PantallaAdoptarResolucionViewModel)
+            .OrderBy(p => p is PantallaAdoptarResolucionViewModel ? 1 : 0)];
 
     /// <summary>Indica si el menú Institución de la barra superior tiene accesos autorizados.</summary>
     public bool TieneMenuInstitucion => PantallasMenuInstitucion.Count > 0;
@@ -89,6 +90,7 @@ public sealed partial class MainWindowViewModel
         pantalla is not (PantallaAdministracionViewModel
             or PantallaSociosViewModel
             or PantallaConsentimientoViewModel
+            or PantallaAdoptarResolucionViewModel
             or PantallaUsuariosViewModel
             or PantallaCrearRolViewModel
             or PantallaSuplenciaViewModel

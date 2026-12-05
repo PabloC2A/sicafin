@@ -117,6 +117,9 @@ public sealed partial class MainWindowViewModel
                 PantallaCrearRolViewModel or PantallaUsuariosViewModel =>
                     esAdministrador || (!esAuditor && p.Permisos.Any(permisosUsuario.Contains)),
                 PantallaSuplenciaViewModel => esRepresentante || esAdministrador,
+                PantallaAdoptarResolucionViewModel =>
+                    !esAuditor && sesion.Roles.Contains("SECRETARIO", StringComparer.Ordinal)
+                    && p.Permisos.Any(permisosUsuario.Contains),
                 _ => (p is not PantallaEscrituraViewModel { RolRequerido: { } rol }
                       || sesion.Roles.Contains(rol, StringComparer.Ordinal))
                     && (p.Permisos.Count == 0 || p.Permisos.Any(permisosUsuario.Contains)),

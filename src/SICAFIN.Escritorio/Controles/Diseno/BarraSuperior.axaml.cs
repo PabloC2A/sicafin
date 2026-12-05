@@ -217,6 +217,7 @@ public sealed partial class BarraSuperior : UserControl
     {
         PantallaSociosViewModel => MaterialIconKind.AccountMultipleOutline,
         PantallaConsentimientoViewModel => MaterialIconKind.ShieldCheckOutline,
+        PantallaAdoptarResolucionViewModel => MaterialIconKind.FileDocumentOutline,
         PantallaContabilidadViewModel => MaterialIconKind.BookSearchOutline,
         PantallaUsuariosViewModel => MaterialIconKind.AccountGroupOutline,
         PantallaCrearRolViewModel => MaterialIconKind.ShieldAccountOutline,
