@@ -14,6 +14,7 @@ public sealed partial class PantallaListasControlViewModel(CanalServicio canal) 
     public string Modulo => "Prevención de lavado";
     protected override string Tabla => "pla_lista_control";
     protected override string Entidad => "el registro de la lista";
+    protected override string DetalleComprobanteInvalido => "El servicio no devolvió un comprobante válido de la lista.";
     protected override string MensajeConfirmado(Guid id) => $"Versión registrada. Identificador de la lista: {id:D}.";
 
     [ObservableProperty] public partial string? Fuente { get; set; }

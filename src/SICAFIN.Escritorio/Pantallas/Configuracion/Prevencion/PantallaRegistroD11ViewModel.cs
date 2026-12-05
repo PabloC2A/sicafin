@@ -17,6 +17,7 @@ public abstract class PantallaRegistroD11ViewModel(CanalServicio canal) : Pantal
     internal override string RolRequerido => "OFICIAL_CUMPLIMIENTO";
     protected abstract string Tabla { get; }
     protected abstract string Entidad { get; }
+    protected virtual string DetalleComprobanteInvalido => "El servicio no devolvió un comprobante válido.";
     protected abstract string MensajeConfirmado(Guid id);
 
     protected Task RegistrarElementoAsync(MantenerElementoDeLavadoSolicitud solicitud, CancellationToken ct) =>
@@ -42,7 +43,7 @@ public abstract class PantallaRegistroD11ViewModel(CanalServicio canal) : Pantal
                 return new Respuesta(lista, null);
             }
 
-            throw new RpcException(new Status(StatusCode.Unknown, "El servicio no devolvió un comprobante válido."));
+            throw new RpcException(new Status(StatusCode.Unknown, DetalleComprobanteInvalido));
         };
     }
 

@@ -20,16 +20,17 @@ public sealed class ListasDeControlEscritorioPruebas
     private const string Permiso = "d11.mantener_listas_factores_y_senales_de_alerta";
 
     [Theory]
-    [InlineData("OFICIAL_CUMPLIMIENTO", true, false)]
-    [InlineData("OFICIAL_CUMPLIMIENTO", true, true)]
-    [InlineData("OFICIAL_CUMPLIMIENTO", false, false)]
-    [InlineData("ADMINISTRADOR_SISTEMA", true, false)]
+    [InlineData("OFICIAL_CUMPLIMIENTO", true, false, false)]
+    [InlineData("OFICIAL_CUMPLIMIENTO", true, true, false)]
+    [InlineData("OFICIAL_CUMPLIMIENTO", true, false, true)]
+    [InlineData("OFICIAL_CUMPLIMIENTO", false, false, false)]
+    [InlineData("ADMINISTRADOR_SISTEMA", true, false, false)]
     [Trait("Criterio", "SCRUM-89/CA-1")]
     [Trait("Criterio", "SCRUM-89/CA-2")]
-    public Task Listas_RespetaAccesoYCapturaLaVersionSinReenviar(string rol, bool permiso, bool directa) =>
+    public Task Listas_RespetaAccesoYCapturaLaVersionSinReenviar(string rol, bool permiso, bool directa, bool comprobanteInvalido) =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
-            using var transporte = new Transporte(rol, permiso) { Directa = directa };
+            using var transporte = new Transporte(rol, permiso) { Directa = directa, ComprobanteInvalido = comprobanteInvalido };
             using var composicion = new Composicion(transporte);
             var modelo = composicion.ModeloPrincipal;
             var acceso = Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
@@ -76,6 +77,12 @@ public sealed class ListasDeControlEscritorioPruebas
                 }
 
                 Assert.True(modelo.PuedeVerificarCaptura);
+                if (comprobanteInvalido)
+                {
+                    Assert.Equal("Verificación pendiente", Assert.IsAssignableFrom<PantallaEscrituraViewModel>(pantalla).Mensaje);
+                    Assert.False(guardar.IsEffectivelyEnabled);
+                }
+
                 transporte.Confirmar = true;
                 transporte.Tabla = "pla_factor_riesgo";
                 await modelo.VerificarCapturaCommand.ExecuteAsync(null);
@@ -165,6 +172,7 @@ public sealed class ListasDeControlEscritorioPruebas
         public bool Factor { get; init; }
         public bool PerderFactor { get; init; }
         public bool Directa { get; init; }
+        public bool ComprobanteInvalido { get; init; }
         public string Fuente { get; private set; } = string.Empty;
         public string Fecha { get; private set; } = string.Empty;
         public bool Confirmar { get; set; }
@@ -214,6 +222,11 @@ public sealed class ListasDeControlEscritorioPruebas
                 Fuente = (string)Campo(lista, "fuente")!;
                 Fecha = (string)Campo(lista, "fecha_version")!;
                 Altas++;
+                if (ComprobanteInvalido)
+                {
+                    return Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta", ("exito", true)));
+                }
+
                 return Directa
                     ? Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta", ("exito", true), ("elemento_id", ListaId)))
                     : Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta"), "2");
