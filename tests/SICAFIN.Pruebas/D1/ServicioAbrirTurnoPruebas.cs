@@ -2,7 +2,10 @@
 using Dapper;
 using Google.Protobuf;
 using Grpc.Core;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D1;
 using SICAFIN.Dominio.CajaYTesoreria;
@@ -15,6 +18,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.D1;
 using SICAFIN.Servicio.Sesion;
 using static SICAFIN.Pruebas.D12.ServicioDefinirProductoDeAhorroPruebas;
@@ -301,6 +305,56 @@ public sealed class ServicioAbrirTurnoPruebas : BaseDePrueba
         Assert.Equal(0, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-45/CA-5")]
+    public async Task AbrirTurno_MismoComandoDeOtroCajeroAutorizado_NoExponeElTurno()
+    {
+        var datos = Preparar();
+        var servicio = CrearServicio();
+        var comando = new AbrirTurnoComando(Guid.CreateVersion7(), datos.CajaId, 100L);
+        var ct = TestContext.Current.CancellationToken;
+        using (Establecer(datos.Cajero))
+        {
+            Assert.True((await servicio.AbrirTurno(comando, ct)).Exito);
+        }
+
+        using var otraSesion = Establecer(datos.OtroCajero);
+        var respuesta = await servicio.AbrirTurno(comando, ct);
+
+        VerificarRechazo(respuesta, "E-COM-IDEMPOTENCIA-CONFLICTO");
+        using var cn = AbrirConexion();
+        Assert.Equal(1, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM tes_turno_caja;"));
+        Assert.Equal(1, cn.ExecuteScalar<long>(
+            "SELECT COUNT(*) FROM aud_comando_procesado WHERE comando_id = @id;",
+            new { id = comando.ComandoId.ToString("D") }));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-45/CA-1")]
+    public async Task AbrirTurno_RegistroDelHost_ResuelveElAdaptadorYMapeaLaRutaGrpc()
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions
+        {
+            Args = [],
+            ContentRootPath = CarpetaTemporal,
+            EnvironmentName = "Development",
+        });
+        builder.Configuration.Sources.Clear();
+        builder.Services.AddGrpc();
+        var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration);
+        builder.Services.AddSingleton(CrearFabricaParaPruebas());
+        await using var aplicacion = builder.Build();
+        RegistroServicios.Mapear(aplicacion, modulos);
+
+        Assert.Contains(modulos, modulo => modulo is ModuloVentanilla);
+        var rutas = ((IEndpointRouteBuilder)aplicacion).DataSources.SelectMany(fuente => fuente.Endpoints);
+        Assert.Single(rutas.OfType<RouteEndpoint>(), ruta =>
+            ruta.RoutePattern.RawText == "/sicafin.d1.v1.ServicioVentanilla/AbrirTurno");
+
+        await using var ambito = aplicacion.Services.CreateAsyncScope();
+        Assert.NotNull(ActivatorUtilities.CreateInstance<VentanillaGrpc>(ambito.ServiceProvider));
+    }
+
     private ServicioAbrirTurno CrearServicio()
     {
         var (ejecutor, usuarios) = CrearEjecutor();
@@ -311,14 +365,20 @@ public sealed class ServicioAbrirTurnoPruebas : BaseDePrueba
 
     private (EjecutorComandoIdempotente Ejecutor, UsuarioRepositorio Usuarios) CrearEjecutor()
     {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        var fabrica = CrearFabricaParaPruebas();
 
         var traductor = new TraductorErrores();
         var ejecutor = new EjecutorComandoIdempotente(new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System), traductor);
         return (ejecutor, new UsuarioRepositorio(new ConsultaSql(fabrica)));
+    }
+
+    private FabricaConexiones CrearFabricaParaPruebas()
+    {
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
+            SesionActual.ObtenerSesionSql);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        return fabrica;
     }
 
     private Escenario Preparar(bool conPermiso = true, bool conFecha = true)
