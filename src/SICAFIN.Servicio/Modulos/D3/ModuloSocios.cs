@@ -61,6 +61,7 @@ public sealed class ModuloSocios : IModuloServicio
         servicios.AddScoped<ServicioRegistrarPersona>();
         servicios.AddScoped<ServicioAdmitirSocio>();
         servicios.AddScoped<ServicioAbrirCuentaDeAhorro>();
+        servicios.AddScoped<ServicioDarDeBajaSocio>();
         servicios.AddScoped<ServicioRegistrarEmpleadoOProveedor>();
     }
 

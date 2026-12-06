@@ -37,9 +37,18 @@ public sealed record ContextoResolucionAdmision(
     bool SesionConQuorum);
 
 /// <summary>
+/// Contexto institucional y operativo consultado antes de ejecutar la baja de un socio
+/// (<c>gob_dignatario</c>, <c>cre_garante_credito</c>, <c>cre_credito</c>, <c>reg_institucion</c>; <c>SCRUM-76</c>).
+/// </summary>
+public sealed record ContextoBajaSocio(
+    bool EsDignatarioEnFunciones,
+    int CreditosGarantizadosVigentes,
+    ReglaSocioGarante ReglaSocioGarante);
+
+/// <summary>
 /// Puerto de persistencia transaccional del agregado <see cref="Socio"/> y consultas relacionadas
-/// para <c>CU-D3.3 Admitir socio</c> (<c>per_socio</c>, <c>per_verificacion_vinculo</c>,
-/// <c>per_socio_estado_hist</c>; <c>SCRUM-41</c>, <c>ADR-035</c>).
+/// para <c>CU-D3.3 Admitir socio</c> y <c>CU-D3.5 Dar de baja socio</c> (<c>per_socio</c>,
+/// <c>per_verificacion_vinculo</c>, <c>per_socio_estado_hist</c>; <c>SCRUM-41</c>, <c>SCRUM-76</c>, <c>ADR-035</c>).
 /// </summary>
 public interface ISocioRepositorio
 {
@@ -114,5 +123,36 @@ public interface ISocioRepositorio
     Task Insertar(
         ITransaccionUnidadDeTrabajo transaccion,
         Socio socio,
+        CancellationToken ct = default);
+
+    /// <summary>
+    /// Consulta si el socio es dignatario en funciones, cuántos créditos vigentes garantiza y la
+    /// regla institucional vigente de socio garante (<c>SCRUM-76</c>).
+    /// </summary>
+    Task<ContextoBajaSocio> ObtenerContextoBajaSocio(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid socioId,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default);
+
+    /// <summary>Cuenta el total de socios en estado <c>ACTIVO</c> (<c>MINIMO_SOCIOS</c>; <c>SCRUM-76</c>).</summary>
+    Task<int> ContarSociosActivos(
+        ITransaccionUnidadDeTrabajo transaccion,
+        CancellationToken ct = default);
+
+    /// <summary>Indica si existe un archivo digital archivado en <c>cmp_archivo_digital</c>.</summary>
+    Task<bool> ArchivoDigitalExiste(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid archivoId,
+        CancellationToken ct = default);
+
+    /// <summary>
+    /// Actualiza <c>per_socio</c> con el estado de baja y agrega el registro inmutable en
+    /// <c>per_socio_estado_hist</c> dentro de la misma unidad de trabajo (<c>SCRUM-76</c>).
+    /// </summary>
+    Task RegistrarBaja(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Socio socio,
+        HistorialEstadoSocio historialBaja,
         CancellationToken ct = default);
 }

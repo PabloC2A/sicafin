@@ -219,6 +219,53 @@ public sealed class SocioRepositorio : ISocioRepositorio
         );
         """;
 
+    private const string SqlActualizarEstadoBajaSocio = """
+        UPDATE per_socio
+        SET estado = @estado,
+            fecha_salida = @fechaSalida,
+            motivo_salida = @motivoSalida
+        WHERE socio_id = @socioId;
+        """;
+
+    private const string SqlEsDignatarioEnFunciones = """
+        SELECT CASE WHEN EXISTS (
+            SELECT 1
+            FROM gob_dignatario
+            WHERE socio_id = @socioId
+              AND cese IS NULL
+              AND posesion <= @fechaOperativa
+        ) THEN 1 ELSE 0 END;
+        """;
+
+    private const string SqlContarCreditosGarantizadosVigentes = """
+        SELECT COUNT(DISTINCT gc.credito_id)
+        FROM cre_garante_credito gc
+        JOIN cre_credito c ON c.credito_id = gc.credito_id
+        WHERE gc.socio_garante_id = @socioId
+          AND c.estado IN ('CONCEDIDO', 'VIGENTE');
+        """;
+
+    private const string SqlObtenerReglaSocioGarante = """
+        SELECT regla_socio_garante
+        FROM reg_institucion
+        ORDER BY rowid ASC
+        LIMIT 1;
+        """;
+
+    private const string SqlContarSociosActivos = """
+        SELECT COUNT(*)
+        FROM per_socio
+        WHERE estado = 'ACTIVO';
+        """;
+
+    private const string SqlArchivoDigitalExiste = """
+        SELECT CASE WHEN EXISTS (
+            SELECT 1
+            FROM cmp_archivo_digital
+            WHERE archivo_id = @archivoId
+        ) THEN 1 ELSE 0 END;
+        """;
+
     /// <summary>Inicializa el repositorio garantizando el registro de manejadores SQLite.</summary>
     public SocioRepositorio()
     {
@@ -548,6 +595,126 @@ public sealed class SocioRepositorio : ISocioRepositorio
                     transaccion.Transaccion,
                     cancellationToken: ct)).ConfigureAwait(false);
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<ContextoBajaSocio> ObtenerContextoBajaSocio(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid socioId,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var esDignatario = await ConsultaSql.ConsultarUnoEnTransaccion<long>(
+            transaccion,
+            SqlEsDignatarioEnFunciones,
+            new { socioId, fechaOperativa },
+            ct).ConfigureAwait(false);
+
+        var creditosGarantizados = await ConsultaSql.ConsultarUnoEnTransaccion<long>(
+            transaccion,
+            SqlContarCreditosGarantizadosVigentes,
+            new { socioId },
+            ct).ConfigureAwait(false);
+
+        var reglaTexto = await ConsultaSql.ConsultarUnoEnTransaccion<string?>(
+            transaccion,
+            SqlObtenerReglaSocioGarante,
+            parametros: null,
+            ct).ConfigureAwait(false);
+
+        var regla = ReglaSocioGarante.RechazarBaja;
+        if (!string.IsNullOrWhiteSpace(reglaTexto))
+        {
+            var parseada = Institucion.ParsearReglaSocioGarante(reglaTexto);
+            if (parseada.EsFallo)
+            {
+                throw new InvalidOperationException($"Regla de socio garante no reconocida en reg_institucion: {reglaTexto}");
+            }
+
+            regla = parseada.Valor;
+        }
+
+        return new ContextoBajaSocio(
+            esDignatario == 1L,
+            checked((int)creditosGarantizados),
+            regla);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ContarSociosActivos(
+        ITransaccionUnidadDeTrabajo transaccion,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var total = await ConsultaSql.ConsultarUnoEnTransaccion<long>(
+            transaccion,
+            SqlContarSociosActivos,
+            parametros: null,
+            ct).ConfigureAwait(false);
+
+        return checked((int)total);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ArchivoDigitalExiste(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid archivoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var existe = await ConsultaSql.ConsultarUnoEnTransaccion<long>(
+            transaccion,
+            SqlArchivoDigitalExiste,
+            new { archivoId },
+            ct).ConfigureAwait(false);
+
+        return existe == 1L;
+    }
+
+    /// <inheritdoc />
+    public async Task RegistrarBaja(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Socio socio,
+        HistorialEstadoSocio historialBaja,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(socio);
+        ArgumentNullException.ThrowIfNull(historialBaja);
+
+        await transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlActualizarEstadoBajaSocio,
+                new
+                {
+                    socioId = socio.SocioId,
+                    estado = socio.EstadoComoTexto(),
+                    fechaSalida = socio.FechaSalida?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    motivoSalida = socio.MotivoSalida,
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+
+        await transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlInsertarHistorialEstado,
+                new
+                {
+                    histId = historialBaja.HistId,
+                    socioId = historialBaja.SocioId,
+                    estadoAnterior = Socio.EstadoComoTexto(historialBaja.EstadoAnterior),
+                    estadoNuevo = Socio.EstadoComoTexto(historialBaja.EstadoNuevo),
+                    causa = Socio.CausaComoTexto(historialBaja.Causa),
+                    fechaSolicitud = historialBaja.FechaSolicitud,
+                    fechaEfecto = historialBaja.FechaEfecto,
+                    resolucionId = historialBaja.ResolucionId?.ToString("D", CultureInfo.InvariantCulture),
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
     }
 
     private static async Task<Socio> CargarDetalleAsync(

@@ -268,4 +268,137 @@ public sealed class SocioPruebas
             Guid.CreateVersion7(),
             Guid.CreateVersion7()).Valor;
     }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-76")]
+    [Trait("Criterio", "SCRUM-76/CA-1")]
+    public void Retirar_SocioActivoConSolicitud_TransicionaARetiradoYAgregaHistorial()
+    {
+        var socio = CrearSocioActivo();
+        var solicitudId = Guid.CreateVersion7();
+        var fechaSolicitud = FechaIngreso.AddDays(5);
+        var fechaEfecto = FechaIngreso.AddDays(6);
+
+        var res = socio.Retirar(fechaSolicitud, fechaEfecto, solicitudId, "Cambio de domicilio");
+
+        Assert.True(res.EsExito, res.EsFallo ? res.Error.Mensaje : string.Empty);
+        Assert.Equal(EstadoSocio.Retirado, socio.Estado);
+        Assert.Equal("RETIRADO", socio.EstadoComoTexto());
+        Assert.Equal(fechaEfecto, socio.FechaSalida);
+        Assert.Equal("Cambio de domicilio", socio.MotivoSalida);
+
+        var hist = res.Valor;
+        Assert.Equal(EstadoSocio.Activo, hist.EstadoAnterior);
+        Assert.Equal(EstadoSocio.Retirado, hist.EstadoNuevo);
+        Assert.Equal(CausaCambioEstadoSocio.Retiro, hist.Causa);
+        Assert.Equal(fechaSolicitud, hist.FechaSolicitud);
+        Assert.Equal(fechaEfecto, hist.FechaEfecto);
+        Assert.Equal(2, socio.HistorialEstados.Count);
+    }
+
+    [Theory]
+    [InlineData(false, CausaCambioEstadoSocio.Exclusion, "EXCLUSION")]
+    [InlineData(true, CausaCambioEstadoSocio.PerdidaDeVinculo, "PERDIDA_DE_VINCULO")]
+    [Trait("Historia", "SCRUM-76")]
+    [Trait("Criterio", "SCRUM-76/CA-1")]
+    public void Excluir_SocioActivoConResolucion_TransicionaAExcluidoYAgregaHistorial(
+        bool porPerdidaDeVinculo,
+        CausaCambioEstadoSocio causaEsperada,
+        string motivoEsperado)
+    {
+        var socio = CrearSocioActivo();
+        var resolucionId = Guid.CreateVersion7();
+        var fecha = FechaIngreso.AddDays(10);
+
+        var res = socio.Excluir(fecha, fecha, resolucionId, porPerdidaDeVinculo);
+
+        Assert.True(res.EsExito, res.EsFallo ? res.Error.Mensaje : string.Empty);
+        Assert.Equal(EstadoSocio.Excluido, socio.Estado);
+        Assert.Equal(motivoEsperado, socio.MotivoSalida);
+        Assert.Equal(causaEsperada, res.Valor.Causa);
+        Assert.Equal(resolucionId, res.Valor.ResolucionId);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-76")]
+    [Trait("Criterio", "SCRUM-76/CA-1")]
+    public void RegistrarFallecimiento_SocioActivoConActa_TransicionaAFallecidoYAgregaHistorial()
+    {
+        var socio = CrearSocioActivo();
+        var actaId = Guid.CreateVersion7();
+        var fecha = FechaIngreso.AddDays(15);
+
+        var res = socio.RegistrarFallecimiento(fecha, fecha, actaId);
+
+        Assert.True(res.EsExito, res.EsFallo ? res.Error.Mensaje : string.Empty);
+        Assert.Equal(EstadoSocio.Fallecido, socio.Estado);
+        Assert.Equal("FALLECIMIENTO", socio.MotivoSalida);
+        Assert.Equal(CausaCambioEstadoSocio.Fallecimiento, res.Valor.Causa);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-76")]
+    [Trait("Criterio", "SCRUM-76/CA-1")]
+    public void DarDeBaja_SocioNoActivoOSinRespaldoRequerido_RechazaConErrorFuncional()
+    {
+        var socio = CrearSocioActivo();
+        Assert.Equal("E-PER-SOLICITUD-RETIRO-REQUERIDA", socio.Retirar(FechaIngreso, FechaIngreso, Guid.Empty).Error.Codigo);
+        Assert.Equal("E-PER-RESOLUCION-REQUERIDA", socio.Excluir(FechaIngreso, FechaIngreso, Guid.Empty).Error.Codigo);
+        Assert.Equal("E-PER-ACTA-FALLECIMIENTO-REQUERIDA", socio.RegistrarFallecimiento(FechaIngreso, FechaIngreso, Guid.Empty).Error.Codigo);
+
+        Assert.True(socio.Retirar(FechaIngreso, FechaIngreso, Guid.CreateVersion7()).EsExito);
+        Assert.Equal("E-PER-SOCIO-NO-ACTIVO", socio.Excluir(FechaIngreso, FechaIngreso, Guid.CreateVersion7()).Error.Codigo);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-76")]
+    [Trait("Criterio", "SCRUM-76/CA-2")]
+    [Trait("Criterio", "SCRUM-76/CA-3")]
+    public void VerificarPrecondicionesBaja_DignatarioYReglasGarante_AplicaPoliticaCorrecta()
+    {
+        var socio = CrearSocioActivo();
+
+        var resDignatario = socio.VerificarPrecondicionesBaja(
+            esDignatarioEnFunciones: true,
+            creditosGarantizadosVigentes: 0,
+            ReglaSocioGarante.RechazarBaja);
+        Assert.True(resDignatario.EsFallo);
+        Assert.Equal("E-PER-DIGNATARIO-EN-FUNCIONES", resDignatario.Error.Codigo);
+        Assert.Contains("CU-D4.1", resDignatario.Error.Mensaje, StringComparison.Ordinal);
+
+        var resRechazar = socio.VerificarPrecondicionesBaja(
+            esDignatarioEnFunciones: false,
+            creditosGarantizadosVigentes: 2,
+            ReglaSocioGarante.RechazarBaja);
+        Assert.True(resRechazar.EsFallo);
+        Assert.Equal("E-PER-SOCIO-GARANTE-VIGENTE", resRechazar.Error.Codigo);
+
+        var resRetener = socio.VerificarPrecondicionesBaja(
+            esDignatarioEnFunciones: false,
+            creditosGarantizadosVigentes: 1,
+            ReglaSocioGarante.RetenerAhorro);
+        Assert.True(resRetener.EsExito);
+        Assert.True(resRetener.Valor.EsGaranteVigente);
+        Assert.True(resRetener.Valor.RetenerAhorroEnLiquidacion);
+    }
+
+    private static Socio CrearSocioActivo()
+    {
+        var persona = CrearPersona("N", "0901020305");
+        var vinculo = CrearVinculo(TipoEntidadInstitucion.Ahorro, TipoVinculoComun.Gremio);
+        return Socio.Admitir(
+            Guid.CreateVersion7(),
+            persona,
+            "SOC-000010",
+            FechaIngreso,
+            FechaIngreso,
+            ProximaRevision,
+            TipoEntidadInstitucion.Ahorro,
+            vinculo,
+            CrearFormulario(),
+            CrearEvidencia(),
+            "Evidencia",
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7()).Valor;
+    }
 }

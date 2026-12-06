@@ -251,7 +251,7 @@ public sealed class HistorialEstadoSocio
         {
             return Error.Funcional(
                 "E-PER-FECHA-SOLICITUD",
-                "La fecha de solicitud no puede ser posterior a la fecha efectiva de admisión.");
+                "La fecha de solicitud no puede ser posterior a la fecha efectiva.");
         }
 
         if (causa == CausaCambioEstadoSocio.Admision && resolucionId is not { Version: > 0 })
@@ -259,6 +259,14 @@ public sealed class HistorialEstadoSocio
             return Error.Funcional(
                 "E-PER-RESOLUCION-REQUERIDA",
                 "La admisión del socio requiere la resolución del órgano directivo.");
+        }
+
+        if (causa is CausaCambioEstadoSocio.Exclusion or CausaCambioEstadoSocio.PerdidaDeVinculo
+            && (resolucionId is null || resolucionId.Value == Guid.Empty))
+        {
+            return Error.Funcional(
+                "E-PER-RESOLUCION-REQUERIDA",
+                "La exclusión del socio requiere la resolución del órgano competente.");
         }
 
         return new HistorialEstadoSocio(
@@ -293,13 +301,21 @@ public sealed class HistorialEstadoSocio
             resolucionId);
 }
 
+/// <summary>Resultado de verificar precondiciones de baja para un socio garante (<c>SCRUM-76</c>).</summary>
+public sealed record EvaluacionGarantiaBaja(
+    bool EsGaranteVigente,
+    bool RetenerAhorroEnLiquidacion);
+
 /// <summary>
-/// Raíz de agregado <c>Socio</c> (<c>per_socio</c>; <c>SCRUM-41 / CU-D3.3</c>, <c>ES-01</c>).
+/// Raíz de agregado <c>Socio</c> (<c>per_socio</c>; <c>SCRUM-41 / CU-D3.3</c>, <c>SCRUM-76 / CU-D3.5</c>, <c>ES-01</c>).
 /// </summary>
 public sealed class Socio
 {
     /// <summary>Longitud máxima de <c>per_socio.numero_socio</c>.</summary>
     public const int LongitudMaximaNumeroSocio = 200;
+
+    /// <summary>Longitud máxima de <c>per_socio.motivo_salida</c>.</summary>
+    public const int LongitudMaximaMotivoSalida = 30;
 
     private readonly List<VerificacionVinculo> _verificacionVinculos = [];
     private readonly List<HistorialEstadoSocio> _historialEstados = [];
@@ -506,6 +522,198 @@ public sealed class Socio
         socio._verificacionVinculos.Add(verificacion.Valor);
         socio._historialEstados.Add(historial.Valor);
         return socio;
+    }
+
+    /// <summary>
+    /// Verifica las precondiciones operativas de baja del socio: estado <c>ACTIVO</c>, ausencia de
+    /// cargo de dignatario en funciones (CA-2 / Flujo 2a) y regla institucional cuando es garante de
+    /// créditos vigentes (CA-3 / Flujo 2b; <c>SCRUM-76 / CU-D3.5</c>).
+    /// </summary>
+    public Resultado<EvaluacionGarantiaBaja> VerificarPrecondicionesBaja(
+        bool esDignatarioEnFunciones,
+        int creditosGarantizadosVigentes,
+        ReglaSocioGarante reglaSocioGarante)
+    {
+        if (Estado != EstadoSocio.Activo)
+        {
+            return Error.Funcional(
+                "E-PER-SOCIO-NO-ACTIVO",
+                "Solo un socio en estado ACTIVO puede darse de baja.");
+        }
+
+        if (esDignatarioEnFunciones)
+        {
+            return Error.Funcional(
+                "E-PER-DIGNATARIO-EN-FUNCIONES",
+                "El socio es dignatario en funciones. Debe cesarlo previamente mediante CU-D4.1 antes de darlo de baja.");
+        }
+
+        if (creditosGarantizadosVigentes < 0)
+        {
+            return Error.Funcional(
+                "E-PER-GARANTIAS-INVALIDAS",
+                "El conteo de créditos garantizados vigentes no puede ser negativo.");
+        }
+
+        if (creditosGarantizadosVigentes > 0)
+        {
+            if (reglaSocioGarante == ReglaSocioGarante.RechazarBaja)
+            {
+                return Error.Funcional(
+                    "E-PER-SOCIO-GARANTE-VIGENTE",
+                    "El socio es garante de créditos vigentes y la política institucional (RECHAZAR_BAJA) impide darlo de baja mientras subsistan garantías activas.");
+            }
+
+            return new EvaluacionGarantiaBaja(EsGaranteVigente: true, RetenerAhorroEnLiquidacion: true);
+        }
+
+        return new EvaluacionGarantiaBaja(EsGaranteVigente: false, RetenerAhorroEnLiquidacion: false);
+    }
+
+    /// <summary>
+    /// Registra el retiro voluntario del socio activo con su solicitud respaldada y agrega el
+    /// asiento inmutable en <c>per_socio_estado_hist</c> (<c>Socio.retirar</c>; <c>SCRUM-76 / CU-D3.5</c>).
+    /// </summary>
+    public Resultado<HistorialEstadoSocio> Retirar(
+        DateOnly fechaSolicitud,
+        DateOnly fechaEfecto,
+        Guid solicitudArchivoId,
+        string? motivoSalida = null,
+        Guid? resolucionId = null)
+    {
+        if (solicitudArchivoId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-PER-SOLICITUD-RETIRO-REQUERIDA",
+                "El retiro voluntario requiere adjuntar o referenciar la solicitud de retiro del socio.");
+        }
+
+        return AplicarBaja(
+            EstadoSocio.Retirado,
+            CausaCambioEstadoSocio.Retiro,
+            fechaSolicitud,
+            fechaEfecto,
+            string.IsNullOrWhiteSpace(motivoSalida) ? "RETIRO_VOLUNTARIO" : motivoSalida,
+            resolucionId);
+    }
+
+    /// <summary>
+    /// Registra la exclusión del socio activo (o por pérdida de vínculo común) respaldada en una
+    /// resolución del órgano competente y agrega el asiento inmutable en <c>per_socio_estado_hist</c>
+    /// (<c>Socio.excluir</c>; <c>SCRUM-76 / CU-D3.5</c>).
+    /// </summary>
+    public Resultado<HistorialEstadoSocio> Excluir(
+        DateOnly fechaSolicitud,
+        DateOnly fechaEfecto,
+        Guid resolucionId,
+        bool porPerdidaDeVinculo = false,
+        string? motivoSalida = null)
+    {
+        if (resolucionId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-PER-RESOLUCION-REQUERIDA",
+                "La exclusión del socio requiere una resolución del órgano competente.");
+        }
+
+        var causa = porPerdidaDeVinculo
+            ? CausaCambioEstadoSocio.PerdidaDeVinculo
+            : CausaCambioEstadoSocio.Exclusion;
+        var motivoDefecto = porPerdidaDeVinculo ? "PERDIDA_DE_VINCULO" : "EXCLUSION";
+
+        return AplicarBaja(
+            EstadoSocio.Excluido,
+            causa,
+            fechaSolicitud,
+            fechaEfecto,
+            string.IsNullOrWhiteSpace(motivoSalida) ? motivoDefecto : motivoSalida,
+            resolucionId);
+    }
+
+    /// <summary>
+    /// Registra la baja por fallecimiento del socio activo respaldada con el acta de defunción y
+    /// agrega el asiento inmutable en <c>per_socio_estado_hist</c>
+    /// (<c>Socio.registrarFallecimiento</c>; <c>SCRUM-76 / CU-D3.5</c>).
+    /// </summary>
+    public Resultado<HistorialEstadoSocio> RegistrarFallecimiento(
+        DateOnly fechaSolicitud,
+        DateOnly fechaEfecto,
+        Guid actaArchivoId,
+        string? motivoSalida = null,
+        Guid? resolucionId = null)
+    {
+        if (actaArchivoId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-PER-ACTA-FALLECIMIENTO-REQUERIDA",
+                "El registro de fallecimiento requiere adjuntar o referenciar el acta de defunción.");
+        }
+
+        return AplicarBaja(
+            EstadoSocio.Fallecido,
+            CausaCambioEstadoSocio.Fallecimiento,
+            fechaSolicitud,
+            fechaEfecto,
+            string.IsNullOrWhiteSpace(motivoSalida) ? "FALLECIMIENTO" : motivoSalida,
+            resolucionId);
+    }
+
+    private Resultado<HistorialEstadoSocio> AplicarBaja(
+        EstadoSocio estadoNuevo,
+        CausaCambioEstadoSocio causa,
+        DateOnly fechaSolicitud,
+        DateOnly fechaEfecto,
+        string motivoSalida,
+        Guid? resolucionId)
+    {
+        if (Estado != EstadoSocio.Activo)
+        {
+            return Error.Funcional(
+                "E-PER-SOCIO-NO-ACTIVO",
+                "Solo un socio en estado ACTIVO puede darse de baja.");
+        }
+
+        if (fechaEfecto == default || fechaEfecto < FechaIngreso)
+        {
+            return Error.Funcional(
+                "E-PER-FECHA-SALIDA",
+                "La fecha efectiva de baja no puede ser anterior a la fecha de ingreso del socio.");
+        }
+
+        var motivoLimpio = motivoSalida.Trim();
+        if (string.IsNullOrEmpty(motivoLimpio) || motivoLimpio.Length > LongitudMaximaMotivoSalida)
+        {
+            return Error.Funcional(
+                "E-PER-MOTIVO-SALIDA",
+                "El motivo de salida es obligatorio y no debe superar 30 caracteres.");
+        }
+
+        if (resolucionId is { } rid && rid == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-PER-RESOLUCION-REQUERIDA",
+                "El identificador de la resolución no puede ser vacío.");
+        }
+
+        var historial = HistorialEstadoSocio.Crear(
+            Guid.CreateVersion7(),
+            SocioId,
+            Estado,
+            estadoNuevo,
+            causa,
+            fechaSolicitud,
+            fechaEfecto,
+            resolucionId);
+        if (historial.EsFallo)
+        {
+            return historial.Error;
+        }
+
+        Estado = estadoNuevo;
+        FechaSalida = fechaEfecto;
+        MotivoSalida = motivoLimpio;
+        _historialEstados.Add(historial.Valor);
+        return historial.Valor;
     }
 
     /// <summary>Reconstruye un agregado <see cref="Socio"/> desde almacenamiento confiable.</summary>

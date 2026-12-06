@@ -396,7 +396,51 @@ message RolEmpleadoOProveedorRespuesta {
   sicafin.comun.v1.Error error = 7;
 }
 
-// Servicio gRPC del módulo D3 Socios (CU-D3.1, CU-D3.2, CU-D3.3, CU-D3.4 y CU-D3.7).
+// Solicitud para dar de baja a un socio activo (SCRUM-76 / CU-D3.5).
+message DarDeBajaSocioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string socio_id = 2;
+  string causa = 3;
+  string fecha_solicitud = 4;
+  string motivo_salida = 5;
+  string resolucion_id = 6;
+  string archivo_respaldo_id = 7;
+  ArchivoRespaldoSolicitud documento_respaldo = 8;
+}
+
+// Resumen persistido de la baja del socio, historial inmutable y alertas normativas (SCRUM-76 / CU-D3.5).
+message SocioBajaResumen {
+  string socio_id = 1;
+  string persona_id = 2;
+  string numero_socio = 3;
+  string estado_anterior = 4;
+  string estado_nuevo = 5;
+  string causa = 6;
+  string fecha_solicitud = 7;
+  string fecha_salida = 8;
+  string motivo_salida = 9;
+  string hist_id = 10;
+  string resolucion_id = 11;
+  string archivo_respaldo_id = 12;
+  bool liquidacion_pendiente = 13;
+  bool es_garante_credito_vigente = 14;
+  int32 creditos_garantizados_vigentes = 15;
+  string regla_socio_garante_aplicada = 16;
+  string aviso_garante = 17;
+  bool alerta_minimo_socios = 18;
+  int32 socios_activos_restantes = 19;
+  int64 minimo_socios_normativo = 20;
+  string mensaje_alerta_minimo_socios = 21;
+}
+
+// Respuesta de baja de socio (CA-1, CA-2, CA-3, CA-4, CA-5).
+message DarDeBajaSocioRespuesta {
+  bool exito = 1;
+  SocioBajaResumen baja = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Servicio gRPC del módulo D3 Socios (CU-D3.1, CU-D3.2, CU-D3.3, CU-D3.4, CU-D3.5 y CU-D3.7).
 service ServicioSocios {
   rpc OtorgarConsentimiento (OtorgarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
   rpc RevocarConsentimiento (RevocarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
@@ -407,6 +451,7 @@ service ServicioSocios {
   rpc ActualizarContactosPersona (ActualizarContactosPersonaSolicitud) returns (ActualizarContactosPersonaRespuesta);
   rpc AdmitirSocio (AdmitirSocioSolicitud) returns (AdmitirSocioRespuesta);
   rpc AbrirCuentaDeAhorro (AbrirCuentaDeAhorroSolicitud) returns (AbrirCuentaDeAhorroRespuesta);
+  rpc DarDeBajaSocio (DarDeBajaSocioSolicitud) returns (DarDeBajaSocioRespuesta);
   rpc RegistrarRolEmpleadoOProveedor (RegistrarRolEmpleadoOProveedorSolicitud) returns (RolEmpleadoOProveedorRespuesta);
   rpc TerminarRolEmpleadoOProveedor (TerminarRolEmpleadoOProveedorSolicitud) returns (RolEmpleadoOProveedorRespuesta);
 }

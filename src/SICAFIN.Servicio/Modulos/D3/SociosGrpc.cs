@@ -17,7 +17,8 @@ public sealed class SociosGrpc(
     ServicioRegistrarPersona servicioPersonas,
     ServicioAdmitirSocio? servicioAdmitirSocio = null,
     ServicioAbrirCuentaDeAhorro? servicioAbrirCuentaDeAhorro = null,
-    ServicioRegistrarEmpleadoOProveedor? servicioRegistrarEmpleadoOProveedor = null) : ServicioSocios.ServicioSociosBase
+    ServicioRegistrarEmpleadoOProveedor? servicioRegistrarEmpleadoOProveedor = null,
+    ServicioDarDeBajaSocio? servicioDarDeBajaSocio = null) : ServicioSocios.ServicioSociosBase
 {
     /// <summary>Registra el otorgamiento de consentimiento con respaldo digital firmado (CA-1).</summary>
     public override Task<ConsentimientoDatosRespuesta> OtorgarConsentimiento(
@@ -681,6 +682,109 @@ public sealed class SociosGrpc(
         return MapearRespuestaRolEmpleadoOProveedor(respuesta, "E-PER-ROL-TERMINACION", "No se pudo actualizar el estado del rol solicitado.");
     }
 
+    /// <summary>Da de baja a un socio activo por retiro, exclusión o fallecimiento (SCRUM-76 / CU-D3.5).</summary>
+    public override async Task<DarDeBajaSocioRespuesta> DarDeBajaSocio(
+        DarDeBajaSocioSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioDarDeBajaSocio(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor?.Trim(), "D", out var comandoId))
+        {
+            return RespuestaDarDeBajaError("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!Guid.TryParseExact(request.SocioId?.Trim(), "D", out var socioId))
+        {
+            return RespuestaDarDeBajaError("E-PER-SOCIO-REQUERIDO", "El identificador del socio no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!TryParsearFechaOpcional(request.FechaSolicitud, out var fechaSolicitud))
+        {
+            return RespuestaDarDeBajaError("E-PER-FECHA-SOLICITUD", "La fecha de solicitud debe expresarse en formato AAAA-MM-DD.", esTecnico: false);
+        }
+
+        if (!TryParsearGuidOpcional(request.ResolucionId, out var resolucionId))
+        {
+            return RespuestaDarDeBajaError("E-PER-RESOLUCION-REQUERIDA", "El identificador de la resolución no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!TryParsearGuidOpcional(request.ArchivoRespaldoId, out var archivoRespaldoId))
+        {
+            return RespuestaDarDeBajaError("E-CMP-ARCHIVO-ID", "El identificador del archivo de respaldo no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        ArchivoAdmisionEntrada? documentoRespaldo = null;
+        if (request.DocumentoRespaldo is not null)
+        {
+            var doc = ParsearArchivoAdmision(
+                request.DocumentoRespaldo,
+                "E-CMP-ARCHIVO-ID",
+                "El documento de respaldo adjunto es inválido.");
+            if (doc.CodigoError is not null)
+            {
+                return RespuestaDarDeBajaError(doc.CodigoError, doc.MensajeError!, esTecnico: false);
+            }
+
+            documentoRespaldo = doc.Archivo;
+        }
+
+        var comando = new DarDeBajaSocioComando(
+            comandoId,
+            socioId,
+            request.Causa,
+            fechaSolicitud,
+            string.IsNullOrWhiteSpace(request.MotivoSalida) ? null : request.MotivoSalida,
+            resolucionId,
+            archivoRespaldoId,
+            documentoRespaldo);
+
+        var respuesta = await servicio
+            .DarDeBajaParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return RespuestaDarDeBajaError(
+                respuesta.Error?.Codigo ?? "E-PER-BAJA-SOCIO",
+                respuesta.Error?.Mensaje ?? "No se pudo dar de baja al socio.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var b = respuesta.Datos;
+        return new DarDeBajaSocioRespuesta
+        {
+            Exito = true,
+            Baja = new SocioBajaResumen
+            {
+                SocioId = b.SocioId.ToString("D"),
+                PersonaId = b.PersonaId.ToString("D"),
+                NumeroSocio = b.NumeroSocio,
+                EstadoAnterior = b.EstadoAnterior,
+                EstadoNuevo = b.EstadoNuevo,
+                Causa = b.Causa,
+                FechaSolicitud = b.FechaSolicitud.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                FechaSalida = b.FechaSalida.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                MotivoSalida = b.MotivoSalida,
+                HistId = b.HistId.ToString("D"),
+                ResolucionId = b.ResolucionId?.ToString("D") ?? string.Empty,
+                ArchivoRespaldoId = b.ArchivoRespaldoId?.ToString("D") ?? string.Empty,
+                LiquidacionPendiente = b.LiquidacionPendiente,
+                EsGaranteCreditoVigente = b.EsGaranteCreditoVigente,
+                CreditosGarantizadosVigentes = b.CreditosGarantizadosVigentes,
+                ReglaSocioGaranteAplicada = b.ReglaSocioGaranteAplicada,
+                AvisoGarante = b.AvisoGarante ?? string.Empty,
+                AlertaMinimoSocios = b.AlertaMinimoSocios,
+                SociosActivosRestantes = b.SociosActivosRestantes,
+                MinimoSociosNormativo = b.MinimoSociosNormativo,
+                MensajeAlertaMinimoSocios = b.MensajeAlertaMinimoSocios ?? string.Empty,
+            },
+        };
+    }
+
     private static async Task<ConsentimientoDatosRespuesta> EjecutarAsync(
         string? comandoIdTexto,
         string? personaIdTexto,
@@ -830,6 +934,36 @@ public sealed class SociosGrpc(
 
         throw new InvalidOperationException("El servicio ServicioRegistrarEmpleadoOProveedor no está configurado.");
     }
+
+    private ServicioDarDeBajaSocio ResolverServicioDarDeBajaSocio(ServerCallContext context)
+    {
+        if (servicioDarDeBajaSocio is not null)
+        {
+            return servicioDarDeBajaSocio;
+        }
+
+        try
+        {
+            var resuelto = context.GetHttpContext()?.RequestServices?.GetService<ServicioDarDeBajaSocio>();
+            if (resuelto is not null)
+            {
+                return resuelto;
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Invocación directa sin HttpContext en pruebas unitarias.
+        }
+
+        throw new InvalidOperationException("El servicio ServicioDarDeBajaSocio no está configurado.");
+    }
+
+    private static DarDeBajaSocioRespuesta RespuestaDarDeBajaError(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
 
     private static RolEmpleadoOProveedorRespuesta RespuestaRolEmpleadoOProveedorError(string codigo, string mensaje, bool esTecnico) =>
         new()
