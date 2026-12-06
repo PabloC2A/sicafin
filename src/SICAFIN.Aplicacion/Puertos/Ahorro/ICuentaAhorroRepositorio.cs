@@ -74,7 +74,7 @@ public sealed record IntencionFinancieraRetiroEntrada(
     Guid CuentaId,
     Guid ComponenteId,
     long MontoCentavos,
-    Guid TurnoId,
+    Guid? TurnoId,
     DateOnly FechaOperativa,
     Guid SolicitanteId,
     string PayloadCanonicoJson,
@@ -230,6 +230,12 @@ public interface ICuentaAhorroRepositorio
     /// <summary>Obtiene el identificador del tipo de transacción <c>RET_AHO</c> en <c>tes_tipo_transaccion</c>.</summary>
     Task<Guid?> ObtenerTipoTransaccionRetiroAhorroId(
         ITransaccionUnidadDeTrabajo transaccion,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene el identificador de un tipo de transacción por su código en <c>tes_tipo_transaccion</c>.</summary>
+    Task<Guid?> ObtenerTipoTransaccionPorCodigo(
+        ITransaccionUnidadDeTrabajo transaccion,
+        string codigo,
         CancellationToken ct = default);
 
     /// <summary>Obtiene la configuración de doble firma (<c>requiere_doble_firma</c>, <c>monto_doble_firma</c>) de un tipo de transacción.</summary>

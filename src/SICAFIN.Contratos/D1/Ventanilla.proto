@@ -39,6 +39,8 @@ service ServicioVentanilla {
   rpc ConsultarCreditoCobro (ConsultarCreditoCobroSolicitud) returns (ConsultarCreditoCobroRespuesta);
   rpc CobrarCuotaCredito (CobrarCuotaCreditoSolicitud) returns (CobrarCuotaCreditoRespuesta);
   rpc MoverEfectivoConLaBoveda (MoverEfectivoConLaBovedaSolicitud) returns (MoverEfectivoConLaBovedaRespuesta);
+  rpc ConsultarCuentaTransferencia (ConsultarCuentaTransferenciaSolicitud) returns (ConsultarCuentaRetiroRespuesta);
+  rpc TransferirEntreCuentas (TransferirEntreCuentasSolicitud) returns (TransferirEntreCuentasRespuesta);
 }
 
 // Conteo de efectivo por denominación monetaria exacta en centavos (CU-D1.7 / SCRUM-48).
@@ -497,4 +499,48 @@ message CobrarCuotaCreditoRespuesta {
   bytes comprobante_pdf = 28;
   string comprobante_huella_sha256 = 29;
   sicafin.comun.v1.Error error = 30;
+}
+
+// Consulta previa para transferencia entre cuentas (CU-D1.9 / SCRUM-148).
+message ConsultarCuentaTransferenciaSolicitud {
+  string cuenta_ahorro_id = 1;
+  string numero_cuenta = 2;
+}
+
+// Comando idempotente para transferir entre cuentas de ahorro sin efectivo (CU-D1.9 / SCRUM-148).
+message TransferirEntreCuentasSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string cuenta_origen_id = 2;
+  string numero_cuenta_origen = 3;
+  string cuenta_destino_id = 4;
+  string numero_cuenta_destino = 5;
+  sicafin.comun.v1.Dinero monto = 6;
+  string documento_soporte = 7;
+  string solicitud_aprobacion_id = 8;
+  string aprobado_por = 9;
+}
+
+// Resultado confirmado de transferencia entre cuentas o pendiente de doble firma (CU-D1.9).
+message TransferirEntreCuentasRespuesta {
+  bool exito = 1;
+  bool pendiente_doble_firma = 2;
+  string solicitud_aprobacion_id = 3;
+  string intencion_financiera_id = 4;
+  string movimiento_debito_id = 5;
+  string movimiento_credito_id = 6;
+  string transaccion_id = 7;
+  string comprobante = 8;
+  string asiento_id = 9;
+  string numero_asiento = 10;
+  string cuenta_origen_id = 11;
+  string numero_cuenta_origen = 12;
+  string cuenta_destino_id = 13;
+  string numero_cuenta_destino = 14;
+  string fecha_contable = 15;
+  sicafin.comun.v1.Dinero monto = 16;
+  sicafin.comun.v1.Dinero saldo_origen_resultante = 17;
+  sicafin.comun.v1.Dinero saldo_destino_resultante = 18;
+  bool alerta_regimen_arranque = 19;
+  repeated AlertaDepositoContrato alertas = 20;
+  sicafin.comun.v1.Error error = 21;
 }

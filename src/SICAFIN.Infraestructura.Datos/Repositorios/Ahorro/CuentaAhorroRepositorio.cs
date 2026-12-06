@@ -255,6 +255,13 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
         LIMIT 1;
         """;
 
+    private const string SqlObtenerTipoPorCodigo = """
+        SELECT tipo_id
+        FROM tes_tipo_transaccion
+        WHERE codigo = @codigo
+        LIMIT 1;
+        """;
+
     private const string SqlObtenerTipoRetiroAhorro = """
         SELECT tipo_id
         FROM tes_tipo_transaccion
@@ -849,6 +856,22 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
             transaccion,
             SqlObtenerTipoRetiroAhorro,
             parametros: null,
+            ct);
+    }
+
+    /// <inheritdoc />
+    public Task<Guid?> ObtenerTipoTransaccionPorCodigo(
+        ITransaccionUnidadDeTrabajo transaccion,
+        string codigo,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(codigo);
+
+        return ConsultaSql.ConsultarUnoEnTransaccion<Guid?>(
+            transaccion,
+            SqlObtenerTipoPorCodigo,
+            new { codigo = codigo.Trim() },
             ct);
     }
 

@@ -18,7 +18,8 @@ public sealed class VentanillaGrpc(
     ServicioRetirarAhorro? retirarAhorro = null,
     ServicioCobrarCargoDelSocio? cobrarCargo = null,
     ServicioMoverEfectivoConLaBoveda? moverEfectivoBoveda = null,
-    ServicioCobrarCuotaDeCredito? cobrarCuota = null) : ServicioVentanilla.ServicioVentanillaBase
+    ServicioCobrarCuotaDeCredito? cobrarCuota = null,
+    ServicioTransferirEntreCuentas? transferirEntreCuentas = null) : ServicioVentanilla.ServicioVentanillaBase
 {
     /// <inheritdoc />
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
@@ -1331,4 +1332,169 @@ public sealed class VentanillaGrpc(
 
     private static MoverEfectivoConLaBovedaRespuesta RechazarMovimientoBoveda(string codigo, string mensaje, TipoError tipo = TipoError.Funcional) =>
         new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = tipo } };
+
+    /// <inheritdoc />
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ConsultarCuentaRetiroRespuesta> ConsultarCuentaTransferencia(
+        ConsultarCuentaTransferenciaSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (transferirEntreCuentas is null)
+        {
+            return RechazarConsultaRetiro("E-COM-SERVICIO-NO-CONFIGURADO", "El servicio de transferencias entre cuentas no está configurado.", TipoError.Tecnico);
+        }
+
+        Guid? cuentaId = null;
+        if (!string.IsNullOrWhiteSpace(request.CuentaAhorroId))
+        {
+            if (!Guid.TryParseExact(request.CuentaAhorroId, "D", out var parsed) || parsed == Guid.Empty)
+            {
+                return RechazarConsultaRetiro("E-AHO-CUENTA-ID", "El identificador de la cuenta no tiene formato UUID válido.");
+            }
+
+            cuentaId = parsed;
+        }
+
+        var res = await transferirEntreCuentas
+            .ConsultarCuenta(new ConsultarCuentaTransferenciaConsulta(cuentaId, request.NumeroCuenta), context.CancellationToken)
+            .ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return RechazarConsultaRetiro(res.Error.Codigo, res.Error.Mensaje, res.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional);
+        }
+
+        var d = res.Datos!;
+        return new ConsultarCuentaRetiroRespuesta
+        {
+            Exito = true,
+            CuentaAhorroId = d.CuentaAhorroId.ToString("D"),
+            NumeroCuenta = d.NumeroCuenta,
+            SocioId = d.SocioId.ToString("D"),
+            PersonaId = d.PersonaId.ToString("D"),
+            EstadoSocio = d.EstadoSocio,
+            IdentificacionTitular = d.IdentificacionTitular,
+            NombreTitular = d.NombreTitular,
+            EstadoCuenta = d.EstadoCuenta,
+            SaldoContable = new Dinero { Centavos = d.SaldoContableCentavos },
+            SaldoBloqueado = new Dinero { Centavos = d.SaldoBloqueadoCentavos },
+            SaldoDisponibleVista = new Dinero { Centavos = d.SaldoDisponibleVistaCentavos },
+            SaldoMinimo = new Dinero { Centavos = d.SaldoMinimoCentavos },
+            MontoMaximoRetirable = new Dinero { Centavos = d.MontoMaximoRetirableCentavos },
+        };
+    }
+
+    /// <inheritdoc />
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<TransferirEntreCuentasRespuesta> TransferirEntreCuentas(
+        TransferirEntreCuentasSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (transferirEntreCuentas is null)
+        {
+            return new() { Error = new Error { Codigo = "E-COM-SERVICIO-NO-CONFIGURADO", Mensaje = "El servicio de transferencias entre cuentas no está configurado.", Tipo = TipoError.Tecnico } };
+        }
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)
+        {
+            return new() { Error = new Error { Codigo = "E-COM-COMANDO-ID", Mensaje = "El identificador del comando no tiene formato UUID válido.", Tipo = TipoError.Funcional } };
+        }
+
+        Guid? origId = null;
+        if (!string.IsNullOrWhiteSpace(request.CuentaOrigenId))
+        {
+            if (!Guid.TryParseExact(request.CuentaOrigenId, "D", out var o) || o == Guid.Empty)
+            {
+                return new() { Error = new Error { Codigo = "E-AHO-CUENTA-ID", Mensaje = "El identificador de la cuenta de origen no es válido.", Tipo = TipoError.Funcional } };
+            }
+
+            origId = o;
+        }
+
+        Guid? destId = null;
+        if (!string.IsNullOrWhiteSpace(request.CuentaDestinoId))
+        {
+            if (!Guid.TryParseExact(request.CuentaDestinoId, "D", out var ds) || ds == Guid.Empty)
+            {
+                return new() { Error = new Error { Codigo = "E-AHO-CUENTA-ID", Mensaje = "El identificador de la cuenta de destino no es válido.", Tipo = TipoError.Funcional } };
+            }
+
+            destId = ds;
+        }
+
+        Guid? solAprobId = null;
+        if (!string.IsNullOrWhiteSpace(request.SolicitudAprobacionId))
+        {
+            if (!Guid.TryParseExact(request.SolicitudAprobacionId, "D", out var sa) || sa == Guid.Empty)
+            {
+                return new() { Error = new Error { Codigo = "E-TES-013", Mensaje = "El identificador de la solicitud de aprobación no es válido.", Tipo = TipoError.Funcional } };
+            }
+
+            solAprobId = sa;
+        }
+
+        Guid? aprobadoPor = null;
+        if (!string.IsNullOrWhiteSpace(request.AprobadoPor))
+        {
+            if (!Guid.TryParseExact(request.AprobadoPor, "D", out var ap) || ap == Guid.Empty)
+            {
+                return new() { Error = new Error { Codigo = "E-SEG-USUARIO-ID", Mensaje = "El identificador del aprobador no es válido.", Tipo = TipoError.Funcional } };
+            }
+
+            aprobadoPor = ap;
+        }
+
+        var res = await transferirEntreCuentas.Transferir(
+            new TransferirEntreCuentasComando(
+                comandoId,
+                origId,
+                string.IsNullOrWhiteSpace(request.NumeroCuentaOrigen) ? null : request.NumeroCuentaOrigen,
+                destId,
+                string.IsNullOrWhiteSpace(request.NumeroCuentaDestino) ? null : request.NumeroCuentaDestino,
+                request.Monto?.Centavos ?? 0,
+                string.IsNullOrWhiteSpace(request.DocumentoSoporte) ? null : request.DocumentoSoporte,
+                solAprobId,
+                aprobadoPor),
+            context.CancellationToken).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new() { Error = new Error { Codigo = res.Error.Codigo, Mensaje = res.Error.Mensaje, Tipo = res.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional } };
+        }
+
+        var d = res.Datos!;
+        var resp = new TransferirEntreCuentasRespuesta
+        {
+            Exito = true,
+            PendienteDobleFirma = d.PendienteDobleFirma,
+            SolicitudAprobacionId = d.SolicitudAprobacionId?.ToString("D") ?? string.Empty,
+            IntencionFinancieraId = d.IntencionFinancieraId?.ToString("D") ?? string.Empty,
+            MovimientoDebitoId = d.MovimientoDebitoId?.ToString("D") ?? string.Empty,
+            MovimientoCreditoId = d.MovimientoCreditoId?.ToString("D") ?? string.Empty,
+            TransaccionId = d.TransaccionId?.ToString("D") ?? string.Empty,
+            Comprobante = d.Comprobante ?? string.Empty,
+            AsientoId = d.AsientoId?.ToString("D") ?? string.Empty,
+            NumeroAsiento = d.NumeroAsiento ?? string.Empty,
+            CuentaOrigenId = d.CuentaOrigenId.ToString("D"),
+            NumeroCuentaOrigen = d.NumeroCuentaOrigen,
+            CuentaDestinoId = d.CuentaDestinoId.ToString("D"),
+            NumeroCuentaDestino = d.NumeroCuentaDestino,
+            FechaContable = d.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Monto = new Dinero { Centavos = d.MontoCentavos },
+            SaldoOrigenResultante = new Dinero { Centavos = d.SaldoOrigenResultanteCentavos },
+            SaldoDestinoResultante = new Dinero { Centavos = d.SaldoDestinoResultanteCentavos },
+            AlertaRegimenArranque = d.AlertaRegimenArranque,
+        };
+        resp.Alertas.AddRange(d.Alertas.Select(a => new AlertaDepositoContrato
+        {
+            Destinatario = a.Destinatario,
+            Codigo = a.Codigo,
+            Mensaje = a.Mensaje,
+        }));
+        return resp;
+    }
 }

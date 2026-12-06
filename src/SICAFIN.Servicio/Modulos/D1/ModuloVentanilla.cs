@@ -69,6 +69,7 @@ public sealed class ModuloVentanilla : IModuloServicio
         servicios.AddScoped<ServicioCobrarCargoDelSocio>();
         servicios.AddScoped<ServicioCobrarCuotaDeCredito>();
         servicios.AddScoped<ServicioMoverEfectivoConLaBoveda>();
+        servicios.AddScoped<ServicioTransferirEntreCuentas>();
     }
 
     /// <inheritdoc />
