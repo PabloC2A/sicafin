@@ -71,6 +71,12 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
         );
         """;
 
+    private const string SqlActualizarEstado = """
+        UPDATE cre_solicitud_credito
+        SET estado = @estado
+        WHERE solicitud_id = @solicitudId;
+        """;
+
     private const string SqlObtenerDatosSocio = """
         SELECT s.socio_id AS SocioId,
                s.estado AS EstadoSocio,
@@ -393,6 +399,34 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
                 fila.Documento,
                 fila.ObligatorioEntero == 1L,
                 fila.AplicaGaranteEntero == 1L);
+    }
+
+    /// <inheritdoc />
+    public Task ActualizarEstado(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid solicitudId,
+        EstadoSolicitudCredito nuevoEstado,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ManejadoresDeTipo.Registrar();
+
+        var estadoTexto = nuevoEstado switch
+        {
+            EstadoSolicitudCredito.Ingresada => "INGRESADA",
+            EstadoSolicitudCredito.EnAnalisis => "EN_ANALISIS",
+            EstadoSolicitudCredito.Aprobada => "APROBADA",
+            EstadoSolicitudCredito.Negada => "NEGADA",
+            EstadoSolicitudCredito.Desistida => "DESISTIDA",
+            _ => throw new InvalidOperationException("Estado de solicitud de crédito no soportado."),
+        };
+
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlActualizarEstado,
+                new { solicitudId, estado = estadoTexto },
+                transaccion.Transaccion,
+                cancellationToken: ct));
     }
 
     private sealed class FilaSolicitud

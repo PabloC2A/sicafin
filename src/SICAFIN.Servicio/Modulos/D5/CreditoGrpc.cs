@@ -9,19 +9,23 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.D5;
 
 /// <summary>
-/// Adaptador gRPC del módulo D5 Originación de crédito (<c>SCRUM-67 / CU-D5.1</c> y <c>SCRUM-68 / CU-D5.2</c>);
-/// valida sintaxis estricta de transporte y delega la lógica transaccional en la capa de Aplicación.
+/// Adaptador gRPC del módulo D5 Originación de crédito (<c>SCRUM-67 / CU-D5.1</c>, <c>SCRUM-68 / CU-D5.2</c>
+/// y <c>SCRUM-69 / CU-D5.3</c>); valida sintaxis estricta de transporte y delega la lógica transaccional en
+/// la capa de Aplicación.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
 public sealed class CreditoGrpc(
     ServicioCompletarExpedienteDeCredito servicio,
-    ServicioRecibirSolicitudDeCredito? servicioRecibirSolicitud = null)
+    ServicioRecibirSolicitudDeCredito? servicioRecibirSolicitud = null,
+    ServicioAnalizarCapacidadDePago? servicioAnalizarCapacidad = null)
     : ServicioCredito.ServicioCreditoBase
 {
     private readonly ServicioCompletarExpedienteDeCredito _servicio =
         servicio ?? throw new ArgumentNullException(nameof(servicio));
 
     private readonly ServicioRecibirSolicitudDeCredito? _servicioRecibirSolicitud = servicioRecibirSolicitud;
+
+    private readonly ServicioAnalizarCapacidadDePago? _servicioAnalizarCapacidad = servicioAnalizarCapacidad;
 
     /// <summary>Recibe una solicitud de crédito, abre su expediente y devuelve los documentos por entregar (<c>CU-D5.1</c>).</summary>
     public override async Task<PresentarSolicitudCreditoRespuesta> PresentarSolicitudCredito(
@@ -338,6 +342,224 @@ public sealed class CreditoGrpc(
         };
     }
 
+    /// <summary>Analiza la capacidad de pago de una solicitud con expediente completo (<c>CU-D5.3</c>).</summary>
+    public override async Task<AnalizarCapacidadPagoRespuesta> AnalizarCapacidadPago(
+        AnalizarCapacidadPagoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioAnalizarCapacidad is null)
+        {
+            return FalloAnalizarCapacidad(
+                "E-CRE-SERVICIO-NO-DISPONIBLE",
+                "El servicio de análisis de capacidad de pago no está configurado.",
+                true);
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloAnalizarCapacidad(
+                "E-COM-COMANDO-ID",
+                "El identificador del comando no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuid(request.SolicitudId, out var solicitudId))
+        {
+            return FalloAnalizarCapacidad(
+                "E-CRE-SOLICITUD-ID",
+                "El identificador de la solicitud de crédito no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (request.IngresosCentavos < 0 || request.GastosCentavos < 0 || request.DeudasMensualesCentavos < 0)
+        {
+            return FalloAnalizarCapacidad(
+                "E-CRE-VALORES-NEGATIVOS",
+                "Los ingresos, gastos y deudas mensuales deben ser mayores o iguales a cero.",
+                false);
+        }
+
+        ConsultaBuroEntrada? consultaBuro = null;
+        if (request.ConsultaBuro is { } buro)
+        {
+            if (!IntentarParsearFechaHoraUtc(buro.FechaUtc, out var fechaBuroUtc))
+            {
+                return FalloAnalizarCapacidad(
+                    "E-CRE-BURO-FECHA",
+                    "La fecha de consulta del buró debe tener formato ISO-8601 UTC.",
+                    false);
+            }
+
+            Guid? consentimientoId = null;
+            if (!string.IsNullOrWhiteSpace(buro.ConsentimientoId))
+            {
+                if (!IntentarParsearUuid(buro.ConsentimientoId, out var parsedConsentimiento))
+                {
+                    return FalloAnalizarCapacidad(
+                        "E-CRE-BURO-CONSENTIMIENTO-ID",
+                        "El identificador del consentimiento no tiene formato UUID válido.",
+                        false);
+                }
+
+                consentimientoId = parsedConsentimiento;
+            }
+
+            Guid? archivoId = null;
+            if (!string.IsNullOrWhiteSpace(buro.ArchivoId))
+            {
+                if (!IntentarParsearUuid(buro.ArchivoId, out var parsedArchivo))
+                {
+                    return FalloAnalizarCapacidad(
+                        "E-CRE-BURO-ARCHIVO",
+                        "El identificador del archivo de respaldo del buró no tiene formato UUID válido.",
+                        false);
+                }
+
+                archivoId = parsedArchivo;
+            }
+
+            consultaBuro = new ConsultaBuroEntrada(
+                buro.Buro,
+                fechaBuroUtc,
+                buro.Puntaje,
+                buro.DeudaSistemaCentavos,
+                buro.MaxDiasMora,
+                consentimientoId,
+                archivoId);
+        }
+
+        var comando = new AnalizarCapacidadPagoComando(
+            comandoId,
+            solicitudId,
+            request.IngresosCentavos,
+            request.GastosCentavos,
+            request.DeudasMensualesCentavos,
+            request.PuntajeCaracter,
+            request.PuntajeCapacidad,
+            request.PuntajeCapital,
+            request.PuntajeColateral,
+            request.PuntajeCondiciones,
+            consultaBuro);
+
+        var respuesta = await _servicioAnalizarCapacidad
+            .AnalizarParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloAnalizarCapacidad(
+                respuesta.Error?.Codigo ?? "E-CRE-ANALISIS",
+                respuesta.Error?.Mensaje ?? "No se pudo registrar el análisis de capacidad de pago.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        var contrato = new AnalisisCapacidadPagoContrato
+        {
+            AnalisisId = datos.AnalisisId.ToString("D"),
+            SolicitudId = datos.SolicitudId.ToString("D"),
+            IngresosCentavos = datos.IngresosCentavos,
+            GastosCentavos = datos.GastosCentavos,
+            DeudasMensualesCentavos = datos.DeudasMensualesCentavos,
+            CapacidadPagoCentavos = datos.CapacidadPagoCentavos,
+            CuotaPropuestaCentavos = datos.CuotaPropuestaCentavos,
+            RatioEndeudamientoMillonesimas = datos.RatioEndeudamientoMillonesimas,
+            Sobreendeudado = datos.Sobreendeudado,
+            PuntajeCaracter = datos.PuntajeCaracter,
+            PuntajeCapacidad = datos.PuntajeCapacidad,
+            PuntajeCapital = datos.PuntajeCapital,
+            PuntajeColateral = datos.PuntajeColateral,
+            PuntajeCondiciones = datos.PuntajeCondiciones,
+            Recomendacion = MapearRecomendacionAContrato(datos.Recomendacion),
+            SocioVinculado = datos.SocioVinculado,
+            RequiereAprobacionVinculados = datos.RequiereAprobacionVinculados,
+            EstadoSolicitud = MapearEstadoSolicitudAContrato(datos.EstadoSolicitud),
+            AnalistaId = datos.AnalistaId.ToString("D"),
+        };
+
+        if (datos.ConsultaBuro is { } buroReg)
+        {
+            contrato.ConsultaBuro = new ConsultaBuroRegistradaContrato
+            {
+                ConsultaBuroId = buroReg.ConsultaBuroId.ToString("D"),
+                Buro = buroReg.Buro,
+                FechaUtc = buroReg.FechaUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+                Puntaje = buroReg.Puntaje,
+                DeudaSistemaCentavos = buroReg.DeudaSistemaCentavos,
+                MaxDiasMora = buroReg.MaxDiasMora,
+                ConsentimientoId = buroReg.ConsentimientoId.ToString("D"),
+                ArchivoId = buroReg.ArchivoId?.ToString("D") ?? string.Empty,
+            };
+        }
+
+        return new AnalizarCapacidadPagoRespuesta
+        {
+            Exito = true,
+            Analisis = contrato,
+        };
+    }
+
+    /// <summary>Registra el desistimiento expreso del socio sobre una solicitud de crédito (<c>CU-D5.3 CA-4</c>).</summary>
+    public override async Task<DesistirSolicitudCreditoRespuesta> DesistirSolicitudCredito(
+        DesistirSolicitudCreditoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioAnalizarCapacidad is null)
+        {
+            return FalloDesistirSolicitud(
+                "E-CRE-SERVICIO-NO-DISPONIBLE",
+                "El servicio de análisis de capacidad de pago no está configurado.",
+                true);
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloDesistirSolicitud(
+                "E-COM-COMANDO-ID",
+                "El identificador del comando no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuid(request.SolicitudId, out var solicitudId))
+        {
+            return FalloDesistirSolicitud(
+                "E-CRE-SOLICITUD-ID",
+                "El identificador de la solicitud de crédito no tiene el formato UUID requerido.",
+                false);
+        }
+
+        var comando = new DesistirSolicitudComando(comandoId, solicitudId, request.Motivo);
+        var respuesta = await _servicioAnalizarCapacidad
+            .DesistirParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloDesistirSolicitud(
+                respuesta.Error?.Codigo ?? "E-CRE-DESISTIMIENTO",
+                respuesta.Error?.Mensaje ?? "No se pudo desistir la solicitud de crédito.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        return new DesistirSolicitudCreditoRespuesta
+        {
+            Exito = true,
+            Solicitud = new SolicitudDesistidaContrato
+            {
+                SolicitudId = datos.SolicitudId.ToString("D"),
+                EstadoSolicitud = MapearEstadoSolicitudAContrato(datos.EstadoSolicitud),
+                Motivo = datos.Motivo,
+            },
+        };
+    }
+
     private static RequisitoDocumentalContrato MapearRequisitoAContrato(RequisitoDocumentalDto r) =>
         new()
         {
@@ -375,6 +597,47 @@ public sealed class CreditoGrpc(
 
     private static bool IntentarParsearFecha(string? texto, out DateOnly valor) =>
         DateOnly.TryParseExact(texto?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out valor);
+
+    private static bool IntentarParsearFechaHoraUtc(string? texto, out DateTimeOffset valor)
+    {
+        var limpio = texto?.Trim();
+        if (!string.IsNullOrEmpty(limpio)
+            && limpio.EndsWith('Z')
+            && DateTimeOffset.TryParse(
+                limpio,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out var parsed))
+        {
+            valor = parsed;
+            return true;
+        }
+
+        valor = default;
+        return false;
+    }
+
+    private static RecomendacionAnalisisContrato MapearRecomendacionAContrato(string recomendacion) => recomendacion switch
+    {
+        "APROBAR" => RecomendacionAnalisisContrato.RecomendacionAnalisisAprobar,
+        "NEGAR" => RecomendacionAnalisisContrato.RecomendacionAnalisisNegar,
+        "APROBAR_CON_CONDICIONES" => RecomendacionAnalisisContrato.RecomendacionAnalisisAprobarConCondiciones,
+        _ => RecomendacionAnalisisContrato.RecomendacionAnalisisNoEspecificada,
+    };
+
+    private static AnalizarCapacidadPagoRespuesta FalloAnalizarCapacidad(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static DesistirSolicitudCreditoRespuesta FalloDesistirSolicitud(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
 
     private static string? MapearTipoDocumentoATexto(TipoDocumentoCreditoContrato tipo) => tipo switch
     {

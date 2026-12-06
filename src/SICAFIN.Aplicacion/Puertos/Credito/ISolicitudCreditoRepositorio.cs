@@ -78,4 +78,11 @@ public interface ISolicitudCreditoRepositorio
         ITransaccionUnidadDeTrabajo transaccion,
         Guid requisitoDocumentalId,
         CancellationToken ct = default);
+
+    /// <summary>Actualiza exclusivamente el estado de la solicitud en <c>cre_solicitud_credito</c> (<c>SCRUM-69</c>).</summary>
+    Task ActualizarEstado(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid solicitudId,
+        EstadoSolicitudCredito nuevoEstado,
+        CancellationToken ct = default);
 }

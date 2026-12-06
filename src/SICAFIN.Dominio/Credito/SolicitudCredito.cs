@@ -38,6 +38,9 @@ public sealed class SolicitudCredito
     /// <summary>Longitud máxima del destino de crédito en base de datos.</summary>
     public const int LongitudMaximaDestino = 200;
 
+    /// <summary>Longitud máxima del motivo de desistimiento de la solicitud.</summary>
+    public const int LongitudMaximaMotivoDesistimiento = 500;
+
     private SolicitudCredito(
         Guid solicitudId,
         Guid socioId,
@@ -102,10 +105,13 @@ public sealed class SolicitudCredito
     public Guid? ResolucionId { get; }
 
     /// <summary>Estado vigente de la solicitud.</summary>
-    public EstadoSolicitudCredito Estado { get; }
+    public EstadoSolicitudCredito Estado { get; private set; }
 
     /// <summary>Expediente documental vinculado a esta solicitud, cuando está cargado.</summary>
     public ExpedienteCredito? Expediente { get; private set; }
+
+    /// <summary>Análisis de capacidad de pago registrado para esta solicitud, cuando existe.</summary>
+    public AnalisisCredito? Analisis { get; private set; }
 
     /// <summary>Crea una nueva solicitud en estado <see cref="EstadoSolicitudCredito.Ingresada"/>.</summary>
     public static Resultado<SolicitudCredito> Crear(
@@ -451,6 +457,101 @@ public sealed class SolicitudCredito
         }
 
         return Expediente.AdjuntarDocumento(documentoCreditoId, requisito, tipo, archivo, fecha);
+    }
+
+    /// <summary>
+    /// Registra el análisis de capacidad de pago y transiciona la solicitud a
+    /// <see cref="EstadoSolicitudCredito.EnAnalisis"/> verificando la precondición de expediente
+    /// <see cref="EstadoExpedienteCredito.Completo"/> (<c>SolicitudCredito.analizar</c>;
+    /// <c>SCRUM-69 / CU-D5.3 CA-1</c>).
+    /// </summary>
+    public Resultado<AnalisisCredito> Analizar(
+        Guid analisisId,
+        Tasa tasaNominalAnual,
+        MetodoAmortizacion metodoAmortizacion,
+        Dinero ingresos,
+        Dinero gastos,
+        Dinero deudasMensuales,
+        int puntajeCaracter,
+        int puntajeCapacidad,
+        int puntajeCapital,
+        int puntajeColateral,
+        int puntajeCondiciones,
+        Guid analistaId,
+        bool socioVinculado,
+        Tasa? ratioMaximoEndeudamiento = null,
+        int baseDiasAnio = AnalisisCredito.BaseDiasAnioDefecto,
+        ConsultaBuroManual? consultaBuro = null)
+    {
+        if (Estado != EstadoSolicitudCredito.Ingresada)
+        {
+            return Error.Funcional(
+                "E-CRE-SOLICITUD-ESTADO",
+                "Solo se puede analizar capacidad de pago de una solicitud en estado INGRESADA.");
+        }
+
+        if (Expediente is null || Expediente.Estado != EstadoExpedienteCredito.Completo)
+        {
+            return Error.Funcional(
+                "E-CRE-EXPEDIENTE-INCOMPLETO",
+                "El expediente documental debe estar COMPLETO antes de analizar la capacidad de pago.");
+        }
+
+        var analisisRes = AnalisisCredito.Crear(
+            analisisId,
+            SolicitudId,
+            Monto,
+            PlazoMeses,
+            tasaNominalAnual,
+            metodoAmortizacion,
+            ingresos,
+            gastos,
+            deudasMensuales,
+            puntajeCaracter,
+            puntajeCapacidad,
+            puntajeCapital,
+            puntajeColateral,
+            puntajeCondiciones,
+            analistaId,
+            socioVinculado,
+            ratioMaximoEndeudamiento,
+            baseDiasAnio,
+            consultaBuro);
+
+        if (analisisRes.EsFallo)
+        {
+            return analisisRes.Error;
+        }
+
+        Analisis = analisisRes.Valor;
+        Estado = EstadoSolicitudCredito.EnAnalisis;
+        return analisisRes.Valor;
+    }
+
+    /// <summary>
+    /// Registra el desistimiento expreso del socio y transiciona la solicitud a
+    /// <see cref="EstadoSolicitudCredito.Desistida"/> tanto antes como durante el análisis
+    /// (<c>SolicitudCredito.desistir</c>; <c>SCRUM-69 / CU-D5.3 CA-4</c>).
+    /// </summary>
+    public Resultado<string> Desistir(string motivo)
+    {
+        if (Estado is not (EstadoSolicitudCredito.Ingresada or EstadoSolicitudCredito.EnAnalisis))
+        {
+            return Error.Funcional(
+                "E-CRE-SOLICITUD-ESTADO",
+                "Solo se puede desistir una solicitud en estado INGRESADA o EN_ANALISIS.");
+        }
+
+        var motivoLimpio = motivo?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(motivoLimpio) || motivoLimpio.Length > LongitudMaximaMotivoDesistimiento)
+        {
+            return Error.Funcional(
+                "E-CRE-MOTIVO-DESISTIMIENTO",
+                $"El motivo del desistimiento es obligatorio y no debe superar los {LongitudMaximaMotivoDesistimiento} caracteres.");
+        }
+
+        Estado = EstadoSolicitudCredito.Desistida;
+        return motivoLimpio;
     }
 
     /// <summary>Devuelve el literal canónico persistido en <c>cre_solicitud_credito.estado</c>.</summary>

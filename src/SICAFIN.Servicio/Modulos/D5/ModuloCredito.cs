@@ -58,8 +58,10 @@ public sealed class ModuloCredito : IModuloServicio
         servicios.AddScoped<ISolicitudCreditoRepositorio, SolicitudCreditoRepositorio>();
         servicios.AddScoped<IDocumentoCreditoRepositorio, DocumentoCreditoRepositorio>();
         servicios.AddScoped<IExpedienteCreditoRepositorio, ExpedienteCreditoRepositorio>();
+        servicios.AddScoped<IAnalisisCreditoRepositorio, AnalisisCreditoRepositorio>();
         servicios.AddScoped<ServicioRecibirSolicitudDeCredito>();
         servicios.AddScoped<ServicioCompletarExpedienteDeCredito>();
+        servicios.AddScoped<ServicioAnalizarCapacidadDePago>();
     }
 
     /// <inheritdoc />

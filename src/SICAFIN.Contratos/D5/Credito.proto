@@ -171,9 +171,109 @@ message PresentarSolicitudCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Contrato gRPC del módulo D5 Originación de crédito (SCRUM-67 / CU-D5.1 y SCRUM-68 / CU-D5.2).
+// Recomendación del análisis de capacidad de pago (cre_analisis_credito.recomendacion; SCRUM-69 / CU-D5.3).
+enum RecomendacionAnalisisContrato {
+  RECOMENDACION_ANALISIS_NO_ESPECIFICADA = 0;
+  RECOMENDACION_ANALISIS_APROBAR = 1;
+  RECOMENDACION_ANALISIS_NEGAR = 2;
+  RECOMENDACION_ANALISIS_APROBAR_CON_CONDICIONES = 3;
+}
+
+// Resultado manual opcional del buró de crédito ingresado por el oficial (SCRUM-69 / CU-D5.3 CA-3).
+message ConsultaBuroEntradaContrato {
+  string buro = 1;
+  string fecha_utc = 2;
+  int32 puntaje = 3;
+  int64 deuda_sistema_centavos = 4;
+  int32 max_dias_mora = 5;
+  string consentimiento_id = 6;
+  string archivo_id = 7;
+}
+
+// Consulta manual de buró persistida junto al análisis (cre_consulta_buro).
+message ConsultaBuroRegistradaContrato {
+  string consulta_buro_id = 1;
+  string buro = 2;
+  string fecha_utc = 3;
+  int32 puntaje = 4;
+  int64 deuda_sistema_centavos = 5;
+  int32 max_dias_mora = 6;
+  string consentimiento_id = 7;
+  string archivo_id = 8;
+}
+
+// Solicitud para analizar la capacidad de pago de una solicitud con expediente completo (SCRUM-69 / CU-D5.3).
+message AnalizarCapacidadPagoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string solicitud_id = 2;
+  int64 ingresos_centavos = 3;
+  int64 gastos_centavos = 4;
+  int64 deudas_mensuales_centavos = 5;
+  int32 puntaje_caracter = 6;
+  int32 puntaje_capacidad = 7;
+  int32 puntaje_capital = 8;
+  int32 puntaje_colateral = 9;
+  int32 puntaje_condiciones = 10;
+  ConsultaBuroEntradaContrato consulta_buro = 11;
+}
+
+// Proyección del análisis de capacidad de pago registrado (SCRUM-69 / CU-D5.3).
+message AnalisisCapacidadPagoContrato {
+  string analisis_id = 1;
+  string solicitud_id = 2;
+  int64 ingresos_centavos = 3;
+  int64 gastos_centavos = 4;
+  int64 deudas_mensuales_centavos = 5;
+  int64 capacidad_pago_centavos = 6;
+  int64 cuota_propuesta_centavos = 7;
+  int64 ratio_endeudamiento_millonesimas = 8;
+  bool sobreendeudado = 9;
+  int32 puntaje_caracter = 10;
+  int32 puntaje_capacidad = 11;
+  int32 puntaje_capital = 12;
+  int32 puntaje_colateral = 13;
+  int32 puntaje_condiciones = 14;
+  RecomendacionAnalisisContrato recomendacion = 15;
+  bool socio_vinculado = 16;
+  bool requiere_aprobacion_vinculados = 17;
+  EstadoSolicitudCreditoContrato estado_solicitud = 18;
+  string analista_id = 19;
+  ConsultaBuroRegistradaContrato consulta_buro = 20;
+}
+
+// Respuesta de análisis de capacidad de pago (SCRUM-69 / CU-D5.3).
+message AnalizarCapacidadPagoRespuesta {
+  bool exito = 1;
+  AnalisisCapacidadPagoContrato analisis = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para registrar el desistimiento del socio sobre una solicitud (SCRUM-69 / CU-D5.3 CA-4).
+message DesistirSolicitudCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string solicitud_id = 2;
+  string motivo = 3;
+}
+
+// Proyección de la solicitud desistida (SCRUM-69 / CU-D5.3 CA-4).
+message SolicitudDesistidaContrato {
+  string solicitud_id = 1;
+  EstadoSolicitudCreditoContrato estado_solicitud = 2;
+  string motivo = 3;
+}
+
+// Respuesta de desistimiento de solicitud de crédito (SCRUM-69 / CU-D5.3 CA-4).
+message DesistirSolicitudCreditoRespuesta {
+  bool exito = 1;
+  SolicitudDesistidaContrato solicitud = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Contrato gRPC del módulo D5 Originación de crédito (SCRUM-67 / CU-D5.1, SCRUM-68 / CU-D5.2 y SCRUM-69 / CU-D5.3).
 service ServicioCredito {
   rpc PresentarSolicitudCredito (PresentarSolicitudCreditoSolicitud) returns (PresentarSolicitudCreditoRespuesta);
   rpc ConsultarExpediente (ConsultarExpedienteSolicitud) returns (ConsultarExpedienteRespuesta);
   rpc AdjuntarDocumento (AdjuntarDocumentoSolicitud) returns (AdjuntarDocumentoRespuesta);
+  rpc AnalizarCapacidadPago (AnalizarCapacidadPagoSolicitud) returns (AnalizarCapacidadPagoRespuesta);
+  rpc DesistirSolicitudCredito (DesistirSolicitudCreditoSolicitud) returns (DesistirSolicitudCreditoRespuesta);
 }
