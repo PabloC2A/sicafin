@@ -10,12 +10,13 @@ using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D1;
 
-/// <summary>Adaptador gRPC de los casos de uso de ventanilla (<c>SCRUM-45</c>, <c>SCRUM-46</c>, <c>SCRUM-47</c>, <c>SCRUM-48</c>).</summary>
+/// <summary>Adaptador gRPC de los casos de uso de ventanilla (<c>SCRUM-45</c>, <c>SCRUM-46</c>, <c>SCRUM-47</c>, <c>SCRUM-48</c>, <c>SCRUM-56</c>).</summary>
 public sealed class VentanillaGrpc(
     ServicioAbrirTurno servicio,
     ServicioCerrarTurnoConArqueo? cierreTurno = null,
     ServicioDepositarAhorro? depositarAhorro = null,
-    ServicioRetirarAhorro? retirarAhorro = null) : ServicioVentanilla.ServicioVentanillaBase
+    ServicioRetirarAhorro? retirarAhorro = null,
+    ServicioCobrarCargoDelSocio? cobrarCargo = null) : ServicioVentanilla.ServicioVentanillaBase
 {
     /// <inheritdoc />
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
@@ -678,6 +679,217 @@ public sealed class VentanillaGrpc(
         };
     }
 
+    /// <inheritdoc />
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ConsultarCargosSocioRespuesta> ConsultarCargosSocio(
+        ConsultarCargosSocioSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (cobrarCargo is null)
+        {
+            return RechazarConsultaCargos("E-COM-SERVICIO-NO-CONFIGURADO", "El servicio de cobro de cargos del socio no está configurado.", TipoError.Tecnico);
+        }
+
+        Guid? socioId = null;
+        if (!string.IsNullOrWhiteSpace(request.SocioId))
+        {
+            if (!Guid.TryParseExact(request.SocioId, "D", out var parsedSocioId) || parsedSocioId == Guid.Empty)
+            {
+                return RechazarConsultaCargos("E-GOB-SOCIO-REQUERIDO", "El identificador del socio no tiene formato UUID válido.");
+            }
+
+            socioId = parsedSocioId;
+        }
+
+        var resultado = await cobrarCargo.ConsultarCargos(
+            new ConsultarCargosSocioConsulta(
+                socioId,
+                string.IsNullOrWhiteSpace(request.NumeroSocio) ? null : request.NumeroSocio.Trim(),
+                string.IsNullOrWhiteSpace(request.Identificacion) ? null : request.Identificacion.Trim()),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (resultado.EsFallo)
+        {
+            return RechazarConsultaCargos(
+                resultado.Error.Codigo,
+                resultado.Error.Mensaje,
+                resultado.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional);
+        }
+
+        var datos = resultado.Datos!;
+        var respuesta = new ConsultarCargosSocioRespuesta
+        {
+            Exito = true,
+            SocioId = datos.SocioId.ToString("D"),
+            PersonaId = datos.PersonaId.ToString("D"),
+            NumeroSocio = datos.NumeroSocio,
+            Identificacion = datos.Identificacion,
+            NombreTitular = datos.NombreTitular,
+            EstadoSocio = datos.EstadoSocio,
+        };
+
+        foreach (var c in datos.Cargos)
+        {
+            respuesta.Cargos.Add(new CargoPendienteSocioContrato
+            {
+                CargoSocioId = c.CargoSocioId.ToString("D"),
+                ConceptoId = c.ConceptoId.ToString("D"),
+                CodigoConcepto = c.CodigoConcepto,
+                TipoValor = c.TipoValor,
+                SesionId = c.SesionId?.ToString("D") ?? string.Empty,
+                Fecha = c.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Valor = new Dinero { Centavos = c.ValorCentavos },
+                Pagado = new Dinero { Centavos = c.PagadoCentavos },
+                SaldoPendiente = new Dinero { Centavos = c.SaldoPendienteCentavos },
+                Estado = c.Estado,
+                ResolucionId = c.ResolucionId?.ToString("D") ?? string.Empty,
+            });
+        }
+
+        return respuesta;
+    }
+
+    /// <inheritdoc />
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<CobrarCargoSocioRespuesta> CobrarCargoSocio(
+        CobrarCargoSocioSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (cobrarCargo is null)
+        {
+            return RechazarCobroCargo("E-COM-SERVICIO-NO-CONFIGURADO", "El servicio de cobro de cargos del socio no está configurado.", TipoError.Tecnico);
+        }
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)
+        {
+            return RechazarCobroCargo("E-COM-COMANDO-ID", "El identificador del comando no tiene formato UUID válido.");
+        }
+
+        if (!Guid.TryParseExact(request.CargoSocioId, "D", out var cargoSocioId) || cargoSocioId == Guid.Empty)
+        {
+            return RechazarCobroCargo("E-GOB-CARGO-ID", "El identificador del cargo al socio no tiene formato UUID válido.");
+        }
+
+        if (request.Monto is not { } monto)
+        {
+            return RechazarCobroCargo("E-GOB-CARGO-MONTO-INVALIDO", "El monto a cobrar del cargo es obligatorio.");
+        }
+
+        Guid? turnoId = null;
+        if (!string.IsNullOrWhiteSpace(request.TurnoId))
+        {
+            if (!Guid.TryParseExact(request.TurnoId, "D", out var parsedTurnoId) || parsedTurnoId == Guid.Empty)
+            {
+                return RechazarCobroCargo("E-TES-TURNO-ID-INVALIDO", "El identificador del turno no tiene formato UUID válido.");
+            }
+
+            turnoId = parsedTurnoId;
+        }
+
+        Guid? solicitudAprobacionId = null;
+        if (!string.IsNullOrWhiteSpace(request.SolicitudAprobacionId))
+        {
+            if (!Guid.TryParseExact(request.SolicitudAprobacionId, "D", out var parsedSolicitudId) || parsedSolicitudId == Guid.Empty)
+            {
+                return RechazarCobroCargo("E-TES-013", "El identificador de la solicitud de aprobación no tiene formato UUID válido.");
+            }
+
+            solicitudAprobacionId = parsedSolicitudId;
+        }
+
+        Guid? aprobadoPor = null;
+        if (!string.IsNullOrWhiteSpace(request.AprobadoPor))
+        {
+            if (!Guid.TryParseExact(request.AprobadoPor, "D", out var parsedAprobadorId) || parsedAprobadorId == Guid.Empty)
+            {
+                return RechazarCobroCargo("E-TES-013", "El identificador del aprobador no tiene formato UUID válido.");
+            }
+
+            aprobadoPor = parsedAprobadorId;
+        }
+
+        DatosFormularioLicitudEntrada? formularioLicitud = null;
+        if (request.FormularioLicitud is { } form)
+        {
+            Guid? archivoId = null;
+            if (!string.IsNullOrWhiteSpace(form.ArchivoId))
+            {
+                if (!Guid.TryParseExact(form.ArchivoId, "D", out var parsedArchivoId) || parsedArchivoId == Guid.Empty)
+                {
+                    return RechazarCobroCargo("E-CMP-ARCHIVO-NO-ENCONTRADO", "El identificador del archivo de licitud no tiene formato UUID válido.");
+                }
+
+                archivoId = parsedArchivoId;
+            }
+
+            formularioLicitud = new DatosFormularioLicitudEntrada(
+                form.BeneficiarioFinal,
+                form.OrigenFondos,
+                form.DestinoFondos,
+                form.Forma,
+                archivoId);
+        }
+
+        var resultado = await cobrarCargo.CobrarCargo(
+            new CobrarCargoDelSocioComando(
+                comandoId,
+                cargoSocioId,
+                monto.Centavos,
+                turnoId,
+                string.IsNullOrWhiteSpace(request.DocumentoSoporte) ? null : request.DocumentoSoporte.Trim(),
+                solicitudAprobacionId,
+                aprobadoPor,
+                formularioLicitud,
+                string.IsNullOrWhiteSpace(request.CodigoTipoTransaccion) ? null : request.CodigoTipoTransaccion.Trim()),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (resultado.EsFallo)
+        {
+            return RechazarCobroCargo(
+                resultado.Error.Codigo,
+                resultado.Error.Mensaje,
+                resultado.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional);
+        }
+
+        var datos = resultado.Datos!;
+        return new CobrarCargoSocioRespuesta
+        {
+            Exito = true,
+            PendienteDobleFirma = datos.PendienteDobleFirma,
+            SolicitudAprobacionId = datos.SolicitudAprobacionId?.ToString("D") ?? string.Empty,
+            IntencionFinancieraId = datos.IntencionFinancieraId?.ToString("D") ?? string.Empty,
+            TransaccionId = datos.TransaccionId?.ToString("D") ?? string.Empty,
+            Comprobante = datos.Comprobante ?? string.Empty,
+            AsientoId = datos.AsientoId?.ToString("D") ?? string.Empty,
+            NumeroAsiento = datos.NumeroAsiento ?? string.Empty,
+            CargoSocioId = datos.CargoSocioId.ToString("D"),
+            SocioId = datos.SocioId.ToString("D"),
+            ConceptoId = datos.ConceptoId.ToString("D"),
+            CodigoConcepto = datos.CodigoConcepto,
+            TurnoId = datos.TurnoId.ToString("D"),
+            FechaContable = datos.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            MontoCobrado = new Dinero { Centavos = datos.MontoCobradoCentavos },
+            ValorCargo = new Dinero { Centavos = datos.ValorCargoCentavos },
+            PagadoAnterior = new Dinero { Centavos = datos.PagadoAnteriorCentavos },
+            PagadoResultante = new Dinero { Centavos = datos.PagadoResultanteCentavos },
+            SaldoPendienteResultante = new Dinero { Centavos = datos.SaldoPendienteResultanteCentavos },
+            EstadoCargoResultante = datos.EstadoCargoResultante,
+            FormularioLicitudId = datos.FormularioLicitudId?.ToString("D") ?? string.Empty,
+            ComprobanteNombreArchivo = datos.ComprobantePdf?.NombreArchivo ?? string.Empty,
+            ComprobanteTipoContenido = datos.ComprobantePdf?.TipoContenido ?? string.Empty,
+            ComprobantePdf = datos.ComprobantePdf is { Contenido.Length: > 0 } pdf
+                ? ByteString.CopyFrom(pdf.Contenido)
+                : ByteString.Empty,
+            ComprobanteHuellaSha256 = datos.ComprobantePdf?.HuellaSha256 ?? string.Empty,
+        };
+    }
+
     private static bool TryMapearDetalles(
         Google.Protobuf.Collections.RepeatedField<DetalleConteoContrato> origen,
         out List<DetalleConteoEntrada> destino)
@@ -715,5 +927,11 @@ public sealed class VentanillaGrpc(
         new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = tipo } };
 
     private static RetirarAhorroRespuesta RechazarRetiro(string codigo, string mensaje, TipoError tipo = TipoError.Funcional) =>
+        new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = tipo } };
+
+    private static ConsultarCargosSocioRespuesta RechazarConsultaCargos(string codigo, string mensaje, TipoError tipo = TipoError.Funcional) =>
+        new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = tipo } };
+
+    private static CobrarCargoSocioRespuesta RechazarCobroCargo(string codigo, string mensaje, TipoError tipo = TipoError.Funcional) =>
         new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = tipo } };
 }

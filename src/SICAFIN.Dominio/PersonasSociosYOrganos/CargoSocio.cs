@@ -239,6 +239,77 @@ public sealed class CargoSocio
             resolucion.ResolucionId);
     }
 
+    /// <summary>
+    /// Aplica un cobro total o parcial en centavos al cargo del socio conforme a <c>ES-20</c>
+    /// (<c>CU-D1.5</c>): cuando el valor recaudado acumulado cubre <see cref="Valor"/>, el cargo
+    /// transiciona a <see cref="EstadoCargoSocio.Pagado"/>; si es parcial, permanece
+    /// <see cref="EstadoCargoSocio.Pendiente"/> por la diferencia (<see cref="SaldoPendiente"/>).
+    /// </summary>
+    public Resultado<CargoSocio> Cobrar(Dinero monto)
+    {
+        if (Estado == EstadoCargoSocio.Condonado)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-YA-CONDONADO",
+                "El cargo al socio fue condonado y no admite cobros.");
+        }
+
+        if (Estado == EstadoCargoSocio.Pagado)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-YA-PAGADO",
+                "El cargo al socio ya se encuentra pagado en su totalidad.");
+        }
+
+        if (monto.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-MONTO-INVALIDO",
+                "El monto a cobrar del cargo debe ser mayor que cero centavos.");
+        }
+
+        if (SaldoPendiente.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-SALDADO",
+                "El cargo al socio no tiene saldo pendiente por cobrar.");
+        }
+
+        if (monto.Centavos > SaldoPendiente.Centavos)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-PAGO-EXCEDE-SALDO",
+                "El monto a cobrar supera el saldo pendiente del cargo.");
+        }
+
+        long nuevoPagado;
+        try
+        {
+            nuevoPagado = checked(Pagado + monto.Centavos);
+        }
+        catch (OverflowException)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-MONTO-INVALIDO",
+                "El monto acumulado pagado del cargo supera el máximo permitido.");
+        }
+
+        var nuevoEstado = nuevoPagado >= Valor
+            ? EstadoCargoSocio.Pagado
+            : EstadoCargoSocio.Pendiente;
+
+        return new CargoSocio(
+            CargoSocioId,
+            SocioId,
+            ConceptoId,
+            SesionId,
+            Fecha,
+            Valor,
+            nuevoPagado,
+            nuevoEstado,
+            ResolucionCondonacionId);
+    }
+
     /// <summary>Convierte un literal persistido hacia <see cref="EstadoCargoSocio"/>.</summary>
     public static Resultado<EstadoCargoSocio> ParsearEstado(string? valor) =>
         (valor?.Trim().ToUpperInvariant()) switch

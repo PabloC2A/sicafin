@@ -1,4 +1,4 @@
-syntax = "proto3";
+﻿syntax = "proto3";
 
 package sicafin.d1.v1;
 
@@ -34,6 +34,8 @@ service ServicioVentanilla {
   rpc DepositarAhorro (DepositarAhorroSolicitud) returns (DepositarAhorroRespuesta);
   rpc ConsultarCuentaRetiro (ConsultarCuentaRetiroSolicitud) returns (ConsultarCuentaRetiroRespuesta);
   rpc RetirarAhorro (RetirarAhorroSolicitud) returns (RetirarAhorroRespuesta);
+  rpc ConsultarCargosSocio (ConsultarCargosSocioSolicitud) returns (ConsultarCargosSocioRespuesta);
+  rpc CobrarCargoSocio (CobrarCargoSocioSolicitud) returns (CobrarCargoSocioRespuesta);
 }
 
 // Conteo de efectivo por denominación monetaria exacta en centavos (CU-D1.7 / SCRUM-48).
@@ -255,6 +257,84 @@ message RetirarAhorroRespuesta {
   sicafin.comun.v1.Dinero saldo_disponible_resultante = 18;
   sicafin.comun.v1.Dinero monto_maximo_retirable_resultante = 19;
   string estado_cuenta_resultante = 20;
+  string formulario_licitud_id = 21;
+  string comprobante_nombre_archivo = 22;
+  string comprobante_tipo_contenido = 23;
+  bytes comprobante_pdf = 24;
+  string comprobante_huella_sha256 = 25;
+  sicafin.comun.v1.Error error = 26;
+}
+
+// Consulta de cargos pendientes aprobados por resolución de un socio previa al cobro (CU-D1.5 / SCRUM-56).
+message ConsultarCargosSocioSolicitud {
+  string socio_id = 1;
+  string numero_socio = 2;
+  string identificacion = 3;
+}
+
+// Detalle de un cargo pendiente del socio (per_cargo_socio + per_concepto_cargo).
+message CargoPendienteSocioContrato {
+  string cargo_socio_id = 1;
+  string concepto_id = 2;
+  string codigo_concepto = 3;
+  string tipo_valor = 4;
+  string sesion_id = 5;
+  string fecha = 6;
+  sicafin.comun.v1.Dinero valor = 7;
+  sicafin.comun.v1.Dinero pagado = 8;
+  sicafin.comun.v1.Dinero saldo_pendiente = 9;
+  string estado = 10;
+  string resolucion_id = 11;
+}
+
+// Proyección de socio y sus cargos pendientes por cobrar en ventanilla (CU-D1.5 pasos 1-2).
+message ConsultarCargosSocioRespuesta {
+  bool exito = 1;
+  string socio_id = 2;
+  string persona_id = 3;
+  string numero_socio = 4;
+  string identificacion = 5;
+  string nombre_titular = 6;
+  string estado_socio = 7;
+  repeated CargoPendienteSocioContrato cargos = 8;
+  sicafin.comun.v1.Error error = 9;
+}
+
+// Comando idempotente para cobrar total o parcialmente un cargo del socio (CU-D1.5 / SCRUM-56).
+message CobrarCargoSocioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string cargo_socio_id = 2;
+  sicafin.comun.v1.Dinero monto = 3;
+  string turno_id = 4;
+  string documento_soporte = 5;
+  string solicitud_aprobacion_id = 6;
+  string aprobado_por = 7;
+  FormularioLicitudDepositoContrato formulario_licitud = 8;
+  string codigo_tipo_transaccion = 9;
+}
+
+// Resultado confirmado del cobro de cargo al socio o solicitud pendiente de doble firma (CU-D1.5).
+message CobrarCargoSocioRespuesta {
+  bool exito = 1;
+  bool pendiente_doble_firma = 2;
+  string solicitud_aprobacion_id = 3;
+  string intencion_financiera_id = 4;
+  string transaccion_id = 5;
+  string comprobante = 6;
+  string asiento_id = 7;
+  string numero_asiento = 8;
+  string cargo_socio_id = 9;
+  string socio_id = 10;
+  string concepto_id = 11;
+  string codigo_concepto = 12;
+  string turno_id = 13;
+  string fecha_contable = 14;
+  sicafin.comun.v1.Dinero monto_cobrado = 15;
+  sicafin.comun.v1.Dinero valor_cargo = 16;
+  sicafin.comun.v1.Dinero pagado_anterior = 17;
+  sicafin.comun.v1.Dinero pagado_resultante = 18;
+  sicafin.comun.v1.Dinero saldo_pendiente_resultante = 19;
+  string estado_cargo_resultante = 20;
   string formulario_licitud_id = 21;
   string comprobante_nombre_archivo = 22;
   string comprobante_tipo_contenido = 23;
