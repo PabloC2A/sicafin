@@ -394,6 +394,137 @@ public sealed class CuentaAhorro
         return movimiento;
     }
 
+    /// <summary>
+    /// Valida que la naturaleza de un movimiento en <c>CU-D1.3 Retirar ahorro</c> sea estrictamente
+    /// de débito (<c>'D'</c>) (<c>SCRUM-47</c>).
+    /// </summary>
+    public static Resultado ValidarNaturalezaRetiro(string? naturaleza) =>
+        string.Equals(naturaleza?.Trim(), "D", StringComparison.OrdinalIgnoreCase)
+            ? Resultado.Exito()
+            : Error.Funcional(
+                "E-AHO-NATURALEZA-INVALIDA",
+                "El retiro de ahorro admite únicamente movimientos de débito ('D'); para depósitos utilice el flujo de depósitos.");
+
+    /// <summary>
+    /// Calcula el monto máximo retirable descontando <c>aho_componente_ahorro.saldo_minimo</c>
+    /// sobre <c>v_aho_saldo_disponible.saldo_disponible</c> (<c>SCRUM-47</c> CA-7, CA-9, CA-13).
+    /// </summary>
+    public static Dinero CalcularMontoMaximoRetirable(Dinero saldoDisponibleVista, Dinero saldoMinimoComponente)
+    {
+        var saldoMinimo = saldoMinimoComponente.Centavos < 0 ? 0L : saldoMinimoComponente.Centavos;
+        var disponibleNeto = saldoDisponibleVista.Centavos - saldoMinimo;
+        return Dinero.DeCentavos(disponibleNeto > 0L ? disponibleNeto : 0L);
+    }
+
+    /// <summary>
+    /// Debita un retiro de ahorro (<c>naturaleza = 'D'</c>), validando cuenta no cancelada ni bloqueada,
+    /// componente retirable y monto dentro del máximo retirable (<c>v_aho_saldo_disponible − saldo_minimo</c>;
+    /// <c>CU-D1.3</c>, <c>R-02</c>, <c>CA-2</c>, <c>CA-7</c>, <c>CA-8</c>, <c>CA-9</c>, <c>CA-10</c>, <c>CA-13</c>).
+    /// </summary>
+    public Resultado<MovimientoAhorro> Retirar(
+        Guid movimientoId,
+        Guid transaccionId,
+        Guid componenteId,
+        Dinero monto,
+        DateOnly fechaValor,
+        Dinero saldoDisponibleVista,
+        Dinero saldoMinimoComponente,
+        bool componenteEsRetirable = true)
+    {
+        if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || componenteId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-AHO-IDENTIFICADOR",
+                "El retiro requiere identificadores válidos de movimiento, transacción y componente.");
+        }
+
+        if (monto.Centavos <= 0 || monto.Centavos > MontoMaximoCentavos)
+        {
+            return Error.Funcional(
+                "E-AHO-MONTO-INVALIDO",
+                "El monto del retiro debe ser mayor que cero.");
+        }
+
+        if (fechaValor == default)
+        {
+            return Error.Funcional("E-AHO-FECHA-INVALIDA", "La fecha valor del retiro es obligatoria.");
+        }
+
+        if (Estado == EstadoCuentaAhorro.Cancelada)
+        {
+            return Error.Funcional(
+                CodigosError.Aho007,
+                "La cuenta está cancelada y no admite movimientos. Seleccione una cuenta activa.");
+        }
+
+        if (Estado == EstadoCuentaAhorro.Bloqueada)
+        {
+            return Error.Funcional(
+                "E-AHO-CUENTA-BLOQUEADA",
+                "La cuenta está inmovilizada o bloqueada y no admite retiros.");
+        }
+
+        if (!componenteEsRetirable)
+        {
+            return Error.Funcional(
+                "E-AHO-COMPONENTE-NO-RETIRABLE",
+                "El componente de ahorro configurado no admite retiros a la vista.");
+        }
+
+        var montoMaximoRetirable = CalcularMontoMaximoRetirable(saldoDisponibleVista, saldoMinimoComponente);
+        if (monto.Centavos > montoMaximoRetirable.Centavos)
+        {
+            return Error.Funcional(
+                "E-AHO-SALDO-INSUFICIENTE",
+                $"El monto solicitado (USD {monto}) supera el monto máximo retirable de la cuenta (USD {montoMaximoRetirable}).");
+        }
+
+        var indiceSaldo = _saldosComponentes.FindIndex(s => s.ComponenteId == componenteId);
+        var saldoComponenteAnterior = indiceSaldo >= 0 ? _saldosComponentes[indiceSaldo].Saldo : Dinero.Cero;
+
+        if (monto.Centavos > saldoComponenteAnterior.Centavos || monto.Centavos > SaldoContable.Centavos)
+        {
+            return Error.Funcional(
+                "E-AHO-SALDO-INSUFICIENTE",
+                $"El monto solicitado (USD {monto}) supera el monto máximo retirable de la cuenta (USD {montoMaximoRetirable}).");
+        }
+
+        var nuevoSaldoComponente = Dinero.DeCentavos(saldoComponenteAnterior.Centavos - monto.Centavos);
+        var nuevoSaldoContable = Dinero.DeCentavos(SaldoContable.Centavos - monto.Centavos);
+
+        if (indiceSaldo >= 0)
+        {
+            _saldosComponentes[indiceSaldo] = _saldosComponentes[indiceSaldo] with { Saldo = nuevoSaldoComponente };
+        }
+        else
+        {
+            _saldosComponentes.Add(new SaldoComponenteAhorro(CuentaAhorroId, componenteId, nuevoSaldoComponente));
+        }
+
+        var secuencia = checked(UltimaSecuenciaMovimiento + 1);
+        var movimiento = new MovimientoAhorro(
+            movimientoId,
+            transaccionId,
+            CuentaAhorroId,
+            componenteId,
+            "D",
+            monto,
+            nuevoSaldoComponente,
+            fechaValor,
+            secuencia);
+
+        SaldoContable = nuevoSaldoContable;
+        FechaUltimoMovimiento = fechaValor;
+        UltimaSecuenciaMovimiento = secuencia;
+        if (Estado == EstadoCuentaAhorro.Inactiva)
+        {
+            Estado = EstadoCuentaAhorro.Activa;
+        }
+
+        _movimientos.Add(movimiento);
+        return movimiento;
+    }
+
     /// <summary>Reconstruye una cuenta de ahorro persistida desde almacenamiento confiable.</summary>
     public static CuentaAhorro Reconstruir(
         Guid cuentaAhorroId,

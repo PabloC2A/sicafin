@@ -32,6 +32,8 @@ service ServicioVentanilla {
   rpc CerrarTurnoConArqueo (CerrarTurnoConArqueoSolicitud) returns (CerrarTurnoConArqueoRespuesta);
   rpc ConsultarCuentaDeposito (ConsultarCuentaDepositoSolicitud) returns (ConsultarCuentaDepositoRespuesta);
   rpc DepositarAhorro (DepositarAhorroSolicitud) returns (DepositarAhorroRespuesta);
+  rpc ConsultarCuentaRetiro (ConsultarCuentaRetiroSolicitud) returns (ConsultarCuentaRetiroRespuesta);
+  rpc RetirarAhorro (RetirarAhorroSolicitud) returns (RetirarAhorroRespuesta);
 }
 
 // Conteo de efectivo por denominación monetaria exacta en centavos (CU-D1.7 / SCRUM-48).
@@ -190,4 +192,73 @@ message DepositarAhorroRespuesta {
   bytes comprobante_pdf = 22;
   string comprobante_huella_sha256 = 23;
   sicafin.comun.v1.Error error = 24;
+}
+
+// Consulta de titular, saldos, bloqueos vigentes y monto máximo retirable (CU-D1.3 / SCRUM-47).
+message ConsultarCuentaRetiroSolicitud {
+  string cuenta_ahorro_id = 1;
+  string numero_cuenta = 2;
+}
+
+// Proyección de titular y disponibilidad real de retiro para confirmación del cajero (CU-D1.3 paso 2).
+message ConsultarCuentaRetiroRespuesta {
+  bool exito = 1;
+  string cuenta_ahorro_id = 2;
+  string numero_cuenta = 3;
+  string socio_id = 4;
+  string persona_id = 5;
+  string estado_socio = 6;
+  string identificacion_titular = 7;
+  string nombre_titular = 8;
+  string estado_cuenta = 9;
+  sicafin.comun.v1.Dinero saldo_contable = 10;
+  sicafin.comun.v1.Dinero saldo_bloqueado = 11;
+  sicafin.comun.v1.Dinero saldo_disponible_vista = 12;
+  sicafin.comun.v1.Dinero saldo_minimo = 13;
+  sicafin.comun.v1.Dinero monto_maximo_retirable = 14;
+  sicafin.comun.v1.Error error = 15;
+}
+
+// Comando idempotente de retiro de ahorro en efectivo (CU-D1.3 / SCRUM-47).
+message RetirarAhorroSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string cuenta_ahorro_id = 2;
+  string numero_cuenta = 3;
+  sicafin.comun.v1.Dinero monto = 4;
+  string turno_id = 5;
+  string naturaleza = 6;
+  string documento_soporte = 7;
+  string solicitud_aprobacion_id = 8;
+  string aprobado_por = 9;
+  FormularioLicitudDepositoContrato formulario_licitud = 10;
+}
+
+// Resultado confirmado del retiro o solicitud pendiente de doble firma (CU-D1.3).
+message RetirarAhorroRespuesta {
+  bool exito = 1;
+  bool pendiente_doble_firma = 2;
+  string solicitud_aprobacion_id = 3;
+  string intencion_financiera_id = 4;
+  string movimiento_id = 5;
+  string transaccion_id = 6;
+  string comprobante = 7;
+  string asiento_id = 8;
+  string numero_asiento = 9;
+  string cuenta_ahorro_id = 10;
+  string numero_cuenta = 11;
+  string socio_id = 12;
+  string turno_id = 13;
+  string fecha_contable = 14;
+  sicafin.comun.v1.Dinero monto = 15;
+  sicafin.comun.v1.Dinero saldo_anterior = 16;
+  sicafin.comun.v1.Dinero saldo_resultante = 17;
+  sicafin.comun.v1.Dinero saldo_disponible_resultante = 18;
+  sicafin.comun.v1.Dinero monto_maximo_retirable_resultante = 19;
+  string estado_cuenta_resultante = 20;
+  string formulario_licitud_id = 21;
+  string comprobante_nombre_archivo = 22;
+  string comprobante_tipo_contenido = 23;
+  bytes comprobante_pdf = 24;
+  string comprobante_huella_sha256 = 25;
+  sicafin.comun.v1.Error error = 26;
 }

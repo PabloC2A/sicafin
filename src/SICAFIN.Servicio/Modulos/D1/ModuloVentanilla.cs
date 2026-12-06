@@ -18,7 +18,7 @@ using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D1;
 
-/// <summary>Registra los casos de uso de ventanilla del módulo D1 (<c>SCRUM-45</c>, <c>SCRUM-46</c>, <c>SCRUM-48</c>).</summary>
+/// <summary>Registra los casos de uso de ventanilla del módulo D1 (<c>SCRUM-45</c>, <c>SCRUM-46</c>, <c>SCRUM-47</c>, <c>SCRUM-48</c>).</summary>
 public sealed class ModuloVentanilla : IModuloServicio
 {
     /// <inheritdoc />
@@ -58,6 +58,7 @@ public sealed class ModuloVentanilla : IModuloServicio
         servicios.AddScoped<ServicioAbrirTurno>();
         servicios.AddScoped<ServicioCerrarTurnoConArqueo>();
         servicios.AddScoped<ServicioDepositarAhorro>();
+        servicios.AddScoped<ServicioRetirarAhorro>();
     }
 
     /// <inheritdoc />

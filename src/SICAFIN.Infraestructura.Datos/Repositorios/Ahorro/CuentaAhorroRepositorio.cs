@@ -233,6 +233,95 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
           AND estado = 'ABIERTO';
         """;
 
+    private const string SqlDecrementarSaldoSistemaTurno = """
+        UPDATE tes_turno_caja
+        SET saldo_sistema = saldo_sistema - @monto
+        WHERE turno_id = @turnoId
+          AND estado = 'ABIERTO';
+        """;
+
+    private const string SqlObtenerDisponibilidadRetiro = """
+        SELECT COALESCE((
+                   SELECT SUM(b.valor)
+                   FROM aho_bloqueo_ahorro b
+                   WHERE b.cuenta_ahorro_id = c.cuenta_ahorro_id
+                     AND b.estado = 'VIGENTE'
+                     AND b.hasta IS NULL
+               ), 0) AS SaldoBloqueadoVigenteCentavos,
+               COALESCE(v.saldo_disponible, 0) AS SaldoDisponibleVistaCentavos
+        FROM aho_cuenta_ahorro c
+        LEFT JOIN v_aho_saldo_disponible v ON v.cuenta_ahorro_id = c.cuenta_ahorro_id
+        WHERE c.cuenta_ahorro_id = @cuentaAhorroId
+        LIMIT 1;
+        """;
+
+    private const string SqlObtenerTipoRetiroAhorro = """
+        SELECT tipo_id
+        FROM tes_tipo_transaccion
+        WHERE codigo = 'RET_AHO'
+        LIMIT 1;
+        """;
+
+    private const string SqlObtenerReglaDobleFirmaTipo = """
+        SELECT requiere_doble_firma AS RequiereDobleFirma,
+               monto_doble_firma AS MontoDobleFirmaCentavos
+        FROM tes_tipo_transaccion
+        WHERE tipo_id = @tipoId
+        LIMIT 1;
+        """;
+
+    private const string SqlInsertarIntencionFinanciera = """
+        INSERT INTO aud_intencion_financiera (
+            intencion_financiera_id, version, tipo_operacion, cuenta_id, componente_id,
+            monto_centavos, turno_id, fecha_operativa, solicitante_id,
+            payload_canonico_json, huella_intencion, creada_en
+        ) VALUES (
+            @intencionFinancieraId, @version, @tipoOperacion, @cuentaId, @componenteId,
+            @montoCentavos, @turnoId, @fechaOperativa, @solicitanteId,
+            @payloadCanonicoJson, @huellaIntencion, @creadaEn
+        );
+        """;
+
+    private const string SqlInsertarSolicitudAprobacion = """
+        INSERT INTO aud_solicitud_aprobacion (
+            solicitud_aprobacion_id, operacion, tabla, registro_id, solicitante_id,
+            aprobador_id, estado, fecha_solicitud, fecha_resolucion, intencion_financiera_id
+        ) VALUES (
+            @solicitudAprobacionId, @operacion, @tabla, @registroId, @solicitanteId,
+            NULL, 'PENDIENTE', @fechaSolicitud, NULL, @intencionFinancieraId
+        );
+        """;
+
+    private const string SqlObtenerSolicitudAprobacionRetiro = """
+        SELECT sa.solicitud_aprobacion_id AS SolicitudAprobacionId,
+               sa.operacion AS Operacion,
+               sa.tabla AS Tabla,
+               sa.registro_id AS RegistroId,
+               sa.solicitante_id AS SolicitanteId,
+               sa.aprobador_id AS AprobadorId,
+               sa.estado AS Estado,
+               sa.fecha_solicitud AS FechaSolicitudTexto,
+               sa.fecha_resolucion AS FechaResolucionTexto,
+               sa.intencion_financiera_id AS IntencionFinancieraId,
+               inf.tipo_operacion AS TipoOperacionIntencion,
+               inf.cuenta_id AS CuentaIdIntencion,
+               inf.componente_id AS ComponenteIdIntencion,
+               inf.monto_centavos AS MontoCentavosIntencion,
+               inf.turno_id AS TurnoIdIntencion,
+               inf.fecha_operativa AS FechaOperativaIntencionTexto,
+               inf.solicitante_id AS SolicitanteIdIntencion,
+               inf.huella_intencion AS HuellaIntencion,
+               CASE WHEN EXISTS (
+                   SELECT 1
+                   FROM tes_transaccion t
+                   WHERE t.solicitud_aprobacion_id = sa.solicitud_aprobacion_id
+               ) THEN 1 ELSE 0 END AS ConsumidaEntero
+        FROM aud_solicitud_aprobacion sa
+        LEFT JOIN aud_intencion_financiera inf ON inf.intencion_financiera_id = sa.intencion_financiera_id
+        WHERE sa.solicitud_aprobacion_id = @solicitudAprobacionId
+        LIMIT 1;
+        """;
+
     /// <summary>Inicializa el repositorio garantizando el registro de manejadores de tipo SQLite.</summary>
     public CuentaAhorroRepositorio()
     {
@@ -687,6 +776,224 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
                 cancellationToken: ct));
     }
 
+    /// <inheritdoc />
+    public async Task<CuentaRetiroResumen?> ObtenerResumenParaRetiro(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid? cuentaAhorroId,
+        string? numeroCuenta,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var baseResumen = await ObtenerResumenParaDeposito(transaccion, cuentaAhorroId, numeroCuenta, ct)
+            .ConfigureAwait(false);
+        if (baseResumen is null)
+        {
+            return null;
+        }
+
+        var (bloqueadoVigente, disponibleVista) = await ObtenerDisponibilidadRetiro(
+            transaccion,
+            baseResumen.CuentaAhorroId,
+            ct).ConfigureAwait(false);
+
+        var productoCtx = await ObtenerProductoAhorroVigente(transaccion, fechaOperativa, ct)
+            .ConfigureAwait(false);
+        var saldoMinimo = productoCtx?.Componente.SaldoMinimo ?? Dinero.Cero;
+        var montoMaximoRetirable = CuentaAhorro.CalcularMontoMaximoRetirable(disponibleVista, saldoMinimo);
+
+        return new CuentaRetiroResumen(
+            baseResumen.CuentaAhorroId,
+            baseResumen.NumeroCuenta,
+            baseResumen.SocioId,
+            baseResumen.PersonaId,
+            baseResumen.EstadoSocio,
+            baseResumen.IdentificacionTitular,
+            baseResumen.NombreTitular,
+            baseResumen.EstadoCuenta,
+            baseResumen.SaldoContable,
+            bloqueadoVigente,
+            disponibleVista,
+            saldoMinimo,
+            montoMaximoRetirable);
+    }
+
+    /// <inheritdoc />
+    public async Task<(Dinero SaldoBloqueadoVigente, Dinero SaldoDisponibleVista)> ObtenerDisponibilidadRetiro(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid cuentaAhorroId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaDisponibilidadRetiro>(
+            transaccion,
+            SqlObtenerDisponibilidadRetiro,
+            new { cuentaAhorroId },
+            ct).ConfigureAwait(false);
+
+        return fila is null
+            ? (Dinero.Cero, Dinero.Cero)
+            : (Dinero.DeCentavos(fila.SaldoBloqueadoVigenteCentavos), Dinero.DeCentavos(fila.SaldoDisponibleVistaCentavos));
+    }
+
+    /// <inheritdoc />
+    public Task<Guid?> ObtenerTipoTransaccionRetiroAhorroId(
+        ITransaccionUnidadDeTrabajo transaccion,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        return ConsultaSql.ConsultarUnoEnTransaccion<Guid?>(
+            transaccion,
+            SqlObtenerTipoRetiroAhorro,
+            parametros: null,
+            ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<(bool RequiereDobleFirma, Dinero MontoDobleFirma)?> ObtenerReglaDobleFirmaTipoTransaccion(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid tipoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaReglaDobleFirma>(
+            transaccion,
+            SqlObtenerReglaDobleFirmaTipo,
+            new { tipoId },
+            ct).ConfigureAwait(false);
+
+        return fila is null
+            ? null
+            : (fila.RequiereDobleFirma != 0L, Dinero.DeCentavos(fila.MontoDobleFirmaCentavos));
+    }
+
+    /// <inheritdoc />
+    public async Task RegistrarIntencionYSolicitudAprobacion(
+        ITransaccionUnidadDeTrabajo transaccion,
+        IntencionFinancieraRetiroEntrada intencion,
+        SolicitudAprobacionRetiroEntrada solicitud,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(intencion);
+        ArgumentNullException.ThrowIfNull(solicitud);
+
+        await transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlInsertarIntencionFinanciera,
+                new
+                {
+                    intencionFinancieraId = intencion.IntencionFinancieraId,
+                    version = intencion.Version,
+                    tipoOperacion = intencion.TipoOperacion,
+                    cuentaId = intencion.CuentaId,
+                    componenteId = intencion.ComponenteId,
+                    montoCentavos = intencion.MontoCentavos,
+                    turnoId = intencion.TurnoId,
+                    fechaOperativa = intencion.FechaOperativa,
+                    solicitanteId = intencion.SolicitanteId,
+                    payloadCanonicoJson = intencion.PayloadCanonicoJson,
+                    huellaIntencion = intencion.HuellaIntencion,
+                    creadaEn = intencion.CreadaEnUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+
+        await transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlInsertarSolicitudAprobacion,
+                new
+                {
+                    solicitudAprobacionId = solicitud.SolicitudAprobacionId,
+                    operacion = solicitud.Operacion,
+                    tabla = solicitud.Tabla,
+                    registroId = solicitud.RegistroId,
+                    solicitanteId = solicitud.SolicitanteId,
+                    fechaSolicitud = solicitud.FechaSolicitudUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+                    intencionFinancieraId = solicitud.IntencionFinancieraId,
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<SolicitudAprobacionRetiroContexto?> ObtenerSolicitudAprobacionRetiro(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid solicitudAprobacionId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaSolicitudAprobacionRetiro>(
+            transaccion,
+            SqlObtenerSolicitudAprobacionRetiro,
+            new { solicitudAprobacionId },
+            ct).ConfigureAwait(false);
+
+        if (fila is null)
+        {
+            return null;
+        }
+
+        var fechaSolicitud = DateTimeOffset.Parse(fila.FechaSolicitudTexto, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+        DateTimeOffset? fechaResolucion = string.IsNullOrWhiteSpace(fila.FechaResolucionTexto)
+            ? null
+            : DateTimeOffset.Parse(fila.FechaResolucionTexto, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+        DateOnly? fechaOperativaIntencion = string.IsNullOrWhiteSpace(fila.FechaOperativaIntencionTexto)
+            ? null
+            : DateOnly.ParseExact(fila.FechaOperativaIntencionTexto, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        return new SolicitudAprobacionRetiroContexto(
+            fila.SolicitudAprobacionId,
+            fila.Operacion,
+            fila.Tabla,
+            fila.RegistroId,
+            fila.SolicitanteId,
+            fila.AprobadorId,
+            fila.Estado,
+            fechaSolicitud,
+            fechaResolucion,
+            fila.IntencionFinancieraId,
+            fila.TipoOperacionIntencion,
+            fila.CuentaIdIntencion,
+            fila.ComponenteIdIntencion,
+            fila.MontoCentavosIntencion,
+            fila.TurnoIdIntencion,
+            fechaOperativaIntencion,
+            fila.SolicitanteIdIntencion,
+            fila.HuellaIntencion,
+            fila.ConsumidaEntero != 0L);
+    }
+
+    /// <inheritdoc />
+    public Task RegistrarRetiro(
+        ITransaccionUnidadDeTrabajo transaccion,
+        CuentaAhorro cuenta,
+        MovimientoAhorro movimiento,
+        CancellationToken ct = default) =>
+        RegistrarDeposito(transaccion, cuenta, movimiento, ct);
+
+    /// <inheritdoc />
+    public Task DecrementarSaldoSistemaTurno(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid turnoId,
+        Dinero monto,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlDecrementarSaldoSistemaTurno,
+                new { turnoId, monto },
+                transaccion.Transaccion,
+                cancellationToken: ct));
+    }
+
     private static async Task<CuentaAhorro> CargarDetalleAsync(
         ITransaccionUnidadDeTrabajo transaccion,
         FilaCuenta fila,
@@ -798,6 +1105,35 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
         DateOnly VigenteDesde,
         string? VigenteHastaTexto,
         Guid? ResolucionId);
+
+    private sealed record FilaDisponibilidadRetiro(
+        long SaldoBloqueadoVigenteCentavos,
+        long SaldoDisponibleVistaCentavos);
+
+    private sealed record FilaReglaDobleFirma(
+        long RequiereDobleFirma,
+        long MontoDobleFirmaCentavos);
+
+    private sealed record FilaSolicitudAprobacionRetiro(
+        Guid SolicitudAprobacionId,
+        string Operacion,
+        string Tabla,
+        string RegistroId,
+        Guid SolicitanteId,
+        Guid? AprobadorId,
+        string Estado,
+        string FechaSolicitudTexto,
+        string? FechaResolucionTexto,
+        Guid? IntencionFinancieraId,
+        string? TipoOperacionIntencion,
+        Guid? CuentaIdIntencion,
+        Guid? ComponenteIdIntencion,
+        long? MontoCentavosIntencion,
+        Guid? TurnoIdIntencion,
+        string? FechaOperativaIntencionTexto,
+        Guid? SolicitanteIdIntencion,
+        string? HuellaIntencion,
+        long ConsumidaEntero);
 
     private sealed record FilaCaptaciones(
         long SociosConSaldo,
