@@ -22,6 +22,9 @@
     <material:MaterialIconStyles />
   </Application.Styles>
   <Application.DataTemplates>
+    <DataTemplate DataType="pan:PantallaSenalesAlertaViewModel">
+      <pan:PantallaSenalesAlerta />
+    </DataTemplate>
     <DataTemplate DataType="pan:PantallaFactoresRiesgoViewModel">
       <pan:PantallaFactoresRiesgo />
     </DataTemplate>

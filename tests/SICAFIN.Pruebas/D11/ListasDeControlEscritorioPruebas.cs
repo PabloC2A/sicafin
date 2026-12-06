@@ -164,12 +164,99 @@ public sealed class ListasDeControlEscritorioPruebas
             }
         });
 
+    [Theory]
+    [InlineData("OFICIAL_CUMPLIMIENTO", true, false, false)]
+    [InlineData("OFICIAL_CUMPLIMIENTO", true, false, true)]
+    [InlineData("OFICIAL_CUMPLIMIENTO", true, true, false)]
+    [InlineData("OFICIAL_CUMPLIMIENTO", false, false, false)]
+    [InlineData("ADMINISTRADOR_SISTEMA", true, false, false)]
+    [Trait("Criterio", "SCRUM-89/CA-1")]
+    [Trait("Criterio", "SCRUM-89/CA-2")]
+    public Task Senales_RegistraOConservaCaptura(string rol, bool permiso, bool duplicada, bool perderRespuesta) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new Transporte(rol, permiso) { Senal = true, Duplicada = duplicada, PerderSenal = perderRespuesta };
+            using var composicion = new Composicion(transporte);
+            var modelo = composicion.ModeloPrincipal;
+            var acceso = Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
+            acceso.NombreUsuario = "cumplimiento.prueba";
+            acceso.Contrasenia = "ClaveSintetica";
+            await acceso.IniciarSesionCommand.ExecuteAsync(null);
+            Assert.True(modelo.EstaAutenticado);
+            var opciones = modelo.PantallasAdminSistema.Where(p => p.Titulo == "Señales de alerta").ToArray();
+            if (rol != "OFICIAL_CUMPLIMIENTO" || !permiso)
+            {
+                Assert.Empty(opciones);
+                return;
+            }
+
+            var pantalla = Assert.Single(opciones);
+            Assert.DoesNotContain(pantalla, modelo.PantallasBarraLateral);
+            modelo.AbrirPantallaCommand.Execute(pantalla);
+            var ventana = composicion.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                T Buscar<T>(string nombre) where T : Control =>
+                    Assert.Single(ventana.GetVisualDescendants().OfType<T>(), x => x.Name == nombre);
+                var codigo = Buscar<TextBox>("CodigoSenal");
+                var descripcion = Buscar<TextBox>("DescripcionSenal");
+                var tipologia = Buscar<TextBox>("TipologiaSenal");
+                var guardar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Buscar<Button>("RegistrarSenal").Command);
+                codigo.Text = " OBS-1 ";
+                descripcion.Text = " Descripción sintética ";
+                tipologia.Text = " ";
+                await guardar.ExecuteAsync(null);
+                Assert.Equal(0, transporte.Altas);
+
+                tipologia.Text = " Tipología sintética ";
+                await guardar.ExecuteAsync(null);
+                Assert.Equal(1, transporte.Altas);
+                if (perderRespuesta)
+                {
+                    Assert.True(modelo.PuedeVerificarCaptura);
+                    transporte.Confirmar = true;
+                    transporte.Tabla = "pla_factor_riesgo";
+                    await modelo.VerificarCapturaCommand.ExecuteAsync(null);
+                    Assert.True(modelo.PuedeVerificarCaptura);
+                    transporte.Tabla = "pla_senal_alerta";
+                    await modelo.VerificarCapturaCommand.ExecuteAsync(null);
+                    Assert.Equal(1, transporte.Altas);
+                }
+                Assert.Equal(perderRespuesta ? 3 : 0, transporte.Consultas);
+                Assert.False(modelo.PuedeVerificarCaptura);
+                var vista = Assert.IsAssignableFrom<PantallaEscrituraViewModel>(pantalla);
+                if (duplicada)
+                {
+                    Assert.Equal("Ya existe una señal de alerta con ese código.", vista.Mensaje);
+                    Assert.Equal(" OBS-1 ", codigo.Text);
+                    Assert.Equal(" Descripción sintética ", descripcion.Text);
+                    Assert.Equal(" Tipología sintética ", tipologia.Text);
+                }
+                else
+                {
+                    Assert.Contains(transporte.ListaId, vista.Mensaje, StringComparison.Ordinal);
+                    Assert.Null(codigo.Text);
+                    Assert.Null(descripcion.Text);
+                    Assert.Null(tipologia.Text);
+                }
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
     private sealed class Transporte(string rol, bool permiso) : HttpMessageHandler
     {
         private string? _comando;
         public int Altas { get; private set; }
         public int Consultas { get; private set; }
         public bool Factor { get; init; }
+        public bool Senal { get; init; }
+        public bool PerderSenal { get; init; }
+        public bool Duplicada { get; init; }
         public bool PerderFactor { get; init; }
         public bool Directa { get; init; }
         public bool ComprobanteInvalido { get; init; }
@@ -202,6 +289,26 @@ public sealed class ListasDeControlEscritorioPruebas
                 var solicitud = Mensaje("D11.MantenerElementoDeLavadoSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
                 _comando = (string)Campo((IMessage)Campo(solicitud, "comando_id")!, "valor")!;
                 Assert.Equal(7, Guid.Parse(_comando).Version);
+                if (Senal)
+                {
+                    Assert.Null(Campo(solicitud, "lista_control"));
+                    Assert.Null(Campo(solicitud, "factor_riesgo"));
+                    var senal = Assert.IsAssignableFrom<IMessage>(Campo(solicitud, "senal_alerta"));
+                    Assert.Equal("OBS-1", Campo(senal, "codigo"));
+                    Assert.Equal("Descripción sintética", Campo(senal, "descripcion"));
+                    Assert.Equal("Tipología sintética", Campo(senal, "tipologia"));
+                    Altas++;
+                    if (PerderSenal)
+                    {
+                        return Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta"), "2");
+                    }
+
+                    return Duplicada
+                        ? Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta", ("error", Mensaje("Comun.Error",
+                            ("codigo", "E-PLA-SENAL-DUPLICADA"), ("mensaje", "Ya existe una señal de alerta con ese código.")))))
+                        : Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta", ("exito", true), ("elemento_id", ListaId)));
+                }
+
                 if (Factor)
                 {
                     Assert.Null(Campo(solicitud, "lista_control"));
