@@ -46,6 +46,40 @@ public sealed class TurnoCaja
         EstadoTurno estado) =>
         new(turnoId, cajaId, cajeroId, fecha, saldoInicial, saldoSistema, estado);
 
+    /// <summary>Registra un movimiento de efectivo en el turno abierto actualizando su saldo de sistema (<c>CU-D1.2</c>, <c>ES-06</c>).</summary>
+    public Resultado Registrar(Dinero monto, bool esIngreso = true)
+    {
+        if (Estado != EstadoTurno.Abierto)
+        {
+            return Error.Funcional(CodigosError.Tes001, "El turno está cerrado y no admite nuevos movimientos.");
+        }
+
+        if (monto.Centavos <= 0)
+        {
+            return Error.Funcional("E-TES-TURNO-MONTO-INVALIDO", "El monto a registrar en el turno debe ser mayor que cero.");
+        }
+
+        long nuevoSaldoCentavos;
+        try
+        {
+            nuevoSaldoCentavos = esIngreso
+                ? checked(SaldoSistema.Centavos + monto.Centavos)
+                : checked(SaldoSistema.Centavos - monto.Centavos);
+        }
+        catch (OverflowException)
+        {
+            return Error.Funcional("E-TES-TURNO-SALDO-INVALIDO", "El saldo del turno supera el máximo permitido.");
+        }
+
+        if (nuevoSaldoCentavos < 0)
+        {
+            return Error.Funcional("E-TES-TURNO-SALDO-INSUFICIENTE", "El turno no dispone de saldo de efectivo suficiente para el egreso.");
+        }
+
+        SaldoSistema = Dinero.DeCentavos(nuevoSaldoCentavos);
+        return Resultado.Exito();
+    }
+
     /// <summary>Cierra el turno únicamente con un arqueo cerrado y su acta firmada adjunta (<c>SCRUM-48</c>, <c>ES-06</c>).</summary>
     public Resultado Cerrar(ArqueoCaja arqueo)
     {
@@ -118,7 +152,7 @@ public sealed class TurnoCaja
     public Dinero SaldoInicial { get; }
 
     /// <summary>Saldo de efectivo calculado por el sistema.</summary>
-    public Dinero SaldoSistema { get; }
+    public Dinero SaldoSistema { get; private set; }
 
     /// <summary>Estado operativo del turno.</summary>
     public EstadoTurno Estado { get; private set; }

@@ -30,6 +30,8 @@ service ServicioVentanilla {
   rpc AbrirTurno (AbrirTurnoSolicitud) returns (AbrirTurnoRespuesta);
   rpc ArquearTurno (ArquearTurnoSolicitud) returns (ArquearTurnoRespuesta);
   rpc CerrarTurnoConArqueo (CerrarTurnoConArqueoSolicitud) returns (CerrarTurnoConArqueoRespuesta);
+  rpc ConsultarCuentaDeposito (ConsultarCuentaDepositoSolicitud) returns (ConsultarCuentaDepositoRespuesta);
+  rpc DepositarAhorro (DepositarAhorroSolicitud) returns (DepositarAhorroRespuesta);
 }
 
 // Conteo de efectivo por denominación monetaria exacta en centavos (CU-D1.7 / SCRUM-48).
@@ -107,4 +109,85 @@ message CerrarTurnoConArqueoRespuesta {
   bool pendiente_regularizar = 21;
   repeated DetalleConteoContrato detalles = 22;
   sicafin.comun.v1.Error error = 23;
+}
+
+// Consulta de titular y saldos de una cuenta de ahorro previa al depósito (CU-D1.2 / SCRUM-46).
+message ConsultarCuentaDepositoSolicitud {
+  string cuenta_ahorro_id = 1;
+  string numero_cuenta = 2;
+}
+
+// Proyección de titular y saldos para confirmación del cajero (CU-D1.2 paso 2).
+message ConsultarCuentaDepositoRespuesta {
+  bool exito = 1;
+  string cuenta_ahorro_id = 2;
+  string numero_cuenta = 3;
+  string socio_id = 4;
+  string persona_id = 5;
+  string estado_socio = 6;
+  string identificacion_titular = 7;
+  string nombre_titular = 8;
+  string estado_cuenta = 9;
+  sicafin.comun.v1.Dinero saldo_contable = 10;
+  sicafin.comun.v1.Dinero saldo_bloqueado = 11;
+  sicafin.comun.v1.Dinero saldo_disponible = 12;
+  sicafin.comun.v1.Error error = 13;
+}
+
+// Datos declarativos de licitud de fondos cuando el efectivo mensual alcanza UMBRAL_LICITUD (CU-D1.2 flujo 4a).
+message FormularioLicitudDepositoContrato {
+  string beneficiario_final = 1;
+  string origen_fondos = 2;
+  string destino_fondos = 3;
+  string forma = 4;
+  string archivo_id = 5;
+}
+
+// Alerta informativa o de régimen de arranque emitida al registrar el depósito (DEC-72).
+message AlertaDepositoContrato {
+  string destinatario = 1;
+  string codigo = 2;
+  string mensaje = 3;
+}
+
+// Comando idempotente de depósito de ahorro en efectivo (CU-D1.2 / SCRUM-46).
+message DepositarAhorroSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string cuenta_ahorro_id = 2;
+  string numero_cuenta = 3;
+  sicafin.comun.v1.Dinero monto = 4;
+  string turno_id = 5;
+  string naturaleza = 6;
+  string documento_soporte = 7;
+  string solicitud_aprobacion_id = 8;
+  string aprobado_por = 9;
+  FormularioLicitudDepositoContrato formulario_licitud = 10;
+}
+
+// Resultado confirmado del depósito de ahorro con transacción, asiento, saldo y comprobante (CU-D1.2).
+message DepositarAhorroRespuesta {
+  bool exito = 1;
+  string movimiento_id = 2;
+  string transaccion_id = 3;
+  string comprobante = 4;
+  string asiento_id = 5;
+  string numero_asiento = 6;
+  string cuenta_ahorro_id = 7;
+  string numero_cuenta = 8;
+  string socio_id = 9;
+  string turno_id = 10;
+  string fecha_contable = 11;
+  sicafin.comun.v1.Dinero monto = 12;
+  sicafin.comun.v1.Dinero saldo_anterior = 13;
+  sicafin.comun.v1.Dinero saldo_resultante = 14;
+  string estado_cuenta_resultante = 15;
+  string formulario_licitud_id = 16;
+  bool alerta_regimen_arranque = 17;
+  string porcentaje_participacion_socio = 18;
+  repeated AlertaDepositoContrato alertas = 19;
+  string comprobante_nombre_archivo = 20;
+  string comprobante_tipo_contenido = 21;
+  bytes comprobante_pdf = 22;
+  string comprobante_huella_sha256 = 23;
+  sicafin.comun.v1.Error error = 24;
 }

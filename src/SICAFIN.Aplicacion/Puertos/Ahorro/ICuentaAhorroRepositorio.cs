@@ -31,6 +31,23 @@ public sealed record ContextoCaptacionesCaja(
     Dinero TotalDepositos);
 
 /// <summary>
+/// Resumen de titular y saldos de una cuenta de ahorro para confirmación previa al depósito
+/// (<c>CU-D1.2</c>, <c>SCRUM-46</c>).
+/// </summary>
+public sealed record CuentaDepositoResumen(
+    Guid CuentaAhorroId,
+    string NumeroCuenta,
+    Guid SocioId,
+    Guid PersonaId,
+    string EstadoSocio,
+    string IdentificacionTitular,
+    string NombreTitular,
+    string EstadoCuenta,
+    Dinero SaldoContable,
+    Dinero SaldoBloqueado,
+    Dinero SaldoDisponible);
+
+/// <summary>
 /// Puerto de persistencia transaccional del agregado <see cref="CuentaAhorro"/> y consultas
 /// operativas asociadas para <c>CU-D3.4 Abrir cuenta de ahorro</c> (<c>aho_cuenta_ahorro</c>,
 /// <c>aho_saldo_componente</c>, <c>aho_movimiento_ahorro</c>; <c>SCRUM-42</c>, <c>ADR-035</c>).
@@ -97,6 +114,30 @@ public interface ICuentaAhorroRepositorio
     Task Insertar(
         ITransaccionUnidadDeTrabajo transaccion,
         CuentaAhorro cuenta,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene una cuenta de ahorro por su número correlativo único junto con sus saldos por componente.</summary>
+    Task<CuentaAhorro?> ObtenerPorNumeroCuenta(
+        ITransaccionUnidadDeTrabajo transaccion,
+        string numeroCuenta,
+        CancellationToken ct = default);
+
+    /// <summary>Consulta el resumen de titular y saldos de una cuenta por identificador o número para confirmar un depósito (<c>CU-D1.2</c>).</summary>
+    Task<CuentaDepositoResumen?> ObtenerResumenParaDeposito(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid? cuentaAhorroId,
+        string? numeroCuenta,
+        CancellationToken ct = default);
+
+    /// <summary>
+    /// Registra un movimiento de depósito en <c>aho_movimiento_ahorro</c>, actualiza o crea
+    /// <c>aho_saldo_componente</c> respaldado por el movimiento y actualiza <c>aho_cuenta_ahorro</c>
+    /// (incluyendo reactivación de cuenta <c>INACTIVA</c>) en la misma transacción (<c>SCRUM-46</c>).
+    /// </summary>
+    Task RegistrarDeposito(
+        ITransaccionUnidadDeTrabajo transaccion,
+        CuentaAhorro cuenta,
+        MovimientoAhorro movimiento,
         CancellationToken ct = default);
 
     /// <summary>Actualiza <c>tes_turno_caja.saldo_sistema</c> sumando el efectivo recibido en el depósito inicial.</summary>

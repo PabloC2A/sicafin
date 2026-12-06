@@ -36,6 +36,44 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
 
     private const string SqlObtenerPorId = $"{ColumnasCuenta}\r\nWHERE c.cuenta_ahorro_id = @cuentaAhorroId\r\nLIMIT 1;";
     private const string SqlObtenerPorSocioId = $"{ColumnasCuenta}\r\nWHERE c.socio_id = @socioId\r\nLIMIT 1;";
+    private const string SqlObtenerPorNumeroCuenta = $"{ColumnasCuenta}\r\nWHERE c.numero_cuenta = @numeroCuenta\r\nLIMIT 1;";
+
+    private const string SqlObtenerResumenParaDeposito = """
+        SELECT c.cuenta_ahorro_id AS CuentaAhorroId,
+               c.numero_cuenta AS NumeroCuenta,
+               c.socio_id AS SocioId,
+               s.persona_id AS PersonaId,
+               s.estado AS EstadoSocio,
+               p.identificacion AS IdentificacionTitular,
+               CASE
+                   WHEN p.tipo_persona = 'J' AND p.razon_social IS NOT NULL THEN p.razon_social
+                   ELSE trim(p.nombres || ' ' || COALESCE(p.apellidos, ''))
+               END AS NombreTitular,
+               c.estado AS EstadoCuenta,
+               c.saldo_contable AS SaldoContableCentavos,
+               c.saldo_bloqueado AS SaldoBloqueadoCentavos
+        FROM aho_cuenta_ahorro c
+        JOIN per_socio s ON s.socio_id = c.socio_id
+        JOIN per_persona p ON p.persona_id = s.persona_id
+        WHERE (@cuentaAhorroId IS NOT NULL AND c.cuenta_ahorro_id = @cuentaAhorroId)
+           OR (@cuentaAhorroId IS NULL AND c.numero_cuenta = @numeroCuenta)
+        LIMIT 1;
+        """;
+
+    private const string SqlActualizarSaldoComponente = """
+        UPDATE aho_saldo_componente
+        SET saldo = @saldo
+        WHERE cuenta_ahorro_id = @cuentaAhorroId
+          AND componente_id = @componenteId;
+        """;
+
+    private const string SqlActualizarCuentaTrasDeposito = """
+        UPDATE aho_cuenta_ahorro
+        SET saldo_contable = @saldoContable,
+            fecha_ultimo_movimiento = @fechaUltimoMovimiento,
+            estado = @estado
+        WHERE cuenta_ahorro_id = @cuentaAhorroId;
+        """;
 
     private const string SqlSaldosComponentes = """
         SELECT sc.cuenta_ahorro_id AS CuentaAhorroId,
@@ -502,6 +540,137 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<CuentaAhorro?> ObtenerPorNumeroCuenta(
+        ITransaccionUnidadDeTrabajo transaccion,
+        string numeroCuenta,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(numeroCuenta);
+
+        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaCuenta>(
+            transaccion,
+            SqlObtenerPorNumeroCuenta,
+            new { numeroCuenta = numeroCuenta.Trim() },
+            ct).ConfigureAwait(false);
+
+        return fila is null
+            ? null
+            : await CargarDetalleAsync(transaccion, fila, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<CuentaDepositoResumen?> ObtenerResumenParaDeposito(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid? cuentaAhorroId,
+        string? numeroCuenta,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaResumenDeposito>(
+            transaccion,
+            SqlObtenerResumenParaDeposito,
+            new
+            {
+                cuentaAhorroId = cuentaAhorroId?.ToString("D", CultureInfo.InvariantCulture),
+                numeroCuenta = string.IsNullOrWhiteSpace(numeroCuenta) ? null : numeroCuenta.Trim(),
+            },
+            ct).ConfigureAwait(false);
+
+        if (fila is null)
+        {
+            return null;
+        }
+
+        var saldoContable = Dinero.DeCentavos(fila.SaldoContableCentavos);
+        var saldoBloqueado = Dinero.DeCentavos(fila.SaldoBloqueadoCentavos);
+        return new CuentaDepositoResumen(
+            fila.CuentaAhorroId,
+            fila.NumeroCuenta,
+            fila.SocioId,
+            fila.PersonaId,
+            fila.EstadoSocio,
+            fila.IdentificacionTitular,
+            fila.NombreTitular,
+            fila.EstadoCuenta,
+            saldoContable,
+            saldoBloqueado,
+            saldoContable - saldoBloqueado);
+    }
+
+    /// <inheritdoc />
+    public async Task RegistrarDeposito(
+        ITransaccionUnidadDeTrabajo transaccion,
+        CuentaAhorro cuenta,
+        MovimientoAhorro movimiento,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(cuenta);
+        ArgumentNullException.ThrowIfNull(movimiento);
+
+        await transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlInsertarMovimiento,
+                new
+                {
+                    movimientoId = movimiento.MovimientoId,
+                    transaccionId = movimiento.TransaccionId,
+                    cuentaAhorroId = movimiento.CuentaAhorroId,
+                    componenteId = movimiento.ComponenteId,
+                    naturaleza = movimiento.Naturaleza,
+                    valor = movimiento.Valor,
+                    saldoResultante = movimiento.SaldoResultante,
+                    fechaValor = movimiento.FechaValor,
+                    secuenciaMovimiento = movimiento.SecuenciaMovimiento,
+                    revierteMovimientoId = movimiento.RevierteMovimientoId?.ToString("D", CultureInfo.InvariantCulture),
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+
+        var filasActualizadas = await transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlActualizarSaldoComponente,
+                new
+                {
+                    cuentaAhorroId = cuenta.CuentaAhorroId,
+                    componenteId = movimiento.ComponenteId,
+                    saldo = movimiento.SaldoResultante,
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+
+        if (filasActualizadas == 0)
+        {
+            await transaccion.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    SqlInsertarSaldoComponente,
+                    new
+                    {
+                        cuentaAhorroId = cuenta.CuentaAhorroId,
+                        componenteId = movimiento.ComponenteId,
+                        saldo = movimiento.SaldoResultante,
+                    },
+                    transaccion.Transaccion,
+                    cancellationToken: ct)).ConfigureAwait(false);
+        }
+
+        await transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlActualizarCuentaTrasDeposito,
+                new
+                {
+                    cuentaAhorroId = cuenta.CuentaAhorroId,
+                    saldoContable = cuenta.SaldoContable,
+                    fechaUltimoMovimiento = cuenta.FechaUltimoMovimiento?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    estado = cuenta.EstadoComoTexto(),
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public Task IncrementarSaldoSistemaTurno(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid turnoId,
@@ -637,4 +806,16 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
     private sealed record FilaAcumuladosEfectivo(
         long AcumuladoVentanaCentavos,
         long AcumuladoMesCentavos);
+
+    private sealed record FilaResumenDeposito(
+        Guid CuentaAhorroId,
+        string NumeroCuenta,
+        Guid SocioId,
+        Guid PersonaId,
+        string EstadoSocio,
+        string IdentificacionTitular,
+        string NombreTitular,
+        string EstadoCuenta,
+        long SaldoContableCentavos,
+        long SaldoBloqueadoCentavos);
 }

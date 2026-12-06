@@ -1,17 +1,20 @@
 ﻿using System.Globalization;
+using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.D1;
+using SICAFIN.Aplicacion.D11;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D1;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D1;
 
-/// <summary>Adaptador gRPC de los casos de uso de ventanilla (<c>SCRUM-45</c>, <c>SCRUM-48</c>).</summary>
+/// <summary>Adaptador gRPC de los casos de uso de ventanilla (<c>SCRUM-45</c>, <c>SCRUM-46</c>, <c>SCRUM-48</c>).</summary>
 public sealed class VentanillaGrpc(
     ServicioAbrirTurno servicio,
-    ServicioCerrarTurnoConArqueo? cierreTurno = null) : ServicioVentanilla.ServicioVentanillaBase
+    ServicioCerrarTurnoConArqueo? cierreTurno = null,
+    ServicioDepositarAhorro? depositarAhorro = null) : ServicioVentanilla.ServicioVentanillaBase
 {
     /// <inheritdoc />
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
@@ -261,6 +264,216 @@ public sealed class VentanillaGrpc(
         return respuesta;
     }
 
+    /// <inheritdoc />
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ConsultarCuentaDepositoRespuesta> ConsultarCuentaDeposito(
+        ConsultarCuentaDepositoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (depositarAhorro is null)
+        {
+            return RechazarConsultaCuenta("E-COM-SERVICIO-NO-CONFIGURADO", "El servicio de depósito de ahorro no está configurado.", TipoError.Tecnico);
+        }
+
+        Guid? cuentaAhorroId = null;
+        if (!string.IsNullOrWhiteSpace(request.CuentaAhorroId))
+        {
+            if (!Guid.TryParseExact(request.CuentaAhorroId, "D", out var parsedCuentaId) || parsedCuentaId == Guid.Empty)
+            {
+                return RechazarConsultaCuenta("E-AHO-CUENTA-ID", "El identificador de la cuenta de ahorro no tiene formato UUID válido.");
+            }
+
+            cuentaAhorroId = parsedCuentaId;
+        }
+
+        var numeroCuenta = string.IsNullOrWhiteSpace(request.NumeroCuenta) ? null : request.NumeroCuenta.Trim();
+        var resultado = await depositarAhorro.ConsultarCuenta(
+            new ConsultarCuentaDepositoConsulta(cuentaAhorroId, numeroCuenta),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (resultado.EsFallo)
+        {
+            return RechazarConsultaCuenta(
+                resultado.Error.Codigo,
+                resultado.Error.Mensaje,
+                resultado.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional);
+        }
+
+        var datos = resultado.Datos!;
+        return new ConsultarCuentaDepositoRespuesta
+        {
+            Exito = true,
+            CuentaAhorroId = datos.CuentaAhorroId.ToString("D"),
+            NumeroCuenta = datos.NumeroCuenta,
+            SocioId = datos.SocioId.ToString("D"),
+            PersonaId = datos.PersonaId.ToString("D"),
+            EstadoSocio = datos.EstadoSocio,
+            IdentificacionTitular = datos.IdentificacionTitular,
+            NombreTitular = datos.NombreTitular,
+            EstadoCuenta = datos.EstadoCuenta,
+            SaldoContable = new Dinero { Centavos = datos.SaldoContableCentavos },
+            SaldoBloqueado = new Dinero { Centavos = datos.SaldoBloqueadoCentavos },
+            SaldoDisponible = new Dinero { Centavos = datos.SaldoDisponibleCentavos },
+        };
+    }
+
+    /// <inheritdoc />
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<DepositarAhorroRespuesta> DepositarAhorro(
+        DepositarAhorroSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (depositarAhorro is null)
+        {
+            return RechazarDeposito("E-COM-SERVICIO-NO-CONFIGURADO", "El servicio de depósito de ahorro no está configurado.", TipoError.Tecnico);
+        }
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)
+        {
+            return RechazarDeposito("E-COM-COMANDO-ID", "El identificador del comando no tiene formato UUID válido.");
+        }
+
+        if (request.Monto is not { } monto)
+        {
+            return RechazarDeposito("E-AHO-MONTO-INVALIDO", "El monto del depósito es obligatorio.");
+        }
+
+        Guid? cuentaAhorroId = null;
+        if (!string.IsNullOrWhiteSpace(request.CuentaAhorroId))
+        {
+            if (!Guid.TryParseExact(request.CuentaAhorroId, "D", out var parsedCuentaId) || parsedCuentaId == Guid.Empty)
+            {
+                return RechazarDeposito("E-AHO-CUENTA-ID", "El identificador de la cuenta de ahorro no tiene formato UUID válido.");
+            }
+
+            cuentaAhorroId = parsedCuentaId;
+        }
+
+        Guid? turnoId = null;
+        if (!string.IsNullOrWhiteSpace(request.TurnoId))
+        {
+            if (!Guid.TryParseExact(request.TurnoId, "D", out var parsedTurnoId) || parsedTurnoId == Guid.Empty)
+            {
+                return RechazarDeposito("E-TES-TURNO-ID-INVALIDO", "El identificador del turno no tiene formato UUID válido.");
+            }
+
+            turnoId = parsedTurnoId;
+        }
+
+        Guid? solicitudAprobacionId = null;
+        if (!string.IsNullOrWhiteSpace(request.SolicitudAprobacionId))
+        {
+            if (!Guid.TryParseExact(request.SolicitudAprobacionId, "D", out var parsedSolicitudId) || parsedSolicitudId == Guid.Empty)
+            {
+                return RechazarDeposito("E-TES-013", "El identificador de la solicitud de aprobación no tiene formato UUID válido.");
+            }
+
+            solicitudAprobacionId = parsedSolicitudId;
+        }
+
+        Guid? aprobadoPor = null;
+        if (!string.IsNullOrWhiteSpace(request.AprobadoPor))
+        {
+            if (!Guid.TryParseExact(request.AprobadoPor, "D", out var parsedAprobadorId) || parsedAprobadorId == Guid.Empty)
+            {
+                return RechazarDeposito("E-TES-013", "El identificador del aprobador no tiene formato UUID válido.");
+            }
+
+            aprobadoPor = parsedAprobadorId;
+        }
+
+        DatosFormularioLicitudEntrada? formularioLicitud = null;
+        if (request.FormularioLicitud is { } form)
+        {
+            Guid? archivoId = null;
+            if (!string.IsNullOrWhiteSpace(form.ArchivoId))
+            {
+                if (!Guid.TryParseExact(form.ArchivoId, "D", out var parsedArchivoId) || parsedArchivoId == Guid.Empty)
+                {
+                    return RechazarDeposito("E-CMP-ARCHIVO-NO-ENCONTRADO", "El identificador del archivo de licitud no tiene formato UUID válido.");
+                }
+
+                archivoId = parsedArchivoId;
+            }
+
+            formularioLicitud = new DatosFormularioLicitudEntrada(
+                form.BeneficiarioFinal,
+                form.OrigenFondos,
+                form.DestinoFondos,
+                form.Forma,
+                archivoId);
+        }
+
+        var resultado = await depositarAhorro.Depositar(
+            new DepositarAhorroComando(
+                comandoId,
+                cuentaAhorroId,
+                string.IsNullOrWhiteSpace(request.NumeroCuenta) ? null : request.NumeroCuenta.Trim(),
+                monto.Centavos,
+                turnoId,
+                string.IsNullOrWhiteSpace(request.Naturaleza) ? "C" : request.Naturaleza.Trim(),
+                string.IsNullOrWhiteSpace(request.DocumentoSoporte) ? null : request.DocumentoSoporte.Trim(),
+                solicitudAprobacionId,
+                aprobadoPor,
+                formularioLicitud),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (resultado.EsFallo)
+        {
+            return RechazarDeposito(
+                resultado.Error.Codigo,
+                resultado.Error.Mensaje,
+                resultado.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional);
+        }
+
+        var datos = resultado.Datos!;
+        var respuesta = new DepositarAhorroRespuesta
+        {
+            Exito = true,
+            MovimientoId = datos.MovimientoId.ToString("D"),
+            TransaccionId = datos.TransaccionId.ToString("D"),
+            Comprobante = datos.Comprobante,
+            AsientoId = datos.AsientoId.ToString("D"),
+            NumeroAsiento = datos.NumeroAsiento,
+            CuentaAhorroId = datos.CuentaAhorroId.ToString("D"),
+            NumeroCuenta = datos.NumeroCuenta,
+            SocioId = datos.SocioId.ToString("D"),
+            TurnoId = datos.TurnoId.ToString("D"),
+            FechaContable = datos.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Monto = new Dinero { Centavos = datos.MontoCentavos },
+            SaldoAnterior = new Dinero { Centavos = datos.SaldoAnteriorCentavos },
+            SaldoResultante = new Dinero { Centavos = datos.SaldoResultanteCentavos },
+            EstadoCuentaResultante = datos.EstadoCuentaResultante,
+            FormularioLicitudId = datos.FormularioLicitudId?.ToString("D") ?? string.Empty,
+            AlertaRegimenArranque = datos.AlertaRegimenArranque,
+            PorcentajeParticipacionSocio = datos.PorcentajeParticipacionSocio ?? string.Empty,
+            ComprobanteNombreArchivo = datos.ComprobantePdf?.NombreArchivo ?? string.Empty,
+            ComprobanteTipoContenido = datos.ComprobantePdf?.TipoContenido ?? string.Empty,
+            ComprobantePdf = datos.ComprobantePdf is { Contenido.Length: > 0 } pdf
+                ? ByteString.CopyFrom(pdf.Contenido)
+                : ByteString.Empty,
+            ComprobanteHuellaSha256 = datos.ComprobantePdf?.HuellaSha256 ?? string.Empty,
+        };
+
+        foreach (var alerta in datos.Alertas)
+        {
+            respuesta.Alertas.Add(new AlertaDepositoContrato
+            {
+                Destinatario = alerta.Destinatario,
+                Codigo = alerta.Codigo,
+                Mensaje = alerta.Mensaje,
+            });
+        }
+
+        return respuesta;
+    }
+
     private static bool TryMapearDetalles(
         Google.Protobuf.Collections.RepeatedField<DetalleConteoContrato> origen,
         out List<DetalleConteoEntrada> destino)
@@ -286,5 +499,11 @@ public sealed class VentanillaGrpc(
         new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = tipo } };
 
     private static CerrarTurnoConArqueoRespuesta RechazarCierre(string codigo, string mensaje, TipoError tipo = TipoError.Funcional) =>
+        new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = tipo } };
+
+    private static ConsultarCuentaDepositoRespuesta RechazarConsultaCuenta(string codigo, string mensaje, TipoError tipo = TipoError.Funcional) =>
+        new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = tipo } };
+
+    private static DepositarAhorroRespuesta RechazarDeposito(string codigo, string mensaje, TipoError tipo = TipoError.Funcional) =>
         new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = tipo } };
 }

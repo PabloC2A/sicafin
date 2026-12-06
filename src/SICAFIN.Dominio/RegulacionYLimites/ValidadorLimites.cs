@@ -49,7 +49,10 @@ public sealed record ParametrosLimitesNormativos(
     Tasa? PctActivoFijo = null,
     Dinero? UmbralResu = null,
     int? DiasAcumuladoUmbral = null,
-    bool? TopeResuInclusivo = null);
+    bool? TopeResuInclusivo = null,
+    bool? Lim5RegimenArranque = null,
+    int? Lim5MinSociosConSaldo = null,
+    Dinero? Lim5MinTotalDepositos = null);
 
 /// <summary>
 /// Magnitudes proyectadas de una operación o estado institucional para evaluar los límites
@@ -62,7 +65,9 @@ public sealed record ContextoLimitesPrudenciales(
     Dinero? CreditoSocioProyectado = null,
     Dinero? ActivosTotales = null,
     Dinero? ActivosFijosProyectados = null,
-    int? CantidadOficinasProyectadas = null);
+    int? CantidadOficinasProyectadas = null,
+    int? SociosConSaldoActuales = null,
+    Dinero? TotalDepositosActuales = null);
 
 /// <summary>Evaluación individual de un límite normativo o prudencial.</summary>
 public sealed record EvaluacionLimite(
@@ -72,7 +77,15 @@ public sealed record EvaluacionLimite(
     bool AlertaOficialCumplimiento,
     string? CodigoError,
     string? CodigoSenalPla,
-    string Mensaje);
+    string Mensaje,
+    bool ExcepcionArranqueAplicada = false);
+
+/// <summary>Resultado detallado de la evaluación del límite <c>PCT_AHO_SOCIO</c> y régimen de arranque <c>LIM5_*</c> en depósitos (<c>SCRUM-46</c>, <c>DEC-72</c>).</summary>
+public sealed record EvaluacionDepositoLimite(
+    EvaluacionLimite Evaluacion,
+    bool AlertaOrganoControl,
+    Dinero? MontoMaximoAdmisible,
+    string PorcentajeParticipacionSocioTexto);
 
 /// <summary>Resultado agregado de la evaluación de uno o más límites prudenciales.</summary>
 public sealed record ResultadoEvaluacionLimites(IReadOnlyList<EvaluacionLimite> Evaluaciones)
@@ -221,6 +234,106 @@ public static class ValidadorLimites
     }
 
     /// <summary>
+    /// Evalúa el límite <c>PCT_AHO_SOCIO</c> y el régimen de arranque <c>LIM5_*</c> (<c>DEC-72</c>)
+    /// para un depósito de ahorro (<c>CU-D1.2</c>, <c>SCRUM-46</c> CA-3, CA-6, CA-7). Calcula el monto
+    /// máximo admisible en caso de rechazo y el porcentaje de participación del socio para alertar al
+    /// representante legal y al órgano de control cuando aplica la excepción de arranque.
+    /// </summary>
+    public static Resultado<EvaluacionDepositoLimite> VerificarDeposito(
+        Dinero saldoSocioActual,
+        Dinero montoDeposito,
+        Dinero totalDepositosActuales,
+        int sociosConSaldoActuales,
+        ParametrosLimitesNormativos parametros)
+    {
+        ArgumentNullException.ThrowIfNull(parametros);
+
+        if (montoDeposito.Centavos <= 0)
+        {
+            return Error.Funcional(
+                CodigoErrorContextoInvalido,
+                "El monto del depósito para evaluar PCT_AHO_SOCIO debe ser mayor que cero.");
+        }
+
+        if (saldoSocioActual.Centavos < 0 || totalDepositosActuales.Centavos < 0 || sociosConSaldoActuales < 0)
+        {
+            return Error.Funcional(
+                CodigoErrorContextoInvalido,
+                "Los saldos y conteos de captaciones para evaluar PCT_AHO_SOCIO no pueden ser negativos.");
+        }
+
+        long ahorroProyectadoCentavos;
+        long depositosTotalesProyectadosCentavos;
+        try
+        {
+            ahorroProyectadoCentavos = checked(saldoSocioActual.Centavos + montoDeposito.Centavos);
+            depositosTotalesProyectadosCentavos = checked(totalDepositosActuales.Centavos + montoDeposito.Centavos);
+        }
+        catch (OverflowException)
+        {
+            return Error.Funcional(
+                CodigoErrorContextoInvalido,
+                "Los montos proyectados de depósitos superan el rango admitido.");
+        }
+
+        var contexto = new ContextoLimitesPrudenciales(
+            AhorroSocioProyectado: Dinero.DeCentavos(ahorroProyectadoCentavos),
+            DepositosTotales: Dinero.DeCentavos(depositosTotalesProyectadosCentavos),
+            SociosConSaldoActuales: sociosConSaldoActuales,
+            TotalDepositosActuales: totalDepositosActuales);
+
+        var resultado = EvaluarLimitesPrudenciales(contexto, parametros);
+        if (resultado.EsFallo)
+        {
+            return resultado.Error;
+        }
+
+        var evaluacion = resultado.Valor.Evaluaciones[0];
+        var porcentajeTexto = FormatearPorcentajeParticipacion(ahorroProyectadoCentavos, depositosTotalesProyectadosCentavos);
+        var montoMaximoAdmisible = CalcularMontoMaximoAdmisible(
+            saldoSocioActual.Centavos,
+            totalDepositosActuales.Centavos,
+            parametros.PctAhorroSocio!.Value);
+
+        if (evaluacion.Nivel == NivelEvaluacionLimite.Bloqueado)
+        {
+            var textoMaximo = montoMaximoAdmisible is { } maximo
+                ? $" Monto máximo admisible para este depósito: USD {maximo}."
+                : string.Empty;
+            var evaluacionEnriquecida = evaluacion with
+            {
+                Mensaje = $"{evaluacion.Mensaje} Participación proyectada del socio: {porcentajeTexto}.{textoMaximo}",
+            };
+
+            return new EvaluacionDepositoLimite(
+                evaluacionEnriquecida,
+                AlertaOrganoControl: false,
+                montoMaximoAdmisible,
+                porcentajeTexto);
+        }
+
+        if (evaluacion.ExcepcionArranqueAplicada)
+        {
+            var evaluacionEnriquecida = evaluacion with
+            {
+                Mensaje = $"{evaluacion.Mensaje} Participación proyectada del socio: {porcentajeTexto}. Se alerta al representante legal y al órgano de control.",
+            };
+
+            return new EvaluacionDepositoLimite(
+                evaluacionEnriquecida,
+                AlertaOrganoControl: true,
+                montoMaximoAdmisible,
+                porcentajeTexto);
+        }
+
+        return new EvaluacionDepositoLimite(
+            evaluacion,
+            AlertaOrganoControl: evaluacion.Nivel == NivelEvaluacionLimite.AlertaNoventaPorCiento,
+            montoMaximoAdmisible,
+            porcentajeTexto);
+    }
+
+    /// <summary>
     /// Evalúa todos los límites prudenciales aplicables a <paramref name="contexto"/> utilizando
     /// exclusivamente los parámetros vigentes en <paramref name="parametros"/> (<c>SCRUM-85</c> CA-2, CA-3).
     /// </summary>
@@ -270,6 +383,42 @@ public static class ValidadorLimites
         var entero = absoluto / 100;
         var fraccion = absoluto % 100;
         return string.Create(CultureInfo.InvariantCulture, $"{signo}{entero:N0}.{fraccion:00}");
+    }
+
+    private static string FormatearPorcentajeParticipacion(long ahorroProyectadoCentavos, long totalDepositosProyectadosCentavos)
+    {
+        if (totalDepositosProyectadosCentavos <= 0)
+        {
+            return "0.00 %";
+        }
+
+        var numerador = (Int128)ahorroProyectadoCentavos * 10_000;
+        var denominador = (Int128)totalDepositosProyectadosCentavos;
+        var centesimas = (numerador + (denominador / 2)) / denominador;
+        var entero = centesimas / 100;
+        var fraccion = centesimas % 100;
+        return string.Create(CultureInfo.InvariantCulture, $"{entero}.{fraccion:00} %");
+    }
+
+    private static Dinero? CalcularMontoMaximoAdmisible(long saldoSocioActualCentavos, long totalDepositosActualesCentavos, Tasa pctMax)
+    {
+        if (pctMax.Millonesimas >= MillonesimasPorUnidad)
+        {
+            return null;
+        }
+
+        var numerador = ((Int128)totalDepositosActualesCentavos * pctMax.Millonesimas) -
+            ((Int128)saldoSocioActualCentavos * MillonesimasPorUnidad);
+        if (numerador <= 0)
+        {
+            return Dinero.Cero;
+        }
+
+        var denominador = (Int128)(MillonesimasPorUnidad - pctMax.Millonesimas);
+        var maximoCentavos = numerador / denominador;
+        return maximoCentavos > long.MaxValue
+            ? null
+            : Dinero.DeCentavos((long)maximoCentavos);
     }
 
     private sealed class ReglaTopeActivos : IReglaLimiteNormativo
@@ -328,6 +477,7 @@ public static class ValidadorLimites
         private readonly string _codigoErrorBloqueo;
         private readonly string _etiquetaValor;
         private readonly string _etiquetaBase;
+        private readonly Func<ContextoLimitesPrudenciales, Dinero, ParametrosLimitesNormativos, Tasa, Dinero, Resultado<EvaluacionLimite?>>? _evaluarExcepcionSuperacion;
 
         private ReglaLimitePorcentual(
             TipoLimiteNormativo tipo,
@@ -337,7 +487,8 @@ public static class ValidadorLimites
             string codigoParametro,
             string codigoErrorBloqueo,
             string etiquetaValor,
-            string etiquetaBase)
+            string etiquetaBase,
+            Func<ContextoLimitesPrudenciales, Dinero, ParametrosLimitesNormativos, Tasa, Dinero, Resultado<EvaluacionLimite?>>? evaluarExcepcionSuperacion = null)
         {
             Tipo = tipo;
             _obtenerValor = obtenerValor;
@@ -347,6 +498,7 @@ public static class ValidadorLimites
             _codigoErrorBloqueo = codigoErrorBloqueo;
             _etiquetaValor = etiquetaValor;
             _etiquetaBase = etiquetaBase;
+            _evaluarExcepcionSuperacion = evaluarExcepcionSuperacion;
         }
 
         public TipoLimiteNormativo Tipo { get; }
@@ -360,7 +512,8 @@ public static class ValidadorLimites
                 "PCT_AHO_SOCIO",
                 CodigoErrorLimiteAhorroSocio,
                 "El ahorro proyectado del socio",
-                "los depósitos totales");
+                "los depósitos totales",
+                EvaluarExcepcionArranqueAhorro);
 
         public static ReglaLimitePorcentual CreditoPorSocio() =>
             new(
@@ -424,6 +577,20 @@ public static class ValidadorLimites
 
             if (proyectadoEscalado > topeEscalado)
             {
+                if (_evaluarExcepcionSuperacion is not null)
+                {
+                    var excepcion = _evaluarExcepcionSuperacion(contexto, valor, parametros, porcentaje, baseTotal);
+                    if (excepcion.EsFallo)
+                    {
+                        return excepcion.Error;
+                    }
+
+                    if (excepcion.Valor is { } evaluacionPermitida)
+                    {
+                        return evaluacionPermitida;
+                    }
+                }
+
                 return CrearBloqueoPrudencial(
                     Tipo,
                     _codigoErrorBloqueo,
@@ -440,6 +607,67 @@ public static class ValidadorLimites
             return CrearPermitido(
                 Tipo,
                 $"{_etiquetaValor} cumple el porcentaje máximo permitido ({porcentaje}).");
+        }
+
+        private static Resultado<EvaluacionLimite?> EvaluarExcepcionArranqueAhorro(
+            ContextoLimitesPrudenciales contexto,
+            Dinero valor,
+            ParametrosLimitesNormativos parametros,
+            Tasa porcentaje,
+            Dinero baseTotal)
+        {
+            if (contexto.SociosConSaldoActuales < 0)
+            {
+                return Error.Funcional(
+                    CodigoErrorContextoInvalido,
+                    "La cantidad de socios con saldo actuales no puede ser negativa.");
+            }
+
+            if (contexto.TotalDepositosActuales is { Centavos: < 0 })
+            {
+                return Error.Funcional(
+                    CodigoErrorContextoInvalido,
+                    "El total de depósitos actuales no puede ser negativo.");
+            }
+
+            if (parametros.Lim5MinSociosConSaldo < 0)
+            {
+                return Error.Funcional(
+                    CodigoErrorParametroInvalido,
+                    "El parámetro LIM5_MIN_SOCIOS_CON_SALDO vigente no puede ser negativo.");
+            }
+
+            if (parametros.Lim5MinTotalDepositos is { Centavos: < 0 })
+            {
+                return Error.Funcional(
+                    CodigoErrorParametroInvalido,
+                    "El parámetro LIM5_MIN_TOTAL_DEPOSITOS vigente no puede ser negativo.");
+            }
+
+            if (parametros.Lim5RegimenArranque != true)
+            {
+                return Resultado<EvaluacionLimite?>.Exito(null);
+            }
+
+            var depositosActuales = contexto.TotalDepositosActuales ?? baseTotal;
+            var faltaMinimoSocios = contexto.SociosConSaldoActuales < parametros.Lim5MinSociosConSaldo;
+            var minimoDepositosNoFijado = parametros.Lim5MinTotalDepositos is { Centavos: 0 };
+            var faltaMinimoDepositos = depositosActuales < parametros.Lim5MinTotalDepositos;
+
+            if (!faltaMinimoSocios && !minimoDepositosNoFijado && !faltaMinimoDepositos)
+            {
+                return Resultado<EvaluacionLimite?>.Exito(null);
+            }
+
+            return new EvaluacionLimite(
+                TipoLimiteNormativo.AhorroPorSocio,
+                NivelEvaluacionLimite.Permitido,
+                AlertaRepresentanteLegal: true,
+                AlertaOficialCumplimiento: false,
+                CodigoError: null,
+                CodigoSenalPla: null,
+                Mensaje: $"El ahorro proyectado del socio (USD {valor}) supera el {porcentaje} de los depósitos totales (USD {baseTotal}), pero se permite por excepción del régimen de arranque vigente (DEC-72).",
+                ExcepcionArranqueAplicada: true);
         }
     }
 

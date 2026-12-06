@@ -2,19 +2,23 @@
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D1;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
 using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
+using SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
 using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
 using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D1;
 
-/// <summary>Registra los casos de uso de ventanilla del módulo D1 (<c>SCRUM-45</c>, <c>SCRUM-48</c>).</summary>
+/// <summary>Registra los casos de uso de ventanilla del módulo D1 (<c>SCRUM-45</c>, <c>SCRUM-46</c>, <c>SCRUM-48</c>).</summary>
 public sealed class ModuloVentanilla : IModuloServicio
 {
     /// <inheritdoc />
@@ -47,10 +51,13 @@ public sealed class ModuloVentanilla : IModuloServicio
             return new AlmacenArchivoDigitalLocal(Path.Combine(carpetaBase, "archivos_digitales"));
         });
 
+        servicios.TryAddScoped<ICuentaAhorroRepositorio, CuentaAhorroRepositorio>();
+        servicios.TryAddScoped<ISocioRepositorio, SocioRepositorio>();
         servicios.AddScoped<ITurnoCajaRepositorio, TurnoCajaRepositorio>();
         servicios.AddScoped<IArqueoCajaRepositorio, ArqueoCajaRepositorio>();
         servicios.AddScoped<ServicioAbrirTurno>();
         servicios.AddScoped<ServicioCerrarTurnoConArqueo>();
+        servicios.AddScoped<ServicioDepositarAhorro>();
     }
 
     /// <inheritdoc />

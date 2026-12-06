@@ -293,6 +293,17 @@ public sealed class CuentaAhorro
     }
 
     /// <summary>
+    /// Valida que la naturaleza de un movimiento en <c>CU-D1.2 Depositar ahorro</c> sea estrictamente
+    /// de crédito (<c>'C'</c>), rechazando cualquier intento de débito o retiro (<c>SCRUM-46</c> CA-10).
+    /// </summary>
+    public static Resultado ValidarNaturalezaDeposito(string? naturaleza) =>
+        string.Equals(naturaleza?.Trim(), "C", StringComparison.OrdinalIgnoreCase)
+            ? Resultado.Exito()
+            : Error.Funcional(
+                "E-AHO-NATURALEZA-INVALIDA",
+                "El depósito de ahorro admite únicamente movimientos de crédito ('C'); para retiros o débitos utilice el flujo de retiros.");
+
+    /// <summary>
     /// Acredita un depósito en la cuenta (<c>naturaleza = 'C'</c>), actualizando saldo contable,
     /// saldo del componente y secuencia de movimientos (<c>CU-D1.2</c>, <c>CA-4</c>).
     /// </summary>

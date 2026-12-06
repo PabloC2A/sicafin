@@ -15,7 +15,9 @@ public sealed record VerificarLimitesPrudencialesComando(
     Dinero? ActivosTotales = null,
     Dinero? ActivosFijosProyectados = null,
     bool VerificarOficinaUnica = false,
-    int OficinasAdicionales = 0);
+    int OficinasAdicionales = 0,
+    int? SociosConSaldoActuales = null,
+    Dinero? TotalDepositosActuales = null);
 
 /// <summary>Solicitud de verificación del tope RESU sobre una cuenta de ahorro (<c>SD-C3</c>, <c>SCRUM-85</c>).</summary>
 public sealed record VerificarTopeResuComando(
@@ -87,6 +89,71 @@ public sealed class VerificarLimites(
         try
         {
             return await EvaluarPrudencialesInterno(tx, comando, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return traductorErrores.Traducir(ex);
+        }
+    }
+
+    /// <summary>
+    /// Evalúa el límite <c>PCT_AHO_SOCIO</c> y el régimen de arranque <c>LIM5_*</c> (<c>DEC-72</c>)
+    /// dentro de la transacción <c>BEGIN IMMEDIATE</c> activa para un depósito de ahorro (<c>SCRUM-46</c>).
+    /// </summary>
+    public async Task<Resultado<EvaluacionDepositoLimite>> VerificarDepositoEnTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Dinero saldoSocioActual,
+        Dinero montoDeposito,
+        Dinero totalDepositosActuales,
+        int sociosConSaldoActuales,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        try
+        {
+            var fecha = await ObtenerFechaOperativa(tx, ct).ConfigureAwait(false);
+            if (fecha.EsFallo)
+            {
+                return fecha.Error;
+            }
+
+            var pctAhorro = await parametrosVigentes.PctMaxAhorroSocio(fecha.Valor, ct).ConfigureAwait(false);
+            if (pctAhorro.EsFallo)
+            {
+                return pctAhorro.Error;
+            }
+
+            var regimenArranque = await parametrosVigentes.Lim5RegimenArranque(fecha.Valor, ct).ConfigureAwait(false);
+            if (regimenArranque.EsFallo)
+            {
+                return regimenArranque.Error;
+            }
+
+            var minSocios = await parametrosVigentes.Lim5MinSociosConSaldo(fecha.Valor, ct).ConfigureAwait(false);
+            if (minSocios.EsFallo)
+            {
+                return minSocios.Error;
+            }
+
+            var minTotal = await parametrosVigentes.Lim5MinTotalDepositos(fecha.Valor, ct).ConfigureAwait(false);
+            if (minTotal.EsFallo)
+            {
+                return minTotal.Error;
+            }
+
+            var parametros = new ParametrosLimitesNormativos(
+                PctAhorroSocio: pctAhorro.Valor,
+                Lim5RegimenArranque: regimenArranque.Valor,
+                Lim5MinSociosConSaldo: minSocios.Valor,
+                Lim5MinTotalDepositos: minTotal.Valor);
+
+            return ValidadorLimites.VerificarDeposito(
+                saldoSocioActual,
+                montoDeposito,
+                totalDepositosActuales,
+                sociosConSaldoActuales,
+                parametros);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -317,7 +384,9 @@ public sealed class VerificarLimites(
             CreditoSocioProyectado: comando.CreditoSocioProyectado,
             ActivosTotales: comando.ActivosTotales,
             ActivosFijosProyectados: comando.ActivosFijosProyectados,
-            CantidadOficinasProyectadas: oficinasProyectadas);
+            CantidadOficinasProyectadas: oficinasProyectadas,
+            SociosConSaldoActuales: comando.SociosConSaldoActuales,
+            TotalDepositosActuales: comando.TotalDepositosActuales);
 
         return ValidadorLimites.EvaluarLimitesPrudenciales(contexto, parametros.Valor);
     }
@@ -343,6 +412,30 @@ public sealed class VerificarLimites(
             return pctAhorro.Error;
         }
 
+        var lim5Regimen = comando.AhorroSocioProyectado is not null && comando.SociosConSaldoActuales is not null
+            ? await parametrosVigentes.Lim5RegimenArranque(fecha, ct).ConfigureAwait(false)
+            : Resultado<bool?>.Exito(null);
+        if (lim5Regimen.EsFallo)
+        {
+            return lim5Regimen.Error;
+        }
+
+        var lim5MinSocios = comando.AhorroSocioProyectado is not null && comando.SociosConSaldoActuales is not null
+            ? await parametrosVigentes.Lim5MinSociosConSaldo(fecha, ct).ConfigureAwait(false)
+            : Resultado<int?>.Exito(null);
+        if (lim5MinSocios.EsFallo)
+        {
+            return lim5MinSocios.Error;
+        }
+
+        var lim5MinDepositos = comando.AhorroSocioProyectado is not null && comando.SociosConSaldoActuales is not null
+            ? await parametrosVigentes.Lim5MinTotalDepositos(fecha, ct).ConfigureAwait(false)
+            : Resultado<Dinero?>.Exito(null);
+        if (lim5MinDepositos.EsFallo)
+        {
+            return lim5MinDepositos.Error;
+        }
+
         var pctCredito = comando.CreditoSocioProyectado is not null
             ? await parametrosVigentes.PctMaxCreditoSocio(fecha, ct).ConfigureAwait(false)
             : Resultado<Tasa?>.Exito(null);
@@ -363,7 +456,10 @@ public sealed class VerificarLimites(
             TopeActivos: topeActivos.Valor,
             PctAhorroSocio: pctAhorro.Valor,
             PctCreditoSocio: pctCredito.Valor,
-            PctActivoFijo: pctActivoFijo.Valor);
+            PctActivoFijo: pctActivoFijo.Valor,
+            Lim5RegimenArranque: lim5Regimen.Valor,
+            Lim5MinSociosConSaldo: lim5MinSocios.Valor,
+            Lim5MinTotalDepositos: lim5MinDepositos.Valor);
     }
 
     private async Task<Resultado<EvaluacionTopeResuEnTransaccion>> EvaluarTopeResuInterno(
