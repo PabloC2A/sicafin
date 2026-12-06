@@ -1,0 +1,177 @@
+syntax = "proto3";
+
+package sicafin.d9.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.D9";
+
+import "Comun/comun.proto";
+
+// Solicitud para registrar o actualizar una entidad del Sistema Financiero Nacional (SCRUM-98 CA-2/CA-3).
+message RegistrarOActualizarEntidadSfnSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string persona_id = 2;
+  string tipo = 3;
+  string codigo_entidad = 4;
+  string entidad_sfn_id = 5;
+}
+
+// Proyección de una entidad financiera registrada o actualizada.
+message EntidadSfnContrato {
+  string entidad_sfn_id = 1;
+  string persona_id = 2;
+  string tipo = 3;
+  string codigo_entidad = 4;
+  bool fue_actualizada = 5;
+}
+
+// Respuesta del registro o actualización de una entidad financiera.
+message RegistrarOActualizarEntidadSfnRespuesta {
+  bool exito = 1;
+  EntidadSfnContrato entidad = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para registrar una cuenta bancaria institucional (SCRUM-98 CA-2).
+message RegistrarCuentaInstitucionalSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string entidad_sfn_id = 2;
+  string persona_entidad_id = 3;
+  string tipo_entidad = 4;
+  string codigo_entidad = 5;
+  string numero = 6;
+  string tipo_cuenta = 7;
+  string firmas_autorizadas = 8;
+  string cuenta_contable_id = 9;
+}
+
+// Proyección de una cuenta institucional registrada.
+message CuentaInstitucionalContrato {
+  string cuenta_inst_id = 1;
+  string entidad_sfn_id = 2;
+  string numero = 3;
+  string tipo = 4;
+  string firmas_autorizadas = 5;
+  string cuenta_contable_id = 6;
+  bool entidad_registrada_en_operacion = 7;
+}
+
+// Respuesta del registro de una cuenta institucional.
+message RegistrarCuentaInstitucionalRespuesta {
+  bool exito = 1;
+  CuentaInstitucionalContrato cuenta = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Movimiento individual del estado de cuenta bancario.
+message MovimientoBancarioEntradaContrato {
+  string tipo = 1;
+  string fecha = 2;
+  sicafin.comun.v1.Dinero valor = 3;
+  string referencia = 4;
+  string transaccion_id = 5;
+}
+
+// Solicitud para registrar los movimientos del estado de cuenta bancario (SCRUM-98 CA-1/CA-2).
+message RegistrarMovimientosBancariosSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string cuenta_inst_id = 2;
+  repeated MovimientoBancarioEntradaContrato movimientos = 3;
+  string entidad_sfn_id = 4;
+  string persona_entidad_id = 5;
+  string tipo_entidad = 6;
+  string codigo_entidad = 7;
+  string numero_cuenta = 8;
+  string tipo_cuenta = 9;
+  string firmas_autorizadas = 10;
+  string cuenta_contable_id = 11;
+}
+
+// Movimiento bancario persistido.
+message MovimientoBancarioContrato {
+  string mov_banco_id = 1;
+  string tipo = 2;
+  string cuenta_inst_id = 3;
+  string transaccion_id = 4;
+  string fecha = 5;
+  sicafin.comun.v1.Dinero valor = 6;
+  string referencia = 7;
+}
+
+// Proyección del lote de movimientos bancarios registrados.
+message MovimientosBancariosRegistradosContrato {
+  string cuenta_inst_id = 1;
+  string entidad_sfn_id = 2;
+  bool cuenta_registrada_en_operacion = 3;
+  bool entidad_registrada_en_operacion = 4;
+  repeated MovimientoBancarioContrato movimientos = 5;
+}
+
+// Respuesta del registro de movimientos bancarios.
+message RegistrarMovimientosBancariosRespuesta {
+  bool exito = 1;
+  MovimientosBancariosRegistradosContrato lote = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para ejecutar la conciliación mensual de una cuenta bancaria (SCRUM-98 CA-1).
+message ConciliarCuentaBancariaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string cuenta_inst_id = 2;
+  string periodo = 3;
+  sicafin.comun.v1.Dinero saldo_estado_cuenta = 4;
+}
+
+// Partida conciliatoria entre el extracto bancario y el libro mayor.
+message PartidaConciliatoriaContrato {
+  string mov_banco_id = 1;
+  string transaccion_id = 2;
+  string asiento_id = 3;
+  string tipo = 4;
+  string fecha = 5;
+  sicafin.comun.v1.Dinero valor = 6;
+  string referencia = 7;
+  string categoria = 8;
+  string descripcion = 9;
+}
+
+// Proyección completa de la conciliación bancaria mensual.
+message ConciliacionBancariaContrato {
+  string conciliacion_id = 1;
+  string cuenta_inst_id = 2;
+  string periodo = 3;
+  sicafin.comun.v1.Dinero saldo_estado_cuenta = 4;
+  sicafin.comun.v1.Dinero saldo_libros = 5;
+  sicafin.comun.v1.Dinero diferencia = 6;
+  string elaborado_por = 7;
+  string revisado_por = 8;
+  bool esta_cuadrada = 9;
+  repeated PartidaConciliatoriaContrato partidas = 10;
+}
+
+// Respuesta de la conciliación bancaria mensual.
+message ConciliarCuentaBancariaRespuesta {
+  bool exito = 1;
+  ConciliacionBancariaContrato conciliacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud de lectura de una conciliación bancaria registrada.
+message ConsultarConciliacionBancariaSolicitud {
+  string conciliacion_id = 1;
+}
+
+// Respuesta de consulta de conciliación bancaria.
+message ConsultarConciliacionBancariaRespuesta {
+  bool exito = 1;
+  ConciliacionBancariaContrato conciliacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Servicio gRPC del módulo D9 Tesorería e inversiones (SCRUM-98 / CU-D9.1).
+service ServicioTesoreriaEInversiones {
+  rpc RegistrarOActualizarEntidadSfn (RegistrarOActualizarEntidadSfnSolicitud) returns (RegistrarOActualizarEntidadSfnRespuesta);
+  rpc RegistrarCuentaInstitucional (RegistrarCuentaInstitucionalSolicitud) returns (RegistrarCuentaInstitucionalRespuesta);
+  rpc RegistrarMovimientosBancarios (RegistrarMovimientosBancariosSolicitud) returns (RegistrarMovimientosBancariosRespuesta);
+  rpc ConciliarCuentaBancaria (ConciliarCuentaBancariaSolicitud) returns (ConciliarCuentaBancariaRespuesta);
+  rpc ConsultarConciliacionBancaria (ConsultarConciliacionBancariaSolicitud) returns (ConsultarConciliacionBancariaRespuesta);
+}
