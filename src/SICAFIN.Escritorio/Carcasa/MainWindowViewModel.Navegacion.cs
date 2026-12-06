@@ -63,15 +63,17 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Pantallas de organización agrupadas bajo Administración en la barra superior.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminOrganizacion =>
-        [.. Pantallas.Where(p => p is PantallaInstitucionViewModel)];
+        [.. Pantallas.Where(p => p is PantallaInstitucionViewModel or PantallaCajasViewModel)
+            .OrderBy(p => p is PantallaInstitucionViewModel ? 0 : 1)];
 
     /// <summary>Opciones de Sistema dentro de Administración, en orden de presentación.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminSistema =>
-        [.. Pantallas.Where(p => p is PantallaCrearRolViewModel
+        [.. Pantallas.Where(p => p is PantallaCrearRolViewModel or PantallaTiposTransaccionViewModel
                 or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel)
             .OrderBy(p => p switch
             {
                 PantallaCrearRolViewModel => 0,
+                PantallaTiposTransaccionViewModel => 1,
                 PantallaCatalogosExternosViewModel => 2,
                 PantallaCargarCatalogoViewModel => 3,
                 _ => 4,
@@ -103,8 +105,8 @@ public sealed partial class MainWindowViewModel
             var grupo = activa switch
             {
                 PantallaUsuariosViewModel or PantallaSuplenciaViewModel => PantallasAdminSeguridad,
-                PantallaInstitucionViewModel => PantallasAdminOrganizacion,
-                PantallaCrearRolViewModel or PantallaCatalogosExternosViewModel
+                PantallaInstitucionViewModel or PantallaCajasViewModel => PantallasAdminOrganizacion,
+                PantallaCrearRolViewModel or PantallaTiposTransaccionViewModel or PantallaCatalogosExternosViewModel
                     or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel => PantallasAdminSistema,
                 PantallaNormativaViewModel => PantallasAdminProductos,
                 _ => [],
@@ -128,6 +130,8 @@ public sealed partial class MainWindowViewModel
             or PantallaCrearRolViewModel
             or PantallaSuplenciaViewModel
             or PantallaInstitucionViewModel
+            or PantallaCajasViewModel
+            or PantallaTiposTransaccionViewModel
             or PantallaCatalogosExternosViewModel
             or PantallaCargarCatalogoViewModel
             or PantallaConsultarTraduccionViewModel

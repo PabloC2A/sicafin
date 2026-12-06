@@ -107,6 +107,14 @@
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
 
+    <dialogos:CapaDialogo x:Name="ModalConfigurarTipo" AnchoPreferido="590"
+                         IsVisible="{Binding TiposActiva.MostrarEdicion, FallbackValue=False}"
+                         ComandoCerrar="{Binding TiposActiva.CancelarEdicionCommand}">
+      <dialogos:SuperficieModal>
+        <pan:DialogoConfigurarTipo DataContext="{Binding TiposActiva}" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+
     <!-- Notificación flotante con cierre automático (1:1 con MainShellView). -->
     <Border x:Name="NotificacionFlotante"
             ZIndex="1200"
@@ -169,6 +177,7 @@
           <Binding Path="!#PanelAltaAhorro.IsVisible" />
           <Binding Path="!#SuperficieAccionAhorro.IsVisible" />
           <Binding Path="!#ModalReferencia.IsVisible" />
+          <Binding Path="!#ModalConfigurarTipo.IsVisible" />
         </MultiBinding>
       </Grid.IsEnabled>
       <navc:BarraLateral x:Name="BarraLateralPrincipal"

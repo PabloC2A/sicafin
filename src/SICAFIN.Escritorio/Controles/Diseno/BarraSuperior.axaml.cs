@@ -188,6 +188,8 @@ public sealed partial class BarraSuperior : UserControl
         PantallaCrearRolViewModel => MaterialIconKind.ShieldAccountOutline,
         PantallaSuplenciaViewModel => MaterialIconKind.CalendarCheckOutline,
         PantallaInstitucionViewModel => MaterialIconKind.OfficeBuildingOutline,
+        PantallaCajasViewModel => MaterialIconKind.CashRegister,
+        PantallaTiposTransaccionViewModel => MaterialIconKind.SwapHorizontal,
         PantallaCatalogosExternosViewModel => MaterialIconKind.CogOutline,
         PantallaCargarCatalogoViewModel => MaterialIconKind.UploadOutline,
         PantallaConsultarTraduccionViewModel => MaterialIconKind.Magnify,

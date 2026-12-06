@@ -25,6 +25,12 @@
     <DataTemplate DataType="pan:PantallaAdoptarResolucionViewModel">
       <pan:PantallaAdoptarResolucion />
     </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCajasViewModel">
+      <pan:PantallaCajas />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaTiposTransaccionViewModel">
+      <pan:PantallaTiposTransaccion />
+    </DataTemplate>
     <DataTemplate DataType="pan:PantallaCatalogosExternosViewModel">
       <pan:PantallaCatalogosExternos />
     </DataTemplate>
