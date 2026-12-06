@@ -48,6 +48,20 @@ public sealed class TurnoCajaRepositorio : ITurnoCajaRepositorio
         LIMIT 1;
         """;
 
+    private const string SqlObtenerAbiertoPorCaja = """
+        SELECT turno_id AS TurnoId,
+               caja_id AS CajaId,
+               cajero_id AS CajeroId,
+               fecha AS Fecha,
+               saldo_inicial AS SaldoInicial,
+               saldo_sistema AS SaldoSistema,
+               estado AS Estado
+        FROM tes_turno_caja
+        WHERE caja_id = @cajaId
+          AND estado = 'ABIERTO'
+        LIMIT 1;
+        """;
+
     private const string SqlCerrar = """
         UPDATE tes_turno_caja
         SET estado = @estado
@@ -120,6 +134,23 @@ public sealed class TurnoCajaRepositorio : ITurnoCajaRepositorio
             transaccion,
             SqlObtenerAbiertoPorCajero,
             new { cajeroId },
+            ct).ConfigureAwait(false);
+
+        return Mapear(fila);
+    }
+
+    /// <inheritdoc />
+    public async Task<TurnoCaja?> ObtenerTurnoAbiertoPorCaja(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid cajaId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaTurnoCaja>(
+            transaccion,
+            SqlObtenerAbiertoPorCaja,
+            new { cajaId },
             ct).ConfigureAwait(false);
 
         return Mapear(fila);

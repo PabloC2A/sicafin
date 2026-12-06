@@ -1,5 +1,7 @@
 ﻿using System.Globalization;
 using Grpc.Core;
+using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.D1;
 using SICAFIN.Aplicacion.D2;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D2;
@@ -7,7 +9,9 @@ using SICAFIN.Contratos.D2;
 namespace SICAFIN.Servicio.Modulos.D2;
 
 /// <summary>Adaptador D2: valida identificadores y delega en la aplicación, sin lógica financiera.</summary>
-public sealed class SupervisionDeCajaGrpc(ServicioAprobarOperacionConDobleFirma servicio)
+public sealed class SupervisionDeCajaGrpc(
+    ServicioAprobarOperacionConDobleFirma servicio,
+    ServicioHacerArqueoSorpresivo servicioArqueoSorpresivo)
     : ServicioSupervisionDeCaja.ServicioSupervisionDeCajaBase
 {
     /// <inheritdoc />
@@ -77,6 +81,203 @@ public sealed class SupervisionDeCajaGrpc(ServicioAprobarOperacionConDobleFirma 
             MotivoRechazo = s.MotivoRechazo ?? string.Empty,
         };
     }
+
+    /// <inheritdoc />
+    public override async Task<ArquearSorpresivoRespuesta> ArquearSorpresivo(
+        ArquearSorpresivoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        Guid? cajaId = null;
+        if (!string.IsNullOrWhiteSpace(request.CajaId))
+        {
+            if (!Identificador(request.CajaId, out var c))
+            {
+                return new() { Exito = false, Error = ErrorEntrada() };
+            }
+
+            cajaId = c;
+        }
+
+        Guid? turnoId = null;
+        if (!string.IsNullOrWhiteSpace(request.TurnoId))
+        {
+            if (!Identificador(request.TurnoId, out var t))
+            {
+                return new() { Exito = false, Error = ErrorEntrada() };
+            }
+
+            turnoId = t;
+        }
+
+        var detalles = request.Detalles
+            .Select(d => new DetalleConteoEntrada(d.Denominacion?.Centavos ?? 0, d.Cantidad))
+            .ToArray();
+
+        var res = await servicioArqueoSorpresivo
+            .ArquearSorpresivo(new ArquearSorpresivoConsulta(cajaId, turnoId, detalles), context.CancellationToken)
+            .ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new() { Exito = false, Error = MapearErrorAplicacion(res) };
+        }
+
+        var d = res.Datos!;
+        var resp = new ArquearSorpresivoRespuesta
+        {
+            Exito = true,
+            TurnoId = d.TurnoId.ToString("D"),
+            CajaId = d.CajaId.ToString("D"),
+            CajeroId = d.CajeroId.ToString("D"),
+            Fecha = d.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            TotalSistema = new Dinero { Centavos = d.TotalSistemaCentavos },
+            TotalFisico = new Dinero { Centavos = d.TotalFisicoCentavos },
+            Diferencia = new Dinero { Centavos = d.DiferenciaCentavos },
+            Resultado = d.Resultado,
+            RequiereJustificacion = d.RequiereJustificacion,
+        };
+        resp.Detalles.AddRange(d.Detalles.Select(x => new DetalleConteoSorpresivoContrato
+        {
+            Denominacion = new Dinero { Centavos = x.DenominacionCentavos },
+            Cantidad = x.Cantidad,
+        }));
+        return resp;
+    }
+
+    /// <inheritdoc />
+    public override async Task<CerrarArqueoSorpresivoRespuesta> CerrarArqueoSorpresivo(
+        CerrarArqueoSorpresivoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId))
+        {
+            return new() { Exito = false, Error = ErrorEntrada() };
+        }
+
+        Guid? cajaId = null;
+        if (!string.IsNullOrWhiteSpace(request.CajaId))
+        {
+            if (!Identificador(request.CajaId, out var c))
+            {
+                return new() { Exito = false, Error = ErrorEntrada() };
+            }
+
+            cajaId = c;
+        }
+
+        Guid? turnoId = null;
+        if (!string.IsNullOrWhiteSpace(request.TurnoId))
+        {
+            if (!Identificador(request.TurnoId, out var t))
+            {
+                return new() { Exito = false, Error = ErrorEntrada() };
+            }
+
+            turnoId = t;
+        }
+
+        Guid? testigoId = null;
+        if (!string.IsNullOrWhiteSpace(request.TestigoId))
+        {
+            if (!Identificador(request.TestigoId, out var tw))
+            {
+                return new() { Exito = false, Error = ErrorEntrada() };
+            }
+
+            testigoId = tw;
+        }
+
+        ActaArqueoEntrada? acta = null;
+        if (request.Acta is { } a)
+        {
+            if (!Identificador(a.PoliticaRetencionId, out var polId))
+            {
+                return new() { Exito = false, Error = ErrorEntrada() };
+            }
+
+            DateOnly? conservarHasta = null;
+            if (!string.IsNullOrWhiteSpace(a.ConservarHasta))
+            {
+                if (!DateOnly.TryParseExact(a.ConservarHasta, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f))
+                {
+                    return new() { Exito = false, Error = new Error { Codigo = "E-COM-FECHA", Mensaje = "La fecha de conservación del acta no tiene formato AAAA-MM-DD.", Tipo = TipoError.Funcional } };
+                }
+
+                conservarHasta = f;
+            }
+
+            acta = new ActaArqueoEntrada(
+                a.NombreArchivo,
+                a.Clasificacion,
+                a.Contenido.ToByteArray(),
+                polId,
+                string.IsNullOrWhiteSpace(a.HuellaSha256Esperada) ? null : a.HuellaSha256Esperada,
+                a.TamanoBytesDeclarado > 0 ? a.TamanoBytesDeclarado : null,
+                conservarHasta);
+        }
+
+        var detalles = request.Detalles
+            .Select(d => new DetalleConteoEntrada(d.Denominacion?.Centavos ?? 0, d.Cantidad))
+            .ToArray();
+
+        var res = await servicioArqueoSorpresivo
+            .CerrarArqueo(
+                new CerrarArqueoSorpresivoComando(
+                    comandoId,
+                    cajaId,
+                    turnoId,
+                    detalles,
+                    testigoId,
+                    string.IsNullOrWhiteSpace(request.Justificacion) ? null : request.Justificacion,
+                    acta),
+                context.CancellationToken)
+            .ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new() { Exito = false, Error = MapearErrorAplicacion(res) };
+        }
+
+        var d = res.Datos!;
+        var resp = new CerrarArqueoSorpresivoRespuesta
+        {
+            Exito = true,
+            ArqueoId = d.ArqueoId.ToString("D"),
+            TurnoId = d.TurnoId.ToString("D"),
+            CajaId = d.CajaId.ToString("D"),
+            CajeroId = d.CajeroId.ToString("D"),
+            EstadoTurno = d.EstadoTurno,
+            TipoArqueo = d.TipoArqueo,
+            FechaHoraUtc = Fecha(d.FechaHoraUtc),
+            TotalSistema = new Dinero { Centavos = d.TotalSistemaCentavos },
+            TotalFisico = new Dinero { Centavos = d.TotalFisicoCentavos },
+            Diferencia = new Dinero { Centavos = d.DiferenciaCentavos },
+            Resultado = d.Resultado,
+            RealizadoPor = d.RealizadoPor.ToString("D"),
+            TestigoId = d.TestigoId.ToString("D"),
+            ArchivoId = d.ArchivoId.ToString("D"),
+            HuellaActaSha256 = d.HuellaActaSha256,
+            TamanoActaBytes = d.TamanoActaBytes,
+            Justificacion = d.Justificacion ?? string.Empty,
+        };
+        resp.Detalles.AddRange(d.Detalles.Select(x => new DetalleConteoSorpresivoContrato
+        {
+            Denominacion = new Dinero { Centavos = x.DenominacionCentavos },
+            Cantidad = x.Cantidad,
+        }));
+        return resp;
+    }
+
+    private static Error MapearErrorAplicacion<T>(RespuestaAplicacion<T> respuesta) => new()
+    {
+        Codigo = respuesta.Error?.Codigo ?? "E-TES-ARQUEO",
+        Mensaje = respuesta.Error?.Mensaje ?? "No se pudo completar el arqueo sorpresivo.",
+        Tipo = respuesta.Error?.EsTecnico == true ? TipoError.Tecnico : TipoError.Funcional,
+    };
 
     private static bool Identificador(string? valor, out Guid id) =>
         Guid.TryParseExact(valor, "D", out id) && id != Guid.Empty && valor == id.ToString("D");
