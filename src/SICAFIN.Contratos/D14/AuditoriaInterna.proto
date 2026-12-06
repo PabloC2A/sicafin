@@ -333,7 +333,106 @@ message VerificarBitacoraYDocumentosRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Servicio gRPC del módulo D14 Control y auditoría (SCRUM-119 / CU-D14.1, SCRUM-120 / CU-D14.2 y SCRUM-118 / CU-D14.4).
+// Consulta para seleccionar la muestra priorizada de cartera de un período (SCRUM-121 / CU-D14.3).
+message SeleccionarMuestraCarteraSolicitud {
+  string fecha_desde = 1;
+  string fecha_hasta = 2;
+  optional int32 tamano_muestra = 3;
+}
+
+// Elemento candidato de la muestra de revisión de cartera con alertas de riesgo.
+message ElementoMuestraCarteraContrato {
+  string expediente_credito_id = 1;
+  string credito_id = 2;
+  string numero_operacion = 3;
+  string socio_id = 4;
+  string fecha_concesion = 5;
+  int64 saldo_capital = 6;
+  int64 dias_mora = 7;
+  string estado_cartera = 8;
+  string estado_expediente = 9;
+  bool es_vinculado = 10;
+  int32 cantidad_excepciones = 11;
+  bool tiene_conflicto_interes_aprobacion = 12;
+  string resultado_sugerido = 13;
+  string observaciones_sugeridas = 14;
+}
+
+// Muestra priorizada e indicadores de morosidad ampliada y cobertura de provisiones.
+message MuestraCarteraContrato {
+  string fecha_desde = 1;
+  string fecha_hasta = 2;
+  int32 total_creditos_periodo = 3;
+  int64 morosidad_ampliada = 4;
+  int64 cobertura_provisiones = 5;
+  repeated ElementoMuestraCarteraContrato elementos = 6;
+}
+
+// Respuesta de selección de muestra de revisión de cartera.
+message SeleccionarMuestraCarteraRespuesta {
+  bool exito = 1;
+  MuestraCarteraContrato muestra = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Entrada de evaluación de un expediente dentro de una revisión de cartera (SCRUM-121 CA-1).
+message ExpedienteRevisadoEntradaContrato {
+  string expediente_credito_id = 1;
+  string resultado = 2;
+  string observaciones = 3;
+}
+
+// Solicitud para registrar la revisión periódica de cartera y su muestra (SCRUM-121 / CU-D14.3).
+message RevisarCarteraSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string periodicidad = 2;
+  string fecha_desde = 3;
+  string fecha_hasta = 4;
+  optional int64 morosidad_ampliada = 5;
+  optional int64 cobertura_provisiones = 6;
+  string conclusiones = 7;
+  repeated ExpedienteRevisadoEntradaContrato expedientes = 8;
+}
+
+// Resultado de revisión de un expediente incluido en la muestra.
+message RevisionExpedienteContrato {
+  string expediente_credito_id = 1;
+  string resultado = 2;
+  string observaciones = 3;
+}
+
+// Proyección de la revisión de cartera registrada o consultada.
+message RevisionCarteraContrato {
+  string revision_cartera_id = 1;
+  string periodicidad = 2;
+  string fecha_corte = 3;
+  int64 morosidad_ampliada = 4;
+  int64 cobertura_provisiones = 5;
+  string conclusiones = 6;
+  string revisado_por = 7;
+  repeated RevisionExpedienteContrato expedientes = 8;
+}
+
+// Respuesta de registro de revisión de cartera.
+message RevisarCarteraRespuesta {
+  bool exito = 1;
+  RevisionCarteraContrato revision = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para consultar una revisión de cartera registrada.
+message ConsultarRevisionCarteraSolicitud {
+  string revision_cartera_id = 1;
+}
+
+// Respuesta de consulta de revisión de cartera.
+message ConsultarRevisionCarteraRespuesta {
+  bool exito = 1;
+  RevisionCarteraContrato revision = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Servicio gRPC del módulo D14 Control y auditoría (SCRUM-119 / CU-D14.1, SCRUM-120 / CU-D14.2, SCRUM-121 / CU-D14.3 y SCRUM-118 / CU-D14.4).
 service ServicioAuditoriaInterna {
   rpc RegistrarOActualizarAuditor (RegistrarOActualizarAuditorSolicitud) returns (RegistrarOActualizarAuditorRespuesta);
   rpc AbrirAuditoria (AbrirAuditoriaSolicitud) returns (AbrirAuditoriaRespuesta);
@@ -344,4 +443,7 @@ service ServicioAuditoriaInterna {
   rpc RegistrarSeguimientoPlanAccion (RegistrarSeguimientoPlanAccionSolicitud) returns (RegistrarSeguimientoPlanAccionRespuesta);
   rpc ConsultarPlanAccion (ConsultarPlanAccionSolicitud) returns (ConsultarPlanAccionRespuesta);
   rpc VerificarBitacoraYDocumentos (VerificarBitacoraYDocumentosSolicitud) returns (VerificarBitacoraYDocumentosRespuesta);
+  rpc SeleccionarMuestraCartera (SeleccionarMuestraCarteraSolicitud) returns (SeleccionarMuestraCarteraRespuesta);
+  rpc RevisarCartera (RevisarCarteraSolicitud) returns (RevisarCarteraRespuesta);
+  rpc ConsultarRevisionCartera (ConsultarRevisionCarteraSolicitud) returns (ConsultarRevisionCarteraRespuesta);
 }

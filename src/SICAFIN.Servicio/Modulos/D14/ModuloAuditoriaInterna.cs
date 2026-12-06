@@ -14,7 +14,7 @@ namespace SICAFIN.Servicio.Modulos.D14;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para D14 Control y auditoría
-/// (<c>SCRUM-119 / CU-D14.1</c>, <c>SCRUM-120 / CU-D14.2</c> y <c>SCRUM-118 / CU-D14.4</c>;
+/// (<c>SCRUM-119 / CU-D14.1</c>, <c>SCRUM-120 / CU-D14.2</c>, <c>SCRUM-121 / CU-D14.3</c> y <c>SCRUM-118 / CU-D14.4</c>;
 /// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloAuditoriaInterna : IModuloServicio
@@ -51,9 +51,11 @@ public sealed class ModuloAuditoriaInterna : IModuloServicio
         servicios.AddScoped<IAuditoriaInternaRepositorio, AuditoriaInternaRepositorio>();
         servicios.AddScoped<IPlanAccionAuditoriaRepositorio, PlanAccionAuditoriaRepositorio>();
         servicios.AddScoped<IVerificacionBitacoraYDocumentosRepositorio, VerificacionBitacoraYDocumentosRepositorio>();
+        servicios.AddScoped<IRevisionCarteraRepositorio, RevisionCarteraRepositorio>();
         servicios.AddScoped<ServicioPlanificarYEjecutarAuditoria>();
         servicios.AddScoped<ServicioSeguirPlanDeAccion>();
         servicios.AddScoped<ServicioVerificarBitacoraYDocumentos>();
+        servicios.AddScoped<ServicioRevisarCartera>();
     }
 
     /// <inheritdoc />

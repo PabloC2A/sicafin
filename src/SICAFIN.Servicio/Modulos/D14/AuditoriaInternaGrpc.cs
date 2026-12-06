@@ -10,7 +10,7 @@ namespace SICAFIN.Servicio.Modulos.D14;
 
 /// <summary>
 /// Adaptador gRPC del módulo D14 Control y auditoría (<c>SCRUM-119 / CU-D14.1</c>,
-/// <c>SCRUM-120 / CU-D14.2</c> y <c>SCRUM-118 / CU-D14.4</c>);
+/// <c>SCRUM-120 / CU-D14.2</c>, <c>SCRUM-121 / CU-D14.3</c> y <c>SCRUM-118 / CU-D14.4</c>);
 /// traduce los mensajes de transporte y delega la lógica transaccional en los servicios de aplicación
 /// sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
@@ -18,7 +18,8 @@ namespace SICAFIN.Servicio.Modulos.D14;
 public sealed class AuditoriaInternaGrpc(
     ServicioPlanificarYEjecutarAuditoria servicio,
     ServicioSeguirPlanDeAccion? servicioSeguimiento = null,
-    ServicioVerificarBitacoraYDocumentos? servicioVerificacion = null)
+    ServicioVerificarBitacoraYDocumentos? servicioVerificacion = null,
+    ServicioRevisarCartera? servicioRevisionCartera = null)
     : ServicioAuditoriaInterna.ServicioAuditoriaInternaBase
 {
     private readonly ServicioPlanificarYEjecutarAuditoria _servicio =
@@ -26,6 +27,7 @@ public sealed class AuditoriaInternaGrpc(
 
     private readonly ServicioSeguirPlanDeAccion? _servicioSeguimiento = servicioSeguimiento;
     private readonly ServicioVerificarBitacoraYDocumentos? _servicioVerificacion = servicioVerificacion;
+    private readonly ServicioRevisarCartera? _servicioRevisionCartera = servicioRevisionCartera;
 
     /// <summary>Registra un auditor nuevo o actualiza su calificación SEPS (<c>SCRUM-119 CA-2</c>).</summary>
     public override async Task<RegistrarOActualizarAuditorRespuesta> RegistrarOActualizarAuditor(
@@ -738,6 +740,210 @@ public sealed class AuditoriaInternaGrpc(
         };
     }
 
+    /// <summary>Selecciona en solo lectura la muestra priorizada de cartera de un período (<c>SCRUM-121 / CU-D14.3</c>).</summary>
+    public override async Task<SeleccionarMuestraCarteraRespuesta> SeleccionarMuestraCartera(
+        SeleccionarMuestraCarteraSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioRevisionCartera is null)
+        {
+            return FalloSeleccionarMuestra("E-AUD-SERVICIO", "El servicio de revisión de cartera no está configurado.", true);
+        }
+
+        if (!IntentarParsearFecha(request.FechaDesde, out var fechaDesde))
+        {
+            return FalloSeleccionarMuestra("E-AUD-DATOS-REVISION-CARTERA", "La fecha inicial del período debe tener formato ISO AAAA-MM-DD.", false);
+        }
+
+        if (!IntentarParsearFecha(request.FechaHasta, out var fechaHasta))
+        {
+            return FalloSeleccionarMuestra("E-AUD-DATOS-REVISION-CARTERA", "La fecha final del período debe tener formato ISO AAAA-MM-DD.", false);
+        }
+
+        var consulta = new SeleccionarMuestraCarteraConsulta(
+            fechaDesde,
+            fechaHasta,
+            request.HasTamanoMuestra ? request.TamanoMuestra : 25);
+
+        var respuesta = await _servicioRevisionCartera
+            .SeleccionarMuestraCarteraParaServicio(consulta, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloSeleccionarMuestra(
+                respuesta.Error?.Codigo ?? "E-AUD-MUESTRA-CARTERA",
+                respuesta.Error?.Mensaje ?? "No se pudo seleccionar la muestra de cartera.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        var muestra = new MuestraCarteraContrato
+        {
+            FechaDesde = datos.FechaDesde.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            FechaHasta = datos.FechaHasta.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            TotalCreditosPeriodo = datos.TotalCreditosPeriodo,
+            MorosidadAmpliada = datos.MorosidadAmpliada,
+            CoberturaProvisiones = datos.CoberturaProvisiones,
+        };
+
+        foreach (var e in datos.Elementos)
+        {
+            muestra.Elementos.Add(new ElementoMuestraCarteraContrato
+            {
+                ExpedienteCreditoId = e.ExpedienteCreditoId.ToString("D"),
+                CreditoId = e.CreditoId.ToString("D"),
+                NumeroOperacion = e.NumeroOperacion,
+                SocioId = e.SocioId.ToString("D"),
+                FechaConcesion = e.FechaConcesion.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                SaldoCapital = e.SaldoCapital,
+                DiasMora = e.DiasMora,
+                EstadoCartera = e.EstadoCartera,
+                EstadoExpediente = e.EstadoExpediente,
+                EsVinculado = e.EsVinculado,
+                CantidadExcepciones = e.CantidadExcepciones,
+                TieneConflictoInteresAprobacion = e.TieneConflictoInteresAprobacion,
+                ResultadoSugerido = e.ResultadoSugerido,
+                ObservacionesSugeridas = e.ObservacionesSugeridas,
+            });
+        }
+
+        return new SeleccionarMuestraCarteraRespuesta
+        {
+            Exito = true,
+            Muestra = muestra,
+        };
+    }
+
+    /// <summary>Registra la revisión periódica de cartera y el resultado de cada expediente revisado (<c>SCRUM-121 CA-1</c>).</summary>
+    public override async Task<RevisarCarteraRespuesta> RevisarCartera(
+        RevisarCarteraSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioRevisionCartera is null)
+        {
+            return FalloRevisarCartera("E-AUD-SERVICIO", "El servicio de revisión de cartera no está configurado.", true);
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloRevisarCartera("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearFecha(request.FechaDesde, out var fechaDesde))
+        {
+            return FalloRevisarCartera("E-AUD-DATOS-REVISION-CARTERA", "La fecha inicial del período debe tener formato ISO AAAA-MM-DD.", false);
+        }
+
+        if (!IntentarParsearFecha(request.FechaHasta, out var fechaHasta))
+        {
+            return FalloRevisarCartera("E-AUD-DATOS-REVISION-CARTERA", "La fecha de corte debe tener formato ISO AAAA-MM-DD.", false);
+        }
+
+        var expedientes = new List<ExpedienteRevisadoEntrada>(request.Expedientes.Count);
+        foreach (var item in request.Expedientes)
+        {
+            if (!IntentarParsearUuid(item.ExpedienteCreditoId, out var expedienteId))
+            {
+                return FalloRevisarCartera("E-AUD-DATOS-REVISION-EXPEDIENTE", "Uno o más identificadores de expediente no tienen el formato UUID requerido.", false);
+            }
+
+            expedientes.Add(new ExpedienteRevisadoEntrada(
+                expedienteId,
+                item.Resultado,
+                string.IsNullOrWhiteSpace(item.Observaciones) ? null : item.Observaciones));
+        }
+
+        var comando = new RevisarCarteraComando(
+            comandoId,
+            request.Periodicidad,
+            fechaDesde,
+            fechaHasta,
+            request.Conclusiones,
+            expedientes,
+            request.HasMorosidadAmpliada ? request.MorosidadAmpliada : null,
+            request.HasCoberturaProvisiones ? request.CoberturaProvisiones : null);
+
+        var respuesta = await _servicioRevisionCartera
+            .RevisarCarteraParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloRevisarCartera(
+                respuesta.Error?.Codigo ?? "E-AUD-REVISION-CARTERA",
+                respuesta.Error?.Mensaje ?? "No se pudo registrar la revisión de cartera.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var d = respuesta.Datos;
+        return new RevisarCarteraRespuesta
+        {
+            Exito = true,
+            Revision = MapearRevisionCartera(
+                d.RevisionCarteraId,
+                d.Periodicidad,
+                d.FechaCorte,
+                d.MorosidadAmpliada,
+                d.CoberturaProvisiones,
+                d.Conclusiones,
+                d.RevisadoPor,
+                d.Expedientes),
+        };
+    }
+
+    /// <summary>Consulta en solo lectura el detalle de una revisión de cartera registrada.</summary>
+    public override async Task<ConsultarRevisionCarteraRespuesta> ConsultarRevisionCartera(
+        ConsultarRevisionCarteraSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioRevisionCartera is null)
+        {
+            return FalloConsultarRevisionCartera("E-AUD-SERVICIO", "El servicio de revisión de cartera no está configurado.", true);
+        }
+
+        if (!IntentarParsearUuid(request.RevisionCarteraId, out var revisionCarteraId))
+        {
+            return FalloConsultarRevisionCartera("E-AUD-DATOS-REVISION-CARTERA", "El identificador de la revisión de cartera no tiene el formato UUID requerido.", false);
+        }
+
+        var respuesta = await _servicioRevisionCartera
+            .ConsultarRevisionCarteraParaServicio(revisionCarteraId, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloConsultarRevisionCartera(
+                respuesta.Error?.Codigo ?? "E-AUD-CONSULTA",
+                respuesta.Error?.Mensaje ?? "No se pudo consultar la revisión de cartera.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var d = respuesta.Datos;
+        return new ConsultarRevisionCarteraRespuesta
+        {
+            Exito = true,
+            Revision = MapearRevisionCartera(
+                d.RevisionCarteraId,
+                d.Periodicidad,
+                d.FechaCorte,
+                d.MorosidadAmpliada,
+                d.CoberturaProvisiones,
+                d.Conclusiones,
+                d.RevisadoPor,
+                d.Expedientes),
+        };
+    }
+
     private static bool IntentarParsearUuid(string? texto, out Guid valor) =>
         Guid.TryParseExact(texto?.Trim(), "D", out valor) && valor != Guid.Empty;
 
@@ -822,4 +1028,47 @@ public sealed class AuditoriaInternaGrpc(
         string mensaje,
         bool esTecnico) =>
         new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
+
+    private static SeleccionarMuestraCarteraRespuesta FalloSeleccionarMuestra(string codigo, string mensaje, bool esTecnico) =>
+        new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
+
+    private static RevisarCarteraRespuesta FalloRevisarCartera(string codigo, string mensaje, bool esTecnico) =>
+        new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
+
+    private static ConsultarRevisionCarteraRespuesta FalloConsultarRevisionCartera(string codigo, string mensaje, bool esTecnico) =>
+        new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
+
+    private static RevisionCarteraContrato MapearRevisionCartera(
+        Guid revisionCarteraId,
+        string periodicidad,
+        DateOnly fechaCorte,
+        long morosidadAmpliada,
+        long coberturaProvisiones,
+        string conclusiones,
+        Guid revisadoPor,
+        IReadOnlyList<RevisionExpedienteDto> expedientes)
+    {
+        var contrato = new RevisionCarteraContrato
+        {
+            RevisionCarteraId = revisionCarteraId.ToString("D"),
+            Periodicidad = periodicidad,
+            FechaCorte = fechaCorte.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            MorosidadAmpliada = morosidadAmpliada,
+            CoberturaProvisiones = coberturaProvisiones,
+            Conclusiones = conclusiones,
+            RevisadoPor = revisadoPor.ToString("D"),
+        };
+
+        foreach (var e in expedientes)
+        {
+            contrato.Expedientes.Add(new RevisionExpedienteContrato
+            {
+                ExpedienteCreditoId = e.ExpedienteCreditoId.ToString("D"),
+                Resultado = e.Resultado,
+                Observaciones = e.Observaciones ?? string.Empty,
+            });
+        }
+
+        return contrato;
+    }
 }
