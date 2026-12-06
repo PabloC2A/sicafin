@@ -10,13 +10,14 @@ using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D1;
 
-/// <summary>Adaptador gRPC de los casos de uso de ventanilla (<c>SCRUM-45</c>, <c>SCRUM-46</c>, <c>SCRUM-47</c>, <c>SCRUM-48</c>, <c>SCRUM-56</c>).</summary>
+/// <summary>Adaptador gRPC de los casos de uso de ventanilla (<c>SCRUM-45</c>, <c>SCRUM-46</c>, <c>SCRUM-47</c>, <c>SCRUM-48</c>, <c>SCRUM-49</c>, <c>SCRUM-56</c>).</summary>
 public sealed class VentanillaGrpc(
     ServicioAbrirTurno servicio,
     ServicioCerrarTurnoConArqueo? cierreTurno = null,
     ServicioDepositarAhorro? depositarAhorro = null,
     ServicioRetirarAhorro? retirarAhorro = null,
-    ServicioCobrarCargoDelSocio? cobrarCargo = null) : ServicioVentanilla.ServicioVentanillaBase
+    ServicioCobrarCargoDelSocio? cobrarCargo = null,
+    ServicioMoverEfectivoConLaBoveda? moverEfectivoBoveda = null) : ServicioVentanilla.ServicioVentanillaBase
 {
     /// <inheritdoc />
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
@@ -890,6 +891,140 @@ public sealed class VentanillaGrpc(
         };
     }
 
+    /// <inheritdoc />
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<MoverEfectivoConLaBovedaRespuesta> MoverEfectivoConLaBoveda(
+        MoverEfectivoConLaBovedaSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (moverEfectivoBoveda is null)
+        {
+            return RechazarMovimientoBoveda("E-COM-SERVICIO-NO-CONFIGURADO", "El servicio de movimiento de efectivo con la bóveda no está configurado.", TipoError.Tecnico);
+        }
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)
+        {
+            return RechazarMovimientoBoveda("E-COM-COMANDO-ID", "El identificador del comando no tiene formato UUID válido.");
+        }
+
+        if (request.Monto is not { } monto)
+        {
+            return RechazarMovimientoBoveda("E-TES-BOVEDA-MONTO-INVALIDO", "El monto del movimiento con bóveda es obligatorio.");
+        }
+
+        Guid? turnoId = null;
+        if (!string.IsNullOrWhiteSpace(request.TurnoId))
+        {
+            if (!Guid.TryParseExact(request.TurnoId, "D", out var parsedTurnoId) || parsedTurnoId == Guid.Empty)
+            {
+                return RechazarMovimientoBoveda("E-TES-TURNO-ID-INVALIDO", "El identificador del turno no tiene formato UUID válido.");
+            }
+
+            turnoId = parsedTurnoId;
+        }
+
+        Guid? bovedaId = null;
+        if (!string.IsNullOrWhiteSpace(request.BovedaId))
+        {
+            if (!Guid.TryParseExact(request.BovedaId, "D", out var parsedBovedaId) || parsedBovedaId == Guid.Empty)
+            {
+                return RechazarMovimientoBoveda("E-TES-BOVEDA-ID-INVALIDO", "El identificador de la bóveda no tiene formato UUID válido.");
+            }
+
+            bovedaId = parsedBovedaId;
+        }
+
+        Guid? solicitudAprobacionId = null;
+        if (!string.IsNullOrWhiteSpace(request.SolicitudAprobacionId))
+        {
+            if (!Guid.TryParseExact(request.SolicitudAprobacionId, "D", out var parsedSolicitudId) || parsedSolicitudId == Guid.Empty)
+            {
+                return RechazarMovimientoBoveda("E-TES-013", "El identificador de la solicitud de aprobación no tiene formato UUID válido.");
+            }
+
+            solicitudAprobacionId = parsedSolicitudId;
+        }
+
+        Guid? aprobadoPor = null;
+        if (!string.IsNullOrWhiteSpace(request.AprobadoPor))
+        {
+            if (!Guid.TryParseExact(request.AprobadoPor, "D", out var parsedAprobadorId) || parsedAprobadorId == Guid.Empty)
+            {
+                return RechazarMovimientoBoveda("E-TES-013", "El identificador del aprobador no tiene formato UUID válido.");
+            }
+
+            aprobadoPor = parsedAprobadorId;
+        }
+
+        Guid? tipoTransaccionId = null;
+        if (!string.IsNullOrWhiteSpace(request.TipoTransaccionId))
+        {
+            if (!Guid.TryParseExact(request.TipoTransaccionId, "D", out var parsedTipoId) || parsedTipoId == Guid.Empty)
+            {
+                return RechazarMovimientoBoveda("E-TES-TIPO-ID-INVALIDO", "El identificador del tipo de transacción no tiene formato UUID válido.");
+            }
+
+            tipoTransaccionId = parsedTipoId;
+        }
+
+        var resultado = await moverEfectivoBoveda.MoverEfectivo(
+            new MoverEfectivoConLaBovedaComando(
+                comandoId,
+                request.Sentido,
+                monto.Centavos,
+                turnoId,
+                bovedaId,
+                string.IsNullOrWhiteSpace(request.DocumentoSoporte) ? null : request.DocumentoSoporte.Trim(),
+                solicitudAprobacionId,
+                aprobadoPor,
+                tipoTransaccionId,
+                string.IsNullOrWhiteSpace(request.CodigoTipoTransaccion) ? null : request.CodigoTipoTransaccion.Trim()),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (resultado.EsFallo)
+        {
+            return RechazarMovimientoBoveda(
+                resultado.Error.Codigo,
+                resultado.Error.Mensaje,
+                resultado.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional);
+        }
+
+        var datos = resultado.Datos!;
+        return new MoverEfectivoConLaBovedaRespuesta
+        {
+            Exito = true,
+            PendienteDobleFirma = datos.PendienteDobleFirma,
+            SolicitudAprobacionId = datos.SolicitudAprobacionId?.ToString("D") ?? string.Empty,
+            IntencionFinancieraId = datos.IntencionFinancieraId?.ToString("D") ?? string.Empty,
+            TransaccionId = datos.TransaccionId?.ToString("D") ?? string.Empty,
+            Comprobante = datos.Comprobante ?? string.Empty,
+            AsientoId = datos.AsientoId?.ToString("D") ?? string.Empty,
+            NumeroAsiento = datos.NumeroAsiento ?? string.Empty,
+            TurnoId = datos.TurnoId.ToString("D"),
+            CajaId = datos.CajaId.ToString("D"),
+            BovedaId = datos.BovedaId?.ToString("D") ?? string.Empty,
+            TipoTransaccionId = datos.TipoTransaccionId.ToString("D"),
+            CodigoTipoTransaccion = datos.CodigoTipoTransaccion,
+            Sentido = datos.Sentido,
+            FechaContable = datos.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Monto = new Dinero { Centavos = datos.MontoCentavos },
+            SaldoTurnoAnterior = new Dinero { Centavos = datos.SaldoTurnoAnteriorCentavos },
+            SaldoTurnoResultante = new Dinero { Centavos = datos.SaldoTurnoResultanteCentavos },
+            LimiteEfectivoCaja = new Dinero { Centavos = datos.LimiteEfectivoCajaCentavos },
+            CajeroId = datos.CajeroId.ToString("D"),
+            SupervisorAprobadorId = datos.SupervisorAprobadorId?.ToString("D") ?? string.Empty,
+            ComprobanteNombreArchivo = datos.ComprobantePdf?.NombreArchivo ?? string.Empty,
+            ComprobanteTipoContenido = datos.ComprobantePdf?.TipoContenido ?? string.Empty,
+            ComprobantePdf = datos.ComprobantePdf is { Contenido.Length: > 0 } pdf
+                ? ByteString.CopyFrom(pdf.Contenido)
+                : ByteString.Empty,
+            ComprobanteHuellaSha256 = datos.ComprobantePdf?.HuellaSha256 ?? string.Empty,
+        };
+    }
+
     private static bool TryMapearDetalles(
         Google.Protobuf.Collections.RepeatedField<DetalleConteoContrato> origen,
         out List<DetalleConteoEntrada> destino)
@@ -933,5 +1068,8 @@ public sealed class VentanillaGrpc(
         new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = tipo } };
 
     private static CobrarCargoSocioRespuesta RechazarCobroCargo(string codigo, string mensaje, TipoError tipo = TipoError.Funcional) =>
+        new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = tipo } };
+
+    private static MoverEfectivoConLaBovedaRespuesta RechazarMovimientoBoveda(string codigo, string mensaje, TipoError tipo = TipoError.Funcional) =>
         new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = tipo } };
 }

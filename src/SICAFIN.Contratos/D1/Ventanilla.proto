@@ -36,6 +36,7 @@ service ServicioVentanilla {
   rpc RetirarAhorro (RetirarAhorroSolicitud) returns (RetirarAhorroRespuesta);
   rpc ConsultarCargosSocio (ConsultarCargosSocioSolicitud) returns (ConsultarCargosSocioRespuesta);
   rpc CobrarCargoSocio (CobrarCargoSocioSolicitud) returns (CobrarCargoSocioRespuesta);
+  rpc MoverEfectivoConLaBoveda (MoverEfectivoConLaBovedaSolicitud) returns (MoverEfectivoConLaBovedaRespuesta);
 }
 
 // Conteo de efectivo por denominación monetaria exacta en centavos (CU-D1.7 / SCRUM-48).
@@ -336,6 +337,50 @@ message CobrarCargoSocioRespuesta {
   sicafin.comun.v1.Dinero saldo_pendiente_resultante = 19;
   string estado_cargo_resultante = 20;
   string formulario_licitud_id = 21;
+  string comprobante_nombre_archivo = 22;
+  string comprobante_tipo_contenido = 23;
+  bytes comprobante_pdf = 24;
+  string comprobante_huella_sha256 = 25;
+  sicafin.comun.v1.Error error = 26;
+}
+
+// Comando idempotente de movimiento de efectivo entre caja de ventanilla y bóveda (CU-D1.6 / SCRUM-49).
+message MoverEfectivoConLaBovedaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string sentido = 2;
+  sicafin.comun.v1.Dinero monto = 3;
+  string turno_id = 4;
+  string boveda_id = 5;
+  string documento_soporte = 6;
+  string solicitud_aprobacion_id = 7;
+  string aprobado_por = 8;
+  string tipo_transaccion_id = 9;
+  string codigo_tipo_transaccion = 10;
+}
+
+// Resultado confirmado del movimiento con bóveda o solicitud pendiente de doble firma (CU-D1.6).
+message MoverEfectivoConLaBovedaRespuesta {
+  bool exito = 1;
+  bool pendiente_doble_firma = 2;
+  string solicitud_aprobacion_id = 3;
+  string intencion_financiera_id = 4;
+  string transaccion_id = 5;
+  string comprobante = 6;
+  string asiento_id = 7;
+  string numero_asiento = 8;
+  string turno_id = 9;
+  string caja_id = 10;
+  string boveda_id = 11;
+  string tipo_transaccion_id = 12;
+  string codigo_tipo_transaccion = 13;
+  string sentido = 14;
+  string fecha_contable = 15;
+  sicafin.comun.v1.Dinero monto = 16;
+  sicafin.comun.v1.Dinero saldo_turno_anterior = 17;
+  sicafin.comun.v1.Dinero saldo_turno_resultante = 18;
+  sicafin.comun.v1.Dinero limite_efectivo_caja = 19;
+  string cajero_id = 20;
+  string supervisor_aprobador_id = 21;
   string comprobante_nombre_archivo = 22;
   string comprobante_tipo_contenido = 23;
   bytes comprobante_pdf = 24;
