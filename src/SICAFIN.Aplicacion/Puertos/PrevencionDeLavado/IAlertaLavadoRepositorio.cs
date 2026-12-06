@@ -45,4 +45,23 @@ public interface IAlertaLavadoRepositorio
         ITransaccionUnidadDeTrabajo tx,
         Guid alertaLavadoId,
         CancellationToken ct = default);
+
+    /// <summary>Obtiene la fecha operativa abierta o en cierre vigente en <c>reg_fecha_operativa</c>.</summary>
+    Task<DateOnly?> ObtenerFechaOperativaAbierta(
+        ITransaccionUnidadDeTrabajo tx,
+        CancellationToken ct = default);
+
+    /// <summary>Actualiza el estado, análisis, fecha de revisión y decisión de una alerta en <c>pla_alerta_lavado</c>.</summary>
+    Task<bool> ActualizarAnalisis(
+        ITransaccionUnidadDeTrabajo tx,
+        AlertaLavado alerta,
+        CancellationToken ct = default);
+
+    /// <summary>Lista alertas de lavado para consulta de bandeja o revisión evaluadora bajo reserva.</summary>
+    Task<IReadOnlyList<AlertaLavado>> Listar(
+        ITransaccionUnidadDeTrabajo tx,
+        string? estado = null,
+        string? decision = null,
+        int limite = 200,
+        CancellationToken ct = default);
 }

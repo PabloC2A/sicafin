@@ -31,6 +31,7 @@ public sealed class ModuloPrevencionDeLavado : IModuloServicio
         servicios.AddScoped<ServicioMantenerListasFactoresYSenalesDeAlerta>();
         servicios.AddScoped<ServicioAplicarDebidaDiligencia>();
         servicios.AddScoped<ServicioControlLavadoEnEfectivo>();
+        servicios.AddScoped<ServicioAnalizarAlerta>();
     }
 
     public void MapearEndpoints(IEndpointRouteBuilder endpoints)

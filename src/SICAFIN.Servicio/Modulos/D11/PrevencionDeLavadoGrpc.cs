@@ -16,7 +16,8 @@ public sealed partial class PrevencionDeLavadoGrpc(
     ServicioMantenerListasFactoresYSenalesDeAlerta mantenimiento,
     ConsultaSql? consultas = null,
     ServicioAplicarDebidaDiligencia? debidaDiligencia = null,
-    ServicioControlLavadoEnEfectivo? controlLavado = null)
+    ServicioControlLavadoEnEfectivo? controlLavado = null,
+    ServicioAnalizarAlerta? analizarAlerta = null)
     : ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoBase
 {
     public override async Task<MantenerElementoDeLavadoRespuesta> MantenerElementoDeLavado(
@@ -303,6 +304,84 @@ public sealed partial class PrevencionDeLavadoGrpc(
         };
     }
 
+    public override async Task<AnalizarAlertaRespuesta> RevisarAlerta(
+        RevisarAlertaSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverAnalizarAlerta();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.AlertaLavadoId, "D", out var alertaLavadoId);
+
+        var respuesta = await servicio.RevisarAlertaParaServicio(
+            new RevisarAlertaComando(comandoId, alertaLavadoId, request.Analisis),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return MapearRespuestaAlerta(respuesta);
+    }
+
+    public override async Task<AnalizarAlertaRespuesta> CerrarAlerta(
+        CerrarAlertaSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverAnalizarAlerta();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.AlertaLavadoId, "D", out var alertaLavadoId);
+
+        var respuesta = await servicio.CerrarAlertaParaServicio(
+            new CerrarAlertaComando(
+                comandoId,
+                alertaLavadoId,
+                TraducirDecisionAlerta(request.Decision),
+                string.IsNullOrWhiteSpace(request.Analisis) ? null : request.Analisis),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return MapearRespuestaAlerta(respuesta);
+    }
+
+    public override async Task<ConsultarAlertasLavadoRespuesta> ConsultarAlertasLavado(
+        ConsultarAlertasLavadoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverAnalizarAlerta();
+        var respuesta = await servicio.ConsultarAlertasParaServicio(
+            new ConsultarAlertasConsulta(
+                string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado,
+                TraducirDecisionAlerta(request.Decision)),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new ConsultarAlertasLavadoRespuesta { Error = MapearError(respuesta.Error) };
+        }
+
+        var salida = new ConsultarAlertasLavadoRespuesta { Exito = true };
+        salida.Alertas.AddRange(respuesta.Datos!.Select(static a => new AlertaLavadoResumenContrato
+        {
+            AlertaLavadoId = a.AlertaLavadoId.ToString("D"),
+            ContraparteId = a.ContraparteId?.ToString("D") ?? string.Empty,
+            SenalId = a.SenalId.ToString("D"),
+            TransaccionId = a.TransaccionId?.ToString("D") ?? string.Empty,
+            Fecha = a.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Monto = new Dinero { Centavos = a.MontoCentavos },
+            Motivo = a.Motivo,
+            Estado = a.Estado,
+            Analisis = a.Analisis ?? string.Empty,
+            FechaRevision = a.FechaRevision?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+            Decision = a.Decision ?? string.Empty,
+            OficialId = a.OficialId.ToString("D"),
+        }));
+        return salida;
+    }
+
     private ServicioAplicarDebidaDiligencia ResolverDebidaDiligencia() =>
         debidaDiligencia ?? throw new InvalidOperationException(
             "El servicio de aplicación de debida diligencia no fue configurado en el adaptador gRPC.");
@@ -310,6 +389,39 @@ public sealed partial class PrevencionDeLavadoGrpc(
     private ServicioControlLavadoEnEfectivo ResolverControlLavado() =>
         controlLavado ?? throw new InvalidOperationException(
             "El servicio de aplicación de control de lavado en efectivo no fue configurado en el adaptador gRPC.");
+
+    private ServicioAnalizarAlerta ResolverAnalizarAlerta() =>
+        analizarAlerta ?? throw new InvalidOperationException(
+            "El servicio de aplicación de análisis de alertas no fue configurado en el adaptador gRPC.");
+
+    private static AnalizarAlertaRespuesta MapearRespuestaAlerta(RespuestaAplicacion<AlertaAnalizadaDto> respuesta)
+    {
+        if (respuesta.EsFallo)
+        {
+            return new AnalizarAlertaRespuesta { Error = MapearError(respuesta.Error) };
+        }
+
+        var datos = respuesta.Datos!;
+        return new AnalizarAlertaRespuesta
+        {
+            Exito = true,
+            AlertaLavadoId = datos.AlertaLavadoId.ToString("D"),
+            Estado = datos.Estado,
+            Analisis = datos.Analisis,
+            FechaRevision = datos.FechaRevision.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Decision = datos.Decision ?? string.Empty,
+            OficialId = datos.OficialId.ToString("D"),
+            PlazoRosDiasTermino = datos.PlazoRosDiasTermino ?? 0,
+        };
+    }
+
+    private static string? TraducirDecisionAlerta(DecisionAlertaLavadoContrato decision) => decision switch
+    {
+        DecisionAlertaLavadoContrato.DecisionAlertaLavadoDescartar => "DESCARTAR",
+        DecisionAlertaLavadoContrato.DecisionAlertaLavadoSeguimiento => "SEGUIMIENTO",
+        DecisionAlertaLavadoContrato.DecisionAlertaLavadoReportar => "REPORTAR",
+        _ => null,
+    };
 
     private static Guid? ParsearGuidOpcional(string? texto) =>
         string.IsNullOrWhiteSpace(texto)

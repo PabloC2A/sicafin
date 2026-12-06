@@ -293,6 +293,65 @@ message RegistrarFormularioLicitudRespuesta {
   sicafin.comun.v1.Error error = 9;
 }
 
+// CU-D11.2 (SCRUM-90): decisión del oficial de cumplimiento (pla_alerta_lavado.decision).
+enum DecisionAlertaLavadoContrato {
+  DECISION_ALERTA_LAVADO_NO_ESPECIFICADA = 0;
+  DECISION_ALERTA_LAVADO_DESCARTAR = 1;
+  DECISION_ALERTA_LAVADO_SEGUIMIENTO = 2;
+  DECISION_ALERTA_LAVADO_REPORTAR = 3;
+}
+
+message RevisarAlertaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string alerta_lavado_id = 2;
+  string analisis = 3;
+}
+
+message CerrarAlertaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string alerta_lavado_id = 2;
+  DecisionAlertaLavadoContrato decision = 3;
+  string analisis = 4;
+}
+
+message AnalizarAlertaRespuesta {
+  bool exito = 1;
+  string alerta_lavado_id = 2;
+  string estado = 3;
+  string analisis = 4;
+  string fecha_revision = 5;
+  string decision = 6;
+  string oficial_id = 7;
+  int32 plazo_ros_dias_termino = 8;
+  sicafin.comun.v1.Error error = 9;
+}
+
+message ConsultarAlertasLavadoSolicitud {
+  string estado = 1;
+  DecisionAlertaLavadoContrato decision = 2;
+}
+
+message AlertaLavadoResumenContrato {
+  string alerta_lavado_id = 1;
+  string contraparte_id = 2;
+  string senal_id = 3;
+  string transaccion_id = 4;
+  string fecha = 5;
+  sicafin.comun.v1.Dinero monto = 6;
+  string motivo = 7;
+  string estado = 8;
+  string analisis = 9;
+  string fecha_revision = 10;
+  string decision = 11;
+  string oficial_id = 12;
+}
+
+message ConsultarAlertasLavadoRespuesta {
+  bool exito = 1;
+  repeated AlertaLavadoResumenContrato alertas = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
 service ServicioPrevencionDeLavado {
   rpc MantenerElementoDeLavado (MantenerElementoDeLavadoSolicitud) returns (MantenerElementoDeLavadoRespuesta);
   rpc ConsultarElementosDeLavado (ConsultarElementosDeLavadoSolicitud) returns (ConsultarElementosDeLavadoRespuesta);
@@ -300,4 +359,7 @@ service ServicioPrevencionDeLavado {
   rpc RegistrarConozca (RegistrarConozcaSolicitud) returns (RegistrarConozcaRespuesta);
   rpc EvaluarControlEfectivo (EvaluarControlEfectivoSolicitud) returns (EvaluarControlEfectivoRespuesta);
   rpc RegistrarFormularioLicitud (RegistrarFormularioLicitudSolicitud) returns (RegistrarFormularioLicitudRespuesta);
+  rpc RevisarAlerta (RevisarAlertaSolicitud) returns (AnalizarAlertaRespuesta);
+  rpc CerrarAlerta (CerrarAlertaSolicitud) returns (AnalizarAlertaRespuesta);
+  rpc ConsultarAlertasLavado (ConsultarAlertasLavadoSolicitud) returns (ConsultarAlertasLavadoRespuesta);
 }

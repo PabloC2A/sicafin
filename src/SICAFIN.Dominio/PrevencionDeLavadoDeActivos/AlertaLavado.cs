@@ -17,7 +17,11 @@ public sealed class AlertaLavado
     public const string DecisionReportar = "REPORTAR";
 
     public const int LongitudMaximaMotivo = 2000;
+    public const int LongitudMaximaAnalisis = 2000;
     public const string CodigoErrorDatos = "E-PLA-ALERTA-DATOS";
+    public const string CodigoErrorEstado = "E-PLA-ALERTA-ESTADO";
+    public const string CodigoErrorDecision = "E-PLA-ALERTA-DECISION";
+    public const string CodigoErrorAnalisis = "E-PLA-ALERTA-ANALISIS";
 
     private AlertaLavado(
         Guid alertaLavadoId,
@@ -139,6 +143,144 @@ public sealed class AlertaLavado
             fechaRevision: null,
             decision: null,
             oficialId);
+    }
+
+    /// <summary>Valida que la decisión del oficial de cumplimiento pertenezca al catálogo permitido.</summary>
+    public static Resultado<string> ValidarDecision(string? decision)
+    {
+        if (string.IsNullOrWhiteSpace(decision))
+        {
+            return Error.Funcional(
+                CodigoErrorDecision,
+                "La decisión del oficial de cumplimiento es obligatoria (DESCARTAR, SEGUIMIENTO o REPORTAR).");
+        }
+
+        var normalizada = decision.Trim().ToUpperInvariant();
+        return normalizada is DecisionDescartar or DecisionSeguimiento or DecisionReportar
+            ? normalizada
+            : Error.Funcional(
+                CodigoErrorDecision,
+                "La decisión del oficial de cumplimiento debe ser DESCARTAR, SEGUIMIENTO o REPORTAR.");
+    }
+
+    /// <summary>
+    /// Registra la revisión y observación del oficial de cumplimiento manteniendo la alerta en estado
+    /// <c>REVISADA</c> cuando requiere más información (<c>SCRUM-90</c>, <c>ES-11</c>, <c>DEC-43</c>).
+    /// </summary>
+    public Resultado<AlertaLavado> Revisar(string? analisis, DateOnly fechaRevision)
+    {
+        if (Estado == EstadoCerrada)
+        {
+            return Error.Funcional(
+                CodigoErrorEstado,
+                "La alerta de lavado ya se encuentra cerrada y no admite nuevas revisiones.");
+        }
+
+        if (fechaRevision == default)
+        {
+            return Error.Funcional(CodigoErrorDatos, "La fecha de revisión de la alerta es obligatoria.");
+        }
+
+        if (fechaRevision < Fecha)
+        {
+            return Error.Funcional(
+                CodigoErrorDatos,
+                "La fecha de revisión no puede ser anterior a la fecha de la alerta.");
+        }
+
+        var analisisValido = TextoObligatorio.Validar(
+            analisis,
+            LongitudMaximaAnalisis,
+            CodigoErrorAnalisis,
+            "el análisis de la alerta");
+        if (analisisValido.EsFallo)
+        {
+            return analisisValido.Error;
+        }
+
+        return new AlertaLavado(
+            AlertaLavadoId,
+            ContraparteId,
+            SenalId,
+            TransaccionId,
+            Fecha,
+            Monto,
+            Motivo,
+            EstadoRevisada,
+            analisisValido.Valor,
+            fechaRevision,
+            decision: null,
+            OficialId);
+    }
+
+    /// <summary>
+    /// Registra la decisión documentada del oficial de cumplimiento y cierra la alerta
+    /// (<c>SCRUM-90</c>, <c>ES-11</c>, <c>DEC-43</c>, <c>N-09</c>).
+    /// </summary>
+    public Resultado<AlertaLavado> Cerrar(string? decision, string? analisis, DateOnly fechaRevision)
+    {
+        if (Estado == EstadoCerrada)
+        {
+            return Error.Funcional(CodigoErrorEstado, "La alerta de lavado ya se encuentra cerrada.");
+        }
+
+        if (fechaRevision == default)
+        {
+            return Error.Funcional(CodigoErrorDatos, "La fecha de revisión de la alerta es obligatoria.");
+        }
+
+        if (fechaRevision < Fecha)
+        {
+            return Error.Funcional(
+                CodigoErrorDatos,
+                "La fecha de revisión no puede ser anterior a la fecha de la alerta.");
+        }
+
+        var decisionValida = ValidarDecision(decision);
+        if (decisionValida.EsFallo)
+        {
+            return decisionValida.Error;
+        }
+
+        string analisisFinal;
+        if (!string.IsNullOrWhiteSpace(analisis))
+        {
+            var analisisValido = TextoObligatorio.Validar(
+                analisis,
+                LongitudMaximaAnalisis,
+                CodigoErrorAnalisis,
+                "el análisis de la alerta");
+            if (analisisValido.EsFallo)
+            {
+                return analisisValido.Error;
+            }
+
+            analisisFinal = analisisValido.Valor;
+        }
+        else if (!string.IsNullOrWhiteSpace(Analisis))
+        {
+            analisisFinal = Analisis;
+        }
+        else
+        {
+            return Error.Funcional(
+                CodigoErrorAnalisis,
+                "Debe documentar el análisis del oficial de cumplimiento antes de cerrar la alerta.");
+        }
+
+        return new AlertaLavado(
+            AlertaLavadoId,
+            ContraparteId,
+            SenalId,
+            TransaccionId,
+            Fecha,
+            Monto,
+            Motivo,
+            EstadoCerrada,
+            analisisFinal,
+            fechaRevision,
+            decisionValida.Valor,
+            OficialId);
     }
 
     /// <summary>Reconstituye una alerta persistida desde <c>pla_alerta_lavado</c>.</summary>

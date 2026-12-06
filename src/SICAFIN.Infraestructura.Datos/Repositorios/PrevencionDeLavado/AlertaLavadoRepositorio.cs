@@ -102,6 +102,43 @@ public sealed class AlertaLavadoRepositorio : IAlertaLavadoRepositorio
         LIMIT 1;
         """;
 
+    private const string SqlObtenerFechaOperativaAbierta = """
+        SELECT fecha_negocio
+        FROM reg_fecha_operativa
+        WHERE estado IN ('ABIERTA', 'EN_CIERRE')
+        ORDER BY fecha_negocio DESC
+        LIMIT 1;
+        """;
+
+    private const string SqlActualizarAnalisis = """
+        UPDATE pla_alerta_lavado
+        SET estado = @estado,
+            analisis = @analisis,
+            fecha_revision = @fechaRevision,
+            decision = @decision
+        WHERE alerta_lavado_id = @alertaLavadoId;
+        """;
+
+    private const string SqlListar = """
+        SELECT alerta_lavado_id AS AlertaLavadoId,
+               contraparte_id AS ContraparteIdTexto,
+               senal_id AS SenalId,
+               transaccion_id AS TransaccionIdTexto,
+               fecha AS Fecha,
+               monto AS MontoCentavos,
+               motivo AS Motivo,
+               estado AS Estado,
+               analisis AS Analisis,
+               fecha_revision AS FechaRevisionTexto,
+               decision AS Decision,
+               oficial_id AS OficialId
+        FROM pla_alerta_lavado
+        WHERE (@estado IS NULL OR estado = @estado)
+          AND (@decision IS NULL OR decision = @decision)
+        ORDER BY fecha DESC, alerta_lavado_id DESC
+        LIMIT @limite;
+        """;
+
     public AlertaLavadoRepositorio()
     {
         ManejadoresDeTipo.Registrar();
@@ -219,6 +256,75 @@ public sealed class AlertaLavadoRepositorio : IAlertaLavadoRepositorio
             return null;
         }
 
+        return MapearAlerta(fila);
+    }
+
+    /// <inheritdoc />
+    public Task<DateOnly?> ObtenerFechaOperativaAbierta(
+        ITransaccionUnidadDeTrabajo tx,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        return ConsultaSql.ConsultarUnoEnTransaccion<DateOnly?>(
+            tx,
+            SqlObtenerFechaOperativaAbierta,
+            parametros: null,
+            ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ActualizarAnalisis(
+        ITransaccionUnidadDeTrabajo tx,
+        AlertaLavado alerta,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+        ArgumentNullException.ThrowIfNull(alerta);
+
+        var filas = await tx.Conexion.ExecuteAsync(new CommandDefinition(
+            SqlActualizarAnalisis,
+            new
+            {
+                alertaLavadoId = alerta.AlertaLavadoId,
+                estado = alerta.Estado,
+                analisis = alerta.Analisis,
+                fechaRevision = alerta.FechaRevision?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                decision = alerta.Decision,
+            },
+            tx.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false);
+
+        return filas > 0;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<AlertaLavado>> Listar(
+        ITransaccionUnidadDeTrabajo tx,
+        string? estado = null,
+        string? decision = null,
+        int limite = 200,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        var limiteEfectivo = Math.Clamp(limite, 1, 500);
+        var filas = await ConsultaSql.ConsultarEnTransaccion<FilaAlertaLavado>(
+            tx,
+            SqlListar,
+            new
+            {
+                estado = string.IsNullOrWhiteSpace(estado) ? null : estado.Trim().ToUpperInvariant(),
+                decision = string.IsNullOrWhiteSpace(decision) ? null : decision.Trim().ToUpperInvariant(),
+                limite = limiteEfectivo,
+            },
+            ct).ConfigureAwait(false);
+
+        return filas.Select(MapearAlerta).ToArray();
+    }
+
+    private static AlertaLavado MapearAlerta(FilaAlertaLavado fila)
+    {
         Guid? contraparteId = string.IsNullOrWhiteSpace(fila.ContraparteIdTexto)
             ? null
             : Guid.ParseExact(fila.ContraparteIdTexto, "D");
