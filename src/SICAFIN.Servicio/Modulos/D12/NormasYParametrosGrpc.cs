@@ -8,7 +8,7 @@ using TipoErrorContrato = SICAFIN.Contratos.Comun.TipoError;
 
 namespace SICAFIN.Servicio.Modulos.D12;
 
-/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38, <c>CU-D12.2</c> SCRUM-64, <c>CU-D12.3</c> SCRUM-65, <c>CU-D12.4</c> SCRUM-66, <c>CU-D12.5</c> SCRUM-63, <c>CU-D12.6</c> SCRUM-96 y <c>CU-D12.7</c> SCRUM-116).</summary>
+/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38, <c>CU-D12.2</c> SCRUM-64, <c>CU-D12.3</c> SCRUM-65, <c>CU-D12.4</c> SCRUM-66, <c>CU-D12.5</c> SCRUM-63, <c>CU-D12.6</c> SCRUM-96, <c>CU-D12.7</c> SCRUM-116 y <c>CU-D12.8</c> SCRUM-145).</summary>
 public sealed class NormasYParametrosGrpc(
     ServicioDefinirProductoDeAhorro servicio,
     ServicioConfigurarCanalesDePago? canalesPago = null,
@@ -16,7 +16,8 @@ public sealed class NormasYParametrosGrpc(
     ServicioDefinirProductoDeCredito? productoCredito = null,
     ServicioMantenerManualDeCredito? manualCredito = null,
     ServicioFijarPoliticasDeRiesgoYCumplimiento? politicasRiesgo = null,
-    ServicioRegistrarNormaYObligaciones? registroNormas = null)
+    ServicioRegistrarNormaYObligaciones? registroNormas = null,
+    ServicioAtenderAlertasDeCumplimiento? atencionAlertas = null)
     : ServicioNormasYParametros.ServicioNormasYParametrosBase
 {
     public override async Task<ProductoAhorroRespuesta> DefinirProductoAhorro(
@@ -1843,6 +1844,124 @@ public sealed class NormasYParametrosGrpc(
 
         return msg;
     }
+
+    /// <summary>Asigna responsable y registra la acción correctiva de una alerta de cumplimiento (<c>SCRUM-145</c>).</summary>
+    public override async Task<AlertaCumplimientoRespuesta> GestionarAlertaCumplimiento(
+        GestionarAlertaCumplimientoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.AlertaCumplimientoId, out var alertaId) ||
+            !Identificador(request.ResponsableId, out var responsableId) ||
+            !IdentificadorOpcional(request.EvidenciaArchivoId, out var evidenciaId))
+        {
+            return new AlertaCumplimientoRespuesta { Exito = false, Error = ErrorSolicitudInvalida() };
+        }
+
+        var respuesta = await ObtenerServicioAlertas().GestionarAlertaCumplimiento(
+            new GestionarAlertaCumplimientoComando(
+                comandoId,
+                alertaId,
+                responsableId,
+                request.AccionCorrectiva,
+                evidenciaId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return respuesta.Exito && respuesta.Datos is not null
+            ? new AlertaCumplimientoRespuesta { Exito = true, Alerta = MapearAlertaCumplimiento(respuesta.Datos) }
+            : new AlertaCumplimientoRespuesta { Exito = false, Error = CrearError(respuesta.Error!) };
+    }
+
+    /// <summary>Cierra una alerta de cumplimiento con justificación cuando el incumplimiento se corrige (<c>SCRUM-145</c>).</summary>
+    public override async Task<AlertaCumplimientoRespuesta> CerrarAlertaCumplimiento(
+        CerrarAlertaCumplimientoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.AlertaCumplimientoId, out var alertaId) ||
+            !IdentificadorOpcional(request.EvidenciaArchivoId, out var evidenciaId))
+        {
+            return new AlertaCumplimientoRespuesta { Exito = false, Error = ErrorSolicitudInvalida() };
+        }
+
+        var respuesta = await ObtenerServicioAlertas().CerrarAlertaCumplimiento(
+            new CerrarAlertaCumplimientoComando(
+                comandoId,
+                alertaId,
+                request.JustificacionCierre,
+                evidenciaId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return respuesta.Exito && respuesta.Datos is not null
+            ? new AlertaCumplimientoRespuesta { Exito = true, Alerta = MapearAlertaCumplimiento(respuesta.Datos) }
+            : new AlertaCumplimientoRespuesta { Exito = false, Error = CrearError(respuesta.Error!) };
+    }
+
+    /// <summary>Consulta las alertas de cumplimiento normativo registradas (<c>SCRUM-145</c>).</summary>
+    public override async Task<ConsultarAlertasCumplimientoRespuesta> ConsultarAlertasCumplimiento(
+        ConsultarAlertasCumplimientoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!IdentificadorOpcional(request.ResponsableId, out var responsableId) ||
+            !IdentificadorOpcional(request.ReglaId, out var reglaId))
+        {
+            return new ConsultarAlertasCumplimientoRespuesta { Exito = false, Error = ErrorSolicitudInvalida() };
+        }
+
+        var respuesta = await ObtenerServicioAlertas().ConsultarAlertasCumplimiento(
+            new ConsultarAlertasCumplimientoConsulta(
+                string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado,
+                responsableId,
+                reglaId,
+                request.Limite > 0 ? request.Limite : 200),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!respuesta.Exito || respuesta.Datos is null)
+        {
+            return new ConsultarAlertasCumplimientoRespuesta { Exito = false, Error = CrearError(respuesta.Error!) };
+        }
+
+        var salida = new ConsultarAlertasCumplimientoRespuesta { Exito = true };
+        foreach (var alerta in respuesta.Datos)
+        {
+            salida.Alertas.Add(MapearAlertaCumplimiento(alerta));
+        }
+
+        return salida;
+    }
+
+    private ServicioAtenderAlertasDeCumplimiento ObtenerServicioAlertas() =>
+        atencionAlertas ?? throw new InvalidOperationException(
+            "El servicio ServicioAtenderAlertasDeCumplimiento no está configurado en NormasYParametrosGrpc.");
+
+    private static AlertaCumplimientoDatos MapearAlertaCumplimiento(AlertaCumplimientoDto a) => new()
+    {
+        AlertaCumplimientoId = FormatearGuid(a.AlertaCumplimientoId),
+        EvaluacionId = FormatearGuid(a.EvaluacionId),
+        ReglaId = FormatearGuid(a.ReglaId),
+        CodigoRegla = a.CodigoRegla,
+        DescripcionRegla = a.DescripcionRegla,
+        SeveridadRegla = a.SeveridadRegla,
+        FechaCorteEvaluacion = FormatearFecha(a.FechaCorteEvaluacion),
+        ValorMedido = a.ValorMedido,
+        ValorLimite = a.ValorLimite,
+        ResultadoUltimaEvaluacion = a.ResultadoUltimaEvaluacion,
+        FechaUtc = FormatearUtc(a.FechaUtc),
+        Estado = a.Estado,
+        ResponsableId = FormatearGuid(a.ResponsableId),
+        Justificacion = a.Justificacion ?? string.Empty,
+        EvidenciaArchivoId = a.EvidenciaArchivoId is { } ev ? FormatearGuid(ev) : string.Empty,
+        IncumplimientoPersiste = a.IncumplimientoPersiste,
+    };
 
     private static string FormatearGuid(Guid valor) => valor.ToString("D", CultureInfo.InvariantCulture);
 

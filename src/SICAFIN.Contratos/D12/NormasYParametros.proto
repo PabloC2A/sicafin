@@ -786,6 +786,60 @@ message ConsultarNormasYObligacionesRespuesta {
   sicafin.comun.v1.Error error = 7;
 }
 
+// Atención y cierre de alertas de cumplimiento normativo (SCRUM-145 · CU-D12.8).
+message AlertaCumplimientoDatos {
+  string alerta_cumplimiento_id = 1;
+  string evaluacion_id = 2;
+  string regla_id = 3;
+  string codigo_regla = 4;
+  string descripcion_regla = 5;
+  string severidad_regla = 6;
+  string fecha_corte_evaluacion = 7; // AAAA-MM-DD
+  int64 valor_medido = 8;
+  int64 valor_limite = 9;
+  string resultado_ultima_evaluacion = 10; // CUMPLE | INCUMPLE
+  string fecha_utc = 11;
+  string estado = 12; // ABIERTA | EN_GESTION | CERRADA
+  string responsable_id = 13;
+  string justificacion = 14;
+  string evidencia_archivo_id = 15;
+  bool incumplimiento_persiste = 16;
+}
+
+message GestionarAlertaCumplimientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string alerta_cumplimiento_id = 2;
+  string responsable_id = 3;
+  string accion_correctiva = 4;
+  string evidencia_archivo_id = 5;
+}
+
+message CerrarAlertaCumplimientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string alerta_cumplimiento_id = 2;
+  string justificacion_cierre = 3;
+  string evidencia_archivo_id = 4;
+}
+
+message AlertaCumplimientoRespuesta {
+  bool exito = 1;
+  AlertaCumplimientoDatos alerta = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarAlertasCumplimientoSolicitud {
+  string estado = 1;
+  string responsable_id = 2;
+  string regla_id = 3;
+  int32 limite = 4;
+}
+
+message ConsultarAlertasCumplimientoRespuesta {
+  bool exito = 1;
+  repeated AlertaCumplimientoDatos alertas = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
 service ServicioNormasYParametros {
   rpc DefinirProductoAhorro (DefinirProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc ActivarProductoAhorro (ActivarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
@@ -817,4 +871,7 @@ service ServicioNormasYParametros {
   rpc RegistrarNormaYObligaciones (RegistrarNormaYObligacionesSolicitud) returns (RegistrarNormaYObligacionesRespuesta);
   rpc DerogarArticuloNorma (DerogarArticuloNormaSolicitud) returns (DerogarArticuloNormaRespuesta);
   rpc ConsultarNormasYObligaciones (ConsultarNormasYObligacionesSolicitud) returns (ConsultarNormasYObligacionesRespuesta);
+  rpc GestionarAlertaCumplimiento (GestionarAlertaCumplimientoSolicitud) returns (AlertaCumplimientoRespuesta);
+  rpc CerrarAlertaCumplimiento (CerrarAlertaCumplimientoSolicitud) returns (AlertaCumplimientoRespuesta);
+  rpc ConsultarAlertasCumplimiento (ConsultarAlertasCumplimientoSolicitud) returns (ConsultarAlertasCumplimientoRespuesta);
 }
