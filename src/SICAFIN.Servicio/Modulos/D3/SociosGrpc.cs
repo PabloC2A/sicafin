@@ -16,7 +16,8 @@ public sealed class SociosGrpc(
     ServicioRegistrarConsentimientoDeDatos servicioConsentimientos,
     ServicioRegistrarPersona servicioPersonas,
     ServicioAdmitirSocio? servicioAdmitirSocio = null,
-    ServicioAbrirCuentaDeAhorro? servicioAbrirCuentaDeAhorro = null) : ServicioSocios.ServicioSociosBase
+    ServicioAbrirCuentaDeAhorro? servicioAbrirCuentaDeAhorro = null,
+    ServicioRegistrarEmpleadoOProveedor? servicioRegistrarEmpleadoOProveedor = null) : ServicioSocios.ServicioSociosBase
 {
     /// <summary>Registra el otorgamiento de consentimiento con respaldo digital firmado (CA-1).</summary>
     public override Task<ConsentimientoDatosRespuesta> OtorgarConsentimiento(
@@ -598,6 +599,88 @@ public sealed class SociosGrpc(
         return salida;
     }
 
+    /// <summary>Registra un empleado o proveedor sobre una persona existente (SCRUM-109 / CU-D3.7).</summary>
+    public override async Task<RolEmpleadoOProveedorRespuesta> RegistrarRolEmpleadoOProveedor(
+        RegistrarRolEmpleadoOProveedorSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioRegistrarEmpleadoOProveedor(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor?.Trim(), "D", out var comandoId))
+        {
+            return RespuestaRolEmpleadoOProveedorError("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!Guid.TryParseExact(request.PersonaId?.Trim(), "D", out var personaId))
+        {
+            return RespuestaRolEmpleadoOProveedorError("E-PER-PERSONA-REQUERIDA", "El identificador de la persona no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!TryParsearFechaOpcional(request.FechaIngreso, out var fechaIngreso))
+        {
+            return RespuestaRolEmpleadoOProveedorError("E-PER-EMPLEADO-FECHA-INGRESO", "La fecha de ingreso debe expresarse en formato AAAA-MM-DD.", esTecnico: false);
+        }
+
+        var comando = new RegistrarRolComando(
+            comandoId,
+            personaId,
+            request.TipoRol,
+            string.IsNullOrWhiteSpace(request.Cargo) ? null : request.Cargo,
+            request.HasSueldoMensualCentavos ? request.SueldoMensualCentavos : null,
+            request.AfiliadoIess,
+            fechaIngreso,
+            string.IsNullOrWhiteSpace(request.BienOServicio) ? null : request.BienOServicio,
+            request.EsFondeador);
+
+        var respuesta = await servicio
+            .RegistrarRolParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        return MapearRespuestaRolEmpleadoOProveedor(respuesta, "E-PER-ROL-REGISTRO", "No se pudo registrar el rol solicitado.");
+    }
+
+    /// <summary>Desvincula un empleado o cambia el estado de un proveedor (SCRUM-109 / CU-D3.7 Flujo 1a).</summary>
+    public override async Task<RolEmpleadoOProveedorRespuesta> TerminarRolEmpleadoOProveedor(
+        TerminarRolEmpleadoOProveedorSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioRegistrarEmpleadoOProveedor(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor?.Trim(), "D", out var comandoId))
+        {
+            return RespuestaRolEmpleadoOProveedorError("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!Guid.TryParseExact(request.RolId?.Trim(), "D", out var rolId))
+        {
+            return RespuestaRolEmpleadoOProveedorError("E-PER-ROL-ID", "El identificador del rol no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!TryParsearFechaOpcional(request.FechaSalida, out var fechaSalida))
+        {
+            return RespuestaRolEmpleadoOProveedorError("E-PER-EMPLEADO-FECHA-SALIDA", "La fecha de salida debe expresarse en formato AAAA-MM-DD.", esTecnico: false);
+        }
+
+        var comando = new TerminarRolComando(
+            comandoId,
+            request.TipoRol,
+            rolId,
+            fechaSalida,
+            string.IsNullOrWhiteSpace(request.NuevoEstadoProveedor) ? null : request.NuevoEstadoProveedor);
+
+        var respuesta = await servicio
+            .TerminarRolParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        return MapearRespuestaRolEmpleadoOProveedor(respuesta, "E-PER-ROL-TERMINACION", "No se pudo actualizar el estado del rol solicitado.");
+    }
+
     private static async Task<ConsentimientoDatosRespuesta> EjecutarAsync(
         string? comandoIdTexto,
         string? personaIdTexto,
@@ -723,6 +806,88 @@ public sealed class SociosGrpc(
         }
 
         throw new InvalidOperationException("El servicio ServicioAbrirCuentaDeAhorro no está configurado.");
+    }
+
+    private ServicioRegistrarEmpleadoOProveedor ResolverServicioRegistrarEmpleadoOProveedor(ServerCallContext context)
+    {
+        if (servicioRegistrarEmpleadoOProveedor is not null)
+        {
+            return servicioRegistrarEmpleadoOProveedor;
+        }
+
+        try
+        {
+            var resuelto = context.GetHttpContext()?.RequestServices?.GetService<ServicioRegistrarEmpleadoOProveedor>();
+            if (resuelto is not null)
+            {
+                return resuelto;
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Invocación directa sin HttpContext en pruebas unitarias.
+        }
+
+        throw new InvalidOperationException("El servicio ServicioRegistrarEmpleadoOProveedor no está configurado.");
+    }
+
+    private static RolEmpleadoOProveedorRespuesta RespuestaRolEmpleadoOProveedorError(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static RolEmpleadoOProveedorRespuesta MapearRespuestaRolEmpleadoOProveedor(
+        SICAFIN.Aplicacion.Comun.RespuestaAplicacion<RolEmpleadoOProveedorDto> respuesta,
+        string codigoDefecto,
+        string mensajeDefecto)
+    {
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return RespuestaRolEmpleadoOProveedorError(
+                respuesta.Error?.Codigo ?? codigoDefecto,
+                respuesta.Error?.Mensaje ?? mensajeDefecto,
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var d = respuesta.Datos;
+        var salida = new RolEmpleadoOProveedorRespuesta
+        {
+            Exito = true,
+            TipoRol = d.TipoRol,
+            PendienteDebidaDiligencia = d.PendienteDebidaDiligencia,
+            AvisoOficialCumplimiento = d.AvisoOficialCumplimiento,
+        };
+
+        if (d.Empleado is { } e)
+        {
+            salida.Empleado = new EmpleadoResumen
+            {
+                EmpleadoId = e.EmpleadoId.ToString("D"),
+                PersonaId = e.PersonaId.ToString("D"),
+                Cargo = e.Cargo,
+                SueldoMensualCentavos = e.SueldoMensualCentavos,
+                AfiliadoIess = e.AfiliadoIess,
+                FechaIngreso = e.FechaIngreso.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                FechaSalida = e.FechaSalida?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+                Activo = e.Activo,
+            };
+        }
+
+        if (d.Proveedor is { } p)
+        {
+            salida.Proveedor = new ProveedorResumen
+            {
+                ProveedorId = p.ProveedorId.ToString("D"),
+                PersonaId = p.PersonaId.ToString("D"),
+                BienOServicio = p.BienOServicio,
+                EsFondeador = p.EsFondeador,
+                Estado = p.Estado,
+            };
+        }
+
+        return salida;
     }
 
     private static (ArchivoAdmisionEntrada? Archivo, string? CodigoError, string? MensajeError) ParsearArchivoAdmision(

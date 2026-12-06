@@ -1,4 +1,4 @@
-syntax = "proto3";
+﻿syntax = "proto3";
 
 package sicafin.d3.v1;
 
@@ -342,7 +342,61 @@ message AbrirCuentaDeAhorroRespuesta {
   sicafin.comun.v1.Error error = 5;
 }
 
-// Servicio gRPC del módulo D3 Socios (CU-D3.1, CU-D3.2, CU-D3.3 y CU-D3.4).
+// Solicitud para registrar un rol de empleado o proveedor sobre una persona existente (SCRUM-109 / CU-D3.7).
+message RegistrarRolEmpleadoOProveedorSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string persona_id = 2;
+  string tipo_rol = 3;
+  string cargo = 4;
+  optional int64 sueldo_mensual_centavos = 5;
+  bool afiliado_iess = 6;
+  string fecha_ingreso = 7;
+  string bien_o_servicio = 8;
+  bool es_fondeador = 9;
+}
+
+// Solicitud para desvincular un empleado o cambiar el estado de un proveedor (SCRUM-109 / CU-D3.7 Flujo 1a).
+message TerminarRolEmpleadoOProveedorSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string tipo_rol = 2;
+  string rol_id = 3;
+  string fecha_salida = 4;
+  string nuevo_estado_proveedor = 5;
+}
+
+// Resumen persistido de un empleado (per_empleado).
+message EmpleadoResumen {
+  string empleado_id = 1;
+  string persona_id = 2;
+  string cargo = 3;
+  int64 sueldo_mensual_centavos = 4;
+  bool afiliado_iess = 5;
+  string fecha_ingreso = 6;
+  string fecha_salida = 7;
+  bool activo = 8;
+}
+
+// Resumen persistido de un proveedor (per_proveedor).
+message ProveedorResumen {
+  string proveedor_id = 1;
+  string persona_id = 2;
+  string bien_o_servicio = 3;
+  bool es_fondeador = 4;
+  string estado = 5;
+}
+
+// Respuesta de registro o terminación de rol de empleado o proveedor (CA-1, CA-2, CA-3).
+message RolEmpleadoOProveedorRespuesta {
+  bool exito = 1;
+  string tipo_rol = 2;
+  EmpleadoResumen empleado = 3;
+  ProveedorResumen proveedor = 4;
+  bool pendiente_debida_diligencia = 5;
+  string aviso_oficial_cumplimiento = 6;
+  sicafin.comun.v1.Error error = 7;
+}
+
+// Servicio gRPC del módulo D3 Socios (CU-D3.1, CU-D3.2, CU-D3.3, CU-D3.4 y CU-D3.7).
 service ServicioSocios {
   rpc OtorgarConsentimiento (OtorgarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
   rpc RevocarConsentimiento (RevocarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
@@ -353,4 +407,6 @@ service ServicioSocios {
   rpc ActualizarContactosPersona (ActualizarContactosPersonaSolicitud) returns (ActualizarContactosPersonaRespuesta);
   rpc AdmitirSocio (AdmitirSocioSolicitud) returns (AdmitirSocioRespuesta);
   rpc AbrirCuentaDeAhorro (AbrirCuentaDeAhorroSolicitud) returns (AbrirCuentaDeAhorroRespuesta);
+  rpc RegistrarRolEmpleadoOProveedor (RegistrarRolEmpleadoOProveedorSolicitud) returns (RolEmpleadoOProveedorRespuesta);
+  rpc TerminarRolEmpleadoOProveedor (TerminarRolEmpleadoOProveedorSolicitud) returns (RolEmpleadoOProveedorRespuesta);
 }
