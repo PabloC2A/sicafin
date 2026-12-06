@@ -450,6 +450,80 @@ message RolDePagosRespuesta {
   sicafin.comun.v1.Error error = 18;
 }
 
+message PartidaPresupuestoDatos {
+  string cuenta_contable_id = 1;
+  int32 mes = 2;
+  sicafin.comun.v1.Dinero valor = 3;
+}
+
+message RegistrarPresupuestoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string ejercicio_id = 2;
+  string resolucion_id = 3;
+  repeated PartidaPresupuestoDatos partidas = 4;
+}
+
+message ReformarPresupuestoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string ejercicio_id = 2;
+  string resolucion_id = 3;
+  string cuenta_contable_id = 4;
+  int32 mes = 5;
+  sicafin.comun.v1.Dinero nuevo_valor = 6;
+  string motivo = 7;
+}
+
+message PartidaPresupuestoResumen {
+  string presupuesto_id = 1;
+  string ejercicio_id = 2;
+  string cuenta_contable_id = 3;
+  string codigo_cuenta = 4;
+  string nombre_cuenta = 5;
+  int32 mes = 6;
+  sicafin.comun.v1.Dinero valor = 7;
+  string resolucion_id = 8;
+}
+
+message PresupuestoRespuesta {
+  bool exito = 1;
+  string ejercicio_id = 2;
+  int32 anio = 3;
+  string resolucion_id = 4;
+  sicafin.comun.v1.Dinero total_presupuestado = 5;
+  repeated PartidaPresupuestoResumen partidas = 6;
+  sicafin.comun.v1.Error error = 7;
+}
+
+message ConsultarEjecucionPresupuestoSolicitud {
+  string ejercicio_id = 1;
+  optional int32 mes = 2;
+  string cuenta_contable_id = 3;
+}
+
+message EjecucionPartidaPresupuestoResumen {
+  string cuenta_contable_id = 1;
+  string codigo_cuenta = 2;
+  string nombre_cuenta = 3;
+  int32 mes = 4;
+  sicafin.comun.v1.Dinero presupuestado = 5;
+  sicafin.comun.v1.Dinero ejecutado = 6;
+  sicafin.comun.v1.Dinero variacion = 7;
+  int64 porcentaje_ejecucion_millonesimas = 8;
+}
+
+message EjecucionPresupuestoRespuesta {
+  bool exito = 1;
+  string ejercicio_id = 2;
+  int32 anio = 3;
+  bool es_preliminar = 4;
+  sicafin.comun.v1.Dinero total_presupuestado = 5;
+  sicafin.comun.v1.Dinero total_ejecutado = 6;
+  sicafin.comun.v1.Dinero total_variacion = 7;
+  int64 porcentaje_ejecucion_total_millonesimas = 8;
+  repeated EjecucionPartidaPresupuestoResumen partidas = 9;
+  sicafin.comun.v1.Error error = 10;
+}
+
 service ServicioContabilidadYCierre {
   rpc Mantener (MantenerContabilidadSolicitud) returns (ContabilidadRespuesta);
   rpc CargarPlanCuentas (CargarPlanCuentasSolicitud) returns (ContabilidadRespuesta);
@@ -466,4 +540,7 @@ service ServicioContabilidadYCierre {
   rpc AprobarCierreEjercicio (AprobarCierreEjercicioSolicitud) returns (AprobarCierreEjercicioRespuesta);
   rpc LiquidarRolDePagos (LiquidarRolDePagosSolicitud) returns (RolDePagosRespuesta);
   rpc AprobarRolDePagos (AprobarRolDePagosSolicitud) returns (RolDePagosRespuesta);
+  rpc RegistrarPresupuesto (RegistrarPresupuestoSolicitud) returns (PresupuestoRespuesta);
+  rpc ReformarPresupuesto (ReformarPresupuestoSolicitud) returns (PresupuestoRespuesta);
+  rpc ConsultarEjecucionPresupuesto (ConsultarEjecucionPresupuestoSolicitud) returns (EjecucionPresupuestoRespuesta);
 }

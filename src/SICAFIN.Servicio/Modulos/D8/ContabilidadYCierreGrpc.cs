@@ -19,7 +19,8 @@ public sealed partial class ContabilidadYCierreGrpc(
     ServicioCuadrarAuxiliaresConLaContabilidad? cuadreAuxiliares = null,
     ServicioCerrarPeriodoContable? cierrePeriodo = null,
     ServicioCerrarEjercicioYAbrirElSiguiente? cierreEjercicio = null,
-    ServicioLiquidarRolDePagos? liquidacionRol = null)
+    ServicioLiquidarRolDePagos? liquidacionRol = null,
+    ServicioElaborarPresupuestoYSeguirEjecucion? presupuesto = null)
     : ServicioContabilidadYCierre.ServicioContabilidadYCierreBase
 {
     public override async Task<ContabilidadRespuesta> Mantener(MantenerContabilidadSolicitud request, ServerCallContext context)
@@ -441,6 +442,108 @@ public sealed partial class ContabilidadYCierreGrpc(
             context.CancellationToken).ConfigureAwait(false);
 
         return ConvertirRolDePagos(respuesta);
+    }
+
+    public override async Task<PresupuestoRespuesta> RegistrarPresupuesto(
+        RegistrarPresupuestoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (presupuesto is null)
+        {
+            return ServicioPresupuestoNoDisponible();
+        }
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.EjercicioId, out var ejercicioId) ||
+            !Identificador(request.ResolucionId, out var resolucionId))
+        {
+            return PeticionPresupuestoInvalida();
+        }
+
+        var partidas = new List<PartidaPresupuestoEntrada>(request.Partidas.Count);
+        foreach (var item in request.Partidas)
+        {
+            if (!Identificador(item.CuentaContableId, out var cuentaContableId))
+            {
+                return PeticionPresupuestoInvalida();
+            }
+
+            partidas.Add(new PartidaPresupuestoEntrada(
+                cuentaContableId,
+                item.Mes,
+                item.Valor?.Centavos ?? 0));
+        }
+
+        var respuesta = await presupuesto.RegistrarPresupuesto(
+            new RegistrarPresupuestoComando(comandoId, ejercicioId, resolucionId, partidas),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirPresupuesto(respuesta);
+    }
+
+    public override async Task<PresupuestoRespuesta> ReformarPresupuesto(
+        ReformarPresupuestoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (presupuesto is null)
+        {
+            return ServicioPresupuestoNoDisponible();
+        }
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.EjercicioId, out var ejercicioId) ||
+            !Identificador(request.ResolucionId, out var resolucionId) ||
+            !Identificador(request.CuentaContableId, out var cuentaContableId))
+        {
+            return PeticionPresupuestoInvalida();
+        }
+
+        var respuesta = await presupuesto.ReformarPresupuesto(
+            new ReformarPresupuestoComando(
+                comandoId,
+                ejercicioId,
+                resolucionId,
+                cuentaContableId,
+                request.Mes,
+                request.NuevoValor?.Centavos ?? 0,
+                request.Motivo),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirPresupuesto(respuesta);
+    }
+
+    public override async Task<EjecucionPresupuestoRespuesta> ConsultarEjecucionPresupuesto(
+        ConsultarEjecucionPresupuestoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (presupuesto is null)
+        {
+            return ServicioEjecucionPresupuestoNoDisponible();
+        }
+
+        if (!Identificador(request.EjercicioId, out var ejercicioId) ||
+            !IdentificadorOpcional(request.CuentaContableId, out var cuentaContableId))
+        {
+            return PeticionEjecucionPresupuestoInvalida();
+        }
+
+        var respuesta = await presupuesto.ConsultarEjecucion(
+            new ConsultarEjecucionPresupuestoConsulta(
+                ejercicioId,
+                request.HasMes ? request.Mes : null,
+                cuentaContableId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirEjecucionPresupuesto(respuesta);
     }
 
     private static bool Identificador(string? texto, out Guid id) => Guid.TryParseExact(texto, "D", out id) && id != Guid.Empty;
@@ -1049,6 +1152,140 @@ public sealed partial class ContabilidadYCierreGrpc(
             TipoConcepto = d.TipoConcepto,
             Base = new Dinero { Centavos = d.BaseCentavos },
             Valor = new Dinero { Centavos = d.ValorCentavos },
+        }));
+
+        return respuesta;
+    }
+
+    private static PresupuestoRespuesta PeticionPresupuestoInvalida() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SOLICITUD",
+                Mensaje = "Revise los identificadores de comando, ejercicio, resolución y cuentas del presupuesto.",
+                Tipo = TipoErrorContrato.Funcional,
+            },
+        };
+
+    private static PresupuestoRespuesta ServicioPresupuestoNoDisponible() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SERVICIO",
+                Mensaje = "El servicio de presupuesto no se encuentra configurado.",
+                Tipo = TipoErrorContrato.Tecnico,
+            },
+        };
+
+    private static PresupuestoRespuesta ConvertirPresupuesto(RespuestaAplicacion<PresupuestoRegistradoDto> resultado)
+    {
+        if (resultado.EsFallo)
+        {
+            return new PresupuestoRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = resultado.Error.Codigo,
+                    Mensaje = resultado.Error.Mensaje,
+                    Tipo = resultado.Error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+                },
+            };
+        }
+
+        var dto = resultado.Datos!;
+        var respuesta = new PresupuestoRespuesta
+        {
+            Exito = true,
+            EjercicioId = dto.EjercicioId.ToString("D"),
+            Anio = dto.Anio,
+            ResolucionId = dto.ResolucionId.ToString("D"),
+            TotalPresupuestado = new Dinero { Centavos = dto.TotalPresupuestadoCentavos },
+        };
+
+        respuesta.Partidas.AddRange(dto.Partidas.Select(static p => new PartidaPresupuestoResumen
+        {
+            PresupuestoId = p.PresupuestoId.ToString("D"),
+            EjercicioId = p.EjercicioId.ToString("D"),
+            CuentaContableId = p.CuentaContableId.ToString("D"),
+            CodigoCuenta = p.CodigoCuenta,
+            NombreCuenta = p.NombreCuenta,
+            Mes = p.Mes,
+            Valor = new Dinero { Centavos = p.ValorCentavos },
+            ResolucionId = p.ResolucionId?.ToString("D") ?? string.Empty,
+        }));
+
+        return respuesta;
+    }
+
+    private static EjecucionPresupuestoRespuesta PeticionEjecucionPresupuestoInvalida() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SOLICITUD",
+                Mensaje = "Revise los identificadores de ejercicio y cuenta contable para consultar la ejecución.",
+                Tipo = TipoErrorContrato.Funcional,
+            },
+        };
+
+    private static EjecucionPresupuestoRespuesta ServicioEjecucionPresupuestoNoDisponible() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SERVICIO",
+                Mensaje = "El servicio de seguimiento presupuestario no se encuentra configurado.",
+                Tipo = TipoErrorContrato.Tecnico,
+            },
+        };
+
+    private static EjecucionPresupuestoRespuesta ConvertirEjecucionPresupuesto(
+        RespuestaAplicacion<EjecucionPresupuestoDto> resultado)
+    {
+        if (resultado.EsFallo)
+        {
+            return new EjecucionPresupuestoRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = resultado.Error.Codigo,
+                    Mensaje = resultado.Error.Mensaje,
+                    Tipo = resultado.Error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+                },
+            };
+        }
+
+        var dto = resultado.Datos!;
+        var respuesta = new EjecucionPresupuestoRespuesta
+        {
+            Exito = true,
+            EjercicioId = dto.EjercicioId.ToString("D"),
+            Anio = dto.Anio,
+            EsPreliminar = dto.EsPreliminar,
+            TotalPresupuestado = new Dinero { Centavos = dto.TotalPresupuestadoCentavos },
+            TotalEjecutado = new Dinero { Centavos = dto.TotalEjecutadoCentavos },
+            TotalVariacion = new Dinero { Centavos = dto.TotalVariacionCentavos },
+            PorcentajeEjecucionTotalMillonesimas = dto.PorcentajeEjecucionTotalMillonesimas,
+        };
+
+        respuesta.Partidas.AddRange(dto.Partidas.Select(static p => new EjecucionPartidaPresupuestoResumen
+        {
+            CuentaContableId = p.CuentaContableId.ToString("D"),
+            CodigoCuenta = p.CodigoCuenta,
+            NombreCuenta = p.NombreCuenta,
+            Mes = p.Mes,
+            Presupuestado = new Dinero { Centavos = p.PresupuestadoCentavos },
+            Ejecutado = new Dinero { Centavos = p.EjecutadoCentavos },
+            Variacion = new Dinero { Centavos = p.VariacionCentavos },
+            PorcentajeEjecucionMillonesimas = p.PorcentajeEjecucionMillonesimas,
         }));
 
         return respuesta;
