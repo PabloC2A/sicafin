@@ -18,7 +18,8 @@ public sealed class CreditoGrpc(
     ServicioCompletarExpedienteDeCredito servicio,
     ServicioRecibirSolicitudDeCredito? servicioRecibirSolicitud = null,
     ServicioAnalizarCapacidadDePago? servicioAnalizarCapacidad = null,
-    ServicioResolverSolicitudEnComite? servicioResolverEnComite = null)
+    ServicioResolverSolicitudEnComite? servicioResolverEnComite = null,
+    ServicioConcederCredito? servicioConcederCredito = null)
     : ServicioCredito.ServicioCreditoBase
 {
     private readonly ServicioCompletarExpedienteDeCredito _servicio =
@@ -29,6 +30,8 @@ public sealed class CreditoGrpc(
     private readonly ServicioAnalizarCapacidadDePago? _servicioAnalizarCapacidad = servicioAnalizarCapacidad;
 
     private readonly ServicioResolverSolicitudEnComite? _servicioResolverEnComite = servicioResolverEnComite;
+
+    private readonly ServicioConcederCredito? _servicioConcederCredito = servicioConcederCredito;
 
     /// <summary>Recibe una solicitud de crédito, abre su expediente y devuelve los documentos por entregar (<c>CU-D5.1</c>).</summary>
     public override async Task<PresentarSolicitudCreditoRespuesta> PresentarSolicitudCredito(
@@ -776,6 +779,190 @@ public sealed class CreditoGrpc(
         };
     }
 
+    /// <summary>Formaliza y concede un crédito aprobado con su tabla de amortización y pagaré en custodia (<c>CU-D5.5</c>).</summary>
+    public override async Task<ConcederCreditoRespuesta> ConcederCredito(
+        ConcederCreditoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioConcederCredito is null)
+        {
+            return FalloConcederCredito(
+                "E-CRE-SERVICIO-NO-DISPONIBLE",
+                "El servicio de concesión de crédito no está configurado.",
+                true);
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloConcederCredito(
+                "E-COM-COMANDO-ID",
+                "El identificador del comando no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuid(request.SolicitudId, out var solicitudId))
+        {
+            return FalloConcederCredito(
+                "E-CRE-SOLICITUD-ID",
+                "El identificador de la solicitud de crédito no tiene el formato UUID requerido.",
+                false);
+        }
+
+        var metodoTexto = MapearMetodoAmortizacionATexto(request.MetodoAmortizacion);
+        if (metodoTexto is null)
+        {
+            return FalloConcederCredito(
+                "E-CRE-METODO-INVALIDO",
+                "El método de amortización debe ser FRANCES o ALEMAN.",
+                false);
+        }
+
+        Guid? archivoPagareId = null;
+        if (!string.IsNullOrWhiteSpace(request.ArchivoPagareId))
+        {
+            if (!IntentarParsearUuid(request.ArchivoPagareId, out var parsedArchivo))
+            {
+                return FalloConcederCredito(
+                    "E-CMP-ARCHIVO-ID",
+                    "El identificador del archivo del pagaré no tiene el formato UUID requerido.",
+                    false);
+            }
+
+            archivoPagareId = parsedArchivo;
+        }
+
+        DateOnly? fechaPrimerVencimiento = null;
+        if (!string.IsNullOrWhiteSpace(request.FechaPrimerVencimiento))
+        {
+            if (!IntentarParsearFecha(request.FechaPrimerVencimiento, out var parsedFecha))
+            {
+                return FalloConcederCredito(
+                    "E-CRE-FECHA-VENCIMIENTO",
+                    "La fecha del primer vencimiento debe tener formato yyyy-MM-dd.",
+                    false);
+            }
+
+            fechaPrimerVencimiento = parsedFecha;
+        }
+
+        if (request.CargosInicialesCentavos < 0)
+        {
+            return FalloConcederCredito(
+                "E-CRE-CARGOS-INVALIDOS",
+                "Los cargos iniciales no pueden ser negativos.",
+                false);
+        }
+
+        var garantes = new List<GaranteCreditoEntrada>(request.Garantes.Count);
+        foreach (var g in request.Garantes)
+        {
+            if (!IntentarParsearUuid(g.SocioGaranteId, out var socioGaranteId))
+            {
+                return FalloConcederCredito(
+                    "E-CRE-GARANTE-ID",
+                    "El identificador del socio garante no tiene el formato UUID requerido.",
+                    false);
+            }
+
+            garantes.Add(new GaranteCreditoEntrada(socioGaranteId, g.PctBloqueoMillonesimas));
+        }
+
+        var comando = new ConcederCreditoComando(
+            comandoId,
+            solicitudId,
+            metodoTexto,
+            request.NumeroPagare,
+            request.CustodioPagare,
+            request.ParroquiaDestinoId,
+            string.IsNullOrWhiteSpace(request.NumeroOperacion) ? null : request.NumeroOperacion,
+            string.IsNullOrWhiteSpace(request.TipoTitulo) ? null : request.TipoTitulo,
+            archivoPagareId,
+            fechaPrimerVencimiento,
+            request.CargosInicialesCentavos,
+            string.IsNullOrWhiteSpace(request.DestinoFinanciero) ? null : request.DestinoFinanciero,
+            string.IsNullOrWhiteSpace(request.ActividadDestino) ? null : request.ActividadDestino,
+            string.IsNullOrWhiteSpace(request.PeriodicidadPago) ? null : request.PeriodicidadPago,
+            string.IsNullOrWhiteSpace(request.TipoOrigen) ? null : request.TipoOrigen,
+            string.IsNullOrWhiteSpace(request.OrigenOperacion) ? null : request.OrigenOperacion,
+            string.IsNullOrWhiteSpace(request.TipoOperacion) ? null : request.TipoOperacion,
+            string.IsNullOrWhiteSpace(request.CondicionMujerEmprendedora) ? null : request.CondicionMujerEmprendedora,
+            string.IsNullOrWhiteSpace(request.ClaseGarantia) ? null : request.ClaseGarantia,
+            string.IsNullOrWhiteSpace(request.CausalVinculacion) ? null : request.CausalVinculacion,
+            garantes);
+
+        var respuesta = await _servicioConcederCredito
+            .ConcederParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloConcederCredito(
+                respuesta.Error?.Codigo ?? "E-CRE-CONCESION",
+                respuesta.Error?.Mensaje ?? "No se pudo conceder el crédito.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        var contrato = new CreditoConcedidoContrato
+        {
+            CreditoId = datos.CreditoId.ToString("D"),
+            SolicitudId = datos.SolicitudId.ToString("D"),
+            SocioId = datos.SocioId.ToString("D"),
+            ProductoId = datos.ProductoId.ToString("D"),
+            NumeroOperacion = datos.NumeroOperacion,
+            MontoCentavos = datos.MontoCentavos,
+            RetencionEncajeCentavos = datos.RetencionEncajeCentavos,
+            CargosInicialesCentavos = datos.CargosInicialesCentavos,
+            FlujoNetoEntregadoCentavos = datos.FlujoNetoEntregadoCentavos,
+            NumeroCuotas = datos.NumeroCuotas,
+            MetodoAmortizacion = MapearMetodoAmortizacionAContrato(datos.MetodoAmortizacion),
+            BaseDiasAnio = datos.BaseDiasAnio,
+            TasaNominalAnualMillonesimas = datos.TasaNominalAnualMillonesimas,
+            TasaEfectivaAnualMillonesimas = datos.TasaEfectivaAnualMillonesimas,
+            TasaMaximaSegmentoVigenteMillonesimas = datos.TasaMaximaSegmentoVigenteMillonesimas,
+            FechaConcesion = datos.FechaConcesion.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            FechaVencimiento = datos.FechaVencimiento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Estado = datos.Estado,
+            EstadoCartera = datos.EstadoCartera,
+            TituloId = datos.TituloId.ToString("D"),
+            TipoTitulo = datos.TipoTitulo,
+            NumeroPagare = datos.NumeroPagare,
+            CustodioPagare = datos.CustodioPagare,
+            FechaSuscripcionPagare = datos.FechaSuscripcionPagare.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ArchivoPagareId = datos.ArchivoPagareId?.ToString("D") ?? string.Empty,
+            CondicionesSocio = datos.CondicionesSocio,
+        };
+
+        contrato.TablaAmortizacion.AddRange(datos.TablaAmortizacion.Select(static c => new CuotaCreditoContrato
+        {
+            CuotaId = c.CuotaId.ToString("D"),
+            Numero = c.Numero,
+            Vencimiento = c.Vencimiento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            DiasPeriodo = c.DiasPeriodo,
+            CapitalCentavos = c.CapitalCentavos,
+            InteresCentavos = c.InteresCentavos,
+            TotalCuotaCentavos = c.TotalCuotaCentavos,
+            SaldoCapitalDespuesCentavos = c.SaldoCapitalDespuesCentavos,
+            Estado = c.Estado,
+        }));
+
+        contrato.Garantes.AddRange(datos.Garantes.Select(static g => new GaranteCreditoRegistradoContrato
+        {
+            GaranteId = g.GaranteId.ToString("D"),
+            SocioGaranteId = g.SocioGaranteId.ToString("D"),
+            PctBloqueoMillonesimas = g.PctBloqueoMillonesimas,
+        }));
+
+        return new ConcederCreditoRespuesta
+        {
+            Exito = true,
+            Credito = contrato,
+        };
+    }
+
     private static RequisitoDocumentalContrato MapearRequisitoAContrato(RequisitoDocumentalDto r) =>
         new()
         {
@@ -868,6 +1055,27 @@ public sealed class CreditoGrpc(
             Exito = false,
             Error = CrearError(codigo, mensaje, esTecnico),
         };
+
+    private static ConcederCreditoRespuesta FalloConcederCredito(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static string? MapearMetodoAmortizacionATexto(MetodoAmortizacionContrato metodo) => metodo switch
+    {
+        MetodoAmortizacionContrato.MetodoAmortizacionFrances => "FRANCES",
+        MetodoAmortizacionContrato.MetodoAmortizacionAleman => "ALEMAN",
+        _ => null,
+    };
+
+    private static MetodoAmortizacionContrato MapearMetodoAmortizacionAContrato(string metodo) => metodo switch
+    {
+        "FRANCES" => MetodoAmortizacionContrato.MetodoAmortizacionFrances,
+        "ALEMAN" => MetodoAmortizacionContrato.MetodoAmortizacionAleman,
+        _ => MetodoAmortizacionContrato.MetodoAmortizacionNoEspecificado,
+    };
 
     private static string? MapearDecisionVotoATexto(DecisionVotoComiteContrato decision) => decision switch
     {

@@ -56,10 +56,12 @@ public sealed class ModuloCredito : IModuloServicio
         });
 
         servicios.TryAddScoped<IProductoCreditoRepositorio, ProductoCreditoRepositorio>();
+        servicios.TryAddScoped<ISegmentoCreditoRepositorio, SegmentoCreditoRepositorio>();
         servicios.TryAddScoped<IParametrosVigentes, ParametrosVigentes>();
         servicios.TryAddScoped<IManualCreditoRepositorio, ManualCreditoRepositorio>();
         servicios.TryAddScoped<ISesionRepositorio, SesionRepositorio>();
         servicios.AddScoped<ISolicitudCreditoRepositorio, SolicitudCreditoRepositorio>();
+        servicios.AddScoped<ICreditoRepositorio, CreditoRepositorio>();
         servicios.AddScoped<IDocumentoCreditoRepositorio, DocumentoCreditoRepositorio>();
         servicios.AddScoped<IExpedienteCreditoRepositorio, ExpedienteCreditoRepositorio>();
         servicios.AddScoped<IAnalisisCreditoRepositorio, AnalisisCreditoRepositorio>();
@@ -68,6 +70,7 @@ public sealed class ModuloCredito : IModuloServicio
         servicios.AddScoped<ServicioCompletarExpedienteDeCredito>();
         servicios.AddScoped<ServicioAnalizarCapacidadDePago>();
         servicios.AddScoped<ServicioResolverSolicitudEnComite>();
+        servicios.AddScoped<ServicioConcederCredito>();
     }
 
     /// <inheritdoc />

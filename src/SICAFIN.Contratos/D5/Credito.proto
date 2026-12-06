@@ -376,7 +376,104 @@ message ResolverSolicitudEnComiteRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Contrato gRPC del módulo D5 Originación de crédito (SCRUM-67 / CU-D5.1, SCRUM-68 / CU-D5.2, SCRUM-69 / CU-D5.3 y SCRUM-70 / CU-D5.4).
+// Métodos de amortización admitidos para conceder crédito (SCRUM-72 / CU-D5.5).
+enum MetodoAmortizacionContrato {
+  METODO_AMORTIZACION_NO_ESPECIFICADO = 0;
+  METODO_AMORTIZACION_FRANCES = 1;
+  METODO_AMORTIZACION_ALEMAN = 2;
+}
+
+// Garante solidario propuesto al conceder un crédito (cre_garante_credito; SCRUM-72 / CU-D5.5).
+message GaranteCreditoEntradaContrato {
+  string socio_garante_id = 1;
+  int64 pct_bloqueo_millonesimas = 2;
+}
+
+// Garante solidario registrado en el crédito concedido (SCRUM-72 / CU-D5.5).
+message GaranteCreditoRegistradoContrato {
+  string garante_id = 1;
+  string socio_garante_id = 2;
+  int64 pct_bloqueo_millonesimas = 3;
+}
+
+// Cuota proyectada de la tabla de amortización (cre_cuota_credito; SCRUM-72 / CU-D5.5).
+message CuotaCreditoContrato {
+  string cuota_id = 1;
+  int32 numero = 2;
+  string vencimiento = 3;
+  int32 dias_periodo = 4;
+  int64 capital_centavos = 5;
+  int64 interes_centavos = 6;
+  int64 total_cuota_centavos = 7;
+  int64 saldo_capital_despues_centavos = 8;
+  string estado = 9;
+}
+
+// Solicitud para formalizar y conceder un crédito aprobado (SCRUM-72 / CU-D5.5).
+message ConcederCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string solicitud_id = 2;
+  MetodoAmortizacionContrato metodo_amortizacion = 3;
+  string numero_pagare = 4;
+  string custodio_pagare = 5;
+  string parroquia_destino_id = 6;
+  string numero_operacion = 7;
+  string tipo_titulo = 8;
+  string archivo_pagare_id = 9;
+  string fecha_primer_vencimiento = 10;
+  int64 cargos_iniciales_centavos = 11;
+  string destino_financiero = 12;
+  string actividad_destino = 13;
+  string periodicidad_pago = 14;
+  string tipo_origen = 15;
+  string origen_operacion = 16;
+  string tipo_operacion = 17;
+  string condicion_mujer_emprendedora = 18;
+  string clase_garantia = 19;
+  string causal_vinculacion = 20;
+  repeated GaranteCreditoEntradaContrato garantes = 21;
+}
+
+// Proyección consolidada del crédito concedido con tabla de amortización y pagaré en custodia (SCRUM-72 / CU-D5.5).
+message CreditoConcedidoContrato {
+  string credito_id = 1;
+  string solicitud_id = 2;
+  string socio_id = 3;
+  string producto_id = 4;
+  string numero_operacion = 5;
+  int64 monto_centavos = 6;
+  int64 retencion_encaje_centavos = 7;
+  int64 cargos_iniciales_centavos = 8;
+  int64 flujo_neto_entregado_centavos = 9;
+  int32 numero_cuotas = 10;
+  MetodoAmortizacionContrato metodo_amortizacion = 11;
+  int32 base_dias_anio = 12;
+  int64 tasa_nominal_anual_millonesimas = 13;
+  int64 tasa_efectiva_anual_millonesimas = 14;
+  int64 tasa_maxima_segmento_vigente_millonesimas = 15;
+  string fecha_concesion = 16;
+  string fecha_vencimiento = 17;
+  string estado = 18;
+  string estado_cartera = 19;
+  string titulo_id = 20;
+  string tipo_titulo = 21;
+  string numero_pagare = 22;
+  string custodio_pagare = 23;
+  string fecha_suscripcion_pagare = 24;
+  string archivo_pagare_id = 25;
+  repeated CuotaCreditoContrato tabla_amortizacion = 26;
+  repeated GaranteCreditoRegistradoContrato garantes = 27;
+  string condiciones_socio = 28;
+}
+
+// Respuesta de concesión de crédito (SCRUM-72 / CU-D5.5).
+message ConcederCreditoRespuesta {
+  bool exito = 1;
+  CreditoConcedidoContrato credito = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Contrato gRPC del módulo D5 Originación de crédito (SCRUM-67 / CU-D5.1, SCRUM-68 / CU-D5.2, SCRUM-69 / CU-D5.3, SCRUM-70 / CU-D5.4 y SCRUM-72 / CU-D5.5).
 service ServicioCredito {
   rpc PresentarSolicitudCredito (PresentarSolicitudCreditoSolicitud) returns (PresentarSolicitudCreditoRespuesta);
   rpc ConsultarExpediente (ConsultarExpedienteSolicitud) returns (ConsultarExpedienteRespuesta);
@@ -385,4 +482,5 @@ service ServicioCredito {
   rpc DesistirSolicitudCredito (DesistirSolicitudCreditoSolicitud) returns (DesistirSolicitudCreditoRespuesta);
   rpc PresentarSolicitudAComite (PresentarSolicitudAComiteSolicitud) returns (PresentarSolicitudAComiteRespuesta);
   rpc ResolverSolicitudEnComite (ResolverSolicitudEnComiteSolicitud) returns (ResolverSolicitudEnComiteRespuesta);
+  rpc ConcederCredito (ConcederCreditoSolicitud) returns (ConcederCreditoRespuesta);
 }

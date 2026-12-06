@@ -1,6 +1,116 @@
-﻿using SICAFIN.Dominio.Comun;
+﻿using System.Globalization;
+using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Dominio.OriginacionDeCredito;
+
+/// <summary>
+/// Criterio de tasa nominal anual parametrizado dentro de una versión del manual de crédito
+/// (<c>cre_criterio_tasa</c>; <c>SCRUM-72 / CU-D5.5</c>).
+/// </summary>
+public sealed class CriterioTasa
+{
+    private CriterioTasa(
+        Guid criterioId,
+        Guid productoId,
+        Guid versionManualId,
+        Dinero montoDesde,
+        Dinero? montoHasta,
+        int plazoDesde,
+        int? plazoHasta,
+        string tipoGarantia,
+        string destino,
+        Tasa tasaNominalAnual,
+        DateTimeOffset registradoEnUtc)
+    {
+        CriterioId = criterioId;
+        ProductoId = productoId;
+        VersionManualId = versionManualId;
+        MontoDesde = montoDesde;
+        MontoHasta = montoHasta;
+        PlazoDesde = plazoDesde;
+        PlazoHasta = plazoHasta;
+        TipoGarantia = tipoGarantia;
+        Destino = destino;
+        TasaNominalAnual = tasaNominalAnual;
+        RegistradoEnUtc = registradoEnUtc;
+    }
+
+    public Guid CriterioId { get; }
+    public Guid ProductoId { get; }
+    public Guid VersionManualId { get; }
+    public Dinero MontoDesde { get; }
+    public Dinero? MontoHasta { get; }
+    public int PlazoDesde { get; }
+    public int? PlazoHasta { get; }
+    public string TipoGarantia { get; }
+    public string Destino { get; }
+    public Tasa TasaNominalAnual { get; }
+    public DateTimeOffset RegistradoEnUtc { get; }
+
+    /// <summary>Rehidrata un criterio de tasa desde <c>cre_criterio_tasa</c>.</summary>
+    public static CriterioTasa Rehidratar(
+        Guid criterioId,
+        Guid productoId,
+        Guid versionManualId,
+        long montoDesdeCentavos,
+        long? montoHastaCentavos,
+        int plazoDesde,
+        int? plazoHasta,
+        string tipoGarantia,
+        string destino,
+        long tasaNominalAnualMillonesimas,
+        DateTimeOffset registradoEnUtc) =>
+        new(
+            criterioId,
+            productoId,
+            versionManualId,
+            Dinero.DeCentavos(montoDesdeCentavos),
+            montoHastaCentavos is { } h ? Dinero.DeCentavos(h) : null,
+            plazoDesde,
+            plazoHasta,
+            tipoGarantia,
+            destino,
+            Tasa.DeMillonesimas(tasaNominalAnualMillonesimas),
+            registradoEnUtc.ToUniversalTime());
+
+    /// <summary>Indica si el criterio aplica al producto, monto, plazo, garantía y destino indicados.</summary>
+    public bool Cubre(
+        Guid productoId,
+        Dinero monto,
+        int plazoMeses,
+        string tipoGarantia,
+        string? destino)
+    {
+        if (ProductoId != productoId)
+        {
+            return false;
+        }
+
+        if (monto < MontoDesde || (MontoHasta is { } maxMonto && monto > maxMonto))
+        {
+            return false;
+        }
+
+        if (plazoMeses < PlazoDesde || (PlazoHasta is { } maxPlazo && plazoMeses > maxPlazo))
+        {
+            return false;
+        }
+
+        if (!string.Equals(TipoGarantia, tipoGarantia, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var destinoCriterio = Destino.Trim();
+        if (string.Equals(destinoCriterio, "TODOS", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(destinoCriterio, "*", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        return string.Equals(destinoCriterio, destino?.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+}
 
 /// <summary>
 /// Versión inmutable e histórica del manual de crédito (<c>pla_version_manual</c>; <c>CU-D12.4</c>, <c>SCRUM-66</c>).
@@ -8,6 +118,7 @@ namespace SICAFIN.Dominio.OriginacionDeCredito;
 public sealed class VersionManualCredito
 {
     private readonly List<NivelAprobacion> _nivelesAprobacion;
+    private readonly List<CriterioTasa> _criteriosTasa;
 
     private VersionManualCredito(
         Guid versionManualId,
@@ -18,7 +129,8 @@ public sealed class VersionManualCredito
         DateOnly? fechaUltimaRevision,
         DateOnly? fechaEnvioSeps,
         Guid? archivoId,
-        List<NivelAprobacion> nivelesAprobacion)
+        List<NivelAprobacion> nivelesAprobacion,
+        List<CriterioTasa> criteriosTasa)
     {
         VersionManualId = versionManualId;
         ManualId = manualId;
@@ -29,6 +141,7 @@ public sealed class VersionManualCredito
         FechaEnvioSeps = fechaEnvioSeps;
         ArchivoId = archivoId;
         _nivelesAprobacion = nivelesAprobacion;
+        _criteriosTasa = criteriosTasa;
     }
 
     public Guid VersionManualId { get; }
@@ -40,6 +153,7 @@ public sealed class VersionManualCredito
     public DateOnly? FechaEnvioSeps { get; }
     public Guid? ArchivoId { get; }
     public IReadOnlyList<NivelAprobacion> NivelesAprobacion => _nivelesAprobacion;
+    public IReadOnlyList<CriterioTasa> CriteriosTasa => _criteriosTasa;
 
     /// <summary>Crea y valida una versión del manual de crédito con sus niveles de aprobación.</summary>
     public static Resultado<VersionManualCredito> Crear(
@@ -51,7 +165,8 @@ public sealed class VersionManualCredito
         IReadOnlyList<NivelAprobacion> nivelesAprobacion,
         DateOnly? fechaUltimaRevision = null,
         DateOnly? fechaEnvioSeps = null,
-        Guid? archivoId = null)
+        Guid? archivoId = null,
+        IEnumerable<CriterioTasa>? criteriosTasa = null)
     {
         if (versionManualId == Guid.Empty || manualId == Guid.Empty)
         {
@@ -114,7 +229,8 @@ public sealed class VersionManualCredito
             fechaUltimaRevision,
             fechaEnvioSeps,
             archivoId,
-            [.. nivelesAprobacion]);
+            [.. nivelesAprobacion],
+            [.. criteriosTasa ?? []]);
     }
 
     /// <summary>Rehidrata una versión del manual desde persistencia confiable.</summary>
@@ -127,7 +243,8 @@ public sealed class VersionManualCredito
         DateOnly? fechaUltimaRevision,
         DateOnly? fechaEnvioSeps,
         Guid? archivoId,
-        IEnumerable<NivelAprobacion> nivelesAprobacion) =>
+        IEnumerable<NivelAprobacion> nivelesAprobacion,
+        IEnumerable<CriterioTasa>? criteriosTasa = null) =>
         new(
             versionManualId,
             manualId,
@@ -137,7 +254,8 @@ public sealed class VersionManualCredito
             fechaUltimaRevision,
             fechaEnvioSeps,
             archivoId,
-            [.. nivelesAprobacion]);
+            [.. nivelesAprobacion],
+            [.. criteriosTasa ?? []]);
 }
 
 /// <summary>
@@ -290,5 +408,101 @@ public sealed class ManualCredito
         }
 
         return nivel;
+    }
+
+    /// <summary>
+    /// Determina la tasa nominal anual que fija el manual aprobado para las condiciones de la operación
+    /// y verifica que no supere la máxima vigente del segmento (<c>ManualCredito.tasaPara</c>; <c>SCRUM-72 / CU-D5.5</c>).
+    /// </summary>
+    public Resultado<Tasa> TasaPara(
+        ProductoCredito producto,
+        Dinero monto,
+        int plazoMeses,
+        string? claseGarantia = null,
+        string? destino = null,
+        DateOnly? fechaReferencia = null,
+        Guid? versionManualId = null,
+        SegmentoCredito? segmento = null)
+    {
+        ArgumentNullException.ThrowIfNull(producto);
+
+        if (monto.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-MONTO-INVALIDO",
+                "El monto a evaluar para determinar la tasa del manual debe ser mayor que cero.");
+        }
+
+        if (plazoMeses <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-PLAZO-INVALIDO",
+                "El plazo en meses debe ser mayor que cero.");
+        }
+
+        VersionManualCredito? version = versionManualId is { } idVersion && idVersion != Guid.Empty
+            ? _versiones.FirstOrDefault(v => v.VersionManualId == idVersion)
+            : fechaReferencia is { } fecha
+                ? VersionVigente(fecha)
+                : UltimaVersion;
+
+        if (version is null)
+        {
+            return Error.Funcional(
+                "E-CRE-MANUAL-NO-VIGENTE",
+                "No existe una versión aprobada del manual de crédito para determinar la tasa aplicable.");
+        }
+
+        var criteriosProducto = version.CriteriosTasa
+            .Where(c => c.ProductoId == producto.ProductoId)
+            .ToArray();
+
+        Tasa tasaNominal;
+        if (criteriosProducto.Length > 0)
+        {
+            var tipoGarantia = string.IsNullOrWhiteSpace(claseGarantia)
+                ? "GQ"
+                : claseGarantia.Trim().ToUpper(CultureInfo.InvariantCulture);
+
+            var criterio = criteriosProducto
+                .Where(c => c.Cubre(producto.ProductoId, monto, plazoMeses, tipoGarantia, destino))
+                .OrderBy(static c => string.Equals(c.Destino.Trim(), "TODOS", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(c.Destino.Trim(), "*", StringComparison.Ordinal) ? 1 : 0)
+                .ThenBy(static c => c.MontoHasta?.Centavos ?? long.MaxValue)
+                .ThenBy(static c => c.PlazoHasta ?? int.MaxValue)
+                .ThenByDescending(static c => c.RegistradoEnUtc)
+                .FirstOrDefault();
+
+            if (criterio is null)
+            {
+                return Error.Funcional(
+                    "E-CRE-TASA-CRITERIO-NO-ENCONTRADO",
+                    "El manual de crédito vigente no define una tasa para el monto, plazo y garantía solicitados.");
+            }
+
+            tasaNominal = criterio.TasaNominalAnual;
+        }
+        else
+        {
+            tasaNominal = producto.TasaNominalAnual;
+        }
+
+        if (tasaNominal.Millonesimas <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-TASA-INVALIDA",
+                "La tasa nominal anual fijada en el manual de crédito debe ser mayor que cero.");
+        }
+
+        if (segmento is not null && fechaReferencia is { } fechaRef)
+        {
+            var verificacion = segmento.VerificarTasaPermitida(tasaNominal, fechaRef);
+            if (verificacion.EsFallo)
+            {
+                return verificacion.Error;
+            }
+        }
+
+        return tasaNominal;
     }
 }

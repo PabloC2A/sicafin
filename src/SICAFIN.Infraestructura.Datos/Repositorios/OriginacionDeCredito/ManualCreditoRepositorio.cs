@@ -87,6 +87,36 @@ public sealed class ManualCreditoRepositorio : IManualCreditoRepositorio
                 static g => g.Key,
                 static g => g.Select(MapearNivel).ToArray());
 
+        const string sqlCriterios = """
+            SELECT c.criterio_id AS CriterioId,
+                   c.producto_id AS ProductoId,
+                   c.version_manual_id AS VersionManualId,
+                   c.monto_desde AS MontoDesdeCentavos,
+                   c.monto_hasta AS MontoHastaCentavos,
+                   c.plazo_desde AS PlazoDesde,
+                   c.plazo_hasta AS PlazoHasta,
+                   c.tipo_garantia AS TipoGarantia,
+                   c.destino AS Destino,
+                   c.tasa_nominal_anual AS TasaNominalAnualMillonesimas,
+                   c.registrado_en AS RegistradoEn
+            FROM cre_criterio_tasa c
+            JOIN pla_version_manual v ON v.version_manual_id = c.version_manual_id
+            WHERE v.manual_id = @manualId
+            ORDER BY c.monto_desde ASC, c.plazo_desde ASC, c.registrado_en DESC;
+            """;
+
+        var filasCriterios = await tx.Conexion.QueryAsync<FilaCriterioTasa>(new CommandDefinition(
+            sqlCriterios,
+            new { manualId = filaManual.ManualId },
+            tx.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false);
+
+        var criteriosPorVersion = filasCriterios
+            .GroupBy(static f => f.VersionManualId)
+            .ToDictionary(
+                static g => g.Key,
+                static g => g.Select(MapearCriterioTasa).ToArray());
+
         var versiones = filasVersiones
             .Select(v => VersionManualCredito.Rehidratar(
                 v.VersionManualId,
@@ -99,6 +129,9 @@ public sealed class ManualCreditoRepositorio : IManualCreditoRepositorio
                 v.ArchivoId,
                 nivelesPorVersion.TryGetValue(v.VersionManualId, out var niveles)
                     ? niveles
+                    : [],
+                criteriosPorVersion.TryGetValue(v.VersionManualId, out var criterios)
+                    ? criterios
                     : []))
             .ToArray();
 
@@ -326,6 +359,23 @@ public sealed class ManualCreditoRepositorio : IManualCreditoRepositorio
             registradoEn);
     }
 
+    private static CriterioTasa MapearCriterioTasa(FilaCriterioTasa fila)
+    {
+        var registradoEn = DateTimeOffset.Parse(fila.RegistradoEn, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+        return CriterioTasa.Rehidratar(
+            fila.CriterioId,
+            fila.ProductoId,
+            fila.VersionManualId,
+            fila.MontoDesdeCentavos,
+            fila.MontoHastaCentavos,
+            fila.PlazoDesde,
+            fila.PlazoHasta,
+            fila.TipoGarantia,
+            fila.Destino,
+            fila.TasaNominalAnualMillonesimas,
+            registradoEn);
+    }
+
     private static string FormatearFecha(DateOnly fecha) =>
         fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -356,6 +406,21 @@ public sealed class ManualCreditoRepositorio : IManualCreditoRepositorio
         public string RiesgoMax { get; init; } = string.Empty;
         public Guid OrganoId { get; init; }
         public int FirmasRequeridas { get; init; }
+        public string RegistradoEn { get; init; } = string.Empty;
+    }
+
+    private sealed class FilaCriterioTasa
+    {
+        public Guid CriterioId { get; init; }
+        public Guid ProductoId { get; init; }
+        public Guid VersionManualId { get; init; }
+        public long MontoDesdeCentavos { get; init; }
+        public long? MontoHastaCentavos { get; init; }
+        public int PlazoDesde { get; init; }
+        public int? PlazoHasta { get; init; }
+        public string TipoGarantia { get; init; } = string.Empty;
+        public string Destino { get; init; } = string.Empty;
+        public long TasaNominalAnualMillonesimas { get; init; }
         public string RegistradoEn { get; init; } = string.Empty;
     }
 }
