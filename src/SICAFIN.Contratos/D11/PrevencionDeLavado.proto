@@ -499,6 +499,124 @@ message ConsultarReportesResuRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+// CU-D11.5 (SCRUM-112): planificar año y capacitar en prevención.
+message DatosOficialCumplimientoEntrada {
+  string contraparte_id = 1;
+  string persona_id = 2;
+  string modalidad = 3;
+  string calidad = 4;
+  string resolucion_designacion_id = 5;
+  string numero_calificacion_seps = 6;
+  // Formato yyyy-MM-dd.
+  string fecha_calificacion = 7;
+  string codigo_uafe = 8;
+  int32 horas_capacitacion_pla = 9;
+  // Formato opcional yyyy-MM-dd.
+  string fecha_verificacion_impedimentos = 10;
+  bool separar_oficial_anterior = 11;
+  // Formato opcional yyyy-MM-dd.
+  string fecha_separacion_anterior = 12;
+}
+
+message RegistrarOficialCumplimientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  DatosOficialCumplimientoEntrada oficial = 2;
+}
+
+message RegistrarOficialCumplimientoRespuesta {
+  bool exito = 1;
+  string oficial_id = 2;
+  string contraparte_id = 3;
+  string modalidad = 4;
+  string calidad = 5;
+  string resolucion_designacion_id = 6;
+  string numero_calificacion_seps = 7;
+  string fecha_calificacion = 8;
+  string vigencia_hasta = 9;
+  string codigo_uafe = 10;
+  int32 horas_capacitacion_pla = 11;
+  int32 meses_vigencia_aplicados = 12;
+  sicafin.comun.v1.Error error = 13;
+}
+
+message PlanificarPrevencionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  int32 anio = 2;
+  string resolucion_aprobacion_id = 3;
+  string archivo_informe_anual_id = 4;
+  DatosOficialCumplimientoEntrada oficial_nuevo = 5;
+}
+
+message PlanificarPrevencionRespuesta {
+  bool exito = 1;
+  string plan_pla_id = 2;
+  int32 anio = 3;
+  string oficial_id = 4;
+  string resolucion_aprobacion_id = 5;
+  string archivo_informe_anual_id = 6;
+  bool oficial_registrado_en_flujo = 7;
+  string vigencia_calificacion_hasta = 8;
+  string fecha_proxima_revision_manual = 9;
+  string recordatorio_normativo = 10;
+  sicafin.comun.v1.Error error = 11;
+}
+
+message AsistenteCapacitacionContrato {
+  string contraparte_id = 1;
+  bool aprobada = 2;
+}
+
+message CapacitarPrevencionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string plan_pla_id = 2;
+  string tema = 3;
+  // Formato yyyy-MM-dd.
+  string fecha = 4;
+  int32 horas = 5;
+  repeated AsistenteCapacitacionContrato asistentes = 6;
+}
+
+message CapacitarPrevencionRespuesta {
+  bool exito = 1;
+  string capacitacion_id = 2;
+  string plan_pla_id = 3;
+  string tema = 4;
+  string fecha = 5;
+  int32 horas = 6;
+  repeated AsistenteCapacitacionContrato asistentes = 7;
+  sicafin.comun.v1.Error error = 8;
+}
+
+message ConsultarPlanesPrevencionSolicitud {
+  // 0 indica consultar todos los años.
+  int32 anio = 1;
+  int32 limite = 2;
+}
+
+message CapacitacionPrevencionResumenContrato {
+  string capacitacion_id = 1;
+  string tema = 2;
+  string fecha = 3;
+  int32 horas = 4;
+  int32 total_asistentes = 5;
+  int32 asistentes_aprobados = 6;
+}
+
+message PlanPrevencionResumenContrato {
+  string plan_pla_id = 1;
+  int32 anio = 2;
+  string oficial_id = 3;
+  string resolucion_aprobacion_id = 4;
+  string archivo_informe_anual_id = 5;
+  repeated CapacitacionPrevencionResumenContrato capacitaciones = 6;
+}
+
+message ConsultarPlanesPrevencionRespuesta {
+  bool exito = 1;
+  repeated PlanPrevencionResumenContrato planes = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
 service ServicioPrevencionDeLavado {
   rpc MantenerElementoDeLavado (MantenerElementoDeLavadoSolicitud) returns (MantenerElementoDeLavadoRespuesta);
   rpc ConsultarElementosDeLavado (ConsultarElementosDeLavadoSolicitud) returns (ConsultarElementosDeLavadoRespuesta);
@@ -515,4 +633,8 @@ service ServicioPrevencionDeLavado {
   rpc GenerarResu (GenerarResuSolicitud) returns (ReporteResuRespuesta);
   rpc RegistrarEnvioResu (RegistrarEnvioResuSolicitud) returns (ReporteResuRespuesta);
   rpc ConsultarReportesResu (ConsultarReportesResuSolicitud) returns (ConsultarReportesResuRespuesta);
+  rpc RegistrarOficialCumplimiento (RegistrarOficialCumplimientoSolicitud) returns (RegistrarOficialCumplimientoRespuesta);
+  rpc PlanificarPrevencion (PlanificarPrevencionSolicitud) returns (PlanificarPrevencionRespuesta);
+  rpc CapacitarPrevencion (CapacitarPrevencionSolicitud) returns (CapacitarPrevencionRespuesta);
+  rpc ConsultarPlanesPrevencion (ConsultarPlanesPrevencionSolicitud) returns (ConsultarPlanesPrevencionRespuesta);
 }

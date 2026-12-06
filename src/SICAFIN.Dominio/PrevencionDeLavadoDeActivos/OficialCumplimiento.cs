@@ -301,4 +301,53 @@ public sealed class OficialCumplimiento
         ArchivoAvisoSalidaUafeId = archivoAvisoSalidaUafeId ?? ArchivoAvisoSalidaUafeId;
         return Resultado.Exito();
     }
+
+    /// <summary>
+    /// Registra el plan anual de prevención de lavado de activos del año indicado
+    /// (<c>SCRUM-112 / CU-D11.5</c>).
+    /// </summary>
+    public Resultado<PlanAnualPla> PlanificarAnio(
+        Guid planPlaId,
+        int anio,
+        Guid? resolucionAprobacionId = null,
+        Guid? archivoInformeAnualId = null)
+    {
+        if (!EstaVigente)
+        {
+            return Error.Funcional(
+                "E-PLA-OC-NO-VIGENTE",
+                "Solo un oficial de cumplimiento vigente puede registrar el plan anual de prevención.");
+        }
+
+        return PlanAnualPla.Crear(planPlaId, anio, OficialId, resolucionAprobacionId, archivoInformeAnualId);
+    }
+
+    /// <summary>
+    /// Registra una capacitación en prevención y su lista de asistentes bajo un plan anual
+    /// (<c>SCRUM-112 / CU-D11.5</c>, <c>DEC-94</c>).
+    /// </summary>
+    public Resultado<CapacitacionPla> Capacitar(
+        PlanAnualPla plan,
+        Guid capacitacionId,
+        string? tema,
+        DateOnly fecha,
+        int horas,
+        IReadOnlyList<(Guid ContraparteId, bool Aprobada)>? asistentes = null)
+    {
+        if (!EstaVigente)
+        {
+            return Error.Funcional(
+                "E-PLA-OC-NO-VIGENTE",
+                "Solo un oficial de cumplimiento vigente puede registrar capacitaciones en prevención.");
+        }
+
+        if (plan is null)
+        {
+            return Error.Funcional(
+                PlanAnualPla.CodigoErrorDatos,
+                "El plan anual de prevención es obligatorio para registrar una capacitación.");
+        }
+
+        return CapacitacionPla.Crear(capacitacionId, plan.PlanPlaId, tema, fecha, horas, asistentes);
+    }
 }

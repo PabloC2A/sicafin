@@ -19,7 +19,8 @@ public sealed partial class PrevencionDeLavadoGrpc(
     ServicioControlLavadoEnEfectivo? controlLavado = null,
     ServicioAnalizarAlerta? analizarAlerta = null,
     ServicioGenerarROSYRegistrarSuEnvioManual? generarRos = null,
-    ServicioGenerarResuYRegistrarSuEnvioManual? generarResu = null)
+    ServicioGenerarResuYRegistrarSuEnvioManual? generarResu = null,
+    ServicioPlanificarYCapacitarEnPrevencion? planificarYCapacitar = null)
     : ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoBase
 {
     public override async Task<MantenerElementoDeLavadoRespuesta> MantenerElementoDeLavado(
@@ -554,6 +555,186 @@ public sealed partial class PrevencionDeLavadoGrpc(
         return salida;
     }
 
+    public override async Task<RegistrarOficialCumplimientoRespuesta> RegistrarOficialCumplimiento(
+        RegistrarOficialCumplimientoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverPlanificarYCapacitar();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+
+        var comando = new RegistrarOficialCumplimientoComando(
+            comandoId,
+            TraducirOficialEntrada(request.Oficial)!);
+
+        var respuesta = await servicio
+            .RegistrarOficialParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+        if (respuesta.EsFallo)
+        {
+            return new RegistrarOficialCumplimientoRespuesta { Error = MapearError(respuesta.Error) };
+        }
+
+        var datos = respuesta.Datos!;
+        return new RegistrarOficialCumplimientoRespuesta
+        {
+            Exito = true,
+            OficialId = datos.OficialId.ToString("D"),
+            ContraparteId = datos.ContraparteId.ToString("D"),
+            Modalidad = datos.Modalidad,
+            Calidad = datos.Calidad,
+            ResolucionDesignacionId = datos.ResolucionDesignacionId.ToString("D"),
+            NumeroCalificacionSeps = datos.NumeroCalificacionSeps,
+            FechaCalificacion = datos.FechaCalificacion.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            VigenciaHasta = datos.VigenciaHasta.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            CodigoUafe = datos.CodigoUafe,
+            HorasCapacitacionPla = datos.HorasCapacitacionPla,
+            MesesVigenciaAplicados = datos.MesesVigenciaAplicados,
+        };
+    }
+
+    public override async Task<PlanificarPrevencionRespuesta> PlanificarPrevencion(
+        PlanificarPrevencionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverPlanificarYCapacitar();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+
+        var comando = new PlanificarAnioComando(
+            comandoId,
+            request.Anio,
+            ParsearGuidOpcional(request.ResolucionAprobacionId),
+            ParsearGuidOpcional(request.ArchivoInformeAnualId),
+            TraducirOficialEntrada(request.OficialNuevo));
+
+        var respuesta = await servicio
+            .PlanificarParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+        if (respuesta.EsFallo)
+        {
+            return new PlanificarPrevencionRespuesta { Error = MapearError(respuesta.Error) };
+        }
+
+        var datos = respuesta.Datos!;
+        return new PlanificarPrevencionRespuesta
+        {
+            Exito = true,
+            PlanPlaId = datos.PlanPlaId.ToString("D"),
+            Anio = datos.Anio,
+            OficialId = datos.OficialId.ToString("D"),
+            ResolucionAprobacionId = datos.ResolucionAprobacionId?.ToString("D") ?? string.Empty,
+            ArchivoInformeAnualId = datos.ArchivoInformeAnualId?.ToString("D") ?? string.Empty,
+            OficialRegistradoEnFlujo = datos.OficialRegistradoEnFlujo,
+            VigenciaCalificacionHasta = datos.VigenciaCalificacionHasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+            FechaProximaRevisionManual = datos.FechaProximaRevisionManual?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+            RecordatorioNormativo = datos.RecordatorioNormativo ?? string.Empty,
+        };
+    }
+
+    public override async Task<CapacitarPrevencionRespuesta> CapacitarPrevencion(
+        CapacitarPrevencionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverPlanificarYCapacitar();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.PlanPlaId, "D", out var planPlaId);
+
+        var asistentes = request.Asistentes.Count == 0
+            ? null
+            : request.Asistentes.Select(static a =>
+            {
+                _ = Guid.TryParseExact(a.ContraparteId, "D", out var contraparteId);
+                return new AsistenteCapacitacionEntrada(contraparteId, a.Aprobada);
+            }).ToArray();
+
+        var comando = new CapacitarPrevencionComando(
+            comandoId,
+            planPlaId,
+            request.Tema,
+            ParsearFecha(request.Fecha),
+            request.Horas,
+            asistentes);
+
+        var respuesta = await servicio
+            .CapacitarParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+        if (respuesta.EsFallo)
+        {
+            return new CapacitarPrevencionRespuesta { Error = MapearError(respuesta.Error) };
+        }
+
+        var datos = respuesta.Datos!;
+        var salida = new CapacitarPrevencionRespuesta
+        {
+            Exito = true,
+            CapacitacionId = datos.CapacitacionId.ToString("D"),
+            PlanPlaId = datos.PlanPlaId.ToString("D"),
+            Tema = datos.Tema,
+            Fecha = datos.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Horas = datos.Horas,
+        };
+        salida.Asistentes.AddRange(datos.Asistentes.Select(static a => new AsistenteCapacitacionContrato
+        {
+            ContraparteId = a.ContraparteId.ToString("D"),
+            Aprobada = a.Aprobada,
+        }));
+        return salida;
+    }
+
+    public override async Task<ConsultarPlanesPrevencionRespuesta> ConsultarPlanesPrevencion(
+        ConsultarPlanesPrevencionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverPlanificarYCapacitar();
+        var consulta = new ConsultarPlanesPrevencionConsulta(
+            request.Anio == 0 ? null : request.Anio,
+            request.Limite <= 0 ? 100 : request.Limite);
+
+        var respuesta = await servicio
+            .ConsultarPlanesParaServicio(consulta, context.CancellationToken)
+            .ConfigureAwait(false);
+        if (respuesta.EsFallo)
+        {
+            return new ConsultarPlanesPrevencionRespuesta { Error = MapearError(respuesta.Error) };
+        }
+
+        var salida = new ConsultarPlanesPrevencionRespuesta { Exito = true };
+        foreach (var plan in respuesta.Datos!)
+        {
+            var contratoPlan = new PlanPrevencionResumenContrato
+            {
+                PlanPlaId = plan.PlanPlaId.ToString("D"),
+                Anio = plan.Anio,
+                OficialId = plan.OficialId.ToString("D"),
+                ResolucionAprobacionId = plan.ResolucionAprobacionId?.ToString("D") ?? string.Empty,
+                ArchivoInformeAnualId = plan.ArchivoInformeAnualId?.ToString("D") ?? string.Empty,
+            };
+            contratoPlan.Capacitaciones.AddRange(plan.Capacitaciones.Select(static c => new CapacitacionPrevencionResumenContrato
+            {
+                CapacitacionId = c.CapacitacionId.ToString("D"),
+                Tema = c.Tema,
+                Fecha = c.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Horas = c.Horas,
+                TotalAsistentes = c.TotalAsistentes,
+                AsistentesAprobados = c.AsistentesAprobados,
+            }));
+            salida.Planes.Add(contratoPlan);
+        }
+
+        return salida;
+    }
+
     private ServicioAplicarDebidaDiligencia ResolverDebidaDiligencia() =>
         debidaDiligencia ?? throw new InvalidOperationException(
             "El servicio de aplicación de debida diligencia no fue configurado en el adaptador gRPC.");
@@ -573,6 +754,33 @@ public sealed partial class PrevencionDeLavadoGrpc(
     private ServicioGenerarResuYRegistrarSuEnvioManual ResolverGenerarResu() =>
         generarResu ?? throw new InvalidOperationException(
             "El servicio de aplicación de generación y registro manual de RESU no fue configurado en el adaptador gRPC.");
+
+    private ServicioPlanificarYCapacitarEnPrevencion ResolverPlanificarYCapacitar() =>
+        planificarYCapacitar ?? throw new InvalidOperationException(
+            "El servicio de aplicación de planificación y capacitación en prevención no fue configurado en el adaptador gRPC.");
+
+    private static DatosOficialRegistroEntrada? TraducirOficialEntrada(DatosOficialCumplimientoEntrada? oficial)
+    {
+        if (oficial is null)
+        {
+            return null;
+        }
+
+        _ = Guid.TryParseExact(oficial.ResolucionDesignacionId, "D", out var resolucionId);
+        return new DatosOficialRegistroEntrada(
+            ParsearGuidOpcional(oficial.ContraparteId),
+            ParsearGuidOpcional(oficial.PersonaId),
+            oficial.Modalidad,
+            oficial.Calidad,
+            resolucionId,
+            oficial.NumeroCalificacionSeps,
+            ParsearFecha(oficial.FechaCalificacion),
+            oficial.CodigoUafe,
+            oficial.HorasCapacitacionPla,
+            string.IsNullOrWhiteSpace(oficial.FechaVerificacionImpedimentos) ? null : ParsearFecha(oficial.FechaVerificacionImpedimentos),
+            oficial.SepararOficialAnterior,
+            string.IsNullOrWhiteSpace(oficial.FechaSeparacionAnterior) ? null : ParsearFecha(oficial.FechaSeparacionAnterior));
+    }
 
     private static ReporteResuRespuesta MapearRespuestaResu(RespuestaAplicacion<ReporteResuDto> respuesta)
     {
