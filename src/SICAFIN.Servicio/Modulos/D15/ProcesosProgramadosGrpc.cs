@@ -8,9 +8,13 @@ using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D15;
 
-/// <summary>Adaptador gRPC de <c>CU-D15.7 Sellar bitácora</c> (<c>SCRUM-61</c>).</summary>
+/// <summary>Adaptador gRPC de <c>D15 Procesos programados</c>.</summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
-public sealed class ProcesosProgramadosGrpc(ServicioSellarBitacora servicio)
+public sealed class ProcesosProgramadosGrpc(
+    ServicioSellarBitacora servicio,
+    ServicioMarcarCuentasInactivas? marcarInactivas = null,
+    ServicioReclasificarGrupoDeLaCaja? reclasificarGrupo = null,
+    ServicioEvaluarReglasDeCumplimiento? evaluarReglas = null)
     : ServicioProcesosProgramados.ServicioProcesosProgramadosBase
 {
     /// <inheritdoc />
@@ -127,6 +131,240 @@ public sealed class ProcesosProgramadosGrpc(ServicioSellarBitacora servicio)
         }
 
         return salida;
+    }
+
+    /// <inheritdoc />
+    public override async Task<MarcarCuentasInactivasRespuesta> MarcarCuentasInactivas(
+        MarcarCuentasInactivasSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (marcarInactivas is null)
+        {
+            return new MarcarCuentasInactivasRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-D15-NO-REGISTRADO", "El servicio de cuentas inactivas no está registrado.", TipoError.Tecnico),
+            };
+        }
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)
+        {
+            return new MarcarCuentasInactivasRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-COM-COMANDO-ID", "El identificador del comando no tiene formato UUID válido.", TipoError.Funcional),
+            };
+        }
+
+        if (!IntentarParsearFechaOpcional(request.FechaCorte, out var fechaCorte))
+        {
+            return new MarcarCuentasInactivasRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-REG-FECHA-CORTE", "La fecha de corte debe usar el formato AAAA-MM-DD.", TipoError.Funcional),
+            };
+        }
+
+        var res = await marcarInactivas.MarcarInactivas(
+            new MarcarCuentasInactivasComando(comandoId, fechaCorte),
+            context.CancellationToken).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new MarcarCuentasInactivasRespuesta
+            {
+                Exito = false,
+                Error = CrearError(res.Error.Codigo, res.Error.Mensaje, res.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional),
+            };
+        }
+
+        var d = res.Datos!;
+        var datos = new MarcarCuentasInactivasDatos
+        {
+            FechaCorte = d.FechaCorte.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            MesesInactividadVigentes = d.MesesInactividadVigentes,
+            CuentasEvaluadas = d.CuentasEvaluadas,
+            CuentasInactivadas = d.CuentasInactivadas,
+        };
+        foreach (var id in d.CuentasInactivadasIds)
+        {
+            datos.CuentasInactivadasIds.Add(id.ToString("D", CultureInfo.InvariantCulture));
+        }
+
+        return new MarcarCuentasInactivasRespuesta { Exito = true, Resultado = datos };
+    }
+
+    /// <inheritdoc />
+    public override async Task<ReclasificarGrupoDeLaCajaRespuesta> ReclasificarGrupoDeLaCaja(
+        ReclasificarGrupoDeLaCajaSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (reclasificarGrupo is null)
+        {
+            return new ReclasificarGrupoDeLaCajaRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-D15-NO-REGISTRADO", "El servicio de reclasificación de grupo no está registrado.", TipoError.Tecnico),
+            };
+        }
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)
+        {
+            return new ReclasificarGrupoDeLaCajaRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-COM-COMANDO-ID", "El identificador del comando no tiene formato UUID válido.", TipoError.Funcional),
+            };
+        }
+
+        if (!DateOnly.TryParseExact(request.FechaCorte?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaCorte))
+        {
+            return new ReclasificarGrupoDeLaCajaRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-REG-FECHA-CORTE", "La fecha de corte debe usar el formato AAAA-MM-DD.", TipoError.Funcional),
+            };
+        }
+
+        if (!IntentarParsearGuidOpcional(request.AsientoCierreId, out var asientoCierreId))
+        {
+            return new ReclasificarGrupoDeLaCajaRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-CON-ASIENTO-ID", "El asiento de cierre no tiene formato UUID válido.", TipoError.Funcional),
+            };
+        }
+
+        long? activos = request.HasActivosTotalesCentavos ? request.ActivosTotalesCentavos : null;
+        var res = await reclasificarGrupo.Reclasificar(
+            new ReclasificarGrupoDeLaCajaComando(
+                comandoId,
+                fechaCorte,
+                activos,
+                asientoCierreId,
+                string.IsNullOrWhiteSpace(request.SegmentoSfps) ? null : request.SegmentoSfps),
+            context.CancellationToken).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new ReclasificarGrupoDeLaCajaRespuesta
+            {
+                Exito = false,
+                Error = CrearError(res.Error.Codigo, res.Error.Mensaje, res.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional),
+            };
+        }
+
+        var d = res.Datos!;
+        return new ReclasificarGrupoDeLaCajaRespuesta
+        {
+            Exito = true,
+            Resultado = new ReclasificacionGrupoDatos
+            {
+                InstitucionId = d.InstitucionId.ToString("D", CultureInfo.InvariantCulture),
+                FechaCorte = d.FechaCorte.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                GrupoId = d.GrupoId.ToString("D", CultureInfo.InvariantCulture),
+                CodigoGrupo = d.CodigoGrupo,
+                ActivosTotalesCentavos = d.ActivosTotalesCentavos,
+                TopeActivosVigenteCentavos = d.TopeActivosVigenteCentavos,
+                SuperaTopeActivos = d.SuperaTopeActivos,
+                AlertaId = d.AlertaId?.ToString("D", CultureInfo.InvariantCulture) ?? string.Empty,
+                MensajeAlerta = d.MensajeAlerta ?? string.Empty,
+            },
+        };
+    }
+
+    /// <inheritdoc />
+    public override async Task<EvaluarReglasDeCumplimientoRespuesta> EvaluarReglasDeCumplimiento(
+        EvaluarReglasDeCumplimientoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (evaluarReglas is null)
+        {
+            return new EvaluarReglasDeCumplimientoRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-D15-NO-REGISTRADO", "El servicio de evaluación de cumplimiento no está registrado.", TipoError.Tecnico),
+            };
+        }
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)
+        {
+            return new EvaluarReglasDeCumplimientoRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-COM-COMANDO-ID", "El identificador del comando no tiene formato UUID válido.", TipoError.Funcional),
+            };
+        }
+
+        if (!DateOnly.TryParseExact(request.FechaCorte?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaCorte))
+        {
+            return new EvaluarReglasDeCumplimientoRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-REG-FECHA-CORTE", "La fecha de corte debe usar el formato AAAA-MM-DD.", TipoError.Funcional),
+            };
+        }
+
+        if (!IntentarParsearGuidOpcional(request.ResponsableAlertaId, out var responsableId))
+        {
+            return new EvaluarReglasDeCumplimientoRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-REG-RESPONSABLE-CUMPLIMIENTO", "El responsable indicado no tiene formato UUID válido.", TipoError.Funcional),
+            };
+        }
+
+        var valores = request.ValoresMedidos.Count > 0
+            ? new Dictionary<string, long>(request.ValoresMedidos, StringComparer.OrdinalIgnoreCase)
+            : null;
+        var res = await evaluarReglas.EvaluarReglas(
+            new EvaluarReglasDeCumplimientoComando(
+                comandoId,
+                fechaCorte,
+                string.IsNullOrWhiteSpace(request.Momento) ? null : request.Momento,
+                responsableId,
+                valores),
+            context.CancellationToken).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new EvaluarReglasDeCumplimientoRespuesta
+            {
+                Exito = false,
+                Error = CrearError(res.Error.Codigo, res.Error.Mensaje, res.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional),
+            };
+        }
+
+        var d = res.Datos!;
+        var datos = new EvaluarReglasDeCumplimientoDatos
+        {
+            FechaCorte = d.FechaCorte.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ReglasEvaluadas = d.ReglasEvaluadas,
+            ReglasCumplidas = d.ReglasCumplidas,
+            ReglasIncumplidas = d.ReglasIncumplidas,
+            AlertasGeneradas = d.AlertasGeneradas,
+        };
+        foreach (var item in d.Detalle)
+        {
+            datos.Detalle.Add(new EvaluacionReglaResultadoDatos
+            {
+                EvaluacionId = item.EvaluacionId.ToString("D", CultureInfo.InvariantCulture),
+                ReglaId = item.ReglaId.ToString("D", CultureInfo.InvariantCulture),
+                CodigoRegla = item.CodigoRegla,
+                ValorMedido = item.ValorMedido,
+                ValorLimite = item.ValorLimite,
+                Resultado = item.Resultado,
+                AlertaCumplimientoId = item.AlertaCumplimientoId?.ToString("D", CultureInfo.InvariantCulture) ?? string.Empty,
+            });
+        }
+
+        return new EvaluarReglasDeCumplimientoRespuesta { Exito = true, Resultado = datos };
     }
 
     private static bool IntentarParsearFechaOpcional(string? texto, out DateOnly? fecha)

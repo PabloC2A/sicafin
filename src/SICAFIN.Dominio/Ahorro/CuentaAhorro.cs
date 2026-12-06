@@ -635,6 +635,39 @@ public sealed class CuentaAhorro
     /// de salida (<c>CuentaAhorro.cerrar</c>; <c>ES-02</c>, <c>CU-D3.6 / SCRUM-77</c>).
     /// Impide cancelar cuentas bloqueadas por orden judicial vigente.
     /// </summary>
+    /// <summary>
+    /// Marca la cuenta como <c>INACTIVA</c> cuando está <c>ACTIVA</c> y supera el plazo vigente sin movimientos
+    /// (<c>CU-D15.8</c>, <c>SCRUM-143</c>, <c>ES-02</c>).
+    /// </summary>
+    public Resultado Inactivar(DateOnly fechaCorte, int mesesInactividad)
+    {
+        if (mesesInactividad <= 0)
+        {
+            return Error.Funcional(
+                "E-AHO-INACTIVIDAD-PLAZO",
+                "El plazo de inactividad vigente debe ser mayor que cero meses.");
+        }
+
+        if (Estado != EstadoCuentaAhorro.Activa)
+        {
+            return Error.Funcional(
+                "E-AHO-ESTADO",
+                "Solo una cuenta en estado ACTIVA puede pasar a estado INACTIVA.");
+        }
+
+        var fechaReferencia = FechaUltimoMovimiento ?? FechaApertura;
+        var fechaLimite = fechaCorte.AddMonths(-mesesInactividad);
+        if (fechaReferencia > fechaLimite)
+        {
+            return Error.Funcional(
+                "E-AHO-INACTIVIDAD-NO-CUMPLIDA",
+                "La cuenta registra actividad reciente dentro del plazo de inactividad vigente.");
+        }
+
+        Estado = EstadoCuentaAhorro.Inactiva;
+        return Resultado.Exito();
+    }
+
     public Resultado Cerrar(DateOnly fechaCierre, string causalCierre, bool tieneBloqueoJudicialVigente = false)
     {
         if (Estado == EstadoCuentaAhorro.Cancelada)

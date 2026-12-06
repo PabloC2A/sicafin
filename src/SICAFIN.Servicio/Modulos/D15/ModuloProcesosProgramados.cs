@@ -1,9 +1,16 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D15;
+using SICAFIN.Aplicacion.D4;
+using SICAFIN.Aplicacion.Puertos.NormasYParametros;
+using SICAFIN.Aplicacion.Puertos.PrevencionDeLavado;
+using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionDeLavado;
+using SICAFIN.Infraestructura.Datos.Repositorios.ProcesosProgramados;
+using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
 using SICAFIN.Servicio.Host;
@@ -12,7 +19,7 @@ namespace SICAFIN.Servicio.Modulos.D15;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para D15 Procesos programados
-/// (<c>CU-D15.7</c>, <c>SCRUM-61</c>; descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// (<c>CU-D15.5</c>.. <c>CU-D15.8</c>; descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloProcesosProgramados : IModuloServicio
 {
@@ -25,6 +32,10 @@ public sealed class ModuloProcesosProgramados : IModuloServicio
         servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
         servicios.TryAddScoped<IArchivoDigitalRepositorio, ArchivoDigitalRepositorio>();
+        servicios.TryAddScoped<IAlertaLavadoRepositorio, AlertaLavadoRepositorio>();
+        servicios.TryAddScoped<IGrupoCajaRepositorio, GrupoCajaRepositorio>();
+        servicios.TryAddScoped<IAlertaCumplimientoRepositorio, AlertaCumplimientoRepositorio>();
+        servicios.TryAddScoped<IProcesosProgramadosRepositorio, ProcesosProgramadosRepositorio>();
         servicios.TryAddSingleton<IAlmacenArchivoDigital>(sp =>
         {
             var directorioConfigurado = configuracion["AlmacenArchivos:Directorio"];
@@ -47,6 +58,9 @@ public sealed class ModuloProcesosProgramados : IModuloServicio
         servicios.AddScoped<IEventoBitacoraRepositorio, EventoBitacoraRepositorio>();
         servicios.AddScoped<ISelloBitacoraRepositorio, SelloBitacoraRepositorio>();
         servicios.AddScoped<ServicioSellarBitacora>();
+        servicios.AddScoped<ServicioMarcarCuentasInactivas>();
+        servicios.AddScoped<ServicioReclasificarGrupoDeLaCaja>();
+        servicios.AddScoped<ServicioEvaluarReglasDeCumplimiento>();
     }
 
     /// <inheritdoc />

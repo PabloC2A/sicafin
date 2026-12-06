@@ -177,6 +177,39 @@ public static class ValidadorLimites
     ];
 
     /// <summary>
+    /// Verifica el tope de activos vigente contra los activos totales de la caja (<c>CU-D15.5</c>, <c>SCRUM-115</c>, JPRF Art. 316).
+    /// </summary>
+    public static Resultado<EvaluacionLimite> VerificarTopeActivos(Dinero activosTotales, Dinero topeActivos)
+    {
+        if (activosTotales.Centavos < 0)
+        {
+            return Error.Funcional(CodigoErrorContextoInvalido, "Los activos totales no pueden ser negativos.");
+        }
+
+        if (topeActivos.Centavos <= 0)
+        {
+            return Error.Funcional(CodigoErrorParametroInvalido, "El parámetro TOPE_ACTIVOS vigente debe ser mayor que cero.");
+        }
+
+        if (activosTotales > topeActivos)
+        {
+            return CrearBloqueoPrudencial(
+                TipoLimiteNormativo.TopeActivos,
+                CodigoErrorTopeActivos,
+                $"Los activos totales (USD {activosTotales}) superan el tope vigente (USD {topeActivos}).");
+        }
+
+        if ((Int128)activosTotales.Centavos * PorcentajeAlertaDenominador >= (Int128)topeActivos.Centavos * PorcentajeAlertaNumerador)
+        {
+            return CrearAlertaNoventaPorCiento(
+                TipoLimiteNormativo.TopeActivos,
+                $"Los activos totales (USD {activosTotales}) alcanzan al menos el 90 % del tope normativo (USD {topeActivos}).");
+        }
+
+        return CrearPermitido(TipoLimiteNormativo.TopeActivos, "Los activos totales cumplen el tope vigente.");
+    }
+
+    /// <summary>
     /// Verifica el tope del reporte RESU sobre el saldo proyectado de la cuenta y los créditos
     /// acumulados en la ventana vigente (<c>SCRUM-85</c> CA-2, CA-4). Solo las operaciones de crédito
     /// (<paramref name="montoCreditoOperacion"/> positivo) incrementan saldo y acumulado.

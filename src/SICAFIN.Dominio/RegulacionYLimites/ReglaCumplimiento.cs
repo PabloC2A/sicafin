@@ -209,4 +209,40 @@ public sealed class ReglaCumplimiento
             "ALERTA" => SeveridadReglaCumplimiento.Alerta,
             _ => Error.Funcional("E-REG-REGLA-SEVERIDAD", "La severidad debe ser BLOQUEO o ALERTA."),
         };
+
+    /// <summary>
+    /// Evalúa un valor medido contra el límite vigente según el operador de <see cref="Expresion"/>
+    /// (<c>CU-D15.6</c>, <c>SCRUM-117</c>).
+    /// </summary>
+    public Resultado<ResultadoEvaluacionRegla> Evaluar(long valorMedido, long valorLimite)
+    {
+        if (valorMedido < 0 || valorLimite < 0)
+        {
+            return Error.Funcional(
+                "E-REG-EVALUACION-DATOS",
+                "Los valores medido y límite para evaluar una regla de cumplimiento no pueden ser negativos.");
+        }
+
+        var expr = Expresion.Trim();
+        var cumple = expr.Contains("<=", StringComparison.Ordinal) ? valorMedido <= valorLimite
+            : expr.Contains(">=", StringComparison.Ordinal) ? valorMedido >= valorLimite
+            : expr.Contains("!=", StringComparison.Ordinal) || expr.Contains("<>", StringComparison.Ordinal) ? valorMedido != valorLimite
+            : expr.Contains('<', StringComparison.Ordinal) ? valorMedido < valorLimite
+            : expr.Contains('>', StringComparison.Ordinal) ? valorMedido > valorLimite
+            : expr.Contains('=', StringComparison.Ordinal) ? valorMedido == valorLimite
+            : valorMedido <= valorLimite;
+
+        return new ResultadoEvaluacionRegla(
+            cumple,
+            cumple ? "CUMPLE" : "INCUMPLE",
+            valorMedido,
+            valorLimite);
+    }
 }
+
+/// <summary>Resultado de evaluar una <see cref="ReglaCumplimiento"/> contra un límite vigente (<c>SCRUM-117</c>).</summary>
+public sealed record ResultadoEvaluacionRegla(
+    bool Cumple,
+    string ResultadoTexto,
+    long ValorMedido,
+    long ValorLimite);

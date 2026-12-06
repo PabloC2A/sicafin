@@ -49,7 +49,91 @@ message ConsultarSellosBitacoraRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+// Comando CU-D15.8 (SCRUM-143): marca cuentas de ahorro inactivas según MESES_INACTIVIDAD_CUENTA vigente.
+message MarcarCuentasInactivasSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_corte = 2;
+}
+
+message MarcarCuentasInactivasDatos {
+  string fecha_corte = 1;
+  int32 meses_inactividad_vigentes = 2;
+  int32 cuentas_evaluadas = 3;
+  int32 cuentas_inactivadas = 4;
+  repeated string cuentas_inactivadas_ids = 5;
+}
+
+message MarcarCuentasInactivasRespuesta {
+  bool exito = 1;
+  MarcarCuentasInactivasDatos resultado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando CU-D15.5 (SCRUM-115): reclasifica el grupo normativo de la caja y evalúa TOPE_ACTIVOS.
+message ReclasificarGrupoDeLaCajaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_corte = 2;
+  optional int64 activos_totales_centavos = 3;
+  string asiento_cierre_id = 4;
+  string segmento_sfps = 5;
+}
+
+message ReclasificacionGrupoDatos {
+  string institucion_id = 1;
+  string fecha_corte = 2;
+  string grupo_id = 3;
+  string codigo_grupo = 4;
+  int64 activos_totales_centavos = 5;
+  int64 tope_activos_vigente_centavos = 6;
+  bool supera_tope_activos = 7;
+  string alerta_id = 8;
+  string mensaje_alerta = 9;
+}
+
+message ReclasificarGrupoDeLaCajaRespuesta {
+  bool exito = 1;
+  ReclasificacionGrupoDatos resultado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando CU-D15.6 (SCRUM-117): evalúa reglas de cumplimiento normativo y genera alertas.
+message EvaluarReglasDeCumplimientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_corte = 2;
+  string momento = 3;
+  string responsable_alerta_id = 4;
+  map<string, int64> valores_medidos = 5;
+}
+
+message EvaluacionReglaResultadoDatos {
+  string evaluacion_id = 1;
+  string regla_id = 2;
+  string codigo_regla = 3;
+  int64 valor_medido = 4;
+  int64 valor_limite = 5;
+  string resultado = 6;
+  string alerta_cumplimiento_id = 7;
+}
+
+message EvaluarReglasDeCumplimientoDatos {
+  string fecha_corte = 1;
+  int32 reglas_evaluadas = 2;
+  int32 reglas_cumplidas = 3;
+  int32 reglas_incumplidas = 4;
+  int32 alertas_generadas = 5;
+  repeated EvaluacionReglaResultadoDatos detalle = 6;
+}
+
+message EvaluarReglasDeCumplimientoRespuesta {
+  bool exito = 1;
+  EvaluarReglasDeCumplimientoDatos resultado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
 service ServicioProcesosProgramados {
   rpc SellarBitacora (SellarBitacoraSolicitud) returns (SellarBitacoraRespuesta);
   rpc ConsultarSellosBitacora (ConsultarSellosBitacoraSolicitud) returns (ConsultarSellosBitacoraRespuesta);
+  rpc MarcarCuentasInactivas (MarcarCuentasInactivasSolicitud) returns (MarcarCuentasInactivasRespuesta);
+  rpc ReclasificarGrupoDeLaCaja (ReclasificarGrupoDeLaCajaSolicitud) returns (ReclasificarGrupoDeLaCajaRespuesta);
+  rpc EvaluarReglasDeCumplimiento (EvaluarReglasDeCumplimientoSolicitud) returns (EvaluarReglasDeCumplimientoRespuesta);
 }
