@@ -1,0 +1,125 @@
+syntax = "proto3";
+
+package sicafin.d5.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.D5";
+
+import "Comun/comun.proto";
+
+// Tipo de documento habilitante permitido por cre_documento_credito.tipo (SCRUM-68 / CU-D5.2).
+enum TipoDocumentoCreditoContrato {
+  TIPO_DOCUMENTO_CREDITO_NO_ESPECIFICADO = 0;
+  TIPO_DOCUMENTO_CREDITO_SOLICITUD = 1;
+  TIPO_DOCUMENTO_CREDITO_CONTRATO = 2;
+  TIPO_DOCUMENTO_CREDITO_PAGARE = 3;
+  TIPO_DOCUMENTO_CREDITO_TABLA = 4;
+  TIPO_DOCUMENTO_CREDITO_AVALUO = 5;
+  TIPO_DOCUMENTO_CREDITO_BURO = 6;
+  TIPO_DOCUMENTO_CREDITO_ACTA = 7;
+}
+
+// Estado de completitud documental del expediente (cre_expediente_credito.estado).
+enum EstadoExpedienteCreditoContrato {
+  ESTADO_EXPEDIENTE_CREDITO_NO_ESPECIFICADO = 0;
+  ESTADO_EXPEDIENTE_CREDITO_INCOMPLETO = 1;
+  ESTADO_EXPEDIENTE_CREDITO_COMPLETO = 2;
+}
+
+// Clasificación documental admitida para documentos habilitantes de crédito.
+enum ClasificacionDocumentoCreditoContrato {
+  CLASIFICACION_DOCUMENTO_CREDITO_NO_ESPECIFICADA = 0;
+  CLASIFICACION_DOCUMENTO_CREDITO_PUBLICA = 1;
+  CLASIFICACION_DOCUMENTO_CREDITO_INTERNA = 2;
+  CLASIFICACION_DOCUMENTO_CREDITO_CONFIDENCIAL = 3;
+}
+
+// Respaldo binario de un documento habilitante archivado en cmp_archivo_digital.
+message ArchivoDocumentoCreditoContrato {
+  string nombre_archivo = 1;
+  ClasificacionDocumentoCreditoContrato clasificacion = 2;
+  bytes contenido = 3;
+  string politica_retencion_id = 4;
+  string huella_sha256_esperada = 5;
+  optional int64 tamano_bytes_declarado = 6;
+  string conservar_hasta = 7;
+}
+
+// Requisito documental aplicable al producto de crédito (cre_requisito_documental).
+message RequisitoDocumentalContrato {
+  string requisito_documental_id = 1;
+  string producto_id = 2;
+  string documento = 3;
+  bool obligatorio = 4;
+  bool aplica_garante = 5;
+}
+
+// Documento habilitante ya registrado en el expediente (cre_documento_credito).
+message DocumentoExpedienteContrato {
+  string documento_credito_id = 1;
+  string requisito_documental_id = 2;
+  TipoDocumentoCreditoContrato tipo_documento = 3;
+  string archivo_id = 4;
+  string nombre_archivo = 5;
+  string huella_sha256 = 6;
+  int64 tamano_bytes = 7;
+  string fecha = 8;
+}
+
+// Solicitud para consultar el expediente documental y sus faltantes (CU-D5.2).
+message ConsultarExpedienteSolicitud {
+  string solicitud_id = 1;
+}
+
+// Respuesta de consulta del expediente documental y sus requisitos faltantes (CU-D5.2).
+message ConsultarExpedienteRespuesta {
+  bool exito = 1;
+  string expediente_credito_id = 2;
+  string solicitud_id = 3;
+  string producto_id = 4;
+  string ubicacion_fisica = 5;
+  EstadoExpedienteCreditoContrato estado = 6;
+  string fecha_cierre = 7;
+  repeated DocumentoExpedienteContrato documentos_adjuntos = 8;
+  repeated RequisitoDocumentalContrato requisitos_aplicables = 9;
+  repeated RequisitoDocumentalContrato documentos_faltantes = 10;
+  sicafin.comun.v1.Error error = 11;
+}
+
+// Solicitud para adjuntar un documento habilitante al expediente de crédito (CU-D5.2).
+message AdjuntarDocumentoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string solicitud_id = 2;
+  string requisito_documental_id = 3;
+  TipoDocumentoCreditoContrato tipo_documento = 4;
+  ArchivoDocumentoCreditoContrato archivo = 5;
+}
+
+// Proyección del documento habilitante registrado junto con la lista de faltantes al día.
+message DocumentoAdjuntadoContrato {
+  string documento_credito_id = 1;
+  string expediente_credito_id = 2;
+  string solicitud_id = 3;
+  string requisito_documental_id = 4;
+  TipoDocumentoCreditoContrato tipo_documento = 5;
+  string fecha = 6;
+  string archivo_id = 7;
+  string nombre_archivo = 8;
+  string huella_sha256 = 9;
+  int64 tamano_bytes = 10;
+  EstadoExpedienteCreditoContrato estado_expediente = 11;
+  string fecha_cierre_expediente = 12;
+  repeated RequisitoDocumentalContrato documentos_faltantes = 13;
+}
+
+// Respuesta de adjunción de documento al expediente de crédito (CU-D5.2).
+message AdjuntarDocumentoRespuesta {
+  bool exito = 1;
+  DocumentoAdjuntadoContrato documento = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Contrato gRPC del módulo D5 Originación de crédito (SCRUM-68 / CU-D5.2).
+service ServicioCredito {
+  rpc ConsultarExpediente (ConsultarExpedienteSolicitud) returns (ConsultarExpedienteRespuesta);
+  rpc AdjuntarDocumento (AdjuntarDocumentoSolicitud) returns (AdjuntarDocumentoRespuesta);
+}

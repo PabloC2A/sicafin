@@ -313,6 +313,37 @@ public sealed class ArchivoDigital
             tamanoDeclarado,
             "respaldo");
 
+    /// <summary>
+    /// Valida y archiva un documento habilitante calculando su huella SHA-256 en el servidor,
+    /// bloqueando rutas inválidas o clasificaciones reservadas PLA y acotando el tamaño a
+    /// <see cref="TamanoMaximoActaBytes"/> (<c>SCRUM-68</c>, OWASP ASVS V5).
+    /// </summary>
+    public static Resultado<ArchivoDigital> RegistrarDocumento(
+        Guid archivoId,
+        string nombre,
+        TipoDocumental tipoDocumental,
+        ClasificacionArchivo clasificacion,
+        ReadOnlySpan<byte> contenido,
+        DateTimeOffset registradoEnUtc,
+        Guid registradoPor,
+        Guid politicaRetencionId,
+        DateOnly? conservarHasta = null,
+        string? huellaEsperada = null,
+        long? tamanoDeclarado = null) =>
+        RegistrarDocumentoConContenido(
+            archivoId,
+            nombre,
+            tipoDocumental,
+            clasificacion,
+            contenido,
+            registradoEnUtc,
+            registradoPor,
+            politicaRetencionId,
+            conservarHasta,
+            huellaEsperada,
+            tamanoDeclarado,
+            "documento");
+
     private static Resultado<ArchivoDigital> RegistrarDocumentoConContenido(
         Guid archivoId,
         string nombre,
@@ -331,7 +362,7 @@ public sealed class ArchivoDigital
         {
             return Error.Funcional(
                 "E-CMP-CLASIFICACION",
-                $"La clasificación indicada no es válida para un {etiquetaDocumento} de órgano de gobierno.");
+                $"La clasificación indicada no es válida para el {etiquetaDocumento}.");
         }
 
         var nombreLimpio = nombre?.Trim() ?? string.Empty;

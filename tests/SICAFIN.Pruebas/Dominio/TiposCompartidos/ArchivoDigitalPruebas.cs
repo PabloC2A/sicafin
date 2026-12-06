@@ -215,4 +215,43 @@ public sealed class ArchivoDigitalPruebas
         Assert.Equal("E-CMP-CONTENIDO-VACIO", ArchivoDigital.RegistrarEvidencia(
             Guid.CreateVersion7(), "ev.pdf", ClasificacionArchivo.Interna, ReadOnlySpan<byte>.Empty, ahora, usr, pol).Error.Codigo);
     }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-68")]
+    [Trait("Criterio", "SCRUM-68/CA-1")]
+    public void RegistrarDocumento_ValidaContenidoRutasClasificacionYTipoDocumental()
+    {
+        var contenido = "Solicitud de credito firmada por el socio"u8.ToArray();
+        var huella = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(contenido));
+        var ahora = DateTimeOffset.UtcNow;
+        var usr = Guid.CreateVersion7();
+        var pol = Guid.CreateVersion7();
+
+        var valido = ArchivoDigital.RegistrarDocumento(
+            Guid.CreateVersion7(),
+            "  solicitud-socio.pdf  ",
+            TipoDocumental.Formulario,
+            ClasificacionArchivo.Confidencial,
+            contenido,
+            ahora,
+            usr,
+            pol,
+            huellaEsperada: huella,
+            tamanoDeclarado: contenido.LongLength);
+
+        Assert.True(valido.EsExito, valido.EsFallo ? valido.Error.Mensaje : string.Empty);
+        Assert.Equal(TipoDocumental.Formulario, valido.Valor.TipoDocumental);
+        Assert.Equal("FORMULARIO", valido.Valor.TipoDocumentalComoTexto());
+        Assert.Equal("solicitud-socio.pdf", valido.Valor.Nombre);
+        Assert.Equal(huella, valido.Valor.Huella);
+
+        Assert.Equal("E-CMP-CLASIFICACION", ArchivoDigital.RegistrarDocumento(
+            Guid.CreateVersion7(), "doc.pdf", TipoDocumental.Contrato, ClasificacionArchivo.ReservadaPla, contenido, ahora, usr, pol).Error.Codigo);
+        Assert.Equal("E-CMP-NOMBRE-ARCHIVO", ArchivoDigital.RegistrarDocumento(
+            Guid.CreateVersion7(), "../doc.pdf", TipoDocumental.Pagare, ClasificacionArchivo.Interna, contenido, ahora, usr, pol).Error.Codigo);
+        Assert.Equal("E-CMP-CONTENIDO-VACIO", ArchivoDigital.RegistrarDocumento(
+            Guid.CreateVersion7(), "doc.pdf", TipoDocumental.Informe, ClasificacionArchivo.Interna, ReadOnlySpan<byte>.Empty, ahora, usr, pol).Error.Codigo);
+        Assert.Equal("E-CMP-HUELLA-INCONSISTENTE", ArchivoDigital.RegistrarDocumento(
+            Guid.CreateVersion7(), "doc.pdf", TipoDocumental.Acta, ClasificacionArchivo.Interna, contenido, ahora, usr, pol, huellaEsperada: new string('0', 64)).Error.Codigo);
+    }
 }
