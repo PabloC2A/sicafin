@@ -41,14 +41,14 @@ python -I -X utf8 database/sqlite/pruebas/probar_esquema.py
 
 | Fase | Rol(es) | Skill(s) |
 |---|---|---|
-| 1. Descubrimiento/Normativa | `producto`, `normativo` | `sicafin-producto-normativo` |
-| 2. Diseño/Arquitectura | `arquitecto` | `uml-engineering`, `sicafin-implementacion`, `sicafin-solid`, `sicafin-clean-architecture`, `sicafin-patrones` |
-| 3. Backend .NET | `backend` | `sicafin-dotnet-hardening`, `sicafin-implementacion`, `sicafin-csharp14`, `sicafin-clean-code`, `sicafin-estilo`, `sicafin-mapperly`, `sicafin-grpc` |
-| 3. Base de datos SQLite | `sqlite-datos` | `sicafin-sqlite-regulatorio`, `sicafin-sqlite3mc`, `sicafin-dapper` |
-| 4. Frontend Avalonia | `frontend` | `sicafin-frontend-avalonia`, `sicafin-implementacion` |
-| 5. QA/Pruebas | `qa` | `sicafin-qa-pruebas`, `sicafin-fscheck` |
-| 6. Seguridad/Revisión | `revisor-critico` | `sicafin-auditoria-adversarial`, `sicafin-asvs` |
-| 7. CI/CD y Operación LAN | `devops-release` | `sicafin-devops-operacion`, `sicafin-gh`, `sicafin-powershell`, `sicafin-windows` |
+| 1. Producto/Norma | `producto`, `normativo` | `sicafin-producto-normativo` |
+| 2. Arquitectura | `arquitecto` | `uml-engineering`, `sicafin-{implementacion,solid,clean-architecture,patrones}` |
+| 3. Backend .NET | `backend` | `sicafin-{dotnet-hardening,implementacion,csharp14,clean-code,estilo,mapperly,grpc,questpdf,closedxml,argon2}` |
+| 3. Datos SQLite | `sqlite-datos` | `sicafin-{sqlite-regulatorio,sqlite3mc,sqlite-ado,dapper}` |
+| 4. Frontend | `frontend` | `sicafin-{frontend-avalonia,implementacion,avalonia,fluentavalonia,mvvm}` |
+| 5. QA/Pruebas | `qa` | `sicafin-{qa-pruebas,xunit,fscheck}` |
+| 6. Seguridad | `revisor-critico` | `sicafin-{auditoria-adversarial,asvs}` |
+| 7. CI/CD y LAN | `devops-release` | `sicafin-{devops-operacion,gh,powershell,windows}` |
 
 ## 6. MCP y entrega
 
