@@ -13,6 +13,7 @@ using SICAFIN.Aplicacion.Puertos.NormasYParametros;
 using SICAFIN.Aplicacion.Puertos.PrevencionDeLavado;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.Socios;
+using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.Cobranza;
@@ -51,6 +52,7 @@ public sealed class ModuloCobranzaYGarantias : IModuloServicio
         servicios.TryAddScoped<ISocioRepositorio, SocioRepositorio>();
         servicios.TryAddScoped<IAsientoContableRepositorio, AsientoContableRepositorio>();
         servicios.TryAddScoped<ITransaccionRepositorio, TransaccionRepositorio>();
+        servicios.TryAddScoped<IParametrosVigentes, ParametrosVigentes>();
         servicios.TryAddScoped<IControlLavadoRepositorio, ControlLavadoRepositorio>();
         servicios.TryAddScoped<IAlertaLavadoRepositorio, AlertaLavadoRepositorio>();
         servicios.TryAddScoped<IFormularioLicitudRepositorio, FormularioLicitudRepositorio>();
