@@ -10,7 +10,8 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.D4;
 
 /// <summary>
-/// Adaptador gRPC del módulo D4 Gobierno (<c>SCRUM-43 / CU-D4.3</c>, <c>SCRUM-107 / CU-D4.2</c>, <c>SCRUM-106 / CU-D4.1</c>);
+/// Adaptador gRPC del módulo D4 Gobierno (<c>SCRUM-43 / CU-D4.3</c>, <c>SCRUM-107 / CU-D4.2</c>,
+/// <c>SCRUM-106 / CU-D4.1</c>, <c>SCRUM-108 / CU-D4.4</c>);
 /// valida sintaxis estricta de transporte y delega la lógica transaccional en la capa de Aplicación.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
@@ -18,7 +19,8 @@ public sealed partial class GobiernoGrpc(
     ServicioRegistrarSesionYResoluciones servicio,
     ConsultaSql? consultas = null,
     ServicioVerificarRequisitosDelCargo? verificacionRequisitos = null,
-    ServicioPosesionarDignatario? posesionDignatario = null)
+    ServicioPosesionarDignatario? posesionDignatario = null,
+    ServicioMultarSocio? multarSocio = null)
     : ServicioGobierno.ServicioGobiernoBase
 {
     private static readonly string[] FormatosFechaHoraUtcZ =
@@ -935,6 +937,155 @@ public sealed partial class GobiernoGrpc(
             },
         };
     }
+
+    /// <summary>Aplica multas estatutarias a uno o más socios a partir de una sesión y un concepto aprobado (<c>CU-D4.4</c>).</summary>
+    public override async Task<MultarSocioRespuesta> MultarSocio(
+        MultarSocioSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloMultarSocio("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearUuid(request.SesionId, out var sesionId))
+        {
+            return FalloMultarSocio("E-GOB-SESION-ID", "El identificador de la sesión no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearUuid(request.ConceptoId, out var conceptoId))
+        {
+            return FalloMultarSocio("E-GOB-CONCEPTO-ID", "El identificador del concepto de multa no tiene el formato UUID requerido.", false);
+        }
+
+        var sociosIds = new List<Guid>(request.SociosIds.Count);
+        foreach (var socioTexto in request.SociosIds)
+        {
+            if (!IntentarParsearUuid(socioTexto, out var socioId))
+            {
+                return FalloMultarSocio("E-GOB-SOCIO-REQUERIDO", "Todos los identificadores de socios deben tener formato UUID válido.", false);
+            }
+
+            sociosIds.Add(socioId);
+        }
+
+        string? causal = null;
+        if (request.Causal != CausalMultaSocioContrato.CausalMultaNoEspecificada)
+        {
+            causal = MapearCausalMultaATexto(request.Causal);
+            if (causal is null)
+            {
+                return FalloMultarSocio("E-GOB-CAUSAL-MULTA", "La causal de la multa indicada no es válida.", false);
+            }
+        }
+
+        long? montoBaseCentavos = request.HasMontoBaseCentavos ? request.MontoBaseCentavos : null;
+        var observacion = string.IsNullOrWhiteSpace(request.Observacion) ? null : request.Observacion;
+
+        var servicioMultar = ResolverServicioMultarSocio(context);
+        if (servicioMultar is null)
+        {
+            return FalloMultarSocio("E-GOB-SERVICIO-NO-DISPONIBLE", "El servicio de imposición de multas a socios no está configurado.", true);
+        }
+
+        var comando = new MultarSocioComando(
+            comandoId,
+            sesionId,
+            conceptoId,
+            sociosIds,
+            causal,
+            montoBaseCentavos,
+            observacion);
+
+        var respuesta = await servicioMultar.MultarParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloMultarSocio(
+                respuesta.Error?.Codigo ?? "E-GOB-MULTA",
+                respuesta.Error?.Mensaje ?? "No se pudo registrar la multa al socio.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        var multa = new MultaAplicadaContrato
+        {
+            SesionId = datos.SesionId.ToString("D"),
+            ConceptoId = datos.ConceptoId.ToString("D"),
+            CodigoConcepto = datos.CodigoConcepto,
+            Fecha = datos.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Causal = MapearCausalMultaAContrato(datos.Causal),
+            TotalCargosCentavos = datos.TotalCargosCentavos,
+            Observacion = datos.Observacion ?? string.Empty,
+        };
+        multa.Cargos.AddRange(datos.Cargos.Select(c => new CargoMultaGeneradoContrato
+        {
+            CargoSocioId = c.CargoSocioId.ToString("D"),
+            SocioId = c.SocioId.ToString("D"),
+            ConceptoId = c.ConceptoId.ToString("D"),
+            SesionId = c.SesionId.ToString("D"),
+            Fecha = c.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ValorCentavos = c.ValorCentavos,
+            PagadoCentavos = c.PagadoCentavos,
+            Estado = MapearEstadoCargoAContrato(c.Estado),
+        }));
+
+        return new MultarSocioRespuesta
+        {
+            Exito = true,
+            Multa = multa,
+        };
+    }
+
+    private ServicioMultarSocio? ResolverServicioMultarSocio(ServerCallContext context)
+    {
+        if (multarSocio is not null)
+        {
+            return multarSocio;
+        }
+
+        try
+        {
+            return context.GetHttpContext()?.RequestServices?.GetService<ServicioMultarSocio>();
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private static string? MapearCausalMultaATexto(CausalMultaSocioContrato causal) => causal switch
+    {
+        CausalMultaSocioContrato.CausalMultaInasistencia => "INASISTENCIA",
+        CausalMultaSocioContrato.CausalMultaOtraFaltaEstatuto => "OTRA_FALTA_ESTATUTO",
+        _ => null,
+    };
+
+    private static CausalMultaSocioContrato MapearCausalMultaAContrato(string causal) => causal switch
+    {
+        "INASISTENCIA" => CausalMultaSocioContrato.CausalMultaInasistencia,
+        "OTRA_FALTA_ESTATUTO" => CausalMultaSocioContrato.CausalMultaOtraFaltaEstatuto,
+        _ => CausalMultaSocioContrato.CausalMultaNoEspecificada,
+    };
+
+    private static EstadoCargoSocioContrato MapearEstadoCargoAContrato(string estado) => estado switch
+    {
+        "PENDIENTE" => EstadoCargoSocioContrato.EstadoCargoSocioPendiente,
+        "PAGADO" => EstadoCargoSocioContrato.EstadoCargoSocioPagado,
+        "CONDONADO" => EstadoCargoSocioContrato.EstadoCargoSocioCondonado,
+        _ => EstadoCargoSocioContrato.EstadoCargoSocioNoEspecificado,
+    };
+
+    private static MultarSocioRespuesta FalloMultarSocio(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
 
     private ServicioPosesionarDignatario? ResolverServicioPosesion(ServerCallContext context)
     {

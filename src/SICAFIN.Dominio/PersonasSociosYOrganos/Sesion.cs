@@ -539,6 +539,81 @@ public sealed class Sesion
             votoDirimentePresidente);
     }
 
+    /// <summary>
+    /// Crea un cargo pendiente por multa estatutaria sobre un socio activo a partir de esta sesión
+    /// y de un concepto de cargo vigente aprobado por resolución (<c>ES-20</c>, <c>SCRUM-108 / CU-D4.4</c>).
+    /// </summary>
+    public Resultado<CargoSocio> Multar(
+        Socio socio,
+        ConceptoCargo concepto,
+        DateOnly fechaOperativa,
+        CausalMultaSocio causal = CausalMultaSocio.Inasistencia,
+        Dinero? montoBase = null,
+        Guid? cargoSocioId = null)
+    {
+        if (SesionId == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-SESION-ID", "El identificador de la sesión es obligatorio.");
+        }
+
+        if (socio is null || socio.SocioId == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-SOCIO-REQUERIDO", "El socio a multar es obligatorio.");
+        }
+
+        if (socio.Estado != EstadoSocio.Activo)
+        {
+            return Error.Funcional(
+                "E-GOB-SOCIO-INACTIVO",
+                "Solo se puede aplicar una multa a un socio en estado ACTIVO.");
+        }
+
+        if (concepto is null || concepto.ConceptoId == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-CONCEPTO-ID", "El concepto de multa es obligatorio.");
+        }
+
+        if (concepto.ResolucionId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-GOB-CONCEPTO-SIN-RESOLUCION",
+                "El concepto de multa debe estar aprobado mediante una resolución de órgano.");
+        }
+
+        if (!Enum.IsDefined(causal))
+        {
+            return Error.Funcional(
+                "E-GOB-CAUSAL-MULTA",
+                "La causal de la multa debe ser INASISTENCIA u OTRA_FALTA_ESTATUTO.");
+        }
+
+        if (fechaOperativa == default)
+        {
+            return Error.Funcional("E-OP-FECHA-NO-ABIERTA", "La fecha operativa es obligatoria para generar la multa.");
+        }
+
+        if (!concepto.EstaVigenteEn(fechaOperativa))
+        {
+            return Error.Funcional(
+                "E-GOB-CONCEPTO-NO-VIGENTE",
+                "El concepto de multa indicado no se encuentra vigente en la fecha operativa actual.");
+        }
+
+        var monto = concepto.CalcularMonto(montoBase);
+        if (monto.EsFallo)
+        {
+            return monto.Error;
+        }
+
+        return CargoSocio.CrearParaMulta(
+            cargoSocioId ?? Guid.CreateVersion7(),
+            socio.SocioId,
+            concepto.ConceptoId,
+            SesionId,
+            fechaOperativa,
+            monto.Valor);
+    }
+
     /// <summary>Convierte un literal persistido hacia <see cref="ClaseSesion"/>.</summary>
     public static Resultado<ClaseSesion> ParsearClase(string? valor) =>
         (valor?.Trim().ToUpperInvariant()) switch

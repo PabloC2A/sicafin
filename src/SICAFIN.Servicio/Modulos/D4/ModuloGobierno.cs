@@ -1,14 +1,18 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.D4;
 using SICAFIN.Aplicacion.Puertos.Gobierno;
 using SICAFIN.Aplicacion.Puertos.PrevencionDeLavado;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Gobierno;
 using SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionDeLavado;
 using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
+using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
 using SICAFIN.Servicio.Host;
 
@@ -29,6 +33,9 @@ public sealed class ModuloGobierno : IModuloServicio
         servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.TryAddScoped<IArchivoDigitalRepositorio, ArchivoDigitalRepositorio>();
         servicios.TryAddScoped<IContraparteRepositorio, ContraparteRepositorio>();
+        servicios.TryAddScoped<IUsuarioAccesoRepositorio, UsuarioRepositorio>();
+        servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.TryAddScoped<ISocioRepositorio, SocioRepositorio>();
         servicios.TryAddSingleton<IAlmacenArchivoDigital>(sp =>
         {
             var directorioConfigurado = configuracion["AlmacenArchivos:Directorio"];
@@ -56,9 +63,11 @@ public sealed class ModuloGobierno : IModuloServicio
         servicios.AddScoped<IVerificacionRequisitoRepositorio, VerificacionRequisitoRepositorio>();
         servicios.AddScoped<IDignatarioRepositorio, DignatarioRepositorio>();
         servicios.AddScoped<IOficialCumplimientoRepositorio, OficialCumplimientoRepositorio>();
+        servicios.AddScoped<IMultaSocioRepositorio, MultaSocioRepositorio>();
         servicios.AddScoped<ServicioRegistrarSesionYResoluciones>();
         servicios.AddScoped<ServicioVerificarRequisitosDelCargo>();
         servicios.AddScoped<ServicioPosesionarDignatario>();
+        servicios.AddScoped<ServicioMultarSocio>();
     }
 
     /// <inheritdoc />

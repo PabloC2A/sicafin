@@ -510,7 +510,64 @@ message CesarDignatarioRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Contrato gRPC del módulo D4 Gobierno (SCRUM-43 / CU-D4.3, SCRUM-107 / CU-D4.2 y SCRUM-106 / CU-D4.1).
+// Causal de multa estatutaria aplicable a socios (CU-D4.4 / SCRUM-108).
+enum CausalMultaSocioContrato {
+  CAUSAL_MULTA_NO_ESPECIFICADA = 0;
+  CAUSAL_MULTA_INASISTENCIA = 1;
+  CAUSAL_MULTA_OTRA_FALTA_ESTATUTO = 2;
+}
+
+// Estado de un cargo asignado al socio según ES-20 (per_cargo_socio.estado).
+enum EstadoCargoSocioContrato {
+  ESTADO_CARGO_SOCIO_NO_ESPECIFICADO = 0;
+  ESTADO_CARGO_SOCIO_PENDIENTE = 1;
+  ESTADO_CARGO_SOCIO_PAGADO = 2;
+  ESTADO_CARGO_SOCIO_CONDONADO = 3;
+}
+
+// Solicitud para multar a uno o más socios a partir de una sesión y un concepto aprobado (CU-D4.4).
+message MultarSocioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string sesion_id = 2;
+  string concepto_id = 3;
+  repeated string socios_ids = 4;
+  CausalMultaSocioContrato causal = 5;
+  optional int64 monto_base_centavos = 6;
+  string observacion = 7;
+}
+
+// Proyección de un cargo pendiente generado en per_cargo_socio al multar a un socio.
+message CargoMultaGeneradoContrato {
+  string cargo_socio_id = 1;
+  string socio_id = 2;
+  string concepto_id = 3;
+  string sesion_id = 4;
+  string fecha = 5;
+  int64 valor_centavos = 6;
+  int64 pagado_centavos = 7;
+  EstadoCargoSocioContrato estado = 8;
+}
+
+// Resultado consolidado de la imposición de multas estatutarias en una sesión (CU-D4.4).
+message MultaAplicadaContrato {
+  string sesion_id = 1;
+  string concepto_id = 2;
+  string codigo_concepto = 3;
+  string fecha = 4;
+  CausalMultaSocioContrato causal = 5;
+  int64 total_cargos_centavos = 6;
+  repeated CargoMultaGeneradoContrato cargos = 7;
+  string observacion = 8;
+}
+
+// Respuesta de imposición de multa a socios (CU-D4.4).
+message MultarSocioRespuesta {
+  bool exito = 1;
+  MultaAplicadaContrato multa = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Contrato gRPC del módulo D4 Gobierno (SCRUM-43 / CU-D4.3, SCRUM-107 / CU-D4.2, SCRUM-106 / CU-D4.1 y SCRUM-108 / CU-D4.4).
 service ServicioGobierno {
   rpc RegistrarOrgano (RegistrarOrganoSolicitud) returns (RegistrarOrganoRespuesta);
   rpc RegistrarSesion (RegistrarSesionSolicitud) returns (RegistrarSesionRespuesta);
@@ -521,4 +578,5 @@ service ServicioGobierno {
   rpc VerificarRequisito (VerificarRequisitoSolicitud) returns (VerificarRequisitoRespuesta);
   rpc PosesionarDignatario (PosesionarDignatarioSolicitud) returns (PosesionarDignatarioRespuesta);
   rpc CesarDignatario (CesarDignatarioSolicitud) returns (CesarDignatarioRespuesta);
+  rpc MultarSocio (MultarSocioSolicitud) returns (MultarSocioRespuesta);
 }
