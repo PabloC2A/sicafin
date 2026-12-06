@@ -421,6 +421,84 @@ message ConsultarReportesRosRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+// CU-D11.4 (SCRUM-79): generar RESU / NO RESU local y registrar constancia de envío manual (DEC-43).
+message GenerarResuSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string periodo_contable_id = 2;
+  string reemplaza_emision_id = 3;
+}
+
+message RegistrarEnvioResuSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string reporte_emitido_id = 2;
+  // Formato yyyy-MM-dd.
+  string fecha_envio = 3;
+  string acuse_recibo = 4;
+  bool rechazado = 5;
+  string acuse_archivo_id = 6;
+}
+
+message LineaResuContrato {
+  int32 linea = 1;
+  string transaccion_id = 2;
+  string socio_id = 3;
+  sicafin.comun.v1.Dinero valor = 4;
+  sicafin.comun.v1.Dinero umbral_aplicado = 5;
+}
+
+message ReporteResuRespuesta {
+  bool exito = 1;
+  string reporte_emitido_id = 2;
+  string periodo_contable_id = 3;
+  int32 anio = 4;
+  int32 mes = 5;
+  string fecha_corte = 6;
+  int32 version = 7;
+  string reemplaza_emision_id = 8;
+  bool es_no_resu = 9;
+  string estado = 10;
+  int32 registros = 11;
+  sicafin.comun.v1.Dinero total_reportado = 12;
+  sicafin.comun.v1.Dinero umbral_resu = 13;
+  int32 dias_acumulado_umbral = 14;
+  string fecha_limite_presentacion = 15;
+  string fecha_limite_correccion = 16;
+  string fecha_limite_reemplazo = 17;
+  string enviado_utc = 18;
+  string acuse_recibo = 19;
+  bool dentro_de_plazo = 20;
+  string modo_envio = 21;
+  string nombre_archivo_sugerido = 22;
+  string sha256_archivo = 23;
+  string contenido_archivo = 24;
+  repeated LineaResuContrato lineas = 25;
+  sicafin.comun.v1.Error error = 26;
+}
+
+message ConsultarReportesResuSolicitud {
+  string estado = 1;
+}
+
+message ReporteResuResumenContrato {
+  string reporte_emitido_id = 1;
+  string periodo_contable_id = 2;
+  string fecha_corte = 3;
+  int32 version = 4;
+  string reemplaza_emision_id = 5;
+  bool es_no_resu = 6;
+  string estado = 7;
+  int32 registros = 8;
+  string enviado_utc = 9;
+  string acuse_recibo = 10;
+  string modo_envio = 11;
+}
+
+message ConsultarReportesResuRespuesta {
+  bool exito = 1;
+  repeated ReporteResuResumenContrato reportes = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
 service ServicioPrevencionDeLavado {
   rpc MantenerElementoDeLavado (MantenerElementoDeLavadoSolicitud) returns (MantenerElementoDeLavadoRespuesta);
   rpc ConsultarElementosDeLavado (ConsultarElementosDeLavadoSolicitud) returns (ConsultarElementosDeLavadoRespuesta);
@@ -434,4 +512,7 @@ service ServicioPrevencionDeLavado {
   rpc ReportarRos (ReportarRosSolicitud) returns (ReporteRosRespuesta);
   rpc RegistrarEnvioRos (RegistrarEnvioRosSolicitud) returns (ReporteRosRespuesta);
   rpc ConsultarReportesRos (ConsultarReportesRosSolicitud) returns (ConsultarReportesRosRespuesta);
+  rpc GenerarResu (GenerarResuSolicitud) returns (ReporteResuRespuesta);
+  rpc RegistrarEnvioResu (RegistrarEnvioResuSolicitud) returns (ReporteResuRespuesta);
+  rpc ConsultarReportesResu (ConsultarReportesResuSolicitud) returns (ConsultarReportesResuRespuesta);
 }

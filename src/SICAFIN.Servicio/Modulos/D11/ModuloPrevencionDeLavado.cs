@@ -27,6 +27,7 @@ public sealed class ModuloPrevencionDeLavado : IModuloServicio
         servicios.AddScoped<IContraparteRepositorio, ContraparteRepositorio>();
         servicios.AddScoped<IAlertaLavadoRepositorio, AlertaLavadoRepositorio>();
         servicios.AddScoped<IReporteRosRepositorio, ReporteRosRepositorio>();
+        servicios.AddScoped<IReporteResuRepositorio, ReporteResuRepositorio>();
         servicios.AddScoped<IFormularioLicitudRepositorio, FormularioLicitudRepositorio>();
         servicios.AddScoped<IControlLavadoRepositorio, ControlLavadoRepositorio>();
         servicios.AddScoped<ServicioMantenerListasFactoresYSenalesDeAlerta>();
@@ -34,6 +35,7 @@ public sealed class ModuloPrevencionDeLavado : IModuloServicio
         servicios.AddScoped<ServicioControlLavadoEnEfectivo>();
         servicios.AddScoped<ServicioAnalizarAlerta>();
         servicios.AddScoped<ServicioGenerarROSYRegistrarSuEnvioManual>();
+        servicios.AddScoped<ServicioGenerarResuYRegistrarSuEnvioManual>();
     }
 
     public void MapearEndpoints(IEndpointRouteBuilder endpoints)

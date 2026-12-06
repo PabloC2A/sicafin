@@ -18,7 +18,8 @@ public sealed partial class PrevencionDeLavadoGrpc(
     ServicioAplicarDebidaDiligencia? debidaDiligencia = null,
     ServicioControlLavadoEnEfectivo? controlLavado = null,
     ServicioAnalizarAlerta? analizarAlerta = null,
-    ServicioGenerarROSYRegistrarSuEnvioManual? generarRos = null)
+    ServicioGenerarROSYRegistrarSuEnvioManual? generarRos = null,
+    ServicioGenerarResuYRegistrarSuEnvioManual? generarResu = null)
     : ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoBase
 {
     public override async Task<MantenerElementoDeLavadoRespuesta> MantenerElementoDeLavado(
@@ -475,6 +476,84 @@ public sealed partial class PrevencionDeLavadoGrpc(
         return salida;
     }
 
+    public override async Task<ReporteResuRespuesta> GenerarResu(
+        GenerarResuSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverGenerarResu();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.PeriodoContableId, "D", out var periodoContableId);
+
+        var comando = new GenerarResuComando(
+            comandoId,
+            periodoContableId,
+            ParsearGuidOpcional(request.ReemplazaEmisionId));
+
+        var respuesta = await servicio.GenerarResuParaServicio(comando, context.CancellationToken).ConfigureAwait(false);
+        return MapearRespuestaResu(respuesta);
+    }
+
+    public override async Task<ReporteResuRespuesta> RegistrarEnvioResu(
+        RegistrarEnvioResuSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverGenerarResu();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.ReporteEmitidoId, "D", out var reporteEmitidoId);
+
+        var comando = new RegistrarEnvioResuComando(
+            comandoId,
+            reporteEmitidoId,
+            ParsearFecha(request.FechaEnvio),
+            string.IsNullOrWhiteSpace(request.AcuseRecibo) ? null : request.AcuseRecibo,
+            request.Rechazado,
+            ParsearGuidOpcional(request.AcuseArchivoId));
+
+        var respuesta = await servicio.RegistrarEnvioResuParaServicio(comando, context.CancellationToken).ConfigureAwait(false);
+        return MapearRespuestaResu(respuesta);
+    }
+
+    public override async Task<ConsultarReportesResuRespuesta> ConsultarReportesResu(
+        ConsultarReportesResuSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverGenerarResu();
+        var respuesta = await servicio.ConsultarReportesResuParaServicio(
+            new ConsultarReportesResuConsulta(string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new ConsultarReportesResuRespuesta { Error = MapearError(respuesta.Error) };
+        }
+
+        var salida = new ConsultarReportesResuRespuesta { Exito = true };
+        salida.Reportes.AddRange(respuesta.Datos!.Select(static r => new ReporteResuResumenContrato
+        {
+            ReporteEmitidoId = r.ReporteEmitidoId.ToString("D"),
+            PeriodoContableId = r.PeriodoContableId.ToString("D"),
+            FechaCorte = r.FechaCorte.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Version = r.Version,
+            ReemplazaEmisionId = r.ReemplazaEmisionId?.ToString("D") ?? string.Empty,
+            EsNoResu = r.EsNoResu,
+            Estado = r.Estado,
+            Registros = r.Registros,
+            EnviadoUtc = r.EnviadoUtc?.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture) ?? string.Empty,
+            AcuseRecibo = r.AcuseRecibo ?? string.Empty,
+            ModoEnvio = r.ModoEnvio,
+        }));
+        return salida;
+    }
+
     private ServicioAplicarDebidaDiligencia ResolverDebidaDiligencia() =>
         debidaDiligencia ?? throw new InvalidOperationException(
             "El servicio de aplicación de debida diligencia no fue configurado en el adaptador gRPC.");
@@ -490,6 +569,56 @@ public sealed partial class PrevencionDeLavadoGrpc(
     private ServicioGenerarROSYRegistrarSuEnvioManual ResolverGenerarRos() =>
         generarRos ?? throw new InvalidOperationException(
             "El servicio de aplicación de generación y registro manual de ROS no fue configurado en el adaptador gRPC.");
+
+    private ServicioGenerarResuYRegistrarSuEnvioManual ResolverGenerarResu() =>
+        generarResu ?? throw new InvalidOperationException(
+            "El servicio de aplicación de generación y registro manual de RESU no fue configurado en el adaptador gRPC.");
+
+    private static ReporteResuRespuesta MapearRespuestaResu(RespuestaAplicacion<ReporteResuDto> respuesta)
+    {
+        if (respuesta.EsFallo)
+        {
+            return new ReporteResuRespuesta { Error = MapearError(respuesta.Error) };
+        }
+
+        var datos = respuesta.Datos!;
+        var salida = new ReporteResuRespuesta
+        {
+            Exito = true,
+            ReporteEmitidoId = datos.ReporteEmitidoId.ToString("D"),
+            PeriodoContableId = datos.PeriodoContableId.ToString("D"),
+            Anio = datos.Anio,
+            Mes = datos.Mes,
+            FechaCorte = datos.FechaCorte.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Version = datos.Version,
+            ReemplazaEmisionId = datos.ReemplazaEmisionId?.ToString("D") ?? string.Empty,
+            EsNoResu = datos.EsNoResu,
+            Estado = datos.Estado,
+            Registros = datos.Registros,
+            TotalReportado = new Dinero { Centavos = datos.TotalReportadoCentavos },
+            UmbralResu = new Dinero { Centavos = datos.UmbralResuCentavos },
+            DiasAcumuladoUmbral = datos.DiasAcumuladoUmbral,
+            FechaLimitePresentacion = datos.FechaLimitePresentacion.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            FechaLimiteCorreccion = datos.FechaLimiteCorreccion?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+            FechaLimiteReemplazo = datos.FechaLimiteReemplazo?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+            EnviadoUtc = datos.EnviadoUtc?.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture) ?? string.Empty,
+            AcuseRecibo = datos.AcuseRecibo ?? string.Empty,
+            DentroDePlazo = datos.DentroDePlazo ?? false,
+            ModoEnvio = datos.ModoEnvio,
+            NombreArchivoSugerido = datos.NombreArchivoSugerido,
+            Sha256Archivo = datos.Sha256Archivo,
+            ContenidoArchivo = datos.ContenidoArchivo,
+        };
+        salida.Lineas.AddRange(datos.Lineas.Select(static l => new LineaResuContrato
+        {
+            Linea = l.Linea,
+            TransaccionId = l.TransaccionId.ToString("D"),
+            SocioId = l.SocioId.ToString("D"),
+            Valor = new Dinero { Centavos = l.ValorCentavos },
+            UmbralAplicado = new Dinero { Centavos = l.UmbralAplicadoCentavos },
+        }));
+        return salida;
+    }
 
     private static ReporteRosRespuesta MapearRespuestaRos(RespuestaAplicacion<ReporteRosDto> respuesta)
     {

@@ -161,6 +161,87 @@ public static class MotorPla
             Mensaje: mensaje);
     }
 
+    /// <summary>
+    /// Acumula operaciones individuales o múltiples de cada socio (en efectivo o transferencia electrónica)
+    /// en la ventana vigente <c>DIAS_ACUMULADO_UMBRAL</c> y selecciona las que alcanzan o superan
+    /// <c>UMBRAL_RESU</c> (<c>CU-D11.4</c>, <c>SCRUM-79</c>, <c>CA-2</c>, <c>CA-3</c>).
+    /// </summary>
+    public static Resultado<ResultadoAcumulacionResu> AcumularResu(
+        IReadOnlyList<OperacionResuCandidata> operaciones,
+        Dinero umbralResu,
+        bool topeInclusivo = true)
+    {
+        ArgumentNullException.ThrowIfNull(operaciones);
+
+        if (umbralResu.Centavos <= 0)
+        {
+            return Error.Funcional(
+                CodigoErrorParametroInvalido,
+                "El parámetro UMBRAL_RESU vigente debe ser mayor que cero.");
+        }
+
+        foreach (var op in operaciones)
+        {
+            if (op.TransaccionId == Guid.Empty || op.SocioId == Guid.Empty || op.Valor.Centavos <= 0)
+            {
+                return Error.Funcional(
+                    CodigoErrorContextoInvalido,
+                    "Cada operación candidata a RESU debe tener transacción, socio y monto positivo.");
+            }
+        }
+
+        var sociosReportables = new List<ResumenSocioResu>();
+        var operacionesReportables = new List<OperacionResuCandidata>();
+
+        foreach (var grupo in operaciones.GroupBy(static o => o.SocioId).OrderBy(static g => g.Key))
+        {
+            Int128 acumulado = 0;
+            var cantidad = 0;
+            foreach (var op in grupo)
+            {
+                acumulado += op.Valor.Centavos;
+                cantidad++;
+            }
+
+            var cumpleUmbral = topeInclusivo
+                ? acumulado >= umbralResu.Centavos
+                : acumulado > umbralResu.Centavos;
+            if (!cumpleUmbral)
+            {
+                continue;
+            }
+
+            sociosReportables.Add(new ResumenSocioResu(
+                grupo.Key,
+                Dinero.DeCentavos(SaturarALong(acumulado)),
+                cantidad));
+            operacionesReportables.AddRange(grupo);
+        }
+
+        var lineas = operacionesReportables
+            .OrderBy(static o => o.FechaContable)
+            .ThenBy(static o => o.TransaccionId)
+            .Select((op, indice) => new LineaOperacionResu(
+                indice + 1,
+                op.TransaccionId,
+                op.SocioId,
+                op.Valor,
+                umbralResu))
+            .ToArray();
+
+        Int128 totalReportado = 0;
+        foreach (var linea in lineas)
+        {
+            totalReportado += linea.Valor.Centavos;
+        }
+
+        return new ResultadoAcumulacionResu(
+            lineas,
+            sociosReportables,
+            Dinero.DeCentavos(SaturarALong(totalReportado)),
+            EsNoResu: lineas.Length == 0);
+    }
+
     private static long SaturarALong(Int128 valor) =>
         valor >= long.MaxValue ? long.MaxValue : (long)valor;
 
