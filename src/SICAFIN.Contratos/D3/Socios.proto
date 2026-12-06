@@ -250,7 +250,55 @@ message ActualizarContactosPersonaRespuesta {
   sicafin.comun.v1.Error error = 4;
 }
 
-// Servicio gRPC del módulo D3 Socios (CU-D3.1 y CU-D3.2).
+// Solicitud para admitir a una persona natural como socio activo (SCRUM-41 / CU-D3.3).
+message AdmitirSocioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string persona_id = 2;
+  ArchivoRespaldoSolicitud solicitud = 3;
+  ArchivoRespaldoSolicitud evidencia = 4;
+  string resolucion_id = 5;
+  string vinculo_id = 6;
+  string certificado_por_dignatario_id = 7;
+  string descripcion_evidencia = 8;
+  string fecha_solicitud = 9;
+  bool es_fundador = 10;
+}
+
+// Resumen de la verificación de vínculo común registrada al admitir al socio (per_verificacion_vinculo).
+message VerificacionVinculoResumen {
+  string verificacion_vinculo_id = 1;
+  string vinculo_id = 2;
+  string tipo_vinculo = 3;
+  string evidencia = 4;
+  string archivo_evidencia_id = 5;
+  string archivo_solicitud_id = 6;
+  string certificado_por = 7;
+  string fecha = 8;
+  string proxima_revision = 9;
+}
+
+// Resumen del socio admitido y su primer asiento histórico en estado ACTIVO.
+message SocioResumen {
+  string socio_id = 1;
+  string persona_id = 2;
+  string numero_socio = 3;
+  string fecha_ingreso = 4;
+  string estado = 5;
+  bool es_fundador = 6;
+  string hist_id = 7;
+  string resolucion_id = 8;
+  VerificacionVinculoResumen verificacion_vinculo = 9;
+}
+
+// Respuesta de admisión de socio (CA-1, CA-2, CA-4, CA-5).
+message AdmitirSocioRespuesta {
+  bool exito = 1;
+  SocioResumen socio = 2;
+  string aviso_oficial_cumplimiento = 3;
+  sicafin.comun.v1.Error error = 4;
+}
+
+// Servicio gRPC del módulo D3 Socios (CU-D3.1, CU-D3.2 y CU-D3.3).
 service ServicioSocios {
   rpc OtorgarConsentimiento (OtorgarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
   rpc RevocarConsentimiento (RevocarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
@@ -259,4 +307,5 @@ service ServicioSocios {
   rpc BuscarPersona (BuscarPersonaSolicitud) returns (BuscarPersonaRespuesta);
   rpc RegistrarPersona (RegistrarPersonaSolicitud) returns (RegistrarPersonaRespuesta);
   rpc ActualizarContactosPersona (ActualizarContactosPersonaSolicitud) returns (ActualizarContactosPersonaRespuesta);
+  rpc AdmitirSocio (AdmitirSocioSolicitud) returns (AdmitirSocioRespuesta);
 }

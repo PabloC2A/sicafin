@@ -8,12 +8,14 @@ using SICAFIN.Contratos.D3;
 namespace SICAFIN.Servicio.Modulos.D3;
 
 /// <summary>
-/// Adaptador gRPC del módulo D3 Socios (<c>SCRUM-39 / CU-D3.1</c> y <c>SCRUM-40 / CU-D3.2</c>);
-/// valida la sintaxis de transporte y delega la lógica transaccional en la capa de Aplicación.
+/// Adaptador gRPC del módulo D3 Socios (<c>SCRUM-39 / CU-D3.1</c>, <c>SCRUM-40 / CU-D3.2</c> y
+/// <c>SCRUM-41 / CU-D3.3</c>); valida la sintaxis de transporte y delega la lógica transaccional en
+/// la capa de Aplicación.
 /// </summary>
 public sealed class SociosGrpc(
     ServicioRegistrarConsentimientoDeDatos servicioConsentimientos,
-    ServicioRegistrarPersona servicioPersonas) : ServicioSocios.ServicioSociosBase
+    ServicioRegistrarPersona servicioPersonas,
+    ServicioAdmitirSocio? servicioAdmitirSocio = null) : ServicioSocios.ServicioSociosBase
 {
     /// <summary>Registra el otorgamiento de consentimiento con respaldo digital firmado (CA-1).</summary>
     public override Task<ConsentimientoDatosRespuesta> OtorgarConsentimiento(
@@ -394,6 +396,124 @@ public sealed class SociosGrpc(
         };
     }
 
+    /// <summary>Admite una persona natural como socio activo con vínculo común verificado (SCRUM-41).</summary>
+    public override async Task<AdmitirSocioRespuesta> AdmitirSocio(
+        AdmitirSocioSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioAdmitirSocio(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor?.Trim(), "D", out var comandoId))
+        {
+            return RespuestaAdmitirSocioError("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!Guid.TryParseExact(request.PersonaId?.Trim(), "D", out var personaId))
+        {
+            return RespuestaAdmitirSocioError("E-PER-PERSONA-REQUERIDA", "El identificador de la persona no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!Guid.TryParseExact(request.ResolucionId?.Trim(), "D", out var resolucionId))
+        {
+            return RespuestaAdmitirSocioError("E-PER-RESOLUCION-REQUERIDA", "El identificador de la resolución del órgano directivo no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!TryParsearGuidOpcional(request.VinculoId, out var vinculoId))
+        {
+            return RespuestaAdmitirSocioError("E-PER-VINCULO-REQUERIDO", "El identificador del vínculo común no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!TryParsearGuidOpcional(request.CertificadoPorDignatarioId, out var certificadoPorId))
+        {
+            return RespuestaAdmitirSocioError("E-PER-DIGNATARIO-CERTIFICADOR", "El identificador del dignatario certificador no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!TryParsearFechaOpcional(request.FechaSolicitud, out var fechaSolicitud))
+        {
+            return RespuestaAdmitirSocioError("E-PER-FECHA-SOLICITUD", "La fecha de solicitud debe expresarse en formato AAAA-MM-DD.", esTecnico: false);
+        }
+
+        var solicitudArchivo = ParsearArchivoAdmision(
+            request.Solicitud,
+            "E-PER-SOLICITUD-REQUERIDA",
+            "Debe adjuntar la solicitud de ingreso firmada del aspirante a socio.");
+        if (solicitudArchivo.CodigoError is not null)
+        {
+            return RespuestaAdmitirSocioError(solicitudArchivo.CodigoError, solicitudArchivo.MensajeError!, esTecnico: false);
+        }
+
+        var evidenciaArchivo = ParsearArchivoAdmision(
+            request.Evidencia,
+            "E-PER-EVIDENCIA-REQUERIDA",
+            "Debe adjuntar la evidencia del vínculo común del aspirante a socio.");
+        if (evidenciaArchivo.CodigoError is not null)
+        {
+            return RespuestaAdmitirSocioError(evidenciaArchivo.CodigoError, evidenciaArchivo.MensajeError!, esTecnico: false);
+        }
+
+        var comando = new AdmitirSocioComando(
+            comandoId,
+            personaId,
+            solicitudArchivo.Archivo,
+            evidenciaArchivo.Archivo,
+            resolucionId,
+            vinculoId,
+            certificadoPorId,
+            string.IsNullOrWhiteSpace(request.DescripcionEvidencia) ? null : request.DescripcionEvidencia,
+            fechaSolicitud,
+            request.EsFundador);
+
+        var respuesta = await servicio
+            .AdmitirParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            var codigo = respuesta.Error?.Codigo ?? "E-PER-ADMISION";
+            var mensaje = respuesta.Error?.Mensaje ?? "No se pudo admitir al socio.";
+            var esTecnico = respuesta.Error?.EsTecnico ?? false;
+
+            return new AdmitirSocioRespuesta
+            {
+                Exito = false,
+                AvisoOficialCumplimiento = ServicioAdmitirSocio.ObtenerAvisoOficialCumplimiento(codigo) ?? string.Empty,
+                Error = CrearError(codigo, mensaje, esTecnico),
+            };
+        }
+
+        var s = respuesta.Datos;
+        return new AdmitirSocioRespuesta
+        {
+            Exito = true,
+            Socio = new SocioResumen
+            {
+                SocioId = s.SocioId.ToString("D"),
+                PersonaId = s.PersonaId.ToString("D"),
+                NumeroSocio = s.NumeroSocio,
+                FechaIngreso = s.FechaIngreso.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Estado = s.Estado,
+                EsFundador = s.EsFundador,
+                HistId = s.HistId.ToString("D"),
+                ResolucionId = s.ResolucionId.ToString("D"),
+                VerificacionVinculo = new VerificacionVinculoResumen
+                {
+                    VerificacionVinculoId = s.VerificacionVinculo.VerificacionVinculoId.ToString("D"),
+                    VinculoId = s.VerificacionVinculo.VinculoId.ToString("D"),
+                    TipoVinculo = s.VerificacionVinculo.TipoVinculo,
+                    Evidencia = s.VerificacionVinculo.Evidencia,
+                    ArchivoEvidenciaId = s.VerificacionVinculo.ArchivoEvidenciaId.ToString("D"),
+                    ArchivoSolicitudId = s.VerificacionVinculo.ArchivoSolicitudId.ToString("D"),
+                    CertificadoPor = s.VerificacionVinculo.CertificadoPor.ToString("D"),
+                    Fecha = s.VerificacionVinculo.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    ProximaRevision = s.VerificacionVinculo.ProximaRevision.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                },
+            },
+        };
+    }
+
     private static async Task<ConsentimientoDatosRespuesta> EjecutarAsync(
         string? comandoIdTexto,
         string? personaIdTexto,
@@ -460,6 +580,80 @@ public sealed class SociosGrpc(
             Exito = false,
             Error = CrearError(codigo, mensaje, esTecnico),
         };
+
+    private static AdmitirSocioRespuesta RespuestaAdmitirSocioError(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private ServicioAdmitirSocio ResolverServicioAdmitirSocio(ServerCallContext context)
+    {
+        if (servicioAdmitirSocio is not null)
+        {
+            return servicioAdmitirSocio;
+        }
+
+        try
+        {
+            var resuelto = context.GetHttpContext()?.RequestServices?.GetService<ServicioAdmitirSocio>();
+            if (resuelto is not null)
+            {
+                return resuelto;
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Invocación directa sin HttpContext en pruebas unitarias.
+        }
+
+        throw new InvalidOperationException("El servicio ServicioAdmitirSocio no está configurado.");
+    }
+
+    private static (ArchivoAdmisionEntrada? Archivo, string? CodigoError, string? MensajeError) ParsearArchivoAdmision(
+        ArchivoRespaldoSolicitud? proto,
+        string codigoFaltante,
+        string mensajeFaltante)
+    {
+        if (proto is null)
+        {
+            return (null, codigoFaltante, mensajeFaltante);
+        }
+
+        var respaldo = ParsearRespaldoProto(proto);
+        if (respaldo.CodigoError is not null || respaldo.Respaldo is null)
+        {
+            return (null, respaldo.CodigoError ?? codigoFaltante, respaldo.MensajeError ?? mensajeFaltante);
+        }
+
+        var r = respaldo.Respaldo;
+        return (
+            new ArchivoAdmisionEntrada(
+                r.Nombre,
+                r.Clasificacion,
+                r.Contenido ?? ReadOnlyMemory<byte>.Empty,
+                r.PoliticaRetencionId,
+                string.IsNullOrWhiteSpace(r.Huella) ? null : r.Huella,
+                r.TamanoBytes > 0 ? r.TamanoBytes : null,
+                r.ConservarHasta,
+                string.IsNullOrWhiteSpace(r.TipoDocumental) ? null : r.TipoDocumental),
+            null,
+            null);
+    }
+
+    private static bool TryParsearGuidOpcional(string? texto, out Guid? valor)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            valor = null;
+            return true;
+        }
+
+        var ok = Guid.TryParseExact(texto.Trim(), "D", out var parsed) && parsed != Guid.Empty;
+        valor = ok ? parsed : null;
+        return ok;
+    }
 
     private static Error CrearError(string codigo, string mensaje, bool esTecnico) =>
         new()
