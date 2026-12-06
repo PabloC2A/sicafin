@@ -1,4 +1,4 @@
-syntax = "proto3";
+﻿syntax = "proto3";
 
 package sicafin.d5.v1;
 
@@ -473,7 +473,106 @@ message ConcederCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Contrato gRPC del módulo D5 Originación de crédito (SCRUM-67 / CU-D5.1, SCRUM-68 / CU-D5.2, SCRUM-69 / CU-D5.3, SCRUM-70 / CU-D5.4 y SCRUM-72 / CU-D5.5).
+// Canales permitidos para ejecutar el desembolso de un crédito (SCRUM-73 / CU-D5.6).
+enum CanalDesembolsoContrato {
+  CANAL_DESEMBOLSO_NO_ESPECIFICADO = 0;
+  CANAL_DESEMBOLSO_CUENTA_AHORRO = 1;
+  CANAL_DESEMBOLSO_ORDEN_PAGO = 2;
+  CANAL_DESEMBOLSO_EFECTIVO = 3;
+}
+
+// Datos de formulario de licitud de fondos cuando el desembolso en efectivo alcanza UMBRAL_LICITUD (SCRUM-73 / R-02).
+message FormularioLicitudDesembolsoEntradaContrato {
+  string beneficiario_final = 1;
+  string origen_fondos = 2;
+  string destino_fondos = 3;
+  string forma = 4;
+  string archivo_id = 5;
+}
+
+// Solicitud para desembolsar un crédito concedido (SCRUM-73 / CU-D5.6).
+message DesembolsarCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  CanalDesembolsoContrato canal_desembolso = 3;
+  string cuenta_ahorro_id = 4;
+  string turno_id = 5;
+  string cuenta_institucional_id = 6;
+  string evidencia_orden_pago = 7;
+  int64 otros_descuentos_centavos = 8;
+  int64 monto_adicional_novacion_centavos = 9;
+  string solicitud_aprobacion_id = 10;
+  string aprobado_por = 11;
+  string documento_soporte = 12;
+  FormularioLicitudDesembolsoEntradaContrato formulario_licitud = 13;
+}
+
+// Proyección consolidada del desembolso registrado o de la solicitud pendiente de doble firma (SCRUM-73 / CU-D5.6).
+message DesembolsoCreditoContrato {
+  bool pendiente_doble_firma = 1;
+  string solicitud_aprobacion_id = 2;
+  string intencion_financiera_id = 3;
+  string credito_id = 4;
+  string desembolso_id = 5;
+  string transaccion_id = 6;
+  string comprobante = 7;
+  string asiento_id = 8;
+  string numero_asiento = 9;
+  string cuenta_ahorro_id = 10;
+  string numero_cuenta = 11;
+  string movimiento_ahorro_id = 12;
+  string movimiento_bancario_id = 13;
+  string cuenta_institucional_id = 14;
+  string evidencia_orden_pago = 15;
+  string alerta_lavado_id = 16;
+  string formulario_licitud_id = 17;
+  CanalDesembolsoContrato canal_desembolso = 18;
+  string estado_credito = 19;
+  string fecha_desembolso = 20;
+  int64 tasa_maxima_aplicada_millonesimas = 21;
+  int64 valor_bruto_centavos = 22;
+  int64 pct_retencion_reserva_millonesimas = 23;
+  int64 valor_retenido_reserva_centavos = 24;
+  int64 otros_descuentos_centavos = 25;
+  int64 valor_neto_centavos = 26;
+  int64 saldo_capital_centavos = 27;
+  int64 saldo_cuenta_resultante_centavos = 28;
+}
+
+// Respuesta de desembolso de crédito (SCRUM-73 / CU-D5.6).
+message DesembolsarCreditoRespuesta {
+  bool exito = 1;
+  DesembolsoCreditoContrato desembolso = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para anular un crédito concedido antes del desembolso liberando bloqueos de garantes (SCRUM-73 / CU-D5.6 CA-3).
+message AnularCreditoConcedidoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  string motivo = 3;
+}
+
+// Proyección de anulación de crédito concedido (SCRUM-73 / CU-D5.6 CA-3).
+message CreditoAnuladoContrato {
+  string credito_id = 1;
+  string numero_operacion = 2;
+  string estado_credito = 3;
+  string fecha_anulacion = 4;
+  string motivo = 5;
+  int32 bloqueos_liberados = 6;
+  int64 monto_bloqueos_liberados_centavos = 7;
+  repeated string bloqueos_liberados_ids = 8;
+}
+
+// Respuesta de anulación de crédito concedido (SCRUM-73 / CU-D5.6 CA-3).
+message AnularCreditoConcedidoRespuesta {
+  bool exito = 1;
+  CreditoAnuladoContrato credito = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Contrato gRPC del módulo D5 Originación de crédito (SCRUM-67 / CU-D5.1, SCRUM-68 / CU-D5.2, SCRUM-69 / CU-D5.3, SCRUM-70 / CU-D5.4, SCRUM-72 / CU-D5.5 y SCRUM-73 / CU-D5.6).
 service ServicioCredito {
   rpc PresentarSolicitudCredito (PresentarSolicitudCreditoSolicitud) returns (PresentarSolicitudCreditoRespuesta);
   rpc ConsultarExpediente (ConsultarExpedienteSolicitud) returns (ConsultarExpedienteRespuesta);
@@ -483,4 +582,6 @@ service ServicioCredito {
   rpc PresentarSolicitudAComite (PresentarSolicitudAComiteSolicitud) returns (PresentarSolicitudAComiteRespuesta);
   rpc ResolverSolicitudEnComite (ResolverSolicitudEnComiteSolicitud) returns (ResolverSolicitudEnComiteRespuesta);
   rpc ConcederCredito (ConcederCreditoSolicitud) returns (ConcederCreditoRespuesta);
+  rpc DesembolsarCredito (DesembolsarCreditoSolicitud) returns (DesembolsarCreditoRespuesta);
+  rpc AnularCreditoConcedido (AnularCreditoConcedidoSolicitud) returns (AnularCreditoConcedidoRespuesta);
 }

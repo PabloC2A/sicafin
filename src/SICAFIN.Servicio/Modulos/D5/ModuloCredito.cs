@@ -1,18 +1,28 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.D11;
 using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.D4;
 using SICAFIN.Aplicacion.D5;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.Ahorro;
+using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
 using SICAFIN.Aplicacion.Puertos.Credito;
 using SICAFIN.Aplicacion.Puertos.NormasYParametros;
+using SICAFIN.Aplicacion.Puertos.PrevencionDeLavado;
+using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
+using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
+using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 using SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 using SICAFIN.Infraestructura.Datos.Repositorios.OriginacionDeCredito;
 using SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
+using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionDeLavado;
+using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
 using SICAFIN.Servicio.Host;
@@ -62,6 +72,19 @@ public sealed class ModuloCredito : IModuloServicio
         servicios.TryAddScoped<ISesionRepositorio, SesionRepositorio>();
         servicios.AddScoped<ISolicitudCreditoRepositorio, SolicitudCreditoRepositorio>();
         servicios.AddScoped<ICreditoRepositorio, CreditoRepositorio>();
+        servicios.AddScoped<IDesembolsoCreditoRepositorio, DesembolsoCreditoRepositorio>();
+        servicios.TryAddScoped<ICuentaAhorroRepositorio, CuentaAhorroRepositorio>();
+        servicios.TryAddScoped<IBloqueoAhorroRepositorio, BloqueoAhorroRepositorio>();
+        servicios.TryAddScoped<ITurnoCajaRepositorio, TurnoCajaRepositorio>();
+        servicios.TryAddScoped<IAsientoContableRepositorio, AsientoContableRepositorio>();
+        servicios.TryAddScoped<ITransaccionRepositorio, TransaccionRepositorio>();
+        servicios.TryAddScoped<Contabilizar>();
+        servicios.TryAddScoped<ILimitesNormativosRepositorio, LimitesNormativosRepositorio>();
+        servicios.TryAddScoped<VerificarLimites>();
+        servicios.TryAddScoped<IControlLavadoRepositorio, ControlLavadoRepositorio>();
+        servicios.TryAddScoped<IAlertaLavadoRepositorio, AlertaLavadoRepositorio>();
+        servicios.TryAddScoped<IFormularioLicitudRepositorio, FormularioLicitudRepositorio>();
+        servicios.TryAddScoped<ServicioControlLavadoEnEfectivo>();
         servicios.AddScoped<IDocumentoCreditoRepositorio, DocumentoCreditoRepositorio>();
         servicios.AddScoped<IExpedienteCreditoRepositorio, ExpedienteCreditoRepositorio>();
         servicios.AddScoped<IAnalisisCreditoRepositorio, AnalisisCreditoRepositorio>();
@@ -71,6 +94,7 @@ public sealed class ModuloCredito : IModuloServicio
         servicios.AddScoped<ServicioAnalizarCapacidadDePago>();
         servicios.AddScoped<ServicioResolverSolicitudEnComite>();
         servicios.AddScoped<ServicioConcederCredito>();
+        servicios.AddScoped<ServicioDesembolsarCredito>();
     }
 
     /// <inheritdoc />

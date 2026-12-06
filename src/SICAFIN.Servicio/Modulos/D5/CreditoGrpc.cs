@@ -19,7 +19,8 @@ public sealed class CreditoGrpc(
     ServicioRecibirSolicitudDeCredito? servicioRecibirSolicitud = null,
     ServicioAnalizarCapacidadDePago? servicioAnalizarCapacidad = null,
     ServicioResolverSolicitudEnComite? servicioResolverEnComite = null,
-    ServicioConcederCredito? servicioConcederCredito = null)
+    ServicioConcederCredito? servicioConcederCredito = null,
+    ServicioDesembolsarCredito? servicioDesembolsarCredito = null)
     : ServicioCredito.ServicioCreditoBase
 {
     private readonly ServicioCompletarExpedienteDeCredito _servicio =
@@ -32,6 +33,8 @@ public sealed class CreditoGrpc(
     private readonly ServicioResolverSolicitudEnComite? _servicioResolverEnComite = servicioResolverEnComite;
 
     private readonly ServicioConcederCredito? _servicioConcederCredito = servicioConcederCredito;
+
+    private readonly ServicioDesembolsarCredito? _servicioDesembolsarCredito = servicioDesembolsarCredito;
 
     /// <summary>Recibe una solicitud de crédito, abre su expediente y devuelve los documentos por entregar (<c>CU-D5.1</c>).</summary>
     public override async Task<PresentarSolicitudCreditoRespuesta> PresentarSolicitudCredito(
@@ -963,6 +966,244 @@ public sealed class CreditoGrpc(
         };
     }
 
+    /// <summary>Desembolsa un crédito concedido aplicando tasa máxima vigente, control RESU/PLA, R-01 y R-03 (<c>CU-D5.6</c>).</summary>
+    public override async Task<DesembolsarCreditoRespuesta> DesembolsarCredito(
+        DesembolsarCreditoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioDesembolsarCredito is null)
+        {
+            return FalloDesembolsarCredito(
+                "E-CRE-SERVICIO-NO-DISPONIBLE",
+                "El servicio de desembolso de crédito no está configurado.",
+                true);
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloDesembolsarCredito(
+                "E-COM-COMANDO-ID",
+                "El identificador del comando no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuid(request.CreditoId, out var creditoId))
+        {
+            return FalloDesembolsarCredito(
+                "E-CRE-CREDITO-ID",
+                "El identificador del crédito no tiene el formato UUID requerido.",
+                false);
+        }
+
+        var canalTexto = MapearCanalDesembolsoATexto(request.CanalDesembolso);
+        if (canalTexto is null)
+        {
+            return FalloDesembolsarCredito(
+                "E-CRE-CANAL-DESEMBOLSO",
+                "Debe especificar un canal de desembolso válido.",
+                false);
+        }
+
+        if (!IntentarParsearUuidOpcional(request.CuentaAhorroId, out var cuentaAhorroId))
+        {
+            return FalloDesembolsarCredito(
+                "E-AHO-CUENTA-ID",
+                "El identificador de la cuenta de ahorro no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuidOpcional(request.TurnoId, out var turnoId))
+        {
+            return FalloDesembolsarCredito(
+                "E-TES-TURNO-ID",
+                "El identificador del turno de caja no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuidOpcional(request.CuentaInstitucionalId, out var cuentaInstitucionalId))
+        {
+            return FalloDesembolsarCredito(
+                "E-TES-CUENTA-INST-ID",
+                "El identificador de la cuenta institucional no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuidOpcional(request.SolicitudAprobacionId, out var solicitudAprobacionId))
+        {
+            return FalloDesembolsarCredito(
+                "E-TES-013",
+                "El identificador de la solicitud de aprobación no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuidOpcional(request.AprobadoPor, out var aprobadoPor))
+        {
+            return FalloDesembolsarCredito(
+                "E-TES-013",
+                "El identificador del supervisor aprobador no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (request.OtrosDescuentosCentavos < 0 || request.MontoAdicionalNovacionCentavos < 0)
+        {
+            return FalloDesembolsarCredito(
+                "E-CRE-DESCUENTOS-INVALIDOS",
+                "Los descuentos y montos adicionales no pueden ser negativos.",
+                false);
+        }
+
+        SICAFIN.Aplicacion.D11.DatosFormularioLicitudEntrada? formularioLicitud = null;
+        if (request.FormularioLicitud is { } form)
+        {
+            if (!IntentarParsearUuidOpcional(form.ArchivoId, out var archivoLicitudId))
+            {
+                return FalloDesembolsarCredito(
+                    "E-CMP-ARCHIVO-ID",
+                    "El identificador del archivo del formulario de licitud no tiene el formato UUID requerido.",
+                    false);
+            }
+
+            formularioLicitud = new SICAFIN.Aplicacion.D11.DatosFormularioLicitudEntrada(
+                form.BeneficiarioFinal,
+                form.OrigenFondos,
+                form.DestinoFondos,
+                form.Forma,
+                archivoLicitudId);
+        }
+
+        var comando = new DesembolsarCreditoComando(
+            comandoId,
+            creditoId,
+            canalTexto,
+            cuentaAhorroId,
+            turnoId,
+            cuentaInstitucionalId,
+            string.IsNullOrWhiteSpace(request.EvidenciaOrdenPago) ? null : request.EvidenciaOrdenPago,
+            request.OtrosDescuentosCentavos,
+            request.MontoAdicionalNovacionCentavos,
+            solicitudAprobacionId,
+            aprobadoPor,
+            string.IsNullOrWhiteSpace(request.DocumentoSoporte) ? null : request.DocumentoSoporte,
+            formularioLicitud);
+
+        var respuesta = await _servicioDesembolsarCredito
+            .DesembolsarParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloDesembolsarCredito(
+                respuesta.Error?.Codigo ?? "E-CRE-DESEMBOLSO",
+                respuesta.Error?.Mensaje ?? "No se pudo desembolsar el crédito.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var d = respuesta.Datos;
+        return new DesembolsarCreditoRespuesta
+        {
+            Exito = true,
+            Desembolso = new DesembolsoCreditoContrato
+            {
+                PendienteDobleFirma = d.PendienteDobleFirma,
+                SolicitudAprobacionId = d.SolicitudAprobacionId?.ToString("D") ?? string.Empty,
+                IntencionFinancieraId = d.IntencionFinancieraId?.ToString("D") ?? string.Empty,
+                CreditoId = d.CreditoId.ToString("D"),
+                DesembolsoId = d.DesembolsoId?.ToString("D") ?? string.Empty,
+                TransaccionId = d.TransaccionId?.ToString("D") ?? string.Empty,
+                Comprobante = d.Comprobante ?? string.Empty,
+                AsientoId = d.AsientoId?.ToString("D") ?? string.Empty,
+                NumeroAsiento = d.NumeroAsiento ?? string.Empty,
+                CuentaAhorroId = d.CuentaAhorroId.ToString("D"),
+                NumeroCuenta = d.NumeroCuenta,
+                MovimientoAhorroId = d.MovimientoAhorroId?.ToString("D") ?? string.Empty,
+                MovimientoBancarioId = d.MovimientoBancarioId?.ToString("D") ?? string.Empty,
+                CuentaInstitucionalId = d.CuentaInstitucionalId?.ToString("D") ?? string.Empty,
+                EvidenciaOrdenPago = d.EvidenciaOrdenPago ?? string.Empty,
+                AlertaLavadoId = d.AlertaLavadoId?.ToString("D") ?? string.Empty,
+                FormularioLicitudId = d.FormularioLicitudId?.ToString("D") ?? string.Empty,
+                CanalDesembolso = MapearCanalDesembolsoAContrato(d.CanalDesembolso),
+                EstadoCredito = d.EstadoCredito,
+                FechaDesembolso = d.FechaDesembolso?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+                TasaMaximaAplicadaMillonesimas = d.TasaMaximaAplicadaMillonesimas ?? 0L,
+                ValorBrutoCentavos = d.ValorBrutoCentavos,
+                PctRetencionReservaMillonesimas = d.PctRetencionReservaMillonesimas,
+                ValorRetenidoReservaCentavos = d.ValorRetenidoReservaCentavos,
+                OtrosDescuentosCentavos = d.OtrosDescuentosCentavos,
+                ValorNetoCentavos = d.ValorNetoCentavos,
+                SaldoCapitalCentavos = d.SaldoCapitalCentavos,
+                SaldoCuentaResultanteCentavos = d.SaldoCuentaResultanteCentavos,
+            },
+        };
+    }
+
+    /// <summary>Anula un crédito concedido antes del desembolso liberando el ahorro bloqueado de garantes (<c>CU-D5.6 CA-3</c>).</summary>
+    public override async Task<AnularCreditoConcedidoRespuesta> AnularCreditoConcedido(
+        AnularCreditoConcedidoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioDesembolsarCredito is null)
+        {
+            return FalloAnularCredito(
+                "E-CRE-SERVICIO-NO-DISPONIBLE",
+                "El servicio de desembolso de crédito no está configurado.",
+                true);
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloAnularCredito(
+                "E-COM-COMANDO-ID",
+                "El identificador del comando no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuid(request.CreditoId, out var creditoId))
+        {
+            return FalloAnularCredito(
+                "E-CRE-CREDITO-ID",
+                "El identificador del crédito no tiene el formato UUID requerido.",
+                false);
+        }
+
+        var comando = new AnularCreditoConcedidoComando(comandoId, creditoId, request.Motivo);
+        var respuesta = await _servicioDesembolsarCredito
+            .AnularCreditoParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloAnularCredito(
+                respuesta.Error?.Codigo ?? "E-CRE-ANULACION",
+                respuesta.Error?.Mensaje ?? "No se pudo anular el crédito concedido.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var d = respuesta.Datos;
+        var contrato = new CreditoAnuladoContrato
+        {
+            CreditoId = d.CreditoId.ToString("D"),
+            NumeroOperacion = d.NumeroOperacion,
+            EstadoCredito = d.EstadoCredito,
+            FechaAnulacion = d.FechaAnulacion.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Motivo = d.Motivo,
+            BloqueosLiberados = d.BloqueosLiberados,
+            MontoBloqueosLiberadosCentavos = d.MontoBloqueosLiberadosCentavos,
+        };
+        contrato.BloqueosLiberadosIds.AddRange(d.BloqueosLiberadosIds.Select(static id => id.ToString("D")));
+
+        return new AnularCreditoConcedidoRespuesta
+        {
+            Exito = true,
+            Credito = contrato,
+        };
+    }
+
     private static RequisitoDocumentalContrato MapearRequisitoAContrato(RequisitoDocumentalDto r) =>
         new()
         {
@@ -1157,6 +1398,55 @@ public sealed class CreditoGrpc(
         };
 
     private static AdjuntarDocumentoRespuesta FalloAdjuntarDocumento(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static bool IntentarParsearUuidOpcional(string? texto, out Guid? valor)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            valor = null;
+            return true;
+        }
+
+        if (IntentarParsearUuid(texto, out var parsed))
+        {
+            valor = parsed;
+            return true;
+        }
+
+        valor = null;
+        return false;
+    }
+
+    private static string? MapearCanalDesembolsoATexto(CanalDesembolsoContrato canal) => canal switch
+    {
+        CanalDesembolsoContrato.CanalDesembolsoNoEspecificado => "CUENTA_AHORRO",
+        CanalDesembolsoContrato.CanalDesembolsoCuentaAhorro => "CUENTA_AHORRO",
+        CanalDesembolsoContrato.CanalDesembolsoOrdenPago => "ORDEN_PAGO",
+        CanalDesembolsoContrato.CanalDesembolsoEfectivo => "EFECTIVO",
+        _ => null,
+    };
+
+    private static CanalDesembolsoContrato MapearCanalDesembolsoAContrato(string canal) => canal switch
+    {
+        "CUENTA_AHORRO" => CanalDesembolsoContrato.CanalDesembolsoCuentaAhorro,
+        "ORDEN_PAGO" => CanalDesembolsoContrato.CanalDesembolsoOrdenPago,
+        "EFECTIVO" => CanalDesembolsoContrato.CanalDesembolsoEfectivo,
+        _ => CanalDesembolsoContrato.CanalDesembolsoNoEspecificado,
+    };
+
+    private static DesembolsarCreditoRespuesta FalloDesembolsarCredito(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static AnularCreditoConcedidoRespuesta FalloAnularCredito(string codigo, string mensaje, bool esTecnico) =>
         new()
         {
             Exito = false,

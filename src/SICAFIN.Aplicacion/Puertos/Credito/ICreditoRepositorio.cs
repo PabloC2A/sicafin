@@ -54,4 +54,16 @@ public interface ICreditoRepositorio
         ITransaccionUnidadDeTrabajo transaccion,
         SICAFIN.Dominio.Credito.Credito credito,
         CancellationToken ct = default);
+
+    /// <summary>Actualiza estado, fecha de desembolso, tasa máxima aplicada y saldo de capital tras desembolsar (<c>SCRUM-73</c>).</summary>
+    Task ActualizarEstadoDesembolso(
+        ITransaccionUnidadDeTrabajo transaccion,
+        SICAFIN.Dominio.Credito.Credito credito,
+        CancellationToken ct = default);
+
+    /// <summary>Actualiza el estado del crédito a <c>CANCELADO</c> tras su anulación sin desembolso (<c>SCRUM-73 CA-3</c>).</summary>
+    Task ActualizarEstadoAnulado(
+        ITransaccionUnidadDeTrabajo transaccion,
+        SICAFIN.Dominio.Credito.Credito credito,
+        CancellationToken ct = default);
 }

@@ -5,6 +5,151 @@ using SICAFIN.Dominio.ProductosYAhorro;
 
 namespace SICAFIN.Dominio.Credito;
 
+/// <summary>Canales permitidos para ejecutar el desembolso de un crédito (<c>SCRUM-73 / CU-D5.6</c>).</summary>
+public enum CanalDesembolsoCredito
+{
+    /// <summary>Acreditación directa del neto en la cuenta de ahorro a la vista del socio.</summary>
+    CuentaAhorro,
+
+    /// <summary>Orden de pago no en efectivo desde cuenta institucional ante umbral RESU (<c>DEC-76</c>).</summary>
+    OrdenPagoNoEfectivo,
+
+    /// <summary>Entrega en efectivo por caja con turno abierto (<c>R-01</c>) y control PLA (<c>EFECTIVO_MAXIMO</c>).</summary>
+    Efectivo,
+}
+
+/// <summary>
+/// Registro de desembolso vinculado a un crédito vigente (<c>cre_desembolso</c>; <c>SCRUM-73 / CU-D5.6</c>).
+/// </summary>
+public sealed class DesembolsoCredito
+{
+    private DesembolsoCredito(
+        Guid desembolsoId,
+        Guid creditoId,
+        Guid transaccionId,
+        Guid cuentaAhorroId,
+        Dinero valorBruto,
+        Tasa pctRetencionReserva,
+        Dinero valorRetenidoReserva,
+        Dinero montoAdicionalNovacion,
+        Dinero otrosDescuentos,
+        Dinero valorNeto,
+        DateOnly fecha)
+    {
+        DesembolsoId = desembolsoId;
+        CreditoId = creditoId;
+        TransaccionId = transaccionId;
+        CuentaAhorroId = cuentaAhorroId;
+        ValorBruto = valorBruto;
+        PctRetencionReserva = pctRetencionReserva;
+        ValorRetenidoReserva = valorRetenidoReserva;
+        MontoAdicionalNovacion = montoAdicionalNovacion;
+        OtrosDescuentos = otrosDescuentos;
+        ValorNeto = valorNeto;
+        Fecha = fecha;
+    }
+
+    public Guid DesembolsoId { get; }
+    public Guid CreditoId { get; }
+    public Guid TransaccionId { get; }
+    public Guid CuentaAhorroId { get; }
+    public Dinero ValorBruto { get; }
+    public Tasa PctRetencionReserva { get; }
+    public Dinero ValorRetenidoReserva { get; }
+    public Dinero MontoAdicionalNovacion { get; }
+    public Dinero OtrosDescuentos { get; }
+    public Dinero ValorNeto { get; }
+    public DateOnly Fecha { get; }
+
+    /// <summary>Crea y valida un registro de desembolso para <c>cre_desembolso</c>.</summary>
+    public static Resultado<DesembolsoCredito> Crear(
+        Guid desembolsoId,
+        Guid creditoId,
+        Guid transaccionId,
+        Guid cuentaAhorroId,
+        Dinero valorBruto,
+        Tasa pctRetencionReserva,
+        Dinero otrosDescuentos,
+        Dinero montoAdicionalNovacion,
+        DateOnly fecha)
+    {
+        if (desembolsoId == Guid.Empty || creditoId == Guid.Empty || transaccionId == Guid.Empty || cuentaAhorroId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-CRE-DESEMBOLSO-ID",
+                "El desembolso requiere identificadores válidos de desembolso, crédito, transacción y cuenta.");
+        }
+
+        if (valorBruto.Centavos <= 0)
+        {
+            return Error.Funcional("E-CRE-MONTO-INVALIDO", "El valor bruto del desembolso debe ser mayor que cero.");
+        }
+
+        if (pctRetencionReserva.Millonesimas < 0 || pctRetencionReserva.Millonesimas > 1_000_000L)
+        {
+            return Error.Funcional("E-CRE-ENCAJE-INVALIDO", "El porcentaje de retención de encaje debe estar entre 0 % y 100 %.");
+        }
+
+        if (otrosDescuentos.Centavos < 0 || montoAdicionalNovacion.Centavos < 0)
+        {
+            return Error.Funcional("E-CRE-DESCUENTOS-INVALIDOS", "Los descuentos y montos adicionales no pueden ser negativos.");
+        }
+
+        if (fecha == default)
+        {
+            return Error.Funcional("E-CRE-FECHA-DESEMBOLSO", "La fecha operativa del desembolso es obligatoria.");
+        }
+
+        var valorRetenido = valorBruto.AplicarTasa(pctRetencionReserva);
+        var netoCentavos = valorBruto.Centavos - valorRetenido.Centavos - otrosDescuentos.Centavos + montoAdicionalNovacion.Centavos;
+        if (netoCentavos <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-NETO-INVALIDO",
+                "El valor neto a desembolsar debe ser mayor que cero después de retenciones y descuentos.");
+        }
+
+        return new DesembolsoCredito(
+            desembolsoId,
+            creditoId,
+            transaccionId,
+            cuentaAhorroId,
+            valorBruto,
+            pctRetencionReserva,
+            valorRetenido,
+            montoAdicionalNovacion,
+            otrosDescuentos,
+            Dinero.DeCentavos(netoCentavos),
+            fecha);
+    }
+
+    /// <summary>Reconstruye un desembolso desde persistencia confiable.</summary>
+    public static DesembolsoCredito Reconstruir(
+        Guid desembolsoId,
+        Guid creditoId,
+        Guid transaccionId,
+        Guid cuentaAhorroId,
+        Dinero valorBruto,
+        Tasa pctRetencionReserva,
+        Dinero valorRetenidoReserva,
+        Dinero montoAdicionalNovacion,
+        Dinero otrosDescuentos,
+        Dinero valorNeto,
+        DateOnly fecha) =>
+        new(
+            desembolsoId,
+            creditoId,
+            transaccionId,
+            cuentaAhorroId,
+            valorBruto,
+            pctRetencionReserva,
+            valorRetenidoReserva,
+            montoAdicionalNovacion,
+            otrosDescuentos,
+            valorNeto,
+            fecha);
+}
+
 /// <summary>Estados permitidos por <c>cre_credito.estado</c> (<c>ES-05</c>).</summary>
 public enum EstadoCredito
 {
@@ -336,15 +481,16 @@ public sealed class Credito
     public DateOnly FechaVencimiento { get; }
     public Tasa TasaNominalAnual { get; }
     public Tasa TasaEfectivaAnual { get; }
-    public DateOnly? FechaDesembolso { get; }
-    public Tasa? TasaMaximaAplicada { get; }
-    public Dinero InteresDevengado { get; }
+    public DateOnly? FechaDesembolso { get; private set; }
+    public Tasa? TasaMaximaAplicada { get; private set; }
+    public Dinero InteresDevengado { get; private set; }
     public Dinero InteresEnSuspenso { get; }
-    public Dinero SaldoCapital { get; }
-    public Dinero CapitalVencido { get; }
+    public Dinero SaldoCapital { get; private set; }
+    public Dinero CapitalVencido { get; private set; }
     public int DiasMora { get; }
     public EstadoCarteraCredito EstadoCartera { get; }
-    public EstadoCredito Estado { get; }
+    public EstadoCredito Estado { get; private set; }
+    public DesembolsoCredito? Desembolso { get; private set; }
     public TituloCredito TituloEnCustodia { get; }
     public IReadOnlyList<CuotaCredito> Cuotas => _cuotas;
     public IReadOnlyList<GaranteCredito> Garantes => _garantes;
@@ -604,6 +750,132 @@ public sealed class Credito
             [.. tabla.Cuotas],
             garantesCreados);
     }
+
+    /// <summary>
+    /// Desembolsa el crédito concedido (<c>CONCEDIDO -> VIGENTE</c>; <c>CU-D5.6 / SCRUM-73</c>),
+    /// verificando la tasa máxima vigente del segmento a la fecha de desembolso (<c>CA-5</c>),
+    /// calculando retenciones/encaje y neto (<c>CA-1</c>) e inicializando <see cref="SaldoCapital"/>.
+    /// </summary>
+    public Resultado<DesembolsoCredito> Desembolsar(
+        Guid desembolsoId,
+        Guid transaccionId,
+        Guid cuentaAhorroId,
+        DateOnly fechaDesembolso,
+        SegmentoCredito segmento,
+        Tasa pctRetencionReserva,
+        Dinero? otrosDescuentos = null,
+        Dinero? montoAdicionalNovacion = null)
+    {
+        ArgumentNullException.ThrowIfNull(segmento);
+
+        if (Estado == EstadoCredito.Vigente || FechaDesembolso.HasValue)
+        {
+            return Error.Funcional(
+                "E-CRE-YA-DESEMBOLSADO",
+                "El crédito ya fue desembolsado y se encuentra VIGENTE.");
+        }
+
+        if (Estado != EstadoCredito.Concedido)
+        {
+            return Error.Funcional(
+                "E-CRE-ESTADO-DESEMBOLSO",
+                "Solo se puede desembolsar un crédito en estado CONCEDIDO.");
+        }
+
+        if (fechaDesembolso == default || fechaDesembolso < FechaConcesion)
+        {
+            return Error.Funcional(
+                "E-CRE-FECHA-DESEMBOLSO",
+                "La fecha de desembolso debe ser válida y no puede preceder a la fecha de concesión.");
+        }
+
+        var validacionTasa = segmento.VerificarTasaPermitida(TasaEfectivaAnual, fechaDesembolso);
+        if (validacionTasa.EsFallo)
+        {
+            return Error.Funcional(
+                validacionTasa.Error.Codigo,
+                $"La tasa efectiva anual ({TasaEfectivaAnual}) supera o incumple la tasa máxima vigente del segmento '{segmento.Codigo}' a la fecha {fechaDesembolso:yyyy-MM-dd} ({validacionTasa.Error.Mensaje}).");
+        }
+
+        var desembolsoRes = DesembolsoCredito.Crear(
+            desembolsoId,
+            CreditoId,
+            transaccionId,
+            cuentaAhorroId,
+            Monto,
+            pctRetencionReserva,
+            otrosDescuentos ?? Dinero.Cero,
+            montoAdicionalNovacion ?? Dinero.Cero,
+            fechaDesembolso);
+        if (desembolsoRes.EsFallo)
+        {
+            return desembolsoRes.Error;
+        }
+
+        FechaDesembolso = fechaDesembolso;
+        TasaMaximaAplicada = validacionTasa.Valor;
+        SaldoCapital = Monto;
+        Estado = EstadoCredito.Vigente;
+        Desembolso = desembolsoRes.Valor;
+        return desembolsoRes.Valor;
+    }
+
+    /// <summary>
+    /// Anula un crédito concedido cuando el socio desiste antes del desembolso
+    /// (<c>CONCEDIDO -> CANCELADO</c>; <c>CU-D5.6 CA-1, CA-3</c>).
+    /// </summary>
+    public Resultado Anular(string? motivo = null)
+    {
+        if (Estado == EstadoCredito.Cancelado)
+        {
+            return Error.Funcional(
+                "E-CRE-YA-CANCELADO",
+                "El crédito concedido ya se encuentra CANCELADO.");
+        }
+
+        if (Estado != EstadoCredito.Concedido || FechaDesembolso.HasValue)
+        {
+            return Error.Funcional(
+                "E-CRE-ANULACION-ESTADO",
+                "Solo se puede anular un crédito concedido que aún no ha sido desembolsado.");
+        }
+
+        if (motivo is not null && string.IsNullOrWhiteSpace(motivo))
+        {
+            return Error.Funcional(
+                "E-CRE-MOTIVO-ANULACION",
+                "El motivo de anulación del crédito concedido no puede estar vacío.");
+        }
+
+        Estado = EstadoCredito.Cancelado;
+        SaldoCapital = Dinero.Cero;
+        InteresDevengado = Dinero.Cero;
+        CapitalVencido = Dinero.Cero;
+        return Resultado.Exito();
+    }
+
+    /// <summary>Convierte texto de canal en <see cref="CanalDesembolsoCredito"/>.</summary>
+    public static Resultado<CanalDesembolsoCredito> ParsearCanalDesembolso(string? valor) =>
+        string.IsNullOrWhiteSpace(valor)
+            ? CanalDesembolsoCredito.CuentaAhorro
+            : (valor.Trim().ToUpperInvariant()) switch
+            {
+                "CUENTA_AHORRO" => CanalDesembolsoCredito.CuentaAhorro,
+                "ORDEN_PAGO" or "ORDEN_PAGO_NO_EFECTIVO" or "TRANSFERENCIA" => CanalDesembolsoCredito.OrdenPagoNoEfectivo,
+                "EFECTIVO" => CanalDesembolsoCredito.Efectivo,
+                _ => Error.Funcional(
+                    "E-CRE-CANAL-DESEMBOLSO",
+                    "El canal de desembolso debe ser CUENTA_AHORRO, ORDEN_PAGO o EFECTIVO."),
+            };
+
+    /// <summary>Devuelve el literal canónico de <see cref="CanalDesembolsoCredito"/>.</summary>
+    public static string CanalDesembolsoComoTexto(CanalDesembolsoCredito canal) => canal switch
+    {
+        CanalDesembolsoCredito.CuentaAhorro => "CUENTA_AHORRO",
+        CanalDesembolsoCredito.OrdenPagoNoEfectivo => "ORDEN_PAGO",
+        CanalDesembolsoCredito.Efectivo => "EFECTIVO",
+        _ => throw new InvalidOperationException("Canal de desembolso no soportado."),
+    };
 
     /// <summary>Reconstruye un crédito desde persistencia confiable.</summary>
     public static Credito Reconstruir(

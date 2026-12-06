@@ -176,6 +176,24 @@ public sealed class CreditoRepositorio : ICreditoRepositorio
         ORDER BY garante_id ASC;
         """;
 
+    private const string SqlActualizarEstadoDesembolso = """
+        UPDATE cre_credito
+        SET fecha_desembolso = @fechaDesembolso,
+            tasa_maxima_aplicada = @tasaMaximaAplicada,
+            saldo_capital = @saldoCapital,
+            estado = @estado
+        WHERE credito_id = @creditoId;
+        """;
+
+    private const string SqlActualizarEstadoAnulado = """
+        UPDATE cre_credito
+        SET saldo_capital = 0,
+            interes_devengado = 0,
+            capital_vencido = 0,
+            estado = @estado
+        WHERE credito_id = @creditoId;
+        """;
+
     /// <summary>Inicializa el repositorio garantizando el registro de manejadores de tipo SQLite.</summary>
     public CreditoRepositorio() => ManejadoresDeTipo.Registrar();
 
@@ -402,6 +420,49 @@ public sealed class CreditoRepositorio : ICreditoRepositorio
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
         }
+    }
+
+    /// <inheritdoc />
+    public Task ActualizarEstadoDesembolso(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Dominio.Credito.Credito credito,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(credito);
+
+        return transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+            SqlActualizarEstadoDesembolso,
+            new
+            {
+                creditoId = credito.CreditoId,
+                fechaDesembolso = credito.FechaDesembolso,
+                tasaMaximaAplicada = credito.TasaMaximaAplicada?.Millonesimas,
+                saldoCapital = credito.SaldoCapital.Centavos,
+                estado = credito.EstadoComoTexto(),
+            },
+            transaccion.Transaccion,
+            cancellationToken: ct));
+    }
+
+    /// <inheritdoc />
+    public Task ActualizarEstadoAnulado(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Dominio.Credito.Credito credito,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(credito);
+
+        return transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+            SqlActualizarEstadoAnulado,
+            new
+            {
+                creditoId = credito.CreditoId,
+                estado = credito.EstadoComoTexto(),
+            },
+            transaccion.Transaccion,
+            cancellationToken: ct));
     }
 
     private static async Task<Dominio.Credito.Credito> MaterializarAsync(
