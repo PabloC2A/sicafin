@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
+using SICAFIN.Aplicacion.D11;
 using SICAFIN.Aplicacion.D9;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D9;
@@ -9,14 +10,15 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.D9;
 
 /// <summary>
-/// Adaptador gRPC del módulo D9 Tesorería e inversiones (<c>SCRUM-98 / SCRUM-122</c>);
-/// traduce los mensajes de transporte y delega en <see cref="ServicioConciliarCuentaBancaria"/>
-/// y <see cref="ServicioRegistrarInversion"/> sin acoplarse a <c>SICAFIN.Dominio</c>.
+/// Adaptador gRPC del módulo D9 Tesorería e inversiones (<c>SCRUM-98 / SCRUM-122 / SCRUM-150 / SCRUM-151</c>);
+/// traduce los mensajes de transporte y delega sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
 public sealed class TesoreriaEInversionesGrpc(
     ServicioConciliarCuentaBancaria servicio,
-    ServicioRegistrarInversion? servicioInversion = null)
+    ServicioRegistrarInversion? servicioInversion = null,
+    ServicioRegistrarOrdenDePago? servicioOrdenPago = null,
+    ServicioRegistrarOrdenDeIngreso? servicioOrdenIngreso = null)
     : ServicioTesoreriaEInversiones.ServicioTesoreriaEInversionesBase
 {
     private readonly ServicioConciliarCuentaBancaria _servicio =
@@ -611,4 +613,142 @@ public sealed class TesoreriaEInversionesGrpc(
 
     private static ConsultarInversionRespuesta FalloConsultarInversion(string codigo, string mensaje, bool esTecnico) =>
         new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
+
+    /// <summary>Registra una orden de pago propia en efectivo (<c>CU-D9.5 / SCRUM-150</c>).</summary>
+    public override async Task<RegistrarOrdenPagoRespuesta> RegistrarOrdenPago(
+        RegistrarOrdenPagoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (servicioOrdenPago is null)
+        {
+            return new() { Exito = false, Error = CrearError("E-COM-SERVICIO-NO-CONFIGURADO", "El servicio de órdenes de pago no está configurado.", true) };
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId)
+            || !IntentarParsearUuid(request.PersonaBeneficiarioId, out var personaId)
+            || !IntentarParsearUuidOpcional(request.TurnoId, out var turnoId)
+            || !IntentarParsearUuidOpcional(request.ProveedorId, out var proveedorId)
+            || !IntentarParsearUuidOpcional(request.SolicitudAprobacionId, out var solicitudId)
+            || !IntentarParsearUuidOpcional(request.AprobadoPor, out var aprobadoPor))
+        {
+            return new() { Exito = false, Error = CrearError("E-COM-SOLICITUD", "Revise los identificadores UUID enviados en la orden de pago.", false) };
+        }
+
+        var res = await servicioOrdenPago.RegistrarOrdenPago(
+            new RegistrarOrdenDePagoComando(
+                comandoId,
+                turnoId,
+                personaId,
+                proveedorId,
+                request.BeneficiarioNombre,
+                request.Concepto,
+                request.Monto?.Centavos ?? 0,
+                request.DocumentoSoporte,
+                string.IsNullOrWhiteSpace(request.CodigoCuentaContable) ? null : request.CodigoCuentaContable,
+                solicitudId,
+                aprobadoPor),
+            context.CancellationToken).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new() { Exito = false, Error = CrearError(res.Error.Codigo, res.Error.Mensaje, res.Error.EsTecnico) };
+        }
+
+        var d = res.Datos!;
+        return new RegistrarOrdenPagoRespuesta
+        {
+            Exito = true,
+            PendienteDobleFirma = d.PendienteDobleFirma,
+            SolicitudAprobacionId = d.SolicitudAprobacionId?.ToString("D") ?? string.Empty,
+            IntencionFinancieraId = d.IntencionFinancieraId?.ToString("D") ?? string.Empty,
+            TransaccionId = d.TransaccionId?.ToString("D") ?? string.Empty,
+            Comprobante = d.Comprobante ?? string.Empty,
+            AsientoId = d.AsientoId?.ToString("D") ?? string.Empty,
+            NumeroAsiento = d.NumeroAsiento ?? string.Empty,
+            TurnoId = d.TurnoId.ToString("D"),
+            FechaContable = d.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Monto = new Dinero { Centavos = d.MontoCentavos },
+            SaldoSistemaTurnoResultante = new Dinero { Centavos = d.SaldoSistemaTurnoResultanteCentavos },
+            BeneficiarioNombre = d.BeneficiarioNombre,
+            Concepto = d.Concepto,
+            DocumentoSoporte = d.DocumentoSoporte,
+        };
+    }
+
+    /// <summary>Registra una orden de ingreso propia en efectivo (<c>CU-D9.6 / SCRUM-151</c>).</summary>
+    public override async Task<RegistrarOrdenIngresoRespuesta> RegistrarOrdenIngreso(
+        RegistrarOrdenIngresoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (servicioOrdenIngreso is null)
+        {
+            return new() { Exito = false, Error = CrearError("E-COM-SERVICIO-NO-CONFIGURADO", "El servicio de órdenes de ingreso no está configurado.", true) };
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId)
+            || !IntentarParsearUuid(request.PersonaEntregaId, out var personaId)
+            || !IntentarParsearUuidOpcional(request.TurnoId, out var turnoId)
+            || !IntentarParsearUuidOpcional(request.SocioId, out var socioId)
+            || !IntentarParsearUuidOpcional(request.SolicitudAprobacionId, out var solicitudId)
+            || !IntentarParsearUuidOpcional(request.AprobadoPor, out var aprobadoPor))
+        {
+            return new() { Exito = false, Error = CrearError("E-COM-SOLICITUD", "Revise los identificadores UUID enviados en la orden de ingreso.", false) };
+        }
+
+        DatosFormularioLicitudEntrada? licitud = null;
+        if (request.FormularioLicitud is { } fl)
+        {
+            if (!IntentarParsearUuidOpcional(fl.ArchivoId, out var archivoId))
+            {
+                return new() { Exito = false, Error = CrearError("E-COM-SOLICITUD", "El identificador del archivo de licitud no es válido.", false) };
+            }
+
+            licitud = new DatosFormularioLicitudEntrada(fl.BeneficiarioFinal, fl.OrigenFondos, fl.DestinoFondos, fl.Forma, archivoId);
+        }
+
+        var res = await servicioOrdenIngreso.RegistrarOrdenIngreso(
+            new RegistrarOrdenDeIngresoComando(
+                comandoId,
+                turnoId,
+                personaId,
+                socioId,
+                request.QuienEntregaNombre,
+                request.Concepto,
+                request.Monto?.Centavos ?? 0,
+                string.IsNullOrWhiteSpace(request.DocumentoSoporte) ? null : request.DocumentoSoporte,
+                string.IsNullOrWhiteSpace(request.CodigoCuentaContable) ? null : request.CodigoCuentaContable,
+                solicitudId,
+                aprobadoPor,
+                licitud),
+            context.CancellationToken).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new() { Exito = false, Error = CrearError(res.Error.Codigo, res.Error.Mensaje, res.Error.EsTecnico) };
+        }
+
+        var d = res.Datos!;
+        return new RegistrarOrdenIngresoRespuesta
+        {
+            Exito = true,
+            PendienteDobleFirma = d.PendienteDobleFirma,
+            SolicitudAprobacionId = d.SolicitudAprobacionId?.ToString("D") ?? string.Empty,
+            IntencionFinancieraId = d.IntencionFinancieraId?.ToString("D") ?? string.Empty,
+            TransaccionId = d.TransaccionId?.ToString("D") ?? string.Empty,
+            Comprobante = d.Comprobante ?? string.Empty,
+            AsientoId = d.AsientoId?.ToString("D") ?? string.Empty,
+            NumeroAsiento = d.NumeroAsiento ?? string.Empty,
+            TurnoId = d.TurnoId.ToString("D"),
+            FechaContable = d.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Monto = new Dinero { Centavos = d.MontoCentavos },
+            SaldoSistemaTurnoResultante = new Dinero { Centavos = d.SaldoSistemaTurnoResultanteCentavos },
+            FormularioLicitudId = d.FormularioLicitudId?.ToString("D") ?? string.Empty,
+            QuienEntregaNombre = d.QuienEntregaNombre,
+            Concepto = d.Concepto,
+        };
+    }
 }

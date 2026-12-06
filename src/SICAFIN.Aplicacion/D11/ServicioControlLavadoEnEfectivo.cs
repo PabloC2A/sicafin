@@ -28,7 +28,8 @@ public sealed record EvaluarControlEfectivoComando(
     long MontoCentavos,
     string? DescripcionOperacion = null,
     Guid? CuentaAhorroId = null,
-    bool EvaluarTopeResu = false);
+    bool EvaluarTopeResu = false,
+    bool ForzarAfectaEfectivo = false);
 
 /// <summary>
 /// Resultado de evaluar el control de efectivo dentro de una transacción <c>BEGIN IMMEDIATE</c> activa
@@ -667,7 +668,7 @@ public sealed class ServicioControlLavadoEnEfectivo(
         var evaluacion = MotorPla.EvaluarOperacion(
             new ContextoControlEfectivo(
                 Dinero.DeCentavos(comando.MontoCentavos),
-                tipo.AfectaEfectivo,
+                tipo.AfectaEfectivo || comando.ForzarAfectaEfectivo,
                 acumulados.AcumuladoVentanaEfectivo,
                 acumulados.AcumuladoMesEfectivo,
                 fecha),

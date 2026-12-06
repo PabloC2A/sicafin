@@ -250,4 +250,86 @@ service ServicioTesoreriaEInversiones {
   rpc ConsultarConciliacionBancaria (ConsultarConciliacionBancariaSolicitud) returns (ConsultarConciliacionBancariaRespuesta);
   rpc RegistrarInversion (RegistrarInversionSolicitud) returns (RegistrarInversionRespuesta);
   rpc ConsultarInversion (ConsultarInversionSolicitud) returns (ConsultarInversionRespuesta);
+  rpc RegistrarOrdenPago (RegistrarOrdenPagoSolicitud) returns (RegistrarOrdenPagoRespuesta);
+  rpc RegistrarOrdenIngreso (RegistrarOrdenIngresoSolicitud) returns (RegistrarOrdenIngresoRespuesta);
+}
+
+// Datos de formulario de licitud para órdenes de ingreso en efectivo (CU-D9.6 / SCRUM-151).
+message FormularioLicitudTesoreriaContrato {
+  string beneficiario_final = 1;
+  string origen_fondos = 2;
+  string destino_fondos = 3;
+  string forma = 4;
+  string archivo_id = 5;
+}
+
+// Comando idempotente de orden de pago en efectivo (CU-D9.5 / SCRUM-150).
+message RegistrarOrdenPagoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string turno_id = 2;
+  string persona_beneficiario_id = 3;
+  string proveedor_id = 4;
+  string beneficiario_nombre = 5;
+  string concepto = 6;
+  sicafin.comun.v1.Dinero monto = 7;
+  string documento_soporte = 8;
+  string codigo_cuenta_contable = 9;
+  string solicitud_aprobacion_id = 10;
+  string aprobado_por = 11;
+}
+
+// Resultado de orden de pago o solicitud pendiente de doble firma (CU-D9.5).
+message RegistrarOrdenPagoRespuesta {
+  bool exito = 1;
+  bool pendiente_doble_firma = 2;
+  string solicitud_aprobacion_id = 3;
+  string intencion_financiera_id = 4;
+  string transaccion_id = 5;
+  string comprobante = 6;
+  string asiento_id = 7;
+  string numero_asiento = 8;
+  string turno_id = 9;
+  string fecha_contable = 10;
+  sicafin.comun.v1.Dinero monto = 11;
+  sicafin.comun.v1.Dinero saldo_sistema_turno_resultante = 12;
+  string beneficiario_nombre = 13;
+  string concepto = 14;
+  string documento_soporte = 15;
+  sicafin.comun.v1.Error error = 16;
+}
+
+// Comando idempotente de orden de ingreso en efectivo (CU-D9.6 / SCRUM-151).
+message RegistrarOrdenIngresoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string turno_id = 2;
+  string persona_entrega_id = 3;
+  string socio_id = 4;
+  string quien_entrega_nombre = 5;
+  string concepto = 6;
+  sicafin.comun.v1.Dinero monto = 7;
+  string documento_soporte = 8;
+  string codigo_cuenta_contable = 9;
+  string solicitud_aprobacion_id = 10;
+  string aprobado_por = 11;
+  FormularioLicitudTesoreriaContrato formulario_licitud = 12;
+}
+
+// Resultado de orden de ingreso o solicitud pendiente de doble firma (CU-D9.6).
+message RegistrarOrdenIngresoRespuesta {
+  bool exito = 1;
+  bool pendiente_doble_firma = 2;
+  string solicitud_aprobacion_id = 3;
+  string intencion_financiera_id = 4;
+  string transaccion_id = 5;
+  string comprobante = 6;
+  string asiento_id = 7;
+  string numero_asiento = 8;
+  string turno_id = 9;
+  string fecha_contable = 10;
+  sicafin.comun.v1.Dinero monto = 11;
+  sicafin.comun.v1.Dinero saldo_sistema_turno_resultante = 12;
+  string formulario_licitud_id = 13;
+  string quien_entrega_nombre = 14;
+  string concepto = 15;
+  sicafin.comun.v1.Error error = 16;
 }
