@@ -440,7 +440,92 @@ message DarDeBajaSocioRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Servicio gRPC del módulo D3 Socios (CU-D3.1, CU-D3.2, CU-D3.3, CU-D3.4, CU-D3.5 y CU-D3.7).
+// Datos declarativos del formulario de licitud cuando el pago en efectivo alcanza UMBRAL_LICITUD (SCRUM-77 / SD-C2).
+message FormularioLicitudLiquidacionEntrada {
+  string beneficiario_final = 1;
+  string origen_fondos = 2;
+  string destino_fondos = 3;
+  string forma = 4;
+  string archivo_id = 5;
+}
+
+// Solicitud para calcular, capitalizar intereses y registrar la liquidación de haberes de un socio dado de baja (SCRUM-77 / CU-D3.6).
+message LiquidarHaberesSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string socio_id = 2;
+  optional int32 plazo_dias_estatuto = 3;
+}
+
+// Resumen persistido de la liquidación de haberes calculada (per_liquidacion_haberes).
+message LiquidacionHaberesResumen {
+  string liquidacion_id = 1;
+  string socio_id = 2;
+  string cuenta_ahorro_id = 3;
+  string numero_cuenta = 4;
+  string fecha_perdida_calidad = 5;
+  int64 saldo_ahorro_centavos = 6;
+  int64 interes_capitalizado_centavos = 7;
+  int64 haberes_brutos_centavos = 8;
+  int64 retencion_garantia_centavos = 9;
+  int64 deuda_creditos_centavos = 10;
+  int64 deuda_cargos_centavos = 11;
+  int64 deudas_compensadas_centavos = 12;
+  int64 saldo_deuda_en_cobranza_centavos = 13;
+  int64 valor_neto_centavos = 14;
+  string fecha_limite = 15;
+  string estado = 16;
+  string transaccion_capitalizacion_id = 17;
+  string asiento_capitalizacion_id = 18;
+}
+
+// Respuesta de cálculo y registro de liquidación de haberes (CA-1, CA-2, CA-5).
+message LiquidarHaberesRespuesta {
+  bool exito = 1;
+  LiquidacionHaberesResumen liquidacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para aprobar y ejecutar el pago de la liquidación de haberes y cancelar la cuenta de ahorro (SCRUM-77 / CU-D3.6).
+message PagarLiquidacionHaberesSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string liquidacion_id = 2;
+  string medio_pago = 3;
+  string turno_id = 4;
+  string documento_soporte = 5;
+  string solicitud_aprobacion_id = 6;
+  string aprobado_por = 7;
+  FormularioLicitudLiquidacionEntrada formulario_licitud = 8;
+}
+
+// Resumen del pago ejecutado o de la solicitud pendiente de doble firma (CA-1, CA-2, CA-3, CA-7, CA-8, CA-9).
+message PagoLiquidacionHaberesResumen {
+  bool pendiente_doble_firma = 1;
+  string solicitud_aprobacion_id = 2;
+  string intencion_financiera_id = 3;
+  string liquidacion_id = 4;
+  string socio_id = 5;
+  string cuenta_ahorro_id = 6;
+  string numero_cuenta = 7;
+  string estado_cuenta = 8;
+  string causal_cierre = 9;
+  string fecha_pago = 10;
+  string medio_pago = 11;
+  int64 valor_neto_pagado_centavos = 12;
+  string transaccion_id = 13;
+  string comprobante = 14;
+  string asiento_id = 15;
+  string numero_asiento = 16;
+  string formulario_licitud_id = 17;
+}
+
+// Respuesta de pago de liquidación de haberes.
+message PagarLiquidacionHaberesRespuesta {
+  bool exito = 1;
+  PagoLiquidacionHaberesResumen pago = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Servicio gRPC del módulo D3 Socios (CU-D3.1, CU-D3.2, CU-D3.3, CU-D3.4, CU-D3.5, CU-D3.6 y CU-D3.7).
 service ServicioSocios {
   rpc OtorgarConsentimiento (OtorgarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
   rpc RevocarConsentimiento (RevocarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
@@ -452,6 +537,8 @@ service ServicioSocios {
   rpc AdmitirSocio (AdmitirSocioSolicitud) returns (AdmitirSocioRespuesta);
   rpc AbrirCuentaDeAhorro (AbrirCuentaDeAhorroSolicitud) returns (AbrirCuentaDeAhorroRespuesta);
   rpc DarDeBajaSocio (DarDeBajaSocioSolicitud) returns (DarDeBajaSocioRespuesta);
+  rpc LiquidarHaberes (LiquidarHaberesSolicitud) returns (LiquidarHaberesRespuesta);
+  rpc PagarLiquidacionHaberes (PagarLiquidacionHaberesSolicitud) returns (PagarLiquidacionHaberesRespuesta);
   rpc RegistrarRolEmpleadoOProveedor (RegistrarRolEmpleadoOProveedorSolicitud) returns (RolEmpleadoOProveedorRespuesta);
   rpc TerminarRolEmpleadoOProveedor (TerminarRolEmpleadoOProveedorSolicitud) returns (RolEmpleadoOProveedorRespuesta);
 }

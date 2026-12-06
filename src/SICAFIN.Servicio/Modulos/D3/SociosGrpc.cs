@@ -18,7 +18,8 @@ public sealed class SociosGrpc(
     ServicioAdmitirSocio? servicioAdmitirSocio = null,
     ServicioAbrirCuentaDeAhorro? servicioAbrirCuentaDeAhorro = null,
     ServicioRegistrarEmpleadoOProveedor? servicioRegistrarEmpleadoOProveedor = null,
-    ServicioDarDeBajaSocio? servicioDarDeBajaSocio = null) : ServicioSocios.ServicioSociosBase
+    ServicioDarDeBajaSocio? servicioDarDeBajaSocio = null,
+    ServicioLiquidarHaberes? servicioLiquidarHaberes = null) : ServicioSocios.ServicioSociosBase
 {
     /// <summary>Registra el otorgamiento de consentimiento con respaldo digital firmado (CA-1).</summary>
     public override Task<ConsentimientoDatosRespuesta> OtorgarConsentimiento(
@@ -784,6 +785,189 @@ public sealed class SociosGrpc(
             },
         };
     }
+
+    /// <summary>Calcula, capitaliza intereses y registra la liquidación de haberes de un socio dado de baja (SCRUM-77 / CU-D3.6).</summary>
+    public override async Task<LiquidarHaberesRespuesta> LiquidarHaberes(
+        LiquidarHaberesSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioLiquidarHaberes(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor?.Trim(), "D", out var comandoId))
+        {
+            return RespuestaLiquidarError("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!Guid.TryParseExact(request.SocioId?.Trim(), "D", out var socioId))
+        {
+            return RespuestaLiquidarError("E-PER-SOCIO-REQUERIDO", "El identificador del socio no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        var comando = new LiquidarHaberesComando(
+            comandoId,
+            socioId,
+            request.HasPlazoDiasEstatuto ? request.PlazoDiasEstatuto : null);
+
+        var respuesta = await servicio
+            .LiquidarParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return RespuestaLiquidarError(
+                respuesta.Error?.Codigo ?? "E-PER-LIQ",
+                respuesta.Error?.Mensaje ?? "No se pudo liquidar los haberes del socio.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var l = respuesta.Datos;
+        return new LiquidarHaberesRespuesta
+        {
+            Exito = true,
+            Liquidacion = new LiquidacionHaberesResumen
+            {
+                LiquidacionId = l.LiquidacionId.ToString("D"),
+                SocioId = l.SocioId.ToString("D"),
+                CuentaAhorroId = l.CuentaAhorroId.ToString("D"),
+                NumeroCuenta = l.NumeroCuenta,
+                FechaPerdidaCalidad = l.FechaPerdidaCalidad.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                SaldoAhorroCentavos = l.SaldoAhorroCentavos,
+                InteresCapitalizadoCentavos = l.InteresCapitalizadoCentavos,
+                HaberesBrutosCentavos = l.HaberesBrutosCentavos,
+                RetencionGarantiaCentavos = l.RetencionGarantiaCentavos,
+                DeudaCreditosCentavos = l.DeudaCreditosCentavos,
+                DeudaCargosCentavos = l.DeudaCargosCentavos,
+                DeudasCompensadasCentavos = l.DeudasCompensadasCentavos,
+                SaldoDeudaEnCobranzaCentavos = l.SaldoDeudaEnCobranzaCentavos,
+                ValorNetoCentavos = l.ValorNetoCentavos,
+                FechaLimite = l.FechaLimite.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Estado = l.Estado,
+                TransaccionCapitalizacionId = l.TransaccionCapitalizacionId?.ToString("D") ?? string.Empty,
+                AsientoCapitalizacionId = l.AsientoCapitalizacionId?.ToString("D") ?? string.Empty,
+            },
+        };
+    }
+
+    /// <summary>Paga la liquidación de haberes y cierra la cuenta de ahorro en estado CANCELADA (SCRUM-77 / CU-D3.6).</summary>
+    public override async Task<PagarLiquidacionHaberesRespuesta> PagarLiquidacionHaberes(
+        PagarLiquidacionHaberesSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioLiquidarHaberes(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor?.Trim(), "D", out var comandoId))
+        {
+            return RespuestaPagarLiquidacionError("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!Guid.TryParseExact(request.LiquidacionId?.Trim(), "D", out var liquidacionId))
+        {
+            return RespuestaPagarLiquidacionError("E-PER-LIQ-ID", "El identificador de la liquidación no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!TryParsearGuidOpcional(request.TurnoId, out var turnoId))
+        {
+            return RespuestaPagarLiquidacionError("E-TES-TURNO-ID-INVALIDO", "El identificador del turno de caja no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!TryParsearGuidOpcional(request.SolicitudAprobacionId, out var solicitudAprobacionId))
+        {
+            return RespuestaPagarLiquidacionError("E-TES-013", "El identificador de la solicitud de aprobación no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!TryParsearGuidOpcional(request.AprobadoPor, out var aprobadoPor))
+        {
+            return RespuestaPagarLiquidacionError("E-TES-013", "El identificador del aprobador no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        SICAFIN.Aplicacion.D11.DatosFormularioLicitudEntrada? licitud = null;
+        if (request.FormularioLicitud is { } fl)
+        {
+            if (!TryParsearGuidOpcional(fl.ArchivoId, out var archivoId))
+            {
+                return RespuestaPagarLiquidacionError("E-CMP-ARCHIVO-ID", "El identificador del archivo del formulario de licitud no es válido.", esTecnico: false);
+            }
+
+            licitud = new SICAFIN.Aplicacion.D11.DatosFormularioLicitudEntrada(
+                fl.BeneficiarioFinal,
+                fl.OrigenFondos,
+                fl.DestinoFondos,
+                fl.Forma,
+                archivoId);
+        }
+
+        var comando = new PagarLiquidacionHaberesComando(
+            comandoId,
+            liquidacionId,
+            string.IsNullOrWhiteSpace(request.MedioPago) ? "EFECTIVO" : request.MedioPago,
+            turnoId,
+            string.IsNullOrWhiteSpace(request.DocumentoSoporte) ? null : request.DocumentoSoporte,
+            solicitudAprobacionId,
+            aprobadoPor,
+            licitud);
+
+        var respuesta = await servicio
+            .PagarLiquidacionParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return RespuestaPagarLiquidacionError(
+                respuesta.Error?.Codigo ?? "E-PER-LIQ-PAGO",
+                respuesta.Error?.Mensaje ?? "No se pudo pagar la liquidación de haberes.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var p = respuesta.Datos;
+        return new PagarLiquidacionHaberesRespuesta
+        {
+            Exito = true,
+            Pago = new PagoLiquidacionHaberesResumen
+            {
+                PendienteDobleFirma = p.PendienteDobleFirma,
+                SolicitudAprobacionId = p.SolicitudAprobacionId?.ToString("D") ?? string.Empty,
+                IntencionFinancieraId = p.IntencionFinancieraId?.ToString("D") ?? string.Empty,
+                LiquidacionId = p.LiquidacionId.ToString("D"),
+                SocioId = p.SocioId.ToString("D"),
+                CuentaAhorroId = p.CuentaAhorroId.ToString("D"),
+                NumeroCuenta = p.NumeroCuenta,
+                EstadoCuenta = p.EstadoCuenta,
+                CausalCierre = p.CausalCierre ?? string.Empty,
+                FechaPago = p.FechaPago?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+                MedioPago = p.MedioPago,
+                ValorNetoPagadoCentavos = p.ValorNetoPagadoCentavos,
+                TransaccionId = p.TransaccionId?.ToString("D") ?? string.Empty,
+                Comprobante = p.Comprobante ?? string.Empty,
+                AsientoId = p.AsientoId?.ToString("D") ?? string.Empty,
+                NumeroAsiento = p.NumeroAsiento ?? string.Empty,
+                FormularioLicitudId = p.FormularioLicitudId?.ToString("D") ?? string.Empty,
+            },
+        };
+    }
+
+    private ServicioLiquidarHaberes ResolverServicioLiquidarHaberes(ServerCallContext context) =>
+        servicioLiquidarHaberes
+            ?? context.GetHttpContext().RequestServices.GetRequiredService<ServicioLiquidarHaberes>();
+
+    private static LiquidarHaberesRespuesta RespuestaLiquidarError(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static PagarLiquidacionHaberesRespuesta RespuestaPagarLiquidacionError(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
 
     private static async Task<ConsentimientoDatosRespuesta> EjecutarAsync(
         string? comandoIdTexto,

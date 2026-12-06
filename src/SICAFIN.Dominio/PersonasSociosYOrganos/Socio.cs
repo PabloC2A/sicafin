@@ -658,6 +658,56 @@ public sealed class Socio
             resolucionId);
     }
 
+    /// <summary>
+    /// Genera la liquidación de haberes de un socio previamente dado de baja (<c>RETIRADO</c>,
+    /// <c>EXCLUIDO</c> o <c>FALLECIDO</c>) compensando deudas, cargos y retenciones por garantía
+    /// (<c>Socio.liquidarHaberes</c>; <c>SCRUM-77 / CU-D3.6</c>).
+    /// </summary>
+    public Resultado<LiquidacionHaberes> LiquidarHaberes(
+        Guid liquidacionId,
+        DateOnly fechaOperativa,
+        Dinero saldoAhorro,
+        Dinero interesPendiente,
+        Dinero deudaCreditos,
+        Dinero deudaCargos,
+        Dinero retencionGarantia,
+        int plazoDiasEstatuto = LiquidacionHaberes.PlazoEstatutoDefectoDias)
+    {
+        if (Estado == EstadoSocio.Activo)
+        {
+            return Error.Funcional(
+                "E-PER-SOCIO-ACTIVO-NO-LIQUIDABLE",
+                "Solo se pueden liquidar haberes de un socio previamente dado de baja (CU-D3.5).");
+        }
+
+        if (plazoDiasEstatuto < 0)
+        {
+            return Error.Funcional(
+                "E-PER-LIQ-PLAZO-INVALIDO",
+                "El plazo de liquidación del estatuto no puede ser negativo.");
+        }
+
+        var fechaPerdida = FechaSalida ?? fechaOperativa;
+        if (fechaPerdida == default)
+        {
+            return Error.Funcional(
+                "E-PER-LIQ-FECHA-PERDIDA",
+                "Debe registrarse una fecha válida de pérdida de calidad de socio.");
+        }
+
+        var fechaLimite = fechaPerdida.AddDays(plazoDiasEstatuto);
+        return LiquidacionHaberes.Crear(
+            liquidacionId,
+            SocioId,
+            fechaPerdida,
+            saldoAhorro,
+            interesPendiente,
+            deudaCreditos,
+            deudaCargos,
+            retencionGarantia,
+            fechaLimite);
+    }
+
     private Resultado<HistorialEstadoSocio> AplicarBaja(
         EstadoSocio estadoNuevo,
         CausaCambioEstadoSocio causa,

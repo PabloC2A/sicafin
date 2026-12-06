@@ -54,6 +54,7 @@ public sealed class ModuloSocios : IModuloServicio
         servicios.AddScoped<IConsentimientoDatosRepositorio, ConsentimientoDatosRepositorio>();
         servicios.AddScoped<IPersonaRepositorio, PersonaRepositorio>();
         servicios.AddScoped<ISocioRepositorio, SocioRepositorio>();
+        servicios.AddScoped<ILiquidacionHaberesRepositorio, LiquidacionHaberesRepositorio>();
         servicios.AddScoped<IEmpleadoRepositorio, EmpleadoRepositorio>();
         servicios.AddScoped<IProveedorRepositorio, ProveedorRepositorio>();
         servicios.AddScoped<ICuentaAhorroRepositorio, CuentaAhorroRepositorio>();
@@ -62,6 +63,7 @@ public sealed class ModuloSocios : IModuloServicio
         servicios.AddScoped<ServicioAdmitirSocio>();
         servicios.AddScoped<ServicioAbrirCuentaDeAhorro>();
         servicios.AddScoped<ServicioDarDeBajaSocio>();
+        servicios.AddScoped<ServicioLiquidarHaberes>();
         servicios.AddScoped<ServicioRegistrarEmpleadoOProveedor>();
     }
 
