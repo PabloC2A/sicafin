@@ -454,6 +454,23 @@ public sealed class ArchivoDigital
             politicaRetencionId,
             conservarHasta);
 
+    /// <summary>
+    /// Recalcula la huella SHA-256 del contenido binario y la compara en tiempo constante contra
+    /// la huella registrada (<c>SCRUM-118 / CU-D14.4</c>).
+    /// </summary>
+    public bool VerificarIntegridad(ReadOnlySpan<byte> contenido)
+    {
+        if (contenido.Length != TamanoBytes)
+        {
+            return false;
+        }
+
+        var huellaCalculada = Convert.ToHexStringLower(SHA256.HashData(contenido));
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.ASCII.GetBytes(huellaCalculada),
+            Encoding.ASCII.GetBytes(Huella));
+    }
+
     /// <summary>Convierte un texto hacia <see cref="TipoDocumental"/> sin lanzar excepciones de flujo.</summary>
     public static Resultado<TipoDocumental> ParsearTipoDocumental(string? valor) =>
         (valor?.Trim().ToUpperInvariant()) switch

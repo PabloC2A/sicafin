@@ -266,7 +266,74 @@ message ConsultarPlanAccionRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Servicio gRPC del módulo D14 Control y auditoría (SCRUM-119 / CU-D14.1 y SCRUM-120 / CU-D14.2).
+// Consulta de solo lectura para verificar la cadena de bitácora, sellos y documentos (SCRUM-118 / CU-D14.4).
+message VerificarBitacoraYDocumentosSolicitud {
+  optional int64 evento_desde = 1;
+  optional int64 evento_hasta = 2;
+  repeated string archivo_ids = 3;
+  optional int64 tamano_muestra_documentos = 4;
+  optional bool verificar_sellos = 5;
+}
+
+// Detalle de un evento con inconsistencia en el encadenamiento SHA-256 de bitácora.
+message EventoCadenaRotaContrato {
+  int64 evento_id = 1;
+  string motivo = 2;
+}
+
+// Resultado de verificación de un sello criptográfico de bitácora.
+message SelloVerificadoContrato {
+  string sello_id = 1;
+  string fecha = 2;
+  int64 evento_desde = 3;
+  int64 evento_hasta = 4;
+  int64 cantidad_eventos = 5;
+  string hash_raiz_esperado = 6;
+  string hash_raiz_calculado = 7;
+  bool integro = 8;
+  string motivo = 9;
+}
+
+// Resultado de verificación SHA-256 de un respaldo digital en disco.
+message DocumentoVerificadoContrato {
+  string archivo_id = 1;
+  string nombre = 2;
+  string huella_esperada = 3;
+  string huella_calculada = 4;
+  int64 tamano_esperado_bytes = 5;
+  optional int64 tamano_calculado_bytes = 6;
+  bool existe_en_disco = 7;
+  bool integro = 8;
+  string motivo = 9;
+}
+
+// Dictamen integral de verificación de bitácora, sellos y muestra documental.
+message DictamenIntegridadAuditoriaContrato {
+  bool es_integro = 1;
+  bool cadena_bitacora_integra = 2;
+  bool vista_cadena_rota_vacia = 3;
+  bool sellos_integros = 4;
+  bool documentos_integros = 5;
+  int64 cantidad_eventos_verificados = 6;
+  optional int64 primer_evento_id = 7;
+  optional int64 ultimo_evento_id = 8;
+  string ultimo_hash_actual = 9;
+  repeated int64 eventos_en_vista_cadena_rota = 10;
+  repeated EventoCadenaRotaContrato inconsistencias_cadena = 11;
+  int64 cantidad_sellos_verificados = 12;
+  repeated SelloVerificadoContrato sellos = 13;
+  int64 cantidad_documentos_verificados = 14;
+  repeated DocumentoVerificadoContrato documentos = 15;
+}
+
+// Respuesta de verificación de bitácora y documentos.
+message VerificarBitacoraYDocumentosRespuesta {
+  bool exito = 1;
+  DictamenIntegridadAuditoriaContrato dictamen = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Servicio gRPC del módulo D14 Control y auditoría (SCRUM-119 / CU-D14.1, SCRUM-120 / CU-D14.2 y SCRUM-118 / CU-D14.4).
 service ServicioAuditoriaInterna {
   rpc RegistrarOActualizarAuditor (RegistrarOActualizarAuditorSolicitud) returns (RegistrarOActualizarAuditorRespuesta);
   rpc AbrirAuditoria (AbrirAuditoriaSolicitud) returns (AbrirAuditoriaRespuesta);
@@ -276,4 +343,5 @@ service ServicioAuditoriaInterna {
   rpc ComprometerPlanAccion (ComprometerPlanAccionSolicitud) returns (ComprometerPlanAccionRespuesta);
   rpc RegistrarSeguimientoPlanAccion (RegistrarSeguimientoPlanAccionSolicitud) returns (RegistrarSeguimientoPlanAccionRespuesta);
   rpc ConsultarPlanAccion (ConsultarPlanAccionSolicitud) returns (ConsultarPlanAccionRespuesta);
+  rpc VerificarBitacoraYDocumentos (VerificarBitacoraYDocumentosSolicitud) returns (VerificarBitacoraYDocumentosRespuesta);
 }

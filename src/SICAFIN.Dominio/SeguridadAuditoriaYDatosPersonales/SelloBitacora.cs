@@ -167,6 +167,72 @@ public sealed class SelloBitacora
         return Resultado.Exito();
     }
 
+    /// <summary>
+    /// Verifica de forma determinista si la secuencia de eventos corresponde al rango sellado y
+    /// reproduce la <see cref="HashRaiz"/> almacenada (<c>SCRUM-118 / CU-D14.4</c>).
+    /// </summary>
+    public bool VerificarIntegridad(IReadOnlyList<EventoBitacora>? eventos)
+    {
+        if (eventos is null || eventos.Count == 0)
+        {
+            return false;
+        }
+
+        var hastaEsperado = EventoHasta ?? EventoDesde;
+        if (eventos[0].EventoId != EventoDesde || eventos[^1].EventoId != hastaEsperado)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < eventos.Count; i++)
+        {
+            var actual = eventos[i];
+            if (actual.EventoId <= 0 || !EsHuellaSha256Valida(actual.HashActual))
+            {
+                return false;
+            }
+
+            if (actual.SelloId != SelloId)
+            {
+                return false;
+            }
+
+            if (i > 0 && actual.EventoId <= eventos[i - 1].EventoId)
+            {
+                return false;
+            }
+        }
+
+        var hashCalculado = CalcularHashRaiz(Fecha, eventos);
+        return string.Equals(hashCalculado, HashRaiz, StringComparison.Ordinal);
+    }
+
+    /// <summary>Calcula deterministamente la huella raíz SHA-256 de un conjunto ordenado de eventos.</summary>
+    public static string CalcularHashRaiz(DateOnly fecha, IReadOnlyList<EventoBitacora> eventos)
+    {
+        ArgumentNullException.ThrowIfNull(eventos);
+        if (eventos.Count == 0)
+        {
+            throw new ArgumentException("Se requiere al menos un evento para calcular la huella raíz.", nameof(eventos));
+        }
+
+        using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var encabezado = string.Create(
+            CultureInfo.InvariantCulture,
+            $"{fecha:yyyy-MM-dd}|{eventos[0].EventoId}|{eventos[^1].EventoId}");
+        sha.AppendData(Encoding.UTF8.GetBytes(encabezado));
+
+        foreach (var evento in eventos)
+        {
+            var nodo = string.Create(
+                CultureInfo.InvariantCulture,
+                $"|{evento.EventoId}|{evento.HashActual}");
+            sha.AppendData(Encoding.UTF8.GetBytes(nodo));
+        }
+
+        return Convert.ToHexStringLower(sha.GetHashAndReset());
+    }
+
     private static Resultado ValidarCadenaYDisponibilidad(IReadOnlyList<EventoBitacora> eventos)
     {
         for (var i = 0; i < eventos.Count; i++)
@@ -212,25 +278,6 @@ public sealed class SelloBitacora
         }
 
         return Resultado.Exito();
-    }
-
-    private static string CalcularHashRaiz(DateOnly fecha, IReadOnlyList<EventoBitacora> eventos)
-    {
-        using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        var encabezado = string.Create(
-            CultureInfo.InvariantCulture,
-            $"{fecha:yyyy-MM-dd}|{eventos[0].EventoId}|{eventos[^1].EventoId}");
-        sha.AppendData(Encoding.UTF8.GetBytes(encabezado));
-
-        foreach (var evento in eventos)
-        {
-            var nodo = string.Create(
-                CultureInfo.InvariantCulture,
-                $"|{evento.EventoId}|{evento.HashActual}");
-            sha.AppendData(Encoding.UTF8.GetBytes(nodo));
-        }
-
-        return Convert.ToHexStringLower(sha.GetHashAndReset());
     }
 
     private static bool EsHuellaSha256Valida(string? huella)

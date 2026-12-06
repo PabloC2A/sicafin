@@ -9,20 +9,23 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.D14;
 
 /// <summary>
-/// Adaptador gRPC del módulo D14 Control y auditoría (<c>SCRUM-119 / CU-D14.1</c> y <c>SCRUM-120 / CU-D14.2</c>);
+/// Adaptador gRPC del módulo D14 Control y auditoría (<c>SCRUM-119 / CU-D14.1</c>,
+/// <c>SCRUM-120 / CU-D14.2</c> y <c>SCRUM-118 / CU-D14.4</c>);
 /// traduce los mensajes de transporte y delega la lógica transaccional en los servicios de aplicación
 /// sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
 public sealed class AuditoriaInternaGrpc(
     ServicioPlanificarYEjecutarAuditoria servicio,
-    ServicioSeguirPlanDeAccion? servicioSeguimiento = null)
+    ServicioSeguirPlanDeAccion? servicioSeguimiento = null,
+    ServicioVerificarBitacoraYDocumentos? servicioVerificacion = null)
     : ServicioAuditoriaInterna.ServicioAuditoriaInternaBase
 {
     private readonly ServicioPlanificarYEjecutarAuditoria _servicio =
         servicio ?? throw new ArgumentNullException(nameof(servicio));
 
     private readonly ServicioSeguirPlanDeAccion? _servicioSeguimiento = servicioSeguimiento;
+    private readonly ServicioVerificarBitacoraYDocumentos? _servicioVerificacion = servicioVerificacion;
 
     /// <summary>Registra un auditor nuevo o actualiza su calificación SEPS (<c>SCRUM-119 CA-2</c>).</summary>
     public override async Task<RegistrarOActualizarAuditorRespuesta> RegistrarOActualizarAuditor(
@@ -603,6 +606,138 @@ public sealed class AuditoriaInternaGrpc(
         };
     }
 
+    /// <summary>
+    /// Verifica en solo lectura la cadena SHA-256 de la bitácora, los sellos y la muestra de
+    /// documentos digitales (<c>SCRUM-118 / CU-D14.4</c>).
+    /// </summary>
+    public override async Task<VerificarBitacoraYDocumentosRespuesta> VerificarBitacoraYDocumentos(
+        VerificarBitacoraYDocumentosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioVerificacion is null)
+        {
+            return FalloVerificarBitacoraYDocumentos(
+                "E-AUD-SERVICIO",
+                "El servicio de verificación de bitácora y documentos no está configurado.",
+                true);
+        }
+
+        var archivoIds = new List<Guid>(request.ArchivoIds.Count);
+        foreach (var textoId in request.ArchivoIds)
+        {
+            if (!IntentarParsearUuid(textoId, out var archivoId))
+            {
+                return FalloVerificarBitacoraYDocumentos(
+                    "E-AUD-DATOS-EVIDENCIA",
+                    "Uno o más identificadores de archivo digital no tienen el formato UUID requerido.",
+                    false);
+            }
+
+            archivoIds.Add(archivoId);
+        }
+
+        var consulta = new VerificarBitacoraYDocumentosConsulta(
+            EventoDesde: request.HasEventoDesde ? request.EventoDesde : null,
+            EventoHasta: request.HasEventoHasta ? request.EventoHasta : null,
+            ArchivoIds: archivoIds,
+            TamanoMuestraDocumentos: request.HasTamanoMuestraDocumentos ? request.TamanoMuestraDocumentos : 25L,
+            VerificarSellos: !request.HasVerificarSellos || request.VerificarSellos);
+
+        var respuesta = await _servicioVerificacion
+            .VerificarParaServicio(consulta, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloVerificarBitacoraYDocumentos(
+                respuesta.Error?.Codigo ?? "E-AUD-VERIFICACION",
+                respuesta.Error?.Mensaje ?? "No se pudo verificar la integridad de la bitácora y los documentos.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        var dictamen = new DictamenIntegridadAuditoriaContrato
+        {
+            EsIntegro = datos.EsIntegro,
+            CadenaBitacoraIntegra = datos.CadenaBitacoraIntegra,
+            VistaCadenaRotaVacia = datos.VistaCadenaRotaVacia,
+            SellosIntegros = datos.SellosIntegros,
+            DocumentosIntegros = datos.DocumentosIntegros,
+            CantidadEventosVerificados = datos.CantidadEventosVerificados,
+            UltimoHashActual = datos.UltimoHashActual ?? string.Empty,
+            CantidadSellosVerificados = datos.CantidadSellosVerificados,
+            CantidadDocumentosVerificados = datos.CantidadDocumentosVerificados,
+        };
+
+        if (datos.PrimerEventoId.HasValue)
+        {
+            dictamen.PrimerEventoId = datos.PrimerEventoId.Value;
+        }
+
+        if (datos.UltimoEventoId.HasValue)
+        {
+            dictamen.UltimoEventoId = datos.UltimoEventoId.Value;
+        }
+
+        dictamen.EventosEnVistaCadenaRota.AddRange(datos.EventosEnVistaCadenaRota);
+
+        foreach (var item in datos.InconsistenciasCadena)
+        {
+            dictamen.InconsistenciasCadena.Add(new EventoCadenaRotaContrato
+            {
+                EventoId = item.EventoId,
+                Motivo = item.Motivo,
+            });
+        }
+
+        foreach (var s in datos.Sellos)
+        {
+            dictamen.Sellos.Add(new SelloVerificadoContrato
+            {
+                SelloId = s.SelloId.ToString("D"),
+                Fecha = s.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                EventoDesde = s.EventoDesde,
+                EventoHasta = s.EventoHasta,
+                CantidadEventos = s.CantidadEventos,
+                HashRaizEsperado = s.HashRaizEsperado,
+                HashRaizCalculado = s.HashRaizCalculado ?? string.Empty,
+                Integro = s.Integro,
+                Motivo = s.Motivo ?? string.Empty,
+            });
+        }
+
+        foreach (var d in datos.Documentos)
+        {
+            var docContrato = new DocumentoVerificadoContrato
+            {
+                ArchivoId = d.ArchivoId.ToString("D"),
+                Nombre = d.Nombre,
+                HuellaEsperada = d.HuellaEsperada,
+                HuellaCalculada = d.HuellaCalculada ?? string.Empty,
+                TamanoEsperadoBytes = d.TamanoEsperadoBytes,
+                ExisteEnDisco = d.ExisteEnDisco,
+                Integro = d.Integro,
+                Motivo = d.Motivo ?? string.Empty,
+            };
+
+            if (d.TamanoCalculadoBytes.HasValue)
+            {
+                docContrato.TamanoCalculadoBytes = d.TamanoCalculadoBytes.Value;
+            }
+
+            dictamen.Documentos.Add(docContrato);
+        }
+
+        return new VerificarBitacoraYDocumentosRespuesta
+        {
+            Exito = true,
+            Dictamen = dictamen,
+        };
+    }
+
     private static bool IntentarParsearUuid(string? texto, out Guid valor) =>
         Guid.TryParseExact(texto?.Trim(), "D", out valor) && valor != Guid.Empty;
 
@@ -680,5 +815,11 @@ public sealed class AuditoriaInternaGrpc(
         new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
 
     private static ConsultarPlanAccionRespuesta FalloConsultarPlan(string codigo, string mensaje, bool esTecnico) =>
+        new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
+
+    private static VerificarBitacoraYDocumentosRespuesta FalloVerificarBitacoraYDocumentos(
+        string codigo,
+        string mensaje,
+        bool esTecnico) =>
         new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
 }
