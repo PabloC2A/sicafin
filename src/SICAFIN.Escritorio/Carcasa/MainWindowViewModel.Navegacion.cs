@@ -79,12 +79,16 @@ public sealed partial class MainWindowViewModel
     /// <summary>Opciones de Sistema dentro de Administración, en orden de presentación.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminSistema =>
         [.. Pantallas.Where(p => p is PantallaTiposTransaccionViewModel
+                or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
                 or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel)
             .OrderBy(p => p switch
             {
                 PantallaTiposTransaccionViewModel => 1,
                 PantallaCatalogosExternosViewModel => 2,
                 PantallaCargarCatalogoViewModel => 3,
+                PantallaListasControlViewModel => 5,
+                PantallaFactoresRiesgoViewModel => 6,
+                PantallaSenalesAlertaViewModel => 7,
                 _ => 4,
             })];
 
@@ -110,6 +114,7 @@ public sealed partial class MainWindowViewModel
             or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel
             or PantallaUsuariosViewModel or PantallaCrearRolViewModel or PantallaSuplenciaViewModel
             or PantallaInstitucionViewModel or PantallaCajasViewModel or PantallaTiposTransaccionViewModel
+            or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
             or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel
             or PantallaConsultarTraduccionViewModel or PantallaContabilidadViewModel or PantallaNormativaViewModel);
 

@@ -390,6 +390,10 @@ public sealed class SeguridadEscritorioPruebas
                     item => item.Header is EtiquetaIcono { Texto: "Consultar traducción de códigos" });
                 AbrirMenu(Assert.Single(submenuSistema, item => item.Header is EtiquetaIcono { Texto: "Ver Sistema" }));
                 Assert.Equal("Sistema", modelo.SeccionAbierta?.Titulo);
+                var opcionesSistema = modelo.SeccionAbierta!.Accesos;
+                Assert.Contains(opcionesSistema, acceso => acceso.Titulo == "Listas de control");
+                Assert.Contains(opcionesSistema, acceso => acceso.Titulo == "Factores de riesgo");
+                Assert.Contains(opcionesSistema, acceso => acceso.Titulo == "Señales de alerta");
                 AbrirTarjeta("Catálogos");
                 Assert.Equal(["Catálogos externos", "Cargar catálogo externo", "Consultar traducción de códigos"],
                     modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
