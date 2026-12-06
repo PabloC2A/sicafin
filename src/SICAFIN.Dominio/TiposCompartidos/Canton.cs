@@ -18,9 +18,9 @@ public sealed class Canton
 
     public string CantonId { get; }
 
-    public string ProvinciaId { get; }
+    public string ProvinciaId { get; private set; }
 
-    public string Nombre { get; }
+    public string Nombre { get; private set; }
 
     public static Resultado<Canton> Crear(string? cantonId, string? provinciaId, string? nombre)
     {
@@ -43,5 +43,29 @@ public sealed class Canton
         return nombreValido.EsFallo
             ? nombreValido.Error
             : new Canton(idValido.Valor, provinciaValida.Valor, nombreValido.Valor);
+    }
+
+    public static Canton Reconstruir(string cantonId, string provinciaId, string nombre) =>
+        new(cantonId, provinciaId, nombre);
+
+    public Resultado Actualizar(string? provinciaId, string? nombre)
+    {
+        var provinciaValida = TextoObligatorio.Validar(
+            provinciaId, LongitudMaximaIdentificador, "E-REG-CANTON-PROVINCIA", "el identificador de la provincia");
+        if (provinciaValida.EsFallo)
+        {
+            return provinciaValida.Error;
+        }
+
+        var nombreValido = TextoObligatorio.Validar(
+            nombre, LongitudMaximaNombre, "E-REG-CANTON-NOMBRE", "el nombre del cantón");
+        if (nombreValido.EsFallo)
+        {
+            return nombreValido.Error;
+        }
+
+        ProvinciaId = provinciaValida.Valor;
+        Nombre = nombreValido.Valor;
+        return Resultado.Exito();
     }
 }

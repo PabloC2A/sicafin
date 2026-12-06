@@ -17,9 +17,9 @@ public sealed class TipoRelacion
 
     public Guid TipoRelacionId { get; }
 
-    public string Codigo { get; }
+    public string Codigo { get; private set; }
 
-    public int GradoMaximo { get; }
+    public int GradoMaximo { get; private set; }
 
     public static Resultado<TipoRelacion> Crear(Guid tipoRelacionId, string? codigo, int gradoMaximo)
     {
@@ -38,5 +38,27 @@ public sealed class TipoRelacion
         return gradoMaximo < 0
             ? Error.Funcional("E-PER-TIPO-RELACION-GRADO", "El grado máximo de la relación no puede ser negativo.")
             : new TipoRelacion(tipoRelacionId, codigoValido.Valor, gradoMaximo);
+    }
+
+    public static TipoRelacion Reconstruir(Guid tipoRelacionId, string codigo, int gradoMaximo) =>
+        new(tipoRelacionId, codigo, gradoMaximo);
+
+    public Resultado Actualizar(string? codigo, int gradoMaximo)
+    {
+        var codigoValido = TextoObligatorio.Validar(
+            codigo, LongitudMaximaCodigo, "E-PER-TIPO-RELACION-CODIGO", "el código del tipo de relación");
+        if (codigoValido.EsFallo)
+        {
+            return codigoValido.Error;
+        }
+
+        if (gradoMaximo < 0)
+        {
+            return Error.Funcional("E-PER-TIPO-RELACION-GRADO", "El grado máximo de la relación no puede ser negativo.");
+        }
+
+        Codigo = codigoValido.Valor;
+        GradoMaximo = gradoMaximo;
+        return Resultado.Exito();
     }
 }

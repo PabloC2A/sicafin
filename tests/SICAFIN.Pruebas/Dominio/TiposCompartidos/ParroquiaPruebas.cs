@@ -30,4 +30,24 @@ public sealed class ParroquiaPruebas
         Assert.True(resultado.EsFallo);
         Assert.Equal(error, resultado.Error.Codigo);
     }
+
+    [Theory]
+    [InlineData("urbana", TipoParroquia.Urbana, "URBANA")]
+    [InlineData(" RURAL ", TipoParroquia.Rural, "RURAL")]
+    public void ParsearTipoYActualizar_ConValoresValidos_ConservaTipoEsperado(
+        string entrada,
+        TipoParroquia esperado,
+        string textoEsperado)
+    {
+        var tipo = Parroquia.ParsearTipo(entrada);
+        Assert.True(tipo.EsExito);
+        Assert.Equal(esperado, tipo.Valor);
+
+        var parroquia = Parroquia.Crear("170150", "1701", "Centro", TipoParroquia.Urbana).Valor;
+        var act = parroquia.Actualizar("1701", "Alangasí", tipo.Valor);
+
+        Assert.True(act.EsExito);
+        Assert.Equal("Alangasí", parroquia.Nombre);
+        Assert.Equal(textoEsperado, parroquia.TipoComoTexto());
+    }
 }

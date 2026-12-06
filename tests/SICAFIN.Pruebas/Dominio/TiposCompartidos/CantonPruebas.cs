@@ -29,4 +29,16 @@ public sealed class CantonPruebas
         Assert.True(resultado.EsFallo);
         Assert.Equal(error, resultado.Error.Codigo);
     }
+
+    [Fact]
+    public void Actualizar_ConDatosValidos_ActualizaProvinciaYNombre()
+    {
+        var canton = Canton.Crear("1701", "17", "Quito").Valor;
+
+        var resultado = canton.Actualizar(" 17 ", " Distrito Metropolitano de Quito ");
+
+        Assert.True(resultado.EsExito);
+        Assert.Equal("17", canton.ProvinciaId);
+        Assert.Equal("Distrito Metropolitano de Quito", canton.Nombre);
+    }
 }

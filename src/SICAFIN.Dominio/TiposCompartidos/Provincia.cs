@@ -17,7 +17,7 @@ public sealed class Provincia
 
     public string ProvinciaId { get; }
 
-    public string Nombre { get; }
+    public string Nombre { get; private set; }
 
     public static Resultado<Provincia> Crear(string? provinciaId, string? nombre)
     {
@@ -33,5 +33,21 @@ public sealed class Provincia
         return nombreValido.EsFallo
             ? nombreValido.Error
             : new Provincia(idValido.Valor, nombreValido.Valor);
+    }
+
+    public static Provincia Reconstruir(string provinciaId, string nombre) =>
+        new(provinciaId, nombre);
+
+    public Resultado Actualizar(string? nombre)
+    {
+        var nombreValido = TextoObligatorio.Validar(
+            nombre, LongitudMaximaNombre, "E-REG-PROVINCIA-NOMBRE", "el nombre de la provincia");
+        if (nombreValido.EsFallo)
+        {
+            return nombreValido.Error;
+        }
+
+        Nombre = nombreValido.Valor;
+        return Resultado.Exito();
     }
 }

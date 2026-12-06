@@ -346,6 +346,12 @@ service ServicioSeguridadYAdministracion {
   rpc ListarCatalogosExternos (ListarCatalogosExternosSolicitud) returns (ListarCatalogosExternosRespuesta);
   rpc ConfigurarCajasYTiposTransaccion (ConfigurarCajasYTiposTransaccionSolicitud) returns (ConfigurarCajasYTiposTransaccionRespuesta);
   rpc ListarCajasYTiposTransaccion (ListarCajasYTiposTransaccionSolicitud) returns (ListarCajasYTiposTransaccionRespuesta);
+  rpc ConsultarUsuarios (ConsultarUsuariosSolicitud) returns (ConsultarUsuariosRespuesta);
+  rpc ConsultarRoles (ConsultarRolesSolicitud) returns (ConsultarRolesRespuesta);
+  rpc ConsultarSuplencias (ConsultarSuplenciasSolicitud) returns (ConsultarSuplenciasRespuesta);
+  // CU-D13.6 (SCRUM-33): mantiene división territorial y tipos de relación entre personas.
+  rpc MantenerDivisionTerritorialYTiposRelacion (MantenerDivisionTerritorialYTiposRelacionSolicitud) returns (MantenerDivisionTerritorialYTiposRelacionRespuesta);
+  rpc ListarDivisionTerritorialYTiposRelacion (ListarDivisionTerritorialYTiposRelacionSolicitud) returns (ListarDivisionTerritorialYTiposRelacionRespuesta);
 }
 
 // ============================================================================
@@ -660,4 +666,179 @@ message ListarCajasYTiposTransaccionRespuesta {
   repeated CajaDatosContrato cajas = 2;
   repeated TipoTransaccionDatosContrato tipos_transaccion = 3;
   sicafin.comun.v1.Error error = 4;
+}
+
+// ============================================================================
+// Consultas de lectura proyectadas D13 (eliminar UUIDs manuales; máximo 500 filas)
+// ============================================================================
+
+// Solicitud de consulta de usuarios registrados en aud_usuario (sin secretos).
+message ConsultarUsuariosSolicitud {
+  string filtro_texto = 1;
+  string estado = 2;
+  bool solo_vigentes = 3;
+}
+
+// Asignación de rol proyectada dentro de la consulta de usuarios.
+message AsignacionRolUsuarioResumenContrato {
+  string rol_id = 1;
+  string nombre_rol = 2;
+  string desde = 3;
+  string hasta = 4;
+  string asignado_por = 5;
+}
+
+// Proyección sin credenciales del usuario registrado en aud_usuario.
+message UsuarioResumenContrato {
+  string usuario_id = 1;
+  string persona_id = 2;
+  string nombre_usuario = 3;
+  string identificacion_persona = 4;
+  string nombre_persona = 5;
+  bool segundo_factor_activo = 6;
+  string estado = 7;
+  string fecha_alta = 8;
+  string fecha_baja = 9;
+  repeated AsignacionRolUsuarioResumenContrato roles = 10;
+}
+
+// Respuesta con la lista proyectada de usuarios (máximo 500 filas).
+message ConsultarUsuariosRespuesta {
+  bool exito = 1;
+  repeated UsuarioResumenContrato usuarios = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud de consulta de roles institucionales en aud_rol.
+message ConsultarRolesSolicitud {
+  string filtro_texto = 1;
+}
+
+// Proyección de un rol institucional con sus permisos e incompatibilidades RBAC.
+message RolResumenContrato {
+  string rol_id = 1;
+  string nombre = 2;
+  repeated PermisoRolContrato permisos = 3;
+  repeated string roles_incompatibles_id = 4;
+}
+
+// Respuesta con la lista proyectada de roles (máximo 500 filas).
+message ConsultarRolesRespuesta {
+  bool exito = 1;
+  repeated RolResumenContrato roles = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud de consulta de suplencias registradas en aud_suplencia_rol.
+message ConsultarSuplenciasSolicitud {
+  string filtro_texto = 1;
+  EstadoSuplenciaRol estado = 2;
+  bool solo_vigentes = 3;
+  string usuario_suplente_id = 4;
+}
+
+// Proyección de lectura de una suplencia temporal con nombres de usuario y roles.
+message SuplenciaResumenContrato {
+  string suplencia_rol_id = 1;
+  string usuario_suplente_id = 2;
+  string nombre_usuario_suplente = 3;
+  string rol_titular_id = 4;
+  string nombre_rol_titular = 5;
+  string rol_suplido_id = 6;
+  string nombre_rol_suplido = 7;
+  string resolucion_organo_control_id = 8;
+  string numero_resolucion = 9;
+  string desde = 10;
+  string hasta = 11;
+  string motivo = 12;
+  EstadoSuplenciaRol estado = 13;
+  string registrado_por = 14;
+  string cerrado_por = 15;
+  string fecha_cierre = 16;
+}
+
+// Respuesta con la lista proyectada de suplencias (máximo 500 filas).
+message ConsultarSuplenciasRespuesta {
+  bool exito = 1;
+  repeated SuplenciaResumenContrato suplencias = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// ============================================================================
+// SCRUM-33 (CU-D13.6): Mantener división territorial y tipos de relación
+// ============================================================================
+
+// Clasificación territorial de una parroquia en reg_parroquia (URBANA / RURAL).
+enum TipoParroquiaContrato {
+  TIPO_PARROQUIA_NO_ESPECIFICADO = 0;
+  TIPO_PARROQUIA_URBANA = 1;
+  TIPO_PARROQUIA_RURAL = 2;
+}
+
+// Datos de provincia en reg_provincia (código INEC y nombre).
+message ProvinciaDatosContrato {
+  string provincia_id = 1;
+  string nombre = 2;
+}
+
+// Datos de cantón en reg_canton (código INEC, provincia y nombre).
+message CantonDatosContrato {
+  string canton_id = 1;
+  string provincia_id = 2;
+  string nombre = 3;
+}
+
+// Datos de parroquia en reg_parroquia (código INEC, cantón, nombre y tipo).
+message ParroquiaDatosContrato {
+  string parroquia_id = 1;
+  string canton_id = 2;
+  string nombre = 3;
+  TipoParroquiaContrato tipo = 4;
+}
+
+// Datos de tipo de relación entre personas en per_tipo_relacion.
+// Si tipo_relacion_id está vacío en la solicitud se crea uno nuevo; si es UUID se actualiza.
+message TipoRelacionDatosContrato {
+  string tipo_relacion_id = 1;
+  string codigo = 2;
+  int32 grado_maximo = 3;
+}
+
+// Comando para registrar o actualizar una provincia, cantón, parroquia o tipo de relación (CU-D13.6).
+message MantenerDivisionTerritorialYTiposRelacionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  oneof elemento {
+    ProvinciaDatosContrato provincia = 2;
+    CantonDatosContrato canton = 3;
+    ParroquiaDatosContrato parroquia = 4;
+    TipoRelacionDatosContrato tipo_relacion = 5;
+  }
+}
+
+// Respuesta del mantenimiento de división territorial o tipo de relación.
+message MantenerDivisionTerritorialYTiposRelacionRespuesta {
+  bool exito = 1;
+  string tabla = 2;
+  string registro_id = 3;
+  ProvinciaDatosContrato provincia = 4;
+  CantonDatosContrato canton = 5;
+  ParroquiaDatosContrato parroquia = 6;
+  TipoRelacionDatosContrato tipo_relacion = 7;
+  sicafin.comun.v1.Error error = 8;
+}
+
+// Consulta de división territorial y tipos de relación registrados, filtrable por provincia o cantón.
+message ListarDivisionTerritorialYTiposRelacionSolicitud {
+  string provincia_id = 1;
+  string canton_id = 2;
+}
+
+// Respuesta con el catálogo de provincias, cantones, parroquias y tipos de relación vigentes.
+message ListarDivisionTerritorialYTiposRelacionRespuesta {
+  bool exito = 1;
+  repeated ProvinciaDatosContrato provincias = 2;
+  repeated CantonDatosContrato cantones = 3;
+  repeated ParroquiaDatosContrato parroquias = 4;
+  repeated TipoRelacionDatosContrato tipos_relacion = 5;
+  sicafin.comun.v1.Error error = 6;
 }

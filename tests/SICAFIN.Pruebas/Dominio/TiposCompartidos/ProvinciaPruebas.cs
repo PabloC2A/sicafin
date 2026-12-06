@@ -37,4 +37,28 @@ public sealed class ProvinciaPruebas
 
         Assert.True(resultado.EsExito);
     }
+
+    [Fact]
+    public void Actualizar_ConNombreValido_ActualizaYConservaId()
+    {
+        var provincia = Provincia.Crear("17", "Pichincha").Valor;
+
+        var resultado = provincia.Actualizar(" Pichincha Norte ");
+
+        Assert.True(resultado.EsExito);
+        Assert.Equal("17", provincia.ProvinciaId);
+        Assert.Equal("Pichincha Norte", provincia.Nombre);
+    }
+
+    [Fact]
+    public void Actualizar_ConNombreInvalido_RechazaYConservaValorPrevio()
+    {
+        var provincia = Provincia.Crear("17", "Pichincha").Valor;
+
+        var resultado = provincia.Actualizar(" ");
+
+        Assert.True(resultado.EsFallo);
+        Assert.Equal("E-REG-PROVINCIA-NOMBRE", resultado.Error.Codigo);
+        Assert.Equal("Pichincha", provincia.Nombre);
+    }
 }
