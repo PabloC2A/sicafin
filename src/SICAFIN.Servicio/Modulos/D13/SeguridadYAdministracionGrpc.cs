@@ -29,7 +29,8 @@ public sealed partial class SeguridadYAdministracionGrpc(
     ILogger<SeguridadYAdministracionGrpc> logger,
     ConsultaSql? consultas = null,
     ServicioMantenerDivisionTerritorialYTiposDeRelacion? servicioDivisionTerritorialYTipos = null,
-    ServicioAtenderDerechosDelTitular? servicioDerechosTitular = null)
+    ServicioAtenderDerechosDelTitular? servicioDerechosTitular = null,
+    ServicioGestionarIncidenteDeSeguridad? servicioIncidenteSeguridad = null)
     : ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionBase
 {
     private const string CodigoErrorPorDefecto = "E-DAT-000";
@@ -626,4 +627,385 @@ public sealed partial class SeguridadYAdministracionGrpc(
         SustentoConservacion = dto.SustentoConservacion ?? string.Empty,
         AccesoDatoId = dto.AccesoDatoId?.ToString("D") ?? string.Empty,
     };
+
+    /// <summary>
+    /// Registra un incidente de seguridad con sus evidencias y calcula los vencimientos LOPDP
+    /// (<c>CU-D13.8</c>, <c>SCRUM-111 CA-1, CA-2</c>).
+    /// </summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<RegistrarIncidenteSeguridadRespuesta> RegistrarIncidenteSeguridad(
+        RegistrarIncidenteSeguridadSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioIncidenteSeguridad();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+
+        if (!TryParsearFechaHoraUtcOpcional(request.DetectadoUtc, out var detectadoUtc))
+        {
+            return new RegistrarIncidenteSeguridadRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-AUD-FECHA-DETECCION", "La fecha y hora UTC de detección no tiene un formato ISO 8601 válido."),
+            };
+        }
+
+        if (!TryParsearFechaHoraUtcOpcional(request.FechaConocimientoUtc, out var fechaConocimientoUtc))
+        {
+            return new RegistrarIncidenteSeguridadRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-AUD-FECHA-CONOCIMIENTO", "La fecha y hora UTC de conocimiento no tiene un formato ISO 8601 válido."),
+            };
+        }
+
+        if (!TryParsearListaUuids(request.ArchivoEvidenciaIds, "E-CMP-ARCHIVO-ID", "Los identificadores de archivo de evidencia deben tener formato UUID válido.", out var evidencias, out var errorEvidencia))
+        {
+            return new RegistrarIncidenteSeguridadRespuesta { Exito = false, Error = errorEvidencia };
+        }
+
+        var respuesta = await servicio.RegistrarIncidente(
+            new RegistrarIncidenteSeguridadComando(
+                comandoId,
+                detectadoUtc ?? default,
+                fechaConocimientoUtc,
+                ConvertirTipoIncidenteTexto(request.Tipo),
+                request.AfectaDatosPersonales,
+                request.TitularesAfectados,
+                request.Medidas,
+                evidencias),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return new RegistrarIncidenteSeguridadRespuesta
+            {
+                Exito = false,
+                Error = MapearErrorAplicacion(respuesta.Error!),
+            };
+        }
+
+        return new RegistrarIncidenteSeguridadRespuesta
+        {
+            Exito = true,
+            Incidente = MapearIncidenteContrato(respuesta.Datos),
+        };
+    }
+
+    /// <summary>Actualiza las medidas de contención y fecha de conocimiento del incidente (<c>CU-D13.8</c>, <c>SCRUM-111</c>).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<RegistrarContencionIncidenteRespuesta> RegistrarContencionIncidente(
+        RegistrarContencionIncidenteSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioIncidenteSeguridad();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        if (!TryParsearUuid(request.IncidenteId, out var incidenteId))
+        {
+            return new RegistrarContencionIncidenteRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-AUD-INCIDENTE-ID", "El identificador del incidente no tiene formato UUID válido."),
+            };
+        }
+
+        if (!TryParsearFechaHoraUtcOpcional(request.FechaConocimientoUtc, out var fechaConocimientoUtc))
+        {
+            return new RegistrarContencionIncidenteRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-AUD-FECHA-CONOCIMIENTO", "La fecha y hora UTC de conocimiento no tiene un formato ISO 8601 válido."),
+            };
+        }
+
+        if (!TryParsearListaUuids(request.ArchivoEvidenciaIds, "E-CMP-ARCHIVO-ID", "Los identificadores de archivo de evidencia deben tener formato UUID válido.", out var evidencias, out var errorEvidencia))
+        {
+            return new RegistrarContencionIncidenteRespuesta { Exito = false, Error = errorEvidencia };
+        }
+
+        var respuesta = await servicio.RegistrarContencion(
+            new RegistrarContencionIncidenteComando(
+                comandoId,
+                incidenteId,
+                request.Medidas,
+                fechaConocimientoUtc,
+                evidencias),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return new RegistrarContencionIncidenteRespuesta
+            {
+                Exito = false,
+                Error = MapearErrorAplicacion(respuesta.Error!),
+            };
+        }
+
+        return new RegistrarContencionIncidenteRespuesta
+        {
+            Exito = true,
+            Incidente = MapearIncidenteContrato(respuesta.Datos),
+        };
+    }
+
+    /// <summary>Marca la excepción de riesgo improbable LOPDP Art. 43 con justificación documentada (<c>CU-D13.8 CA-3</c>).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<MarcarRiesgoImprobableIncidenteRespuesta> MarcarRiesgoImprobableIncidente(
+        MarcarRiesgoImprobableIncidenteSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioIncidenteSeguridad();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        if (!TryParsearUuid(request.IncidenteId, out var incidenteId))
+        {
+            return new MarcarRiesgoImprobableIncidenteRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-AUD-INCIDENTE-ID", "El identificador del incidente no tiene formato UUID válido."),
+            };
+        }
+
+        var respuesta = await servicio.MarcarRiesgoImprobable(
+            new MarcarRiesgoImprobableComando(comandoId, incidenteId, request.JustificacionRiesgo),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return new MarcarRiesgoImprobableIncidenteRespuesta
+            {
+                Exito = false,
+                Error = MapearErrorAplicacion(respuesta.Error!),
+            };
+        }
+
+        return new MarcarRiesgoImprobableIncidenteRespuesta
+        {
+            Exito = true,
+            Incidente = MapearIncidenteContrato(respuesta.Datos),
+        };
+    }
+
+    /// <summary>Documenta de forma separada la notificación manual a SPDP, SEPS, CSIRT, titulares o desde encargado (<c>CU-D13.8 CA-1</c>).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<NotificarIncidenteSeguridadRespuesta> NotificarIncidenteSeguridad(
+        NotificarIncidenteSeguridadSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioIncidenteSeguridad();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        if (!TryParsearUuid(request.IncidenteId, out var incidenteId))
+        {
+            return new NotificarIncidenteSeguridadRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-AUD-INCIDENTE-ID", "El identificador del incidente no tiene formato UUID válido."),
+            };
+        }
+
+        if (!TryParsearFechaHoraUtcOpcional(request.FechaNotificacionUtc, out var fechaNotificacionUtc))
+        {
+            return new NotificarIncidenteSeguridadRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-AUD-FECHA-NOTIFICACION", "La fecha y hora UTC de notificación no tiene un formato ISO 8601 válido."),
+            };
+        }
+
+        var respuesta = await servicio.NotificarIncidente(
+            new NotificarIncidenteSeguridadComando(
+                comandoId,
+                incidenteId,
+                ConvertirDestinatarioIncidenteTexto(request.Destinatario),
+                fechaNotificacionUtc ?? default),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return new NotificarIncidenteSeguridadRespuesta
+            {
+                Exito = false,
+                Error = MapearErrorAplicacion(respuesta.Error!),
+            };
+        }
+
+        return new NotificarIncidenteSeguridadRespuesta
+        {
+            Exito = true,
+            Incidente = MapearIncidenteContrato(respuesta.Datos),
+        };
+    }
+
+    /// <summary>Cierra el incidente registrando sus medidas correctivas definitivas (<c>CU-D13.8</c>).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<CerrarIncidenteSeguridadRespuesta> CerrarIncidenteSeguridad(
+        CerrarIncidenteSeguridadSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioIncidenteSeguridad();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        if (!TryParsearUuid(request.IncidenteId, out var incidenteId))
+        {
+            return new CerrarIncidenteSeguridadRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-AUD-INCIDENTE-ID", "El identificador del incidente no tiene formato UUID válido."),
+            };
+        }
+
+        if (!TryParsearListaUuids(request.ArchivoEvidenciaIds, "E-CMP-ARCHIVO-ID", "Los identificadores de archivo de evidencia deben tener formato UUID válido.", out var evidencias, out var errorEvidencia))
+        {
+            return new CerrarIncidenteSeguridadRespuesta { Exito = false, Error = errorEvidencia };
+        }
+
+        var respuesta = await servicio.CerrarIncidente(
+            new CerrarIncidenteSeguridadComando(comandoId, incidenteId, request.MedidasCorrectivas, evidencias),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return new CerrarIncidenteSeguridadRespuesta
+            {
+                Exito = false,
+                Error = MapearErrorAplicacion(respuesta.Error!),
+            };
+        }
+
+        return new CerrarIncidenteSeguridadRespuesta
+        {
+            Exito = true,
+            Incidente = MapearIncidenteContrato(respuesta.Datos),
+        };
+    }
+
+    /// <summary>Lista los incidentes de seguridad con sus vencimientos calculados desde la normativa vigente (<c>CU-D13.8</c>).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ListarIncidentesSeguridadRespuesta> ListarIncidentesSeguridad(
+        ListarIncidentesSeguridadSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioIncidenteSeguridad();
+        bool? filtro = request.HasSoloDatosPersonales ? request.SoloDatosPersonales : null;
+        var respuesta = await servicio.ListarIncidentes(filtro, context.CancellationToken).ConfigureAwait(false);
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return new ListarIncidentesSeguridadRespuesta
+            {
+                Exito = false,
+                Error = MapearErrorAplicacion(respuesta.Error!),
+            };
+        }
+
+        var salida = new ListarIncidentesSeguridadRespuesta { Exito = true };
+        salida.Incidentes.AddRange(respuesta.Datos.Select(MapearIncidenteContrato));
+        return salida;
+    }
+
+    private ServicioGestionarIncidenteDeSeguridad ResolverServicioIncidenteSeguridad() =>
+        servicioIncidenteSeguridad ?? throw new InvalidOperationException(
+            "El servicio ServicioGestionarIncidenteDeSeguridad no está configurado en SeguridadYAdministracionGrpc.");
+
+    private static bool TryParsearListaUuids(
+        IEnumerable<string> textos,
+        string codigoError,
+        string mensajeError,
+        out IReadOnlyList<Guid> ids,
+        out Error? error)
+    {
+        var lista = new List<Guid>();
+        foreach (var texto in textos)
+        {
+            if (!TryParsearUuid(texto, out var id))
+            {
+                ids = [];
+                error = CrearErrorFuncional(codigoError, mensajeError);
+                return false;
+            }
+
+            lista.Add(id);
+        }
+
+        ids = lista;
+        error = null;
+        return true;
+    }
+
+    private static string ConvertirTipoIncidenteTexto(TipoIncidenteSeguridadContrato tipo) => tipo switch
+    {
+        TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadAccesoIndebido => "ACCESO_INDEBIDO",
+        TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadFuga => "FUGA",
+        TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadAlteracion => "ALTERACION",
+        TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadPerdida => "PERDIDA",
+        _ => string.Empty,
+    };
+
+    private static TipoIncidenteSeguridadContrato ConvertirTipoIncidenteContrato(string tipo) => tipo switch
+    {
+        "ACCESO_INDEBIDO" => TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadAccesoIndebido,
+        "FUGA" => TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadFuga,
+        "ALTERACION" => TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadAlteracion,
+        "PERDIDA" => TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadPerdida,
+        _ => TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadNoEspecificado,
+    };
+
+    private static string ConvertirDestinatarioIncidenteTexto(DestinatarioIncidenteContrato destinatario) => destinatario switch
+    {
+        DestinatarioIncidenteContrato.DestinatarioIncidenteAutoridad => "AUTORIDAD",
+        DestinatarioIncidenteContrato.DestinatarioIncidenteSeps => "SEPS",
+        DestinatarioIncidenteContrato.DestinatarioIncidenteCsirt => "CSIRT",
+        DestinatarioIncidenteContrato.DestinatarioIncidenteTitulares => "TITULARES",
+        DestinatarioIncidenteContrato.DestinatarioIncidenteEncargado => "ENCARGADO",
+        _ => string.Empty,
+    };
+
+    private static IncidenteSeguridadDatosContrato MapearIncidenteContrato(IncidenteSeguridadDto dto)
+    {
+        var contrato = new IncidenteSeguridadDatosContrato
+        {
+            IncidenteId = dto.IncidenteId.ToString("D"),
+            DetectadoUtc = FormatearFechaHoraUtc(dto.DetectadoUtc),
+            FechaConocimientoUtc = dto.FechaConocimientoUtc is { } con ? FormatearFechaHoraUtc(con) : string.Empty,
+            Tipo = ConvertirTipoIncidenteContrato(dto.Tipo),
+            AfectaDatosPersonales = dto.AfectaDatosPersonales,
+            TitularesAfectados = dto.TitularesAfectados,
+            NotificadoAutoridadUtc = dto.NotificadoAutoridadUtc is { } na ? FormatearFechaHoraUtc(na) : string.Empty,
+            NotificadoSepsUtc = dto.NotificadoSepsUtc is { } ns ? FormatearFechaHoraUtc(ns) : string.Empty,
+            NotificadoCsirtUtc = dto.NotificadoCsirtUtc is { } nc ? FormatearFechaHoraUtc(nc) : string.Empty,
+            NotificadoTitularesUtc = dto.NotificadoTitularesUtc is { } nt ? FormatearFechaHoraUtc(nt) : string.Empty,
+            NotificadoDesdeEncargadoUtc = dto.NotificadoDesdeEncargadoUtc is { } ne ? FormatearFechaHoraUtc(ne) : string.Empty,
+            RiesgoImprobable = dto.RiesgoImprobable,
+            JustificacionRiesgo = dto.JustificacionRiesgo ?? string.Empty,
+            Medidas = dto.Medidas,
+            FechaLimiteAutoridades = FormatearFechaOpcional(dto.FechaLimiteAutoridades),
+            FechaLimiteTitulares = FormatearFechaOpcional(dto.FechaLimiteTitulares),
+            FechaLimiteEncargado = FormatearFechaOpcional(dto.FechaLimiteEncargado),
+            PlazoAutoridadesValor = dto.PlazoAutoridadesValor ?? 0,
+            PlazoTitularesValor = dto.PlazoTitularesValor ?? 0,
+            PlazoEncargadoValor = dto.PlazoEncargadoValor ?? 0,
+            AutoridadEnPlazo = dto.AutoridadEnPlazo ?? false,
+            SepsEnPlazo = dto.SepsEnPlazo ?? false,
+            CsirtEnPlazo = dto.CsirtEnPlazo ?? false,
+            TitularesEnPlazo = dto.TitularesEnPlazo ?? false,
+            EncargadoEnPlazo = dto.EncargadoEnPlazo ?? false,
+        };
+
+        contrato.ArchivoEvidenciaIds.AddRange(dto.ArchivoEvidenciaIds.Select(static id => id.ToString("D")));
+        return contrato;
+    }
 }

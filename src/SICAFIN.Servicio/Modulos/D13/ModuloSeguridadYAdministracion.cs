@@ -57,6 +57,7 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<ITipoRelacionRepositorio, TipoRelacionRepositorio>();
         servicios.AddScoped<IAccesoDatoPersonalRepositorio, AccesoDatoPersonalRepositorio>();
         servicios.AddScoped<ISolicitudDerechoDatosRepositorio, SolicitudDerechoDatosRepositorio>();
+        servicios.AddScoped<IIncidenteSeguridadRepositorio, IncidenteSeguridadRepositorio>();
         servicios.TryAddScoped<IEventoBitacoraRepositorio, EventoBitacoraRepositorio>();
         servicios.TryAddScoped<ISelloBitacoraRepositorio, SelloBitacoraRepositorio>();
         servicios.TryAddScoped<IBitacora, Bitacora>();
@@ -75,6 +76,7 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<ServicioConfigurarCajasYTiposDeTransaccion>();
         servicios.AddScoped<ServicioMantenerDivisionTerritorialYTiposDeRelacion>();
         servicios.AddScoped<ServicioAtenderDerechosDelTitular>();
+        servicios.AddScoped<ServicioGestionarIncidenteDeSeguridad>();
     }
 
     /// <inheritdoc />

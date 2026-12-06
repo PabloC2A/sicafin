@@ -357,6 +357,13 @@ service ServicioSeguridadYAdministracion {
   rpc ResponderSolicitudDerecho (ResponderSolicitudDerechoSolicitud) returns (ResponderSolicitudDerechoRespuesta);
   rpc ExportarDatosPortabilidad (ExportarDatosPortabilidadSolicitud) returns (ExportarDatosPortabilidadRespuesta);
   rpc ListarSolicitudesDerechos (ListarSolicitudesDerechosSolicitud) returns (ListarSolicitudesDerechosRespuesta);
+  // CU-D13.8 (SCRUM-111): gestiona incidentes de seguridad y vulneraciones de datos personales (LOPDP Arts. 43 y 46).
+  rpc RegistrarIncidenteSeguridad (RegistrarIncidenteSeguridadSolicitud) returns (RegistrarIncidenteSeguridadRespuesta);
+  rpc RegistrarContencionIncidente (RegistrarContencionIncidenteSolicitud) returns (RegistrarContencionIncidenteRespuesta);
+  rpc MarcarRiesgoImprobableIncidente (MarcarRiesgoImprobableIncidenteSolicitud) returns (MarcarRiesgoImprobableIncidenteRespuesta);
+  rpc NotificarIncidenteSeguridad (NotificarIncidenteSeguridadSolicitud) returns (NotificarIncidenteSeguridadRespuesta);
+  rpc CerrarIncidenteSeguridad (CerrarIncidenteSeguridadSolicitud) returns (CerrarIncidenteSeguridadRespuesta);
+  rpc ListarIncidentesSeguridad (ListarIncidentesSeguridadSolicitud) returns (ListarIncidentesSeguridadRespuesta);
 }
 
 // ============================================================================
@@ -960,5 +967,149 @@ message ListarSolicitudesDerechosSolicitud {
 message ListarSolicitudesDerechosRespuesta {
   bool exito = 1;
   repeated SolicitudDerechoDatosContrato solicitudes = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// ============================================================================
+// SCRUM-111 (CU-D13.8): Gestionar incidente de seguridad (LOPDP Arts. 43 y 46)
+// ============================================================================
+
+// Clasificación del incidente admitida en aud_incidente_seguridad.tipo.
+enum TipoIncidenteSeguridadContrato {
+  TIPO_INCIDENTE_SEGURIDAD_NO_ESPECIFICADO = 0;
+  TIPO_INCIDENTE_SEGURIDAD_ACCESO_INDEBIDO = 1;
+  TIPO_INCIDENTE_SEGURIDAD_FUGA = 2;
+  TIPO_INCIDENTE_SEGURIDAD_ALTERACION = 3;
+  TIPO_INCIDENTE_SEGURIDAD_PERDIDA = 4;
+}
+
+// Destinatario de notificación legal o constancia de aviso en aud_incidente_seguridad.
+enum DestinatarioIncidenteContrato {
+  DESTINATARIO_INCIDENTE_NO_ESPECIFICADO = 0;
+  DESTINATARIO_INCIDENTE_AUTORIDAD = 1;
+  DESTINATARIO_INCIDENTE_SEPS = 2;
+  DESTINATARIO_INCIDENTE_CSIRT = 3;
+  DESTINATARIO_INCIDENTE_TITULARES = 4;
+  DESTINATARIO_INCIDENTE_ENCARGADO = 5;
+}
+
+// Proyección de un incidente de seguridad y sus vencimientos calculados desde parámetros normativos vigentes.
+message IncidenteSeguridadDatosContrato {
+  string incidente_id = 1;
+  string detectado_utc = 2;
+  string fecha_conocimiento_utc = 3;
+  TipoIncidenteSeguridadContrato tipo = 4;
+  bool afecta_datos_personales = 5;
+  int64 titulares_afectados = 6;
+  string notificado_autoridad_utc = 7;
+  string notificado_seps_utc = 8;
+  string notificado_csirt_utc = 9;
+  string notificado_titulares_utc = 10;
+  string notificado_desde_encargado_utc = 11;
+  bool riesgo_improbable = 12;
+  string justificacion_riesgo = 13;
+  string medidas = 14;
+  string fecha_limite_autoridades = 15;
+  string fecha_limite_titulares = 16;
+  string fecha_limite_encargado = 17;
+  int64 plazo_autoridades_valor = 18;
+  int64 plazo_titulares_valor = 19;
+  int64 plazo_encargado_valor = 20;
+  bool autoridad_en_plazo = 21;
+  bool seps_en_plazo = 22;
+  bool csirt_en_plazo = 23;
+  bool titulares_en_plazo = 24;
+  bool encargado_en_plazo = 25;
+  repeated string archivo_evidencia_ids = 26;
+}
+
+// Comando para registrar un incidente de seguridad con medidas iniciales de contención (CU-D13.8 CA-1, CA-2).
+message RegistrarIncidenteSeguridadSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string detectado_utc = 2;
+  string fecha_conocimiento_utc = 3;
+  TipoIncidenteSeguridadContrato tipo = 4;
+  bool afecta_datos_personales = 5;
+  int64 titulares_afectados = 6;
+  string medidas = 7;
+  repeated string archivo_evidencia_ids = 8;
+}
+
+// Respuesta del registro de incidente de seguridad.
+message RegistrarIncidenteSeguridadRespuesta {
+  bool exito = 1;
+  IncidenteSeguridadDatosContrato incidente = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando para actualizar medidas de contención y opcionalmente registrar la fecha de conocimiento.
+message RegistrarContencionIncidenteSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string incidente_id = 2;
+  string medidas = 3;
+  string fecha_conocimiento_utc = 4;
+  repeated string archivo_evidencia_ids = 5;
+}
+
+// Respuesta de actualización de contención del incidente.
+message RegistrarContencionIncidenteRespuesta {
+  bool exito = 1;
+  IncidenteSeguridadDatosContrato incidente = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando para clasificar un incidente bajo excepción de riesgo improbable con justificación (LOPDP Art. 43; CA-3).
+message MarcarRiesgoImprobableIncidenteSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string incidente_id = 2;
+  string justificacion_riesgo = 3;
+}
+
+// Respuesta de clasificación de riesgo improbable.
+message MarcarRiesgoImprobableIncidenteRespuesta {
+  bool exito = 1;
+  IncidenteSeguridadDatosContrato incidente = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando para documentar la notificación manual separada a un destinatario o aviso del encargado (CA-1).
+message NotificarIncidenteSeguridadSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string incidente_id = 2;
+  DestinatarioIncidenteContrato destinatario = 3;
+  string fecha_notificacion_utc = 4;
+}
+
+// Respuesta del registro de notificación del incidente.
+message NotificarIncidenteSeguridadRespuesta {
+  bool exito = 1;
+  IncidenteSeguridadDatosContrato incidente = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando para registrar las medidas correctivas de cierre del incidente de seguridad.
+message CerrarIncidenteSeguridadSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string incidente_id = 2;
+  string medidas_correctivas = 3;
+  repeated string archivo_evidencia_ids = 4;
+}
+
+// Respuesta del cierre del incidente de seguridad.
+message CerrarIncidenteSeguridadRespuesta {
+  bool exito = 1;
+  IncidenteSeguridadDatosContrato incidente = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Consulta de incidentes de seguridad registrados.
+message ListarIncidentesSeguridadSolicitud {
+  optional bool solo_datos_personales = 1;
+}
+
+// Respuesta con la lista de incidentes de seguridad y sus vencimientos normativos vigentes.
+message ListarIncidentesSeguridadRespuesta {
+  bool exito = 1;
+  repeated IncidenteSeguridadDatosContrato incidentes = 2;
   sicafin.comun.v1.Error error = 3;
 }
