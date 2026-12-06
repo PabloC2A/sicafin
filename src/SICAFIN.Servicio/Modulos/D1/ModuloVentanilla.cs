@@ -1,13 +1,20 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D1;
+using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
+using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+using SICAFIN.Infraestructura.Datos;
+using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
+using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
+using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D1;
 
-/// <summary>Registra el caso de uso de apertura de turno del módulo D1.</summary>
+/// <summary>Registra los casos de uso de ventanilla del módulo D1 (<c>SCRUM-45</c>, <c>SCRUM-48</c>).</summary>
 public sealed class ModuloVentanilla : IModuloServicio
 {
     /// <inheritdoc />
@@ -17,8 +24,33 @@ public sealed class ModuloVentanilla : IModuloServicio
         ArgumentNullException.ThrowIfNull(configuracion);
 
         servicios.TryAddScoped<EjecutorComandoIdempotente>();
+        servicios.TryAddScoped<IInstitucionRepositorio, InstitucionRepositorio>();
+        servicios.TryAddScoped<IArchivoDigitalRepositorio, ArchivoDigitalRepositorio>();
+        servicios.TryAddScoped<IParametrosVigentes, ParametrosVigentes>();
+        servicios.TryAddSingleton(TimeProvider.System);
+        servicios.TryAddSingleton<IAlmacenArchivoDigital>(sp =>
+        {
+            var directorioConfigurado = configuracion["AlmacenArchivos:Directorio"];
+            if (!string.IsNullOrWhiteSpace(directorioConfigurado))
+            {
+                return new AlmacenArchivoDigitalLocal(directorioConfigurado);
+            }
+
+            var rutaBase = configuracion["Datos:RutaBase"]
+                ?? Environment.GetEnvironmentVariable("SICAFIN_RUTA_BD")
+                ?? sp.GetService<FabricaConexiones>()?.Opciones.RutaBase;
+
+            var carpetaBase = string.IsNullOrWhiteSpace(rutaBase)
+                ? AppContext.BaseDirectory
+                : Path.GetDirectoryName(Path.GetFullPath(rutaBase)) ?? AppContext.BaseDirectory;
+
+            return new AlmacenArchivoDigitalLocal(Path.Combine(carpetaBase, "archivos_digitales"));
+        });
+
         servicios.AddScoped<ITurnoCajaRepositorio, TurnoCajaRepositorio>();
+        servicios.AddScoped<IArqueoCajaRepositorio, ArqueoCajaRepositorio>();
         servicios.AddScoped<ServicioAbrirTurno>();
+        servicios.AddScoped<ServicioCerrarTurnoConArqueo>();
     }
 
     /// <inheritdoc />

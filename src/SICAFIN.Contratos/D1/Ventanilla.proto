@@ -28,4 +28,83 @@ message AbrirTurnoRespuesta {
 
 service ServicioVentanilla {
   rpc AbrirTurno (AbrirTurnoSolicitud) returns (AbrirTurnoRespuesta);
+  rpc ArquearTurno (ArquearTurnoSolicitud) returns (ArquearTurnoRespuesta);
+  rpc CerrarTurnoConArqueo (CerrarTurnoConArqueoSolicitud) returns (CerrarTurnoConArqueoRespuesta);
+}
+
+// Conteo de efectivo por denominación monetaria exacta en centavos (CU-D1.7 / SCRUM-48).
+message DetalleConteoContrato {
+  sicafin.comun.v1.Dinero denominacion = 1;
+  int32 cantidad = 2;
+}
+
+// Acta firmada digitalizada que respalda el cierre del arqueo (cmp_archivo_digital).
+message ActaArqueoContrato {
+  string nombre_archivo = 1;
+  string clasificacion = 2;
+  bytes contenido = 3;
+  string politica_retencion_id = 4;
+  string huella_sha256_esperada = 5;
+  optional int64 tamano_bytes_declarado = 6;
+  string conservar_hasta = 7;
+}
+
+// Previsualización y cálculo de arqueo de cierre sobre el turno abierto del cajero (CU-D1.7 pasos 1-3).
+message ArquearTurnoSolicitud {
+  string turno_id = 1;
+  repeated DetalleConteoContrato detalles = 2;
+}
+
+// Resultado calculado del conteo físico frente al saldo del sistema y exigencia de testigo.
+message ArquearTurnoRespuesta {
+  bool exito = 1;
+  string turno_id = 2;
+  string caja_id = 3;
+  string cajero_id = 4;
+  string fecha = 5;
+  sicafin.comun.v1.Dinero total_sistema = 6;
+  sicafin.comun.v1.Dinero total_fisico = 7;
+  sicafin.comun.v1.Dinero diferencia = 8;
+  string resultado = 9;
+  bool exige_testigo = 10;
+  bool requiere_justificacion = 11;
+  repeated DetalleConteoContrato detalles = 12;
+  sicafin.comun.v1.Error error = 13;
+}
+
+// Comando idempotente de cierre de arqueo y cierre definitivo de turno (CU-D1.7 pasos 4-6).
+message CerrarTurnoConArqueoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string turno_id = 2;
+  repeated DetalleConteoContrato detalles = 3;
+  string testigo_id = 4;
+  string justificacion = 5;
+  ActaArqueoContrato acta = 6;
+}
+
+// Turno cerrado con su arqueo, acta firmada y estado de regularización contable pendiente.
+message CerrarTurnoConArqueoRespuesta {
+  bool exito = 1;
+  string turno_id = 2;
+  string caja_id = 3;
+  string cajero_id = 4;
+  string fecha = 5;
+  string estado_turno = 6;
+  string arqueo_id = 7;
+  string tipo_arqueo = 8;
+  string fecha_hora_utc = 9;
+  sicafin.comun.v1.Dinero total_sistema = 10;
+  sicafin.comun.v1.Dinero total_fisico = 11;
+  sicafin.comun.v1.Dinero diferencia = 12;
+  string resultado = 13;
+  string realizado_por = 14;
+  string testigo_id = 15;
+  string archivo_id = 16;
+  string huella_acta_sha256 = 17;
+  int64 tamano_acta_bytes = 18;
+  string justificacion = 19;
+  bool excepcion_sin_testigo_registrada = 20;
+  bool pendiente_regularizar = 21;
+  repeated DetalleConteoContrato detalles = 22;
+  sicafin.comun.v1.Error error = 23;
 }

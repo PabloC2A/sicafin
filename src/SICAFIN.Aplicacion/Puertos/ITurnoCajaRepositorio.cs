@@ -11,4 +11,14 @@ public interface ITurnoCajaRepositorio
 
     /// <summary>Inserta el turno y conserva los candados de unicidad de caja y cajero de SQLite.</summary>
     Task Insertar(ITransaccionUnidadDeTrabajo transaccion, TurnoCaja turno, CancellationToken ct = default);
+
+    /// <summary>Obtiene un turno de caja por su identificador dentro de la transacción activa.</summary>
+    Task<TurnoCaja?> ObtenerPorId(ITransaccionUnidadDeTrabajo transaccion, Guid turnoId, CancellationToken ct = default);
+
+    /// <summary>Obtiene el turno actualmente abierto para el cajero indicado, o <c>null</c> si no existe (<c>R-01</c>).</summary>
+    Task<TurnoCaja?> ObtenerTurnoAbiertoPorCajero(
+        ITransaccionUnidadDeTrabajo transaccion, Guid cajeroId, CancellationToken ct = default);
+
+    /// <summary>Actualiza el estado del turno a <c>CERRADO</c> conservando la inmutabilidad del cierre (<c>E-TES-001</c>).</summary>
+    Task Cerrar(ITransaccionUnidadDeTrabajo transaccion, TurnoCaja turno, CancellationToken ct = default);
 }
