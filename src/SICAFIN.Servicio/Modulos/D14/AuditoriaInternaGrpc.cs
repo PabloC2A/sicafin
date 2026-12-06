@@ -9,16 +9,20 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.D14;
 
 /// <summary>
-/// Adaptador gRPC del módulo D14 Control y auditoría (<c>SCRUM-119 / CU-D14.1</c>); traduce los
-/// mensajes de transporte y delega la lógica transaccional en <see cref="ServicioPlanificarYEjecutarAuditoria"/>
+/// Adaptador gRPC del módulo D14 Control y auditoría (<c>SCRUM-119 / CU-D14.1</c> y <c>SCRUM-120 / CU-D14.2</c>);
+/// traduce los mensajes de transporte y delega la lógica transaccional en los servicios de aplicación
 /// sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
-public sealed class AuditoriaInternaGrpc(ServicioPlanificarYEjecutarAuditoria servicio)
+public sealed class AuditoriaInternaGrpc(
+    ServicioPlanificarYEjecutarAuditoria servicio,
+    ServicioSeguirPlanDeAccion? servicioSeguimiento = null)
     : ServicioAuditoriaInterna.ServicioAuditoriaInternaBase
 {
     private readonly ServicioPlanificarYEjecutarAuditoria _servicio =
         servicio ?? throw new ArgumentNullException(nameof(servicio));
+
+    private readonly ServicioSeguirPlanDeAccion? _servicioSeguimiento = servicioSeguimiento;
 
     /// <summary>Registra un auditor nuevo o actualiza su calificación SEPS (<c>SCRUM-119 CA-2</c>).</summary>
     public override async Task<RegistrarOActualizarAuditorRespuesta> RegistrarOActualizarAuditor(
@@ -392,6 +396,213 @@ public sealed class AuditoriaInternaGrpc(ServicioPlanificarYEjecutarAuditoria se
         };
     }
 
+    /// <summary>Registra el compromiso de un plan de acción correctivo sobre un hallazgo (<c>SCRUM-120 CA-1</c>).</summary>
+    public override async Task<ComprometerPlanAccionRespuesta> ComprometerPlanAccion(
+        ComprometerPlanAccionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioSeguimiento is null)
+        {
+            return FalloComprometerPlan("E-AUD-SERVICIO", "El servicio de seguimiento de planes de acción no está configurado.", true);
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloComprometerPlan("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearUuid(request.HallazgoId, out var hallazgoId))
+        {
+            return FalloComprometerPlan("E-AUD-DATOS-PLAN-ACCION", "El identificador del hallazgo no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearUuid(request.ResponsableId, out var responsableId))
+        {
+            return FalloComprometerPlan("E-AUD-DATOS-PLAN-ACCION", "El identificador del responsable no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearFechaOpcional(request.FechaCompromiso, out var fechaCompromiso))
+        {
+            return FalloComprometerPlan("E-AUD-DATOS-PLAN-ACCION", "La fecha de compromiso debe tener formato ISO AAAA-MM-DD.", false);
+        }
+
+        var comando = new ComprometerPlanAccionComando(
+            comandoId,
+            hallazgoId,
+            request.Accion,
+            responsableId,
+            fechaCompromiso);
+
+        var respuesta = await _servicioSeguimiento
+            .ComprometerAccionParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloComprometerPlan(
+                respuesta.Error?.Codigo ?? "E-AUD-PLAN-ACCION",
+                respuesta.Error?.Mensaje ?? "No se pudo comprometer el plan de acción.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        return new ComprometerPlanAccionRespuesta
+        {
+            Exito = true,
+            Plan = new PlanAccionComprometidoContrato
+            {
+                PlanAccionId = datos.PlanAccionId.ToString("D"),
+                HallazgoId = datos.HallazgoId.ToString("D"),
+                Accion = datos.Accion,
+                ResponsableId = datos.ResponsableId.ToString("D"),
+                FechaCompromiso = datos.FechaCompromiso?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+                Estado = datos.Estado,
+            },
+        };
+    }
+
+    /// <summary>Registra un avance de seguimiento y actualiza el estado del plan de acción (<c>SCRUM-120 CA-1</c>).</summary>
+    public override async Task<RegistrarSeguimientoPlanAccionRespuesta> RegistrarSeguimientoPlanAccion(
+        RegistrarSeguimientoPlanAccionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioSeguimiento is null)
+        {
+            return FalloRegistrarSeguimiento("E-AUD-SERVICIO", "El servicio de seguimiento de planes de acción no está configurado.", true);
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloRegistrarSeguimiento("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearUuid(request.PlanAccionId, out var planAccionId))
+        {
+            return FalloRegistrarSeguimiento("E-AUD-DATOS-SEGUIMIENTO", "El identificador del plan de acción no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearFecha(request.Fecha, out var fecha))
+        {
+            return FalloRegistrarSeguimiento("E-AUD-DATOS-SEGUIMIENTO", "La fecha del seguimiento debe tener formato ISO AAAA-MM-DD.", false);
+        }
+
+        if (!IntentarParsearUuidOpcional(request.EvidenciaArchivoId, out var evidenciaArchivoId))
+        {
+            return FalloRegistrarSeguimiento("E-AUD-DATOS-EVIDENCIA", "El identificador del archivo de evidencia no tiene el formato UUID requerido.", false);
+        }
+
+        var comando = new RegistrarSeguimientoPlanAccionComando(
+            comandoId,
+            planAccionId,
+            fecha,
+            request.Avance,
+            evidenciaArchivoId);
+
+        var respuesta = await _servicioSeguimiento
+            .SeguirParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloRegistrarSeguimiento(
+                respuesta.Error?.Codigo ?? "E-AUD-SEGUIMIENTO",
+                respuesta.Error?.Mensaje ?? "No se pudo registrar el seguimiento del plan de acción.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        return new RegistrarSeguimientoPlanAccionRespuesta
+        {
+            Exito = true,
+            Seguimiento = new SeguimientoPlanAccionRegistradoContrato
+            {
+                SeguimientoId = datos.SeguimientoId.ToString("D"),
+                PlanAccionId = datos.PlanAccionId.ToString("D"),
+                HallazgoId = datos.HallazgoId.ToString("D"),
+                Fecha = datos.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Avance = datos.Avance,
+                VerificadoPor = datos.VerificadoPor?.ToString("D") ?? string.Empty,
+                EstadoPlan = datos.EstadoPlan,
+                EvidenciaId = datos.EvidenciaId?.ToString("D") ?? string.Empty,
+                EvidenciaArchivoId = datos.EvidenciaArchivoId?.ToString("D") ?? string.Empty,
+            },
+        };
+    }
+
+    /// <summary>Consulta en solo lectura el detalle de un plan de acción con sus seguimientos y evidencias.</summary>
+    public override async Task<ConsultarPlanAccionRespuesta> ConsultarPlanAccion(
+        ConsultarPlanAccionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioSeguimiento is null)
+        {
+            return FalloConsultarPlan("E-AUD-SERVICIO", "El servicio de seguimiento de planes de acción no está configurado.", true);
+        }
+
+        if (!IntentarParsearUuid(request.PlanAccionId, out var planAccionId))
+        {
+            return FalloConsultarPlan("E-AUD-DATOS-PLAN-ACCION", "El identificador del plan de acción no tiene el formato UUID requerido.", false);
+        }
+
+        var respuesta = await _servicioSeguimiento
+            .ConsultarPlanAccionParaServicio(planAccionId, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloConsultarPlan(
+                respuesta.Error?.Codigo ?? "E-AUD-CONSULTA",
+                respuesta.Error?.Mensaje ?? "No se pudo consultar el plan de acción.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        var contrato = new PlanAccionDetalleContrato
+        {
+            PlanAccionId = datos.PlanAccionId.ToString("D"),
+            HallazgoId = datos.HallazgoId.ToString("D"),
+            Accion = datos.Accion,
+            ResponsableId = datos.ResponsableId.ToString("D"),
+            FechaCompromiso = datos.FechaCompromiso?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+            Estado = datos.Estado,
+        };
+
+        foreach (var s in datos.Seguimientos)
+        {
+            contrato.Seguimientos.Add(new SeguimientoPlanAccionContrato
+            {
+                SeguimientoId = s.SeguimientoId.ToString("D"),
+                Fecha = s.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Avance = s.Avance,
+                VerificadoPor = s.VerificadoPor?.ToString("D") ?? string.Empty,
+            });
+        }
+
+        foreach (var e in datos.Evidencias)
+        {
+            contrato.Evidencias.Add(new EvidenciaAuditoriaContrato
+            {
+                EvidenciaId = e.EvidenciaId.ToString("D"),
+                ArchivoId = e.ArchivoId?.ToString("D") ?? string.Empty,
+            });
+        }
+
+        return new ConsultarPlanAccionRespuesta
+        {
+            Exito = true,
+            Plan = contrato,
+        };
+    }
+
     private static bool IntentarParsearUuid(string? texto, out Guid valor) =>
         Guid.TryParseExact(texto?.Trim(), "D", out valor) && valor != Guid.Empty;
 
@@ -460,5 +671,14 @@ public sealed class AuditoriaInternaGrpc(ServicioPlanificarYEjecutarAuditoria se
         new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
 
     private static ConsultarAuditoriaRespuesta FalloConsultarAuditoria(string codigo, string mensaje, bool esTecnico) =>
+        new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
+
+    private static ComprometerPlanAccionRespuesta FalloComprometerPlan(string codigo, string mensaje, bool esTecnico) =>
+        new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
+
+    private static RegistrarSeguimientoPlanAccionRespuesta FalloRegistrarSeguimiento(string codigo, string mensaje, bool esTecnico) =>
+        new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
+
+    private static ConsultarPlanAccionRespuesta FalloConsultarPlan(string codigo, string mensaje, bool esTecnico) =>
         new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
 }

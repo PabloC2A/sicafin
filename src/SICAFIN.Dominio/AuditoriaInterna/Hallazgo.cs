@@ -164,6 +164,17 @@ public sealed class Hallazgo
             recomendacion.Trim());
     }
 
+    /// <summary>
+    /// Compromete una acción correctiva con responsable y fecha objetivo para atender este hallazgo
+    /// (<c>Hallazgo.comprometerAccion</c>, <c>SCRUM-120 / CU-D14.2</c>).
+    /// </summary>
+    public Resultado<PlanAccion> ComprometerAccion(
+        string? accion,
+        Guid responsableId,
+        DateOnly? fechaCompromiso = null,
+        Guid? planAccionId = null) =>
+        PlanAccion.Crear(HallazgoId, accion, responsableId, fechaCompromiso, planAccionId);
+
     private static Resultado<string> ValidarTexto(string? valor, string etiqueta, int longitudMaxima)
     {
         if (string.IsNullOrWhiteSpace(valor))

@@ -179,11 +179,101 @@ message ConsultarAuditoriaRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Servicio gRPC del módulo D14 Control y auditoría (SCRUM-119 / CU-D14.1).
+// Solicitud para comprometer un plan de acción sobre un hallazgo (SCRUM-120 CA-1).
+message ComprometerPlanAccionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string hallazgo_id = 2;
+  string accion = 3;
+  string responsable_id = 4;
+  string fecha_compromiso = 5;
+}
+
+// Proyección de un plan de acción comprometido.
+message PlanAccionComprometidoContrato {
+  string plan_accion_id = 1;
+  string hallazgo_id = 2;
+  string accion = 3;
+  string responsable_id = 4;
+  string fecha_compromiso = 5;
+  string estado = 6;
+}
+
+// Respuesta de compromiso de plan de acción.
+message ComprometerPlanAccionRespuesta {
+  bool exito = 1;
+  PlanAccionComprometidoContrato plan = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para registrar un seguimiento sobre un plan de acción (SCRUM-120 CA-1).
+message RegistrarSeguimientoPlanAccionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string plan_accion_id = 2;
+  string fecha = 3;
+  string avance = 4;
+  string evidencia_archivo_id = 5;
+}
+
+// Proyección del seguimiento registrado y el estado actualizado del plan.
+message SeguimientoPlanAccionRegistradoContrato {
+  string seguimiento_id = 1;
+  string plan_accion_id = 2;
+  string hallazgo_id = 3;
+  string fecha = 4;
+  string avance = 5;
+  string verificado_por = 6;
+  string estado_plan = 7;
+  string evidencia_id = 8;
+  string evidencia_archivo_id = 9;
+}
+
+// Respuesta de registro de seguimiento de plan de acción.
+message RegistrarSeguimientoPlanAccionRespuesta {
+  bool exito = 1;
+  SeguimientoPlanAccionRegistradoContrato seguimiento = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para consultar el detalle de un plan de acción con sus seguimientos.
+message ConsultarPlanAccionSolicitud {
+  string plan_accion_id = 1;
+}
+
+// Detalle de seguimiento de un plan de acción.
+message SeguimientoPlanAccionContrato {
+  string seguimiento_id = 1;
+  string fecha = 2;
+  string avance = 3;
+  string verificado_por = 4;
+}
+
+// Proyección completa de un plan de acción consultado.
+message PlanAccionDetalleContrato {
+  string plan_accion_id = 1;
+  string hallazgo_id = 2;
+  string accion = 3;
+  string responsable_id = 4;
+  string fecha_compromiso = 5;
+  string estado = 6;
+  repeated SeguimientoPlanAccionContrato seguimientos = 7;
+  repeated EvidenciaAuditoriaContrato evidencias = 8;
+}
+
+// Respuesta de consulta de un plan de acción.
+message ConsultarPlanAccionRespuesta {
+  bool exito = 1;
+  PlanAccionDetalleContrato plan = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Servicio gRPC del módulo D14 Control y auditoría (SCRUM-119 / CU-D14.1 y SCRUM-120 / CU-D14.2).
 service ServicioAuditoriaInterna {
   rpc RegistrarOActualizarAuditor (RegistrarOActualizarAuditorSolicitud) returns (RegistrarOActualizarAuditorRespuesta);
   rpc AbrirAuditoria (AbrirAuditoriaSolicitud) returns (AbrirAuditoriaRespuesta);
   rpc RegistrarHallazgo (RegistrarHallazgoSolicitud) returns (RegistrarHallazgoRespuesta);
   rpc EmitirInformeAuditoria (EmitirInformeAuditoriaSolicitud) returns (EmitirInformeAuditoriaRespuesta);
   rpc ConsultarAuditoria (ConsultarAuditoriaSolicitud) returns (ConsultarAuditoriaRespuesta);
+  rpc ComprometerPlanAccion (ComprometerPlanAccionSolicitud) returns (ComprometerPlanAccionRespuesta);
+  rpc RegistrarSeguimientoPlanAccion (RegistrarSeguimientoPlanAccionSolicitud) returns (RegistrarSeguimientoPlanAccionRespuesta);
+  rpc ConsultarPlanAccion (ConsultarPlanAccionSolicitud) returns (ConsultarPlanAccionRespuesta);
 }
