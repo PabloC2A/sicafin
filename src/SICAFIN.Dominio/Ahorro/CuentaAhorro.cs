@@ -672,6 +672,245 @@ public sealed class CuentaAhorro
         return Resultado.Exito();
     }
 
+    /// <summary>
+    /// Aplica una retención monetaria sobre el saldo disponible de la cuenta (<c>CuentaAhorro.bloquear</c>;
+    /// <c>CU-D3.8 / SCRUM-144</c>, <c>CA-1</c>, <c>CA-3</c>). Si el monto ordenado supera el saldo disponible,
+    /// retiene únicamente hasta el disponible vigente.
+    /// </summary>
+    public Resultado<(Dinero MontoRetenido, bool LimitadoAlDisponible)> Bloquear(
+        Dinero montoOrdenado,
+        Dinero saldoDisponibleActual)
+    {
+        if (Estado == EstadoCuentaAhorro.Cancelada)
+        {
+            return Error.Funcional(
+                CodigosError.Aho007,
+                "La cuenta está cancelada y no admite nuevas medidas de bloqueo o retención.");
+        }
+
+        if (montoOrdenado.Centavos <= 0 || montoOrdenado.Centavos > MontoMaximoCentavos)
+        {
+            return Error.Funcional(
+                "E-AHO-MONTO-INVALIDO",
+                "El monto de retención ordenado debe ser mayor que cero y no superar el máximo permitido.");
+        }
+
+        var disponibleCentavos = Math.Max(0L, saldoDisponibleActual.Centavos);
+        var limitado = montoOrdenado.Centavos > disponibleCentavos;
+        var retenidoCentavos = limitado ? disponibleCentavos : montoOrdenado.Centavos;
+
+        long nuevoSaldoBloqueado;
+        try
+        {
+            nuevoSaldoBloqueado = checked(SaldoBloqueado.Centavos + retenidoCentavos);
+        }
+        catch (OverflowException)
+        {
+            return Error.Funcional("E-AHO-MONTO-INVALIDO", "El saldo bloqueado resultante supera el máximo permitido.");
+        }
+
+        if (nuevoSaldoBloqueado > MontoMaximoCentavos)
+        {
+            return Error.Funcional("E-AHO-MONTO-INVALIDO", "El saldo bloqueado resultante supera el máximo permitido.");
+        }
+
+        SaldoBloqueado = Dinero.DeCentavos(nuevoSaldoBloqueado);
+        return (Dinero.DeCentavos(retenidoCentavos), limitado);
+    }
+
+    /// <summary>
+    /// Inmoviliza totalmente la cuenta pasándola a estado <c>BLOQUEADA</c> hasta el levantamiento judicial
+    /// (<c>CuentaAhorro.inmovilizar</c>; <c>ES-02</c>, <c>CU-D3.8 / SCRUM-144</c>, <c>CA-1</c>).
+    /// </summary>
+    public Resultado Inmovilizar()
+    {
+        if (Estado == EstadoCuentaAhorro.Cancelada)
+        {
+            return Error.Funcional(
+                CodigosError.Aho007,
+                "La cuenta está cancelada y no puede inmovilizarse.");
+        }
+
+        if (Estado == EstadoCuentaAhorro.Bloqueada)
+        {
+            return Error.Funcional(
+                "E-AHO-CUENTA-BLOQUEADA",
+                "La cuenta ya se encuentra en estado BLOQUEADA.");
+        }
+
+        Estado = EstadoCuentaAhorro.Bloqueada;
+        return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Levanta la inmovilización de una cuenta <c>BLOQUEADA</c> devolviéndola a estado <c>ACTIVA</c>
+    /// cuando no subsisten otras órdenes inmovilizantes vigentes (<c>CuentaAhorro.levantarInmovilizacion</c>;
+    /// <c>ES-02</c>, <c>CU-D3.8 / SCRUM-144</c>, <c>CA-2</c>).
+    /// </summary>
+    public Resultado LevantarInmovilizacion(bool tieneOtrasInmovilizacionesVigentes = false)
+    {
+        if (Estado == EstadoCuentaAhorro.Cancelada)
+        {
+            return Error.Funcional(
+                CodigosError.Aho007,
+                "La cuenta está cancelada y no admite levantamiento de inmovilización.");
+        }
+
+        if (Estado != EstadoCuentaAhorro.Bloqueada)
+        {
+            return Error.Funcional(
+                "E-AHO-CUENTA-NO-BLOQUEADA",
+                "La cuenta no se encuentra en estado BLOQUEADA.");
+        }
+
+        if (!tieneOtrasInmovilizacionesVigentes)
+        {
+            Estado = EstadoCuentaAhorro.Activa;
+        }
+
+        return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Libera un monto previamente retenido en el saldo bloqueado de la cuenta (<c>CuentaAhorro.liberar</c>;
+    /// <c>CU-D3.8 / SCRUM-144</c>, <c>CA-2</c>, <c>CA-9</c>).
+    /// </summary>
+    public Resultado Liberar(Dinero montoLiberado)
+    {
+        if (Estado == EstadoCuentaAhorro.Cancelada)
+        {
+            return Error.Funcional(
+                CodigosError.Aho007,
+                "La cuenta está cancelada y no admite liberación de bloqueos.");
+        }
+
+        if (montoLiberado.Centavos < 0 || montoLiberado.Centavos > MontoMaximoCentavos)
+        {
+            return Error.Funcional(
+                "E-AHO-MONTO-INVALIDO",
+                "El monto a liberar no puede ser negativo ni superar el máximo permitido.");
+        }
+
+        var nuevoBloqueado = Math.Max(0L, SaldoBloqueado.Centavos - montoLiberado.Centavos);
+        SaldoBloqueado = Dinero.DeCentavos(nuevoBloqueado);
+        return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Ajusta el saldo bloqueado cuando un juez modifica el monto de una retención <c>RETENCION_PLA</c>
+    /// (<c>CU-D3.8 / SCRUM-144</c>, <c>CA-8</c>).
+    /// </summary>
+    public Resultado AjustarSaldoBloqueado(Dinero montoAnterior, Dinero montoNuevo)
+    {
+        if (Estado == EstadoCuentaAhorro.Cancelada)
+        {
+            return Error.Funcional(
+                CodigosError.Aho007,
+                "La cuenta está cancelada y no admite modificaciones sobre sus bloqueos.");
+        }
+
+        if (montoAnterior.Centavos < 0 || montoNuevo.Centavos < 0 || montoNuevo.Centavos > MontoMaximoCentavos)
+        {
+            return Error.Funcional("E-AHO-MONTO-INVALIDO", "El monto del bloqueo no es válido.");
+        }
+
+        var baseSinAnterior = Math.Max(0L, SaldoBloqueado.Centavos - montoAnterior.Centavos);
+        long actualizado;
+        try
+        {
+            actualizado = checked(baseSinAnterior + montoNuevo.Centavos);
+        }
+        catch (OverflowException)
+        {
+            return Error.Funcional("E-AHO-MONTO-INVALIDO", "El saldo bloqueado resultante supera el máximo permitido.");
+        }
+
+        if (actualizado > MontoMaximoCentavos)
+        {
+            return Error.Funcional("E-AHO-MONTO-INVALIDO", "El saldo bloqueado resultante supera el máximo permitido.");
+        }
+
+        SaldoBloqueado = Dinero.DeCentavos(actualizado);
+        return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Debita fondos de la cuenta por orden judicial de traslado a la cuenta única del BCE
+    /// (<c>CU-D3.8 / SCRUM-144</c>, <c>CA-9</c>), generando el movimiento <c>'D'</c> respaldado.
+    /// </summary>
+    public Resultado<MovimientoAhorro> DebitarPorTrasladoJudicial(
+        Guid movimientoId,
+        Guid transaccionId,
+        Guid componenteId,
+        Dinero monto,
+        DateOnly fechaValor)
+    {
+        if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || componenteId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-AHO-IDENTIFICADOR",
+                "El traslado judicial requiere identificadores válidos de movimiento, transacción y componente.");
+        }
+
+        if (monto.Centavos <= 0 || monto.Centavos > MontoMaximoCentavos)
+        {
+            return Error.Funcional(
+                "E-AHO-MONTO-INVALIDO",
+                "El monto del traslado judicial debe ser mayor que cero.");
+        }
+
+        if (fechaValor == default)
+        {
+            return Error.Funcional("E-AHO-FECHA-INVALIDA", "La fecha valor del traslado judicial es obligatoria.");
+        }
+
+        if (Estado == EstadoCuentaAhorro.Cancelada)
+        {
+            return Error.Funcional(
+                CodigosError.Aho007,
+                "La cuenta está cancelada y no admite movimientos.");
+        }
+
+        var indiceSaldo = _saldosComponentes.FindIndex(s => s.ComponenteId == componenteId);
+        var saldoComponenteAnterior = indiceSaldo >= 0 ? _saldosComponentes[indiceSaldo].Saldo : Dinero.Cero;
+        if (monto.Centavos > saldoComponenteAnterior.Centavos || monto.Centavos > SaldoContable.Centavos)
+        {
+            return Error.Funcional(
+                "E-AHO-SALDO-INSUFICIENTE",
+                $"El monto del traslado judicial (USD {monto}) supera el saldo contable disponible en la cuenta (USD {SaldoContable}).");
+        }
+
+        var nuevoSaldoComponente = Dinero.DeCentavos(saldoComponenteAnterior.Centavos - monto.Centavos);
+        var nuevoSaldoContable = Dinero.DeCentavos(SaldoContable.Centavos - monto.Centavos);
+
+        if (indiceSaldo >= 0)
+        {
+            _saldosComponentes[indiceSaldo] = _saldosComponentes[indiceSaldo] with { Saldo = nuevoSaldoComponente };
+        }
+        else
+        {
+            _saldosComponentes.Add(new SaldoComponenteAhorro(CuentaAhorroId, componenteId, nuevoSaldoComponente));
+        }
+
+        var secuencia = checked(UltimaSecuenciaMovimiento + 1);
+        var movimiento = new MovimientoAhorro(
+            movimientoId,
+            transaccionId,
+            CuentaAhorroId,
+            componenteId,
+            "D",
+            monto,
+            nuevoSaldoComponente,
+            fechaValor,
+            secuencia);
+
+        SaldoContable = nuevoSaldoContable;
+        FechaUltimoMovimiento = fechaValor;
+        UltimaSecuenciaMovimiento = secuencia;
+        _movimientos.Add(movimiento);
+        return movimiento;
+    }
+
     /// <summary>Reconstruye una cuenta de ahorro persistida desde almacenamiento confiable.</summary>
     public static CuentaAhorro Reconstruir(
         Guid cuentaAhorroId,

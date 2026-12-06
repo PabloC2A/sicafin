@@ -19,7 +19,8 @@ public sealed class SociosGrpc(
     ServicioAbrirCuentaDeAhorro? servicioAbrirCuentaDeAhorro = null,
     ServicioRegistrarEmpleadoOProveedor? servicioRegistrarEmpleadoOProveedor = null,
     ServicioDarDeBajaSocio? servicioDarDeBajaSocio = null,
-    ServicioLiquidarHaberes? servicioLiquidarHaberes = null) : ServicioSocios.ServicioSociosBase
+    ServicioLiquidarHaberes? servicioLiquidarHaberes = null,
+    ServicioAplicarOrdenJudicialACuenta? servicioOrdenJudicial = null) : ServicioSocios.ServicioSociosBase
 {
     /// <summary>Registra el otorgamiento de consentimiento con respaldo digital firmado (CA-1).</summary>
     public override Task<ConsentimientoDatosRespuesta> OtorgarConsentimiento(
@@ -954,6 +955,397 @@ public sealed class SociosGrpc(
     private ServicioLiquidarHaberes ResolverServicioLiquidarHaberes(ServerCallContext context) =>
         servicioLiquidarHaberes
             ?? context.GetHttpContext().RequestServices.GetRequiredService<ServicioLiquidarHaberes>();
+
+    /// <summary>Aplica una orden judicial o de la UAFE sobre una cuenta de ahorro (SCRUM-144 / CU-D3.8).</summary>
+    public override async Task<OrdenJudicialRespuesta> AplicarOrdenJudicial(
+        AplicarOrdenJudicialSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioOrdenJudicial(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor?.Trim(), "D", out var comandoId))
+        {
+            return RespuestaOrdenJudicialError("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!TryParsearGuidOpcional(request.CuentaAhorroId, out var cuentaAhorroId))
+        {
+            return RespuestaOrdenJudicialError("E-AHO-CUENTA-ID", "El identificador de la cuenta de ahorro no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        DateTimeOffset? ordenRecibidaEnUtc = null;
+        if (!string.IsNullOrWhiteSpace(request.OrdenRecibidaEnUtc))
+        {
+            if (!DateTimeOffset.TryParse(
+                request.OrdenRecibidaEnUtc.Trim(),
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out var fechaRecibida))
+            {
+                return RespuestaOrdenJudicialError("E-AHO-ORDEN-RECEPCION-REQUERIDA", "La fecha y hora de recepción de la orden debe expresarse en formato UTC ISO-8601.", esTecnico: false);
+            }
+
+            ordenRecibidaEnUtc = fechaRecibida;
+        }
+
+        var oficio = ParsearOficioOpcional(request.OficioDigital);
+        if (oficio.CodigoError is not null)
+        {
+            return RespuestaOrdenJudicialError(oficio.CodigoError, oficio.MensajeError!, esTecnico: false);
+        }
+
+        var comando = new AplicarOrdenJudicialComando(
+            comandoId,
+            cuentaAhorroId,
+            string.IsNullOrWhiteSpace(request.NumeroCuenta) ? null : request.NumeroCuenta.Trim(),
+            request.TipoMedida,
+            request.HasMontoCentavos ? request.MontoCentavos : null,
+            request.OrdenNumero,
+            request.OrdenAutoridad,
+            ordenRecibidaEnUtc,
+            oficio.Oficio);
+
+        var respuesta = await servicio
+            .AplicarOrdenParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        return MapearOrdenJudicialRespuesta(respuesta, "E-AHO-ORDEN-JUDICIAL", "No se pudo aplicar la orden judicial sobre la cuenta.");
+    }
+
+    /// <summary>Levanta una retención o inmovilización judicial/UAFE con orden escrita (SCRUM-144 / CA-2).</summary>
+    public override async Task<OrdenJudicialRespuesta> LevantarOrdenJudicial(
+        LevantarOrdenJudicialSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioOrdenJudicial(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor?.Trim(), "D", out var comandoId))
+        {
+            return RespuestaOrdenJudicialError("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!Guid.TryParseExact(request.BloqueoId?.Trim(), "D", out var bloqueoId))
+        {
+            return RespuestaOrdenJudicialError("E-AHO-BLOQUEO-ID", "El identificador del bloqueo no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        var oficio = ParsearOficioOpcional(request.OficioDigital);
+        if (oficio.CodigoError is not null)
+        {
+            return RespuestaOrdenJudicialError(oficio.CodigoError, oficio.MensajeError!, esTecnico: false);
+        }
+
+        var comando = new LevantarOrdenJudicialComando(
+            comandoId,
+            bloqueoId,
+            request.LevantamientoNumero,
+            oficio.Oficio);
+
+        var respuesta = await servicio
+            .LevantarOrdenParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        return MapearOrdenJudicialRespuesta(respuesta, "E-AHO-LEVANTAMIENTO", "No se pudo levantar la orden judicial.");
+    }
+
+    /// <summary>Ratifica o modifica una retención RETENCION_PLA de la UAFE mediante orden judicial (SCRUM-144 / CA-8).</summary>
+    public override async Task<OrdenJudicialRespuesta> RatificarOrdenUafe(
+        RatificarOrdenUafeSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioOrdenJudicial(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor?.Trim(), "D", out var comandoId))
+        {
+            return RespuestaOrdenJudicialError("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!Guid.TryParseExact(request.BloqueoId?.Trim(), "D", out var bloqueoId))
+        {
+            return RespuestaOrdenJudicialError("E-AHO-BLOQUEO-ID", "El identificador del bloqueo no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        var oficio = ParsearOficioOpcional(request.OficioDigital);
+        if (oficio.CodigoError is not null)
+        {
+            return RespuestaOrdenJudicialError(oficio.CodigoError, oficio.MensajeError!, esTecnico: false);
+        }
+
+        var comando = new RatificarOrdenUafeComando(
+            comandoId,
+            bloqueoId,
+            request.RatificacionNumero,
+            request.HasNuevoMontoCentavos ? request.NuevoMontoCentavos : null,
+            oficio.Oficio);
+
+        var respuesta = await servicio
+            .RatificarOrdenParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        return MapearOrdenJudicialRespuesta(respuesta, "E-AHO-RATIFICACION", "No se pudo ratificar la retención UAFE.");
+    }
+
+    /// <summary>Traslada fondos retenidos a la cuenta única del BCE con registro contable SD-C1 (SCRUM-144 / CA-9).</summary>
+    public override async Task<TrasladarFondosOrdenJudicialRespuesta> TrasladarFondosOrdenJudicial(
+        TrasladarFondosOrdenJudicialSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioOrdenJudicial(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor?.Trim(), "D", out var comandoId))
+        {
+            return RespuestaTrasladoError("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!Guid.TryParseExact(request.BloqueoId?.Trim(), "D", out var bloqueoId))
+        {
+            return RespuestaTrasladoError("E-AHO-BLOQUEO-ID", "El identificador del bloqueo no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        var oficio = ParsearOficioOpcional(request.OficioDigital);
+        if (oficio.CodigoError is not null)
+        {
+            return RespuestaTrasladoError(oficio.CodigoError, oficio.MensajeError!, esTecnico: false);
+        }
+
+        var comando = new TrasladarFondosOrdenJudicialComando(
+            comandoId,
+            bloqueoId,
+            request.OrdenNumero,
+            request.HasMontoCentavos ? request.MontoCentavos : null,
+            oficio.Oficio);
+
+        var respuesta = await servicio
+            .TrasladarFondosParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return RespuestaTrasladoError(
+                respuesta.Error?.Codigo ?? "E-AHO-TRASLADO-BCE",
+                respuesta.Error?.Mensaje ?? "No se pudo trasladar los fondos retenidos a la cuenta única del BCE.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var t = respuesta.Datos;
+        return new TrasladarFondosOrdenJudicialRespuesta
+        {
+            Exito = true,
+            Traslado = new TrasladoFondosJudicialResumen
+            {
+                BloqueoId = t.BloqueoId.ToString("D"),
+                CuentaAhorroId = t.CuentaAhorroId.ToString("D"),
+                NumeroCuenta = t.NumeroCuenta,
+                LevantamientoNumero = t.LevantamientoNumero,
+                MontoTrasladadoCentavos = t.MontoTrasladadoCentavos,
+                MovimientoId = t.MovimientoId.ToString("D"),
+                TransaccionId = t.TransaccionId.ToString("D"),
+                Comprobante = t.Comprobante,
+                AsientoId = t.AsientoId.ToString("D"),
+                NumeroAsiento = t.NumeroAsiento,
+                FechaContable = t.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                FechaLimiteTransferenciaBce = t.FechaLimiteTransferenciaBce.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                PlazoDiasTerminoBce = t.PlazoDiasTerminoBce,
+                AvisoPlazoTransferencia = t.AvisoPlazoTransferencia,
+                EstadoBloqueo = t.EstadoBloqueo,
+                EstadoCuenta = t.EstadoCuenta,
+                SaldoContableResultanteCentavos = t.SaldoContableResultanteCentavos,
+                SaldoBloqueadoResultanteCentavos = t.SaldoBloqueadoResultanteCentavos,
+                SaldoDisponibleResultanteCentavos = t.SaldoDisponibleResultanteCentavos,
+                ArchivoOficioId = t.ArchivoOficioId?.ToString("D") ?? string.Empty,
+                HuellaOficioSha256 = t.HuellaOficioSha256 ?? string.Empty,
+            },
+        };
+    }
+
+    /// <summary>Consulta las medidas judiciales o UAFE vigentes e históricas de una cuenta (SCRUM-144 / CA-7).</summary>
+    public override async Task<ConsultarBloqueosCuentaRespuesta> ConsultarBloqueosCuenta(
+        ConsultarBloqueosCuentaSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioOrdenJudicial(context);
+
+        if (!TryParsearGuidOpcional(request.CuentaAhorroId, out var cuentaAhorroId))
+        {
+            return new ConsultarBloqueosCuentaRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-AHO-CUENTA-ID", "El identificador de la cuenta de ahorro no tiene el formato UUID requerido.", esTecnico: false),
+            };
+        }
+
+        var respuesta = await servicio
+            .ConsultarBloqueosCuentaParaServicio(
+                new ConsultarBloqueosCuentaConsulta(
+                    cuentaAhorroId,
+                    string.IsNullOrWhiteSpace(request.NumeroCuenta) ? null : request.NumeroCuenta.Trim()),
+                context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return new ConsultarBloqueosCuentaRespuesta
+            {
+                Exito = false,
+                Error = CrearError(
+                    respuesta.Error?.Codigo ?? "E-AHO-BLOQUEOS-CONSULTA",
+                    respuesta.Error?.Mensaje ?? "No se pudieron consultar los bloqueos de la cuenta.",
+                    respuesta.Error?.EsTecnico ?? false),
+            };
+        }
+
+        var d = respuesta.Datos;
+        var salida = new ConsultarBloqueosCuentaRespuesta
+        {
+            Exito = true,
+            CuentaAhorroId = d.CuentaAhorroId.ToString("D"),
+            NumeroCuenta = d.NumeroCuenta,
+            EstadoCuenta = d.EstadoCuenta,
+            SaldoContableCentavos = d.SaldoContableCentavos,
+            SaldoBloqueadoCentavos = d.SaldoBloqueadoCentavos,
+            SaldoDisponibleCentavos = d.SaldoDisponibleCentavos,
+        };
+
+        foreach (var b in d.Bloqueos)
+        {
+            salida.Bloqueos.Add(MapearBloqueoResumen(b));
+        }
+
+        return salida;
+    }
+
+    private ServicioAplicarOrdenJudicialACuenta ResolverServicioOrdenJudicial(ServerCallContext context)
+    {
+        if (servicioOrdenJudicial is not null)
+        {
+            return servicioOrdenJudicial;
+        }
+
+        try
+        {
+            var resuelto = context.GetHttpContext()?.RequestServices?.GetService<ServicioAplicarOrdenJudicialACuenta>();
+            if (resuelto is not null)
+            {
+                return resuelto;
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Invocación directa sin HttpContext en pruebas unitarias.
+        }
+
+        throw new InvalidOperationException("El servicio ServicioAplicarOrdenJudicialACuenta no está configurado.");
+    }
+
+    private static OrdenJudicialRespuesta RespuestaOrdenJudicialError(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static TrasladarFondosOrdenJudicialRespuesta RespuestaTrasladoError(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static OrdenJudicialRespuesta MapearOrdenJudicialRespuesta(
+        SICAFIN.Aplicacion.Comun.RespuestaAplicacion<BloqueoAhorroDto> respuesta,
+        string codigoDefecto,
+        string mensajeDefecto)
+    {
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return RespuestaOrdenJudicialError(
+                respuesta.Error?.Codigo ?? codigoDefecto,
+                respuesta.Error?.Mensaje ?? mensajeDefecto,
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        return new OrdenJudicialRespuesta
+        {
+            Exito = true,
+            Bloqueo = MapearBloqueoResumen(respuesta.Datos),
+        };
+    }
+
+    private static BloqueoAhorroResumen MapearBloqueoResumen(BloqueoAhorroDto b) =>
+        new()
+        {
+            BloqueoId = b.BloqueoId.ToString("D"),
+            CuentaAhorroId = b.CuentaAhorroId.ToString("D"),
+            NumeroCuenta = b.NumeroCuenta,
+            Tipo = b.Tipo,
+            Modalidad = b.Modalidad,
+            MontoOrdenadoCentavos = b.MontoOrdenadoCentavos,
+            ValorRetenidoCentavos = b.ValorRetenidoCentavos,
+            LimitadoAlDisponible = b.LimitadoAlDisponible,
+            AvisoSaldoDisponible = b.AvisoSaldoDisponible ?? string.Empty,
+            Desde = b.Desde.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Hasta = b.Hasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+            Estado = b.Estado,
+            OrdenNumero = b.OrdenNumero ?? string.Empty,
+            OrdenAutoridad = b.OrdenAutoridad ?? string.Empty,
+            OrdenRecibidaEnUtc = b.OrdenRecibidaEnUtc?.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture) ?? string.Empty,
+            RatificacionNumero = b.RatificacionNumero ?? string.Empty,
+            LevantamientoNumero = b.LevantamientoNumero ?? string.Empty,
+            EstadoCuenta = b.EstadoCuenta,
+            SaldoContableCentavos = b.SaldoContableCentavos,
+            SaldoBloqueadoCentavos = b.SaldoBloqueadoCentavos,
+            SaldoDisponibleCentavos = b.SaldoDisponibleCentavos,
+            VencimientoEjecucionUafeUtc = b.VencimientoEjecucionUafeUtc?.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture) ?? string.Empty,
+            VencimientoVigenciaUafeUtc = b.VencimientoVigenciaUafeUtc?.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture) ?? string.Empty,
+            VencidaSinRatificacion = b.VencidaSinRatificacion,
+            AvisoVencimiento = b.AvisoVencimiento ?? string.Empty,
+            ArchivoOficioId = b.ArchivoOficioId?.ToString("D") ?? string.Empty,
+            HuellaOficioSha256 = b.HuellaOficioSha256 ?? string.Empty,
+        };
+
+    private static (OficioDigitalEntrada? Oficio, string? CodigoError, string? MensajeError) ParsearOficioOpcional(
+        ArchivoRespaldoSolicitud? proto)
+    {
+        if (proto is null)
+        {
+            return (null, null, null);
+        }
+
+        var respaldo = ParsearRespaldoProto(proto);
+        if (respaldo.CodigoError is not null || respaldo.Respaldo is null)
+        {
+            return (null, respaldo.CodigoError ?? "E-CMP-ARCHIVO-ID", respaldo.MensajeError ?? "El oficio digital adjunto es inválido.");
+        }
+
+        var r = respaldo.Respaldo;
+        return (
+            new OficioDigitalEntrada(
+                r.Nombre,
+                r.Clasificacion,
+                r.Contenido ?? ReadOnlyMemory<byte>.Empty,
+                r.PoliticaRetencionId,
+                string.IsNullOrWhiteSpace(r.Huella) ? null : r.Huella,
+                r.TamanoBytes > 0 ? r.TamanoBytes : null,
+                r.ConservarHasta,
+                string.IsNullOrWhiteSpace(r.TipoDocumental) ? null : r.TipoDocumental),
+            null,
+            null);
+    }
 
     private static LiquidarHaberesRespuesta RespuestaLiquidarError(string codigo, string mensaje, bool esTecnico) =>
         new()

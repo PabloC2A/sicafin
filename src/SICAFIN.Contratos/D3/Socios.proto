@@ -525,7 +525,135 @@ message PagarLiquidacionHaberesRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Servicio gRPC del módulo D3 Socios (CU-D3.1, CU-D3.2, CU-D3.3, CU-D3.4, CU-D3.5, CU-D3.6 y CU-D3.7).
+// Solicitud para aplicar una orden judicial o de la UAFE sobre una cuenta de ahorro (SCRUM-144 / CU-D3.8).
+message AplicarOrdenJudicialSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string cuenta_ahorro_id = 2;
+  string numero_cuenta = 3;
+  string tipo_medida = 4;
+  optional int64 monto_centavos = 5;
+  string orden_numero = 6;
+  string orden_autoridad = 7;
+  string orden_recibida_en_utc = 8;
+  ArchivoRespaldoSolicitud oficio_digital = 9;
+}
+
+// Solicitud para levantar una retención o inmovilización judicial/UAFE con respaldo (CA-2, CA-7).
+message LevantarOrdenJudicialSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string bloqueo_id = 2;
+  string levantamiento_numero = 3;
+  ArchivoRespaldoSolicitud oficio_digital = 4;
+}
+
+// Solicitud para ratificar o modificar una retención RETENCION_PLA de la UAFE mediante orden judicial (CA-8).
+message RatificarOrdenUafeSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string bloqueo_id = 2;
+  string ratificacion_numero = 3;
+  optional int64 nuevo_monto_centavos = 4;
+  ArchivoRespaldoSolicitud oficio_digital = 5;
+}
+
+// Solicitud para trasladar fondos retenidos a la cuenta única del BCE mediante orden judicial (CA-9).
+message TrasladarFondosOrdenJudicialSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string bloqueo_id = 2;
+  string orden_numero = 3;
+  optional int64 monto_centavos = 4;
+  ArchivoRespaldoSolicitud oficio_digital = 5;
+}
+
+// Consulta de bloqueos y vencimientos UAFE sobre una cuenta de ahorro (CA-7).
+message ConsultarBloqueosCuentaSolicitud {
+  string cuenta_ahorro_id = 1;
+  string numero_cuenta = 2;
+}
+
+// Resumen persistido de un bloqueo o retención sobre una cuenta de ahorro (aho_bloqueo_ahorro).
+message BloqueoAhorroResumen {
+  string bloqueo_id = 1;
+  string cuenta_ahorro_id = 2;
+  string numero_cuenta = 3;
+  string tipo = 4;
+  string modalidad = 5;
+  int64 monto_ordenado_centavos = 6;
+  int64 valor_retenido_centavos = 7;
+  bool limitado_al_disponible = 8;
+  string aviso_saldo_disponible = 9;
+  string desde = 10;
+  string hasta = 11;
+  string estado = 12;
+  string orden_numero = 13;
+  string orden_autoridad = 14;
+  string orden_recibida_en_utc = 15;
+  string ratificacion_numero = 16;
+  string levantamiento_numero = 17;
+  string estado_cuenta = 18;
+  int64 saldo_contable_centavos = 19;
+  int64 saldo_bloqueado_centavos = 20;
+  int64 saldo_disponible_centavos = 21;
+  string vencimiento_ejecucion_uafe_utc = 22;
+  string vencimiento_vigencia_uafe_utc = 23;
+  bool vencida_sin_ratificacion = 24;
+  string aviso_vencimiento = 25;
+  string archivo_oficio_id = 26;
+  string huella_oficio_sha256 = 27;
+}
+
+// Respuesta de aplicación, ratificación o levantamiento de orden judicial/UAFE (CA-1..CA-8).
+message OrdenJudicialRespuesta {
+  bool exito = 1;
+  BloqueoAhorroResumen bloqueo = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Resumen del traslado contabilizado a la cuenta única del BCE (CA-9).
+message TrasladoFondosJudicialResumen {
+  string bloqueo_id = 1;
+  string cuenta_ahorro_id = 2;
+  string numero_cuenta = 3;
+  string levantamiento_numero = 4;
+  int64 monto_trasladado_centavos = 5;
+  string movimiento_id = 6;
+  string transaccion_id = 7;
+  string comprobante = 8;
+  string asiento_id = 9;
+  string numero_asiento = 10;
+  string fecha_contable = 11;
+  string fecha_limite_transferencia_bce = 12;
+  int32 plazo_dias_termino_bce = 13;
+  string aviso_plazo_transferencia = 14;
+  string estado_bloqueo = 15;
+  string estado_cuenta = 16;
+  int64 saldo_contable_resultante_centavos = 17;
+  int64 saldo_bloqueado_resultante_centavos = 18;
+  int64 saldo_disponible_resultante_centavos = 19;
+  string archivo_oficio_id = 20;
+  string huella_oficio_sha256 = 21;
+}
+
+// Respuesta de traslado contabilizado a la cuenta única del BCE (CA-9).
+message TrasladarFondosOrdenJudicialRespuesta {
+  bool exito = 1;
+  TrasladoFondosJudicialResumen traslado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Respuesta de consulta de bloqueos de una cuenta de ahorro (CA-7).
+message ConsultarBloqueosCuentaRespuesta {
+  bool exito = 1;
+  string cuenta_ahorro_id = 2;
+  string numero_cuenta = 3;
+  string estado_cuenta = 4;
+  int64 saldo_contable_centavos = 5;
+  int64 saldo_bloqueado_centavos = 6;
+  int64 saldo_disponible_centavos = 7;
+  repeated BloqueoAhorroResumen bloqueos = 8;
+  sicafin.comun.v1.Error error = 9;
+}
+
+// Servicio gRPC del módulo D3 Socios (CU-D3.1, CU-D3.2, CU-D3.3, CU-D3.4, CU-D3.5, CU-D3.6, CU-D3.7 y CU-D3.8).
 service ServicioSocios {
   rpc OtorgarConsentimiento (OtorgarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
   rpc RevocarConsentimiento (RevocarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
@@ -541,4 +669,9 @@ service ServicioSocios {
   rpc PagarLiquidacionHaberes (PagarLiquidacionHaberesSolicitud) returns (PagarLiquidacionHaberesRespuesta);
   rpc RegistrarRolEmpleadoOProveedor (RegistrarRolEmpleadoOProveedorSolicitud) returns (RolEmpleadoOProveedorRespuesta);
   rpc TerminarRolEmpleadoOProveedor (TerminarRolEmpleadoOProveedorSolicitud) returns (RolEmpleadoOProveedorRespuesta);
+  rpc AplicarOrdenJudicial (AplicarOrdenJudicialSolicitud) returns (OrdenJudicialRespuesta);
+  rpc LevantarOrdenJudicial (LevantarOrdenJudicialSolicitud) returns (OrdenJudicialRespuesta);
+  rpc RatificarOrdenUafe (RatificarOrdenUafeSolicitud) returns (OrdenJudicialRespuesta);
+  rpc TrasladarFondosOrdenJudicial (TrasladarFondosOrdenJudicialSolicitud) returns (TrasladarFondosOrdenJudicialRespuesta);
+  rpc ConsultarBloqueosCuenta (ConsultarBloqueosCuentaSolicitud) returns (ConsultarBloqueosCuentaRespuesta);
 }
