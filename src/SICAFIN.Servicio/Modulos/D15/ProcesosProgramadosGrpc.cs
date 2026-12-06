@@ -14,7 +14,10 @@ public sealed class ProcesosProgramadosGrpc(
     ServicioSellarBitacora servicio,
     ServicioMarcarCuentasInactivas? marcarInactivas = null,
     ServicioReclasificarGrupoDeLaCaja? reclasificarGrupo = null,
-    ServicioEvaluarReglasDeCumplimiento? evaluarReglas = null)
+    ServicioEvaluarReglasDeCumplimiento? evaluarReglas = null,
+    ServicioDevengarInteresDiario? devengarInteres = null,
+    ServicioCapitalizarIntereses? capitalizarIntereses = null,
+    ServicioGenerarMoraYDebitarCuotasVencidas? generarMora = null)
     : ServicioProcesosProgramados.ServicioProcesosProgramadosBase
 {
     /// <inheritdoc />
@@ -365,6 +368,151 @@ public sealed class ProcesosProgramadosGrpc(
         }
 
         return new EvaluarReglasDeCumplimientoRespuesta { Exito = true, Resultado = datos };
+    }
+
+    /// <inheritdoc />
+    public override async Task<DevengarInteresDiarioRespuesta> DevengarInteresDiario(
+        DevengarInteresDiarioSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (devengarInteres is null)
+        {
+            return new DevengarInteresDiarioRespuesta { Exito = false, Error = CrearError("E-D15-NO-REGISTRADO", "Servicio no registrado.", TipoError.Tecnico) };
+        }
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)
+        {
+            return new DevengarInteresDiarioRespuesta { Exito = false, Error = CrearError("E-COM-COMANDO-ID", "Identificador de comando inválido.", TipoError.Funcional) };
+        }
+
+        if (!DateOnly.TryParseExact(request.Fecha?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha))
+        {
+            return new DevengarInteresDiarioRespuesta { Exito = false, Error = CrearError("E-AHO-DEVENGO-FECHA", "La fecha debe usar formato AAAA-MM-DD.", TipoError.Funcional) };
+        }
+
+        var res = await devengarInteres.DevengarDia(new DevengarInteresDiarioComando(comandoId, fecha), context.CancellationToken).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new DevengarInteresDiarioRespuesta { Exito = false, Error = CrearError(res.Error.Codigo, res.Error.Mensaje, res.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional) };
+        }
+
+        var d = res.Datos!;
+        return new DevengarInteresDiarioRespuesta
+        {
+            Exito = true,
+            Resultado = new DevengarInteresDiarioDatos
+            {
+                Fecha = d.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                BaseDiasAnio = d.BaseDiasAnio,
+                CuentasEvaluadas = d.CuentasEvaluadas,
+                DevengosRegistrados = d.DevengosRegistrados,
+                DevengosOmitidosYaExistentes = d.DevengosOmitidosYaExistentes,
+                TotalInteresMillonesimasCentavo = d.TotalInteresMillonesimasCentavo,
+            },
+        };
+    }
+
+    /// <inheritdoc />
+    public override async Task<CapitalizarInteresesRespuesta> CapitalizarIntereses(
+        CapitalizarInteresesSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (capitalizarIntereses is null)
+        {
+            return new CapitalizarInteresesRespuesta { Exito = false, Error = CrearError("E-D15-NO-REGISTRADO", "Servicio no registrado.", TipoError.Tecnico) };
+        }
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)
+        {
+            return new CapitalizarInteresesRespuesta { Exito = false, Error = CrearError("E-COM-COMANDO-ID", "Identificador de comando inválido.", TipoError.Funcional) };
+        }
+
+        if (!DateOnly.TryParseExact(request.FechaCierreMes?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha))
+        {
+            return new CapitalizarInteresesRespuesta { Exito = false, Error = CrearError("E-AHO-CAPITALIZACION-FECHA", "La fecha debe usar formato AAAA-MM-DD.", TipoError.Funcional) };
+        }
+
+        var res = await capitalizarIntereses.CapitalizarMes(new CapitalizarInteresesComando(comandoId, fecha), context.CancellationToken).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new CapitalizarInteresesRespuesta { Exito = false, Error = CrearError(res.Error.Codigo, res.Error.Mensaje, res.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional) };
+        }
+
+        var d = res.Datos!;
+        return new CapitalizarInteresesRespuesta
+        {
+            Exito = true,
+            Resultado = new CapitalizarInteresesDatos
+            {
+                Periodo = d.Periodo,
+                FechaCierreMes = d.FechaCierreMes.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                CuentasCapitalizadas = d.CuentasCapitalizadas,
+                CuentasConError = d.CuentasConError,
+                TotalInteresCapitalizadoCentavos = d.TotalInteresCapitalizadoCentavos,
+                AlertasResuGeneradas = d.AlertasResuGeneradas,
+            },
+        };
+    }
+
+    /// <inheritdoc />
+    public override async Task<GenerarMoraYDebitarCuotasRespuesta> GenerarMoraYDebitarCuotas(
+        GenerarMoraYDebitarCuotasSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (generarMora is null)
+        {
+            return new GenerarMoraYDebitarCuotasRespuesta { Exito = false, Error = CrearError("E-D15-NO-REGISTRADO", "Servicio no registrado.", TipoError.Tecnico) };
+        }
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)
+        {
+            return new GenerarMoraYDebitarCuotasRespuesta { Exito = false, Error = CrearError("E-COM-COMANDO-ID", "Identificador de comando inválido.", TipoError.Funcional) };
+        }
+
+        if (!DateOnly.TryParseExact(request.FechaCorte?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha))
+        {
+            return new GenerarMoraYDebitarCuotasRespuesta { Exito = false, Error = CrearError("E-CRE-MORA-FECHA", "La fecha debe usar formato AAAA-MM-DD.", TipoError.Funcional) };
+        }
+
+        HashSet<Guid>? autorizados = null;
+        if (request.CreditosConDebitoAutorizado.Count > 0)
+        {
+            autorizados = [];
+            foreach (var txt in request.CreditosConDebitoAutorizado)
+            {
+                if (Guid.TryParseExact(txt, "D", out var cid) && cid != Guid.Empty)
+                {
+                    autorizados.Add(cid);
+                }
+            }
+        }
+
+        var res = await generarMora.ProcesarVencidas(new GenerarMoraYDebitarCuotasComando(comandoId, fecha, autorizados), context.CancellationToken).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new GenerarMoraYDebitarCuotasRespuesta { Exito = false, Error = CrearError(res.Error.Codigo, res.Error.Mensaje, res.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional) };
+        }
+
+        var d = res.Datos!;
+        return new GenerarMoraYDebitarCuotasRespuesta
+        {
+            Exito = true,
+            Resultado = new GenerarMoraYDebitarCuotasDatos
+            {
+                FechaCorte = d.FechaCorte.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                CuotasVencidasProcesadas = d.CuotasVencidasProcesadas,
+                MoraGeneradaDeltaCentavos = d.MoraGeneradaDeltaCentavos,
+                CuotasDebitadas = d.CuotasDebitadas,
+                TotalDebitadoCentavos = d.TotalDebitadoCentavos,
+                DebitosOmitidosPorSaldoInsuficiente = d.DebitosOmitidosPorSaldoInsuficiente,
+            },
+        };
     }
 
     private static bool IntentarParsearFechaOpcional(string? texto, out DateOnly? fecha)

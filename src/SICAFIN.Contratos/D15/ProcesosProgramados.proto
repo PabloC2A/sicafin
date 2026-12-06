@@ -130,10 +130,77 @@ message EvaluarReglasDeCumplimientoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+// Comando CU-D15.1 (SCRUM-59): devengar interés diario de ahorro.
+message DevengarInteresDiarioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha = 2;
+}
+
+message DevengarInteresDiarioDatos {
+  string fecha = 1;
+  int32 base_dias_anio = 2;
+  int32 cuentas_evaluadas = 3;
+  int32 devengos_registrados = 4;
+  int32 devengos_omitidos_ya_existentes = 5;
+  int64 total_interes_millonesimas_centavo = 6;
+}
+
+message DevengarInteresDiarioRespuesta {
+  bool exito = 1;
+  DevengarInteresDiarioDatos resultado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando CU-D15.2 (SCRUM-60): capitalizar intereses de ahorro al cierre de mes.
+message CapitalizarInteresesSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_cierre_mes = 2;
+}
+
+message CapitalizarInteresesDatos {
+  string periodo = 1;
+  string fecha_cierre_mes = 2;
+  int32 cuentas_capitalizadas = 3;
+  int32 cuentas_con_error = 4;
+  int64 total_interes_capitalizado_centavos = 5;
+  int32 alertas_resu_generadas = 6;
+}
+
+message CapitalizarInteresesRespuesta {
+  bool exito = 1;
+  CapitalizarInteresesDatos resultado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando CU-D15.3 (SCRUM-75): generar mora y debitar cuotas vencidas autorizadas.
+message GenerarMoraYDebitarCuotasSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_corte = 2;
+  repeated string creditos_con_debito_autorizado = 3;
+}
+
+message GenerarMoraYDebitarCuotasDatos {
+  string fecha_corte = 1;
+  int32 cuotas_vencidas_procesadas = 2;
+  int64 mora_generada_delta_centavos = 3;
+  int32 cuotas_debitadas = 4;
+  int64 total_debitado_centavos = 5;
+  int32 debitos_omitidos_por_saldo_insuficiente = 6;
+}
+
+message GenerarMoraYDebitarCuotasRespuesta {
+  bool exito = 1;
+  GenerarMoraYDebitarCuotasDatos resultado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
 service ServicioProcesosProgramados {
   rpc SellarBitacora (SellarBitacoraSolicitud) returns (SellarBitacoraRespuesta);
   rpc ConsultarSellosBitacora (ConsultarSellosBitacoraSolicitud) returns (ConsultarSellosBitacoraRespuesta);
   rpc MarcarCuentasInactivas (MarcarCuentasInactivasSolicitud) returns (MarcarCuentasInactivasRespuesta);
   rpc ReclasificarGrupoDeLaCaja (ReclasificarGrupoDeLaCajaSolicitud) returns (ReclasificarGrupoDeLaCajaRespuesta);
   rpc EvaluarReglasDeCumplimiento (EvaluarReglasDeCumplimientoSolicitud) returns (EvaluarReglasDeCumplimientoRespuesta);
+  rpc DevengarInteresDiario (DevengarInteresDiarioSolicitud) returns (DevengarInteresDiarioRespuesta);
+  rpc CapitalizarIntereses (CapitalizarInteresesSolicitud) returns (CapitalizarInteresesRespuesta);
+  rpc GenerarMoraYDebitarCuotas (GenerarMoraYDebitarCuotasSolicitud) returns (GenerarMoraYDebitarCuotasRespuesta);
 }

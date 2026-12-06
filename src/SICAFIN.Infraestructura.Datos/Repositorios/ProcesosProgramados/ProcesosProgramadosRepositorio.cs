@@ -142,11 +142,11 @@ public sealed class ProcesosProgramadosRepositorio : IProcesosProgramadosReposit
         ArgumentNullException.ThrowIfNull(tx);
         const string sql = """
             SELECT CAST(COALESCE(SUM(d.debe - d.haber), 0) AS INTEGER)
-            FROM con_detalle_asiento d
+            FROM con_asiento_detalle d
             JOIN con_asiento_contable a ON a.asiento_id = d.asiento_id
-            JOIN con_cuenta_contable c ON c.cuenta_contable_id = d.cuenta_contable_id
-            WHERE a.estado = 'CONTABILIZADO'
-              AND a.fecha_contable <= @fechaCorte
+            JOIN con_plan_cuenta c ON c.cuenta_contable_id = d.cuenta_contable_id
+            WHERE a.estado = 'APROBADO'
+              AND a.fecha <= @fechaCorte
               AND c.codigo LIKE '1%';
             """;
         var total = await tx.Conexion.ExecuteScalarAsync<long>(

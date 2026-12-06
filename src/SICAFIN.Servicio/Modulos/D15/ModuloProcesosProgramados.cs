@@ -8,6 +8,7 @@ using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Procesos;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionDeLavado;
 using SICAFIN.Infraestructura.Datos.Repositorios.ProcesosProgramados;
 using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
@@ -36,6 +37,9 @@ public sealed class ModuloProcesosProgramados : IModuloServicio
         servicios.TryAddScoped<IGrupoCajaRepositorio, GrupoCajaRepositorio>();
         servicios.TryAddScoped<IAlertaCumplimientoRepositorio, AlertaCumplimientoRepositorio>();
         servicios.TryAddScoped<IProcesosProgramadosRepositorio, ProcesosProgramadosRepositorio>();
+        servicios.TryAddScoped<IProcesosFinancierosRepositorio, ProcesosFinancierosRepositorio>();
+        servicios.TryAddScoped<IRegistroEjecuciones, RegistroEjecuciones>();
+        servicios.TryAddScoped<PlanificadorProcesos>();
         servicios.TryAddSingleton<IAlmacenArchivoDigital>(sp =>
         {
             var directorioConfigurado = configuracion["AlmacenArchivos:Directorio"];
@@ -61,6 +65,9 @@ public sealed class ModuloProcesosProgramados : IModuloServicio
         servicios.AddScoped<ServicioMarcarCuentasInactivas>();
         servicios.AddScoped<ServicioReclasificarGrupoDeLaCaja>();
         servicios.AddScoped<ServicioEvaluarReglasDeCumplimiento>();
+        servicios.AddScoped<ServicioDevengarInteresDiario>();
+        servicios.AddScoped<ServicioCapitalizarIntereses>();
+        servicios.AddScoped<ServicioGenerarMoraYDebitarCuotasVencidas>();
     }
 
     /// <inheritdoc />
