@@ -8,13 +8,14 @@ using TipoErrorContrato = SICAFIN.Contratos.Comun.TipoError;
 
 namespace SICAFIN.Servicio.Modulos.D12;
 
-/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38, <c>CU-D12.2</c> SCRUM-64, <c>CU-D12.3</c> SCRUM-65, <c>CU-D12.4</c> SCRUM-66 y <c>CU-D12.5</c> SCRUM-63).</summary>
+/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38, <c>CU-D12.2</c> SCRUM-64, <c>CU-D12.3</c> SCRUM-65, <c>CU-D12.4</c> SCRUM-66, <c>CU-D12.5</c> SCRUM-63 y <c>CU-D12.6</c> SCRUM-96).</summary>
 public sealed class NormasYParametrosGrpc(
     ServicioDefinirProductoDeAhorro servicio,
     ServicioConfigurarCanalesDePago? canalesPago = null,
     ServicioVersionarParametroNormativo? versionadorParametros = null,
     ServicioDefinirProductoDeCredito? productoCredito = null,
-    ServicioMantenerManualDeCredito? manualCredito = null)
+    ServicioMantenerManualDeCredito? manualCredito = null,
+    ServicioFijarPoliticasDeRiesgoYCumplimiento? politicasRiesgo = null)
     : ServicioNormasYParametros.ServicioNormasYParametrosBase
 {
     public override async Task<ProductoAhorroRespuesta> DefinirProductoAhorro(
@@ -965,6 +966,241 @@ public sealed class NormasYParametrosGrpc(
     private ServicioMantenerManualDeCredito ObtenerServicioManualCredito() =>
         manualCredito ?? throw new InvalidOperationException(
             "El servicio ServicioMantenerManualDeCredito no está configurado en NormasYParametrosGrpc.");
+
+    /// <summary>Fija una banda de calificación, política de provisión o regla de cumplimiento (<c>SCRUM-96</c>).</summary>
+    public override async Task<FijarPoliticaRiesgoCumplimientoRespuesta> FijarPoliticaRiesgoCumplimiento(
+        FijarPoliticaRiesgoCumplimientoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.ResolucionId, out var resolucionId))
+        {
+            return new FijarPoliticaRiesgoCumplimientoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        var cerrarAnterior = !request.HasCerrarVersionAnterior || request.CerrarVersionAnterior;
+
+        MatrizCalificacionEntrada? bandaEntrada = null;
+        if (request.BandaCalificacion is { } b)
+        {
+            if (!Identificador(b.ArticuloId, out var articuloId) ||
+                !IdentificadorOpcional(b.SegmentoId, out var segmentoId) ||
+                !Fecha(b.VigenteDesde, out var vigenteDesde) ||
+                !FechaOpcional(b.VigenteHasta, out var vigenteHasta))
+            {
+                return new FijarPoliticaRiesgoCumplimientoRespuesta { Error = ErrorSolicitudInvalida() };
+            }
+
+            bandaEntrada = new MatrizCalificacionEntrada(
+                articuloId,
+                b.TipoActivo,
+                segmentoId,
+                b.Categoria,
+                b.Metodo,
+                b.HasDiasDesde ? b.DiasDesde : null,
+                b.HasDiasHasta ? b.DiasHasta : null,
+                b.PctMinimo,
+                b.PctMaximo,
+                vigenteDesde,
+                vigenteHasta,
+                cerrarAnterior);
+        }
+
+        PoliticaProvisionEntrada? politicaEntrada = null;
+        if (request.PoliticaProvision is { } p)
+        {
+            if (!Identificador(p.MatrizCalificacionId, out var matrizId) ||
+                !Fecha(p.VigenteDesde, out var vigenteDesde) ||
+                !FechaOpcional(p.VigenteHasta, out var vigenteHasta))
+            {
+                return new FijarPoliticaRiesgoCumplimientoRespuesta { Error = ErrorSolicitudInvalida() };
+            }
+
+            politicaEntrada = new PoliticaProvisionEntrada(
+                matrizId,
+                p.PctProvision,
+                vigenteDesde,
+                vigenteHasta,
+                cerrarAnterior);
+        }
+
+        ReglaCumplimientoEntrada? reglaEntrada = null;
+        if (request.ReglaCumplimiento is { } r)
+        {
+            if (!Identificador(r.ArticuloId, out var articuloId) ||
+                !Identificador(r.ParametroId, out var parametroId) ||
+                !IdentificadorOpcional(r.GrupoId, out var grupoId))
+            {
+                return new FijarPoliticaRiesgoCumplimientoRespuesta { Error = ErrorSolicitudInvalida() };
+            }
+
+            reglaEntrada = new ReglaCumplimientoEntrada(
+                articuloId,
+                parametroId,
+                grupoId,
+                r.Codigo,
+                r.Descripcion,
+                r.TipoControl,
+                r.Momento,
+                r.Expresion,
+                r.Severidad);
+        }
+
+        var respuesta = await ObtenerServicioPoliticasRiesgo().FijarPolitica(
+            new FijarPoliticaRiesgoCumplimientoComando(
+                comandoId,
+                resolucionId,
+                bandaEntrada,
+                politicaEntrada,
+                reglaEntrada),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new FijarPoliticaRiesgoCumplimientoRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        var d = respuesta.Datos!;
+        var datos = new PoliticaRiesgoCumplimientoDatos
+        {
+            TipoElemento = d.TipoElemento,
+            ResolucionId = FormatearGuid(d.ResolucionId),
+        };
+        if (d.BandaCalificacion is { } bandaDto)
+        {
+            datos.BandaCalificacion = MapearMatrizCalificacion(bandaDto);
+        }
+
+        if (d.PoliticaProvision is { } politicaDto)
+        {
+            datos.PoliticaProvision = MapearPoliticaProvision(politicaDto);
+        }
+
+        if (d.ReglaCumplimiento is { } reglaDto)
+        {
+            datos.ReglaCumplimiento = MapearReglaCumplimiento(reglaDto);
+        }
+
+        return new FijarPoliticaRiesgoCumplimientoRespuesta { Exito = true, Politica = datos };
+    }
+
+    /// <summary>Consulta bandas de calificación, políticas de provisión y reglas de cumplimiento (<c>SCRUM-96</c>).</summary>
+    public override async Task<ConsultarPoliticasRiesgoCumplimientoRespuesta> ConsultarPoliticasRiesgoCumplimiento(
+        ConsultarPoliticasRiesgoCumplimientoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!IdentificadorOpcional(request.SegmentoId, out var segmentoId) ||
+            !IdentificadorOpcional(request.MatrizCalificacionId, out var matrizId) ||
+            !IdentificadorOpcional(request.GrupoId, out var grupoId) ||
+            !FechaOpcional(request.FechaReferencia, out var fechaReferencia))
+        {
+            return new ConsultarPoliticasRiesgoCumplimientoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        var respuesta = await ObtenerServicioPoliticasRiesgo().ConsultarPoliticas(
+            new ConsultarPoliticasRiesgoCumplimientoConsulta(
+                string.IsNullOrWhiteSpace(request.TipoActivo) ? null : request.TipoActivo,
+                segmentoId,
+                matrizId,
+                grupoId,
+                request.SoloVigentes,
+                fechaReferencia),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new ConsultarPoliticasRiesgoCumplimientoRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        var datos = respuesta.Datos!;
+        var salida = new ConsultarPoliticasRiesgoCumplimientoRespuesta
+        {
+            Exito = true,
+            FechaReferencia = FormatearFecha(datos.FechaReferencia),
+        };
+        foreach (var banda in datos.BandasCalificacion)
+        {
+            salida.BandasCalificacion.Add(MapearMatrizCalificacion(banda));
+        }
+
+        foreach (var politica in datos.PoliticasProvision)
+        {
+            salida.PoliticasProvision.Add(MapearPoliticaProvision(politica));
+        }
+
+        foreach (var regla in datos.ReglasCumplimiento)
+        {
+            salida.ReglasCumplimiento.Add(MapearReglaCumplimiento(regla));
+        }
+
+        return salida;
+    }
+
+    private ServicioFijarPoliticasDeRiesgoYCumplimiento ObtenerServicioPoliticasRiesgo() =>
+        politicasRiesgo ?? throw new InvalidOperationException(
+            "El servicio ServicioFijarPoliticasDeRiesgoYCumplimiento no está configurado en NormasYParametrosGrpc.");
+
+    private static MatrizCalificacionDatos MapearMatrizCalificacion(MatrizCalificacionDto dto)
+    {
+        var datos = new MatrizCalificacionDatos
+        {
+            MatrizCalificacionId = FormatearGuid(dto.MatrizCalificacionId),
+            ArticuloId = FormatearGuid(dto.ArticuloId),
+            TipoActivo = dto.TipoActivo,
+            SegmentoId = dto.SegmentoId is { } s ? FormatearGuid(s) : string.Empty,
+            Categoria = dto.Categoria,
+            Metodo = dto.Metodo,
+            PctMinimo = dto.PctMinimo,
+            PctMaximo = dto.PctMaximo,
+            VigenteDesde = FormatearFecha(dto.VigenteDesde),
+            VigenteHasta = dto.VigenteHasta is { } h ? FormatearFecha(h) : string.Empty,
+            RegistradoEnUtc = FormatearUtc(dto.RegistradoEnUtc),
+            VersionAnteriorCerradaId = dto.VersionAnteriorCerradaId is { } ant ? FormatearGuid(ant) : string.Empty,
+        };
+        if (dto.DiasDesde is { } dd)
+        {
+            datos.DiasDesde = dd;
+        }
+
+        if (dto.DiasHasta is { } dh)
+        {
+            datos.DiasHasta = dh;
+        }
+
+        return datos;
+    }
+
+    private static PoliticaProvisionDatos MapearPoliticaProvision(PoliticaProvisionDto dto) => new()
+    {
+        PoliticaProvisionId = FormatearGuid(dto.PoliticaProvisionId),
+        MatrizCalificacionId = FormatearGuid(dto.MatrizCalificacionId),
+        PctProvision = dto.PctProvision,
+        ResolucionId = dto.ResolucionId is { } r ? FormatearGuid(r) : string.Empty,
+        VigenteDesde = FormatearFecha(dto.VigenteDesde),
+        VigenteHasta = dto.VigenteHasta is { } h ? FormatearFecha(h) : string.Empty,
+        RegistradoEnUtc = FormatearUtc(dto.RegistradoEnUtc),
+        VersionAnteriorCerradaId = dto.VersionAnteriorCerradaId is { } ant ? FormatearGuid(ant) : string.Empty,
+    };
+
+    private static ReglaCumplimientoDatos MapearReglaCumplimiento(ReglaCumplimientoDto dto) => new()
+    {
+        ReglaId = FormatearGuid(dto.ReglaId),
+        ArticuloId = FormatearGuid(dto.ArticuloId),
+        ParametroId = FormatearGuid(dto.ParametroId),
+        GrupoId = dto.GrupoId is { } g ? FormatearGuid(g) : string.Empty,
+        Codigo = dto.Codigo,
+        Descripcion = dto.Descripcion,
+        TipoControl = dto.TipoControl,
+        Momento = dto.Momento,
+        Expresion = dto.Expresion,
+        Severidad = dto.Severidad,
+    };
 
     private static VersionManualCreditoDatos MapearVersionManual(VersionManualCreditoDto dto)
     {

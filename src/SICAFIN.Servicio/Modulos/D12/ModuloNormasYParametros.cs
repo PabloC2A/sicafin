@@ -3,6 +3,7 @@ using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D12;
 using SICAFIN.Aplicacion.Puertos.NormasYParametros;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+using SICAFIN.Infraestructura.Datos.Repositorios.CalificacionYProvisiones;
 using SICAFIN.Infraestructura.Datos.Repositorios.CreditoYCobranza;
 using SICAFIN.Infraestructura.Datos.Repositorios.NormasYParametros;
 using SICAFIN.Infraestructura.Datos.Repositorios.OriginacionDeCredito;
@@ -13,7 +14,7 @@ using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D12;
 
-/// <summary>Registra el módulo D12 de Normas y parámetros (<c>CU-D12.1</c>, <c>CU-D12.2</c>, <c>CU-D12.3</c>, <c>CU-D12.4</c> y <c>CU-D12.5</c>).</summary>
+/// <summary>Registra el módulo D12 de Normas y parámetros (<c>CU-D12.1</c>, <c>CU-D12.2</c>, <c>CU-D12.3</c>, <c>CU-D12.4</c>, <c>CU-D12.5</c> y <c>CU-D12.6</c>).</summary>
 public sealed class ModuloNormasYParametros : IModuloServicio
 {
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
@@ -35,11 +36,15 @@ public sealed class ModuloNormasYParametros : IModuloServicio
         servicios.AddScoped<IMedidaAlivioRepositorio, MedidaAlivioRepositorio>();
         servicios.AddScoped<IRequisitoCargoRepositorio, RequisitoCargoRepositorio>();
         servicios.AddScoped<IFeriadoRepositorio, FeriadoRepositorio>();
+        servicios.AddScoped<IMatrizCalificacionRepositorio, MatrizCalificacionRepositorio>();
+        servicios.AddScoped<IPoliticaProvisionRepositorio, PoliticaProvisionRepositorio>();
+        servicios.AddScoped<IReglaCumplimientoRepositorio, ReglaCumplimientoRepositorio>();
         servicios.AddScoped<ServicioDefinirProductoDeAhorro>();
         servicios.AddScoped<ServicioDefinirProductoDeCredito>();
         servicios.AddScoped<ServicioConfigurarCanalesDePago>();
         servicios.AddScoped<ServicioMantenerManualDeCredito>();
         servicios.AddScoped<ServicioVersionarParametroNormativo>();
+        servicios.AddScoped<ServicioFijarPoliticasDeRiesgoYCumplimiento>();
     }
 
     public void MapearEndpoints(IEndpointRouteBuilder endpoints) =>

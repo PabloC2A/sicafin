@@ -586,6 +586,89 @@ message ConsultarManualCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+// Políticas de riesgo y cumplimiento: bandas de calificación, políticas de provisión y reglas de cumplimiento (SCRUM-96 · CU-D12.6).
+message MatrizCalificacionDatos {
+  string matriz_calificacion_id = 1;
+  string articulo_id = 2;
+  string tipo_activo = 3; // CARTERA | CUENTA_POR_COBRAR | OTRO_ACTIVO | INVERSION | BIEN_ADJUDICADO
+  string segmento_id = 4; // UUID obligatorio para CARTERA; vacío para otros activos
+  string categoria = 5; // A1..E para CARTERA; A..E para otros activos
+  string metodo = 6; // DIAS_MORA | CUALITATIVO | DOCEAVOS
+  optional int32 dias_desde = 7;
+  optional int32 dias_hasta = 8;
+  int64 pct_minimo = 9; // Millonésimas de porcentaje (1_000_000 = 1 %, 100_000_000 = 100 %)
+  int64 pct_maximo = 10;
+  string vigente_desde = 11; // AAAA-MM-DD
+  string vigente_hasta = 12; // AAAA-MM-DD o vacío
+  string registrado_en_utc = 13;
+  string version_anterior_cerrada_id = 14;
+}
+
+message PoliticaProvisionDatos {
+  string politica_provision_id = 1;
+  string matriz_calificacion_id = 2;
+  int64 pct_provision = 3; // Millonésimas de porcentaje (1_000_000 = 1 %, 100_000_000 = 100 %)
+  string resolucion_id = 4;
+  string vigente_desde = 5; // AAAA-MM-DD
+  string vigente_hasta = 6; // AAAA-MM-DD o vacío
+  string registrado_en_utc = 7;
+  string version_anterior_cerrada_id = 8;
+}
+
+message ReglaCumplimientoDatos {
+  string regla_id = 1;
+  string articulo_id = 2;
+  string parametro_id = 3;
+  string grupo_id = 4; // UUID opcional
+  string codigo = 5;
+  string descripcion = 6;
+  string tipo_control = 7; // PREVENTIVO | DETECTIVO
+  string momento = 8; // TRANSACCION | CIERRE_DIARIO | CIERRE_MENSUAL
+  string expresion = 9;
+  string severidad = 10; // BLOQUEO | ALERTA
+}
+
+message FijarPoliticaRiesgoCumplimientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string resolucion_id = 2;
+  MatrizCalificacionDatos banda_calificacion = 3;
+  PoliticaProvisionDatos politica_provision = 4;
+  ReglaCumplimientoDatos regla_cumplimiento = 5;
+  optional bool cerrar_version_anterior = 6;
+}
+
+message PoliticaRiesgoCumplimientoDatos {
+  string tipo_elemento = 1; // BANDA_CALIFICACION | POLITICA_PROVISION | REGLA_CUMPLIMIENTO
+  string resolucion_id = 2;
+  MatrizCalificacionDatos banda_calificacion = 3;
+  PoliticaProvisionDatos politica_provision = 4;
+  ReglaCumplimientoDatos regla_cumplimiento = 5;
+}
+
+message FijarPoliticaRiesgoCumplimientoRespuesta {
+  bool exito = 1;
+  PoliticaRiesgoCumplimientoDatos politica = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarPoliticasRiesgoCumplimientoSolicitud {
+  string tipo_activo = 1;
+  string segmento_id = 2;
+  string matriz_calificacion_id = 3;
+  string grupo_id = 4;
+  bool solo_vigentes = 5;
+  string fecha_referencia = 6; // AAAA-MM-DD opcional
+}
+
+message ConsultarPoliticasRiesgoCumplimientoRespuesta {
+  bool exito = 1;
+  string fecha_referencia = 2;
+  repeated MatrizCalificacionDatos bandas_calificacion = 3;
+  repeated PoliticaProvisionDatos politicas_provision = 4;
+  repeated ReglaCumplimientoDatos reglas_cumplimiento = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
 service ServicioNormasYParametros {
   rpc DefinirProductoAhorro (DefinirProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc ActivarProductoAhorro (ActivarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
@@ -612,4 +695,6 @@ service ServicioNormasYParametros {
   rpc ConsultarCalendarioFeriados (ConsultarCalendarioFeriadosSolicitud) returns (ConsultarCalendarioFeriadosRespuesta);
   rpc VersionarManualCredito (VersionarManualCreditoSolicitud) returns (VersionManualCreditoRespuesta);
   rpc ConsultarManualCredito (ConsultarManualCreditoSolicitud) returns (ConsultarManualCreditoRespuesta);
+  rpc FijarPoliticaRiesgoCumplimiento (FijarPoliticaRiesgoCumplimientoSolicitud) returns (FijarPoliticaRiesgoCumplimientoRespuesta);
+  rpc ConsultarPoliticasRiesgoCumplimiento (ConsultarPoliticasRiesgoCumplimientoSolicitud) returns (ConsultarPoliticasRiesgoCumplimientoRespuesta);
 }
