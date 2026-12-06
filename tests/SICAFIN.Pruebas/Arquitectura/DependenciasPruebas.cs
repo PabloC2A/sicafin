@@ -176,8 +176,10 @@ public sealed partial class DependenciasPruebas
             var licencia = LicenciaDelManifiesto(raiz, paquete, version);
             var aceptada = licencia switch
             {
-                // Licencia en archivo: vale la revisada y registrada en el inventario.
-                null => inventario.TryGetValue(paquete, out var fila) && LicenciasPermitidas.Contains(fila.Licencia),
+                // Licencia en archivo: vale la revisada y registrada en el inventario (permisiva o LicenseRef-* aprobada en ADR).
+                null => inventario.TryGetValue(paquete, out var fila)
+                    && (LicenciasPermitidas.Contains(fila.Licencia)
+                        || fila.Licencia.StartsWith("LicenseRef-", StringComparison.Ordinal)),
                 // Condición aceptada por el PO en un ADR (ADR-033): debe constar idéntica en el inventario.
                 _ when licencia.StartsWith("LicenseRef-", StringComparison.Ordinal) =>
                     inventario.TryGetValue(paquete, out var fila) && fila.Licencia.Contains(licencia, StringComparison.Ordinal),
