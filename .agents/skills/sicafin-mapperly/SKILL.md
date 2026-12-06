@@ -4,7 +4,7 @@ description: "Trigger: Mapperly, [Mapper], mapeo de objetos, DTO, MapProperty, M
 license: Apache-2.0
 metadata:
   author: "PabloC2A"
-  version: "1.0"
+  version: "2.0"
 ---
 
 ## Activation Contract
@@ -27,6 +27,7 @@ Escribe, revisa y depura mapeos con **Riok.Mapperly 4.3.1** (estable, 22-dic-202
 
 | Necesidad | Leer |
 |---|---|
+| Cuándo sí/no usar Mapperly, patrones C# 14 (static mappers, patch sin nulos, cultura) y antipatrones | `references/cuando-usar-y-patrones.md` |
 | `[Mapper]`, propiedades, ignorar, nulos, enums, cadenas y formato | `references/configuracion.md` |
 | Métodos de usuario, constructores, fábricas, destino existente, `IQueryable`, externos, derivados, genéricos, privados | `references/avanzado.md` |
 | Diagnósticos `RMG`, `.editorconfig`, trampas probadas, pruebas | `references/diagnosticos-y-pruebas.md` |
@@ -47,6 +48,7 @@ Código del mapper mínimo, los diagnósticos que aparecieron y cómo se resolvi
 
 ## References
 
+- `references/cuando-usar-y-patrones.md`
 - `references/configuracion.md`
 - `references/avanzado.md`
 - `references/diagnosticos-y-pruebas.md`

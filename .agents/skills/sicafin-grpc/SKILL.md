@@ -4,7 +4,7 @@ description: "Trigger: gRPC, .proto, Grpc.AspNetCore, Grpc.Net.Client, RpcExcept
 license: Apache-2.0
 metadata:
   author: "PabloC2A"
-  version: "1.0"
+  version: "2.0"
 ---
 
 ## Activation Contract
@@ -27,6 +27,7 @@ Diseña, escribe y revisa servicios y clientes gRPC con **gRPC para .NET 2.85.0*
 
 | Necesidad | Leer |
 |---|---|
+| Cuándo sí/no usar gRPC, matriz Unary vs Streaming, patrones C# 14 y antipatrones | `references/cuando-usar-y-patrones.md` |
 | `AddGrpc`, opciones de servicio, interceptores, errores, Kestrel, límites | `references/servidor.md` |
 | `GrpcChannel`, opciones, plazos, reintentos, interceptores de cliente, TLS, rendimiento | `references/cliente.md` |
 | `.proto`, `Grpc.Tools`, mensajes grandes, qué cambió en 2.85.0, resultados probados, pruebas | `references/contratos-y-pruebas.md` |
@@ -47,6 +48,7 @@ Código mínimo, límites y plazos explícitos, y qué se verificó en ejecució
 
 ## References
 
+- `references/cuando-usar-y-patrones.md`
 - `references/servidor.md`
 - `references/cliente.md`
 - `references/contratos-y-pruebas.md`

@@ -4,7 +4,7 @@ description: "Trigger: SQLite3MC, SQLite3 Multiple Ciphers, cifrar SQLite, PRAGM
 license: Apache-2.0
 metadata:
   author: "PabloC2A"
-  version: "1.0"
+  version: "2.0"
 ---
 
 ## Activation Contract
@@ -32,6 +32,7 @@ Orden preferido, salvo exigencia de compatibilidad: `aes256gcm` → `aegis` → 
 
 | Necesidad | Leer |
 |---|---|
+| Cuándo sí/no usar SQLite3MC, patrones C# 14 y antipatrones/cifrados obsoletos | `references/cuando-usar-y-patrones.md` |
 | Elegir cifrado, KDF, integridad, memoria, aceleración | `references/cifrados.md` |
 | PRAGMA, URI, funciones SQL, validar secuencias | `references/pragmas.md` |
 | Crear, abrir, rekey, quitar cifrado, WAL, copias, migraciones | `references/ciclo-de-vida.md` |
@@ -54,6 +55,7 @@ Secciones: **Objetivo**, **Configuración recomendada**, **Análisis de segurida
 
 ## References
 
+- `references/cuando-usar-y-patrones.md`
 - `references/cifrados.md`
 - `references/pragmas.md`
 - `references/ciclo-de-vida.md`

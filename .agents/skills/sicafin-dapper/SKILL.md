@@ -4,7 +4,7 @@ description: "Trigger: Dapper, micro-ORM, QueryAsync, Execute, CommandDefinition
 license: Apache-2.0
 metadata:
   author: "PabloC2A"
-  version: "1.0"
+  version: "2.0"
 ---
 
 ## Activation Contract
@@ -27,6 +27,7 @@ Diseña, escribe y revisa código con Dapper. Fuentes: https://github.com/Dapper
 
 | Necesidad | Leer |
 |---|---|
+| Cuándo sí/no usar Dapper, patrones C# 14 (`QueryMultiple`, streaming, DTO `init`) y antipatrones | `references/cuando-usar-y-patrones.md` |
 | Métodos, `CommandDefinition`, parámetros, listas, multi-mapeo, `QueryMultiple`, no bufferizado, `SqlBuilder` | `references/api.md` |
 | Tipos en SQLite, manejadores, `Settings`, enumeraciones, nulos | `references/tipos-y-ajustes.md` |
 | Transacciones, seguridad, rendimiento, caché, pruebas | `references/practicas.md` |
@@ -47,6 +48,7 @@ Código mínimo y probado, más una nota de qué comportamiento silencioso se ve
 
 ## References
 
+- `references/cuando-usar-y-patrones.md`
 - `references/api.md`
 - `references/tipos-y-ajustes.md`
 - `references/practicas.md`
