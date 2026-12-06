@@ -33,12 +33,14 @@ public sealed class ModuloContabilidadYCierre : IModuloServicio
         servicios.TryAddScoped<IPeriodoContableRepositorio, PeriodoContableRepositorio>();
         servicios.TryAddScoped<ISaldoContableRepositorio, SaldoContableRepositorio>();
         servicios.TryAddScoped<ICorteCuentaAhorroRepositorio, CorteCuentaAhorroRepositorio>();
+        servicios.TryAddScoped<IRolPagosRepositorio, RolPagosRepositorio>();
         servicios.TryAddSingleton<IRespaldoBase, RespaldoBase>();
         servicios.AddScoped<ServicioRegistrarAsientoManual>();
         servicios.AddScoped<ServicioCorregirAsiento>();
         servicios.AddScoped<ServicioCuadrarAuxiliaresConLaContabilidad>();
         servicios.AddScoped<ServicioCerrarPeriodoContable>();
         servicios.AddScoped<ServicioCerrarEjercicioYAbrirElSiguiente>();
+        servicios.AddScoped<ServicioLiquidarRolDePagos>();
     }
 
     public void MapearEndpoints(IEndpointRouteBuilder endpoints) =>

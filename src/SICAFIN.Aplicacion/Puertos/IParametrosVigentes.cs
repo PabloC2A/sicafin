@@ -73,4 +73,36 @@ public interface IParametrosVigentes
     /// <summary>Porcentaje mínimo de reserva legal sobre excedentes (<c>RESERVA_EXCEDENTES_PCT</c>, <c>SCRUM-114</c>).</summary>
     Task<Resultado<Tasa?>> ReservaExcedentesPct(DateOnly fecha, CancellationToken ct = default) =>
         Task.FromResult(Resultado<Tasa?>.Exito(null));
+
+    /// <summary>Porcentaje de aporte personal al IESS (<c>IESS_APORTE_PERSONAL_PCT</c>, <c>SCRUM-127</c>).</summary>
+    Task<Resultado<Tasa?>> IessAportePersonalPct(DateOnly fecha, CancellationToken ct = default) =>
+        Task.FromResult(Resultado<Tasa?>.Exito(null));
+
+    /// <summary>Porcentaje de aporte patronal al IESS (<c>IESS_APORTE_PATRONAL_PCT</c>, <c>SCRUM-127</c>).</summary>
+    Task<Resultado<Tasa?>> IessAportePatronalPct(DateOnly fecha, CancellationToken ct = default) =>
+        Task.FromResult(Resultado<Tasa?>.Exito(null));
+
+    /// <summary>Salario básico unificado vigente (<c>SALARIO_BASICO_UNIFICADO</c>, <c>SCRUM-127</c>).</summary>
+    Task<Resultado<Dinero?>> SalarioBasicoUnificado(DateOnly fecha, CancellationToken ct = default) =>
+        Task.FromResult(Resultado<Dinero?>.Exito(null));
+
+    /// <summary>Porcentaje mensual de provisión del décimo tercer sueldo (<c>DECIMO_TERCERO_PCT</c>, <c>SCRUM-127</c>).</summary>
+    Task<Resultado<Tasa?>> DecimoTerceroPct(DateOnly fecha, CancellationToken ct = default) =>
+        Task.FromResult(Resultado<Tasa?>.Exito(null));
+
+    /// <summary>Porcentaje mensual de fondos de reserva (<c>FONDO_RESERVA_PCT</c>, <c>SCRUM-127</c>).</summary>
+    Task<Resultado<Tasa?>> FondoReservaPct(DateOnly fecha, CancellationToken ct = default) =>
+        Task.FromResult(Resultado<Tasa?>.Exito(null));
+
+    /// <summary>Meses de servicio requeridos para percibir fondos de reserva (<c>MESES_CARENCIA_FONDO_RESERVA</c>, <c>SCRUM-127</c>).</summary>
+    Task<Resultado<int?>> MesesCarenciaFondoReserva(DateOnly fecha, CancellationToken ct = default) =>
+        Task.FromResult(Resultado<int?>.Exito(null));
+
+    /// <summary>Porcentaje mensual de provisión de vacaciones (<c>PROVISION_VACACIONES_PCT</c>, <c>SCRUM-127</c>).</summary>
+    Task<Resultado<Tasa?>> ProvisionVacacionesPct(DateOnly fecha, CancellationToken ct = default) =>
+        Task.FromResult(Resultado<Tasa?>.Exito(null));
+
+    /// <summary>Porcentaje máximo de descuento permitido en rol de pagos (<c>PCT_MAX_DESCUENTO_ROL</c>, <c>SCRUM-127</c>).</summary>
+    Task<Resultado<Tasa?>> PctMaxDescuentoRol(DateOnly fecha, CancellationToken ct = default) =>
+        Task.FromResult(Resultado<Tasa?>.Exito(null));
 }

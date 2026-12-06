@@ -118,6 +118,38 @@ public sealed class ParametrosVigentes : IParametrosVigentes
     public Task<Resultado<Tasa?>> ReservaExcedentesPct(DateOnly fecha, CancellationToken ct = default) =>
         ObtenerTasa("RESERVA_EXCEDENTES_PCT", fecha, ct);
 
+    /// <inheritdoc />
+    public Task<Resultado<Tasa?>> IessAportePersonalPct(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerTasa("IESS_APORTE_PERSONAL_PCT", fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<Tasa?>> IessAportePatronalPct(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerTasa("IESS_APORTE_PATRONAL_PCT", fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<Dinero?>> SalarioBasicoUnificado(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerDinero("SALARIO_BASICO_UNIFICADO", fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<Tasa?>> DecimoTerceroPct(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerTasa("DECIMO_TERCERO_PCT", fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<Tasa?>> FondoReservaPct(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerTasa("FONDO_RESERVA_PCT", fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<int?>> MesesCarenciaFondoReserva(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerEntero("MESES_CARENCIA_FONDO_RESERVA", UnidadMeses, fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<Tasa?>> ProvisionVacacionesPct(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerTasa("PROVISION_VACACIONES_PCT", fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<Tasa?>> PctMaxDescuentoRol(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerTasa("PCT_MAX_DESCUENTO_ROL", fecha, ct);
+
     private async Task<Resultado<Dinero?>> ObtenerDinero(string codigo, DateOnly fecha, CancellationToken ct)
     {
         var parametro = await ObtenerVigente(codigo, fecha, ct).ConfigureAwait(false);

@@ -390,6 +390,66 @@ message AprobarCierreEjercicioRespuesta {
   sicafin.comun.v1.Error error = 25;
 }
 
+message AjusteConceptoNominaDatos {
+  string empleado_id = 1;
+  string concepto_nomina_id = 2;
+  sicafin.comun.v1.Dinero valor = 3;
+}
+
+message LiquidarRolDePagosSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string periodo_contable_id = 2;
+  repeated AjusteConceptoNominaDatos ajustes_manuales = 3;
+}
+
+message AprobarRolDePagosSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string rol_pagos_id = 2;
+  string solicitud_aprobacion_id = 3;
+  string tipo_transaccion_id = 4;
+  string glosa = 5;
+}
+
+message ResumenEmpleadoRolResumen {
+  string empleado_id = 1;
+  sicafin.comun.v1.Dinero ingresos = 2;
+  sicafin.comun.v1.Dinero descuentos = 3;
+  sicafin.comun.v1.Dinero neto_a_pagar = 4;
+  sicafin.comun.v1.Dinero aporte_patronal = 5;
+  sicafin.comun.v1.Dinero provisiones = 6;
+  sicafin.comun.v1.Dinero costo_patronal = 7;
+}
+
+message DetalleRolPagosResumen {
+  string empleado_id = 1;
+  string concepto_nomina_id = 2;
+  string codigo_concepto = 3;
+  string tipo_concepto = 4;
+  sicafin.comun.v1.Dinero base = 5;
+  sicafin.comun.v1.Dinero valor = 6;
+}
+
+message RolDePagosRespuesta {
+  bool exito = 1;
+  string rol_pagos_id = 2;
+  string periodo_contable_id = 3;
+  string periodo = 4;
+  string estado = 5;
+  string elaborado_por = 6;
+  string aprobado_por = 7;
+  string asiento_id = 8;
+  string transaccion_id = 9;
+  string numero_asiento = 10;
+  string comprobante = 11;
+  sicafin.comun.v1.Dinero total_ingresos = 12;
+  sicafin.comun.v1.Dinero total_descuentos = 13;
+  sicafin.comun.v1.Dinero neto_a_pagar = 14;
+  sicafin.comun.v1.Dinero total_costo_patronal = 15;
+  repeated ResumenEmpleadoRolResumen empleados = 16;
+  repeated DetalleRolPagosResumen detalles = 17;
+  sicafin.comun.v1.Error error = 18;
+}
+
 service ServicioContabilidadYCierre {
   rpc Mantener (MantenerContabilidadSolicitud) returns (ContabilidadRespuesta);
   rpc CargarPlanCuentas (CargarPlanCuentasSolicitud) returns (ContabilidadRespuesta);
@@ -404,4 +464,6 @@ service ServicioContabilidadYCierre {
   rpc CerrarPeriodoContable (CerrarPeriodoContableSolicitud) returns (CerrarPeriodoContableRespuesta);
   rpc CerrarEjercicio (CerrarEjercicioSolicitud) returns (PropuestaCierreEjercicioRespuesta);
   rpc AprobarCierreEjercicio (AprobarCierreEjercicioSolicitud) returns (AprobarCierreEjercicioRespuesta);
+  rpc LiquidarRolDePagos (LiquidarRolDePagosSolicitud) returns (RolDePagosRespuesta);
+  rpc AprobarRolDePagos (AprobarRolDePagosSolicitud) returns (RolDePagosRespuesta);
 }

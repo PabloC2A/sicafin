@@ -18,7 +18,8 @@ public sealed partial class ContabilidadYCierreGrpc(
     ServicioCorregirAsiento? correccionAsientos = null,
     ServicioCuadrarAuxiliaresConLaContabilidad? cuadreAuxiliares = null,
     ServicioCerrarPeriodoContable? cierrePeriodo = null,
-    ServicioCerrarEjercicioYAbrirElSiguiente? cierreEjercicio = null)
+    ServicioCerrarEjercicioYAbrirElSiguiente? cierreEjercicio = null,
+    ServicioLiquidarRolDePagos? liquidacionRol = null)
     : ServicioContabilidadYCierre.ServicioContabilidadYCierreBase
 {
     public override async Task<ContabilidadRespuesta> Mantener(MantenerContabilidadSolicitud request, ServerCallContext context)
@@ -368,6 +369,78 @@ public sealed partial class ContabilidadYCierreGrpc(
             context.CancellationToken).ConfigureAwait(false);
 
         return ConvertirAprobarCierreEjercicio(respuesta);
+    }
+
+    public override async Task<RolDePagosRespuesta> LiquidarRolDePagos(
+        LiquidarRolDePagosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (liquidacionRol is null)
+        {
+            return ServicioRolNoDisponible();
+        }
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.PeriodoContableId, out var periodoContableId))
+        {
+            return PeticionRolInvalida();
+        }
+
+        var ajustes = new List<AjusteConceptoNominaEntrada>(request.AjustesManuales.Count);
+        foreach (var ajuste in request.AjustesManuales)
+        {
+            if (!Identificador(ajuste.EmpleadoId, out var empleadoId) ||
+                !Identificador(ajuste.ConceptoNominaId, out var conceptoNominaId))
+            {
+                return PeticionRolInvalida();
+            }
+
+            ajustes.Add(new AjusteConceptoNominaEntrada(
+                empleadoId,
+                conceptoNominaId,
+                ajuste.Valor?.Centavos ?? 0));
+        }
+
+        var respuesta = await liquidacionRol.LiquidarRol(
+            new LiquidarRolComando(comandoId, periodoContableId, ajustes),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirRolDePagos(respuesta);
+    }
+
+    public override async Task<RolDePagosRespuesta> AprobarRolDePagos(
+        AprobarRolDePagosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (liquidacionRol is null)
+        {
+            return ServicioRolNoDisponible();
+        }
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.RolPagosId, out var rolPagosId) ||
+            !IdentificadorOpcional(request.SolicitudAprobacionId, out var solicitudAprobacionId) ||
+            !IdentificadorOpcional(request.TipoTransaccionId, out var tipoTransaccionId))
+        {
+            return PeticionRolInvalida();
+        }
+
+        var respuesta = await liquidacionRol.AprobarRol(
+            new AprobarRolComando(
+                comandoId,
+                rolPagosId,
+                solicitudAprobacionId,
+                tipoTransaccionId,
+                Opcional(request.Glosa)),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirRolDePagos(respuesta);
     }
 
     private static bool Identificador(string? texto, out Guid id) => Guid.TryParseExact(texto, "D", out id) && id != Guid.Empty;
@@ -892,6 +965,90 @@ public sealed partial class ContabilidadYCierreGrpc(
             SocioId = s.SocioId.ToString("D"),
             BaseSocio = new Dinero { Centavos = s.BaseSocioCentavos },
             Valor = new Dinero { Centavos = s.ValorCentavos },
+        }));
+
+        return respuesta;
+    }
+
+    private static RolDePagosRespuesta PeticionRolInvalida() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SOLICITUD",
+                Mensaje = "Revise los identificadores del comando, periodo contable y rol de pagos.",
+                Tipo = TipoErrorContrato.Funcional,
+            },
+        };
+
+    private static RolDePagosRespuesta ServicioRolNoDisponible() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SERVICIO",
+                Mensaje = "El servicio de liquidación de rol de pagos no se encuentra configurado.",
+                Tipo = TipoErrorContrato.Tecnico,
+            },
+        };
+
+    private static RolDePagosRespuesta ConvertirRolDePagos(RespuestaAplicacion<RolDePagosDto> resultado)
+    {
+        if (resultado.EsFallo)
+        {
+            return new RolDePagosRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = resultado.Error.Codigo,
+                    Mensaje = resultado.Error.Mensaje,
+                    Tipo = resultado.Error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+                },
+            };
+        }
+
+        var dto = resultado.Datos!;
+        var respuesta = new RolDePagosRespuesta
+        {
+            Exito = true,
+            RolPagosId = dto.RolPagosId.ToString("D"),
+            PeriodoContableId = dto.PeriodoContableId.ToString("D"),
+            Periodo = dto.Periodo,
+            Estado = dto.Estado,
+            ElaboradoPor = dto.ElaboradoPor.ToString("D"),
+            AprobadoPor = dto.AprobadoPor?.ToString("D") ?? string.Empty,
+            AsientoId = dto.AsientoId?.ToString("D") ?? string.Empty,
+            TransaccionId = dto.TransaccionId?.ToString("D") ?? string.Empty,
+            NumeroAsiento = dto.NumeroAsiento ?? string.Empty,
+            Comprobante = dto.Comprobante ?? string.Empty,
+            TotalIngresos = new Dinero { Centavos = dto.TotalIngresosCentavos },
+            TotalDescuentos = new Dinero { Centavos = dto.TotalDescuentosCentavos },
+            NetoAPagar = new Dinero { Centavos = dto.NetoAPagarCentavos },
+            TotalCostoPatronal = new Dinero { Centavos = dto.TotalCostoPatronalCentavos },
+        };
+
+        respuesta.Empleados.AddRange(dto.Empleados.Select(static e => new ResumenEmpleadoRolResumen
+        {
+            EmpleadoId = e.EmpleadoId.ToString("D"),
+            Ingresos = new Dinero { Centavos = e.IngresosCentavos },
+            Descuentos = new Dinero { Centavos = e.DescuentosCentavos },
+            NetoAPagar = new Dinero { Centavos = e.NetoAPagarCentavos },
+            AportePatronal = new Dinero { Centavos = e.AportePatronalCentavos },
+            Provisiones = new Dinero { Centavos = e.ProvisionesCentavos },
+            CostoPatronal = new Dinero { Centavos = e.CostoPatronalCentavos },
+        }));
+
+        respuesta.Detalles.AddRange(dto.Detalles.Select(static d => new DetalleRolPagosResumen
+        {
+            EmpleadoId = d.EmpleadoId.ToString("D"),
+            ConceptoNominaId = d.ConceptoNominaId.ToString("D"),
+            CodigoConcepto = d.CodigoConcepto,
+            TipoConcepto = d.TipoConcepto,
+            Base = new Dinero { Centavos = d.BaseCentavos },
+            Valor = new Dinero { Centavos = d.ValorCentavos },
         }));
 
         return respuesta;
