@@ -298,7 +298,51 @@ message AdmitirSocioRespuesta {
   sicafin.comun.v1.Error error = 4;
 }
 
-// Servicio gRPC del módulo D3 Socios (CU-D3.1, CU-D3.2 y CU-D3.3).
+// Solicitud para abrir una cuenta de ahorro a la vista para un socio activo (SCRUM-42 / CU-D3.4).
+message AbrirCuentaDeAhorroSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string socio_id = 2;
+  optional int64 deposito_inicial_centavos = 3;
+  string turno_id = 4;
+  string documento_soporte = 5;
+}
+
+// Resumen de la cuenta de ahorro abierta o existente del socio (aho_cuenta_ahorro).
+message CuentaAhorroResumen {
+  string cuenta_ahorro_id = 1;
+  string socio_id = 2;
+  string numero_cuenta = 3;
+  string tipo_cuenta = 4;
+  string tipo_deposito = 5;
+  string fecha_apertura = 6;
+  int64 saldo_contable_centavos = 7;
+  int64 saldo_bloqueado_centavos = 8;
+  int64 saldo_disponible_centavos = 9;
+  string estado = 10;
+  string producto_id = 11;
+}
+
+// Resumen del depósito inicial registrado en la misma unidad de trabajo (CU-D1.2 / CA-4).
+message DepositoInicialResumen {
+  string movimiento_id = 1;
+  string transaccion_id = 2;
+  string comprobante = 3;
+  string asiento_id = 4;
+  string numero_asiento = 5;
+  int64 monto_centavos = 6;
+  bool requiere_formulario_licitud = 7;
+}
+
+// Respuesta de apertura de cuenta de ahorro (CA-1, CA-2, CA-3, CA-4, CA-5).
+message AbrirCuentaDeAhorroRespuesta {
+  bool exito = 1;
+  bool ya_existia = 2;
+  CuentaAhorroResumen cuenta = 3;
+  DepositoInicialResumen deposito_inicial = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
+// Servicio gRPC del módulo D3 Socios (CU-D3.1, CU-D3.2, CU-D3.3 y CU-D3.4).
 service ServicioSocios {
   rpc OtorgarConsentimiento (OtorgarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
   rpc RevocarConsentimiento (RevocarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
@@ -308,4 +352,5 @@ service ServicioSocios {
   rpc RegistrarPersona (RegistrarPersonaSolicitud) returns (RegistrarPersonaRespuesta);
   rpc ActualizarContactosPersona (ActualizarContactosPersonaSolicitud) returns (ActualizarContactosPersonaRespuesta);
   rpc AdmitirSocio (AdmitirSocioSolicitud) returns (AdmitirSocioRespuesta);
+  rpc AbrirCuentaDeAhorro (AbrirCuentaDeAhorroSolicitud) returns (AbrirCuentaDeAhorroRespuesta);
 }

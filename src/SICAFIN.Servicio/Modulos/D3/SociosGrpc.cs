@@ -8,14 +8,15 @@ using SICAFIN.Contratos.D3;
 namespace SICAFIN.Servicio.Modulos.D3;
 
 /// <summary>
-/// Adaptador gRPC del módulo D3 Socios (<c>SCRUM-39 / CU-D3.1</c>, <c>SCRUM-40 / CU-D3.2</c> y
-/// <c>SCRUM-41 / CU-D3.3</c>); valida la sintaxis de transporte y delega la lógica transaccional en
-/// la capa de Aplicación.
+/// Adaptador gRPC del módulo D3 Socios (<c>SCRUM-39 / CU-D3.1</c>, <c>SCRUM-40 / CU-D3.2</c>,
+/// <c>SCRUM-41 / CU-D3.3</c> y <c>SCRUM-42 / CU-D3.4</c>); valida la sintaxis de transporte y
+/// delega la lógica transaccional en la capa de Aplicación.
 /// </summary>
 public sealed class SociosGrpc(
     ServicioRegistrarConsentimientoDeDatos servicioConsentimientos,
     ServicioRegistrarPersona servicioPersonas,
-    ServicioAdmitirSocio? servicioAdmitirSocio = null) : ServicioSocios.ServicioSociosBase
+    ServicioAdmitirSocio? servicioAdmitirSocio = null,
+    ServicioAbrirCuentaDeAhorro? servicioAbrirCuentaDeAhorro = null) : ServicioSocios.ServicioSociosBase
 {
     /// <summary>Registra el otorgamiento de consentimiento con respaldo digital firmado (CA-1).</summary>
     public override Task<ConsentimientoDatosRespuesta> OtorgarConsentimiento(
@@ -514,6 +515,89 @@ public sealed class SociosGrpc(
         };
     }
 
+    /// <summary>Abre una cuenta de ahorro a la vista para un socio activo (SCRUM-42 / CU-D3.4).</summary>
+    public override async Task<AbrirCuentaDeAhorroRespuesta> AbrirCuentaDeAhorro(
+        AbrirCuentaDeAhorroSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioAbrirCuentaDeAhorro(context);
+
+        if (!Guid.TryParseExact(request.ComandoId?.Valor?.Trim(), "D", out var comandoId))
+        {
+            return RespuestaAbrirCuentaError("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!Guid.TryParseExact(request.SocioId?.Trim(), "D", out var socioId))
+        {
+            return RespuestaAbrirCuentaError("E-PER-SOCIO-REQUERIDO", "El identificador del socio no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        if (!TryParsearGuidOpcional(request.TurnoId, out var turnoId))
+        {
+            return RespuestaAbrirCuentaError("E-TES-TURNO-REQUERIDO", "El identificador del turno de caja no tiene el formato UUID requerido.", esTecnico: false);
+        }
+
+        var comando = new AbrirCuentaDeAhorroComando(
+            comandoId,
+            socioId,
+            request.HasDepositoInicialCentavos ? request.DepositoInicialCentavos : null,
+            turnoId,
+            string.IsNullOrWhiteSpace(request.DocumentoSoporte) ? null : request.DocumentoSoporte);
+
+        var respuesta = await servicio
+            .AbrirCuentaParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return RespuestaAbrirCuentaError(
+                respuesta.Error?.Codigo ?? "E-AHO-APERTURA",
+                respuesta.Error?.Mensaje ?? "No se pudo abrir la cuenta de ahorro.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        var c = datos.Cuenta;
+        var salida = new AbrirCuentaDeAhorroRespuesta
+        {
+            Exito = true,
+            YaExistia = datos.YaExistia,
+            Cuenta = new CuentaAhorroResumen
+            {
+                CuentaAhorroId = c.CuentaAhorroId.ToString("D"),
+                SocioId = c.SocioId.ToString("D"),
+                NumeroCuenta = c.NumeroCuenta,
+                TipoCuenta = c.TipoCuenta,
+                TipoDeposito = c.TipoDeposito,
+                FechaApertura = c.FechaApertura.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                SaldoContableCentavos = c.SaldoContableCentavos,
+                SaldoBloqueadoCentavos = c.SaldoBloqueadoCentavos,
+                SaldoDisponibleCentavos = c.SaldoDisponibleCentavos,
+                Estado = c.Estado,
+                ProductoId = c.ProductoId?.ToString("D") ?? string.Empty,
+            },
+        };
+
+        if (datos.DepositoInicial is { } dep)
+        {
+            salida.DepositoInicial = new DepositoInicialResumen
+            {
+                MovimientoId = dep.MovimientoId.ToString("D"),
+                TransaccionId = dep.TransaccionId.ToString("D"),
+                Comprobante = dep.Comprobante,
+                AsientoId = dep.AsientoId.ToString("D"),
+                NumeroAsiento = dep.NumeroAsiento,
+                MontoCentavos = dep.MontoCentavos,
+                RequiereFormularioLicitud = dep.RequiereFormularioLicitud,
+            };
+        }
+
+        return salida;
+    }
+
     private static async Task<ConsentimientoDatosRespuesta> EjecutarAsync(
         string? comandoIdTexto,
         string? personaIdTexto,
@@ -588,6 +672,13 @@ public sealed class SociosGrpc(
             Error = CrearError(codigo, mensaje, esTecnico),
         };
 
+    private static AbrirCuentaDeAhorroRespuesta RespuestaAbrirCuentaError(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
     private ServicioAdmitirSocio ResolverServicioAdmitirSocio(ServerCallContext context)
     {
         if (servicioAdmitirSocio is not null)
@@ -609,6 +700,29 @@ public sealed class SociosGrpc(
         }
 
         throw new InvalidOperationException("El servicio ServicioAdmitirSocio no está configurado.");
+    }
+
+    private ServicioAbrirCuentaDeAhorro ResolverServicioAbrirCuentaDeAhorro(ServerCallContext context)
+    {
+        if (servicioAbrirCuentaDeAhorro is not null)
+        {
+            return servicioAbrirCuentaDeAhorro;
+        }
+
+        try
+        {
+            var resuelto = context.GetHttpContext()?.RequestServices?.GetService<ServicioAbrirCuentaDeAhorro>();
+            if (resuelto is not null)
+            {
+                return resuelto;
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Invocación directa sin HttpContext en pruebas unitarias.
+        }
+
+        throw new InvalidOperationException("El servicio ServicioAbrirCuentaDeAhorro no está configurado.");
     }
 
     private static (ArchivoAdmisionEntrada? Archivo, string? CodigoError, string? MensajeError) ParsearArchivoAdmision(

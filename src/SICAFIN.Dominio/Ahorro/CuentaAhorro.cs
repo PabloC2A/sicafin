@@ -1,0 +1,455 @@
+﻿using System.Globalization;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.PersonasSociosYOrganos;
+using SICAFIN.Dominio.ProductosYAhorro;
+
+namespace SICAFIN.Dominio.Ahorro;
+
+/// <summary>Estados válidos de la cuenta de ahorro según <c>ES-02 Cuenta de ahorro</c> (<c>aho_cuenta_ahorro.estado</c>).</summary>
+public enum EstadoCuentaAhorro
+{
+    /// <summary>Cuenta operativa habilitada para depósitos y retiros.</summary>
+    Activa,
+
+    /// <summary>Cuenta sin movimientos durante el período de inactividad normativo; se reactiva con un movimiento.</summary>
+    Inactiva,
+
+    /// <summary>Cuenta con restricción operativa vigente.</summary>
+    Bloqueada,
+
+    /// <summary>Cuenta cerrada definitivamente; no admite nuevos movimientos (<c>E-AHO-007</c>).</summary>
+    Cancelada,
+}
+
+/// <summary>Saldo registrado de un componente de ahorro de la cuenta (<c>aho_saldo_componente</c>).</summary>
+public sealed record SaldoComponenteAhorro(
+    Guid CuentaAhorroId,
+    Guid ComponenteId,
+    Dinero Saldo);
+
+/// <summary>
+/// Movimiento inmutable de ahorro asociado a una transacción contabilizada (<c>aho_movimiento_ahorro</c>).
+/// </summary>
+public sealed record MovimientoAhorro(
+    Guid MovimientoId,
+    Guid TransaccionId,
+    Guid CuentaAhorroId,
+    Guid ComponenteId,
+    string Naturaleza,
+    Dinero Valor,
+    Dinero SaldoResultante,
+    DateOnly FechaValor,
+    int SecuenciaMovimiento,
+    Guid? RevierteMovimientoId = null);
+
+/// <summary>
+/// Raíz de agregado <c>CuentaAhorro</c> (<c>aho_cuenta_ahorro</c>, <c>aho_saldo_componente</c>,
+/// <c>aho_movimiento_ahorro</c>; <c>SCRUM-42 / CU-D3.4</c>, <c>ES-02</c>).
+/// </summary>
+public sealed class CuentaAhorro
+{
+    /// <summary>Código canónico del tipo de cuenta a la vista en V1 (<c>aho_cuenta_ahorro.tipo_cuenta</c>).</summary>
+    public const string CodigoTipoCuentaVista = "V";
+
+    /// <summary>Código canónico del tipo de depósito a la vista en V1 (<c>aho_cuenta_ahorro.tipo_deposito</c>).</summary>
+    public const string CodigoTipoDepositoALaVista = "DA";
+
+    /// <summary>Longitud máxima de <c>aho_cuenta_ahorro.numero_cuenta</c>.</summary>
+    public const int LongitudMaximaNumeroCuenta = 32;
+
+    /// <summary>Monto máximo permitido por las restricciones <c>CHECK</c> de SQLite en centavos.</summary>
+    public const long MontoMaximoCentavos = 999_999_999_999_999L;
+
+    private readonly List<SaldoComponenteAhorro> _saldosComponentes = [];
+    private readonly List<MovimientoAhorro> _movimientos = [];
+
+    private CuentaAhorro(
+        Guid cuentaAhorroId,
+        Guid socioId,
+        string numeroCuenta,
+        string tipoCuenta,
+        string tipoDeposito,
+        DateOnly fechaApertura,
+        Dinero saldoContable,
+        Dinero saldoBloqueado,
+        Dinero interesAcumulado,
+        Dinero saldoPromedioMes,
+        DateOnly? fechaUltimoMovimiento,
+        EstadoCuentaAhorro estado,
+        DateOnly? fechaCierre,
+        string? causalCierre,
+        Guid? productoId,
+        int ultimaSecuenciaMovimiento)
+    {
+        CuentaAhorroId = cuentaAhorroId;
+        SocioId = socioId;
+        NumeroCuenta = numeroCuenta;
+        TipoCuenta = tipoCuenta;
+        TipoDeposito = tipoDeposito;
+        FechaApertura = fechaApertura;
+        SaldoContable = saldoContable;
+        SaldoBloqueado = saldoBloqueado;
+        InteresAcumulado = interesAcumulado;
+        SaldoPromedioMes = saldoPromedioMes;
+        FechaUltimoMovimiento = fechaUltimoMovimiento;
+        Estado = estado;
+        FechaCierre = fechaCierre;
+        CausalCierre = causalCierre;
+        ProductoId = productoId;
+        UltimaSecuenciaMovimiento = ultimaSecuenciaMovimiento;
+    }
+
+    /// <summary>Identificador único de la cuenta (<c>aho_cuenta_ahorro.cuenta_ahorro_id</c>).</summary>
+    public Guid CuentaAhorroId { get; }
+
+    /// <summary>Identificador único del socio titular (una cuenta por socio).</summary>
+    public Guid SocioId { get; }
+
+    /// <summary>Número correlativo único de la cuenta (<c>AHO-000001</c>).</summary>
+    public string NumeroCuenta { get; }
+
+    /// <summary>Tipo de cuenta (<c>V</c> para ahorro a la vista).</summary>
+    public string TipoCuenta { get; }
+
+    /// <summary>Tipo de depósito (<c>DA</c> para depósito a la vista).</summary>
+    public string TipoDeposito { get; }
+
+    /// <summary>Fecha operativa de apertura de la cuenta.</summary>
+    public DateOnly FechaApertura { get; }
+
+    /// <summary>Saldo contable total en centavos (<c>long</c>).</summary>
+    public Dinero SaldoContable { get; private set; }
+
+    /// <summary>Saldo bloqueado en centavos (<c>long</c>).</summary>
+    public Dinero SaldoBloqueado { get; private set; }
+
+    /// <summary>Saldo disponible calculado como contable menos bloqueado.</summary>
+    public Dinero SaldoDisponible => SaldoContable - SaldoBloqueado;
+
+    /// <summary>Interés acumulado pendiente de capitalizar en centavos.</summary>
+    public Dinero InteresAcumulado { get; private set; }
+
+    /// <summary>Saldo promedio del mes en centavos.</summary>
+    public Dinero SaldoPromedioMes { get; private set; }
+
+    /// <summary>Fecha operativa del último movimiento registrado.</summary>
+    public DateOnly? FechaUltimoMovimiento { get; private set; }
+
+    /// <summary>Estado operativo vigente según <c>ES-02</c>.</summary>
+    public EstadoCuentaAhorro Estado { get; private set; }
+
+    /// <summary>Fecha de cierre definitivo cuando está cancelada.</summary>
+    public DateOnly? FechaCierre { get; private set; }
+
+    /// <summary>Causal de cierre cuando está cancelada.</summary>
+    public string? CausalCierre { get; private set; }
+
+    /// <summary>Producto de ahorro vigente asociado a la apertura cuando se conoce en contexto.</summary>
+    public Guid? ProductoId { get; }
+
+    /// <summary>Secuencia del último movimiento registrado en la cuenta.</summary>
+    public int UltimaSecuenciaMovimiento { get; private set; }
+
+    /// <summary>Saldos por componente asociados a la cuenta (<c>aho_saldo_componente</c>).</summary>
+    public IReadOnlyList<SaldoComponenteAhorro> SaldosComponentes => _saldosComponentes;
+
+    /// <summary>Movimientos de ahorro pendientes o cargados en el agregado (<c>aho_movimiento_ahorro</c>).</summary>
+    public IReadOnlyList<MovimientoAhorro> Movimientos => _movimientos;
+
+    /// <summary>Formatea el número correlativo determinista de la cuenta (<c>AHO-000001</c>).</summary>
+    public static Resultado<string> FormatearNumeroCuenta(long correlativo) =>
+        correlativo < 1
+            ? Error.Funcional("E-AHO-NUMERO-CUENTA", "El correlativo del número de cuenta debe ser mayor o igual a uno.")
+            : string.Create(CultureInfo.InvariantCulture, $"AHO-{correlativo:D6}");
+
+    /// <summary>
+    /// Valida el monto mínimo de apertura exigido por la caja frente al depósito inicial declarado
+    /// (<c>CA-1</c>, <c>CA-3</c>). Cero significa que no se exige depósito inicial.
+    /// </summary>
+    public static Resultado ValidarMontoMinimoApertura(Dinero montoMinimoApertura, Dinero? depositoInicial)
+    {
+        if (montoMinimoApertura.Centavos < 0 || montoMinimoApertura.Centavos > MontoMaximoCentavos)
+        {
+            return Error.Funcional(
+                "E-AHO-MONTO-APERTURA",
+                "El monto mínimo de apertura configurado no puede ser negativo.");
+        }
+
+        if (depositoInicial is { } dep && (dep.Centavos < 0 || dep.Centavos > MontoMaximoCentavos))
+        {
+            return Error.Funcional(
+                "E-AHO-MONTO-INVALIDO",
+                "El monto del depósito inicial no puede ser negativo ni superar el máximo permitido.");
+        }
+
+        var depositoEfectivo = depositoInicial ?? Dinero.Cero;
+        if (montoMinimoApertura.Centavos > 0 && depositoEfectivo.Centavos == 0)
+        {
+            return Error.Funcional(
+                "E-AHO-MONTO-MINIMO-APERTURA",
+                $"La caja exige un monto mínimo de apertura de USD {montoMinimoApertura}; registre el depósito inicial en una caja (CU-D1.2).");
+        }
+
+        if (depositoEfectivo.Centavos > 0 && depositoEfectivo < montoMinimoApertura)
+        {
+            return Error.Funcional(
+                "E-AHO-MONTO-MINIMO-APERTURA",
+                $"El depósito inicial de USD {depositoEfectivo} es inferior al monto mínimo de apertura vigente (USD {montoMinimoApertura}).");
+        }
+
+        return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Abre una nueva cuenta de ahorro a la vista en estado <c>ACTIVA</c> con saldo inicial cero
+    /// (<c>CU-D3.4</c>, <c>CA-1</c>, <c>CA-3</c>). Si la operación incluye depósito inicial en la misma
+    /// unidad de trabajo (<c>CA-4</c>), invocar a continuación <see cref="Depositar"/>.
+    /// </summary>
+    public static Resultado<CuentaAhorro> Abrir(
+        Guid cuentaAhorroId,
+        Socio socio,
+        ProductoFinanciero producto,
+        ComponenteAhorro componente,
+        string numeroCuenta,
+        DateOnly fechaApertura,
+        Dinero? depositoInicialPrevisto = null,
+        Dinero? montoMinimoAperturaEfectivo = null)
+    {
+        if (cuentaAhorroId == Guid.Empty)
+        {
+            return Error.Funcional("E-AHO-CUENTA-ID", "El identificador de la cuenta de ahorro es obligatorio.");
+        }
+
+        if (socio is null)
+        {
+            return Error.Funcional("E-PER-SOCIO-NO-ENCONTRADO", "El socio indicado no existe en el registro institucional.");
+        }
+
+        if (socio.Estado != EstadoSocio.Activo)
+        {
+            return Error.Funcional(
+                "E-PER-SOCIO-NO-ACTIVO",
+                "Solo un socio en estado ACTIVO puede abrir una cuenta de ahorro.");
+        }
+
+        if (fechaApertura == default)
+        {
+            return Error.Funcional("E-AHO-FECHA-APERTURA", "La fecha operativa de apertura de la cuenta es obligatoria.");
+        }
+
+        if (producto is null
+            || producto.Tipo != TipoProductoFinanciero.Ahorro
+            || producto.Estado != EstadoProductoFinanciero.Activo
+            || producto.VigenteDesde > fechaApertura
+            || (producto.VigenteHasta is { } hasta && hasta < fechaApertura))
+        {
+            return Error.Funcional(
+                "E-AHO-PRODUCTO-NO-VIGENTE",
+                "No existe un producto de ahorro a la vista activo vigente para abrir la cuenta.");
+        }
+
+        if (componente is null || componente.ProductoId != producto.ProductoId || !componente.Activo)
+        {
+            return Error.Funcional(
+                "E-AHO-COMPONENTE-NO-VIGENTE",
+                "El producto de ahorro vigente no posee un componente operativo activo.");
+        }
+
+        var numeroLimpio = numeroCuenta?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(numeroLimpio) || numeroLimpio.Length > LongitudMaximaNumeroCuenta)
+        {
+            return Error.Funcional(
+                "E-AHO-NUMERO-CUENTA",
+                "El número de cuenta es obligatorio y no debe superar 32 caracteres.");
+        }
+
+        var montoMinimo = montoMinimoAperturaEfectivo ?? producto.MontoMinimoApertura;
+        var validacionMinimo = ValidarMontoMinimoApertura(montoMinimo, depositoInicialPrevisto);
+        if (validacionMinimo.EsFallo)
+        {
+            return validacionMinimo.Error;
+        }
+
+        var cuenta = new CuentaAhorro(
+            cuentaAhorroId,
+            socio.SocioId,
+            numeroLimpio,
+            CodigoTipoCuentaVista,
+            CodigoTipoDepositoALaVista,
+            fechaApertura,
+            Dinero.Cero,
+            Dinero.Cero,
+            Dinero.Cero,
+            Dinero.Cero,
+            fechaUltimoMovimiento: null,
+            EstadoCuentaAhorro.Activa,
+            fechaCierre: null,
+            causalCierre: null,
+            producto.ProductoId,
+            ultimaSecuenciaMovimiento: 0);
+
+        cuenta._saldosComponentes.Add(new SaldoComponenteAhorro(cuentaAhorroId, componente.ComponenteId, Dinero.Cero));
+        return cuenta;
+    }
+
+    /// <summary>
+    /// Acredita un depósito en la cuenta (<c>naturaleza = 'C'</c>), actualizando saldo contable,
+    /// saldo del componente y secuencia de movimientos (<c>CU-D1.2</c>, <c>CA-4</c>).
+    /// </summary>
+    public Resultado<MovimientoAhorro> Depositar(
+        Guid movimientoId,
+        Guid transaccionId,
+        Guid componenteId,
+        Dinero monto,
+        DateOnly fechaValor)
+    {
+        if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || componenteId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-AHO-IDENTIFICADOR",
+                "El depósito requiere identificadores válidos de movimiento, transacción y componente.");
+        }
+
+        if (monto.Centavos <= 0 || monto.Centavos > MontoMaximoCentavos)
+        {
+            return Error.Funcional(
+                "E-AHO-MONTO-INVALIDO",
+                "El monto del depósito debe ser mayor que cero.");
+        }
+
+        if (fechaValor == default)
+        {
+            return Error.Funcional("E-AHO-FECHA-INVALIDA", "La fecha valor del depósito es obligatoria.");
+        }
+
+        if (Estado == EstadoCuentaAhorro.Cancelada)
+        {
+            return Error.Funcional(
+                CodigosError.Aho007,
+                "La cuenta está cancelada y no admite movimientos. Seleccione una cuenta activa.");
+        }
+
+        var indiceSaldo = _saldosComponentes.FindIndex(s => s.ComponenteId == componenteId);
+        var saldoComponenteAnterior = indiceSaldo >= 0 ? _saldosComponentes[indiceSaldo].Saldo : Dinero.Cero;
+
+        long nuevoSaldoComponenteCentavos;
+        long nuevoSaldoContableCentavos;
+        try
+        {
+            nuevoSaldoComponenteCentavos = checked(saldoComponenteAnterior.Centavos + monto.Centavos);
+            nuevoSaldoContableCentavos = checked(SaldoContable.Centavos + monto.Centavos);
+        }
+        catch (OverflowException)
+        {
+            return Error.Funcional("E-AHO-MONTO-INVALIDO", "El saldo resultante supera el máximo permitido.");
+        }
+
+        if (nuevoSaldoComponenteCentavos > MontoMaximoCentavos || nuevoSaldoContableCentavos > MontoMaximoCentavos)
+        {
+            return Error.Funcional("E-AHO-MONTO-INVALIDO", "El saldo resultante supera el máximo permitido.");
+        }
+
+        var nuevoSaldoComponente = Dinero.DeCentavos(nuevoSaldoComponenteCentavos);
+        if (indiceSaldo >= 0)
+        {
+            _saldosComponentes[indiceSaldo] = _saldosComponentes[indiceSaldo] with { Saldo = nuevoSaldoComponente };
+        }
+        else
+        {
+            _saldosComponentes.Add(new SaldoComponenteAhorro(CuentaAhorroId, componenteId, nuevoSaldoComponente));
+        }
+
+        var secuencia = checked(UltimaSecuenciaMovimiento + 1);
+        var movimiento = new MovimientoAhorro(
+            movimientoId,
+            transaccionId,
+            CuentaAhorroId,
+            componenteId,
+            "C",
+            monto,
+            nuevoSaldoComponente,
+            fechaValor,
+            secuencia);
+
+        SaldoContable = Dinero.DeCentavos(nuevoSaldoContableCentavos);
+        FechaUltimoMovimiento = fechaValor;
+        UltimaSecuenciaMovimiento = secuencia;
+        if (Estado == EstadoCuentaAhorro.Inactiva)
+        {
+            Estado = EstadoCuentaAhorro.Activa;
+        }
+
+        _movimientos.Add(movimiento);
+        return movimiento;
+    }
+
+    /// <summary>Reconstruye una cuenta de ahorro persistida desde almacenamiento confiable.</summary>
+    public static CuentaAhorro Reconstruir(
+        Guid cuentaAhorroId,
+        Guid socioId,
+        string numeroCuenta,
+        string tipoCuenta,
+        string tipoDeposito,
+        DateOnly fechaApertura,
+        Dinero saldoContable,
+        Dinero saldoBloqueado,
+        Dinero interesAcumulado,
+        Dinero saldoPromedioMes,
+        DateOnly? fechaUltimoMovimiento,
+        EstadoCuentaAhorro estado,
+        DateOnly? fechaCierre,
+        string? causalCierre,
+        Guid? productoId = null,
+        IEnumerable<SaldoComponenteAhorro>? saldosComponentes = null,
+        int ultimaSecuenciaMovimiento = 0)
+    {
+        var cuenta = new CuentaAhorro(
+            cuentaAhorroId,
+            socioId,
+            numeroCuenta,
+            tipoCuenta,
+            tipoDeposito,
+            fechaApertura,
+            saldoContable,
+            saldoBloqueado,
+            interesAcumulado,
+            saldoPromedioMes,
+            fechaUltimoMovimiento,
+            estado,
+            fechaCierre,
+            causalCierre,
+            productoId,
+            ultimaSecuenciaMovimiento);
+
+        if (saldosComponentes is not null)
+        {
+            cuenta._saldosComponentes.AddRange(saldosComponentes);
+        }
+
+        return cuenta;
+    }
+
+    /// <summary>Convierte texto canónico de <c>aho_cuenta_ahorro.estado</c> hacia <see cref="EstadoCuentaAhorro"/>.</summary>
+    public static Resultado<EstadoCuentaAhorro> ParsearEstado(string? valor) =>
+        (valor?.Trim().ToUpperInvariant()) switch
+        {
+            "ACTIVA" => EstadoCuentaAhorro.Activa,
+            "INACTIVA" => EstadoCuentaAhorro.Inactiva,
+            "BLOQUEADA" => EstadoCuentaAhorro.Bloqueada,
+            "CANCELADA" => EstadoCuentaAhorro.Cancelada,
+            _ => Error.Funcional("E-AHO-ESTADO-INVALIDO", "El estado de la cuenta de ahorro indicado no es válido."),
+        };
+
+    /// <summary>Devuelve el literal canónico persistido en <c>aho_cuenta_ahorro.estado</c>.</summary>
+    public static string EstadoComoTexto(EstadoCuentaAhorro estado) => estado switch
+    {
+        EstadoCuentaAhorro.Activa => "ACTIVA",
+        EstadoCuentaAhorro.Inactiva => "INACTIVA",
+        EstadoCuentaAhorro.Bloqueada => "BLOQUEADA",
+        EstadoCuentaAhorro.Cancelada => "CANCELADA",
+        _ => throw new InvalidOperationException("Estado de cuenta de ahorro no soportado."),
+    };
+
+    /// <summary>Devuelve el literal canónico persistido en <c>aho_cuenta_ahorro.estado</c>.</summary>
+    public string EstadoComoTexto() => EstadoComoTexto(Estado);
+}

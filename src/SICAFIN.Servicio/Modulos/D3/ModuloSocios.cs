@@ -2,11 +2,13 @@
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.D3;
+using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Aplicacion.Puertos.PersonasSociosYOrganos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 using SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
@@ -15,8 +17,8 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.D3;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D3 Socios (<c>SCRUM-39</c>, <c>SCRUM-40</c>
-/// y <c>SCRUM-41</c>, descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// Registro modular de dependencias y endpoint gRPC para D3 Socios (<c>SCRUM-39</c>, <c>SCRUM-40</c>,
+/// <c>SCRUM-41</c> y <c>SCRUM-42</c>, descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloSocios : IModuloServicio
 {
@@ -52,9 +54,11 @@ public sealed class ModuloSocios : IModuloServicio
         servicios.AddScoped<IConsentimientoDatosRepositorio, ConsentimientoDatosRepositorio>();
         servicios.AddScoped<IPersonaRepositorio, PersonaRepositorio>();
         servicios.AddScoped<ISocioRepositorio, SocioRepositorio>();
+        servicios.AddScoped<ICuentaAhorroRepositorio, CuentaAhorroRepositorio>();
         servicios.AddScoped<ServicioRegistrarConsentimientoDeDatos>();
         servicios.AddScoped<ServicioRegistrarPersona>();
         servicios.AddScoped<ServicioAdmitirSocio>();
+        servicios.AddScoped<ServicioAbrirCuentaDeAhorro>();
     }
 
     /// <inheritdoc />
