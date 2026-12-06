@@ -540,6 +540,86 @@ public sealed class Sesion
     }
 
     /// <summary>
+    /// Registra una resolución formal de materia <see cref="MateriaResolucion.Credito"/> adoptada en
+    /// sesión con quórum (ya sea aprobatoria o denegatoria de una solicitud; <c>SCRUM-70 / CU-D5.4</c>).
+    /// </summary>
+    public Resultado<ResolucionOrgano> AdoptarResolucionCredito(
+        Guid resolucionId,
+        string numero,
+        string texto,
+        int votosFavor,
+        int votosContra,
+        int abstenciones,
+        bool votoSecreto = false,
+        Guid? archivoActaId = null)
+    {
+        if (Clase == ClaseSesion.Informativa)
+        {
+            return Error.Funcional(
+                "E-GOB-SESION-INFORMATIVA",
+                "Una sesión informativa no puede emitir resoluciones de crédito.");
+        }
+
+        if (!Quorum)
+        {
+            return Error.Funcional(
+                "E-GOB-SIN-QUORUM",
+                "No se pueden adoptar resoluciones de crédito en una sesión sin quórum reglamentario.");
+        }
+
+        if (resolucionId == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-RESOLUCION-ID", "El identificador de la resolución es obligatorio.");
+        }
+
+        var numeroLimpio = numero?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(numeroLimpio) || numeroLimpio.Length > ResolucionOrgano.LongitudMaximaNumero)
+        {
+            return Error.Funcional(
+                "E-GOB-NUMERO-RESOLUCION",
+                "El número de resolución es obligatorio y no debe superar 200 caracteres.");
+        }
+
+        var textoLimpio = texto?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(textoLimpio) || textoLimpio.Length > ResolucionOrgano.LongitudMaximaTexto)
+        {
+            return Error.Funcional(
+                "E-GOB-TEXTO-RESOLUCION",
+                "El texto resolutivo es obligatorio y no debe superar 2000 caracteres.");
+        }
+
+        if (votosFavor < 0 || votosContra < 0 || abstenciones < 0)
+        {
+            return Error.Funcional("E-GOB-VOTOS-NEGATIVOS", "El conteo de votos y abstenciones no puede ser negativo.");
+        }
+
+        if ((long)votosFavor + votosContra + abstenciones > Presentes)
+        {
+            return Error.Funcional(
+                "E-GOB-VOTOS-EXCEDEN-PRESENTES",
+                "La suma de votos a favor, en contra y abstenciones no puede superar los presentes.");
+        }
+
+        if (archivoActaId is { } idArchivo && idArchivo == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-ACTA-REQUERIDA", "El identificador del acta digital no es válido.");
+        }
+
+        return ResolucionOrgano.CrearInterna(
+            resolucionId,
+            SesionId,
+            numeroLimpio,
+            MateriaResolucion.Credito,
+            textoLimpio,
+            votosFavor,
+            votosContra,
+            abstenciones,
+            votoSecreto,
+            archivoActaId ?? Guid.Empty,
+            votoDirimentePresidente: false);
+    }
+
+    /// <summary>
     /// Crea un cargo pendiente por multa estatutaria sobre un socio activo a partir de esta sesión
     /// y de un concepto de cargo vigente aprobado por resolución (<c>ES-20</c>, <c>SCRUM-108 / CU-D4.4</c>).
     /// </summary>

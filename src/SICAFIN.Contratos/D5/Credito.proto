@@ -269,11 +269,120 @@ message DesistirSolicitudCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Contrato gRPC del módulo D5 Originación de crédito (SCRUM-67 / CU-D5.1, SCRUM-68 / CU-D5.2 y SCRUM-69 / CU-D5.3).
+// Decisión individual de un vocal del comité de crédito (cre_aprobacion_credito.decision; SCRUM-70 / CU-D5.4).
+enum DecisionVotoComiteContrato {
+  DECISION_VOTO_COMITE_NO_ESPECIFICADA = 0;
+  DECISION_VOTO_COMITE_APRUEBA = 1;
+  DECISION_VOTO_COMITE_NIEGA = 2;
+  DECISION_VOTO_COMITE_CONDICIONA = 3;
+}
+
+// Solicitud para presentar una solicitud analizada al comité y consultar nivel/firmas requeridas (SCRUM-70 / CU-D5.4).
+message PresentarSolicitudAComiteSolicitud {
+  string solicitud_id = 1;
+}
+
+// Proyección del nivel de aprobación y estado documental al presentar la solicitud al comité (SCRUM-70 / CU-D5.4).
+message PresentacionComiteContrato {
+  string solicitud_id = 1;
+  string nivel_id = 2;
+  string organo_id = 3;
+  string tipo_organo = 4;
+  int32 firmas_requeridas = 5;
+  string riesgo_evaluado = 6;
+  int64 monto_centavos = 7;
+  bool socio_vinculado = 8;
+  bool sobreendeudado = 9;
+  RecomendacionAnalisisContrato recomendacion_analisis = 10;
+  bool expediente_completo = 11;
+}
+
+// Respuesta de presentación de solicitud al comité (SCRUM-70 / CU-D5.4).
+message PresentarSolicitudAComiteRespuesta {
+  bool exito = 1;
+  PresentacionComiteContrato presentacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Voto de un vocal del comité enviado al resolver una solicitud (SCRUM-70 / CU-D5.4).
+message VotoComiteEntradaContrato {
+  string dignatario_id = 1;
+  DecisionVotoComiteContrato decision = 2;
+  bool conflicto_interes = 3;
+}
+
+// Excepción justificada por sobreendeudamiento aceptada por el comité (SCRUM-70 / CU-D5.4 CA-3).
+message ExcepcionSobreendeudamientoEntradaContrato {
+  string justificacion = 1;
+  string politica_exceptuada = 2;
+}
+
+// Solicitud para resolver una solicitud de crédito en sesión de comité (SCRUM-70 / CU-D5.4).
+message ResolverSolicitudEnComiteSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string solicitud_id = 2;
+  string sesion_id = 3;
+  string numero_resolucion = 4;
+  string texto_resolucion = 5;
+  repeated VotoComiteEntradaContrato votos = 6;
+  int32 abstenciones = 7;
+  bool voto_secreto = 8;
+  string archivo_acta_id = 9;
+  string motivo_negacion = 10;
+  ExcepcionSobreendeudamientoEntradaContrato excepcion_sobreendeudamiento = 11;
+}
+
+// Voto persistido de un vocal del comité (cre_aprobacion_credito; SCRUM-70 / CU-D5.4).
+message VotoComiteRegistradoContrato {
+  string aprobacion_credito_id = 1;
+  string dignatario_id = 2;
+  DecisionVotoComiteContrato decision = 3;
+  string fecha_utc = 4;
+  bool conflicto_interes = 5;
+}
+
+// Excepción justificada persistida por el comité (cre_excepcion_credito; SCRUM-70 / CU-D5.4 CA-3).
+message ExcepcionCreditoRegistradaContrato {
+  string excepcion_id = 1;
+  string politica_exceptuada = 2;
+  string justificacion = 3;
+  string aprobado_por = 4;
+  string resolucion_id = 5;
+}
+
+// Proyección consolidada de la resolución del comité sobre la solicitud de crédito (SCRUM-70 / CU-D5.4).
+message ResolucionSolicitudComiteContrato {
+  string solicitud_id = 1;
+  string resolucion_id = 2;
+  string sesion_id = 3;
+  string nivel_id = 4;
+  string organo_id = 5;
+  string numero_resolucion = 6;
+  EstadoSolicitudCreditoContrato estado_solicitud = 7;
+  int32 firmas_requeridas = 8;
+  int32 votos_favor = 9;
+  int32 votos_contra = 10;
+  int32 abstenciones = 11;
+  string motivo_negacion = 12;
+  string notificacion_socio = 13;
+  repeated VotoComiteRegistradoContrato votos_registrados = 14;
+  ExcepcionCreditoRegistradaContrato excepcion_registrada = 15;
+}
+
+// Respuesta de resolución de solicitud en comité (SCRUM-70 / CU-D5.4).
+message ResolverSolicitudEnComiteRespuesta {
+  bool exito = 1;
+  ResolucionSolicitudComiteContrato resolucion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Contrato gRPC del módulo D5 Originación de crédito (SCRUM-67 / CU-D5.1, SCRUM-68 / CU-D5.2, SCRUM-69 / CU-D5.3 y SCRUM-70 / CU-D5.4).
 service ServicioCredito {
   rpc PresentarSolicitudCredito (PresentarSolicitudCreditoSolicitud) returns (PresentarSolicitudCreditoRespuesta);
   rpc ConsultarExpediente (ConsultarExpedienteSolicitud) returns (ConsultarExpedienteRespuesta);
   rpc AdjuntarDocumento (AdjuntarDocumentoSolicitud) returns (AdjuntarDocumentoRespuesta);
   rpc AnalizarCapacidadPago (AnalizarCapacidadPagoSolicitud) returns (AnalizarCapacidadPagoRespuesta);
   rpc DesistirSolicitudCredito (DesistirSolicitudCreditoSolicitud) returns (DesistirSolicitudCreditoRespuesta);
+  rpc PresentarSolicitudAComite (PresentarSolicitudAComiteSolicitud) returns (PresentarSolicitudAComiteRespuesta);
+  rpc ResolverSolicitudEnComite (ResolverSolicitudEnComiteSolicitud) returns (ResolverSolicitudEnComiteRespuesta);
 }

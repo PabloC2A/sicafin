@@ -41,6 +41,9 @@ public sealed class SolicitudCredito
     /// <summary>Longitud máxima del motivo de desistimiento de la solicitud.</summary>
     public const int LongitudMaximaMotivoDesistimiento = 500;
 
+    /// <summary>Longitud máxima del motivo de negación en comité.</summary>
+    public const int LongitudMaximaMotivoNegacion = 2000;
+
     private SolicitudCredito(
         Guid solicitudId,
         Guid socioId,
@@ -102,7 +105,7 @@ public sealed class SolicitudCredito
     public bool SocioEsDignatario { get; }
 
     /// <summary>Resolución de órgano asociada cuando aplica.</summary>
-    public Guid? ResolucionId { get; }
+    public Guid? ResolucionId { get; private set; }
 
     /// <summary>Estado vigente de la solicitud.</summary>
     public EstadoSolicitudCredito Estado { get; private set; }
@@ -551,6 +554,172 @@ public sealed class SolicitudCredito
         }
 
         Estado = EstadoSolicitudCredito.Desistida;
+        return motivoLimpio;
+    }
+
+    /// <summary>
+    /// Indica si el expediente documental asociado se encuentra completo y sin faltantes obligatorios
+    /// (<c>SolicitudCredito.expedienteCompleto</c>; <c>SCRUM-70 / CU-D5.4 CA-2</c>).
+    /// </summary>
+    public bool ExpedienteCompleto() =>
+        Expediente is not null && Expediente.Estado == EstadoExpedienteCredito.Completo;
+
+    /// <summary>
+    /// Determina el nivel de riesgo crediticio aplicable al manual de crédito a partir del análisis
+    /// registrado (<c>SCRUM-70 / CU-D5.4</c>).
+    /// </summary>
+    public static NivelRiesgoAprobacion DeterminarNivelRiesgo(AnalisisCredito analisis)
+    {
+        ArgumentNullException.ThrowIfNull(analisis);
+
+        if (analisis.Sobreendeudado || analisis.Recomendacion == RecomendacionAnalisisCredito.Negar)
+        {
+            return NivelRiesgoAprobacion.Alto;
+        }
+
+        if (analisis.SocioVinculado || analisis.Recomendacion == RecomendacionAnalisisCredito.AprobarConCondiciones)
+        {
+            return NivelRiesgoAprobacion.Medio;
+        }
+
+        return NivelRiesgoAprobacion.Bajo;
+    }
+
+    /// <summary>
+    /// Registra el voto de un vocal del comité verificando estado <c>EN_ANALISIS</c>, expediente completo
+    /// y ausencia de conflicto de interés (<c>SolicitudCredito.votar</c>; <c>SCRUM-70 / CU-D5.4</c>).
+    /// </summary>
+    public Resultado<AprobacionCredito> Votar(
+        Guid aprobacionCreditoId,
+        Guid nivelId,
+        Guid dignatarioId,
+        DecisionVotoComite decision,
+        DateTimeOffset fechaUtc,
+        bool conflictoInteres,
+        Guid? resolucionId = null)
+    {
+        if (Estado != EstadoSolicitudCredito.EnAnalisis)
+        {
+            return Error.Funcional(
+                "E-CRE-SOLICITUD-ESTADO",
+                "Solo se pueden registrar votos de comité para una solicitud en estado EN_ANALISIS.");
+        }
+
+        if (!ExpedienteCompleto())
+        {
+            return Error.Funcional(
+                "E-CRE-EXPEDIENTE-INCOMPLETO",
+                "Falta al menos un documento en el expediente; complete el expediente antes de resolver en comité.");
+        }
+
+        return AprobacionCredito.Crear(
+            aprobacionCreditoId,
+            SolicitudId,
+            nivelId,
+            dignatarioId,
+            decision,
+            fechaUtc,
+            conflictoInteres,
+            resolucionId);
+    }
+
+    /// <summary>
+    /// Aprueba la solicitud en comité y transiciona a <see cref="EstadoSolicitudCredito.Aprobada"/>
+    /// exigiendo votos favorables suficientes y excepción justificada cuando existe sobreendeudamiento
+    /// (<c>SolicitudCredito.aprobar</c>; <c>SCRUM-70 / CU-D5.4 CA-1, CA-3</c>).
+    /// </summary>
+    public Resultado Aprobar(
+        Guid resolucionId,
+        int votosFavorables,
+        int firmasRequeridas,
+        bool socioSobreendeudado,
+        ExcepcionCredito? excepcionSobreendeudamiento = null)
+    {
+        if (Estado != EstadoSolicitudCredito.EnAnalisis)
+        {
+            return Error.Funcional(
+                "E-CRE-SOLICITUD-ESTADO",
+                "Solo se puede aprobar una solicitud de crédito en estado EN_ANALISIS.");
+        }
+
+        if (!ExpedienteCompleto())
+        {
+            return Error.Funcional(
+                "E-CRE-EXPEDIENTE-INCOMPLETO",
+                "Falta al menos un documento en el expediente; no se puede aprobar la solicitud.");
+        }
+
+        if (resolucionId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-GOB-RESOLUCION-ID",
+                "La aprobación en comité requiere el identificador de la resolución de órgano.");
+        }
+
+        if (firmasRequeridas < 1 || votosFavorables < firmasRequeridas)
+        {
+            return Error.Funcional(
+                "E-CRE-FIRMAS-INSUFICIENTES",
+                "Los votos favorables no alcanzan las firmas requeridas por el nivel de aprobación.");
+        }
+
+        if (socioSobreendeudado && excepcionSobreendeudamiento is null)
+        {
+            return Error.Funcional(
+                "E-CRE-EXCEPCION-REQUERIDA",
+                "El socio está sobreendeudado; para aprobar la solicitud el comité debe registrar una excepción con su justificación.");
+        }
+
+        if (excepcionSobreendeudamiento is not null && excepcionSobreendeudamiento.SolicitudId != SolicitudId)
+        {
+            return Error.Funcional(
+                "E-CRE-EXCEPCION-INCONSISTENTE",
+                "La excepción registrada corresponde a otra solicitud de crédito.");
+        }
+
+        ResolucionId = resolucionId;
+        Estado = EstadoSolicitudCredito.Aprobada;
+        return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Niega la solicitud en comité y transiciona a <see cref="EstadoSolicitudCredito.Negada"/>
+    /// registrando el motivo de negación y la resolución de sesión
+    /// (<c>SolicitudCredito.negar</c>; <c>SCRUM-70 / CU-D5.4 CA-1</c>).
+    /// </summary>
+    public Resultado<string> Negar(Guid resolucionId, string motivo)
+    {
+        if (Estado != EstadoSolicitudCredito.EnAnalisis)
+        {
+            return Error.Funcional(
+                "E-CRE-SOLICITUD-ESTADO",
+                "Solo se puede negar una solicitud de crédito en estado EN_ANALISIS.");
+        }
+
+        if (!ExpedienteCompleto())
+        {
+            return Error.Funcional(
+                "E-CRE-EXPEDIENTE-INCOMPLETO",
+                "Falta al menos un documento en el expediente; no se puede resolver la solicitud.");
+        }
+
+        if (resolucionId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-GOB-RESOLUCION-ID",
+                "La negación en comité requiere el identificador de la resolución de órgano.");
+        }
+
+        var motivoLimpio = motivo?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(motivoLimpio) || motivoLimpio.Length > LongitudMaximaMotivoNegacion)
+        {
+            return Error.Funcional(
+                "E-CRE-MOTIVO-NEGACION",
+                $"El motivo de negación es obligatorio y no debe superar los {LongitudMaximaMotivoNegacion} caracteres.");
+        }
+
+        ResolucionId = resolucionId;
+        Estado = EstadoSolicitudCredito.Negada;
         return motivoLimpio;
     }
 

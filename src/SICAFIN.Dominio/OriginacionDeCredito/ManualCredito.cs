@@ -236,4 +236,59 @@ public sealed class ManualCredito
             .OrderByDescending(static v => v.VigenteDesde)
             .ThenByDescending(static v => v.Version)
             .FirstOrDefault();
+
+    /// <summary>
+    /// Determina el nivel de aprobación aplicable al monto y riesgo solicitados en la versión
+    /// indicada o vigente del manual de crédito (<c>ManualCredito.nivelPara</c>; <c>SCRUM-70 / CU-D5.4</c>).
+    /// </summary>
+    public Resultado<NivelAprobacion> NivelPara(
+        Dinero monto,
+        NivelRiesgoAprobacion riesgo,
+        DateOnly? fechaReferencia = null,
+        Guid? versionManualId = null)
+    {
+        if (monto.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-MONTO-INVALIDO",
+                "El monto a evaluar para determinar el nivel de aprobación debe ser mayor que cero.");
+        }
+
+        if (!Enum.IsDefined(riesgo))
+        {
+            return Error.Funcional(
+                "E-CRE-NIVEL-RIESGO",
+                "El nivel de riesgo indicado para consultar atribuciones de crédito no es válido.");
+        }
+
+        VersionManualCredito? version = versionManualId is { } idVersion && idVersion != Guid.Empty
+            ? _versiones.FirstOrDefault(v => v.VersionManualId == idVersion)
+            : fechaReferencia is { } fecha
+                ? VersionVigente(fecha)
+                : UltimaVersion;
+
+        if (version is null)
+        {
+            return Error.Funcional(
+                "E-CRE-MANUAL-NO-VIGENTE",
+                "No existe una versión aprobada del manual de crédito aplicable para determinar el nivel de aprobación.");
+        }
+
+        var nivel = version.NivelesAprobacion
+            .Where(n => n.Cubre(monto, riesgo))
+            .OrderBy(static n => n.MontoDesde.Centavos)
+            .ThenBy(static n => n.MontoHasta?.Centavos ?? long.MaxValue)
+            .ThenBy(static n => n.RiesgoMax)
+            .ThenBy(static n => n.FirmasRequeridas)
+            .FirstOrDefault();
+
+        if (nivel is null)
+        {
+            return Error.Funcional(
+                "E-CRE-NIVEL-NO-ENCONTRADO",
+                "El manual de crédito vigente no contempla un nivel de aprobación para el monto y riesgo de la solicitud.");
+        }
+
+        return nivel;
+    }
 }

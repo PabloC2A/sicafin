@@ -85,4 +85,12 @@ public interface ISolicitudCreditoRepositorio
         Guid solicitudId,
         EstadoSolicitudCredito nuevoEstado,
         CancellationToken ct = default);
+
+    /// <summary>Actualiza la resolución adoptada y el estado final de la solicitud en <c>cre_solicitud_credito</c> (<c>SCRUM-70</c>).</summary>
+    Task ActualizarResolucionYEstado(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid solicitudId,
+        Guid resolucionId,
+        EstadoSolicitudCredito nuevoEstado,
+        CancellationToken ct = default);
 }

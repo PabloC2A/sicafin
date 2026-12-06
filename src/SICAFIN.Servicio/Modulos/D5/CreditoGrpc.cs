@@ -9,15 +9,16 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.D5;
 
 /// <summary>
-/// Adaptador gRPC del módulo D5 Originación de crédito (<c>SCRUM-67 / CU-D5.1</c>, <c>SCRUM-68 / CU-D5.2</c>
-/// y <c>SCRUM-69 / CU-D5.3</c>); valida sintaxis estricta de transporte y delega la lógica transaccional en
-/// la capa de Aplicación.
+/// Adaptador gRPC del módulo D5 Originación de crédito (<c>SCRUM-67 / CU-D5.1</c>, <c>SCRUM-68 / CU-D5.2</c>,
+/// <c>SCRUM-69 / CU-D5.3</c> y <c>SCRUM-70 / CU-D5.4</c>); valida sintaxis estricta de transporte y delega
+/// la lógica transaccional en la capa de Aplicación.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
 public sealed class CreditoGrpc(
     ServicioCompletarExpedienteDeCredito servicio,
     ServicioRecibirSolicitudDeCredito? servicioRecibirSolicitud = null,
-    ServicioAnalizarCapacidadDePago? servicioAnalizarCapacidad = null)
+    ServicioAnalizarCapacidadDePago? servicioAnalizarCapacidad = null,
+    ServicioResolverSolicitudEnComite? servicioResolverEnComite = null)
     : ServicioCredito.ServicioCreditoBase
 {
     private readonly ServicioCompletarExpedienteDeCredito _servicio =
@@ -26,6 +27,8 @@ public sealed class CreditoGrpc(
     private readonly ServicioRecibirSolicitudDeCredito? _servicioRecibirSolicitud = servicioRecibirSolicitud;
 
     private readonly ServicioAnalizarCapacidadDePago? _servicioAnalizarCapacidad = servicioAnalizarCapacidad;
+
+    private readonly ServicioResolverSolicitudEnComite? _servicioResolverEnComite = servicioResolverEnComite;
 
     /// <summary>Recibe una solicitud de crédito, abre su expediente y devuelve los documentos por entregar (<c>CU-D5.1</c>).</summary>
     public override async Task<PresentarSolicitudCreditoRespuesta> PresentarSolicitudCredito(
@@ -560,6 +563,219 @@ public sealed class CreditoGrpc(
         };
     }
 
+    /// <summary>Presenta la solicitud analizada al comité consultando nivel de aprobación y firmas requeridas (<c>CU-D5.4</c>).</summary>
+    public override async Task<PresentarSolicitudAComiteRespuesta> PresentarSolicitudAComite(
+        PresentarSolicitudAComiteSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioResolverEnComite is null)
+        {
+            return FalloPresentarAComite(
+                "E-CRE-SERVICIO-NO-DISPONIBLE",
+                "El servicio de resolución de solicitudes en comité no está configurado.",
+                true);
+        }
+
+        if (!IntentarParsearUuid(request.SolicitudId, out var solicitudId))
+        {
+            return FalloPresentarAComite(
+                "E-CRE-SOLICITUD-ID",
+                "El identificador de la solicitud de crédito no tiene el formato UUID requerido.",
+                false);
+        }
+
+        var respuesta = await _servicioResolverEnComite
+            .PresentarAComiteParaServicio(solicitudId, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloPresentarAComite(
+                respuesta.Error?.Codigo ?? "E-CRE-COMITE",
+                respuesta.Error?.Mensaje ?? "No se pudo presentar la solicitud de crédito al comité.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        return new PresentarSolicitudAComiteRespuesta
+        {
+            Exito = true,
+            Presentacion = new PresentacionComiteContrato
+            {
+                SolicitudId = datos.SolicitudId.ToString("D"),
+                NivelId = datos.NivelId.ToString("D"),
+                OrganoId = datos.OrganoId.ToString("D"),
+                TipoOrgano = datos.TipoOrgano,
+                FirmasRequeridas = datos.FirmasRequeridas,
+                RiesgoEvaluado = datos.RiesgoEvaluado,
+                MontoCentavos = datos.MontoCentavos,
+                SocioVinculado = datos.SocioVinculado,
+                Sobreendeudado = datos.Sobreendeudado,
+                RecomendacionAnalisis = MapearRecomendacionAContrato(datos.RecomendacionAnalisis),
+                ExpedienteCompleto = datos.ExpedienteCompleto,
+            },
+        };
+    }
+
+    /// <summary>Registra los votos y la resolución del comité sobre la solicitud de crédito (<c>CU-D5.4</c>).</summary>
+    public override async Task<ResolverSolicitudEnComiteRespuesta> ResolverSolicitudEnComite(
+        ResolverSolicitudEnComiteSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioResolverEnComite is null)
+        {
+            return FalloResolverEnComite(
+                "E-CRE-SERVICIO-NO-DISPONIBLE",
+                "El servicio de resolución de solicitudes en comité no está configurado.",
+                true);
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloResolverEnComite(
+                "E-COM-COMANDO-ID",
+                "El identificador del comando no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuid(request.SolicitudId, out var solicitudId))
+        {
+            return FalloResolverEnComite(
+                "E-CRE-SOLICITUD-ID",
+                "El identificador de la solicitud de crédito no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuid(request.SesionId, out var sesionId))
+        {
+            return FalloResolverEnComite(
+                "E-GOB-SESION-ID",
+                "El identificador de la sesión del comité no tiene el formato UUID requerido.",
+                false);
+        }
+
+        Guid? archivoActaId = null;
+        if (!string.IsNullOrWhiteSpace(request.ArchivoActaId))
+        {
+            if (!IntentarParsearUuid(request.ArchivoActaId, out var parsedActa))
+            {
+                return FalloResolverEnComite(
+                    "E-GOB-ACTA-REQUERIDA",
+                    "El identificador del acta digital no tiene el formato UUID requerido.",
+                    false);
+            }
+
+            archivoActaId = parsedActa;
+        }
+
+        var votos = new List<VotoComiteEntrada>(request.Votos.Count);
+        foreach (var voto in request.Votos)
+        {
+            if (!IntentarParsearUuid(voto.DignatarioId, out var dignatarioId))
+            {
+                return FalloResolverEnComite(
+                    "E-CRE-DIGNATARIO-ID",
+                    "El identificador del dignatario votante no tiene el formato UUID requerido.",
+                    false);
+            }
+
+            var decisionTexto = MapearDecisionVotoATexto(voto.Decision);
+            if (decisionTexto is null)
+            {
+                return FalloResolverEnComite(
+                    "E-CRE-DECISION-VOTO",
+                    "Debe especificar una decisión válida para cada voto del comité.",
+                    false);
+            }
+
+            votos.Add(new VotoComiteEntrada(dignatarioId, decisionTexto, voto.ConflictoInteres));
+        }
+
+        ExcepcionSobreendeudamientoEntrada? excepcion = null;
+        if (request.ExcepcionSobreendeudamiento is { } exc)
+        {
+            excepcion = new ExcepcionSobreendeudamientoEntrada(
+                exc.Justificacion,
+                string.IsNullOrWhiteSpace(exc.PoliticaExceptuada) ? null : exc.PoliticaExceptuada);
+        }
+
+        var comando = new ResolverSolicitudEnComiteComando(
+            comandoId,
+            solicitudId,
+            sesionId,
+            request.NumeroResolucion,
+            request.TextoResolucion,
+            votos,
+            request.Abstenciones,
+            request.VotoSecreto,
+            archivoActaId,
+            string.IsNullOrWhiteSpace(request.MotivoNegacion) ? null : request.MotivoNegacion,
+            excepcion);
+
+        var respuesta = await _servicioResolverEnComite
+            .ResolverParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloResolverEnComite(
+                respuesta.Error?.Codigo ?? "E-CRE-COMITE",
+                respuesta.Error?.Mensaje ?? "No se pudo resolver la solicitud de crédito en comité.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        var contrato = new ResolucionSolicitudComiteContrato
+        {
+            SolicitudId = datos.SolicitudId.ToString("D"),
+            ResolucionId = datos.ResolucionId.ToString("D"),
+            SesionId = datos.SesionId.ToString("D"),
+            NivelId = datos.NivelId.ToString("D"),
+            OrganoId = datos.OrganoId.ToString("D"),
+            NumeroResolucion = datos.NumeroResolucion,
+            EstadoSolicitud = MapearEstadoSolicitudAContrato(datos.EstadoSolicitud),
+            FirmasRequeridas = datos.FirmasRequeridas,
+            VotosFavor = datos.VotosFavor,
+            VotosContra = datos.VotosContra,
+            Abstenciones = datos.Abstenciones,
+            MotivoNegacion = datos.MotivoNegacion ?? string.Empty,
+            NotificacionSocio = datos.NotificacionSocio,
+        };
+
+        contrato.VotosRegistrados.AddRange(datos.VotosRegistrados.Select(static v => new VotoComiteRegistradoContrato
+        {
+            AprobacionCreditoId = v.AprobacionCreditoId.ToString("D"),
+            DignatarioId = v.DignatarioId.ToString("D"),
+            Decision = MapearDecisionVotoAContrato(v.Decision),
+            FechaUtc = v.FechaUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+            ConflictoInteres = v.ConflictoInteres,
+        }));
+
+        if (datos.ExcepcionRegistrada is { } excReg)
+        {
+            contrato.ExcepcionRegistrada = new ExcepcionCreditoRegistradaContrato
+            {
+                ExcepcionId = excReg.ExcepcionId.ToString("D"),
+                PoliticaExceptuada = excReg.PoliticaExceptuada,
+                Justificacion = excReg.Justificacion,
+                AprobadoPor = excReg.AprobadoPor.ToString("D"),
+                ResolucionId = excReg.ResolucionId.ToString("D"),
+            };
+        }
+
+        return new ResolverSolicitudEnComiteRespuesta
+        {
+            Exito = true,
+            Resolucion = contrato,
+        };
+    }
+
     private static RequisitoDocumentalContrato MapearRequisitoAContrato(RequisitoDocumentalDto r) =>
         new()
         {
@@ -638,6 +854,36 @@ public sealed class CreditoGrpc(
             Exito = false,
             Error = CrearError(codigo, mensaje, esTecnico),
         };
+
+    private static PresentarSolicitudAComiteRespuesta FalloPresentarAComite(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static ResolverSolicitudEnComiteRespuesta FalloResolverEnComite(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
+
+    private static string? MapearDecisionVotoATexto(DecisionVotoComiteContrato decision) => decision switch
+    {
+        DecisionVotoComiteContrato.DecisionVotoComiteAprueba => "APRUEBA",
+        DecisionVotoComiteContrato.DecisionVotoComiteNiega => "NIEGA",
+        DecisionVotoComiteContrato.DecisionVotoComiteCondiciona => "CONDICIONA",
+        _ => null,
+    };
+
+    private static DecisionVotoComiteContrato MapearDecisionVotoAContrato(string decision) => decision switch
+    {
+        "APRUEBA" => DecisionVotoComiteContrato.DecisionVotoComiteAprueba,
+        "NIEGA" => DecisionVotoComiteContrato.DecisionVotoComiteNiega,
+        "CONDICIONA" => DecisionVotoComiteContrato.DecisionVotoComiteCondiciona,
+        _ => DecisionVotoComiteContrato.DecisionVotoComiteNoEspecificada,
+    };
 
     private static string? MapearTipoDocumentoATexto(TipoDocumentoCreditoContrato tipo) => tipo switch
     {

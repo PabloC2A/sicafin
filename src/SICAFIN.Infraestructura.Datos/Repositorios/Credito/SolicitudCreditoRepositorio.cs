@@ -77,6 +77,13 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
         WHERE solicitud_id = @solicitudId;
         """;
 
+    private const string SqlActualizarResolucionYEstado = """
+        UPDATE cre_solicitud_credito
+        SET resolucion_id = @resolucionId,
+            estado = @estado
+        WHERE solicitud_id = @solicitudId;
+        """;
+
     private const string SqlObtenerDatosSocio = """
         SELECT s.socio_id AS SocioId,
                s.estado AS EstadoSocio,
@@ -425,6 +432,35 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
             new CommandDefinition(
                 SqlActualizarEstado,
                 new { solicitudId, estado = estadoTexto },
+                transaccion.Transaccion,
+                cancellationToken: ct));
+    }
+
+    /// <inheritdoc />
+    public Task ActualizarResolucionYEstado(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid solicitudId,
+        Guid resolucionId,
+        EstadoSolicitudCredito nuevoEstado,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ManejadoresDeTipo.Registrar();
+
+        var estadoTexto = nuevoEstado switch
+        {
+            EstadoSolicitudCredito.Ingresada => "INGRESADA",
+            EstadoSolicitudCredito.EnAnalisis => "EN_ANALISIS",
+            EstadoSolicitudCredito.Aprobada => "APROBADA",
+            EstadoSolicitudCredito.Negada => "NEGADA",
+            EstadoSolicitudCredito.Desistida => "DESISTIDA",
+            _ => throw new InvalidOperationException("Estado de solicitud de crédito no soportado."),
+        };
+
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlActualizarResolucionYEstado,
+                new { solicitudId, resolucionId, estado = estadoTexto },
                 transaccion.Transaccion,
                 cancellationToken: ct));
     }

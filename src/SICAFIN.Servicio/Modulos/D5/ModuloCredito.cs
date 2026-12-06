@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D13;
+using SICAFIN.Aplicacion.D4;
 using SICAFIN.Aplicacion.D5;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Credito;
@@ -11,6 +12,7 @@ using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 using SICAFIN.Infraestructura.Datos.Repositorios.OriginacionDeCredito;
+using SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
 using SICAFIN.Servicio.Host;
@@ -55,13 +57,17 @@ public sealed class ModuloCredito : IModuloServicio
 
         servicios.TryAddScoped<IProductoCreditoRepositorio, ProductoCreditoRepositorio>();
         servicios.TryAddScoped<IParametrosVigentes, ParametrosVigentes>();
+        servicios.TryAddScoped<IManualCreditoRepositorio, ManualCreditoRepositorio>();
+        servicios.TryAddScoped<ISesionRepositorio, SesionRepositorio>();
         servicios.AddScoped<ISolicitudCreditoRepositorio, SolicitudCreditoRepositorio>();
         servicios.AddScoped<IDocumentoCreditoRepositorio, DocumentoCreditoRepositorio>();
         servicios.AddScoped<IExpedienteCreditoRepositorio, ExpedienteCreditoRepositorio>();
         servicios.AddScoped<IAnalisisCreditoRepositorio, AnalisisCreditoRepositorio>();
+        servicios.AddScoped<IResolucionComiteRepositorio, ResolucionComiteRepositorio>();
         servicios.AddScoped<ServicioRecibirSolicitudDeCredito>();
         servicios.AddScoped<ServicioCompletarExpedienteDeCredito>();
         servicios.AddScoped<ServicioAnalizarCapacidadDePago>();
+        servicios.AddScoped<ServicioResolverSolicitudEnComite>();
     }
 
     /// <inheritdoc />
