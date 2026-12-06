@@ -1,10 +1,12 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D8;
+using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
 using SICAFIN.Aplicacion.Puertos.Contabilidad;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
+using SICAFIN.Infraestructura.Datos.Repositorios.ProductosYAhorro;
 using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Servicio.Host;
 
@@ -25,9 +27,15 @@ public sealed class ModuloContabilidadYCierre : IModuloServicio
         servicios.TryAddScoped<IAsientoCorreccionRepositorio, AsientoContableRepositorio>();
         servicios.TryAddScoped<IArqueoCajaRepositorio, ArqueoCajaRepositorio>();
         servicios.TryAddScoped<ICuadreAuxiliaresRepositorio, CuadreAuxiliaresRepositorio>();
+        servicios.TryAddScoped<IEjercicioRepositorio, EjercicioRepositorio>();
+        servicios.TryAddScoped<IPeriodoContableRepositorio, PeriodoContableRepositorio>();
+        servicios.TryAddScoped<ISaldoContableRepositorio, SaldoContableRepositorio>();
+        servicios.TryAddScoped<ICorteCuentaAhorroRepositorio, CorteCuentaAhorroRepositorio>();
+        servicios.TryAddSingleton<IRespaldoBase, RespaldoBase>();
         servicios.AddScoped<ServicioRegistrarAsientoManual>();
         servicios.AddScoped<ServicioCorregirAsiento>();
         servicios.AddScoped<ServicioCuadrarAuxiliaresConLaContabilidad>();
+        servicios.AddScoped<ServicioCerrarPeriodoContable>();
     }
 
     public void MapearEndpoints(IEndpointRouteBuilder endpoints) =>

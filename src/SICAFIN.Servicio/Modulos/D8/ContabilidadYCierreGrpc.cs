@@ -16,7 +16,8 @@ public sealed partial class ContabilidadYCierreGrpc(
     ConsultaSql? consultas = null,
     ServicioRegistrarAsientoManual? asientosManuales = null,
     ServicioCorregirAsiento? correccionAsientos = null,
-    ServicioCuadrarAuxiliaresConLaContabilidad? cuadreAuxiliares = null)
+    ServicioCuadrarAuxiliaresConLaContabilidad? cuadreAuxiliares = null,
+    ServicioCerrarPeriodoContable? cierrePeriodo = null)
     : ServicioContabilidadYCierre.ServicioContabilidadYCierreBase
 {
     public override async Task<ContabilidadRespuesta> Mantener(MantenerContabilidadSolicitud request, ServerCallContext context)
@@ -275,6 +276,34 @@ public sealed partial class ContabilidadYCierreGrpc(
             context.CancellationToken).ConfigureAwait(false);
 
         return ConvertirCuadre(respuesta);
+    }
+
+    public override async Task<CerrarPeriodoContableRespuesta> CerrarPeriodoContable(
+        CerrarPeriodoContableSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (cierrePeriodo is null)
+        {
+            return ServicioCierrePeriodoNoDisponible();
+        }
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.PeriodoContableId, out var periodoContableId))
+        {
+            return PeticionCierrePeriodoInvalida();
+        }
+
+        var respuesta = await cierrePeriodo.CerrarPeriodo(
+            new CerrarPeriodoContableComando(
+                comandoId,
+                periodoContableId,
+                Opcional(request.DirectorioRespaldo)),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirCierrePeriodo(respuesta);
     }
 
     private static bool Identificador(string? texto, out Guid id) => Guid.TryParseExact(texto, "D", out id) && id != Guid.Empty;
@@ -594,4 +623,66 @@ public sealed partial class ContabilidadYCierreGrpc(
             Cuadra = p.Cuadra,
             FuenteMayor = p.FuenteMayor,
         };
+
+    private static CerrarPeriodoContableRespuesta PeticionCierrePeriodoInvalida() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SOLICITUD",
+                Mensaje = "Revise los identificadores del comando y del periodo contable.",
+                Tipo = TipoErrorContrato.Funcional,
+            },
+        };
+
+    private static CerrarPeriodoContableRespuesta ServicioCierrePeriodoNoDisponible() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SERVICIO",
+                Mensaje = "El servicio de cierre de periodo contable no se encuentra configurado.",
+                Tipo = TipoErrorContrato.Tecnico,
+            },
+        };
+
+    private static CerrarPeriodoContableRespuesta ConvertirCierrePeriodo(
+        RespuestaAplicacion<CierrePeriodoContableDto> resultado)
+    {
+        if (resultado.EsFallo)
+        {
+            return new CerrarPeriodoContableRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = resultado.Error.Codigo,
+                    Mensaje = resultado.Error.Mensaje,
+                    Tipo = resultado.Error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+                },
+            };
+        }
+
+        var dto = resultado.Datos!;
+        return new CerrarPeriodoContableRespuesta
+        {
+            Exito = true,
+            PeriodoContableId = dto.PeriodoContableId.ToString("D"),
+            EjercicioId = dto.EjercicioId.ToString("D"),
+            Anio = dto.Anio,
+            Mes = dto.Mes,
+            FechaCorte = dto.FechaCorte.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Estado = dto.Estado,
+            CerradoPor = dto.CerradoPor.ToString("D"),
+            FechaCierreUtc = dto.FechaCierreUtc.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+            CantidadSaldosCongelados = dto.CantidadSaldosCongelados,
+            CantidadCortesAhorroCongelados = dto.CantidadCortesAhorroCongelados,
+            SiguientePeriodoContableId = dto.SiguientePeriodoContableId?.ToString("D") ?? string.Empty,
+            SiguienteMes = dto.SiguienteMes ?? 0,
+            RutaRespaldo = dto.RutaRespaldo,
+            HuellaRespaldoSha256 = dto.HuellaRespaldoSha256,
+        };
+    }
 }

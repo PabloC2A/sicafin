@@ -298,6 +298,31 @@ message CuadrarAuxiliaresRespuesta {
   sicafin.comun.v1.Error error = 10;
 }
 
+message CerrarPeriodoContableSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string periodo_contable_id = 2;
+  string directorio_respaldo = 3;
+}
+
+message CerrarPeriodoContableRespuesta {
+  bool exito = 1;
+  string periodo_contable_id = 2;
+  string ejercicio_id = 3;
+  int32 anio = 4;
+  int32 mes = 5;
+  string fecha_corte = 6;
+  string estado = 7;
+  string cerrado_por = 8;
+  string fecha_cierre_utc = 9;
+  int32 cantidad_saldos_congelados = 10;
+  int32 cantidad_cortes_ahorro_congelados = 11;
+  string siguiente_periodo_contable_id = 12;
+  int32 siguiente_mes = 13;
+  string ruta_respaldo = 14;
+  string huella_respaldo_sha256 = 15;
+  sicafin.comun.v1.Error error = 16;
+}
+
 service ServicioContabilidadYCierre {
   rpc Mantener (MantenerContabilidadSolicitud) returns (ContabilidadRespuesta);
   rpc CargarPlanCuentas (CargarPlanCuentasSolicitud) returns (ContabilidadRespuesta);
@@ -309,4 +334,5 @@ service ServicioContabilidadYCierre {
   rpc CorregirAsiento (CorregirAsientoSolicitud) returns (CorreccionAsientoRespuesta);
   rpc AprobarReversoAsiento (AprobarReversoAsientoSolicitud) returns (CorreccionAsientoRespuesta);
   rpc CuadrarAuxiliares (CuadrarAuxiliaresSolicitud) returns (CuadrarAuxiliaresRespuesta);
+  rpc CerrarPeriodoContable (CerrarPeriodoContableSolicitud) returns (CerrarPeriodoContableRespuesta);
 }
