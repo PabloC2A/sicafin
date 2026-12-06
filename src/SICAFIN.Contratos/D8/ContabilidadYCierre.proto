@@ -79,7 +79,146 @@ message ContabilidadRespuesta {
   string fecha_aprobacion = 6;
 }
 
+message ConsultarPlanCuentasSolicitud {
+  string filtro_texto = 1;
+  bool solo_vigentes = 2;
+  bool solo_movimiento = 3;
+}
+
+message PlanCuentaResumen {
+  string cuenta_contable_id = 1;
+  string codigo = 2;
+  string nombre = 3;
+  int32 nivel = 4;
+  string padre_id = 5;
+  string codigo_padre = 6;
+  string naturaleza = 7;
+  bool movimiento = 8;
+  bool reportable_seps = 9;
+  bool usada_por_caja = 10;
+  string vigente_desde = 11;
+  string vigente_hasta = 12;
+}
+
+message ConsultarPlanCuentasRespuesta {
+  bool exito = 1;
+  repeated PlanCuentaResumen cuentas = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarMatrizContableSolicitud {
+  string filtro_texto = 1;
+  string modulo = 2;
+  string vigente_desde_minima = 3;
+}
+
+message TipoTransaccionContableResumen {
+  string tipo_id = 1;
+  string codigo = 2;
+  string modulo = 3;
+  string naturaleza = 4;
+  bool afecta_efectivo = 5;
+  bool permitida_norma = 6;
+  bool requiere_doble_firma = 7;
+  sicafin.comun.v1.Dinero monto_doble_firma = 8;
+}
+
+message MatrizContableResumen {
+  string matriz_id = 1;
+  string tipo_id = 2;
+  string tipo_codigo = 3;
+  string tipo_modulo = 4;
+  string tipo_naturaleza = 5;
+  string componente = 6;
+  string producto_id = 7;
+  string producto_codigo = 8;
+  string producto_nombre = 9;
+  string segmento_id = 10;
+  string segmento_codigo = 11;
+  string segmento_nombre = 12;
+  string estado_cartera = 13;
+  string cuenta_debe_id = 14;
+  string cuenta_debe_codigo = 15;
+  string cuenta_debe_nombre = 16;
+  string cuenta_haber_id = 17;
+  string cuenta_haber_codigo = 18;
+  string cuenta_haber_nombre = 19;
+  string vigente_desde = 20;
+  string registrado_en_utc = 21;
+}
+
+message ConsultarMatrizContableRespuesta {
+  bool exito = 1;
+  repeated MatrizContableResumen reglas = 2;
+  repeated TipoTransaccionContableResumen tipos_transaccion = 3;
+  sicafin.comun.v1.Error error = 4;
+}
+
+message LineaAsientoManualDatos {
+  string cuenta_contable_id = 1;
+  sicafin.comun.v1.Dinero debe = 2;
+  sicafin.comun.v1.Dinero haber = 3;
+  string socio_id = 4;
+  string referencia = 5;
+}
+
+message RegistrarAsientoManualSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string periodo_contable_id = 2;
+  string fecha = 3;
+  string tipo = 4;
+  string glosa = 5;
+  repeated LineaAsientoManualDatos lineas = 6;
+}
+
+message AprobarAsientoManualSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string asiento_id = 2;
+  string arqueo_id = 3;
+  string justificacion_excepcion = 4;
+}
+
+message RechazarAsientoManualSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string asiento_id = 2;
+  string motivo = 3;
+}
+
+message LineaAsientoManualRespuesta {
+  string detalle_id = 1;
+  string cuenta_contable_id = 2;
+  string socio_id = 3;
+  sicafin.comun.v1.Dinero debe = 4;
+  sicafin.comun.v1.Dinero haber = 5;
+  string referencia = 6;
+}
+
+message AsientoManualRespuesta {
+  bool exito = 1;
+  string asiento_id = 2;
+  string numero = 3;
+  string periodo_contable_id = 4;
+  string fecha = 5;
+  string tipo = 6;
+  string glosa = 7;
+  string estado = 8;
+  bool cuadra = 9;
+  sicafin.comun.v1.Dinero total_debe = 10;
+  sicafin.comun.v1.Dinero total_haber = 11;
+  string elaborado_por = 12;
+  string aprobado_por = 13;
+  bool excepcion_sin_segunda_persona = 14;
+  string arqueo_id = 15;
+  repeated LineaAsientoManualRespuesta lineas = 16;
+  sicafin.comun.v1.Error error = 17;
+}
+
 service ServicioContabilidadYCierre {
   rpc Mantener (MantenerContabilidadSolicitud) returns (ContabilidadRespuesta);
   rpc CargarPlanCuentas (CargarPlanCuentasSolicitud) returns (ContabilidadRespuesta);
+  rpc ConsultarPlanCuentas (ConsultarPlanCuentasSolicitud) returns (ConsultarPlanCuentasRespuesta);
+  rpc ConsultarMatrizContable (ConsultarMatrizContableSolicitud) returns (ConsultarMatrizContableRespuesta);
+  rpc RegistrarAsientoManual (RegistrarAsientoManualSolicitud) returns (AsientoManualRespuesta);
+  rpc AprobarAsientoManual (AprobarAsientoManualSolicitud) returns (AsientoManualRespuesta);
+  rpc RechazarAsientoManual (RechazarAsientoManualSolicitud) returns (AsientoManualRespuesta);
 }

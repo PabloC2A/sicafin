@@ -1,14 +1,20 @@
 ﻿using System.Globalization;
 using Grpc.Core;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D8;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D8;
+using SICAFIN.Infraestructura.Datos.Persistencia;
 using ErrorContrato = SICAFIN.Contratos.Comun.Error;
 using TipoErrorContrato = SICAFIN.Contratos.Comun.TipoError;
 
 namespace SICAFIN.Servicio.Modulos.D8;
 
-/// <summary>Expone los comandos contables; todo el acceso a datos pasa por el caso de uso.</summary>
-public sealed class ContabilidadYCierreGrpc(ServicioMantenerPlanDeCuentasYMatrizContable servicio)
+/// <summary>Expone los comandos y consultas contables; las escrituras pasan por el caso de uso.</summary>
+public sealed partial class ContabilidadYCierreGrpc(
+    ServicioMantenerPlanDeCuentasYMatrizContable servicio,
+    ConsultaSql? consultas = null,
+    ServicioRegistrarAsientoManual? asientosManuales = null)
     : ServicioContabilidadYCierre.ServicioContabilidadYCierreBase
 {
     public override async Task<ContabilidadRespuesta> Mantener(MantenerContabilidadSolicitud request, ServerCallContext context)
@@ -79,6 +85,110 @@ public sealed class ContabilidadYCierreGrpc(ServicioMantenerPlanDeCuentasYMatriz
             context.CancellationToken).ConfigureAwait(false));
     }
 
+    public override async Task<AsientoManualRespuesta> RegistrarAsientoManual(
+        RegistrarAsientoManualSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (asientosManuales is null)
+        {
+            return ServicioAsientosNoDisponible();
+        }
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !IdentificadorOpcional(request.PeriodoContableId, out var periodoContableId) ||
+            !Fecha(request.Fecha, out var fecha))
+        {
+            return PeticionAsientoInvalida();
+        }
+
+        var lineas = new List<LineaAsientoManualEntrada>(request.Lineas.Count);
+        foreach (var linea in request.Lineas)
+        {
+            if (!Identificador(linea.CuentaContableId, out var cuentaContableId) ||
+                !IdentificadorOpcional(linea.SocioId, out var socioId))
+            {
+                return PeticionAsientoInvalida();
+            }
+
+            lineas.Add(new LineaAsientoManualEntrada(
+                cuentaContableId,
+                linea.Debe?.Centavos ?? 0,
+                linea.Haber?.Centavos ?? 0,
+                socioId,
+                Opcional(linea.Referencia)));
+        }
+
+        var respuesta = await asientosManuales.RegistrarAsiento(
+            new RegistrarAsientoManualComando(
+                comandoId,
+                fecha,
+                request.Tipo,
+                request.Glosa,
+                lineas,
+                periodoContableId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirAsiento(respuesta);
+    }
+
+    public override async Task<AsientoManualRespuesta> AprobarAsientoManual(
+        AprobarAsientoManualSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (asientosManuales is null)
+        {
+            return ServicioAsientosNoDisponible();
+        }
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.AsientoId, out var asientoId) ||
+            !IdentificadorOpcional(request.ArqueoId, out var arqueoId))
+        {
+            return PeticionAsientoInvalida();
+        }
+
+        var respuesta = await asientosManuales.AprobarAsiento(
+            new AprobarAsientoManualComando(
+                comandoId,
+                asientoId,
+                arqueoId,
+                Opcional(request.JustificacionExcepcion)),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirAsiento(respuesta);
+    }
+
+    public override async Task<AsientoManualRespuesta> RechazarAsientoManual(
+        RechazarAsientoManualSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (asientosManuales is null)
+        {
+            return ServicioAsientosNoDisponible();
+        }
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.AsientoId, out var asientoId))
+        {
+            return PeticionAsientoInvalida();
+        }
+
+        var respuesta = await asientosManuales.RechazarAsiento(
+            new RechazarAsientoManualComando(comandoId, asientoId, request.Motivo),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirAsiento(respuesta);
+    }
+
     private static bool Identificador(string? texto, out Guid id) => Guid.TryParseExact(texto, "D", out id) && id != Guid.Empty;
 
     private static bool IdentificadorOpcional(string texto, out Guid? id)
@@ -141,4 +251,77 @@ public sealed class ContabilidadYCierreGrpc(ServicioMantenerPlanDeCuentasYMatriz
         Mensaje = error.Mensaje,
         Tipo = error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
     };
+
+    private static AsientoManualRespuesta PeticionAsientoInvalida() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SOLICITUD",
+                Mensaje = "Revise los identificadores y las fechas del asiento contable manual.",
+                Tipo = TipoErrorContrato.Funcional,
+            },
+        };
+
+    private static AsientoManualRespuesta ServicioAsientosNoDisponible() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SERVICIO",
+                Mensaje = "El servicio de asientos manuales no se encuentra configurado.",
+                Tipo = TipoErrorContrato.Tecnico,
+            },
+        };
+
+    private static AsientoManualRespuesta ConvertirAsiento(RespuestaAplicacion<AsientoManualDto> resultado)
+    {
+        if (resultado.EsFallo)
+        {
+            return new AsientoManualRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = resultado.Error.Codigo,
+                    Mensaje = resultado.Error.Mensaje,
+                    Tipo = resultado.Error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+                },
+            };
+        }
+
+        var dto = resultado.Datos!;
+        var respuesta = new AsientoManualRespuesta
+        {
+            Exito = true,
+            AsientoId = dto.AsientoId.ToString("D"),
+            Numero = dto.Numero,
+            PeriodoContableId = dto.PeriodoContableId.ToString("D"),
+            Fecha = dto.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Tipo = dto.Tipo,
+            Glosa = dto.Glosa,
+            Estado = dto.Estado,
+            Cuadra = dto.Cuadra,
+            TotalDebe = new Dinero { Centavos = dto.TotalDebeCentavos },
+            TotalHaber = new Dinero { Centavos = dto.TotalHaberCentavos },
+            ElaboradoPor = dto.ElaboradoPor.ToString("D"),
+            AprobadoPor = dto.AprobadoPor?.ToString("D") ?? string.Empty,
+            ExcepcionSinSegundaPersona = dto.ExcepcionSinSegundaPersona,
+            ArqueoId = dto.ArqueoId?.ToString("D") ?? string.Empty,
+        };
+
+        respuesta.Lineas.AddRange(dto.Lineas.Select(static l => new LineaAsientoManualRespuesta
+        {
+            DetalleId = l.DetalleId.ToString("D"),
+            CuentaContableId = l.CuentaContableId.ToString("D"),
+            SocioId = l.SocioId?.ToString("D") ?? string.Empty,
+            Debe = new Dinero { Centavos = l.DebeCentavos },
+            Haber = new Dinero { Centavos = l.HaberCentavos },
+            Referencia = l.Referencia ?? string.Empty,
+        }));
+
+        return respuesta;
+    }
 }

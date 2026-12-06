@@ -1,4 +1,5 @@
-﻿using SICAFIN.Dominio.Comun;
+﻿using SICAFIN.Dominio.CajaYTesoreria;
+using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ContabilidadYNomina;
 
 namespace SICAFIN.Pruebas.Dominio.ContabilidadYNomina;
@@ -96,5 +97,69 @@ public sealed class AsientoContablePruebas
         var autoaprobado = manual.Aprobar(elaborador);
         Assert.True(autoaprobado.EsFallo);
         Assert.Equal(CodigosError.Con006, autoaprobado.Error.Codigo);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-53")]
+    [Trait("Criterio", "SCRUM-53/CA-1")]
+    [Trait("Criterio", "SCRUM-53/CA-4")]
+    public void AprobarManual_ConExcepcionR05YRechazarYRegularizarArqueo_CumpleInvariantes()
+    {
+        var elaborador = Guid.CreateVersion7();
+        var aprobador = Guid.CreateVersion7();
+        var asiento = AsientoContable.CrearBorrador(
+            "ASI-202611-000101",
+            Guid.CreateVersion7(),
+            new DateOnly(2026, 11, 26),
+            TipoAsiento.Ajuste,
+            OrigenAsiento.Manual,
+            "Regularización de faltante en caja",
+            elaborador).Valor;
+        Assert.True(asiento.Debitar(Guid.CreateVersion7(), Dinero.DeDolares(25m)).EsExito);
+        Assert.True(asiento.Acreditar(Guid.CreateVersion7(), Dinero.DeDolares(25m)).EsExito);
+
+        // Rechazo mantiene el asiento en borrador (CA-3).
+        Assert.True(asiento.Rechazar(aprobador, "   ").EsFallo);
+        Assert.True(asiento.Rechazar(aprobador, "Revisar cuenta auxiliar").EsExito);
+        Assert.Equal(EstadoAsiento.Borrador, asiento.Estado);
+
+        // Sin segunda persona exige justificación (CA-4 / R-05).
+        var sinJustificacion = asiento.Aprobar(elaborador, exigeSegundaPersona: false, justificacionExcepcion: " ");
+        Assert.True(sinJustificacion.EsFallo);
+        Assert.Equal("E-CON-EXCEPCION-JUSTIFICACION", sinJustificacion.Error.Codigo);
+
+        var conExcepcion = asiento.Aprobar(elaborador, exigeSegundaPersona: false, "Caja unipersonal autorizada por consejo");
+        Assert.True(conExcepcion.EsExito);
+        Assert.Equal(EstadoAsiento.Aprobado, asiento.Estado);
+        Assert.True(asiento.ExcepcionSinSegundaPersona);
+        Assert.Equal("Caja unipersonal autorizada por consejo", asiento.JustificacionExcepcion);
+
+        // Regularización de arqueo con diferencia.
+        var arqueo = ArqueoCaja.Reconstruir(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            TipoArqueo.CierreDiario,
+            new DateTimeOffset(2026, 11, 26, 22, 0, 0, TimeSpan.Zero),
+            Dinero.DeDolares(100m),
+            Dinero.DeDolares(75m),
+            Dinero.DeDolares(-25m),
+            ResultadoArqueo.Faltante,
+            EstadoArqueo.Cerrado,
+            elaborador,
+            aprobador,
+            archivoId: null,
+            asientoId: null,
+            justificacion: "Faltante detectado en cierre",
+            detalles: []);
+        Assert.True(arqueo.Regularizar(asiento).EsExito);
+        Assert.Equal(asiento.AsientoId, arqueo.AsientoId);
+        Assert.True(arqueo.Regularizar(asiento).EsFallo);
+
+        // Validaciones de periodo y cuenta imputable (clase II).
+        Assert.Equal(CodigosError.Con008, AsientoContable.ValidarFechaEnPeriodo(new DateOnly(2026, 11, 26), 2026, 11, false).Error.Codigo);
+        Assert.Equal(CodigosError.Con017, AsientoContable.ValidarFechaEnPeriodo(new DateOnly(2026, 10, 26), 2026, 11, true).Error.Codigo);
+        Assert.Equal(CodigosError.Con014, AsientoContable.ValidarCuentaImputable(false, new DateOnly(2026, 11, 26), new DateOnly(2026, 1, 1), null).Error.Codigo);
+        Assert.Equal(CodigosError.Con013, AsientoContable.ValidarCuentaImputable(true, new DateOnly(2025, 12, 31), new DateOnly(2026, 1, 1), null).Error.Codigo);
     }
 }

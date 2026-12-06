@@ -1,4 +1,9 @@
-﻿using SICAFIN.Aplicacion.D8;
+﻿using Microsoft.Extensions.DependencyInjection.Extensions;
+using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.D8;
+using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
+using SICAFIN.Aplicacion.Puertos.Contabilidad;
+using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Servicio.Host;
@@ -15,6 +20,10 @@ public sealed class ModuloContabilidadYCierre : IModuloServicio
         servicios.AddScoped<IConceptoNominaRepositorio, ConceptoNominaRepositorio>();
         servicios.AddSingleton<ILectorPlanCuentas, ImportadorApertura>();
         servicios.AddScoped<ServicioMantenerPlanDeCuentasYMatrizContable>();
+        servicios.TryAddScoped<EjecutorComandoIdempotente>();
+        servicios.TryAddScoped<IAsientoManualRepositorio, AsientoContableRepositorio>();
+        servicios.TryAddScoped<IArqueoCajaRepositorio, ArqueoCajaRepositorio>();
+        servicios.AddScoped<ServicioRegistrarAsientoManual>();
     }
 
     public void MapearEndpoints(IEndpointRouteBuilder endpoints) =>
