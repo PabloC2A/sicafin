@@ -8,14 +8,15 @@ using TipoErrorContrato = SICAFIN.Contratos.Comun.TipoError;
 
 namespace SICAFIN.Servicio.Modulos.D12;
 
-/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38, <c>CU-D12.2</c> SCRUM-64, <c>CU-D12.3</c> SCRUM-65, <c>CU-D12.4</c> SCRUM-66, <c>CU-D12.5</c> SCRUM-63 y <c>CU-D12.6</c> SCRUM-96).</summary>
+/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38, <c>CU-D12.2</c> SCRUM-64, <c>CU-D12.3</c> SCRUM-65, <c>CU-D12.4</c> SCRUM-66, <c>CU-D12.5</c> SCRUM-63, <c>CU-D12.6</c> SCRUM-96 y <c>CU-D12.7</c> SCRUM-116).</summary>
 public sealed class NormasYParametrosGrpc(
     ServicioDefinirProductoDeAhorro servicio,
     ServicioConfigurarCanalesDePago? canalesPago = null,
     ServicioVersionarParametroNormativo? versionadorParametros = null,
     ServicioDefinirProductoDeCredito? productoCredito = null,
     ServicioMantenerManualDeCredito? manualCredito = null,
-    ServicioFijarPoliticasDeRiesgoYCumplimiento? politicasRiesgo = null)
+    ServicioFijarPoliticasDeRiesgoYCumplimiento? politicasRiesgo = null,
+    ServicioRegistrarNormaYObligaciones? registroNormas = null)
     : ServicioNormasYParametros.ServicioNormasYParametrosBase
 {
     public override async Task<ProductoAhorroRespuesta> DefinirProductoAhorro(
@@ -1561,6 +1562,286 @@ public sealed class NormasYParametrosGrpc(
 
         fecha = valor;
         return true;
+    }
+
+    public override async Task<RegistrarNormaYObligacionesRespuesta> RegistrarNormaYObligaciones(
+        RegistrarNormaYObligacionesSolicitud request,
+        ServerCallContext context)
+    {
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.EnteId, out var enteId) ||
+            !IdentificadorOpcional(request.NormaSuperiorId, out var normaSuperiorId) ||
+            !Fecha(request.FechaExpedicion, out var fechaExpedicion) ||
+            !Fecha(request.VigenteDesde, out var vigenteDesde) ||
+            !FechaOpcional(request.VigenteHasta, out var vigenteHasta))
+        {
+            return new RegistrarNormaYObligacionesRespuesta { Exito = false, Error = ErrorSolicitudInvalida() };
+        }
+
+        var articulos = new List<ArticuloNormaEntrada>(request.Articulos.Count);
+        foreach (var art in request.Articulos)
+        {
+            if (!FechaOpcional(art.FechaDerogacion, out var fechaDer) ||
+                !IdentificadorOpcional(art.NormaDerogatoriaId, out var normaDerId))
+            {
+                return new RegistrarNormaYObligacionesRespuesta { Exito = false, Error = ErrorSolicitudInvalida() };
+            }
+
+            articulos.Add(new ArticuloNormaEntrada(
+                art.Numero,
+                art.TextoResumen,
+                art.Ambito,
+                string.IsNullOrWhiteSpace(art.EstadoVigencia) ? "VIGENTE" : art.EstadoVigencia,
+                fechaDer,
+                normaDerId));
+        }
+
+        var derogaciones = new List<DerogacionArticuloEntrada>(request.Derogaciones.Count);
+        foreach (var der in request.Derogaciones)
+        {
+            if (!Identificador(der.ArticuloId, out var articuloId) ||
+                !Fecha(der.FechaDerogacion, out var fechaDer))
+            {
+                return new RegistrarNormaYObligacionesRespuesta { Exito = false, Error = ErrorSolicitudInvalida() };
+            }
+
+            derogaciones.Add(new DerogacionArticuloEntrada(articuloId, fechaDer));
+        }
+
+        var conflictos = new List<ConflictoNormativoEntrada>(request.Conflictos.Count);
+        foreach (var conf in request.Conflictos)
+        {
+            if (!Identificador(conf.NormaBId, out var contraparteId) ||
+                !IdentificadorOpcional(conf.NormaPrevaleceId, out var prevaleceId) ||
+                !FechaOpcional(conf.FechaAnalisis, out var fechaAnalisis))
+            {
+                return new RegistrarNormaYObligacionesRespuesta { Exito = false, Error = ErrorSolicitudInvalida() };
+            }
+
+            conflictos.Add(new ConflictoNormativoEntrada(
+                contraparteId,
+                conf.Materia,
+                conf.Criterio,
+                conf.Fundamento,
+                prevaleceId,
+                fechaAnalisis));
+        }
+
+        var obligaciones = new List<ObligacionReporteEntrada>(request.Obligaciones.Count);
+        foreach (var obl in request.Obligaciones)
+        {
+            if (!Identificador(obl.EnteId, out var enteOblId) ||
+                !IdentificadorOpcional(obl.EstructuraId, out var estructuraId))
+            {
+                return new RegistrarNormaYObligacionesRespuesta { Exito = false, Error = ErrorSolicitudInvalida() };
+            }
+
+            obligaciones.Add(new ObligacionReporteEntrada(
+                enteOblId,
+                obl.Codigo,
+                obl.Periodicidad,
+                obl.HasDiaLimite ? obl.DiaLimite : null,
+                obl.PlazoDiasEvento,
+                obl.Formato,
+                estructuraId));
+        }
+
+        var resultado = await ObtenerServicioNormas().RegistrarNorma(
+            new RegistrarNormaComando(
+                comandoId,
+                enteId,
+                request.NivelJerarquico,
+                request.TipoNorma,
+                normaSuperiorId,
+                request.UbicacionCodificacion,
+                request.Numero,
+                request.Titulo,
+                fechaExpedicion,
+                vigenteDesde,
+                vigenteHasta,
+                request.RegistroOficial,
+                request.UrlFuente,
+                articulos,
+                derogaciones,
+                conflictos,
+                obligaciones),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!resultado.Exito || resultado.Datos is null)
+        {
+            return new RegistrarNormaYObligacionesRespuesta
+            {
+                Exito = false,
+                Error = CrearError(resultado.Error!),
+            };
+        }
+
+        var resp = new RegistrarNormaYObligacionesRespuesta
+        {
+            Exito = true,
+            Norma = MapearNorma(resultado.Datos.Norma),
+        };
+        foreach (var a in resultado.Datos.Articulos)
+        {
+            resp.Articulos.Add(MapearArticuloNorma(a));
+        }
+
+        foreach (var a in resultado.Datos.ArticulosDerogados)
+        {
+            resp.ArticulosDerogados.Add(MapearArticuloNorma(a));
+        }
+
+        foreach (var c in resultado.Datos.Conflictos)
+        {
+            resp.Conflictos.Add(MapearConflictoNormativo(c));
+        }
+
+        foreach (var o in resultado.Datos.Obligaciones)
+        {
+            resp.Obligaciones.Add(MapearObligacionReporte(o));
+        }
+
+        return resp;
+    }
+
+    public override async Task<DerogarArticuloNormaRespuesta> DerogarArticuloNorma(
+        DerogarArticuloNormaSolicitud request,
+        ServerCallContext context)
+    {
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.ArticuloId, out var articuloId) ||
+            !Fecha(request.FechaDerogacion, out var fechaDerogacion) ||
+            !Identificador(request.NormaDerogatoriaId, out var normaDerogatoriaId))
+        {
+            return new DerogarArticuloNormaRespuesta { Exito = false, Error = ErrorSolicitudInvalida() };
+        }
+
+        var resultado = await ObtenerServicioNormas().DerogarArticulo(
+            new DerogarArticuloComando(comandoId, articuloId, fechaDerogacion, normaDerogatoriaId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return resultado.Exito && resultado.Datos is not null
+            ? new DerogarArticuloNormaRespuesta { Exito = true, Articulo = MapearArticuloNorma(resultado.Datos) }
+            : new DerogarArticuloNormaRespuesta { Exito = false, Error = CrearError(resultado.Error!) };
+    }
+
+    public override async Task<ConsultarNormasYObligacionesRespuesta> ConsultarNormasYObligaciones(
+        ConsultarNormasYObligacionesSolicitud request,
+        ServerCallContext context)
+    {
+        if (!IdentificadorOpcional(request.EnteId, out var enteId) ||
+            !IdentificadorOpcional(request.NormaId, out var normaId) ||
+            !FechaOpcional(request.FechaReferencia, out var fechaReferencia))
+        {
+            return new ConsultarNormasYObligacionesRespuesta { Exito = false, Error = ErrorSolicitudInvalida() };
+        }
+
+        var resultado = await ObtenerServicioNormas().ConsultarNormas(
+            new ConsultarNormasConsulta(enteId, normaId, request.SoloVigentes, fechaReferencia),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!resultado.Exito || resultado.Datos is null)
+        {
+            return new ConsultarNormasYObligacionesRespuesta
+            {
+                Exito = false,
+                Error = CrearError(resultado.Error!),
+            };
+        }
+
+        var resp = new ConsultarNormasYObligacionesRespuesta
+        {
+            Exito = true,
+            FechaReferencia = FormatearFecha(resultado.Datos.FechaReferencia),
+        };
+        foreach (var n in resultado.Datos.Normas)
+        {
+            resp.Normas.Add(MapearNorma(n));
+        }
+
+        foreach (var a in resultado.Datos.Articulos)
+        {
+            resp.Articulos.Add(MapearArticuloNorma(a));
+        }
+
+        foreach (var c in resultado.Datos.Conflictos)
+        {
+            resp.Conflictos.Add(MapearConflictoNormativo(c));
+        }
+
+        foreach (var o in resultado.Datos.Obligaciones)
+        {
+            resp.Obligaciones.Add(MapearObligacionReporte(o));
+        }
+
+        return resp;
+    }
+
+    private ServicioRegistrarNormaYObligaciones ObtenerServicioNormas() =>
+        registroNormas ?? throw new InvalidOperationException(
+            "El servicio ServicioRegistrarNormaYObligaciones no está configurado en NormasYParametrosGrpc.");
+
+    private static NormaDatos MapearNorma(NormaDto n) => new()
+    {
+        NormaId = FormatearGuid(n.NormaId),
+        EnteId = FormatearGuid(n.EnteId),
+        NivelJerarquico = n.NivelJerarquico,
+        TipoNorma = n.TipoNorma,
+        NormaSuperiorId = n.NormaSuperiorId is { } sup ? FormatearGuid(sup) : string.Empty,
+        UbicacionCodificacion = n.UbicacionCodificacion,
+        Numero = n.Numero,
+        Titulo = n.Titulo,
+        FechaExpedicion = FormatearFecha(n.FechaExpedicion),
+        VigenteDesde = FormatearFecha(n.VigenteDesde),
+        VigenteHasta = n.VigenteHasta is { } h ? FormatearFecha(h) : string.Empty,
+        RegistroOficial = n.RegistroOficial,
+        UrlFuente = n.UrlFuente,
+    };
+
+    private static ArticuloNormaDatos MapearArticuloNorma(ArticuloNormaDto a) => new()
+    {
+        ArticuloId = FormatearGuid(a.ArticuloId),
+        NormaId = FormatearGuid(a.NormaId),
+        Numero = a.Numero,
+        TextoResumen = a.TextoResumen,
+        EstadoVigencia = a.EstadoVigencia,
+        FechaDerogacion = a.FechaDerogacion is { } f ? FormatearFecha(f) : string.Empty,
+        NormaDerogatoriaId = a.NormaDerogatoriaId is { } d ? FormatearGuid(d) : string.Empty,
+        Ambito = a.Ambito,
+    };
+
+    private static ConflictoNormativoDatos MapearConflictoNormativo(ConflictoNormativoDto c) => new()
+    {
+        ConflictoId = FormatearGuid(c.ConflictoId),
+        NormaAId = FormatearGuid(c.NormaAId),
+        NormaBId = FormatearGuid(c.NormaBId),
+        Materia = c.Materia,
+        Criterio = c.Criterio,
+        NormaPrevaleceId = FormatearGuid(c.NormaPrevaleceId),
+        Fundamento = c.Fundamento,
+        FechaAnalisis = FormatearFecha(c.FechaAnalisis),
+        AnalizadoPor = FormatearGuid(c.AnalizadoPor),
+    };
+
+    private static ObligacionReporteDatos MapearObligacionReporte(ObligacionReporteDto o)
+    {
+        var msg = new ObligacionReporteDatos
+        {
+            ObligacionId = FormatearGuid(o.ObligacionId),
+            EnteId = FormatearGuid(o.EnteId),
+            NormaId = FormatearGuid(o.NormaId),
+            EstructuraId = o.EstructuraId is { } e ? FormatearGuid(e) : string.Empty,
+            Codigo = o.Codigo,
+            Periodicidad = o.Periodicidad,
+            PlazoDiasEvento = o.PlazoDiasEvento,
+            Formato = o.Formato,
+        };
+        if (o.DiaLimite is { } dia)
+        {
+            msg.DiaLimite = dia;
+        }
+
+        return msg;
     }
 
     private static string FormatearGuid(Guid valor) => valor.ToString("D", CultureInfo.InvariantCulture);

@@ -9,12 +9,13 @@ using SICAFIN.Infraestructura.Datos.Repositorios.NormasYParametros;
 using SICAFIN.Infraestructura.Datos.Repositorios.OriginacionDeCredito;
 using SICAFIN.Infraestructura.Datos.Repositorios.ProductosYAhorro;
 using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
+using SICAFIN.Infraestructura.Datos.Repositorios.ReportesEIndicadores;
 using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D12;
 
-/// <summary>Registra el módulo D12 de Normas y parámetros (<c>CU-D12.1</c>, <c>CU-D12.2</c>, <c>CU-D12.3</c>, <c>CU-D12.4</c>, <c>CU-D12.5</c> y <c>CU-D12.6</c>).</summary>
+/// <summary>Registra el módulo D12 de Normas y parámetros (<c>CU-D12.1</c>, <c>CU-D12.2</c>, <c>CU-D12.3</c>, <c>CU-D12.4</c>, <c>CU-D12.5</c>, <c>CU-D12.6</c> y <c>CU-D12.7</c>).</summary>
 public sealed class ModuloNormasYParametros : IModuloServicio
 {
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
@@ -39,12 +40,17 @@ public sealed class ModuloNormasYParametros : IModuloServicio
         servicios.AddScoped<IMatrizCalificacionRepositorio, MatrizCalificacionRepositorio>();
         servicios.AddScoped<IPoliticaProvisionRepositorio, PoliticaProvisionRepositorio>();
         servicios.AddScoped<IReglaCumplimientoRepositorio, ReglaCumplimientoRepositorio>();
+        servicios.AddScoped<INormaRepositorio, NormaRepositorio>();
+        servicios.AddScoped<IArticuloNormaRepositorio, ArticuloNormaRepositorio>();
+        servicios.AddScoped<IConflictoNormativoRepositorio, ConflictoNormativoRepositorio>();
+        servicios.AddScoped<IObligacionReporteRepositorio, ObligacionReporteRepositorio>();
         servicios.AddScoped<ServicioDefinirProductoDeAhorro>();
         servicios.AddScoped<ServicioDefinirProductoDeCredito>();
         servicios.AddScoped<ServicioConfigurarCanalesDePago>();
         servicios.AddScoped<ServicioMantenerManualDeCredito>();
         servicios.AddScoped<ServicioVersionarParametroNormativo>();
         servicios.AddScoped<ServicioFijarPoliticasDeRiesgoYCumplimiento>();
+        servicios.AddScoped<ServicioRegistrarNormaYObligaciones>();
     }
 
     public void MapearEndpoints(IEndpointRouteBuilder endpoints) =>
