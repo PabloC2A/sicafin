@@ -251,6 +251,53 @@ message CorreccionAsientoRespuesta {
   sicafin.comun.v1.Error error = 20;
 }
 
+message CuadrarAuxiliaresSolicitud {
+  string fecha_corte = 1;
+  string periodo_contable_id = 2;
+}
+
+message TransaccionSinAsientoResumen {
+  string transaccion_id = 1;
+  string comprobante = 2;
+  string fecha_contable = 3;
+  sicafin.comun.v1.Dinero valor = 4;
+  string asiento_id = 5;
+  string estado_asiento = 6;
+  sicafin.comun.v1.Dinero total_debe_asiento = 7;
+}
+
+message DiscrepanciaSaldoAhorroResumen {
+  string cuenta_ahorro_id = 1;
+  string componente_id = 2;
+  sicafin.comun.v1.Dinero saldo_guardado = 3;
+  sicafin.comun.v1.Dinero saldo_movimientos = 4;
+  sicafin.comun.v1.Dinero diferencia = 5;
+}
+
+message DiferenciaCuadreAuxiliarResumen {
+  string auxiliar = 1;
+  string codigo_cuenta = 2;
+  string nombre_cuenta = 3;
+  sicafin.comun.v1.Dinero saldo_auxiliar = 4;
+  sicafin.comun.v1.Dinero saldo_mayor = 5;
+  sicafin.comun.v1.Dinero diferencia = 6;
+  bool cuadra = 7;
+  string fuente_mayor = 8;
+}
+
+message CuadrarAuxiliaresRespuesta {
+  bool exito = 1;
+  string fecha_corte = 2;
+  string periodo_contable_id = 3;
+  bool integridad_aprobada = 4;
+  bool auxiliares_cuadrados = 5;
+  repeated TransaccionSinAsientoResumen transacciones_sin_asiento = 6;
+  repeated DiscrepanciaSaldoAhorroResumen discrepancias_ahorro = 7;
+  repeated DiferenciaCuadreAuxiliarResumen partidas = 8;
+  repeated DiferenciaCuadreAuxiliarResumen diferencias = 9;
+  sicafin.comun.v1.Error error = 10;
+}
+
 service ServicioContabilidadYCierre {
   rpc Mantener (MantenerContabilidadSolicitud) returns (ContabilidadRespuesta);
   rpc CargarPlanCuentas (CargarPlanCuentasSolicitud) returns (ContabilidadRespuesta);
@@ -261,4 +308,5 @@ service ServicioContabilidadYCierre {
   rpc RechazarAsientoManual (RechazarAsientoManualSolicitud) returns (AsientoManualRespuesta);
   rpc CorregirAsiento (CorregirAsientoSolicitud) returns (CorreccionAsientoRespuesta);
   rpc AprobarReversoAsiento (AprobarReversoAsientoSolicitud) returns (CorreccionAsientoRespuesta);
+  rpc CuadrarAuxiliares (CuadrarAuxiliaresSolicitud) returns (CuadrarAuxiliaresRespuesta);
 }

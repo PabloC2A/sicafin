@@ -15,7 +15,8 @@ public sealed partial class ContabilidadYCierreGrpc(
     ServicioMantenerPlanDeCuentasYMatrizContable servicio,
     ConsultaSql? consultas = null,
     ServicioRegistrarAsientoManual? asientosManuales = null,
-    ServicioCorregirAsiento? correccionAsientos = null)
+    ServicioCorregirAsiento? correccionAsientos = null,
+    ServicioCuadrarAuxiliaresConLaContabilidad? cuadreAuxiliares = null)
     : ServicioContabilidadYCierre.ServicioContabilidadYCierreBase
 {
     public override async Task<ContabilidadRespuesta> Mantener(MantenerContabilidadSolicitud request, ServerCallContext context)
@@ -251,6 +252,31 @@ public sealed partial class ContabilidadYCierreGrpc(
         return ConvertirCorreccion(respuesta);
     }
 
+    public override async Task<CuadrarAuxiliaresRespuesta> CuadrarAuxiliares(
+        CuadrarAuxiliaresSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (cuadreAuxiliares is null)
+        {
+            return ServicioCuadreNoDisponible();
+        }
+
+        if (!Fecha(request.FechaCorte, out var fechaCorte) ||
+            !IdentificadorOpcional(request.PeriodoContableId, out var periodoContableId))
+        {
+            return PeticionCuadreInvalida();
+        }
+
+        var respuesta = await cuadreAuxiliares.CuadrarAuxiliares(
+            new CuadrarAuxiliaresConsulta(fechaCorte, periodoContableId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirCuadre(respuesta);
+    }
+
     private static bool Identificador(string? texto, out Guid id) => Guid.TryParseExact(texto, "D", out id) && id != Guid.Empty;
 
     private static bool IdentificadorOpcional(string texto, out Guid? id)
@@ -479,4 +505,93 @@ public sealed partial class ContabilidadYCierreGrpc(
 
         return respuesta;
     }
+
+    private static CuadrarAuxiliaresRespuesta PeticionCuadreInvalida() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SOLICITUD",
+                Mensaje = "Revise la fecha de corte y el identificador de periodo para el cuadre de auxiliares.",
+                Tipo = TipoErrorContrato.Funcional,
+            },
+        };
+
+    private static CuadrarAuxiliaresRespuesta ServicioCuadreNoDisponible() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SERVICIO",
+                Mensaje = "El servicio de cuadre de auxiliares no se encuentra configurado.",
+                Tipo = TipoErrorContrato.Tecnico,
+            },
+        };
+
+    private static CuadrarAuxiliaresRespuesta ConvertirCuadre(RespuestaAplicacion<CuadreAuxiliaresDto> resultado)
+    {
+        if (resultado.EsFallo)
+        {
+            return new CuadrarAuxiliaresRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = resultado.Error.Codigo,
+                    Mensaje = resultado.Error.Mensaje,
+                    Tipo = resultado.Error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+                },
+            };
+        }
+
+        var dto = resultado.Datos!;
+        var respuesta = new CuadrarAuxiliaresRespuesta
+        {
+            Exito = true,
+            FechaCorte = dto.FechaCorte.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            PeriodoContableId = dto.PeriodoContableId?.ToString("D") ?? string.Empty,
+            IntegridadAprobada = dto.IntegridadAprobada,
+            AuxiliaresCuadrados = dto.AuxiliaresCuadrados,
+        };
+
+        respuesta.TransaccionesSinAsiento.AddRange(dto.TransaccionesSinAsiento.Select(static t => new TransaccionSinAsientoResumen
+        {
+            TransaccionId = t.TransaccionId.ToString("D"),
+            Comprobante = t.Comprobante,
+            FechaContable = t.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Valor = new Dinero { Centavos = t.ValorCentavos },
+            AsientoId = t.AsientoId?.ToString("D") ?? string.Empty,
+            EstadoAsiento = t.EstadoAsiento ?? string.Empty,
+            TotalDebeAsiento = t.TotalDebeAsientoCentavos is { } totalDebe ? new Dinero { Centavos = totalDebe } : null,
+        }));
+
+        respuesta.DiscrepanciasAhorro.AddRange(dto.DiscrepanciasAhorro.Select(static d => new DiscrepanciaSaldoAhorroResumen
+        {
+            CuentaAhorroId = d.CuentaAhorroId.ToString("D"),
+            ComponenteId = d.ComponenteId.ToString("D"),
+            SaldoGuardado = new Dinero { Centavos = d.SaldoGuardadoCentavos },
+            SaldoMovimientos = new Dinero { Centavos = d.SaldoMovimientosCentavos },
+            Diferencia = new Dinero { Centavos = d.DiferenciaCentavos },
+        }));
+
+        respuesta.Partidas.AddRange(dto.Partidas.Select(ConvertirPartidaCuadre));
+        respuesta.Diferencias.AddRange(dto.Diferencias.Select(ConvertirPartidaCuadre));
+
+        return respuesta;
+    }
+
+    private static DiferenciaCuadreAuxiliarResumen ConvertirPartidaCuadre(DiferenciaCuadreAuxiliarDto p) =>
+        new()
+        {
+            Auxiliar = p.Auxiliar,
+            CodigoCuenta = p.CodigoCuenta,
+            NombreCuenta = p.NombreCuenta,
+            SaldoAuxiliar = new Dinero { Centavos = p.SaldoAuxiliarCentavos },
+            SaldoMayor = new Dinero { Centavos = p.SaldoMayorCentavos },
+            Diferencia = new Dinero { Centavos = p.DiferenciaCentavos },
+            Cuadra = p.Cuadra,
+            FuenteMayor = p.FuenteMayor,
+        };
 }
