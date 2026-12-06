@@ -1,4 +1,4 @@
-syntax = "proto3";
+﻿syntax = "proto3";
 
 package sicafin.d12.v1;
 
@@ -510,6 +510,82 @@ message ListadoProductosCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+// Versionamiento del manual de crédito, niveles de aprobación y requisitos documentales (SCRUM-66 · CU-D12.4).
+message NivelAprobacionDatos {
+  string nivel_id = 1;
+  string version_manual_id = 2;
+  int64 monto_desde_centavos = 3;
+  optional int64 monto_hasta_centavos = 4;
+  string riesgo_max = 5; // BAJO | MEDIO | ALTO
+  string organo_id = 6;
+  int32 firmas_requeridas = 7;
+  string registrado_en_utc = 8;
+}
+
+message RequisitoDocumentalManualDatos {
+  string requisito_documental_id = 1;
+  string producto_id = 2;
+  string documento = 3;
+  bool obligatorio = 4;
+  bool aplica_garante = 5;
+}
+
+message ArchivoManualDatos {
+  string nombre = 1;
+  string clasificacion = 2; // PUBLICA | INTERNA | CONFIDENCIAL
+  bytes contenido = 3;
+  string huella_sha256_esperada = 4;
+}
+
+message VersionManualCreditoDatos {
+  string version_manual_id = 1;
+  string manual_id = 2;
+  int32 version = 3;
+  string resolucion_aprobacion_id = 4;
+  string vigente_desde = 5; // AAAA-MM-DD
+  string fecha_ultima_revision = 6; // AAAA-MM-DD o vacío
+  string fecha_envio_seps = 7; // AAAA-MM-DD o vacío
+  string archivo_id = 8;
+  string huella_archivo_sha256 = 9;
+  repeated NivelAprobacionDatos niveles_aprobacion = 10;
+  repeated RequisitoDocumentalManualDatos requisitos_documentales = 11;
+}
+
+message ManualCreditoDatos {
+  string manual_id = 1;
+  string tipo = 2;
+  VersionManualCreditoDatos version_vigente = 3;
+  repeated VersionManualCreditoDatos historial_versiones = 4;
+}
+
+message VersionarManualCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string resolucion_aprobacion_id = 2;
+  string vigente_desde = 3; // AAAA-MM-DD
+  string fecha_ultima_revision = 4; // AAAA-MM-DD opcional
+  string fecha_envio_seps = 5; // AAAA-MM-DD opcional
+  string archivo_id = 6; // UUID existente opcional
+  ArchivoManualDatos nuevo_archivo = 7; // Opcional si se adjunta contenido binario
+  repeated NivelAprobacionDatos niveles_aprobacion = 8;
+  repeated RequisitoDocumentalManualDatos requisitos_documentales = 9;
+}
+
+message VersionManualCreditoRespuesta {
+  bool exito = 1;
+  VersionManualCreditoDatos version_manual = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarManualCreditoSolicitud {
+  string fecha_referencia = 1; // AAAA-MM-DD opcional
+}
+
+message ConsultarManualCreditoRespuesta {
+  bool exito = 1;
+  ManualCreditoDatos manual = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
 service ServicioNormasYParametros {
   rpc DefinirProductoAhorro (DefinirProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc ActivarProductoAhorro (ActivarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
@@ -534,4 +610,6 @@ service ServicioNormasYParametros {
   rpc DarDeBajaFeriado (DarDeBajaFeriadoSolicitud) returns (FeriadoRespuesta);
   rpc ConsultarParametrosNormativos (ConsultarParametrosNormativosSolicitud) returns (ConsultarParametrosNormativosRespuesta);
   rpc ConsultarCalendarioFeriados (ConsultarCalendarioFeriadosSolicitud) returns (ConsultarCalendarioFeriadosRespuesta);
+  rpc VersionarManualCredito (VersionarManualCreditoSolicitud) returns (VersionManualCreditoRespuesta);
+  rpc ConsultarManualCredito (ConsultarManualCreditoSolicitud) returns (ConsultarManualCreditoRespuesta);
 }

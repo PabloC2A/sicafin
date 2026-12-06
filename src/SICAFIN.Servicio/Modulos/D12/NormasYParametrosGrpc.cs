@@ -8,12 +8,13 @@ using TipoErrorContrato = SICAFIN.Contratos.Comun.TipoError;
 
 namespace SICAFIN.Servicio.Modulos.D12;
 
-/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38, <c>CU-D12.2</c> SCRUM-64, <c>CU-D12.3</c> SCRUM-65 y <c>CU-D12.5</c> SCRUM-63).</summary>
+/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38, <c>CU-D12.2</c> SCRUM-64, <c>CU-D12.3</c> SCRUM-65, <c>CU-D12.4</c> SCRUM-66 y <c>CU-D12.5</c> SCRUM-63).</summary>
 public sealed class NormasYParametrosGrpc(
     ServicioDefinirProductoDeAhorro servicio,
     ServicioConfigurarCanalesDePago? canalesPago = null,
     ServicioVersionarParametroNormativo? versionadorParametros = null,
-    ServicioDefinirProductoDeCredito? productoCredito = null)
+    ServicioDefinirProductoDeCredito? productoCredito = null,
+    ServicioMantenerManualDeCredito? manualCredito = null)
     : ServicioNormasYParametros.ServicioNormasYParametrosBase
 {
     public override async Task<ProductoAhorroRespuesta> DefinirProductoAhorro(
@@ -839,6 +840,180 @@ public sealed class NormasYParametrosGrpc(
         }
 
         return salida;
+    }
+
+    /// <summary>Registra una nueva versión del manual de crédito (<c>SCRUM-66</c>).</summary>
+    public override async Task<VersionManualCreditoRespuesta> VersionarManualCredito(
+        VersionarManualCreditoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.ResolucionAprobacionId, out var resolucionId) ||
+            !Fecha(request.VigenteDesde, out var vigenteDesde) ||
+            !FechaOpcional(request.FechaUltimaRevision, out var fechaUltimaRevision) ||
+            !FechaOpcional(request.FechaEnvioSeps, out var fechaEnvioSeps) ||
+            !IdentificadorOpcional(request.ArchivoId, out var archivoId))
+        {
+            return new VersionManualCreditoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        var niveles = new List<NivelAprobacionEntrada>(request.NivelesAprobacion.Count);
+        foreach (var n in request.NivelesAprobacion)
+        {
+            if (!Identificador(n.OrganoId, out var organoId))
+            {
+                return new VersionManualCreditoRespuesta { Error = ErrorSolicitudInvalida() };
+            }
+
+            niveles.Add(new NivelAprobacionEntrada(
+                n.MontoDesdeCentavos,
+                n.HasMontoHastaCentavos ? n.MontoHastaCentavos : null,
+                n.RiesgoMax,
+                organoId,
+                n.FirmasRequeridas));
+        }
+
+        var requisitos = new List<RequisitoDocumentalManualEntrada>(request.RequisitosDocumentales.Count);
+        foreach (var r in request.RequisitosDocumentales)
+        {
+            if (!Identificador(r.ProductoId, out var productoId))
+            {
+                return new VersionManualCreditoRespuesta { Error = ErrorSolicitudInvalida() };
+            }
+
+            requisitos.Add(new RequisitoDocumentalManualEntrada(
+                productoId,
+                r.Documento,
+                r.Obligatorio,
+                r.AplicaGarante));
+        }
+
+        ArchivoManualEntrada? nuevoArchivo = request.NuevoArchivo is { } arch
+            ? new ArchivoManualEntrada(
+                arch.Nombre,
+                arch.Clasificacion,
+                arch.Contenido.ToByteArray(),
+                string.IsNullOrWhiteSpace(arch.HuellaSha256Esperada) ? null : arch.HuellaSha256Esperada)
+            : null;
+
+        var respuesta = await ObtenerServicioManualCredito().VersionarManual(
+            new VersionarManualCreditoComando(
+                comandoId,
+                resolucionId,
+                vigenteDesde,
+                niveles,
+                fechaUltimaRevision,
+                fechaEnvioSeps,
+                archivoId,
+                nuevoArchivo,
+                requisitos),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return respuesta.Exito
+            ? new VersionManualCreditoRespuesta { Exito = true, VersionManual = MapearVersionManual(respuesta.Datos!) }
+            : new VersionManualCreditoRespuesta { Error = CrearError(respuesta.Error) };
+    }
+
+    /// <summary>Consulta el manual de crédito vigente y su historial de versiones (<c>SCRUM-66</c>).</summary>
+    public override async Task<ConsultarManualCreditoRespuesta> ConsultarManualCredito(
+        ConsultarManualCreditoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!FechaOpcional(request.FechaReferencia, out var fechaReferencia))
+        {
+            return new ConsultarManualCreditoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        var respuesta = await ObtenerServicioManualCredito().ConsultarManualCredito(
+            fechaReferencia,
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new ConsultarManualCreditoRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        if (respuesta.Datos is not { } manual)
+        {
+            return new ConsultarManualCreditoRespuesta { Exito = true };
+        }
+
+        var datos = new ManualCreditoDatos
+        {
+            ManualId = FormatearGuid(manual.ManualId),
+            Tipo = manual.Tipo,
+        };
+        if (manual.VersionVigente is { } vigente)
+        {
+            datos.VersionVigente = MapearVersionManual(vigente);
+        }
+
+        foreach (var version in manual.HistorialVersiones)
+        {
+            datos.HistorialVersiones.Add(MapearVersionManual(version));
+        }
+
+        return new ConsultarManualCreditoRespuesta { Exito = true, Manual = datos };
+    }
+
+    private ServicioMantenerManualDeCredito ObtenerServicioManualCredito() =>
+        manualCredito ?? throw new InvalidOperationException(
+            "El servicio ServicioMantenerManualDeCredito no está configurado en NormasYParametrosGrpc.");
+
+    private static VersionManualCreditoDatos MapearVersionManual(VersionManualCreditoDto dto)
+    {
+        var datos = new VersionManualCreditoDatos
+        {
+            VersionManualId = FormatearGuid(dto.VersionManualId),
+            ManualId = FormatearGuid(dto.ManualId),
+            Version = dto.Version,
+            ResolucionAprobacionId = FormatearGuid(dto.ResolucionAprobacionId),
+            VigenteDesde = FormatearFecha(dto.VigenteDesde),
+            FechaUltimaRevision = dto.FechaUltimaRevision is { } rev ? FormatearFecha(rev) : string.Empty,
+            FechaEnvioSeps = dto.FechaEnvioSeps is { } env ? FormatearFecha(env) : string.Empty,
+            ArchivoId = dto.ArchivoId is { } arch ? FormatearGuid(arch) : string.Empty,
+            HuellaArchivoSha256 = dto.HuellaArchivoSha256 ?? string.Empty,
+        };
+
+        foreach (var nivel in dto.NivelesAprobacion)
+        {
+            var nivelMsg = new NivelAprobacionDatos
+            {
+                NivelId = FormatearGuid(nivel.NivelId),
+                VersionManualId = FormatearGuid(nivel.VersionManualId),
+                MontoDesdeCentavos = nivel.MontoDesdeCentavos,
+                RiesgoMax = nivel.RiesgoMax,
+                OrganoId = FormatearGuid(nivel.OrganoId),
+                FirmasRequeridas = nivel.FirmasRequeridas,
+                RegistradoEnUtc = FormatearUtc(nivel.RegistradoEnUtc),
+            };
+            if (nivel.MontoHastaCentavos is { } hasta)
+            {
+                nivelMsg.MontoHastaCentavos = hasta;
+            }
+
+            datos.NivelesAprobacion.Add(nivelMsg);
+        }
+
+        foreach (var req in dto.RequisitosDocumentales)
+        {
+            datos.RequisitosDocumentales.Add(new RequisitoDocumentalManualDatos
+            {
+                RequisitoDocumentalId = FormatearGuid(req.RequisitoDocumentalId),
+                ProductoId = FormatearGuid(req.ProductoId),
+                Documento = req.Documento,
+                Obligatorio = req.Obligatorio,
+                AplicaGarante = req.AplicaGarante,
+            });
+        }
+
+        return datos;
     }
 
     private ServicioDefinirProductoDeCredito ObtenerServicioProductoCredito() =>
