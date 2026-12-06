@@ -75,6 +75,7 @@ public sealed class ConfiguracionRepositorioHumoPruebas
     [InlineData(".agents/skills/sicafin-dapper/SKILL.md")]
     [InlineData(".agents/skills/sicafin-mapperly/SKILL.md")]
     [InlineData(".agents/skills/sicafin-grpc/SKILL.md")]
+    [InlineData(".agents/skills/sicafin-fscheck/SKILL.md")]
     [InlineData(".claude/skills/run-sicafin/SKILL.md")]
     [InlineData(".github/copilot-instructions.md")]
     [InlineData(".github/instructions/backend-dotnet.instructions.md")]

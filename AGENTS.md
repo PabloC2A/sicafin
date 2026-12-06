@@ -46,7 +46,7 @@ python -I -X utf8 database/sqlite/pruebas/probar_esquema.py
 | 3. Backend .NET | `backend` | `sicafin-dotnet-hardening`, `sicafin-implementacion`, `sicafin-csharp14`, `sicafin-clean-code`, `sicafin-estilo`, `sicafin-mapperly`, `sicafin-grpc` |
 | 3. Base de datos SQLite | `sqlite-datos` | `sicafin-sqlite-regulatorio`, `sicafin-sqlite3mc`, `sicafin-dapper` |
 | 4. Frontend Avalonia | `frontend` | `sicafin-frontend-avalonia`, `sicafin-implementacion` |
-| 5. QA/Pruebas | `qa` | `sicafin-qa-pruebas` |
+| 5. QA/Pruebas | `qa` | `sicafin-qa-pruebas`, `sicafin-fscheck` |
 | 6. Seguridad/Revisión | `revisor-critico` | `sicafin-auditoria-adversarial`, `sicafin-asvs` |
 | 7. CI/CD y Operación LAN | `devops-release` | `sicafin-devops-operacion`, `sicafin-gh`, `sicafin-powershell`, `sicafin-windows` |
 
