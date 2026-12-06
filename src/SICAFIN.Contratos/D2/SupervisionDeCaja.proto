@@ -46,6 +46,8 @@ service ServicioSupervisionDeCaja {
   rpc ResolverSolicitud (ResolverSolicitudAprobacionSolicitud) returns (ResolverSolicitudAprobacionRespuesta);
   rpc ArquearSorpresivo (ArquearSorpresivoSolicitud) returns (ArquearSorpresivoRespuesta);
   rpc CerrarArqueoSorpresivo (CerrarArqueoSorpresivoSolicitud) returns (CerrarArqueoSorpresivoRespuesta);
+  rpc RevertirTransaccion (RevertirTransaccionSolicitud) returns (RevertirTransaccionRespuesta);
+  rpc AnularDesembolso (AnularDesembolsoSolicitud) returns (AnularDesembolsoRespuesta);
 }
 
 // Conteo por denominación en arqueo sorpresivo (CU-D2.3 / SCRUM-52).
@@ -121,4 +123,68 @@ message CerrarArqueoSorpresivoRespuesta {
   string justificacion = 18;
   repeated DetalleConteoSorpresivoContrato detalles = 19;
   sicafin.comun.v1.Error error = 20;
+}
+
+// Comando idempotente para revertir una transacción vigente (CU-D2.2 / SCRUM-51).
+message RevertirTransaccionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string transaccion_original_id = 2;
+  string motivo = 3;
+  string turno_id = 4;
+  string solicitud_aprobacion_id = 5;
+  string cargo_socio_id = 6;
+}
+
+// Resultado confirmado del reverso de transacción con su asiento espejo y compensación (CU-D2.2).
+message RevertirTransaccionRespuesta {
+  bool exito = 1;
+  string transaccion_original_id = 2;
+  string transaccion_reverso_id = 3;
+  string comprobante_reverso = 4;
+  string asiento_reverso_id = 5;
+  string numero_asiento_reverso = 6;
+  string codigo_tipo = 7;
+  sicafin.comun.v1.Dinero valor = 8;
+  string fecha_contable = 9;
+  string tipo_compensacion = 10;
+  int32 movimientos_ahorro_compensados = 11;
+  int32 cuotas_restauradas = 12;
+  string credito_restaurado_id = 13;
+  string estado_credito_resultante = 14;
+  string cargo_restaurado_id = 15;
+  string turno_id = 16;
+  string aprobado_por = 17;
+  string solicitud_aprobacion_id = 18;
+  sicafin.comun.v1.Error error = 19;
+}
+
+// Comando idempotente para anular un desembolso de crédito vigente sin pagos (CU-D2.4 / SCRUM-152).
+message AnularDesembolsoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  string motivo = 3;
+  string solicitud_aprobacion_id = 4;
+}
+
+// Resultado confirmado de la anulación de desembolso con débito y liberación de garantías (CU-D2.4).
+message AnularDesembolsoRespuesta {
+  bool exito = 1;
+  string credito_id = 2;
+  string desembolso_id = 3;
+  string numero_operacion = 4;
+  string transaccion_anulacion_id = 5;
+  string comprobante_anulacion = 6;
+  string asiento_id = 7;
+  string numero_asiento = 8;
+  string cuenta_ahorro_id = 9;
+  string movimiento_debito_id = 10;
+  sicafin.comun.v1.Dinero valor_neto_debitado = 11;
+  sicafin.comun.v1.Dinero saldo_contable_resultante = 12;
+  int32 bloqueos_liberados = 13;
+  sicafin.comun.v1.Dinero monto_bloqueos_liberados = 14;
+  string estado_credito_resultante = 15;
+  string fecha_contable = 16;
+  string aprobado_por = 17;
+  string solicitud_aprobacion_id = 18;
+  sicafin.comun.v1.Error error = 19;
 }

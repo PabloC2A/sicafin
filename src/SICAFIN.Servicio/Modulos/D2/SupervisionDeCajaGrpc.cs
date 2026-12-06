@@ -11,7 +11,9 @@ namespace SICAFIN.Servicio.Modulos.D2;
 /// <summary>Adaptador D2: valida identificadores y delega en la aplicación, sin lógica financiera.</summary>
 public sealed class SupervisionDeCajaGrpc(
     ServicioAprobarOperacionConDobleFirma servicio,
-    ServicioHacerArqueoSorpresivo servicioArqueoSorpresivo)
+    ServicioHacerArqueoSorpresivo servicioArqueoSorpresivo,
+    ServicioRevertirTransaccion servicioRevertir,
+    ServicioAnularDesembolso servicioAnularDesembolso)
     : ServicioSupervisionDeCaja.ServicioSupervisionDeCajaBase
 {
     /// <inheritdoc />
@@ -270,6 +272,156 @@ public sealed class SupervisionDeCajaGrpc(
             Cantidad = x.Cantidad,
         }));
         return resp;
+    }
+
+    /// <inheritdoc />
+    public override async Task<RevertirTransaccionRespuesta> RevertirTransaccion(
+        RevertirTransaccionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.TransaccionOriginalId, out var transaccionOriginalId))
+        {
+            return new() { Exito = false, Error = ErrorEntrada() };
+        }
+
+        Guid? turnoId = null;
+        if (!string.IsNullOrWhiteSpace(request.TurnoId))
+        {
+            if (!Identificador(request.TurnoId, out var t))
+            {
+                return new() { Exito = false, Error = ErrorEntrada() };
+            }
+
+            turnoId = t;
+        }
+
+        Guid? solicitudAprobacionId = null;
+        if (!string.IsNullOrWhiteSpace(request.SolicitudAprobacionId))
+        {
+            if (!Identificador(request.SolicitudAprobacionId, out var sa))
+            {
+                return new() { Exito = false, Error = ErrorEntrada() };
+            }
+
+            solicitudAprobacionId = sa;
+        }
+
+        Guid? cargoSocioId = null;
+        if (!string.IsNullOrWhiteSpace(request.CargoSocioId))
+        {
+            if (!Identificador(request.CargoSocioId, out var cs))
+            {
+                return new() { Exito = false, Error = ErrorEntrada() };
+            }
+
+            cargoSocioId = cs;
+        }
+
+        var res = await servicioRevertir
+            .Revertir(
+                new RevertirTransaccionComando(
+                    comandoId,
+                    transaccionOriginalId,
+                    request.Motivo,
+                    turnoId,
+                    solicitudAprobacionId,
+                    cargoSocioId),
+                context.CancellationToken)
+            .ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new() { Exito = false, Error = MapearErrorAplicacion(res) };
+        }
+
+        var d = res.Datos!;
+        return new()
+        {
+            Exito = true,
+            TransaccionOriginalId = d.TransaccionOriginalId.ToString("D"),
+            TransaccionReversoId = d.TransaccionReversoId.ToString("D"),
+            ComprobanteReverso = d.ComprobanteReverso,
+            AsientoReversoId = d.AsientoReversoId.ToString("D"),
+            NumeroAsientoReverso = d.NumeroAsientoReverso,
+            CodigoTipo = d.CodigoTipo,
+            Valor = new Dinero { Centavos = d.ValorCentavos },
+            FechaContable = d.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            TipoCompensacion = d.TipoCompensacion,
+            MovimientosAhorroCompensados = d.MovimientosAhorroCompensados,
+            CuotasRestauradas = d.CuotasRestauradas,
+            CreditoRestauradoId = d.CreditoRestauradoId?.ToString("D") ?? string.Empty,
+            EstadoCreditoResultante = d.EstadoCreditoResultante ?? string.Empty,
+            CargoRestauradoId = d.CargoRestauradoId?.ToString("D") ?? string.Empty,
+            TurnoId = d.TurnoId?.ToString("D") ?? string.Empty,
+            AprobadoPor = d.AprobadoPor?.ToString("D") ?? string.Empty,
+            SolicitudAprobacionId = d.SolicitudAprobacionId?.ToString("D") ?? string.Empty,
+        };
+    }
+
+    /// <inheritdoc />
+    public override async Task<AnularDesembolsoRespuesta> AnularDesembolso(
+        AnularDesembolsoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.CreditoId, out var creditoId))
+        {
+            return new() { Exito = false, Error = ErrorEntrada() };
+        }
+
+        Guid? solicitudAprobacionId = null;
+        if (!string.IsNullOrWhiteSpace(request.SolicitudAprobacionId))
+        {
+            if (!Identificador(request.SolicitudAprobacionId, out var sa))
+            {
+                return new() { Exito = false, Error = ErrorEntrada() };
+            }
+
+            solicitudAprobacionId = sa;
+        }
+
+        var res = await servicioAnularDesembolso
+            .AnularDesembolso(
+                new AnularDesembolsoComando(
+                    comandoId,
+                    creditoId,
+                    request.Motivo,
+                    solicitudAprobacionId),
+                context.CancellationToken)
+            .ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new() { Exito = false, Error = MapearErrorAplicacion(res) };
+        }
+
+        var d = res.Datos!;
+        return new()
+        {
+            Exito = true,
+            CreditoId = d.CreditoId.ToString("D"),
+            DesembolsoId = d.DesembolsoId.ToString("D"),
+            NumeroOperacion = d.NumeroOperacion,
+            TransaccionAnulacionId = d.TransaccionAnulacionId.ToString("D"),
+            ComprobanteAnulacion = d.ComprobanteAnulacion,
+            AsientoId = d.AsientoId.ToString("D"),
+            NumeroAsiento = d.NumeroAsiento,
+            CuentaAhorroId = d.CuentaAhorroId.ToString("D"),
+            MovimientoDebitoId = d.MovimientoDebitoId.ToString("D"),
+            ValorNetoDebitado = new Dinero { Centavos = d.ValorNetoDebitadoCentavos },
+            SaldoContableResultante = new Dinero { Centavos = d.SaldoContableResultanteCentavos },
+            BloqueosLiberados = d.BloqueosLiberados,
+            MontoBloqueosLiberados = new Dinero { Centavos = d.MontoBloqueosLiberadosCentavos },
+            EstadoCreditoResultante = d.EstadoCreditoResultante,
+            FechaContable = d.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            AprobadoPor = d.AprobadoPor?.ToString("D") ?? string.Empty,
+            SolicitudAprobacionId = d.SolicitudAprobacionId?.ToString("D") ?? string.Empty,
+        };
     }
 
     private static Error MapearErrorAplicacion<T>(RespuestaAplicacion<T> respuesta) => new()
