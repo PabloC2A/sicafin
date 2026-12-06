@@ -8,6 +8,7 @@ using SICAFIN.Aplicacion.Puertos.PersonasSociosYOrganos;
 using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
 using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
@@ -54,6 +55,11 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<ICantonRepositorio, CantonRepositorio>();
         servicios.AddScoped<IParroquiaRepositorio, ParroquiaRepositorio>();
         servicios.AddScoped<ITipoRelacionRepositorio, TipoRelacionRepositorio>();
+        servicios.AddScoped<IAccesoDatoPersonalRepositorio, AccesoDatoPersonalRepositorio>();
+        servicios.AddScoped<ISolicitudDerechoDatosRepositorio, SolicitudDerechoDatosRepositorio>();
+        servicios.TryAddScoped<IEventoBitacoraRepositorio, EventoBitacoraRepositorio>();
+        servicios.TryAddScoped<ISelloBitacoraRepositorio, SelloBitacoraRepositorio>();
+        servicios.TryAddScoped<IBitacora, Bitacora>();
         servicios.AddScoped(sp => new ServicioIniciarSesion(
             sp.GetRequiredService<IUnidadDeTrabajo>(),
             sp.GetRequiredService<IUsuarioRepositorio>(),
@@ -68,6 +74,7 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<ServicioMantenerCatalogosExternos>();
         servicios.AddScoped<ServicioConfigurarCajasYTiposDeTransaccion>();
         servicios.AddScoped<ServicioMantenerDivisionTerritorialYTiposDeRelacion>();
+        servicios.AddScoped<ServicioAtenderDerechosDelTitular>();
     }
 
     /// <inheritdoc />

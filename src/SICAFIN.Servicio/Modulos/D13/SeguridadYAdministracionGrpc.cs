@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.Comun;
@@ -27,7 +28,8 @@ public sealed partial class SeguridadYAdministracionGrpc(
     ValidadorSesion validadorSesion,
     ILogger<SeguridadYAdministracionGrpc> logger,
     ConsultaSql? consultas = null,
-    ServicioMantenerDivisionTerritorialYTiposDeRelacion? servicioDivisionTerritorialYTipos = null)
+    ServicioMantenerDivisionTerritorialYTiposDeRelacion? servicioDivisionTerritorialYTipos = null,
+    ServicioAtenderDerechosDelTitular? servicioDerechosTitular = null)
     : ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionBase
 {
     private const string CodigoErrorPorDefecto = "E-DAT-000";
@@ -322,5 +324,306 @@ public sealed partial class SeguridadYAdministracionGrpc(
         Codigo = error.Codigo,
         Mensaje = error.Mensaje,
         Tipo = error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional,
+    };
+
+    /// <summary>
+    /// Registra una solicitud de derechos del titular LOPDP calculando su fecha límite
+    /// (<c>CU-D13.7</c>, <c>SCRUM-110 CA-1, CA-2</c>).
+    /// </summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<RegistrarSolicitudDerechoRespuesta> RegistrarSolicitudDerecho(
+        RegistrarSolicitudDerechoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioDerechosTitular();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        if (!TryParsearUuid(request.SocioId, out var socioId))
+        {
+            return new RegistrarSolicitudDerechoRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-PER-SOCIO-ID", "El identificador del socio titular no tiene formato UUID válido."),
+            };
+        }
+
+        if (!TryParsearFechaHoraUtcOpcional(request.RecibidaUtc, out var recibidaUtc))
+        {
+            return new RegistrarSolicitudDerechoRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-AUD-FECHA-RECEPCION", "La fecha y hora UTC de recepción no tiene un formato ISO 8601 válido."),
+            };
+        }
+
+        var respuesta = await servicio.RegistrarSolicitud(
+            new RegistrarSolicitudDerechoComando(
+                comandoId,
+                socioId,
+                ConvertirDerechoTexto(request.Derecho),
+                recibidaUtc),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return new RegistrarSolicitudDerechoRespuesta
+            {
+                Exito = false,
+                Error = MapearErrorAplicacion(respuesta.Error!),
+            };
+        }
+
+        return new RegistrarSolicitudDerechoRespuesta
+        {
+            Exito = true,
+            Solicitud = MapearSolicitudDerechoContrato(respuesta.Datos),
+        };
+    }
+
+    /// <summary>
+    /// Documenta la respuesta motivada a una solicitud LOPDP respetando la conservación documental
+    /// sin borrado físico (<c>CU-D13.7</c>, <c>SCRUM-110 CA-1, CA-3</c>).
+    /// </summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ResponderSolicitudDerechoRespuesta> ResponderSolicitudDerecho(
+        ResponderSolicitudDerechoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioDerechosTitular();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        if (!TryParsearUuid(request.SolicitudDerechoId, out var solicitudId))
+        {
+            return new ResponderSolicitudDerechoRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-AUD-SOLICITUD-ID", "El identificador de la solicitud no tiene formato UUID válido."),
+            };
+        }
+
+        if (!TryParsearFechaHoraUtcOpcional(request.RespondidaUtc, out var respondidaUtc))
+        {
+            return new ResponderSolicitudDerechoRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-AUD-FECHA-RESPUESTA", "La fecha y hora UTC de respuesta no tiene un formato ISO 8601 válido."),
+            };
+        }
+
+        var respuesta = await servicio.Responder(
+            new ResponderSolicitudDerechoComando(
+                comandoId,
+                solicitudId,
+                ConvertirResultadoDerechoTexto(request.Resultado),
+                request.Motivo,
+                NormalizarTextoOpcional(request.SustentoConservacion),
+                respondidaUtc),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return new ResponderSolicitudDerechoRespuesta
+            {
+                Exito = false,
+                Error = MapearErrorAplicacion(respuesta.Error!),
+            };
+        }
+
+        return new ResponderSolicitudDerechoRespuesta
+        {
+            Exito = true,
+            Solicitud = MapearSolicitudDerechoContrato(respuesta.Datos),
+        };
+    }
+
+    /// <summary>
+    /// Genera la exportación estructurada de datos personales (<c>CSV</c>/<c>JSON</c>) para
+    /// portabilidad LOPDP Art. 17 (<c>CU-D13.7</c>, <c>SCRUM-110 CA-6</c>).
+    /// </summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ExportarDatosPortabilidadRespuesta> ExportarDatosPortabilidad(
+        ExportarDatosPortabilidadSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverServicioDerechosTitular();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        if (!TryParsearUuid(request.SolicitudDerechoId, out var solicitudId))
+        {
+            return new ExportarDatosPortabilidadRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-AUD-SOLICITUD-ID", "El identificador de la solicitud no tiene formato UUID válido."),
+            };
+        }
+
+        var respuesta = await servicio.ExportarDatosPortabilidad(
+            new ExportarDatosPortabilidadComando(
+                comandoId,
+                solicitudId,
+                ConvertirFormatoPortabilidadTexto(request.Formato),
+                request.TitularAcreditado,
+                request.TratamientoAutomatizado,
+                request.ExisteExcepcionLegal,
+                NormalizarTextoOpcional(request.DetalleExcepcionLegal)),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return new ExportarDatosPortabilidadRespuesta
+            {
+                Exito = false,
+                Error = MapearErrorAplicacion(respuesta.Error!),
+            };
+        }
+
+        var datos = respuesta.Datos;
+        return new ExportarDatosPortabilidadRespuesta
+        {
+            Exito = true,
+            SolicitudDerechoId = datos.SolicitudDerechoId.ToString("D"),
+            SocioId = datos.SocioId.ToString("D"),
+            Formato = ConvertirFormatoPortabilidadContrato(datos.Formato),
+            TipoContenido = datos.TipoContenido,
+            NombreArchivo = datos.NombreArchivo,
+            Contenido = ByteString.CopyFrom(datos.Contenido),
+            HuellaSha256 = datos.HuellaSha256,
+            AccesoDatoId = datos.AccesoDatoId.ToString("D"),
+            ExportadoEnUtc = FormatearFechaHoraUtc(datos.ExportadoEnUtc),
+        };
+    }
+
+    /// <summary>Lista las solicitudes de derechos del titular registradas (<c>CU-D13.7</c>, <c>SCRUM-110</c>).</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ListarSolicitudesDerechosRespuesta> ListarSolicitudesDerechos(
+        ListarSolicitudesDerechosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!TryParsearUuidOpcional(
+            request.SocioId,
+            "E-PER-SOCIO-ID",
+            "El identificador del socio no tiene formato UUID válido.",
+            out var socioId,
+            out var errorSocio))
+        {
+            return new ListarSolicitudesDerechosRespuesta { Exito = false, Error = errorSocio };
+        }
+
+        var servicio = ResolverServicioDerechosTitular();
+        var respuesta = await servicio.ListarSolicitudes(socioId, context.CancellationToken).ConfigureAwait(false);
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return new ListarSolicitudesDerechosRespuesta
+            {
+                Exito = false,
+                Error = MapearErrorAplicacion(respuesta.Error!),
+            };
+        }
+
+        var salida = new ListarSolicitudesDerechosRespuesta { Exito = true };
+        salida.Solicitudes.AddRange(respuesta.Datos.Select(MapearSolicitudDerechoContrato));
+        return salida;
+    }
+
+    private ServicioAtenderDerechosDelTitular ResolverServicioDerechosTitular() =>
+        servicioDerechosTitular ?? throw new InvalidOperationException(
+            "El servicio ServicioAtenderDerechosDelTitular no está configurado en SeguridadYAdministracionGrpc.");
+
+    private static bool TryParsearFechaHoraUtcOpcional(string? texto, out DateTimeOffset? fechaUtc)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            fechaUtc = null;
+            return true;
+        }
+
+        if (DateTimeOffset.TryParse(
+            texto,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+            out var parseada))
+        {
+            fechaUtc = parseada;
+            return true;
+        }
+
+        fechaUtc = null;
+        return false;
+    }
+
+    private static string ConvertirDerechoTexto(DerechoTitularContrato derecho) => derecho switch
+    {
+        DerechoTitularContrato.DerechoTitularAcceso => "ACCESO",
+        DerechoTitularContrato.DerechoTitularRectificacion => "RECTIFICACION",
+        DerechoTitularContrato.DerechoTitularEliminacion => "ELIMINACION",
+        DerechoTitularContrato.DerechoTitularOposicion => "OPOSICION",
+        DerechoTitularContrato.DerechoTitularPortabilidad => "PORTABILIDAD",
+        DerechoTitularContrato.DerechoTitularSuspension => "SUSPENSION",
+        DerechoTitularContrato.DerechoTitularNoDecisionAutomatizada => "NO_DECISION_AUTOMATIZADA",
+        _ => string.Empty,
+    };
+
+    private static DerechoTitularContrato ConvertirDerechoContrato(string derecho) => derecho switch
+    {
+        "ACCESO" => DerechoTitularContrato.DerechoTitularAcceso,
+        "RECTIFICACION" => DerechoTitularContrato.DerechoTitularRectificacion,
+        "ELIMINACION" => DerechoTitularContrato.DerechoTitularEliminacion,
+        "OPOSICION" => DerechoTitularContrato.DerechoTitularOposicion,
+        "PORTABILIDAD" => DerechoTitularContrato.DerechoTitularPortabilidad,
+        "SUSPENSION" => DerechoTitularContrato.DerechoTitularSuspension,
+        "NO_DECISION_AUTOMATIZADA" => DerechoTitularContrato.DerechoTitularNoDecisionAutomatizada,
+        _ => DerechoTitularContrato.DerechoTitularNoEspecificado,
+    };
+
+    private static string ConvertirResultadoDerechoTexto(ResultadoSolicitudDerechoContrato resultado) => resultado switch
+    {
+        ResultadoSolicitudDerechoContrato.ResultadoSolicitudDerechoAtendida => "ATENDIDA",
+        ResultadoSolicitudDerechoContrato.ResultadoSolicitudDerechoNegada => "NEGADA",
+        _ => string.Empty,
+    };
+
+    private static ResultadoSolicitudDerechoContrato ConvertirResultadoDerechoContrato(string? resultado) => resultado switch
+    {
+        "ATENDIDA" => ResultadoSolicitudDerechoContrato.ResultadoSolicitudDerechoAtendida,
+        "NEGADA" => ResultadoSolicitudDerechoContrato.ResultadoSolicitudDerechoNegada,
+        _ => ResultadoSolicitudDerechoContrato.ResultadoSolicitudDerechoNoEspecificado,
+    };
+
+    private static string ConvertirFormatoPortabilidadTexto(FormatoPortabilidadContrato formato) => formato switch
+    {
+        FormatoPortabilidadContrato.FormatoPortabilidadCsv => "CSV",
+        FormatoPortabilidadContrato.FormatoPortabilidadJson => "JSON",
+        _ => string.Empty,
+    };
+
+    private static FormatoPortabilidadContrato ConvertirFormatoPortabilidadContrato(string formato) => formato switch
+    {
+        "CSV" => FormatoPortabilidadContrato.FormatoPortabilidadCsv,
+        "JSON" => FormatoPortabilidadContrato.FormatoPortabilidadJson,
+        _ => FormatoPortabilidadContrato.FormatoPortabilidadNoEspecificado,
+    };
+
+    private static SolicitudDerechoDatosContrato MapearSolicitudDerechoContrato(SolicitudDerechoDto dto) => new()
+    {
+        SolicitudDerechoId = dto.SolicitudDerechoId.ToString("D"),
+        SocioId = dto.SocioId.ToString("D"),
+        Derecho = ConvertirDerechoContrato(dto.Derecho),
+        RecibidaUtc = FormatearFechaHoraUtc(dto.RecibidaUtc),
+        FechaLimite = FormatearFecha(dto.FechaLimite),
+        RespondidaUtc = dto.RespondidaUtc is { } resp ? FormatearFechaHoraUtc(resp) : string.Empty,
+        Resultado = ConvertirResultadoDerechoContrato(dto.Resultado),
+        CodigoParametroPlazo = dto.CodigoParametroPlazo,
+        SubsisteConservacionLegal = dto.SubsisteConservacionLegal,
+        SustentoConservacion = dto.SustentoConservacion ?? string.Empty,
+        AccesoDatoId = dto.AccesoDatoId?.ToString("D") ?? string.Empty,
     };
 }
