@@ -8,10 +8,11 @@ using TipoErrorContrato = SICAFIN.Contratos.Comun.TipoError;
 
 namespace SICAFIN.Servicio.Modulos.D12;
 
-/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38 y <c>CU-D12.3</c> SCRUM-65).</summary>
+/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38, <c>CU-D12.3</c> SCRUM-65 y <c>CU-D12.5</c> SCRUM-63).</summary>
 public sealed class NormasYParametrosGrpc(
     ServicioDefinirProductoDeAhorro servicio,
-    ServicioConfigurarCanalesDePago? canalesPago = null)
+    ServicioConfigurarCanalesDePago? canalesPago = null,
+    ServicioVersionarParametroNormativo? versionadorParametros = null)
     : ServicioNormasYParametros.ServicioNormasYParametrosBase
 {
     public override async Task<ProductoAhorroRespuesta> DefinirProductoAhorro(
@@ -278,6 +279,427 @@ public sealed class NormasYParametrosGrpc(
 
         return salida;
     }
+
+    /// <summary>Versiona un parámetro normativo validando fundamento vigente y jerarquía (<c>SCRUM-63</c>).</summary>
+    public override async Task<ParametroNormativoRespuesta> VersionarParametroNormativo(
+        VersionarParametroNormativoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!IdentificadorOpcional(request.ParametroSuperiorId, out var parametroSuperiorId) ||
+            !Fecha(request.VigenteDesde, out var vigenteDesde))
+        {
+            return new ParametroNormativoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.ArticuloId, "D", out var articuloId);
+
+        var respuesta = await ObtenerVersionador().VersionarParametro(
+            new VersionarParametroNormativoComando(
+                comandoId,
+                request.Codigo,
+                request.Valor,
+                string.IsNullOrWhiteSpace(request.Unidad) ? null : request.Unidad,
+                vigenteDesde,
+                articuloId,
+                parametroSuperiorId,
+                string.IsNullOrWhiteSpace(request.SentidoValidacion) ? null : request.SentidoValidacion),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return respuesta.Exito
+            ? new ParametroNormativoRespuesta { Exito = true, Parametro = MapearParametro(respuesta.Datos!) }
+            : new ParametroNormativoRespuesta { Error = CrearError(respuesta.Error) };
+    }
+
+    /// <summary>Fija una nueva tasa efectiva máxima para un segmento de crédito (<c>SCRUM-63</c>).</summary>
+    public override async Task<TasaMaximaRespuesta> FijarTasaMaximaSegmento(
+        FijarTasaMaximaSegmentoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!IdentificadorOpcional(request.ArticuloId, out var articuloId) ||
+            !Fecha(request.VigenteDesde, out var vigenteDesde))
+        {
+            return new TasaMaximaRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.SegmentoId, "D", out var segmentoId);
+        _ = Guid.TryParseExact(request.NormaId, "D", out var normaId);
+
+        var respuesta = await ObtenerVersionador().FijarTasaMaxima(
+            new FijarTasaMaximaSegmentoComando(
+                comandoId,
+                segmentoId,
+                request.TasaEfectivaMaximaMillonesimas,
+                vigenteDesde,
+                normaId,
+                articuloId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new TasaMaximaRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        var d = respuesta.Datos!;
+        return new TasaMaximaRespuesta
+        {
+            Exito = true,
+            TasaMaxima = new TasaMaximaSegmentoDatos
+            {
+                TasaMaximaId = FormatearGuid(d.TasaMaximaId),
+                SegmentoId = FormatearGuid(d.SegmentoId),
+                CodigoSegmento = d.CodigoSegmento,
+                NormaId = FormatearGuid(d.NormaId),
+                TasaEfectivaMaximaMillonesimas = d.TasaEfectivaMaximaMillonesimas,
+                VigenteDesde = FormatearFecha(d.VigenteDesde),
+                VigenteHasta = d.VigenteHasta is { } h ? FormatearFecha(h) : string.Empty,
+                RegistradoEnUtc = FormatearUtc(d.RegistradoEnUtc),
+                TasaAnteriorCerradaId = d.TasaAnteriorCerradaId is { } ant ? FormatearGuid(ant) : string.Empty,
+            },
+        };
+    }
+
+    /// <summary>Registra una medida de alivio financiero con cobertura territorial (<c>SCRUM-63</c>).</summary>
+    public override async Task<MedidaAlivioRespuesta> RegistrarMedidaAlivio(
+        RegistrarMedidaAlivioSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Fecha(request.AplicableDesde, out var aplicableDesde) ||
+            !FechaOpcional(request.AplicableHasta, out var aplicableHasta) ||
+            !FechaOpcional(request.ReportarHasta, out var reportarHasta))
+        {
+            return new MedidaAlivioRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.NormaId, "D", out var normaId);
+
+        var territorios = request.Territorios
+            .Select(static t => new TerritorioAlivioEntrada(
+                t.ProvinciaId,
+                string.IsNullOrWhiteSpace(t.CantonId) ? null : t.CantonId,
+                string.IsNullOrWhiteSpace(t.ParroquiaId) ? null : t.ParroquiaId))
+            .ToArray();
+
+        var respuesta = await ObtenerVersionador().RegistrarMedidaAlivio(
+            new RegistrarMedidaAlivioComando(
+                comandoId,
+                normaId,
+                request.CodigoReporte,
+                aplicableDesde,
+                aplicableHasta,
+                reportarHasta,
+                territorios),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new MedidaAlivioRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        var d = respuesta.Datos!;
+        var medida = new MedidaAlivioDatos
+        {
+            MedidaId = FormatearGuid(d.MedidaId),
+            NormaId = FormatearGuid(d.NormaId),
+            CodigoReporte = d.CodigoReporte,
+            AplicableDesde = FormatearFecha(d.AplicableDesde),
+            AplicableHasta = d.AplicableHasta is { } ah ? FormatearFecha(ah) : string.Empty,
+            ReportarHasta = d.ReportarHasta is { } rh ? FormatearFecha(rh) : string.Empty,
+        };
+        foreach (var t in d.Territorios)
+        {
+            medida.Territorios.Add(new TerritorioAlivioDatos
+            {
+                ProvinciaId = t.ProvinciaId,
+                CantonId = t.CantonId ?? string.Empty,
+                ParroquiaId = t.ParroquiaId ?? string.Empty,
+            });
+        }
+
+        return new MedidaAlivioRespuesta { Exito = true, Medida = medida };
+    }
+
+    /// <summary>Versiona un requisito normativo de cargo por grupo (<c>SCRUM-63</c>).</summary>
+    public override async Task<RequisitoCargoRespuesta> VersionarRequisitoCargo(
+        VersionarRequisitoCargoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Fecha(request.VigenteDesde, out var vigenteDesde))
+        {
+            return new RequisitoCargoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.GrupoId, "D", out var grupoId);
+        _ = Guid.TryParseExact(request.ArticuloId, "D", out var articuloId);
+
+        var respuesta = await ObtenerVersionador().VersionarRequisitoCargo(
+            new VersionarRequisitoCargoComando(
+                comandoId,
+                grupoId,
+                request.Cargo,
+                request.Requisito,
+                vigenteDesde,
+                articuloId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new RequisitoCargoRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        var d = respuesta.Datos!;
+        return new RequisitoCargoRespuesta
+        {
+            Exito = true,
+            Requisito = new VersionRequisitoCargoDatos
+            {
+                RequisitoId = FormatearGuid(d.RequisitoId),
+                GrupoId = FormatearGuid(d.GrupoId),
+                Cargo = d.Cargo,
+                Requisito = d.Requisito,
+                ArticuloId = FormatearGuid(d.ArticuloId),
+                VigenteDesde = FormatearFecha(d.VigenteDesde),
+                VigenteHasta = d.VigenteHasta is { } h ? FormatearFecha(h) : string.Empty,
+                RegistradoEnUtc = FormatearUtc(d.RegistradoEnUtc),
+                RequisitoAnteriorCerradoId = d.RequisitoAnteriorCerradoId is { } ant ? FormatearGuid(ant) : string.Empty,
+            },
+        };
+    }
+
+    /// <summary>Registra un feriado nacional o local en el calendario de la caja (<c>SCRUM-63/CA-7</c>).</summary>
+    public override async Task<FeriadoRespuesta> RegistrarFeriado(
+        RegistrarFeriadoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Fecha(request.Fecha, out var fecha) ||
+            !Fecha(request.VigenteDesde, out var vigenteDesde) ||
+            !FechaOpcional(request.VigenteHasta, out var vigenteHasta) ||
+            !IdentificadorOpcional(request.NormaId, out var normaId))
+        {
+            return new FeriadoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+
+        var respuesta = await ObtenerVersionador().RegistrarFeriado(
+            new RegistrarFeriadoComando(
+                comandoId,
+                fecha,
+                request.Nombre,
+                request.Ambito,
+                vigenteDesde,
+                vigenteHasta,
+                normaId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return respuesta.Exito
+            ? new FeriadoRespuesta { Exito = true, Feriado = MapearFeriado(respuesta.Datos!) }
+            : new FeriadoRespuesta { Error = CrearError(respuesta.Error) };
+    }
+
+    /// <summary>Corrige un feriado cerrando la versión anterior sin borrarla (<c>SCRUM-63/CA-7</c>).</summary>
+    public override async Task<FeriadoRespuesta> CorregirFeriado(
+        CorregirFeriadoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Fecha(request.NuevaFecha, out var nuevaFecha) ||
+            !Fecha(request.NuevoVigenteDesde, out var nuevoVigenteDesde) ||
+            !FechaOpcional(request.NuevoVigenteHasta, out var nuevoVigenteHasta) ||
+            !FechaOpcional(request.FechaCierreAnterior, out var fechaCierreAnterior) ||
+            !IdentificadorOpcional(request.NuevaNormaId, out var nuevaNormaId))
+        {
+            return new FeriadoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.FeriadoAnteriorId, "D", out var feriadoAnteriorId);
+
+        var respuesta = await ObtenerVersionador().CorregirFeriado(
+            new CorregirFeriadoComando(
+                comandoId,
+                feriadoAnteriorId,
+                nuevaFecha,
+                request.NuevoNombre,
+                request.NuevoAmbito,
+                nuevoVigenteDesde,
+                nuevoVigenteHasta,
+                nuevaNormaId,
+                fechaCierreAnterior),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return respuesta.Exito
+            ? new FeriadoRespuesta { Exito = true, Feriado = MapearFeriado(respuesta.Datos!) }
+            : new FeriadoRespuesta { Error = CrearError(respuesta.Error) };
+    }
+
+    /// <summary>Da de baja un feriado fijando <c>vigente_hasta</c> sin eliminarlo (<c>SCRUM-63/CA-7</c>).</summary>
+    public override async Task<FeriadoRespuesta> DarDeBajaFeriado(
+        DarDeBajaFeriadoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Fecha(request.VigenteHasta, out var vigenteHasta))
+        {
+            return new FeriadoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.FeriadoId, "D", out var feriadoId);
+
+        var respuesta = await ObtenerVersionador().DarDeBajaFeriado(
+            new DarDeBajaFeriadoComando(comandoId, feriadoId, vigenteHasta),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return respuesta.Exito
+            ? new FeriadoRespuesta { Exito = true, Feriado = MapearFeriado(respuesta.Datos!) }
+            : new FeriadoRespuesta { Error = CrearError(respuesta.Error) };
+    }
+
+    /// <summary>Consulta parámetros normativos vigentes o históricos (<c>SCRUM-63</c>).</summary>
+    public override async Task<ConsultarParametrosNormativosRespuesta> ConsultarParametrosNormativos(
+        ConsultarParametrosNormativosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!FechaOpcional(request.FechaConsulta, out var fechaConsulta))
+        {
+            return new ConsultarParametrosNormativosRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        var respuesta = await ObtenerVersionador().ConsultarParametrosNormativos(
+            string.IsNullOrWhiteSpace(request.Codigo) ? null : request.Codigo,
+            request.SoloVigentes,
+            fechaConsulta,
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new ConsultarParametrosNormativosRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        var salida = new ConsultarParametrosNormativosRespuesta { Exito = true };
+        foreach (var item in respuesta.Datos!)
+        {
+            salida.Parametros.Add(MapearParametro(item));
+        }
+
+        return salida;
+    }
+
+    /// <summary>Consulta el calendario de feriados y el aviso preventivo de diciembre (<c>SCRUM-63/CA-9</c>).</summary>
+    public override async Task<ConsultarCalendarioFeriadosRespuesta> ConsultarCalendarioFeriados(
+        ConsultarCalendarioFeriadosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!FechaOpcional(request.FechaReferencia, out var fechaReferencia))
+        {
+            return new ConsultarCalendarioFeriadosRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        var respuesta = await ObtenerVersionador().ConsultarCalendarioFeriados(
+            request.HasAnio ? request.Anio : null,
+            request.SoloVigentes,
+            fechaReferencia,
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new ConsultarCalendarioFeriadosRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        var cal = respuesta.Datos!;
+        var salida = new ConsultarCalendarioFeriadosRespuesta
+        {
+            Exito = true,
+            FechaReferencia = FormatearFecha(cal.FechaReferencia),
+            RequiereAvisoAnioSiguiente = cal.RequiereAvisoAnioSiguiente,
+            MensajeAvisoAnioSiguiente = cal.MensajeAvisoAnioSiguiente ?? string.Empty,
+        };
+        foreach (var feriado in cal.Feriados)
+        {
+            salida.Feriados.Add(MapearFeriado(feriado));
+        }
+
+        return salida;
+    }
+
+    private ServicioVersionarParametroNormativo ObtenerVersionador() =>
+        versionadorParametros ?? throw new InvalidOperationException(
+            "El servicio ServicioVersionarParametroNormativo no está configurado en NormasYParametrosGrpc.");
+
+    private static ParametroNormativoDatos MapearParametro(ParametroNormativoDto p)
+    {
+        var datos = new ParametroNormativoDatos
+        {
+            ParametroId = FormatearGuid(p.ParametroId),
+            ArticuloId = FormatearGuid(p.ArticuloId),
+            Codigo = p.Codigo,
+            Valor = p.Valor,
+            Unidad = p.Unidad,
+            VigenteDesde = FormatearFecha(p.VigenteDesde),
+            VigenteHasta = p.VigenteHasta is { } h ? FormatearFecha(h) : string.Empty,
+            RegistradoEnUtc = FormatearUtc(p.RegistradoEnUtc),
+            ParametroAnteriorCerradoId = p.ParametroAnteriorCerradoId is { } ant ? FormatearGuid(ant) : string.Empty,
+        };
+
+        if (p.ValidacionJerarquica is { } val)
+        {
+            datos.ValidacionJerarquica = new ValidacionJerarquicaDatos
+            {
+                ValidacionId = FormatearGuid(val.ValidacionId),
+                ParametroInferiorId = FormatearGuid(val.ParametroInferiorId),
+                ParametroSuperiorId = FormatearGuid(val.ParametroSuperiorId),
+                Sentido = val.Sentido,
+                Resultado = val.Resultado,
+                FechaUtc = FormatearUtc(val.FechaUtc),
+            };
+        }
+
+        return datos;
+    }
+
+    private static FeriadoDatos MapearFeriado(FeriadoDto f) => new()
+    {
+        FeriadoId = FormatearGuid(f.FeriadoId),
+        Fecha = FormatearFecha(f.Fecha),
+        Nombre = f.Nombre,
+        Ambito = f.Ambito,
+        VigenteDesde = FormatearFecha(f.VigenteDesde),
+        VigenteHasta = f.VigenteHasta is { } h ? FormatearFecha(h) : string.Empty,
+        NormaId = f.NormaId is { } n ? FormatearGuid(n) : string.Empty,
+        FeriadoAnteriorCerradoId = f.FeriadoAnteriorCerradoId is { } ant ? FormatearGuid(ant) : string.Empty,
+    };
+
+    private static string FormatearUtc(DateTimeOffset valor) =>
+        valor.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
 
     private ServicioConfigurarCanalesDePago ObtenerServicioCanales() =>
         canalesPago ?? throw new InvalidOperationException(

@@ -197,7 +197,205 @@ message ConsultarCanalesPagoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Contrato del módulo D12 · Normas y parámetros (SCRUM-38 · CU-D12.1 y SCRUM-65 · CU-D12.3).
+// Versionamiento de parámetros normativos, tasas máximas, medidas de alivio, requisitos de cargo y feriados (SCRUM-63 · CU-D12.5).
+message ValidacionJerarquicaDatos {
+  string validacion_id = 1;
+  string parametro_inferior_id = 2;
+  string parametro_superior_id = 3;
+  string sentido = 4; // MAXIMO | MINIMO
+  string resultado = 5; // CONFORME | MAS_ESTRICTO | CONTRADICE
+  string fecha_utc = 6;
+}
+
+message ParametroNormativoDatos {
+  string parametro_id = 1;
+  string articulo_id = 2;
+  string codigo = 3;
+  int64 valor = 4;
+  string unidad = 5;
+  string vigente_desde = 6; // AAAA-MM-DD
+  string vigente_hasta = 7; // AAAA-MM-DD o vacío
+  string registrado_en_utc = 8;
+  string parametro_anterior_cerrado_id = 9;
+  ValidacionJerarquicaDatos validacion_jerarquica = 10;
+}
+
+message VersionarParametroNormativoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string codigo = 2;
+  int64 valor = 3;
+  string unidad = 4;
+  string vigente_desde = 5; // AAAA-MM-DD
+  string articulo_id = 6;
+  string parametro_superior_id = 7;
+  string sentido_validacion = 8; // MAXIMO | MINIMO
+}
+
+message ParametroNormativoRespuesta {
+  bool exito = 1;
+  ParametroNormativoDatos parametro = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message TasaMaximaSegmentoDatos {
+  string tasa_maxima_id = 1;
+  string segmento_id = 2;
+  string codigo_segmento = 3;
+  string norma_id = 4;
+  int64 tasa_efectiva_maxima_millonesimas = 5;
+  string vigente_desde = 6; // AAAA-MM-DD
+  string vigente_hasta = 7;
+  string registrado_en_utc = 8;
+  string tasa_anterior_cerrada_id = 9;
+}
+
+message FijarTasaMaximaSegmentoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string segmento_id = 2;
+  int64 tasa_efectiva_maxima_millonesimas = 3;
+  string vigente_desde = 4; // AAAA-MM-DD
+  string norma_id = 5;
+  string articulo_id = 6;
+}
+
+message TasaMaximaRespuesta {
+  bool exito = 1;
+  TasaMaximaSegmentoDatos tasa_maxima = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message TerritorioAlivioDatos {
+  string provincia_id = 1;
+  string canton_id = 2;
+  string parroquia_id = 3;
+}
+
+message MedidaAlivioDatos {
+  string medida_id = 1;
+  string norma_id = 2;
+  string codigo_reporte = 3;
+  string aplicable_desde = 4; // AAAA-MM-DD
+  string aplicable_hasta = 5;
+  string reportar_hasta = 6;
+  repeated TerritorioAlivioDatos territorios = 7;
+}
+
+message RegistrarMedidaAlivioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string norma_id = 2;
+  string codigo_reporte = 3;
+  string aplicable_desde = 4; // AAAA-MM-DD
+  string aplicable_hasta = 5;
+  string reportar_hasta = 6;
+  repeated TerritorioAlivioDatos territorios = 7;
+}
+
+message MedidaAlivioRespuesta {
+  bool exito = 1;
+  MedidaAlivioDatos medida = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message VersionRequisitoCargoDatos {
+  string requisito_id = 1;
+  string grupo_id = 2;
+  string cargo = 3;
+  string requisito = 4;
+  string articulo_id = 5;
+  string vigente_desde = 6; // AAAA-MM-DD
+  string vigente_hasta = 7;
+  string registrado_en_utc = 8;
+  string requisito_anterior_cerrado_id = 9;
+}
+
+message VersionarRequisitoCargoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string grupo_id = 2;
+  string cargo = 3;
+  string requisito = 4;
+  string vigente_desde = 5; // AAAA-MM-DD
+  string articulo_id = 6;
+}
+
+message RequisitoCargoRespuesta {
+  bool exito = 1;
+  VersionRequisitoCargoDatos requisito = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message FeriadoDatos {
+  string feriado_id = 1;
+  string fecha = 2; // AAAA-MM-DD
+  string nombre = 3;
+  string ambito = 4; // NACIONAL | LOCAL
+  string vigente_desde = 5; // AAAA-MM-DD
+  string vigente_hasta = 6;
+  string norma_id = 7;
+  string feriado_anterior_cerrado_id = 8;
+}
+
+message RegistrarFeriadoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha = 2; // AAAA-MM-DD
+  string nombre = 3;
+  string ambito = 4; // NACIONAL | LOCAL
+  string vigente_desde = 5; // AAAA-MM-DD
+  string vigente_hasta = 6;
+  string norma_id = 7;
+}
+
+message CorregirFeriadoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string feriado_anterior_id = 2;
+  string nueva_fecha = 3; // AAAA-MM-DD
+  string nuevo_nombre = 4;
+  string nuevo_ambito = 5; // NACIONAL | LOCAL
+  string nuevo_vigente_desde = 6; // AAAA-MM-DD
+  string nuevo_vigente_hasta = 7;
+  string nueva_norma_id = 8;
+  string fecha_cierre_anterior = 9;
+}
+
+message DarDeBajaFeriadoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string feriado_id = 2;
+  string vigente_hasta = 3; // AAAA-MM-DD
+}
+
+message FeriadoRespuesta {
+  bool exito = 1;
+  FeriadoDatos feriado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarParametrosNormativosSolicitud {
+  string codigo = 1;
+  bool solo_vigentes = 2;
+  string fecha_consulta = 3; // AAAA-MM-DD opcional
+}
+
+message ConsultarParametrosNormativosRespuesta {
+  bool exito = 1;
+  repeated ParametroNormativoDatos parametros = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarCalendarioFeriadosSolicitud {
+  optional int32 anio = 1;
+  bool solo_vigentes = 2;
+  string fecha_referencia = 3; // AAAA-MM-DD opcional
+}
+
+message ConsultarCalendarioFeriadosRespuesta {
+  bool exito = 1;
+  repeated FeriadoDatos feriados = 2;
+  string fecha_referencia = 3;
+  bool requiere_aviso_anio_siguiente = 4;
+  string mensaje_aviso_anio_siguiente = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
+// Contrato del módulo D12 · Normas y parámetros (SCRUM-38 · CU-D12.1, SCRUM-65 · CU-D12.3 y SCRUM-63 · CU-D12.5).
 service ServicioNormasYParametros {
   rpc DefinirProductoAhorro (DefinirProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc ActivarProductoAhorro (ActivarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
@@ -208,4 +406,13 @@ service ServicioNormasYParametros {
   rpc ConfigurarCanalPago (ConfigurarCanalPagoSolicitud) returns (ConfigurarCanalPagoRespuesta);
   rpc ValidarDescuentoRolPagos (ValidarDescuentoRolPagosSolicitud) returns (ValidarDescuentoRolPagosRespuesta);
   rpc ConsultarCanalesPago (ConsultarCanalesPagoSolicitud) returns (ConsultarCanalesPagoRespuesta);
+  rpc VersionarParametroNormativo (VersionarParametroNormativoSolicitud) returns (ParametroNormativoRespuesta);
+  rpc FijarTasaMaximaSegmento (FijarTasaMaximaSegmentoSolicitud) returns (TasaMaximaRespuesta);
+  rpc RegistrarMedidaAlivio (RegistrarMedidaAlivioSolicitud) returns (MedidaAlivioRespuesta);
+  rpc VersionarRequisitoCargo (VersionarRequisitoCargoSolicitud) returns (RequisitoCargoRespuesta);
+  rpc RegistrarFeriado (RegistrarFeriadoSolicitud) returns (FeriadoRespuesta);
+  rpc CorregirFeriado (CorregirFeriadoSolicitud) returns (FeriadoRespuesta);
+  rpc DarDeBajaFeriado (DarDeBajaFeriadoSolicitud) returns (FeriadoRespuesta);
+  rpc ConsultarParametrosNormativos (ConsultarParametrosNormativosSolicitud) returns (ConsultarParametrosNormativosRespuesta);
+  rpc ConsultarCalendarioFeriados (ConsultarCalendarioFeriadosSolicitud) returns (ConsultarCalendarioFeriadosRespuesta);
 }
