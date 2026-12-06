@@ -25,7 +25,9 @@ public sealed class ModuloTesoreriaEInversiones : IModuloServicio
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
         servicios.AddScoped<IEntidadSfnRepositorio, EntidadSfnRepositorio>();
         servicios.AddScoped<ICuentaInstitucionalRepositorio, CuentaInstitucionalRepositorio>();
+        servicios.AddScoped<IInversionRepositorio, InversionRepositorio>();
         servicios.AddScoped<ServicioConciliarCuentaBancaria>();
+        servicios.AddScoped<ServicioRegistrarInversion>();
     }
 
     /// <inheritdoc />

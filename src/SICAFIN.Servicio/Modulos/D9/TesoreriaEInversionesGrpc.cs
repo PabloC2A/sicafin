@@ -9,17 +9,20 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.D9;
 
 /// <summary>
-/// Adaptador gRPC del módulo D9 Tesorería e inversiones (<c>SCRUM-98 / CU-D9.1</c>);
+/// Adaptador gRPC del módulo D9 Tesorería e inversiones (<c>SCRUM-98 / SCRUM-122</c>);
 /// traduce los mensajes de transporte y delega en <see cref="ServicioConciliarCuentaBancaria"/>
-/// sin acoplarse a <c>SICAFIN.Dominio</c>.
+/// y <see cref="ServicioRegistrarInversion"/> sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
 public sealed class TesoreriaEInversionesGrpc(
-    ServicioConciliarCuentaBancaria servicio)
+    ServicioConciliarCuentaBancaria servicio,
+    ServicioRegistrarInversion? servicioInversion = null)
     : ServicioTesoreriaEInversiones.ServicioTesoreriaEInversionesBase
 {
     private readonly ServicioConciliarCuentaBancaria _servicio =
         servicio ?? throw new ArgumentNullException(nameof(servicio));
+
+    private readonly ServicioRegistrarInversion? _servicioInversion = servicioInversion;
 
     /// <summary>Registra una entidad financiera o actualiza su tipo y código (<c>SCRUM-98 CA-2/CA-3</c>).</summary>
     public override async Task<RegistrarOActualizarEntidadSfnRespuesta> RegistrarOActualizarEntidadSfn(
@@ -330,6 +333,175 @@ public sealed class TesoreriaEInversionesGrpc(
         };
     }
 
+    /// <summary>Registra y contabiliza una inversión financiera institucional (<c>SCRUM-122 / CU-D9.2</c>).</summary>
+    public override async Task<RegistrarInversionRespuesta> RegistrarInversion(
+        RegistrarInversionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioInversion is null)
+        {
+            return FalloRegistrarInversion("E-TES-SERVICIO-NO-DISPONIBLE", "El servicio de registro de inversiones no está configurado.", true);
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloRegistrarInversion("E-COM-COMANDO-ID", "El identificador del comando no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearUuid(request.EntidadSfnId, out var entidadSfnId))
+        {
+            return FalloRegistrarInversion("E-TES-INVERSION-DATOS", "El identificador de la entidad financiera no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearFechaOpcional(request.Apertura, out var apertura))
+        {
+            return FalloRegistrarInversion("E-TES-INVERSION-DATOS", "La fecha de apertura debe tener formato ISO AAAA-MM-DD.", false);
+        }
+
+        if (!IntentarParsearFechaOpcional(request.Vencimiento, out var vencimiento))
+        {
+            return FalloRegistrarInversion("E-TES-INVERSION-DATOS", "La fecha de vencimiento debe tener formato ISO AAAA-MM-DD.", false);
+        }
+
+        if (!IntentarParsearUuidOpcional(request.CuentaContableId, out var cuentaContableId))
+        {
+            return FalloRegistrarInversion("E-TES-INVERSION-DATOS", "El identificador de la cuenta contable no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearUuidOpcional(request.ResolucionId, out var resolucionId))
+        {
+            return FalloRegistrarInversion("E-TES-INVERSION-DATOS", "El identificador de la resolución no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearUuidOpcional(request.SolicitudAprobacionId, out var solicitudAprobacionId))
+        {
+            return FalloRegistrarInversion("E-TES-INVERSION-DATOS", "El identificador de la solicitud de aprobación no tiene el formato UUID requerido.", false);
+        }
+
+        if (!IntentarParsearUuidOpcional(request.TipoTransaccionId, out var tipoTransaccionId))
+        {
+            return FalloRegistrarInversion("E-TES-INVERSION-DATOS", "El identificador del tipo de transacción no tiene el formato UUID requerido.", false);
+        }
+
+        var comando = new RegistrarInversionComando(
+            comandoId,
+            entidadSfnId,
+            request.Tipo,
+            request.Monto?.Centavos ?? 0L,
+            request.Tasa?.Millonesimas ?? 0L,
+            apertura,
+            request.PlazoDias > 0 ? request.PlazoDias : null,
+            vencimiento,
+            request.BaseDias > 0 ? request.BaseDias : null,
+            string.IsNullOrWhiteSpace(request.PeriodicidadPagoInteres) ? null : request.PeriodicidadPagoInteres,
+            cuentaContableId,
+            resolucionId,
+            solicitudAprobacionId,
+            tipoTransaccionId,
+            string.IsNullOrWhiteSpace(request.Glosa) ? null : request.Glosa,
+            string.IsNullOrWhiteSpace(request.DocumentoSoporte) ? null : request.DocumentoSoporte);
+
+        var respuesta = await _servicioInversion
+            .RegistrarInversion(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloRegistrarInversion(
+                respuesta.Error?.Codigo ?? "E-TES-INVERSION-DATOS",
+                respuesta.Error?.Mensaje ?? "No se pudo registrar la inversión.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        return new RegistrarInversionRespuesta
+        {
+            Exito = true,
+            Inversion = MapearInversion(respuesta.Datos),
+        };
+    }
+
+    /// <summary>Consulta en solo lectura una inversión financiera registrada (<c>SCRUM-122</c>).</summary>
+    public override async Task<ConsultarInversionRespuesta> ConsultarInversion(
+        ConsultarInversionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioInversion is null)
+        {
+            return FalloConsultarInversion("E-TES-SERVICIO-NO-DISPONIBLE", "El servicio de registro de inversiones no está configurado.", true);
+        }
+
+        if (!IntentarParsearUuid(request.InversionId, out var inversionId))
+        {
+            return FalloConsultarInversion("E-TES-INVERSION-DATOS", "El identificador de la inversión no tiene el formato UUID requerido.", false);
+        }
+
+        var respuesta = await _servicioInversion
+            .ConsultarInversion(inversionId, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloConsultarInversion(
+                respuesta.Error?.Codigo ?? "E-TES-INVERSION-NO-ENCONTRADA",
+                respuesta.Error?.Mensaje ?? "No se pudo consultar la inversión.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        return new ConsultarInversionRespuesta
+        {
+            Exito = true,
+            Inversion = MapearInversion(respuesta.Datos),
+        };
+    }
+
+    private static InversionContrato MapearInversion(InversionDto datos)
+    {
+        var contrato = new InversionContrato
+        {
+            InversionId = datos.InversionId.ToString("D"),
+            EntidadSfnId = datos.EntidadSfnId.ToString("D"),
+            CodigoEntidad = datos.CodigoEntidad,
+            TipoEntidad = datos.TipoEntidad,
+            Tipo = datos.Tipo,
+            Monto = new Dinero { Centavos = datos.MontoCentavos },
+            Tasa = new Tasa { Millonesimas = datos.TasaMillonesimas },
+            Apertura = datos.Apertura.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Vencimiento = datos.Vencimiento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            PlazoDias = datos.PlazoDias,
+            Estado = datos.Estado,
+            BaseDias = datos.BaseDias,
+            PeriodicidadPagoInteres = datos.PeriodicidadPagoInteres,
+            InteresDevengado = new Dinero { Centavos = datos.InteresDevengadoCentavos },
+            RetencionIr = new Dinero { Centavos = datos.RetencionIrCentavos },
+            RendimientoProyectado = new Dinero { Centavos = datos.RendimientoProyectadoCentavos },
+            CuentaContableId = datos.CuentaContableId?.ToString("D") ?? string.Empty,
+            AsientoId = datos.AsientoId?.ToString("D") ?? string.Empty,
+            TransaccionId = datos.TransaccionId?.ToString("D") ?? string.Empty,
+            Comprobante = datos.Comprobante ?? string.Empty,
+            NumeroAsiento = datos.NumeroAsiento ?? string.Empty,
+            ResolucionId = datos.ResolucionId?.ToString("D") ?? string.Empty,
+        };
+
+        foreach (var cuota in datos.Cronograma)
+        {
+            contrato.Cronograma.Add(new CuotaCronogramaInversionContrato
+            {
+                NumeroCuota = cuota.NumeroCuota,
+                FechaPago = cuota.FechaPago.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                DiasPeriodo = cuota.DiasPeriodo,
+                RendimientoEstimado = new Dinero { Centavos = cuota.RendimientoEstimadoCentavos },
+            });
+        }
+
+        return contrato;
+    }
+
     private static ConciliacionBancariaContrato MapearConciliacion(ConciliacionBancariaDto datos)
     {
         var contrato = new ConciliacionBancariaContrato
@@ -393,6 +565,24 @@ public sealed class TesoreriaEInversionesGrpc(
             DateTimeStyles.None,
             out fecha);
 
+    private static bool IntentarParsearFechaOpcional(string? texto, out DateOnly? fecha)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            fecha = null;
+            return true;
+        }
+
+        if (IntentarParsearFecha(texto, out var parsed))
+        {
+            fecha = parsed;
+            return true;
+        }
+
+        fecha = null;
+        return false;
+    }
+
     private static Error CrearError(string codigo, string mensaje, bool esTecnico) =>
         new()
         {
@@ -414,5 +604,11 @@ public sealed class TesoreriaEInversionesGrpc(
         new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
 
     private static ConsultarConciliacionBancariaRespuesta FalloConsultar(string codigo, string mensaje, bool esTecnico) =>
+        new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
+
+    private static RegistrarInversionRespuesta FalloRegistrarInversion(string codigo, string mensaje, bool esTecnico) =>
+        new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
+
+    private static ConsultarInversionRespuesta FalloConsultarInversion(string codigo, string mensaje, bool esTecnico) =>
         new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
 }

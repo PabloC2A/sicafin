@@ -167,11 +167,87 @@ message ConsultarConciliacionBancariaRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Servicio gRPC del módulo D9 Tesorería e inversiones (SCRUM-98 / CU-D9.1).
+// Cuota estimada del cronograma de pago de rendimientos (SCRUM-122 CA-3/CA-4).
+message CuotaCronogramaInversionContrato {
+  int32 numero_cuota = 1;
+  string fecha_pago = 2;
+  int32 dias_periodo = 3;
+  sicafin.comun.v1.Dinero rendimiento_estimado = 4;
+}
+
+// Solicitud para registrar una inversión financiera institucional (SCRUM-122 / CU-D9.2).
+message RegistrarInversionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string entidad_sfn_id = 2;
+  string tipo = 3;
+  sicafin.comun.v1.Dinero monto = 4;
+  sicafin.comun.v1.Tasa tasa = 5;
+  string apertura = 6;
+  int32 plazo_dias = 7;
+  string vencimiento = 8;
+  int32 base_dias = 9;
+  string periodicidad_pago_interes = 10;
+  string cuenta_contable_id = 11;
+  string resolucion_id = 12;
+  string solicitud_aprobacion_id = 13;
+  string tipo_transaccion_id = 14;
+  string glosa = 15;
+  string documento_soporte = 16;
+}
+
+// Proyección de una inversión financiera registrada.
+message InversionContrato {
+  string inversion_id = 1;
+  string entidad_sfn_id = 2;
+  string codigo_entidad = 3;
+  string tipo_entidad = 4;
+  string tipo = 5;
+  sicafin.comun.v1.Dinero monto = 6;
+  sicafin.comun.v1.Tasa tasa = 7;
+  string apertura = 8;
+  string vencimiento = 9;
+  int32 plazo_dias = 10;
+  string estado = 11;
+  int32 base_dias = 12;
+  string periodicidad_pago_interes = 13;
+  sicafin.comun.v1.Dinero interes_devengado = 14;
+  sicafin.comun.v1.Dinero retencion_ir = 15;
+  sicafin.comun.v1.Dinero rendimiento_proyectado = 16;
+  string cuenta_contable_id = 17;
+  string asiento_id = 18;
+  string transaccion_id = 19;
+  string comprobante = 20;
+  string numero_asiento = 21;
+  string resolucion_id = 22;
+  repeated CuotaCronogramaInversionContrato cronograma = 23;
+}
+
+// Respuesta del registro de una inversión financiera.
+message RegistrarInversionRespuesta {
+  bool exito = 1;
+  InversionContrato inversion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud de lectura de una inversión financiera registrada.
+message ConsultarInversionSolicitud {
+  string inversion_id = 1;
+}
+
+// Respuesta de consulta de una inversión financiera.
+message ConsultarInversionRespuesta {
+  bool exito = 1;
+  InversionContrato inversion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Servicio gRPC del módulo D9 Tesorería e inversiones (SCRUM-98 / SCRUM-122).
 service ServicioTesoreriaEInversiones {
   rpc RegistrarOActualizarEntidadSfn (RegistrarOActualizarEntidadSfnSolicitud) returns (RegistrarOActualizarEntidadSfnRespuesta);
   rpc RegistrarCuentaInstitucional (RegistrarCuentaInstitucionalSolicitud) returns (RegistrarCuentaInstitucionalRespuesta);
   rpc RegistrarMovimientosBancarios (RegistrarMovimientosBancariosSolicitud) returns (RegistrarMovimientosBancariosRespuesta);
   rpc ConciliarCuentaBancaria (ConciliarCuentaBancariaSolicitud) returns (ConciliarCuentaBancariaRespuesta);
   rpc ConsultarConciliacionBancaria (ConsultarConciliacionBancariaSolicitud) returns (ConsultarConciliacionBancariaRespuesta);
+  rpc RegistrarInversion (RegistrarInversionSolicitud) returns (RegistrarInversionRespuesta);
+  rpc ConsultarInversion (ConsultarInversionSolicitud) returns (ConsultarInversionRespuesta);
 }
