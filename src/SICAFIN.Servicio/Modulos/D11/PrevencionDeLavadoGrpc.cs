@@ -17,7 +17,8 @@ public sealed partial class PrevencionDeLavadoGrpc(
     ConsultaSql? consultas = null,
     ServicioAplicarDebidaDiligencia? debidaDiligencia = null,
     ServicioControlLavadoEnEfectivo? controlLavado = null,
-    ServicioAnalizarAlerta? analizarAlerta = null)
+    ServicioAnalizarAlerta? analizarAlerta = null,
+    ServicioGenerarROSYRegistrarSuEnvioManual? generarRos = null)
     : ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoBase
 {
     public override async Task<MantenerElementoDeLavadoRespuesta> MantenerElementoDeLavado(
@@ -382,6 +383,98 @@ public sealed partial class PrevencionDeLavadoGrpc(
         return salida;
     }
 
+    public override async Task<ReporteRosRespuesta> ReportarRos(
+        ReportarRosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverGenerarRos();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        DateOnly? fechaConocimiento = string.IsNullOrWhiteSpace(request.FechaConocimiento)
+            ? null
+            : ParsearFecha(request.FechaConocimiento);
+
+        var comando = new ReportarRosComando(
+            comandoId,
+            ParsearGuidOpcional(request.AlertaLavadoId),
+            fechaConocimiento,
+            ParsearGuidOpcional(request.SesionComiteId),
+            ParsearGuidOpcional(request.ReporteEmitidoId),
+            ParsearGuidOpcional(request.ContraparteId),
+            ParsearGuidOpcional(request.SenalId),
+            request.Monto?.Centavos ?? 0,
+            string.IsNullOrWhiteSpace(request.MotivoManual) ? null : request.MotivoManual,
+            string.IsNullOrWhiteSpace(request.AnalisisManual) ? null : request.AnalisisManual);
+
+        var respuesta = await servicio.ReportarRosParaServicio(comando, context.CancellationToken).ConfigureAwait(false);
+        return MapearRespuestaRos(respuesta);
+    }
+
+    public override async Task<ReporteRosRespuesta> RegistrarEnvioRos(
+        RegistrarEnvioRosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverGenerarRos();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.RosId, "D", out var rosId);
+
+        var comando = new RegistrarEnvioRosComando(
+            comandoId,
+            rosId,
+            ParsearFecha(request.FechaEnvio),
+            request.NumeroUafe,
+            ParsearGuidOpcional(request.SesionComiteId));
+
+        var respuesta = await servicio.RegistrarEnvioRosParaServicio(comando, context.CancellationToken).ConfigureAwait(false);
+        return MapearRespuestaRos(respuesta);
+    }
+
+    public override async Task<ConsultarReportesRosRespuesta> ConsultarReportesRos(
+        ConsultarReportesRosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverGenerarRos();
+        bool? soloPendientes = request.FiltroEnvio?.Trim().ToUpperInvariant() switch
+        {
+            "PENDIENTE" => true,
+            "ENVIADO" => false,
+            _ => null,
+        };
+
+        var respuesta = await servicio.ConsultarReportesRosParaServicio(
+            new ConsultarReportesRosConsulta(soloPendientes),
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new ConsultarReportesRosRespuesta { Error = MapearError(respuesta.Error) };
+        }
+
+        var salida = new ConsultarReportesRosRespuesta { Exito = true };
+        salida.Reportes.AddRange(respuesta.Datos!.Select(static r => new ReporteRosResumenContrato
+        {
+            RosId = r.RosId.ToString("D"),
+            AlertaLavadoId = r.AlertaLavadoId.ToString("D"),
+            OficialId = r.OficialId.ToString("D"),
+            FechaConocimiento = r.FechaConocimiento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            FechaEnvio = r.FechaEnvio?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+            NumeroUafe = r.NumeroUafe ?? string.Empty,
+            SesionComiteId = r.SesionComiteId?.ToString("D") ?? string.Empty,
+            ReporteEmitidoId = r.ReporteEmitidoId?.ToString("D") ?? string.Empty,
+            Enviado = r.Enviado,
+            ModoEnvio = r.ModoEnvio,
+        }));
+        return salida;
+    }
+
     private ServicioAplicarDebidaDiligencia ResolverDebidaDiligencia() =>
         debidaDiligencia ?? throw new InvalidOperationException(
             "El servicio de aplicación de debida diligencia no fue configurado en el adaptador gRPC.");
@@ -393,6 +486,40 @@ public sealed partial class PrevencionDeLavadoGrpc(
     private ServicioAnalizarAlerta ResolverAnalizarAlerta() =>
         analizarAlerta ?? throw new InvalidOperationException(
             "El servicio de aplicación de análisis de alertas no fue configurado en el adaptador gRPC.");
+
+    private ServicioGenerarROSYRegistrarSuEnvioManual ResolverGenerarRos() =>
+        generarRos ?? throw new InvalidOperationException(
+            "El servicio de aplicación de generación y registro manual de ROS no fue configurado en el adaptador gRPC.");
+
+    private static ReporteRosRespuesta MapearRespuestaRos(RespuestaAplicacion<ReporteRosDto> respuesta)
+    {
+        if (respuesta.EsFallo)
+        {
+            return new ReporteRosRespuesta { Error = MapearError(respuesta.Error) };
+        }
+
+        var datos = respuesta.Datos!;
+        return new ReporteRosRespuesta
+        {
+            Exito = true,
+            RosId = datos.RosId.ToString("D"),
+            AlertaLavadoId = datos.AlertaLavadoId.ToString("D"),
+            OficialId = datos.OficialId.ToString("D"),
+            FechaConocimiento = datos.FechaConocimiento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            FechaLimiteEnvio = datos.FechaLimiteEnvio.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            PlazoRosDiasTermino = datos.PlazoRosDiasTermino,
+            FechaEnvio = datos.FechaEnvio?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+            NumeroUafe = datos.NumeroUafe ?? string.Empty,
+            SesionComiteId = datos.SesionComiteId?.ToString("D") ?? string.Empty,
+            ReporteEmitidoId = datos.ReporteEmitidoId?.ToString("D") ?? string.Empty,
+            Enviado = datos.Enviado,
+            DentroDePlazo = datos.DentroDePlazo ?? false,
+            ModoEnvio = datos.ModoEnvio,
+            NombreArchivoSugerido = datos.NombreArchivoSugerido,
+            Sha256Archivo = datos.Sha256Archivo,
+            ContenidoExpediente = datos.ContenidoExpediente,
+        };
+    }
 
     private static AnalizarAlertaRespuesta MapearRespuestaAlerta(RespuestaAplicacion<AlertaAnalizadaDto> respuesta)
     {

@@ -283,6 +283,75 @@ public sealed class AlertaLavado
             OficialId);
     }
 
+    /// <summary>
+    /// Crea una alerta manual cerrada con decisión <c>REPORTAR</c> cuando el oficial identifica
+    /// un patrón sospechoso que no disparó alerta automática (<c>SCRUM-91</c>, <c>CA-4</c>, <c>DEC-43</c>, <c>N-09</c>).
+    /// </summary>
+    public static Resultado<AlertaLavado> CrearManualCerradaParaReportar(
+        Guid alertaLavadoId,
+        Guid? contraparteId,
+        Guid senalId,
+        Guid? transaccionId,
+        DateOnly fecha,
+        Dinero monto,
+        string? motivo,
+        string? analisis,
+        Guid oficialId)
+    {
+        var pendiente = CrearPendiente(
+            alertaLavadoId,
+            contraparteId,
+            senalId,
+            transaccionId,
+            fecha,
+            monto,
+            motivo,
+            oficialId);
+        if (pendiente.EsFallo)
+        {
+            return pendiente.Error;
+        }
+
+        return pendiente.Valor.Cerrar(DecisionReportar, analisis ?? motivo, fecha);
+    }
+
+    /// <summary>
+    /// Genera el <see cref="ReporteRos"/> a partir de una alerta cerrada con decisión <c>REPORTAR</c>
+    /// (<c>CU-D11.3</c>, <c>SCRUM-91</c>, <c>DEC-43</c>).
+    /// </summary>
+    public Resultado<ReporteRos> Reportar(
+        Guid rosId,
+        DateOnly fechaConocimiento,
+        int plazoRosDiasTermino,
+        Guid? sesionComiteId = null,
+        Guid? reporteEmitidoId = null,
+        bool requiereAprobacionComite = false)
+    {
+        if (Estado != EstadoCerrada || Decision != DecisionReportar)
+        {
+            return Error.Funcional(
+                ReporteRos.CodigoErrorPrecondicion,
+                "Solo se puede generar un ROS desde una alerta cerrada con la decisión de REPORTAR.");
+        }
+
+        if (fechaConocimiento < Fecha)
+        {
+            return Error.Funcional(
+                ReporteRos.CodigoErrorDatos,
+                "La fecha de conocimiento del comité no puede ser anterior a la fecha de la alerta.");
+        }
+
+        return ReporteRos.Crear(
+            rosId,
+            AlertaLavadoId,
+            fechaConocimiento,
+            OficialId,
+            plazoRosDiasTermino,
+            sesionComiteId,
+            reporteEmitidoId,
+            requiereAprobacionComite);
+    }
+
     /// <summary>Reconstituye una alerta persistida desde <c>pla_alerta_lavado</c>.</summary>
     public static AlertaLavado Reconstituir(
         Guid alertaLavadoId,

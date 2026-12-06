@@ -352,6 +352,75 @@ message ConsultarAlertasLavadoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+// CU-D11.3 (SCRUM-91): generar ROS local y registrar constancia de envío manual (DEC-43).
+message ReportarRosSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string alerta_lavado_id = 2;
+  // Formato opcional yyyy-MM-dd; si se omite se usa la fecha operativa abierta.
+  string fecha_conocimiento = 3;
+  string sesion_comite_id = 4;
+  string reporte_emitido_id = 5;
+  string contraparte_id = 6;
+  string senal_id = 7;
+  sicafin.comun.v1.Dinero monto = 8;
+  string motivo_manual = 9;
+  string analisis_manual = 10;
+}
+
+message RegistrarEnvioRosSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string ros_id = 2;
+  // Formato yyyy-MM-dd.
+  string fecha_envio = 3;
+  string numero_uafe = 4;
+  string sesion_comite_id = 5;
+}
+
+message ReporteRosRespuesta {
+  bool exito = 1;
+  string ros_id = 2;
+  string alerta_lavado_id = 3;
+  string oficial_id = 4;
+  string fecha_conocimiento = 5;
+  string fecha_limite_envio = 6;
+  int32 plazo_ros_dias_termino = 7;
+  string fecha_envio = 8;
+  string numero_uafe = 9;
+  string sesion_comite_id = 10;
+  string reporte_emitido_id = 11;
+  bool enviado = 12;
+  bool dentro_de_plazo = 13;
+  string modo_envio = 14;
+  string nombre_archivo_sugerido = 15;
+  string sha256_archivo = 16;
+  string contenido_expediente = 17;
+  sicafin.comun.v1.Error error = 18;
+}
+
+message ConsultarReportesRosSolicitud {
+  // Opcional: "PENDIENTE", "ENVIADO" o vacío para listar todos.
+  string filtro_envio = 1;
+}
+
+message ReporteRosResumenContrato {
+  string ros_id = 1;
+  string alerta_lavado_id = 2;
+  string oficial_id = 3;
+  string fecha_conocimiento = 4;
+  string fecha_envio = 5;
+  string numero_uafe = 6;
+  string sesion_comite_id = 7;
+  string reporte_emitido_id = 8;
+  bool enviado = 9;
+  string modo_envio = 10;
+}
+
+message ConsultarReportesRosRespuesta {
+  bool exito = 1;
+  repeated ReporteRosResumenContrato reportes = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
 service ServicioPrevencionDeLavado {
   rpc MantenerElementoDeLavado (MantenerElementoDeLavadoSolicitud) returns (MantenerElementoDeLavadoRespuesta);
   rpc ConsultarElementosDeLavado (ConsultarElementosDeLavadoSolicitud) returns (ConsultarElementosDeLavadoRespuesta);
@@ -362,4 +431,7 @@ service ServicioPrevencionDeLavado {
   rpc RevisarAlerta (RevisarAlertaSolicitud) returns (AnalizarAlertaRespuesta);
   rpc CerrarAlerta (CerrarAlertaSolicitud) returns (AnalizarAlertaRespuesta);
   rpc ConsultarAlertasLavado (ConsultarAlertasLavadoSolicitud) returns (ConsultarAlertasLavadoRespuesta);
+  rpc ReportarRos (ReportarRosSolicitud) returns (ReporteRosRespuesta);
+  rpc RegistrarEnvioRos (RegistrarEnvioRosSolicitud) returns (ReporteRosRespuesta);
+  rpc ConsultarReportesRos (ConsultarReportesRosSolicitud) returns (ConsultarReportesRosRespuesta);
 }
