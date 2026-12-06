@@ -45,4 +45,9 @@ public sealed class GrupoCaja
     /// <summary>Devuelve los requisitos del cargo vigentes en la fecha solicitada.</summary>
     public IReadOnlyList<RequisitoCargo> Requisitos(string cargo, DateOnly fecha) =>
         _requisitos.Where(r => r.GrupoId == GrupoId && r.Cargo == cargo && r.VigenteDesde <= fecha && (r.VigenteHasta is null || r.VigenteHasta >= fecha)).ToArray();
+
+    /// <summary>Indica si el cargo exige caución en este grupo a la fecha indicada (<c>CAUCION</c> en <c>reg_requisito_cargo</c>).</summary>
+    public bool ExigeCaucion(string? cargoNormativo, DateOnly fecha) =>
+        !string.IsNullOrWhiteSpace(cargoNormativo)
+        && Requisitos(cargoNormativo, fecha).Any(r => string.Equals(r.Requisito, "CAUCION", StringComparison.Ordinal));
 }

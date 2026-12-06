@@ -355,7 +355,162 @@ message VerificarRequisitoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Contrato gRPC del módulo D4 Gobierno (SCRUM-43 / CU-D4.3 y SCRUM-107 / CU-D4.2).
+// Cargo institucional permitido por gob_dignatario.cargo (CU-D4.1 / SCRUM-106).
+enum CargoDignatarioContrato {
+  CARGO_DIGNATARIO_NO_ESPECIFICADO = 0;
+  CARGO_DIGNATARIO_PRESIDENTE = 1;
+  CARGO_DIGNATARIO_VICEPRESIDENTE = 2;
+  CARGO_DIGNATARIO_SECRETARIO = 3;
+  CARGO_DIGNATARIO_VOCAL = 4;
+  CARGO_DIGNATARIO_REPRESENTANTE_ASAMBLEA = 5;
+  CARGO_DIGNATARIO_REPRESENTANTE_LEGAL = 6;
+  CARGO_DIGNATARIO_OFICIAL_CUMPLIMIENTO = 7;
+}
+
+// Calidad de ejercicio del dignatario en gob_dignatario.calidad (CU-D4.1).
+enum CalidadDignatarioContrato {
+  CALIDAD_DIGNATARIO_NO_ESPECIFICADA = 0;
+  CALIDAD_DIGNATARIO_PRINCIPAL = 1;
+  CALIDAD_DIGNATARIO_SUPLENTE = 2;
+}
+
+// Motivo normativo de cese en gob_dignatario.motivo_cese (CU-D4.1 Flujo 1a).
+enum MotivoCeseDignatarioContrato {
+  MOTIVO_CESE_NO_ESPECIFICADO = 0;
+  MOTIVO_CESE_FIN_PERIODO = 1;
+  MOTIVO_CESE_RENUNCIA = 2;
+  MOTIVO_CESE_REMOCION = 3;
+  MOTIVO_CESE_FALLECIMIENTO = 4;
+}
+
+// Modalidad de ejercicio del oficial de cumplimiento en pla_oficial_cumplimiento.modalidad (CU-D4.1 Flujo 3a).
+enum ModalidadOficialCumplimientoContrato {
+  MODALIDAD_OFICIAL_NO_ESPECIFICADA = 0;
+  MODALIDAD_OFICIAL_INTERNO = 1;
+  MODALIDAD_OFICIAL_TERCERIZADO = 2;
+}
+
+// Calidad de designación del oficial de cumplimiento en pla_oficial_cumplimiento.calidad (CU-D4.1 Flujo 3a).
+enum CalidadOficialCumplimientoContrato {
+  CALIDAD_OFICIAL_NO_ESPECIFICADA = 0;
+  CALIDAD_OFICIAL_TITULAR = 1;
+  CALIDAD_OFICIAL_TEMPORAL = 2;
+}
+
+// Evidencia de verificación de un requisito aportada en la posesión (CU-D4.1 / CU-D4.2).
+message VerificacionRequisitoPosesionContrato {
+  string requisito_id = 1;
+  bool cumple = 2;
+  string observacion = 3;
+  RespaldoRequisitoContrato respaldo = 4;
+}
+
+// Datos regulatorios para designar al oficial de cumplimiento (CU-D4.1 Flujo 3a).
+message DesignacionOficialCumplimientoContrato {
+  string resolucion_designacion_id = 1;
+  ModalidadOficialCumplimientoContrato modalidad = 2;
+  CalidadOficialCumplimientoContrato calidad = 3;
+  string numero_calificacion_seps = 4;
+  string fecha_calificacion_seps = 5;
+  string codigo_uafe = 6;
+  string contraparte_id = 7;
+  string persona_id = 8;
+  int32 horas_capacitacion_pla = 9;
+  string fecha_verificacion_impedimentos = 10;
+  string fecha_separacion_anterior = 11;
+  string archivo_informe_fin_anterior_id = 12;
+  string fecha_aviso_salida_seps_anterior = 13;
+  string archivo_aviso_salida_seps_anterior_id = 14;
+  string fecha_aviso_salida_uafe_anterior = 15;
+  string archivo_aviso_salida_uafe_anterior_id = 16;
+}
+
+// Solicitud para posesionar a un dignatario o designar al oficial de cumplimiento (CU-D4.1).
+message PosesionarDignatarioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string organo_id = 2;
+  string socio_id = 3;
+  CargoDignatarioContrato cargo = 4;
+  CalidadDignatarioContrato calidad = 5;
+  string fecha_posesion = 6;
+  string fecha_eleccion = 7;
+  optional int64 caucion_centavos = 8;
+  string resolucion_eleccion_id = 9;
+  repeated VerificacionRequisitoPosesionContrato verificaciones = 10;
+  DesignacionOficialCumplimientoContrato oficial_cumplimiento = 11;
+}
+
+// Acta de posesión emitida al completar la posesión del dignatario (CU-D4.1 paso 5).
+message ActaPosesionContrato {
+  string numero_acta = 1;
+  string fecha_posesion = 2;
+  string fecha_limite_registro_seps = 3;
+  string cargo = 4;
+  string calidad = 5;
+  string codigo_grupo = 6;
+  string texto_acta = 7;
+}
+
+// Proyección del dignatario posesionado u oficial de cumplimiento designado.
+message DignatarioPosesionadoContrato {
+  string dignatario_id = 1;
+  string organo_id = 2;
+  string socio_id = 3;
+  CargoDignatarioContrato cargo = 4;
+  CalidadDignatarioContrato calidad = 5;
+  string fecha_posesion = 6;
+  string fecha_limite_registro_seps = 7;
+  optional int64 caucion_centavos = 8;
+  string oficial_cumplimiento_id = 9;
+  string contraparte_id = 10;
+  string oficial_anterior_separado_id = 11;
+  string vigencia_calificacion_hasta = 12;
+  string fecha_limite_aviso_salida_oc = 13;
+  ActaPosesionContrato acta_posesion = 14;
+}
+
+// Respuesta de posesión de dignatario o designación de oficial de cumplimiento (CU-D4.1).
+message PosesionarDignatarioRespuesta {
+  bool exito = 1;
+  DignatarioPosesionadoContrato dignatario = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para registrar el cese de un dignatario en funciones (CU-D4.1 Flujo 1a).
+message CesarDignatarioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string organo_id = 2;
+  string dignatario_id = 3;
+  string fecha_cese = 4;
+  MotivoCeseDignatarioContrato motivo_cese = 5;
+  string archivo_informe_fin_id = 6;
+  string fecha_aviso_salida_seps = 7;
+  string archivo_aviso_salida_seps_id = 8;
+  string fecha_aviso_salida_uafe = 9;
+  string archivo_aviso_salida_uafe_id = 10;
+}
+
+// Proyección del cese de funciones del dignatario.
+message DignatarioCesadoContrato {
+  string dignatario_id = 1;
+  string organo_id = 2;
+  CargoDignatarioContrato cargo = 3;
+  string fecha_posesion = 4;
+  string fecha_cese = 5;
+  MotivoCeseDignatarioContrato motivo_cese = 6;
+  string oficial_cumplimiento_separado_id = 7;
+  string fecha_limite_aviso_salida_oc = 8;
+  string fecha_limite_designacion_reemplazo_oc = 9;
+}
+
+// Respuesta de cese de funciones de dignatario (CU-D4.1 Flujo 1a).
+message CesarDignatarioRespuesta {
+  bool exito = 1;
+  DignatarioCesadoContrato dignatario = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Contrato gRPC del módulo D4 Gobierno (SCRUM-43 / CU-D4.3, SCRUM-107 / CU-D4.2 y SCRUM-106 / CU-D4.1).
 service ServicioGobierno {
   rpc RegistrarOrgano (RegistrarOrganoSolicitud) returns (RegistrarOrganoRespuesta);
   rpc RegistrarSesion (RegistrarSesionSolicitud) returns (RegistrarSesionRespuesta);
@@ -364,4 +519,6 @@ service ServicioGobierno {
   rpc ConsultarSesionesYResoluciones (ConsultarSesionesYResolucionesSolicitud) returns (ConsultarSesionesYResolucionesRespuesta);
   rpc ConsultarRequisitosDignatario (ConsultarRequisitosDignatarioSolicitud) returns (ConsultarRequisitosDignatarioRespuesta);
   rpc VerificarRequisito (VerificarRequisitoSolicitud) returns (VerificarRequisitoRespuesta);
+  rpc PosesionarDignatario (PosesionarDignatarioSolicitud) returns (PosesionarDignatarioRespuesta);
+  rpc CesarDignatario (CesarDignatarioSolicitud) returns (CesarDignatarioRespuesta);
 }

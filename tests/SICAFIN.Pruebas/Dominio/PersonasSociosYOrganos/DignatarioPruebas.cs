@@ -96,6 +96,56 @@ public sealed class DignatarioPruebas
         Assert.True(dignatario.VerificarRequisito(Requisito("VOCAL"), false, Archivo(), Fecha, Guid.NewGuid(), observacion).EsExito);
         Assert.True(dignatario.VerificarRequisito(Requisito("VOCAL"), false, Archivo(), Fecha, Guid.NewGuid(), observacion + "a").EsFallo);
     }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-106")]
+    [Trait("Criterio", "SCRUM-106/CA-1")]
+    public void RegistrarCaucion_AceptaValorValidoYRechazaNegativoOCesado()
+    {
+        var organo = Organo.Crear(Guid.CreateVersion7(), TipoOrgano.Directivo, false, ModalidadAsamblea.Socios).Valor;
+        var dignatario = organo.Posesionar(Guid.CreateVersion7(), Guid.CreateVersion7(), "REPRESENTANTE_LEGAL", "PRINCIPAL", Fecha).Valor;
+
+        var ok = dignatario.RegistrarCaucion(Dinero.DeCentavos(500_000));
+        Assert.True(ok.EsExito);
+        Assert.Equal(500_000L, dignatario.Caucion?.Centavos);
+
+        var negativo = dignatario.RegistrarCaucion(Dinero.DeCentavos(-1));
+        Assert.True(negativo.EsFallo);
+        Assert.Equal("E-GOB-CAUCION-INVALIDA", negativo.Error.Codigo);
+
+        var cesado = organo.Cesar(dignatario, Fecha.AddDays(10), "RENUNCIA");
+        Assert.True(cesado.EsExito);
+        var trasCese = dignatario.RegistrarCaucion(Dinero.DeCentavos(100_000));
+        Assert.True(trasCese.EsFallo);
+        Assert.Equal("E-GOB-DIGNATARIO-CESADO", trasCese.Error.Codigo);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-106")]
+    [Trait("Criterio", "SCRUM-106/CA-1")]
+    public void CrearPosesion_RechazaCargoOrganoInvalidoYCalidadInvalida()
+    {
+        var organoDirectivo = Organo.Crear(Guid.CreateVersion7(), TipoOrgano.Directivo, false, ModalidadAsamblea.Socios).Valor;
+        var repAsambleaFueraDeGobierno = Dignatario.Crear(
+            Guid.CreateVersion7(),
+            organoDirectivo,
+            Guid.CreateVersion7(),
+            "REPRESENTANTE_ASAMBLEA",
+            "PRINCIPAL",
+            Fecha);
+        Assert.True(repAsambleaFueraDeGobierno.EsFallo);
+        Assert.Equal("E-GOB-CARGO-ORGANO", repAsambleaFueraDeGobierno.Error.Codigo);
+
+        var calidadInvalida = Dignatario.Crear(
+            Guid.CreateVersion7(),
+            organoDirectivo,
+            Guid.CreateVersion7(),
+            "VOCAL",
+            "HONORARIO",
+            Fecha);
+        Assert.True(calidadInvalida.EsFallo);
+        Assert.Equal("E-GOB-CALIDAD-INVALIDA", calidadInvalida.Error.Codigo);
+    }
     private static Dignatario CrearDignatario(string cargo, TipoOrgano tipo) =>
         Dignatario.Crear(Guid.NewGuid(), cargo, Organo.Crear(Guid.NewGuid(), tipo, false, ModalidadAsamblea.Socios).Valor).Valor;
 

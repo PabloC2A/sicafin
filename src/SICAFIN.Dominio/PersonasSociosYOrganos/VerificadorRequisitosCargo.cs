@@ -105,4 +105,52 @@ public sealed class VerificadorRequisitosCargo
             Principales: principales,
             Suplentes: suplentes);
     }
+
+    /// <summary>Indica si el dignatario cumple todos los requisitos vigentes exigibles a la fecha.</summary>
+    public static bool CumpleTodos(
+        Dignatario dignatario,
+        GrupoCaja grupo,
+        DateOnly fecha,
+        IEnumerable<VerificacionRequisito> verificaciones) =>
+        Pendientes(dignatario, grupo, fecha, verificaciones).Count == 0;
+
+    /// <summary>
+    /// Calcula la fecha límite contando días término desde <paramref name="fechaInicio"/>,
+    /// excluyendo fines de semana y los feriados vigentes en <c>reg_feriado</c>.
+    /// </summary>
+    public static Resultado<DateOnly> CalcularFechaLimiteDiasTermino(
+        DateOnly fechaInicio,
+        int diasTermino,
+        IReadOnlyCollection<DateOnly>? feriadosVigentes = null)
+    {
+        if (fechaInicio == default)
+        {
+            return Error.Funcional("E-GOB-FECHA-INVALIDA", "La fecha base para calcular el plazo es obligatoria.");
+        }
+
+        if (diasTermino <= 0)
+        {
+            return Error.Funcional("E-REG-PARAMETRO-INVALIDO", "El plazo en días término debe ser mayor a cero.");
+        }
+
+        var contados = 0;
+        var cursor = fechaInicio;
+        while (contados < diasTermino)
+        {
+            cursor = cursor.AddDays(1);
+            if (cursor.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            {
+                continue;
+            }
+
+            if (feriadosVigentes is not null && feriadosVigentes.Contains(cursor))
+            {
+                continue;
+            }
+
+            contados++;
+        }
+
+        return cursor;
+    }
 }

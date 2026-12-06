@@ -84,4 +84,20 @@ public sealed class VerificadorRequisitosCargoPruebas
 
         Assert.Equal(esperado, VerificadorRequisitosCargo.ComposicionCumple(organo, grupo, principales, suplentes));
     }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-106")]
+    [Trait("Criterio", "SCRUM-106/CA-1")]
+    public void CalcularFechaLimiteDiasTermino_DescuentaFinesDeSemanaYFeriados()
+    {
+        // Jueves 2026-11-26 + 5 días término, con viernes 2026-11-27 feriado:
+        // Vie 27 (feriado), Sáb 28, Dom 29 -> Lun 30 (1), Mar 1 (2), Mié 2 (3), Jue 3 (4), Vie 4 (5).
+        var inicio = new DateOnly(2026, 11, 26);
+        var feriados = new[] { new DateOnly(2026, 11, 27) };
+        var limite = VerificadorRequisitosCargo.CalcularFechaLimiteDiasTermino(inicio, 5, feriados);
+
+        Assert.True(limite.EsExito);
+        Assert.Equal(new DateOnly(2026, 12, 4), limite.Valor);
+        Assert.Equal("E-REG-PARAMETRO-INVALIDO", VerificadorRequisitosCargo.CalcularFechaLimiteDiasTermino(inicio, 0).Error.Codigo);
+    }
 }

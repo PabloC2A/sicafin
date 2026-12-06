@@ -14,29 +14,235 @@ public sealed record VerificacionRequisito(
     Guid ResponsableId,
     string? Observacion);
 
-/// <summary>Dignatario y correspondencia de requisitos de su cargo.</summary>
+/// <summary>Dignatario y correspondencia de requisitos de su cargo (<c>gob_dignatario</c>; <c>SCRUM-107</c>, extendido por <c>SCRUM-106</c>).</summary>
 public sealed class Dignatario
 {
-    private Dignatario(Guid dignatarioId, string cargo, Organo organo)
+    /// <summary>Límite físico superior en centavos permitido para <c>gob_dignatario.caucion</c>.</summary>
+    public const long MaximoCaucionCentavos = 999_999_999_999_999L;
+
+    private Dignatario(
+        Guid dignatarioId,
+        Guid socioId,
+        string cargo,
+        string calidad,
+        Organo organo,
+        DateOnly posesion,
+        DateOnly? cese,
+        string? motivoCese,
+        Dinero? caucion)
     {
         DignatarioId = dignatarioId;
+        SocioId = socioId;
         Cargo = cargo;
+        Calidad = calidad;
         Organo = organo;
+        Posesion = posesion;
+        Cese = cese;
+        MotivoCese = motivoCese;
+        Caucion = caucion;
     }
 
+    /// <summary>Identificador único del dignatario (<c>gob_dignatario.dignatario_id</c>).</summary>
     public Guid DignatarioId { get; }
+
+    /// <summary>Identificador del socio posesionado (<c>gob_dignatario.socio_id</c>).</summary>
+    public Guid SocioId { get; }
+
+    /// <summary>Cargo institucional ejercido (<c>gob_dignatario.cargo</c>).</summary>
     public string Cargo { get; }
+
+    /// <summary>Calidad de ejercicio: <c>PRINCIPAL</c> o <c>SUPLENTE</c>.</summary>
+    public string Calidad { get; }
+
+    /// <summary>Órgano institucional al que pertenece el dignatario.</summary>
     public Organo Organo { get; }
+
+    /// <summary>Fecha de posesión en el cargo (<c>gob_dignatario.posesion</c>).</summary>
+    public DateOnly Posesion { get; }
+
+    /// <summary>Fecha de cese de funciones cuando ya dejó el cargo.</summary>
+    public DateOnly? Cese { get; private set; }
+
+    /// <summary>Motivo normativo de cese (<c>FIN_PERIODO</c>, <c>RENUNCIA</c>, <c>REMOCION</c>, <c>FALLECIMIENTO</c>).</summary>
+    public string? MotivoCese { get; private set; }
+
+    /// <summary>Valor de caución registrado cuando aplica al cargo.</summary>
+    public Dinero? Caucion { get; private set; }
+
+    /// <summary>Indica si el dignatario continúa en funciones (<c>cese IS NULL</c>).</summary>
+    public bool EnFunciones => Cese is null;
 
     /// <summary>Construye la identidad y el cargo necesarios para verificar requisitos.</summary>
     public static Resultado<Dignatario> Crear(Guid dignatarioId, string cargo, Organo organo)
     {
-        if (dignatarioId == Guid.Empty || organo is null || cargo is not ("PRESIDENTE" or "VICEPRESIDENTE" or "SECRETARIO" or "VOCAL" or "REPRESENTANTE_ASAMBLEA" or "REPRESENTANTE_LEGAL" or "OFICIAL_CUMPLIMIENTO"))
+        if (dignatarioId == Guid.Empty || organo is null || !EsCargoPermitido(cargo))
         {
             return Error.Funcional("E-GOB-DIGNATARIO", "Los datos del dignatario no son válidos.");
         }
 
-        return new Dignatario(dignatarioId, cargo, organo);
+        return new Dignatario(
+            dignatarioId,
+            Guid.Empty,
+            cargo,
+            "PRINCIPAL",
+            organo,
+            default,
+            cese: null,
+            motivoCese: null,
+            caucion: null);
+    }
+
+    /// <summary>Crea una nueva posesión completa de dignatario validando cargo, calidad, órgano y caución opcional.</summary>
+    public static Resultado<Dignatario> Crear(
+        Guid dignatarioId,
+        Organo organo,
+        Guid socioId,
+        string? cargo,
+        string? calidad,
+        DateOnly fechaPosesion,
+        Dinero? caucion = null)
+    {
+        if (dignatarioId == Guid.Empty || socioId == Guid.Empty || organo is null || fechaPosesion == default)
+        {
+            return Error.Funcional("E-GOB-DIGNATARIO", "Los datos obligatorios de posesión del dignatario están incompletos.");
+        }
+
+        var cargoNormalizado = NormalizarCargo(cargo);
+        if (cargoNormalizado is null)
+        {
+            return Error.Funcional("E-GOB-CARGO-INVALIDO", "El cargo del dignatario no corresponde al catálogo permitido.");
+        }
+
+        if (cargoNormalizado == "REPRESENTANTE_ASAMBLEA" && organo.Tipo != TipoOrgano.Gobierno)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-ORGANO",
+                "El cargo REPRESENTANTE_ASAMBLEA solo puede posesionarse en el órgano de gobierno.");
+        }
+
+        var calidadNormalizada = NormalizarCalidad(calidad);
+        if (calidadNormalizada is null)
+        {
+            return Error.Funcional("E-GOB-CALIDAD-INVALIDA", "La calidad del dignatario debe ser PRINCIPAL o SUPLENTE.");
+        }
+
+        var dignatario = new Dignatario(
+            dignatarioId,
+            socioId,
+            cargoNormalizado,
+            calidadNormalizada,
+            organo,
+            fechaPosesion,
+            cese: null,
+            motivoCese: null,
+            caucion: null);
+
+        if (caucion is { } valorCaucion)
+        {
+            var registroCaucion = dignatario.RegistrarCaucion(valorCaucion);
+            if (registroCaucion.EsFallo)
+            {
+                return registroCaucion.Error;
+            }
+        }
+
+        return dignatario;
+    }
+
+    /// <summary>Reconstruye un dignatario persistido desde <c>gob_dignatario</c>.</summary>
+    public static Dignatario Reconstruir(
+        Guid dignatarioId,
+        Organo organo,
+        Guid socioId,
+        string cargo,
+        string calidad,
+        DateOnly posesion,
+        DateOnly? cese,
+        string? motivoCese,
+        Dinero? caucion)
+    {
+        ArgumentNullException.ThrowIfNull(organo);
+        return new(dignatarioId, socioId, cargo, calidad, organo, posesion, cese, motivoCese, caucion);
+    }
+
+    /// <summary>Normaliza y valida el texto de un cargo permitido por <c>gob_dignatario.cargo</c>.</summary>
+    public static string? NormalizarCargo(string? cargo)
+    {
+        var limpio = cargo?.Trim().ToUpperInvariant();
+        return limpio is not null && EsCargoPermitido(limpio) ? limpio : null;
+    }
+
+    /// <summary>Normaliza y valida el texto de la calidad (<c>PRINCIPAL</c> o <c>SUPLENTE</c>).</summary>
+    public static string? NormalizarCalidad(string? calidad) =>
+        (calidad?.Trim().ToUpperInvariant()) switch
+        {
+            "PRINCIPAL" => "PRINCIPAL",
+            "SUPLENTE" => "SUPLENTE",
+            _ => null,
+        };
+
+    /// <summary>Normaliza y valida el motivo de cese permitido por <c>gob_dignatario.motivo_cese</c>.</summary>
+    public static string? NormalizarMotivoCese(string? motivoCese) =>
+        (motivoCese?.Trim().ToUpperInvariant()) switch
+        {
+            "FIN_PERIODO" => "FIN_PERIODO",
+            "RENUNCIA" => "RENUNCIA",
+            "REMOCION" => "REMOCION",
+            "FALLECIMIENTO" => "FALLECIMIENTO",
+            _ => null,
+        };
+
+    private static bool EsCargoPermitido(string? cargo) =>
+        cargo is "PRESIDENTE" or "VICEPRESIDENTE" or "SECRETARIO" or "VOCAL"
+            or "REPRESENTANTE_ASAMBLEA" or "REPRESENTANTE_LEGAL" or "OFICIAL_CUMPLIMIENTO";
+
+    /// <summary>Registra o actualiza el valor de caución del dignatario en funciones.</summary>
+    public Resultado RegistrarCaucion(Dinero valor)
+    {
+        if (!EnFunciones)
+        {
+            return Error.Funcional(
+                "E-GOB-DIGNATARIO-CESADO",
+                "El dignatario ya cesó en sus funciones y no admite registro de caución.");
+        }
+
+        if (valor.Centavos < 0 || valor.Centavos > MaximoCaucionCentavos)
+        {
+            return Error.Funcional(
+                "E-GOB-CAUCION-INVALIDA",
+                "El valor de la caución debe ser mayor o igual a cero y estar dentro del límite permitido.");
+        }
+
+        Caucion = valor;
+        return Resultado.Exito();
+    }
+
+    /// <summary>Registra el cese de funciones del dignatario validando fecha y motivo normativo.</summary>
+    internal Resultado Cesar(DateOnly fechaCese, string? motivoCese)
+    {
+        if (!EnFunciones)
+        {
+            return Error.Funcional("E-GOB-DIGNATARIO-CESADO", "El dignatario ya cesó en sus funciones.");
+        }
+
+        if (fechaCese == default || fechaCese < Posesion)
+        {
+            return Error.Funcional(
+                "E-GOB-CESE-INVALIDO",
+                "La fecha de cese es obligatoria y no puede ser anterior a la fecha de posesión.");
+        }
+
+        var motivoNormalizado = NormalizarMotivoCese(motivoCese);
+        if (motivoNormalizado is null)
+        {
+            return Error.Funcional(
+                "E-GOB-MOTIVO-CESE",
+                "El motivo de cese debe ser FIN_PERIODO, RENUNCIA, REMOCION o FALLECIMIENTO.");
+        }
+
+        Cese = fechaCese;
+        MotivoCese = motivoNormalizado;
+        return Resultado.Exito();
     }
 
     /// <summary>
