@@ -231,9 +231,73 @@ message RegistrarConozcaRespuesta {
   sicafin.comun.v1.Error error = 14;
 }
 
+// SD-C2 (SCRUM-84): forma declarada en el formulario de licitud (pla_formulario_licitud.forma).
+enum FormaLicitudContrato {
+  FORMA_LICITUD_NO_ESPECIFICADA = 0;
+  FORMA_LICITUD_EFECTIVO = 1;
+  FORMA_LICITUD_TRANSFERENCIA = 2;
+}
+
+message DatosFormularioLicitudContrato {
+  string beneficiario_final = 1;
+  string origen_fondos = 2;
+  string destino_fondos = 3;
+  FormaLicitudContrato forma = 4;
+  string archivo_id = 5;
+}
+
+message EvaluarControlEfectivoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string socio_id = 2;
+  string persona_id = 3;
+  string tipo_transaccion_id = 4;
+  string codigo_tipo_transaccion = 5;
+  sicafin.comun.v1.Dinero monto_operacion = 6;
+  string descripcion_operacion = 7;
+  string cuenta_ahorro_id = 8;
+  bool evaluar_tope_resu = 9;
+}
+
+message EvaluarControlEfectivoRespuesta {
+  bool exito = 1;
+  bool permitida = 2;
+  bool requiere_formulario_licitud = 3;
+  string codigo_rechazo = 4;
+  string codigo_senal_pla = 5;
+  string alerta_lavado_id = 6;
+  sicafin.comun.v1.Dinero acumulado_ventana_efectivo = 7;
+  sicafin.comun.v1.Dinero acumulado_mes_efectivo = 8;
+  sicafin.comun.v1.Dinero efectivo_maximo_vigente = 9;
+  sicafin.comun.v1.Dinero umbral_licitud_vigente = 10;
+  int32 dias_acumulado_umbral = 11;
+  string mensaje = 12;
+  sicafin.comun.v1.Error error = 13;
+}
+
+message RegistrarFormularioLicitudSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string transaccion_id = 2;
+  string contraparte_id = 3;
+  DatosFormularioLicitudContrato formulario = 4;
+}
+
+message RegistrarFormularioLicitudRespuesta {
+  bool exito = 1;
+  string licitud_id = 2;
+  string transaccion_id = 3;
+  string contraparte_id = 4;
+  string periodo = 5;
+  sicafin.comun.v1.Dinero efectivo_acumulado_mes = 6;
+  string forma = 7;
+  string firmado_utc = 8;
+  sicafin.comun.v1.Error error = 9;
+}
+
 service ServicioPrevencionDeLavado {
   rpc MantenerElementoDeLavado (MantenerElementoDeLavadoSolicitud) returns (MantenerElementoDeLavadoRespuesta);
   rpc ConsultarElementosDeLavado (ConsultarElementosDeLavadoSolicitud) returns (ConsultarElementosDeLavadoRespuesta);
   rpc IniciarDiligencia (IniciarDiligenciaSolicitud) returns (IniciarDiligenciaRespuesta);
   rpc RegistrarConozca (RegistrarConozcaSolicitud) returns (RegistrarConozcaRespuesta);
+  rpc EvaluarControlEfectivo (EvaluarControlEfectivoSolicitud) returns (EvaluarControlEfectivoRespuesta);
+  rpc RegistrarFormularioLicitud (RegistrarFormularioLicitudSolicitud) returns (RegistrarFormularioLicitudRespuesta);
 }

@@ -15,7 +15,8 @@ namespace SICAFIN.Servicio.Modulos.D11;
 public sealed partial class PrevencionDeLavadoGrpc(
     ServicioMantenerListasFactoresYSenalesDeAlerta mantenimiento,
     ConsultaSql? consultas = null,
-    ServicioAplicarDebidaDiligencia? debidaDiligencia = null)
+    ServicioAplicarDebidaDiligencia? debidaDiligencia = null,
+    ServicioControlLavadoEnEfectivo? controlLavado = null)
     : ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoBase
 {
     public override async Task<MantenerElementoDeLavadoRespuesta> MantenerElementoDeLavado(
@@ -213,9 +214,116 @@ public sealed partial class PrevencionDeLavadoGrpc(
         return salida;
     }
 
+    public override async Task<EvaluarControlEfectivoRespuesta> EvaluarControlEfectivo(
+        EvaluarControlEfectivoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverControlLavado();
+        var comando = new EvaluarControlEfectivoComando(
+            ParsearGuidOpcional(request.ComandoId?.Valor),
+            ParsearGuidOpcional(request.SocioId),
+            ParsearGuidOpcional(request.PersonaId),
+            ParsearGuidOpcional(request.TipoTransaccionId),
+            string.IsNullOrWhiteSpace(request.CodigoTipoTransaccion) ? null : request.CodigoTipoTransaccion,
+            request.MontoOperacion?.Centavos ?? 0,
+            string.IsNullOrWhiteSpace(request.DescripcionOperacion) ? null : request.DescripcionOperacion,
+            ParsearGuidOpcional(request.CuentaAhorroId),
+            request.EvaluarTopeResu);
+
+        var respuesta = await servicio.EvaluarControlEfectivoParaServicio(comando, context.CancellationToken).ConfigureAwait(false);
+        if (respuesta.EsFallo)
+        {
+            return new EvaluarControlEfectivoRespuesta { Error = MapearError(respuesta.Error) };
+        }
+
+        var datos = respuesta.Datos!;
+        return new EvaluarControlEfectivoRespuesta
+        {
+            Exito = true,
+            Permitida = datos.Permitida,
+            RequiereFormularioLicitud = datos.RequiereFormularioLicitud,
+            CodigoRechazo = datos.CodigoRechazo ?? string.Empty,
+            CodigoSenalPla = datos.CodigoSenalPla ?? string.Empty,
+            AlertaLavadoId = datos.AlertaLavadoId?.ToString("D") ?? string.Empty,
+            AcumuladoVentanaEfectivo = new Dinero { Centavos = datos.EfectivoAcumuladoVentanaCentavos },
+            AcumuladoMesEfectivo = new Dinero { Centavos = datos.EfectivoAcumuladoMesCentavos },
+            EfectivoMaximoVigente = new Dinero { Centavos = datos.EfectivoMaximoVigenteCentavos },
+            UmbralLicitudVigente = new Dinero { Centavos = datos.UmbralLicitudVigenteCentavos },
+            DiasAcumuladoUmbral = datos.DiasAcumuladoUmbral,
+            Mensaje = datos.Mensaje,
+        };
+    }
+
+    public override async Task<RegistrarFormularioLicitudRespuesta> RegistrarFormularioLicitud(
+        RegistrarFormularioLicitudSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var servicio = ResolverControlLavado();
+        _ = Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId);
+        _ = Guid.TryParseExact(request.TransaccionId, "D", out var transaccionId);
+
+        var formulario = request.Formulario is null
+            ? null
+            : new DatosFormularioLicitudEntrada(
+                request.Formulario.BeneficiarioFinal,
+                request.Formulario.OrigenFondos,
+                request.Formulario.DestinoFondos,
+                TraducirFormaLicitud(request.Formulario.Forma),
+                ParsearGuidOpcional(request.Formulario.ArchivoId));
+
+        var comando = new RegistrarFormularioLicitudComando(
+            comandoId,
+            transaccionId,
+            ParsearGuidOpcional(request.ContraparteId),
+            formulario);
+
+        var respuesta = await servicio.RegistrarFormularioLicitudParaServicio(comando, context.CancellationToken).ConfigureAwait(false);
+        if (respuesta.EsFallo)
+        {
+            return new RegistrarFormularioLicitudRespuesta { Error = MapearError(respuesta.Error) };
+        }
+
+        var datos = respuesta.Datos!;
+        return new RegistrarFormularioLicitudRespuesta
+        {
+            Exito = true,
+            LicitudId = datos.LicitudId.ToString("D"),
+            TransaccionId = datos.TransaccionId.ToString("D"),
+            ContraparteId = datos.ContraparteId.ToString("D"),
+            Periodo = datos.Periodo,
+            EfectivoAcumuladoMes = new Dinero { Centavos = datos.EfectivoAcumuladoMesCentavos },
+            Forma = datos.Forma,
+            FirmadoUtc = datos.FirmadoUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+        };
+    }
+
     private ServicioAplicarDebidaDiligencia ResolverDebidaDiligencia() =>
         debidaDiligencia ?? throw new InvalidOperationException(
             "El servicio de aplicación de debida diligencia no fue configurado en el adaptador gRPC.");
+
+    private ServicioControlLavadoEnEfectivo ResolverControlLavado() =>
+        controlLavado ?? throw new InvalidOperationException(
+            "El servicio de aplicación de control de lavado en efectivo no fue configurado en el adaptador gRPC.");
+
+    private static Guid? ParsearGuidOpcional(string? texto) =>
+        string.IsNullOrWhiteSpace(texto)
+            ? null
+            : Guid.TryParseExact(texto.Trim(), "D", out var parsed)
+                ? parsed
+                : Guid.Empty;
+
+    private static string? TraducirFormaLicitud(FormaLicitudContrato forma) => forma switch
+    {
+        FormaLicitudContrato.FormaLicitudEfectivo => "EFECTIVO",
+        FormaLicitudContrato.FormaLicitudTransferencia => "TRANSFERENCIA",
+        _ => null,
+    };
 
     private static Error MapearError(ErrorAplicacion error) => new()
     {
