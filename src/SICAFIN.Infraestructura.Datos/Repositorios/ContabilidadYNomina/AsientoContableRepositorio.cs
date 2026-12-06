@@ -16,7 +16,10 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 /// Persistencia con Dapper del agregado <see cref="AsientoContable"/> y su detalle
 /// (<c>con_asiento_contable</c>, <c>con_asiento_detalle</c>; <c>ADR-035</c>).
 /// </summary>
-public sealed class AsientoContableRepositorio : IAsientoContableRepositorio, IAsientoManualRepositorio
+public sealed class AsientoContableRepositorio :
+    IAsientoContableRepositorio,
+    IAsientoManualRepositorio,
+    IAsientoCorreccionRepositorio
 {
     /// <summary>Inicializa el repositorio registrando los manejadores SQLite.</summary>
     public AsientoContableRepositorio() => ManejadoresDeTipo.Registrar();
@@ -231,6 +234,40 @@ public sealed class AsientoContableRepositorio : IAsientoContableRepositorio, IA
 
         await tx.Conexion.ExecuteAsync(
             new CommandDefinition(sql, new { asientoId, aprobadoPor }, tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task Anular(ITransaccionUnidadDeTrabajo tx, Guid asientoId, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            UPDATE con_asiento_contable
+            SET estado = 'ANULADO'
+            WHERE asiento_id = @asientoId;
+            """;
+
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(sql, new { asientoId }, tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> ObtenerReversoPorAsientoOriginalId(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid asientoOriginalId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT asiento_id
+            FROM con_asiento_contable
+            WHERE revierte_asiento_id = @asientoOriginalId
+            LIMIT 1;
+            """;
+
+        return await tx.Conexion.QuerySingleOrDefaultAsync<Guid?>(
+            new CommandDefinition(sql, new { asientoOriginalId }, tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -495,6 +532,34 @@ public sealed class AsientoContableRepositorio : IAsientoContableRepositorio, IA
             asiento_id = registroId,
             rechazado_por = usuarioId.ToString("D", CultureInfo.InvariantCulture),
             estado = "BORRADOR",
+            fecha_hora_utc = fechaUtcTexto,
+            motivo = motivoLimpio,
+        });
+
+        return InsertarBitacoraEncadenadaAsync(tx, registroId, fechaUtcTexto, valorNuevoJson, motivoLimpio, ct);
+    }
+
+    /// <inheritdoc />
+    public Task RegistrarAnulacionEnBitacora(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid asientoId,
+        Guid usuarioId,
+        DateTimeOffset fechaHoraUtc,
+        string motivo,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+        ArgumentException.ThrowIfNullOrWhiteSpace(motivo);
+
+        var fechaUtcTexto = fechaHoraUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
+        var registroId = asientoId.ToString("D", CultureInfo.InvariantCulture);
+        var motivoLimpio = RecortarTexto(motivo);
+        var valorNuevoJson = JsonSerializer.Serialize(new
+        {
+            evento = "ANULACION_BORRADOR_ASIENTO",
+            asiento_id = registroId,
+            anulado_por = usuarioId.ToString("D", CultureInfo.InvariantCulture),
+            estado = "ANULADO",
             fecha_hora_utc = fechaUtcTexto,
             motivo = motivoLimpio,
         });

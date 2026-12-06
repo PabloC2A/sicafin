@@ -14,7 +14,8 @@ namespace SICAFIN.Servicio.Modulos.D8;
 public sealed partial class ContabilidadYCierreGrpc(
     ServicioMantenerPlanDeCuentasYMatrizContable servicio,
     ConsultaSql? consultas = null,
-    ServicioRegistrarAsientoManual? asientosManuales = null)
+    ServicioRegistrarAsientoManual? asientosManuales = null,
+    ServicioCorregirAsiento? correccionAsientos = null)
     : ServicioContabilidadYCierre.ServicioContabilidadYCierreBase
 {
     public override async Task<ContabilidadRespuesta> Mantener(MantenerContabilidadSolicitud request, ServerCallContext context)
@@ -189,6 +190,67 @@ public sealed partial class ContabilidadYCierreGrpc(
         return ConvertirAsiento(respuesta);
     }
 
+    public override async Task<CorreccionAsientoRespuesta> CorregirAsiento(
+        CorregirAsientoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (correccionAsientos is null)
+        {
+            return ServicioCorreccionNoDisponible();
+        }
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.AsientoId, out var asientoId) ||
+            !IdentificadorOpcional(request.PeriodoContableId, out var periodoContableId) ||
+            !FechaOpcional(request.FechaReverso, out var fechaReverso))
+        {
+            return PeticionCorreccionInvalida();
+        }
+
+        var respuesta = await correccionAsientos.CorregirAsiento(
+            new CorregirAsientoComando(
+                comandoId,
+                asientoId,
+                request.Motivo,
+                fechaReverso,
+                periodoContableId,
+                Opcional(request.GlosaReverso)),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirCorreccion(respuesta);
+    }
+
+    public override async Task<CorreccionAsientoRespuesta> AprobarReversoAsiento(
+        AprobarReversoAsientoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (correccionAsientos is null)
+        {
+            return ServicioCorreccionNoDisponible();
+        }
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.AsientoId, out var asientoId))
+        {
+            return PeticionCorreccionInvalida();
+        }
+
+        var respuesta = await correccionAsientos.AprobarAsiento(
+            new AprobarReversoAsientoComando(
+                comandoId,
+                asientoId,
+                Opcional(request.JustificacionExcepcion)),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirCorreccion(respuesta);
+    }
+
     private static bool Identificador(string? texto, out Guid id) => Guid.TryParseExact(texto, "D", out id) && id != Guid.Empty;
 
     private static bool IdentificadorOpcional(string texto, out Guid? id)
@@ -210,6 +272,23 @@ public sealed partial class ContabilidadYCierreGrpc(
 
     private static bool Fecha(string valor, out DateOnly fecha) =>
         DateOnly.TryParseExact(valor, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha);
+
+    private static bool FechaOpcional(string valor, out DateOnly? fecha)
+    {
+        fecha = null;
+        if (valor.Length == 0)
+        {
+            return true;
+        }
+
+        if (!Fecha(valor, out var parsed))
+        {
+            return false;
+        }
+
+        fecha = parsed;
+        return true;
+    }
 
     private static string? Opcional(string valor) => valor.Length == 0 ? null : valor;
 
@@ -310,6 +389,82 @@ public sealed partial class ContabilidadYCierreGrpc(
             AprobadoPor = dto.AprobadoPor?.ToString("D") ?? string.Empty,
             ExcepcionSinSegundaPersona = dto.ExcepcionSinSegundaPersona,
             ArqueoId = dto.ArqueoId?.ToString("D") ?? string.Empty,
+        };
+
+        respuesta.Lineas.AddRange(dto.Lineas.Select(static l => new LineaAsientoManualRespuesta
+        {
+            DetalleId = l.DetalleId.ToString("D"),
+            CuentaContableId = l.CuentaContableId.ToString("D"),
+            SocioId = l.SocioId?.ToString("D") ?? string.Empty,
+            Debe = new Dinero { Centavos = l.DebeCentavos },
+            Haber = new Dinero { Centavos = l.HaberCentavos },
+            Referencia = l.Referencia ?? string.Empty,
+        }));
+
+        return respuesta;
+    }
+
+    private static CorreccionAsientoRespuesta PeticionCorreccionInvalida() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SOLICITUD",
+                Mensaje = "Revise los identificadores y las fechas de la corrección de asiento contable.",
+                Tipo = TipoErrorContrato.Funcional,
+            },
+        };
+
+    private static CorreccionAsientoRespuesta ServicioCorreccionNoDisponible() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SERVICIO",
+                Mensaje = "El servicio de corrección de asientos no se encuentra configurado.",
+                Tipo = TipoErrorContrato.Tecnico,
+            },
+        };
+
+    private static CorreccionAsientoRespuesta ConvertirCorreccion(RespuestaAplicacion<CorreccionAsientoDto> resultado)
+    {
+        if (resultado.EsFallo)
+        {
+            return new CorreccionAsientoRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = resultado.Error.Codigo,
+                    Mensaje = resultado.Error.Mensaje,
+                    Tipo = resultado.Error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+                },
+            };
+        }
+
+        var dto = resultado.Datos!;
+        var respuesta = new CorreccionAsientoRespuesta
+        {
+            Exito = true,
+            Accion = dto.Accion,
+            AsientoOriginalId = dto.AsientoOriginalId.ToString("D"),
+            AsientoResultanteId = dto.AsientoResultanteId.ToString("D"),
+            Numero = dto.Numero,
+            PeriodoContableId = dto.PeriodoContableId.ToString("D"),
+            Fecha = dto.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Tipo = dto.Tipo,
+            Glosa = dto.Glosa,
+            Estado = dto.Estado,
+            RevierteAsientoId = dto.RevierteAsientoId?.ToString("D") ?? string.Empty,
+            MotivoReverso = dto.MotivoReverso ?? string.Empty,
+            Cuadra = dto.Cuadra,
+            TotalDebe = new Dinero { Centavos = dto.TotalDebeCentavos },
+            TotalHaber = new Dinero { Centavos = dto.TotalHaberCentavos },
+            ElaboradoPor = dto.ElaboradoPor.ToString("D"),
+            AprobadoPor = dto.AprobadoPor?.ToString("D") ?? string.Empty,
+            ExcepcionSinSegundaPersona = dto.ExcepcionSinSegundaPersona,
         };
 
         respuesta.Lineas.AddRange(dto.Lineas.Select(static l => new LineaAsientoManualRespuesta

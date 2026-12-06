@@ -22,8 +22,10 @@ public sealed class ModuloContabilidadYCierre : IModuloServicio
         servicios.AddScoped<ServicioMantenerPlanDeCuentasYMatrizContable>();
         servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.TryAddScoped<IAsientoManualRepositorio, AsientoContableRepositorio>();
+        servicios.TryAddScoped<IAsientoCorreccionRepositorio, AsientoContableRepositorio>();
         servicios.TryAddScoped<IArqueoCajaRepositorio, ArqueoCajaRepositorio>();
         servicios.AddScoped<ServicioRegistrarAsientoManual>();
+        servicios.AddScoped<ServicioCorregirAsiento>();
     }
 
     public void MapearEndpoints(IEndpointRouteBuilder endpoints) =>

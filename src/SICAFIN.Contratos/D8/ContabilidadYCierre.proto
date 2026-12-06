@@ -213,6 +213,44 @@ message AsientoManualRespuesta {
   sicafin.comun.v1.Error error = 17;
 }
 
+message CorregirAsientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string asiento_id = 2;
+  string motivo = 3;
+  string fecha_reverso = 4;
+  string periodo_contable_id = 5;
+  string glosa_reverso = 6;
+}
+
+message AprobarReversoAsientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string asiento_id = 2;
+  string justificacion_excepcion = 3;
+}
+
+message CorreccionAsientoRespuesta {
+  bool exito = 1;
+  string accion = 2;
+  string asiento_original_id = 3;
+  string asiento_resultante_id = 4;
+  string numero = 5;
+  string periodo_contable_id = 6;
+  string fecha = 7;
+  string tipo = 8;
+  string glosa = 9;
+  string estado = 10;
+  string revierte_asiento_id = 11;
+  string motivo_reverso = 12;
+  bool cuadra = 13;
+  sicafin.comun.v1.Dinero total_debe = 14;
+  sicafin.comun.v1.Dinero total_haber = 15;
+  string elaborado_por = 16;
+  string aprobado_por = 17;
+  bool excepcion_sin_segunda_persona = 18;
+  repeated LineaAsientoManualRespuesta lineas = 19;
+  sicafin.comun.v1.Error error = 20;
+}
+
 service ServicioContabilidadYCierre {
   rpc Mantener (MantenerContabilidadSolicitud) returns (ContabilidadRespuesta);
   rpc CargarPlanCuentas (CargarPlanCuentasSolicitud) returns (ContabilidadRespuesta);
@@ -221,4 +259,6 @@ service ServicioContabilidadYCierre {
   rpc RegistrarAsientoManual (RegistrarAsientoManualSolicitud) returns (AsientoManualRespuesta);
   rpc AprobarAsientoManual (AprobarAsientoManualSolicitud) returns (AsientoManualRespuesta);
   rpc RechazarAsientoManual (RechazarAsientoManualSolicitud) returns (AsientoManualRespuesta);
+  rpc CorregirAsiento (CorregirAsientoSolicitud) returns (CorreccionAsientoRespuesta);
+  rpc AprobarReversoAsiento (AprobarReversoAsientoSolicitud) returns (CorreccionAsientoRespuesta);
 }

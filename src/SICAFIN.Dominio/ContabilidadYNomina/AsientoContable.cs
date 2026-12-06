@@ -479,6 +479,155 @@ public sealed class AsientoContable
         return Resultado.Exito();
     }
 
+    /// <summary>
+    /// Anula un asiento en estado <see cref="EstadoAsiento.Borrador"/> (<c>SCRUM-54</c>, <c>CU-D8.2</c>).
+    /// Un asiento aprobado nunca se anula: se corrige mediante <see cref="Revertir"/>.
+    /// </summary>
+    public Resultado Anular(Guid anuladoPor, string motivo)
+    {
+        if (Estado != EstadoAsiento.Borrador)
+        {
+            return Error.Funcional(
+                CodigosError.Con002,
+                "Solo se puede anular un asiento en estado borrador; un asiento aprobado se corrige con su reverso.");
+        }
+
+        if (anuladoPor == Guid.Empty)
+        {
+            return Error.Funcional(CodigosError.Seg001, "Se requiere un usuario autenticado para anular el asiento.");
+        }
+
+        var motivoLimpio = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
+        if (motivoLimpio is null || motivoLimpio.Length > LongitudMaximaTexto)
+        {
+            return Error.Funcional(
+                "E-CON-CORRECCION-MOTIVO",
+                "Ingrese un motivo válido para anular el asiento en borrador.");
+        }
+
+        Estado = EstadoAsiento.Anulado;
+        return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Crea el asiento borrador de reverso en espejo para compensar un asiento en estado
+    /// <see cref="EstadoAsiento.Aprobado"/> (<c>SCRUM-54</c>, <c>CU-D8.2</c>).
+    /// </summary>
+    public Resultado<AsientoContable> Revertir(
+        string numeroReverso,
+        Guid periodoContableId,
+        DateOnly fechaReverso,
+        Guid elaboradoPor,
+        string motivo,
+        string? glosa = null,
+        Guid? reversoId = null)
+    {
+        if (Estado != EstadoAsiento.Aprobado)
+        {
+            return Error.Funcional(CodigosError.Con003, "Solo se puede revertir un asiento en estado aprobado.");
+        }
+
+        if (!Cuadra)
+        {
+            return Error.Funcional(
+                CodigosError.Con004,
+                "El asiento original no cumple partida doble válida para generar su reverso espejo.");
+        }
+
+        var motivoLimpio = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
+        if (motivoLimpio is null || motivoLimpio.Length > LongitudMaximaTexto)
+        {
+            return Error.Funcional(
+                "E-CON-CORRECCION-MOTIVO",
+                "Ingrese un motivo válido para revertir el asiento aprobado.");
+        }
+
+        string glosaFinal;
+        if (string.IsNullOrWhiteSpace(glosa))
+        {
+            var compuesta = string.Concat("Reverso de asiento ", Numero, ": ", motivoLimpio);
+            glosaFinal = compuesta.Length > LongitudMaximaTexto
+                ? compuesta[..LongitudMaximaTexto]
+                : compuesta;
+        }
+        else
+        {
+            glosaFinal = glosa.Trim();
+        }
+
+        var creacion = CrearBorrador(
+            numeroReverso,
+            periodoContableId,
+            fechaReverso,
+            TipoAsiento.Reverso,
+            OrigenAsiento.Manual,
+            glosaFinal,
+            elaboradoPor,
+            reversoId,
+            revierteAsientoId: AsientoId,
+            motivoReverso: motivoLimpio);
+        if (creacion.EsFallo)
+        {
+            return creacion.Error;
+        }
+
+        var reverso = creacion.Valor;
+        foreach (var linea in _lineas)
+        {
+            var resultadoLinea = linea.Debe.Centavos > 0
+                ? reverso.Acreditar(linea.CuentaContableId, linea.Debe, linea.SocioId, linea.Referencia)
+                : reverso.Debitar(linea.CuentaContableId, linea.Haber, linea.SocioId, linea.Referencia);
+            if (resultadoLinea.EsFallo)
+            {
+                return resultadoLinea.Error;
+            }
+        }
+
+        return reverso;
+    }
+
+    /// <summary>
+    /// Verifica que este asiento de reverso sea espejo exacto del asiento <paramref name="original"/> aprobado
+    /// (regla clase II equivalente a <c>trg_con_asiento_contable__reverso_espejo</c>).
+    /// </summary>
+    public Resultado ValidarEspejoDe(AsientoContable original)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+
+        if (RevierteAsientoId is null)
+        {
+            return Resultado.Exito();
+        }
+
+        if (RevierteAsientoId != original.AsientoId || original.Estado != EstadoAsiento.Aprobado)
+        {
+            return Error.Funcional(CodigosError.Con003, "Solo se puede revertir un asiento en estado aprobado.");
+        }
+
+        if (TotalDebe != original.TotalHaber || TotalHaber != original.TotalDebe)
+        {
+            return Error.Funcional(
+                CodigosError.Con004,
+                "El reverso debe tener las mismas cuentas y valores del original en sentido contrario.");
+        }
+
+        var espejoOriginal = original._lineas
+            .Select(static l => (l.CuentaContableId, l.SocioId, Debe: l.Haber.Centavos, Haber: l.Debe.Centavos))
+            .ToHashSet();
+        var actuales = _lineas
+            .Select(static l => (l.CuentaContableId, l.SocioId, Debe: l.Debe.Centavos, Haber: l.Haber.Centavos))
+            .ToHashSet();
+
+        if (!espejoOriginal.SetEquals(actuales))
+        {
+            return Error.Funcional(
+                CodigosError.Con004,
+                "El reverso debe tener las mismas cuentas y valores del original en sentido contrario.");
+        }
+
+        return Resultado.Exito();
+    }
+
     private Resultado AgregarLinea(Guid cuentaContableId, Dinero debe, Dinero haber, Guid? socioId, string? referencia)
     {
         if (Estado != EstadoAsiento.Borrador)

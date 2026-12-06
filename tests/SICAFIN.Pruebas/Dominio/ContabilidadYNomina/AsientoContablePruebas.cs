@@ -162,4 +162,100 @@ public sealed class AsientoContablePruebas
         Assert.Equal(CodigosError.Con014, AsientoContable.ValidarCuentaImputable(false, new DateOnly(2026, 11, 26), new DateOnly(2026, 1, 1), null).Error.Codigo);
         Assert.Equal(CodigosError.Con013, AsientoContable.ValidarCuentaImputable(true, new DateOnly(2025, 12, 31), new DateOnly(2026, 1, 1), null).Error.Codigo);
     }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-54")]
+    [Trait("Criterio", "SCRUM-54/CA-1")]
+    [Trait("Criterio", "SCRUM-54/CA-2")]
+    public void AnularBorradorYRevertirAprobadoEnEspejo_CumpleInvariantesYRechazaEstadosInvalidos()
+    {
+        var elaborador = Guid.CreateVersion7();
+        var aprobador = Guid.CreateVersion7();
+        var periodoId = Guid.CreateVersion7();
+        var cuentaCaja = Guid.CreateVersion7();
+        var cuentaGasto = Guid.CreateVersion7();
+        var fecha = new DateOnly(2026, 11, 26);
+
+        // 1. Anulación de borrador.
+        var borrador = AsientoContable.CrearBorrador(
+            "ASI-202611-000201",
+            periodoId,
+            fecha,
+            TipoAsiento.Diario,
+            OrigenAsiento.Manual,
+            "Asiento en borrador por error de captura",
+            elaborador).Valor;
+        Assert.True(borrador.Debitar(cuentaGasto, Dinero.DeDolares(50m)).EsExito);
+        Assert.True(borrador.Acreditar(cuentaCaja, Dinero.DeDolares(50m)).EsExito);
+
+        // No se puede revertir un borrador (E-CON-003).
+        var reversoDeBorrador = borrador.Revertir("ASI-202611-000202", periodoId, fecha, elaborador, "Error");
+        Assert.True(reversoDeBorrador.EsFallo);
+        Assert.Equal(CodigosError.Con003, reversoDeBorrador.Error.Codigo);
+
+        // Motivo obligatorio al anular.
+        Assert.True(borrador.Anular(elaborador, "   ").EsFallo);
+        Assert.True(borrador.Anular(elaborador, "Captura duplicada antes de aprobar").EsExito);
+        Assert.Equal(EstadoAsiento.Anulado, borrador.Estado);
+
+        // No se puede volver a anular ni aprobar un anulado (E-CON-002).
+        Assert.Equal(CodigosError.Con002, borrador.Anular(elaborador, "Segundo intento").Error.Codigo);
+        Assert.Equal(CodigosError.Con002, borrador.Aprobar(aprobador).Error.Codigo);
+
+        // 2. Reverso de asiento aprobado en espejo.
+        var aprobado = AsientoContable.CrearBorrador(
+            "ASI-202611-000203",
+            periodoId,
+            fecha,
+            TipoAsiento.Ajuste,
+            OrigenAsiento.Manual,
+            "Ajuste contabilizado con cuenta errónea",
+            elaborador).Valor;
+        Assert.True(aprobado.Debitar(cuentaGasto, Dinero.DeDolares(75m), referencia: "Gasto").EsExito);
+        Assert.True(aprobado.Acreditar(cuentaCaja, Dinero.DeDolares(75m), referencia: "Caja").EsExito);
+        Assert.True(aprobado.Aprobar(aprobador).EsExito);
+
+        // Un aprobado no se anula (E-CON-002).
+        Assert.Equal(CodigosError.Con002, aprobado.Anular(elaborador, "No permitido").Error.Codigo);
+
+        // Reverso en espejo exacto.
+        var creacionReverso = aprobado.Revertir(
+            "ASI-202611-000204",
+            periodoId,
+            fecha,
+            elaborador,
+            "Cuenta auxiliar incorrecta");
+        Assert.True(creacionReverso.EsExito);
+        var reverso = creacionReverso.Valor;
+        Assert.Equal(TipoAsiento.Reverso, reverso.Tipo);
+        Assert.Equal(EstadoAsiento.Borrador, reverso.Estado);
+        Assert.Equal(aprobado.AsientoId, reverso.RevierteAsientoId);
+        Assert.Equal("Cuenta auxiliar incorrecta", reverso.MotivoReverso);
+        Assert.True(reverso.Cuadra);
+        Assert.Equal(aprobado.TotalHaber, reverso.TotalDebe);
+        Assert.Equal(aprobado.TotalDebe, reverso.TotalHaber);
+        Assert.True(reverso.ValidarEspejoDe(aprobado).EsExito);
+
+        // Aprobación del reverso requiere segunda persona cuando está activa.
+        Assert.Equal(CodigosError.Con006, reverso.Aprobar(elaborador).Error.Codigo);
+        Assert.True(reverso.Aprobar(aprobador).EsExito);
+        Assert.Equal(EstadoAsiento.Aprobado, reverso.Estado);
+
+        // Validación espejo rechaza un reverso que no invierte las partidas del original (E-CON-004).
+        var reversoAlterado = AsientoContable.CrearBorrador(
+            "ASI-202611-000205",
+            periodoId,
+            fecha,
+            TipoAsiento.Reverso,
+            OrigenAsiento.Manual,
+            "Reverso alterado",
+            elaborador,
+            revierteAsientoId: aprobado.AsientoId,
+            motivoReverso: "Prueba espejo").Valor;
+        Assert.True(reversoAlterado.Debitar(cuentaGasto, Dinero.DeDolares(75m)).EsExito);
+        Assert.True(reversoAlterado.Acreditar(cuentaCaja, Dinero.DeDolares(75m)).EsExito);
+        var espejoInvalido = reversoAlterado.ValidarEspejoDe(aprobado);
+        Assert.True(espejoInvalido.EsFallo);
+        Assert.Equal(CodigosError.Con004, espejoInvalido.Error.Codigo);
+    }
 }
