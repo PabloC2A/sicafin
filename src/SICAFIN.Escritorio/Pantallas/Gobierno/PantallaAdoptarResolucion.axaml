@@ -7,7 +7,7 @@
              x:DataType="pan:PantallaAdoptarResolucionViewModel">
   <DockPanel>
     <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Adoptar resolución" RutaNavegacion="Inicio › Institución › Gobierno"
+                             Titulo="Adoptar resolución" RutaNavegacion="Inicio › Institución › Gobierno › Adoptar resolución"
                              Subtitulo="Registre lo resuelto en una sesión y adjunte su acta firmada. Esta pantalla no ejecuta cargos ni condonaciones." />
     <StackPanel DockPanel.Dock="Top" Margin="24,0" Spacing="8">
       <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />

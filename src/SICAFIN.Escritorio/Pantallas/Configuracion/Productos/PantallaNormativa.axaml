@@ -8,7 +8,7 @@
              x:DataType="pan:PantallaNormativaViewModel">
   <DockPanel>
     <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,12"
-                             Titulo="Productos de ahorro" RutaNavegacion="Inicio › Administración › Productos › Ahorros"
+                             Titulo="Productos de ahorro" RutaNavegacion="Inicio › Administración › Productos › Productos de ahorro"
                              Subtitulo="Consulte las condiciones de ahorro y gestione cada producto según su estado.">
       <diseno:EncabezadoPagina.AccionesAdicionales>
         <Button x:Name="NuevoProductoAhorro" Classes="boton-primario"

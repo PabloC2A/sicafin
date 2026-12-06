@@ -7,6 +7,7 @@ using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D3;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -73,6 +74,12 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     /// <summary>Historial de la persona seleccionada, con el evento más reciente primero.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<FilaConsentimiento> Historial { get; private set; } = [];
+
+    /// <summary>Paginación local del historial de la persona consultada.</summary>
+    public PaginadorLista<FilaConsentimiento> PaginadorHistorial { get; } = new();
+
+    partial void OnHistorialChanged(IReadOnlyList<FilaConsentimiento> value) =>
+        PaginadorHistorial.RefrescarFuente(value);
 
     /// <summary>Resultado seleccionado en el historial.</summary>
     [ObservableProperty]

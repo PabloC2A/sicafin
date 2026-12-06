@@ -94,6 +94,8 @@ public sealed class ResolucionEscritorioPruebas
     [Theory]
     [InlineData("confirmada")]
     [InlineData("perdida")]
+    [InlineData("sin_archivo")]
+    [InlineData("huella_distinta")]
     [InlineData("reintento")]
     [InlineData("sin_quorum")]
     [Trait("Criterio", "SCRUM-43/CA-1")]
@@ -104,7 +106,9 @@ public sealed class ResolucionEscritorioPruebas
         {
             using var transporte = new Transporte("SECRETARIO", true, false) { Escenario = escenario };
             var reintento = escenario == "reintento";
-            using var composicion = new Composicion(transporte, new OpcionesCanalServicio { MaximoIntentosEscritura = reintento ? 2 : 1 });
+            var comprobanteInvalido = escenario is "sin_archivo" or "huella_distinta";
+            using var composicion = new Composicion(transporte,
+                new OpcionesCanalServicio { MaximoIntentosEscritura = reintento || comprobanteInvalido ? 2 : 1 });
             await EntrarAsync(composicion);
             transporte.TrasPrimerEnvio = () => composicion.Canal.EstablecerSesion("otra-sesion-sintetica");
             var modelo = composicion.ModeloPrincipal;
@@ -165,13 +169,18 @@ public sealed class ResolucionEscritorioPruebas
                     Assert.Contains("sin quórum", pantalla.Mensaje, StringComparison.Ordinal);
                     Assert.Equal("RES-01", EnVista<TextBox>("NumeroResolucion").Text);
                     Assert.True(EnVista<CheckBox>("ConfirmacionActa").IsChecked);
+                    Assert.Equal(0, transporte.Consultas);
                     return;
                 }
 
-                if (escenario == "perdida")
+                if (escenario == "perdida" || comprobanteInvalido)
                 {
                     Assert.True(modelo.PuedeVerificarCaptura);
                     Assert.False(boton.IsEffectivelyEnabled);
+                    Assert.Equal(1, transporte.Consultas);
+                    Assert.DoesNotContain(transporte.ResolucionId, pantalla.Mensaje ?? string.Empty, StringComparison.Ordinal);
+                    Assert.Equal("RES-01", EnVista<TextBox>("NumeroResolucion").Text);
+                    Assert.True(EnVista<CheckBox>("ConfirmacionActa").IsChecked);
                     transporte.EstadoJson = transporte.ComprobanteJson(huella, tipoEfecto: 1);
                     await modelo.VerificarCapturaCommand.ExecuteAsync(null);
                     Assert.True(modelo.PuedeVerificarCaptura);
@@ -180,6 +189,11 @@ public sealed class ResolucionEscritorioPruebas
                     await modelo.VerificarCapturaCommand.ExecuteAsync(null);
                     Assert.False(modelo.PuedeVerificarCaptura);
                     Assert.Single(transporte.Altas);
+                    Assert.Equal(3, transporte.Consultas);
+                }
+                else
+                {
+                    Assert.Equal(0, transporte.Consultas);
                 }
 
                 Assert.Contains(transporte.ResolucionId, pantalla.Mensaje, StringComparison.Ordinal);
@@ -278,6 +292,7 @@ public sealed class ResolucionEscritorioPruebas
         public TaskCompletionSource Continuar { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public string Escenario { get; init; } = "confirmada";
         public string? EstadoJson { get; set; }
+        public int Consultas { get; private set; }
 
         public string ComprobanteJson(string huella, int tipoEfecto)
         {
@@ -351,14 +366,17 @@ public sealed class ResolucionEscritorioPruebas
                         ("codigo", "E-GOB-SIN-QUORUM"), ("mensaje", "No se pueden adoptar resoluciones en una sesión registrada sin quórum reglamentario.")))));
                 }
                 var acta = Campo<IMessage>(solicitud, "acta");
-                var recibo = Mensaje("D4.ResolucionAdoptadaContrato", ("resolucion_id", ResolucionId), ("archivo_id", ArchivoId),
+                var recibo = Mensaje("D4.ResolucionAdoptadaContrato", ("resolucion_id", ResolucionId),
+                    ("archivo_id", Escenario == "sin_archivo" ? string.Empty : ArchivoId),
                     ("sesion_id", SesionId), ("numero", Campo<string>(solicitud, "numero")), ("materia", Campo<object>(solicitud, "materia")),
                     ("texto", Campo<string>(solicitud, "texto")), ("votos_favor", 3), ("votos_contra", 1),
-                    ("huella_acta_sha256", Campo<string>(acta, "huella_sha256_esperada")), ("tamano_acta_bytes", Campo<long>(acta, "tamano_bytes_declarado")));
+                    ("huella_acta_sha256", Escenario == "huella_distinta" ? new string('0', 64) : Campo<string>(acta, "huella_sha256_esperada")),
+                    ("tamano_acta_bytes", Campo<long>(acta, "tamano_bytes_declarado")));
                 return Responder(Mensaje("D4.AdoptarResolucionRespuesta", ("exito", true), ("resolucion", recibo)), Escenario == "perdida" ? "14" : "0");
             }
 
             Assert.Equal("ConsultarEstadoComando", metodo);
+            Consultas++;
             var consulta = Mensaje("Comun.ConsultaEstadoComandoSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
             Assert.Equal(Campo<IMessage>(Altas[0], "comando_id"), Campo<IMessage>(consulta, "comando_id"));
             return Responder(Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", EstadoJson is not null),

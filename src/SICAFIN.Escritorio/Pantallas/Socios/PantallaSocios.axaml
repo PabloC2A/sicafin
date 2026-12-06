@@ -10,86 +10,105 @@
   <DockPanel>
     <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
                              Titulo="Personas y contactos"
-                             RutaNavegacion="Inicio › Socios › Personas y contactos"
-                             Subtitulo="Busque una persona registrada para revisar o actualizar sus contactos." />
+                             RutaNavegacion="Inicio › Institución › Socios › Personas y contactos"
+                             Subtitulo="Registre una persona o consulte su ficha para revisar y actualizar sus contactos.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button x:Name="BotonNuevaPersona" Classes="boton-primario" Command="{Binding NuevaPersonaCommand}"
+                AutomationProperties.Name="Registrar persona"
+                IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding !MostrarAltaPersona}">
+          <prim:EtiquetaIcono Icono="AccountPlusOutline" Texto="Registrar persona" TamanoIcono="16" />
+        </Button>
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo" Margin="0,0,0,12"
+                IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
+                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="24,0,24,32" Spacing="16">
-        <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-
-        <Border Classes="banner-informativo"
-                IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-          <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
-                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </Border>
-        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
-          <StackPanel Spacing="8">
-            <TextBlock Text="Buscar persona registrada" Classes="encabezado-tarjeta" />
-            <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="6">
-                <TextBlock Text="Tipo de identificación" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding TiposIdentificacion}" SelectedItem="{Binding TipoIdentificacion}"
-                          HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de identificación"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
-              </StackPanel>
-              <StackPanel Spacing="6">
-                <TextBlock Text="Número de identificación" Classes="etiqueta-campo" />
-                <form:CampoBusqueda TextoBusqueda="{Binding Identificacion, Mode=TwoWay}"
-                                   MarcadorPosicion="Ingrese el número de identificación"
-                                   LongitudMaxima="15"
-                                   MostrarBotonLimpiar="False"
-                                   ComandoBuscar="{Binding BuscarCommand}" />
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-          </StackPanel>
-        </Border>
-        <prim:EstadoVacio Icono="Personas"
-                          Titulo="Consulte una persona"
-                          Mensaje="Ingrese su documento para abrir la ficha de contactos."
-                          MostrarAccion="False"
-                          IsVisible="{Binding !HayPersona}" />
-        <Border Classes="tarjeta" IsVisible="{Binding HayPersona}" IsEnabled="{Binding PuedeEditar}">
-          <StackPanel Spacing="12">
-            <StackPanel Spacing="4">
-              <TextBlock Text="{Binding NombrePersona}" Classes="encabezado-tarjeta" TextWrapping="Wrap" />
-              <TextBlock Text="{Binding Persona.Identificacion, StringFormat='Identificación: {0}'}" Classes="texto-secundario" />
-            </StackPanel>
-            <Border Height="1" Background="{DynamicResource ColorBorde}" Margin="0,4" />
-            <diseno:GrillaCamposAdaptativa AnchoColapso="880" ColumnasMaximas="2" ColumnSpacing="24" RowSpacing="16">
-              <StackPanel Spacing="10">
-                <TextBlock Text="Contactos" Classes="encabezado-tarjeta" />
-                <TextBlock Text="Seleccione un contacto para corregirlo o agregue uno nuevo." Classes="texto-secundario" TextWrapping="Wrap" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                  <ComboBox ItemsSource="{Binding Persona.Contactos}" SelectedItem="{Binding ContactoSeleccionado}"
-                            HorizontalAlignment="Stretch" PlaceholderText="Seleccione un contacto"
-                            AutomationProperties.Name="Contactos registrados">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="d3:ContactoPersonaResumen">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                          <TextBlock Text="{Binding Tipo}" />
-                          <TextBlock Text="{Binding Valor}" />
-                          <TextBlock Text="Principal" IsVisible="{Binding Principal}" />
-                        </StackPanel>
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                  <Button Grid.Column="1" Classes="boton-secundario" Content="Nuevo contacto" Command="{Binding NuevoContactoCommand}" />
-                </Grid>
-              </StackPanel>
-              <StackPanel Spacing="10">
-                <TextBlock Text="Datos del contacto" Classes="encabezado-tarjeta" />
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                  <ComboBox ItemsSource="{Binding TiposContacto}" SelectedItem="{Binding TipoContacto}"
-                            PlaceholderText="Tipo de contacto" AutomationProperties.Name="Tipo de contacto"
+        <ContentControl Content="{Binding ContenidoAltaPersona}" IsVisible="{Binding MostrarAltaPersona}"
+                        IsEnabled="{Binding PuedeEditar}">
+          <ContentControl.ContentTemplate>
+            <DataTemplate x:DataType="pan:PantallaSociosViewModel">
+              <pan:EditorPersona />
+            </DataTemplate>
+          </ContentControl.ContentTemplate>
+        </ContentControl>
+        <StackPanel Spacing="16" IsVisible="{Binding !MostrarAltaPersona}">
+          <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Buscar persona registrada" Classes="encabezado-tarjeta" />
+              <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="Tipo de identificación" Classes="etiqueta-campo" />
+                  <ComboBox ItemsSource="{Binding TiposIdentificacion}" SelectedItem="{Binding TipoIdentificacion}"
+                            HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de identificación"
                             DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
-                  <TextBox Grid.Column="1" Text="{Binding Valor}" MaxLength="200" PlaceholderText="Número o correo electrónico"
-                           AutomationProperties.Name="Número o correo electrónico" />
-                </Grid>
-                <CheckBox Content="Contacto principal" IsChecked="{Binding Principal}" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar contacto" Command="{Binding GuardarContactoCommand}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                  <TextBlock Text="Número de identificación" Classes="etiqueta-campo" />
+                  <form:CampoBusqueda TextoBusqueda="{Binding Identificacion, Mode=TwoWay}"
+                                     MarcadorPosicion="Ingrese el número de identificación"
+                                     LongitudMaxima="15"
+                                     MostrarBotonLimpiar="False"
+                                     ComandoBuscar="{Binding BuscarCommand}" />
+                </StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+            </StackPanel>
+          </Border>
+          <prim:EstadoVacio Icono="Personas"
+                            Titulo="Consulte una persona"
+                            Mensaje="Ingrese su documento para abrir la ficha de contactos."
+                            MostrarAccion="False"
+                            IsVisible="{Binding !HayPersona}" />
+          <Border Classes="tarjeta" IsVisible="{Binding HayPersona}" IsEnabled="{Binding PuedeEditar}">
+            <StackPanel Spacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding NombrePersona}" Classes="encabezado-tarjeta" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Persona.Identificacion, StringFormat='Identificación: {0}'}" Classes="texto-secundario" />
               </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-          </StackPanel>
-        </Border>
+              <Border Height="1" Background="{DynamicResource ColorBorde}" Margin="0,4" />
+              <diseno:GrillaCamposAdaptativa AnchoColapso="880" ColumnasMaximas="2" ColumnSpacing="24" RowSpacing="16">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="Contactos" Classes="encabezado-tarjeta" />
+                  <TextBlock Text="Seleccione un contacto para corregirlo o agregue uno nuevo." Classes="texto-secundario" TextWrapping="Wrap" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <ComboBox ItemsSource="{Binding Persona.Contactos}" SelectedItem="{Binding ContactoSeleccionado}"
+                              HorizontalAlignment="Stretch" PlaceholderText="Seleccione un contacto"
+                              AutomationProperties.Name="Contactos registrados">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="d3:ContactoPersonaResumen">
+                          <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding Tipo}" />
+                            <TextBlock Text="{Binding Valor}" />
+                            <TextBlock Text="Principal" IsVisible="{Binding Principal}" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="1" Classes="boton-secundario" Content="Nuevo contacto" Command="{Binding NuevoContactoCommand}" />
+                  </Grid>
+                </StackPanel>
+                <StackPanel Spacing="10">
+                  <TextBlock Text="Datos del contacto" Classes="encabezado-tarjeta" />
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <ComboBox ItemsSource="{Binding TiposContacto}" SelectedItem="{Binding TipoContacto}"
+                              PlaceholderText="Tipo de contacto" AutomationProperties.Name="Tipo de contacto"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
+                    <TextBox Grid.Column="1" Text="{Binding Valor}" MaxLength="200" PlaceholderText="Número o correo electrónico"
+                             AutomationProperties.Name="Número o correo electrónico" />
+                  </Grid>
+                  <CheckBox Content="Contacto principal" IsChecked="{Binding Principal}" />
+                  <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar contacto" Command="{Binding GuardarContactoCommand}" />
+                </StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+            </StackPanel>
+          </Border>
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

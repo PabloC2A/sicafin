@@ -107,18 +107,7 @@ public sealed partial class BarraSuperior : UserControl
         }
 
         flyout.Items.Clear();
-        if (modelo.PantallasMenuInstitucion.Count == 0)
-        {
-            return;
-        }
-
-        var socios = new MenuItem { Header = "Socios" };
-        foreach (var pantalla in modelo.PantallasMenuInstitucion)
-        {
-            socios.Items.Add(CrearElementoPantalla(pantalla, modelo));
-        }
-
-        flyout.Items.Add(socios);
+        PoblarRamas(flyout, "Institución", modelo);
     }
 
     private void PoblarMenuContabilidad(MainWindowViewModel modelo)
@@ -143,24 +132,45 @@ public sealed partial class BarraSuperior : UserControl
         }
 
         flyout.Items.Clear();
-        AgregarAccesoArea(flyout, "Usuarios", MaterialIconKind.AccountGroupOutline, modelo.PantallasAdminSeguridad, modelo);
-        AgregarAccesoArea(flyout, "Organización", MaterialIconKind.OfficeBuildingOutline, modelo.PantallasAdminOrganizacion, modelo);
-        AgregarAccesoArea(flyout, "Sistema", MaterialIconKind.CogOutline, modelo.PantallasAdminSistema, modelo);
-        AgregarAccesoArea(flyout, "Productos", MaterialIconKind.PiggyBankOutline, modelo.PantallasAdminProductos, modelo);
+        PoblarRamas(flyout, "Administración", modelo);
     }
 
-    private static void AgregarAccesoArea(
-        MenuFlyout flyout,
-        string titulo,
-        MaterialIconKind icono,
-        IReadOnlyList<IPantalla> pantallas,
-        MainWindowViewModel modelo)
+    private static void PoblarRamas(MenuFlyout flyout, string seccion, MainWindowViewModel modelo)
     {
-        if (pantallas.Count > 0)
+        foreach (var acceso in modelo.ObtenerAccesosSeccion(seccion))
         {
-            flyout.Items.Add(CrearElementoPantalla(pantallas[0], modelo, titulo, icono));
+            flyout.Items.Add(CrearRama(acceso, modelo));
         }
     }
+
+    private static MenuItem CrearRama(AccesoSeccion acceso, MainWindowViewModel modelo)
+    {
+        var item = new MenuItem { Header = EtiquetaMenu(acceso.Titulo, acceso.Icono) };
+        var hijos = acceso.Pantalla is null ? modelo.ObtenerAccesosSeccion(acceso.Titulo) : [];
+        if (hijos is [{ Pantalla: not null }] || hijos.Count == 0)
+        {
+            item.Command = acceso.Pantalla is null ? modelo.AbrirSeccionCommand : modelo.AbrirPantallaCommand;
+            item.CommandParameter = acceso.Pantalla is null ? acceso.Titulo : acceso.Pantalla;
+            return item;
+        }
+
+        item.Items.Add(new MenuItem
+        {
+            Header = EtiquetaMenu($"Ver {acceso.Titulo}", acceso.Icono),
+            Command = modelo.AbrirSeccionCommand,
+            CommandParameter = acceso.Titulo,
+        });
+        item.Items.Add(new Separator());
+        foreach (var hijo in hijos)
+        {
+            item.Items.Add(CrearRama(hijo, modelo));
+        }
+
+        return item;
+    }
+
+    private static EtiquetaIcono EtiquetaMenu(string titulo, MaterialIconKind icono) =>
+        new() { Texto = titulo, Icono = icono, TamanoIcono = 18, Separacion = 10, Negrita = false };
 
     private static MenuItem CrearElementoPantalla(
         IPantalla pantalla, MainWindowViewModel modelo, string? titulo = null, MaterialIconKind? icono = null) =>
@@ -168,7 +178,7 @@ public sealed partial class BarraSuperior : UserControl
         {
             Header = new EtiquetaIcono
             {
-                Icono = icono ?? ObtenerIcono(pantalla),
+                Icono = icono ?? new AccesoSeccion(pantalla.Titulo, pantalla).Icono,
                 Texto = titulo ?? pantalla.Titulo,
                 TamanoIcono = 18,
                 Separacion = 10,
@@ -177,21 +187,4 @@ public sealed partial class BarraSuperior : UserControl
             Command = modelo.AbrirPantallaCommand,
             CommandParameter = pantalla,
         };
-
-    private static MaterialIconKind ObtenerIcono(IPantalla pantalla) => pantalla switch
-    {
-        PantallaSociosViewModel => MaterialIconKind.AccountMultipleOutline,
-        PantallaConsentimientoViewModel => MaterialIconKind.ShieldCheckOutline,
-        PantallaAdoptarResolucionViewModel => MaterialIconKind.FileDocumentOutline,
-        PantallaContabilidadViewModel => MaterialIconKind.BookSearchOutline,
-        PantallaUsuariosViewModel => MaterialIconKind.AccountGroupOutline,
-        PantallaCrearRolViewModel => MaterialIconKind.ShieldAccountOutline,
-        PantallaSuplenciaViewModel => MaterialIconKind.CalendarCheckOutline,
-        PantallaInstitucionViewModel => MaterialIconKind.OfficeBuildingOutline,
-        PantallaCatalogosExternosViewModel => MaterialIconKind.CogOutline,
-        PantallaCargarCatalogoViewModel => MaterialIconKind.UploadOutline,
-        PantallaConsultarTraduccionViewModel => MaterialIconKind.Magnify,
-        PantallaNormativaViewModel => MaterialIconKind.PiggyBankOutline,
-        _ => MaterialIconKind.FileDocumentOutline,
-    };
 }

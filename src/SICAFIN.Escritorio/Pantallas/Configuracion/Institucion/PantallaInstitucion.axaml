@@ -11,7 +11,7 @@
     <diseno:EncabezadoPagina DockPanel.Dock="Top"
                              Margin="16,12,16,12"
                              Titulo="Institución y oficina"
-                             RutaNavegacion="Administración › Institución y oficina"
+                             RutaNavegacion="Inicio › Administración › Organización › Institución y oficina"
                              Subtitulo="Configuración normativa SEPS, oficina única y vínculo común de la caja.">
       <diseno:EncabezadoPagina.AccionesAdicionales>
         <Button x:Name="BotonConsultarEncabezado"

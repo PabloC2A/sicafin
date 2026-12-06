@@ -14,7 +14,7 @@
     <StackPanel Spacing="16" Margin="24,24,24,32">
       <diseno:EncabezadoPagina x:Name="EncabezadoSuplencia"
                                Titulo="Suplencia de cumplimiento"
-                               RutaNavegacion="Inicio › Administración › Suplencias"
+                               RutaNavegacion="Inicio › Administración › Usuarios › Suplencias"
                                Subtitulo="Registro y cierre de suplencias entre representante legal y oficial de cumplimiento." />
 
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />

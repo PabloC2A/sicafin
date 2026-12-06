@@ -298,7 +298,7 @@ public sealed class NormativaEscritorioPruebas
                 var grupo = Assert.Single(flyout.Items.OfType<MenuItem>(), item =>
                     item.Header is SICAFIN.Escritorio.Controles.Primitivos.EtiquetaIcono { Texto: "Productos" });
                 Assert.Empty(grupo.Items);
-                Assert.Same(pantalla, grupo.CommandParameter);
+                Assert.Equal("Productos", grupo.CommandParameter);
                 await pantalla.ConsultarCommand.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 var paginador = pantalla.PaginadorProductos;

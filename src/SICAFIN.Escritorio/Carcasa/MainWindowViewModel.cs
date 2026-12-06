@@ -65,8 +65,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ContenidoHabilitado), nameof(TituloPantallaActiva), nameof(ModuloPantallaActiva), nameof(SuplenciaActiva), nameof(UsuariosActiva), nameof(ProductosAhorroActiva))]
     [NotifyPropertyChangedFor(nameof(EsModuloInstitucion), nameof(EsModuloContabilidad), nameof(EsModuloAdministracion))]
-    [NotifyPropertyChangedFor(nameof(OpcionesAreaAdministrativa), nameof(MostrarOpcionesAreaAdministrativa))]
     [NotifyPropertyChangedFor(nameof(CatalogosActiva))]
+    [NotifyPropertyChangedFor(nameof(TiposActiva))]
     public partial IPantalla? PantallaActiva { get; set; }
 
     /// <summary>Pantalla de suplencias cuyo diálogo puede ocupar la ventana completa.</summary>
@@ -79,6 +79,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public PantallaNormativaViewModel? ProductosAhorroActiva => PantallaActiva as PantallaNormativaViewModel;
 
     /// <summary>Catálogos externos cuando su formulario ocupa la ventana.</summary>
+    public PantallaTiposTransaccionViewModel? TiposActiva => PantallaActiva as PantallaTiposTransaccionViewModel;
+
     public PantallaCatalogosExternosViewModel? CatalogosActiva => PantallaActiva as PantallaCatalogosExternosViewModel;
 
     /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>
@@ -106,6 +108,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     partial void OnPantallaActivaChanged(IPantalla? value)
     {
+        SeccionAbierta = null;
         if (_pantallaObservada is not null)
         {
             _pantallaObservada.AvisoEmitido -= AlEmitirAvisoPantalla;

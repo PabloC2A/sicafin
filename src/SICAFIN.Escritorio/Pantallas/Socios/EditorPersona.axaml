@@ -1,0 +1,190 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             x:Class="SICAFIN.Escritorio.Pantallas.EditorPersona"
+             x:DataType="pan:PantallaSociosViewModel">
+  <StackPanel Spacing="16">
+    <Border Classes="banner-informativo">
+      <TextBlock Text="Este registro crea la ficha de la persona. No la admite como socia, no abre cuentas ni registra un consentimiento."
+                 TextWrapping="Wrap" />
+    </Border>
+    <Border Classes="tarjeta">
+      <StackPanel Spacing="12">
+        <TextBlock Text="Identificación y datos de la persona" Classes="encabezado-tarjeta" />
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="230" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo de persona *" Classes="etiqueta-campo" />
+            <ComboBox x:Name="TipoPersonaAlta" ItemsSource="{Binding AltaPersona.ClasesPersona}"
+                      SelectedItem="{Binding AltaPersona.ClasePersona, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Tipo de persona"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo de identificación *" Classes="etiqueta-campo" />
+            <ComboBox x:Name="DocumentoAlta" ItemsSource="{Binding TiposIdentificacion}"
+                      SelectedItem="{Binding AltaPersona.Documento, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Tipo de identificación"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Número de identificación *" Classes="etiqueta-campo" />
+            <TextBox x:Name="IdentificacionAlta" Text="{Binding AltaPersona.Datos.Identificacion, Mode=TwoWay}" MaxLength="15"
+                     AutomationProperties.Name="Número de identificación" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Nombres o denominación *" Classes="etiqueta-campo" />
+            <TextBox x:Name="NombresAlta" Text="{Binding AltaPersona.Datos.Nombres, Mode=TwoWay}" MaxLength="200"
+                     AutomationProperties.Name="Nombres o denominación" />
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding !AltaPersona.EsJuridica}">
+            <TextBlock Text="Apellidos *" Classes="etiqueta-campo" />
+            <TextBox x:Name="ApellidosAlta" Text="{Binding AltaPersona.Datos.Apellidos, Mode=TwoWay}" MaxLength="200"
+                     AutomationProperties.Name="Apellidos" />
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding AltaPersona.EsJuridica}">
+            <TextBlock Text="Razón social *" Classes="etiqueta-campo" />
+            <TextBox x:Name="RazonSocialAlta" Text="{Binding AltaPersona.Datos.RazonSocial, Mode=TwoWay}" MaxLength="200"
+                     AutomationProperties.Name="Razón social" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Fecha de nacimiento *" Classes="etiqueta-campo" />
+            <form:CampoFecha x:Name="NacimientoAlta" AutomationProperties.Name="Fecha de nacimiento"
+                             SelectedDate="{Binding AltaPersona.Nacimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Género *" Classes="etiqueta-campo" />
+            <TextBox x:Name="GeneroAlta" Text="{Binding AltaPersona.Datos.Genero, Mode=TwoWay}" MaxLength="30" AutomationProperties.Name="Género" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Estado civil *" Classes="etiqueta-campo" />
+            <ComboBox x:Name="EstadoCivilAlta" ItemsSource="{Binding AltaPersona.EstadosCiviles}"
+                      SelectedItem="{Binding AltaPersona.EstadoCivil, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Estado civil"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Nacionalidad *" Classes="etiqueta-campo" />
+            <TextBox x:Name="NacionalidadAlta" Text="{Binding AltaPersona.Datos.Nacionalidad, Mode=TwoWay}" MaxLength="200"
+                     AutomationProperties.Name="Nacionalidad" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="País de nacimiento *" Classes="etiqueta-campo" />
+            <TextBox x:Name="PaisNacimientoAlta" Text="{Binding AltaPersona.Datos.PaisNacimiento, Mode=TwoWay}" MaxLength="30"
+                     AutomationProperties.Name="País de nacimiento" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Nivel de instrucción *" Classes="etiqueta-campo" />
+            <TextBox x:Name="InstruccionAlta" Text="{Binding AltaPersona.Datos.NivelInstruccion, Mode=TwoWay}" MaxLength="30"
+                     AutomationProperties.Name="Nivel de instrucción" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </Border>
+    <Border Classes="tarjeta">
+      <StackPanel Spacing="12">
+        <TextBlock Text="Actividad e ingresos" Classes="encabezado-tarjeta" />
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="230" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Ocupación o actividad del sujeto *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox x:Name="ActividadSujetoAlta" Text="{Binding AltaPersona.Datos.ActividadSujeto, Mode=TwoWay}" MaxLength="30"
+                     AutomationProperties.Name="Ocupación o actividad del sujeto" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Actividad económica *" Classes="etiqueta-campo" />
+            <TextBox x:Name="ActividadEconomicaAlta" Text="{Binding AltaPersona.Datos.ActividadEconomica, Mode=TwoWay}" MaxLength="30"
+                     AutomationProperties.Name="Actividad económica" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Ingreso mensual (USD) *" Classes="etiqueta-campo" />
+            <TextBox x:Name="IngresoAlta" Text="{Binding AltaPersona.Ingreso, Mode=TwoWay}" MaxLength="24"
+                     PlaceholderText="0,00" AutomationProperties.Name="Ingreso mensual en dólares" />
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding !AltaPersona.EsJuridica}">
+            <TextBlock Text="RUC de persona natural (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox Text="{Binding AltaPersona.Datos.RucPersonaNatural, Mode=TwoWay}" MaxLength="13"
+                     AutomationProperties.Name="RUC de persona natural" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Persona expuesta políticamente (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <ComboBox x:Name="PepAlta" ItemsSource="{Binding AltaPersona.OpcionesPep}" SelectedItem="{Binding AltaPersona.Pep, Mode=TwoWay}"
+                      PlaceholderText="Sin informar" HorizontalAlignment="Stretch" AutomationProperties.Name="Persona expuesta políticamente"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Origen de los fondos (opcional)" Classes="etiqueta-campo" />
+          <TextBox Text="{Binding AltaPersona.Datos.OrigenFondos, Mode=TwoWay}" MaxLength="2000"
+                   TextWrapping="Wrap" AutomationProperties.Name="Origen de los fondos" />
+        </StackPanel>
+        <CheckBox Content="Consta en el Registro de Emprendimiento"
+                  IsChecked="{Binding AltaPersona.Datos.EnRegistroEmprendimiento, Mode=TwoWay}" />
+      </StackPanel>
+    </Border>
+    <Border Classes="tarjeta">
+      <StackPanel Spacing="12">
+        <TextBlock Text="Dirección vigente" Classes="encabezado-tarjeta" />
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="230" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo de dirección *" Classes="etiqueta-campo" />
+            <ComboBox x:Name="TipoDireccionAlta" ItemsSource="{Binding AltaPersona.TiposDireccion}"
+                      SelectedItem="{Binding AltaPersona.TipoDireccion, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Tipo de dirección"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Código de parroquia *" Classes="etiqueta-campo" />
+            <TextBox x:Name="ParroquiaAlta" Text="{Binding AltaPersona.Direccion.ParroquiaId, Mode=TwoWay}" MaxLength="30"
+                     AutomationProperties.Name="Código de parroquia" />
+            <TextBlock Text="Ingrese el código del catálogo territorial, no el nombre de la parroquia."
+                       Classes="ayuda-campo" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Vigente desde *" Classes="etiqueta-campo" />
+            <form:CampoFecha x:Name="VigenciaDireccionAlta" AutomationProperties.Name="Vigente desde"
+                             SelectedDate="{Binding AltaPersona.VigenciaDireccion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="620" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Dirección *" Classes="etiqueta-campo" />
+            <TextBox x:Name="DireccionAlta" Text="{Binding AltaPersona.Direccion.Direccion, Mode=TwoWay}" MaxLength="2000"
+                     TextWrapping="Wrap" AutomationProperties.Name="Dirección" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Referencia (opcional)" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding AltaPersona.Direccion.Referencia, Mode=TwoWay}" MaxLength="200"
+                     TextWrapping="Wrap" AutomationProperties.Name="Referencia de la dirección" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </Border>
+    <Border Classes="tarjeta">
+      <StackPanel Spacing="12">
+        <TextBlock Text="Contacto inicial (opcional)" Classes="encabezado-tarjeta" />
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="230" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo de contacto" Classes="etiqueta-campo" />
+            <ComboBox x:Name="TipoContactoAlta" ItemsSource="{Binding TiposContactoAlta}"
+                      SelectedItem="{Binding AltaPersona.TipoContacto, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Tipo de contacto"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Número o correo" Classes="etiqueta-campo" />
+            <TextBox x:Name="ContactoAlta" Text="{Binding AltaPersona.ValorContacto, Mode=TwoWay}" MaxLength="200"
+                     AutomationProperties.Name="Número o correo del contacto inicial" />
+          </StackPanel>
+          <CheckBox Content="Contacto principal" VerticalAlignment="Bottom"
+                    IsChecked="{Binding AltaPersona.ContactoPrincipal, Mode=TwoWay}" />
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </Border>
+    <WrapPanel HorizontalAlignment="Right">
+      <Button Classes="boton-secundario" Content="Cancelar" Command="{Binding CancelarAltaPersonaCommand}" Margin="0,0,12,4" />
+      <Button x:Name="BotonGuardarPersona" Classes="boton-primario" Content="Registrar persona" Command="{Binding GuardarPersonaCommand}" />
+    </WrapPanel>
+  </StackPanel>
+</UserControl>

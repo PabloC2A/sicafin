@@ -10,7 +10,7 @@
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24,24,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Catálogos externos"
-                               RutaNavegacion="Inicio › Administración › Sistema › Catálogos externos"
+                               RutaNavegacion="Inicio › Administración › Sistema › Catálogos › Catálogos externos"
                                Subtitulo="Consulte catálogos por ente o registre una tabla de referencia.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <Button x:Name="NuevaReferencia" Classes="boton-primario" Command="{Binding NuevaReferenciaCommand}"

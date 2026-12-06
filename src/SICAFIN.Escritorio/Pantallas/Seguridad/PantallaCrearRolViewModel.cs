@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -36,6 +37,9 @@ public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : Pan
 
     /// <summary>Listado visible de roles filtrados.</summary>
     public ObservableCollection<FilaRolTabla> RolesVisibles { get; } = [];
+
+    /// <summary>Paginación local de los perfiles que coinciden con la búsqueda.</summary>
+    public PaginadorLista<FilaRolTabla> PaginadorRoles { get; } = new();
 
     /// <summary>Indica si hay perfiles visibles tras aplicar la búsqueda.</summary>
     public bool HayRolesVisibles => RolesVisibles.Count > 0;
@@ -193,6 +197,7 @@ public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : Pan
             RolesVisibles.Add(fila);
         }
 
+        PaginadorRoles.RefrescarFuente(RolesVisibles);
         OnPropertyChanged(nameof(HayRolesVisibles));
         OnPropertyChanged(nameof(SinRolesVisibles));
     }

@@ -3,12 +3,13 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaConsentimiento"
              x:DataType="pan:PantallaConsentimientoViewModel">
   <DockPanel LastChildFill="True">
     <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
                              Titulo="Consentimiento de datos"
-                             RutaNavegacion="Inicio › Socios › Consentimiento de datos"
+                             RutaNavegacion="Inicio › Institución › Socios › Consentimiento de datos"
                              Subtitulo="Consulte el historial o registre el consentimiento de una persona por finalidad." />
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="24,0,24,32" Spacing="16" HorizontalAlignment="Stretch">
@@ -69,7 +70,7 @@
                                 Mensaje="Consulte una persona titular para ver su historial."
                                 MostrarAccion="False"
                                 IsVisible="{Binding !#ListaConsentimientos.ItemCount}" />
-              <ListBox x:Name="ListaConsentimientos" ItemsSource="{Binding Historial}" MaxHeight="360"
+              <ListBox x:Name="ListaConsentimientos" ItemsSource="{Binding PaginadorHistorial.Elementos}"
                        SelectedItem="{Binding Seleccionado, Mode=TwoWay}" AutomationProperties.Name="Historial de consentimiento">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaConsentimiento">
@@ -84,6 +85,9 @@
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
+              <Panel IsVisible="{Binding PaginadorHistorial.HayResultados}">
+                <tablas:PaginacionControl DataContext="{Binding PaginadorHistorial}" />
+              </Panel>
               <Button Classes="boton-secundario" Content="Guardar respaldo seleccionado" Command="{Binding GuardarRespaldoCommand}"
                       IsEnabled="{Binding PuedeGuardar}" />
             </StackPanel>

@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Navegacion;
@@ -15,14 +15,17 @@ public sealed partial class MainWindowViewModel
     [NotifyPropertyChangedFor(nameof(PantallasMenuInstitucion), nameof(TieneMenuInstitucion))]
     [NotifyPropertyChangedFor(nameof(PantallasMenuContabilidad), nameof(TieneMenuContabilidad))]
     [NotifyPropertyChangedFor(nameof(PantallasAdminSeguridad), nameof(PantallasAdminOrganizacion), nameof(PantallasAdminSistema), nameof(PantallasAdminProductos), nameof(TieneMenuAdministracion))]
-    [NotifyPropertyChangedFor(nameof(OpcionesAreaAdministrativa), nameof(MostrarOpcionesAreaAdministrativa))]
     public partial IReadOnlyList<IPantalla> Pantallas { get; set; } = [];
 
     /// <summary>Contador incremental que notifica cambios de menú al actualizar pantallas autorizadas.</summary>
     [ObservableProperty]
     public partial int VersionMenu { get; private set; }
 
-    partial void OnPantallasChanged(IReadOnlyList<IPantalla> value) => VersionMenu++;
+    partial void OnPantallasChanged(IReadOnlyList<IPantalla> value)
+    {
+        SeccionAbierta = null;
+        VersionMenu++;
+    }
 
     /// <summary>Pantallas operativas mostradas en el menú principal de la barra lateral.</summary>
     public IReadOnlyList<IPantalla> PantallasBarraLateral =>
@@ -35,8 +38,15 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Pantallas operativas accesibles bajo el menú desplegable Institución.</summary>
     public IReadOnlyList<IPantalla> PantallasMenuInstitucion =>
-        [.. Pantallas.Where(p => p is PantallaSociosViewModel or PantallaConsentimientoViewModel or PantallaAdoptarResolucionViewModel)
-            .OrderBy(p => p is PantallaAdoptarResolucionViewModel ? 1 : 0)];
+        [.. Pantallas.Where(p => p is PantallaSociosViewModel or PantallaConsentimientoViewModel
+                or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel)
+            .OrderBy(p => p switch
+            {
+                PantallaRegistroOrganoViewModel => 1,
+                PantallaRegistroSesionViewModel => 2,
+                PantallaAdoptarResolucionViewModel => 3,
+                _ => 0,
+            })];
 
     /// <summary>Indica si el menú Institución de la barra superior tiene accesos autorizados.</summary>
     public bool TieneMenuInstitucion => PantallasMenuInstitucion.Count > 0;
@@ -58,20 +68,21 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Pantallas de seguridad agrupadas bajo Administración en la barra superior.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminSeguridad =>
-        [.. Pantallas.Where(p => p is PantallaUsuariosViewModel or PantallaSuplenciaViewModel)
-            .OrderBy(p => p is PantallaUsuariosViewModel ? 0 : 1)];
+        [.. Pantallas.Where(p => p is PantallaUsuariosViewModel or PantallaCrearRolViewModel or PantallaSuplenciaViewModel)
+            .OrderBy(p => p is PantallaUsuariosViewModel ? 0 : p is PantallaCrearRolViewModel ? 1 : 2)];
 
     /// <summary>Pantallas de organización agrupadas bajo Administración en la barra superior.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminOrganizacion =>
-        [.. Pantallas.Where(p => p is PantallaInstitucionViewModel)];
+        [.. Pantallas.Where(p => p is PantallaInstitucionViewModel or PantallaCajasViewModel)
+            .OrderBy(p => p is PantallaInstitucionViewModel ? 0 : 1)];
 
     /// <summary>Opciones de Sistema dentro de Administración, en orden de presentación.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminSistema =>
-        [.. Pantallas.Where(p => p is PantallaCrearRolViewModel
+        [.. Pantallas.Where(p => p is PantallaTiposTransaccionViewModel
                 or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel)
             .OrderBy(p => p switch
             {
-                PantallaCrearRolViewModel => 0,
+                PantallaTiposTransaccionViewModel => 1,
                 PantallaCatalogosExternosViewModel => 2,
                 PantallaCargarCatalogoViewModel => 3,
                 _ => 4,
@@ -89,50 +100,18 @@ public sealed partial class MainWindowViewModel
         || PantallasAdminProductos.Count > 0;
 
     /// <summary>Indica si la pantalla activa pertenece al módulo Administración.</summary>
-    public bool EsModuloAdministracion => PantallasAreaAdministrativa.Count > 0;
-
-    private IReadOnlyList<IPantalla> PantallasAreaAdministrativa
-    {
-        get
-        {
-            if (PantallaActiva is not { } activa)
-            {
-                return [];
-            }
-
-            var grupo = activa switch
-            {
-                PantallaUsuariosViewModel or PantallaSuplenciaViewModel => PantallasAdminSeguridad,
-                PantallaInstitucionViewModel => PantallasAdminOrganizacion,
-                PantallaCrearRolViewModel or PantallaCatalogosExternosViewModel
-                    or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel => PantallasAdminSistema,
-                PantallaNormativaViewModel => PantallasAdminProductos,
-                _ => [],
-            };
-            return grupo.Contains(activa) ? grupo : [];
-        }
-    }
-
-    /// <summary>Opciones autorizadas del área activa, dentro del contenido y no en el menú desplegable.</summary>
-    public IReadOnlyList<OpcionAreaAdministrativa> OpcionesAreaAdministrativa =>
-        [.. PantallasAreaAdministrativa.Select(p => new OpcionAreaAdministrativa(p, ReferenceEquals(p, PantallaActiva)))];
-
-    public bool MostrarOpcionesAreaAdministrativa => PantallasAreaAdministrativa.Count > 1;
+    public bool EsModuloAdministracion => PantallaActiva is { } activa
+        && (PantallasAdminSeguridad.Contains(activa) || PantallasAdminOrganizacion.Contains(activa)
+            || PantallasAdminSistema.Contains(activa) || PantallasAdminProductos.Contains(activa));
 
     private static bool EsPantallaOperativaLateral(IPantalla pantalla) =>
-        pantalla is not (PantallaAdministracionViewModel
-            or PantallaSociosViewModel
-            or PantallaConsentimientoViewModel
-            or PantallaAdoptarResolucionViewModel
-            or PantallaUsuariosViewModel
-            or PantallaCrearRolViewModel
-            or PantallaSuplenciaViewModel
-            or PantallaInstitucionViewModel
-            or PantallaCatalogosExternosViewModel
-            or PantallaCargarCatalogoViewModel
-            or PantallaConsultarTraduccionViewModel
-            or PantallaContabilidadViewModel
-            or PantallaNormativaViewModel);
+        pantalla is not (PantallaAdministracionViewModel or PantallaSociosViewModel
+            or PantallaConsentimientoViewModel or PantallaAdoptarResolucionViewModel
+            or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel
+            or PantallaUsuariosViewModel or PantallaCrearRolViewModel or PantallaSuplenciaViewModel
+            or PantallaInstitucionViewModel or PantallaCajasViewModel or PantallaTiposTransaccionViewModel
+            or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel
+            or PantallaConsultarTraduccionViewModel or PantallaContabilidadViewModel or PantallaNormativaViewModel);
 
     /// <summary>Indica si la barra lateral está contraída a modo compacto.</summary>
     [ObservableProperty]
@@ -167,11 +146,9 @@ public sealed partial class MainWindowViewModel
     {
         if (pantalla is not null && Pantallas.Contains(pantalla))
         {
+            SeccionAbierta = null;
             PantallaActiva = pantalla;
         }
     }
 
 }
-
-/// <summary>Entrada de navegación interna y su estado visual.</summary>
-public sealed record OpcionAreaAdministrativa(IPantalla Pantalla, bool Activa);

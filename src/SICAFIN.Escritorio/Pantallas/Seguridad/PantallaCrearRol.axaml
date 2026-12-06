@@ -3,6 +3,7 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:sys="using:System"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCrearRol"
              x:DataType="pan:PantallaCrearRolViewModel">
@@ -11,7 +12,7 @@
     <StackPanel Spacing="16" Margin="24,24,24,32">
       <diseno:EncabezadoPagina x:Name="EncabezadoRoles"
                                Titulo="{Binding Titulo}"
-                               RutaNavegacion="Inicio › Administración › Roles"
+                               RutaNavegacion="Inicio › Administración › Usuarios › Roles y permisos"
                                Subtitulo="Consulte los accesos de cada perfil o cree un rol con los permisos necesarios."
                                TextoAccionPrimaria="{Binding TextoAccionEncabezado}"
                                ComandoAccionPrimaria="{Binding AlternarFormularioCommand}"
@@ -78,11 +79,10 @@
                          TextWrapping="Wrap" />
 
               <ListBox Classes="tabla-virtualizada"
-                       ItemsSource="{Binding RolesVisibles}"
+                       ItemsSource="{Binding PaginadorRoles.Elementos}"
                        SelectedItem="{Binding RolSeleccionado, Mode=TwoWay}"
                        IsVisible="{Binding HayRolesVisibles}"
-                       MinHeight="120"
-                       MaxHeight="440">
+                       MinHeight="120">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaRolTabla">
                     <Grid ColumnDefinitions="*,Auto" Margin="8,6" ColumnSpacing="8">
@@ -105,6 +105,9 @@
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
+              <Panel IsVisible="{Binding HayRolesVisibles}">
+                <tablas:PaginacionControl DataContext="{Binding PaginadorRoles}" />
+              </Panel>
 
               <prim:EstadoVacio x:Name="EstadoVacioRoles"
                                 Icono="Configuracion"

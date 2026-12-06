@@ -137,10 +137,17 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     /// <summary>Información de la pantalla.</summary>
     public IReadOnlyList<string> Permisos { get; } = ["d8.mantener_plan_de_cuentas_y_matriz_contable"];
 
-    /// <summary>Formulario visible, seleccionado desde el menú de Contabilidad.</summary>
+    /// <summary>Formulario visible, seleccionado desde las pestañas de Cuentas contables.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TituloSeccion), nameof(MostrarCuenta), nameof(MostrarMatriz), nameof(MostrarNomina), nameof(MostrarImportacion))]
+    [NotifyPropertyChangedFor(nameof(TituloSeccion), nameof(MostrarCuenta), nameof(MostrarMatriz), nameof(MostrarNomina), nameof(MostrarImportacion), nameof(IndiceSeccion))]
     public partial SeccionContable SeccionActiva { get; internal set; }
+
+    /// <summary>Índice de la pestaña activa de Cuentas contables.</summary>
+    public int IndiceSeccion
+    {
+        get => (int)SeccionActiva;
+        set => ElegirSeccion((SeccionContable)value);
+    }
 
     /// <summary>Título del formulario visible.</summary>
     public string TituloSeccion => NombreSeccion(SeccionActiva);

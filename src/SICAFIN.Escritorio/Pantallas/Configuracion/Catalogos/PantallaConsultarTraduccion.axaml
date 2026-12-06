@@ -9,7 +9,7 @@
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24,24,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Consultar traducción de códigos"
-                               RutaNavegacion="Inicio › Administración › Sistema › Consultar traducción"
+                               RutaNavegacion="Inicio › Administración › Sistema › Catálogos › Consultar traducción de códigos"
                                Subtitulo="Consulte qué código externo corresponde en la fecha del hecho, sin modificar el catálogo." />
       <Border Classes="tarjeta">
         <StackPanel IsEnabled="{Binding PuedeEditar}" Spacing="12">

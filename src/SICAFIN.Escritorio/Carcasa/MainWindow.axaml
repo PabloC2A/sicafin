@@ -16,6 +16,9 @@
         MinWidth="1024" MinHeight="680"
         WindowStartupLocation="CenterScreen">
   <Window.Styles>
+    <Style Selector="diseno|EncabezadoPagina">
+      <Setter Property="ComandoRuta" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).AbrirSeccionCommand}" />
+    </Style>
     <Style Selector="dialogos|CapaDialogo">
       <Setter Property="Background" Value="{DynamicResource ColorVeloModal}" />
       <Setter Property="ZIndex" Value="100" />
@@ -107,6 +110,14 @@
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
 
+    <dialogos:CapaDialogo x:Name="ModalConfigurarTipo" AnchoPreferido="590"
+                         IsVisible="{Binding TiposActiva.MostrarEdicion, FallbackValue=False}"
+                         ComandoCerrar="{Binding TiposActiva.CancelarEdicionCommand}">
+      <dialogos:SuperficieModal>
+        <pan:DialogoConfigurarTipo DataContext="{Binding TiposActiva}" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+
     <!-- Notificación flotante con cierre automático (1:1 con MainShellView). -->
     <Border x:Name="NotificacionFlotante"
             ZIndex="1200"
@@ -169,6 +180,7 @@
           <Binding Path="!#PanelAltaAhorro.IsVisible" />
           <Binding Path="!#SuperficieAccionAhorro.IsVisible" />
           <Binding Path="!#ModalReferencia.IsVisible" />
+          <Binding Path="!#ModalConfigurarTipo.IsVisible" />
         </MultiBinding>
       </Grid.IsEnabled>
       <navc:BarraLateral x:Name="BarraLateralPrincipal"
@@ -223,33 +235,59 @@
         <!-- Región de contenido principal (último ContentControl lógico para navegación). -->
         <Grid x:Name="RegionContenido"
               Grid.Row="2"
-              RowDefinitions="Auto,*"
               Classes.autenticado="{Binding EstaAutenticado}">
-          <Border Margin="24,14,24,0" Padding="10,8" Classes="tarjeta"
-                  IsVisible="{Binding MostrarOpcionesAreaAdministrativa}">
-            <ItemsControl x:Name="OpcionesAdministracion" ItemsSource="{Binding OpcionesAreaAdministrativa}"
-                          AutomationProperties.Name="Opciones de la sección administrativa">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:OpcionAreaAdministrativa">
-                  <Button Margin="0,0,8,4" Content="{Binding Pantalla.Titulo}"
-                          Classes.boton-primario="{Binding Activa}" Classes.boton-secundario="{Binding !Activa}"
-                          Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).AbrirPantallaCommand}"
-                          CommandParameter="{Binding Pantalla}" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </Border>
           <ContentControl x:Name="ContenidoPantalla"
-                          Grid.Row="1"
                           Content="{Binding PantallaActiva}"
+                          IsVisible="{Binding MostrarPantallaActiva}"
                           IsEnabled="{Binding ContenidoHabilitado}"
                           HorizontalContentAlignment="Stretch"
                           VerticalContentAlignment="Stretch" />
 
-          <Border Grid.Row="1" MaxWidth="480"
+          <ContentControl Content="{Binding SeccionAbierta}" IsVisible="{Binding !MostrarPantallaActiva}"
+                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:PortadaSeccion">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                  <StackPanel Margin="24" Spacing="16">
+                    <diseno:EncabezadoPagina Titulo="{Binding Titulo}"
+                                             RutaNavegacion="{Binding Ruta}"
+                                             Subtitulo="Seleccione una opción." />
+                    <Border Classes="tarjeta">
+                      <ItemsControl ItemsSource="{Binding Accesos}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="650"
+                                                           ColumnSpacing="20" RowSpacing="8" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:AccesoSeccion">
+                            <Border BorderBrush="{DynamicResource ColorBorde}" BorderThickness="0,0,0,1">
+                              <Button Classes="boton-secundario" Background="Transparent" BorderThickness="0"
+                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,16"
+                                      AutomationProperties.Name="{Binding Titulo}"
+                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).AbrirAccesoSeccionCommand}"
+                                      CommandParameter="{Binding}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                  <material:MaterialIcon Kind="{Binding Icono}" Width="24" Height="24"
+                                                         Foreground="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
+                                  <TextBlock Grid.Column="1" Text="{Binding Titulo}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                  <material:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="20" Height="20"
+                                                         Foreground="{DynamicResource ColorTextoSecundario}" VerticalAlignment="Center" />
+                                </Grid>
+                              </Button>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Border>
+                  </StackPanel>
+                </ScrollViewer>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+
+          <Border MaxWidth="480"
                   Padding="28"
                   CornerRadius="{DynamicResource RadioGrande}"
                   Background="{DynamicResource ColorSuperficie}"

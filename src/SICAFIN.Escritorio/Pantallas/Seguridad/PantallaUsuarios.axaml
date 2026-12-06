@@ -14,7 +14,7 @@
       <StackPanel Spacing="16" Margin="24,24,24,32">
         <diseno:EncabezadoPagina x:Name="EncabezadoUsuarios"
                                  Titulo="{Binding Titulo}"
-                                 RutaNavegacion="Inicio › Administración › Usuarios"
+                                 RutaNavegacion="Inicio › Administración › Usuarios › Usuarios del sistema"
                                  Subtitulo="Credenciales y asignación de roles"
                                  TextoAccionPrimaria="Nuevo usuario"
                                  ComandoAccionPrimaria="{Binding AbrirFormularioNuevoUsuarioCommand}"

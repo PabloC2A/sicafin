@@ -1,0 +1,214 @@
+﻿using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.D3;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+public sealed partial class PantallaSociosViewModel
+{
+    private const string IdentificacionDuplicada = "E-PER-IDENTIFICACION-DUPLICADA";
+    private Busca? _altaPendiente;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarAltaPersona), nameof(ContenidoAltaPersona))]
+    public partial CapturaAltaPersona? AltaPersona { get; private set; }
+
+    public bool MostrarAltaPersona => AltaPersona is not null;
+
+    /// <summary>Abre el editor con el mismo propietario de captura solo cuando hay un borrador.</summary>
+    public PantallaSociosViewModel? ContenidoAltaPersona => MostrarAltaPersona ? this : null;
+
+    public IReadOnlyList<Opcion> TiposContactoAlta => [new("", "Sin contacto"), .. TiposContacto];
+
+    [RelayCommand]
+    private void NuevaPersona()
+    {
+        if (!PuedeEditar || MostrarAltaPersona)
+        {
+            return;
+        }
+
+        var alta = new CapturaAltaPersona
+        {
+            Documento = TipoIdentificacion,
+        };
+        alta.Datos.Identificacion = Identificacion.Trim();
+        Mensaje = null;
+        AltaPersona = alta;
+    }
+
+    [RelayCommand]
+    private void CancelarAltaPersona()
+    {
+        if (PuedeEditar)
+        {
+            AltaPersona = null;
+            Mensaje = null;
+        }
+    }
+
+    [RelayCommand]
+    private async Task GuardarPersonaAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || AltaPersona is not { } captura || PrepararRegistro(captura) is not { } solicitud)
+        {
+            return;
+        }
+
+        var busqueda = new Busca(solicitud.TipoIdentificacion, solicitud.Identificacion);
+        var generacion = _generacion;
+        var duplicada = false;
+        await EjecutarEscrituraAsync(
+            "D3.RegistrarPersona",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>()
+                    .RegistrarPersonaAsync(solicitud, deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            respuesta =>
+            {
+                duplicada = respuesta.Error?.Codigo == IdentificacionDuplicada;
+                return respuesta.Error ?? (respuesta.Exito && respuesta.Persona is { PersonaId.Length: > 0 }
+                    ? null : new Error { Mensaje = "No se pudo confirmar el registro de la persona." });
+            },
+            respuesta =>
+            {
+                MostrarFichaDelAlta(busqueda, respuesta.Persona);
+                PublicarAviso(TipoNotificacion.Exito, "Persona registrada. Puede revisar o actualizar sus contactos.");
+            },
+            ct, () => _altaPendiente = busqueda);
+
+        if (Canal.ComandoPendienteId is null)
+        {
+            _altaPendiente = null;
+        }
+
+        if (duplicada && generacion == _generacion && ReferenceEquals(AltaPersona, captura))
+        {
+            Ocupado = true;
+            try
+            {
+                await CargarFichaDelAltaAsync(busqueda, ct);
+            }
+            finally
+            {
+                Ocupado = false;
+            }
+        }
+    }
+
+    private async Task RecargarAltaConfirmadaAsync(Busca busqueda, CancellationToken ct)
+    {
+        _altaPendiente = null;
+        await CargarFichaDelAltaAsync(busqueda, ct);
+    }
+
+    private async Task CargarFichaDelAltaAsync(Busca busqueda, CancellationToken ct)
+    {
+        LimpiarResultado();
+        var generacion = _generacion;
+        await ConsultarAsync(busqueda, generacion, ct);
+        if (generacion == _generacion && Persona is { } persona && _busquedaActual == busqueda)
+        {
+            MostrarFichaDelAlta(busqueda, persona);
+        }
+    }
+
+    private void MostrarFichaDelAlta(Busca busqueda, PersonaResumen persona)
+    {
+        AltaPersona = null;
+        TipoIdentificacion = TiposIdentificacion.First(t => t.Codigo == busqueda.Tipo);
+        Identificacion = busqueda.Numero;
+        NuevoContacto();
+        Persona = persona;
+        _busquedaActual = busqueda;
+    }
+
+    private RegistrarPersonaSolicitud? PrepararRegistro(CapturaAltaPersona captura)
+    {
+        var solicitud = captura.Datos.Clone();
+        if (captura.ClasePersona is not { } clase || captura.Documento is not { } documento ||
+            string.IsNullOrWhiteSpace(solicitud.Identificacion) || captura.Nacimiento is not { } nacimiento ||
+            string.IsNullOrWhiteSpace(solicitud.Nombres) ||
+            (captura.EsJuridica ? string.IsNullOrWhiteSpace(solicitud.RazonSocial) : string.IsNullOrWhiteSpace(solicitud.Apellidos)))
+        {
+            return AvisarAlta("Complete el tipo de persona, el documento, los nombres o denominación y la fecha de nacimiento.");
+        }
+
+        if (captura.EstadoCivil is not { } estadoCivil || new[] { solicitud.Genero, solicitud.Nacionalidad,
+            solicitud.PaisNacimiento, solicitud.NivelInstruccion, solicitud.ActividadSujeto, solicitud.ActividadEconomica }
+            .Any(string.IsNullOrWhiteSpace))
+        {
+            return AvisarAlta("Complete los datos personales y la actividad económica.");
+        }
+
+        if (!decimal.TryParse(captura.Ingreso?.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out var ingreso) || ingreso > long.MaxValue / 100m ||
+            ingreso * 100 != decimal.Truncate(ingreso * 100))
+        {
+            return AvisarAlta("Ingrese el ingreso mensual en dólares, con hasta dos decimales y sin separadores de miles.");
+        }
+
+        var direccion = captura.Direccion.Clone();
+        if (captura.TipoDireccion is not { } tipoDireccion || captura.VigenciaDireccion is not { } vigencia ||
+            string.IsNullOrWhiteSpace(direccion.ParroquiaId) || string.IsNullOrWhiteSpace(direccion.Direccion))
+        {
+            return AvisarAlta("Ingrese el tipo de dirección, el código de parroquia, la dirección y su inicio de vigencia.");
+        }
+
+        solicitud.TipoPersona = clase.Codigo;
+        solicitud.TipoIdentificacion = documento.Codigo;
+        solicitud.Identificacion = solicitud.Identificacion.Trim();
+        solicitud.FechaNacimiento = FechaIso(nacimiento);
+        solicitud.EstadoCivil = estadoCivil.Codigo;
+        solicitud.IngresoMensualCentavos = (long)(ingreso * 100);
+        if (captura.EsJuridica)
+        {
+            solicitud.Apellidos = string.Empty;
+            solicitud.RucPersonaNatural = string.Empty;
+        }
+        else
+        {
+            solicitud.RazonSocial = string.Empty;
+        }
+
+        if (captura.Pep is { Codigo: "SI" or "NO" } pep)
+        {
+            solicitud.EsPep = pep.Codigo == "SI";
+        }
+
+        direccion.Tipo = tipoDireccion.Codigo;
+        direccion.VigenteDesde = FechaIso(vigencia);
+        solicitud.Direcciones.Add(direccion);
+        var codigoContacto = captura.TipoContacto?.Codigo ?? string.Empty;
+        if (codigoContacto.Length > 0 || !string.IsNullOrWhiteSpace(captura.ValorContacto))
+        {
+            if (codigoContacto.Length == 0 || string.IsNullOrWhiteSpace(captura.ValorContacto))
+            {
+                return AvisarAlta("Complete el tipo y el valor del contacto, o deje ambos campos vacíos.");
+            }
+
+            solicitud.Contactos.Add(new ContactoPersonaEntrada
+            {
+                Tipo = codigoContacto,
+                Valor = captura.ValorContacto.Trim(),
+                Principal = captura.ContactoPrincipal,
+            });
+        }
+        return solicitud;
+    }
+
+    private RegistrarPersonaSolicitud? AvisarAlta(string mensaje)
+    {
+        PublicarAviso(TipoNotificacion.Error, mensaje);
+        return null;
+    }
+
+    private static string FechaIso(DateTimeOffset fecha) => fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}

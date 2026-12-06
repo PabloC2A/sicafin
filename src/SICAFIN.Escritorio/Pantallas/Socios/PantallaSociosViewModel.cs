@@ -8,7 +8,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Consulta personas registradas y permite actualizar sus contactos (SCRUM-39, CA-2).</summary>
+/// <summary>Registra personas, consulta sus fichas y actualiza sus contactos (SCRUM-39).</summary>
 public sealed partial class PantallaSociosViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
     private Busca? _busquedaActual;
@@ -168,7 +168,8 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
     }
 
     protected override Task AlConfirmarVerificacionAsync(CancellationToken ct) =>
-        _busquedaPendiente is { } busqueda ? RecargarConfirmadaAsync(busqueda, ct) : Task.CompletedTask;
+        _altaPendiente is { } alta ? RecargarAltaConfirmadaAsync(alta, ct)
+        : _busquedaPendiente is { } busqueda ? RecargarConfirmadaAsync(busqueda, ct) : Task.CompletedTask;
 
     protected override void AlCambiarUsuario()
     {
@@ -176,6 +177,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
         if (Canal.ComandoPendienteId is null)
         {
             _busquedaPendiente = null;
+            _altaPendiente = null;
         }
     }
 
@@ -183,6 +185,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
 
     protected override void LimpiarFormulario()
     {
+        AltaPersona = null;
         TipoIdentificacion = null;
         Identificacion = string.Empty;
         LimpiarResultado();

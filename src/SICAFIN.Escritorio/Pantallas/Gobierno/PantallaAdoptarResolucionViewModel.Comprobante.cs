@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D4;
 using SICAFIN.Escritorio.Navegacion;
@@ -48,6 +49,13 @@ public sealed partial class PantallaAdoptarResolucionViewModel
                 r.VotosFavor, r.VotosContra, r.Abstenciones, r.VotoSecreto, r.VotoDirimentePresidente, r.HuellaActaSha256, r.TamanoActaBytes))
         {
             return new RespuestaCaptura(new Comprobante(resolucion, archivo, esperado.HuellaActa), null);
+        }
+
+        if (respuesta.Exito)
+        {
+            // El éxito sin evidencia válida puede corresponder a una escritura persistida.
+            // Unknown activa la consulta del comando original sin otro envío del acta.
+            throw new RpcException(new Status(StatusCode.Unknown, "El servicio informó éxito sin un comprobante válido."));
         }
 
         return new RespuestaCaptura(null, new Error { Mensaje = "El servicio no devolvió un comprobante válido para esta resolución." });
