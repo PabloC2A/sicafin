@@ -395,7 +395,121 @@ message ConsultarCalendarioFeriadosRespuesta {
   sicafin.comun.v1.Error error = 6;
 }
 
-// Contrato del módulo D12 · Normas y parámetros (SCRUM-38 · CU-D12.1, SCRUM-65 · CU-D12.3 y SCRUM-63 · CU-D12.5).
+// Contrato del módulo D12 · Normas y parámetros (SCRUM-38 · CU-D12.1, SCRUM-64 · CU-D12.2, SCRUM-65 · CU-D12.3 y SCRUM-63 · CU-D12.5).
+message NuevoSegmentoCreditoDatos {
+  string codigo = 1;
+  string nombre = 2;
+  optional int64 tasa_efectiva_maxima_millonesimas = 3;
+  string norma_id = 4;
+  string vigente_desde = 5; // AAAA-MM-DD
+}
+
+message PerfilSujetoCreditoDatos {
+  string perfil_sujeto_id = 1;
+  int32 edad_min = 2;
+  int32 edad_max = 3;
+  string actividades = 4;
+  string genero = 5;
+  int64 ingreso_minimo_centavos = 6;
+}
+
+message OrdenImputacionCanalDatos {
+  string canal_id = 1;
+  string codigo_canal = 2;
+  repeated PosicionImputacionDatos orden_imputacion = 3;
+}
+
+message RequisitoDocumentalProductoDatos {
+  string requisito_documental_id = 1;
+  string documento = 2;
+  bool obligatorio = 3;
+  bool aplica_garante = 4;
+}
+
+message ProductoCreditoDatos {
+  string producto_id = 1;
+  string codigo = 2;
+  string nombre = 3;
+  string estado = 4;
+  string segmento_id = 5;
+  string codigo_segmento = 6;
+  string nombre_segmento = 7;
+  string metodo = 8; // FRANCES | ALEMAN
+  int64 tasa_nominal_anual_millonesimas = 9;
+  int64 tasa_efectiva_maxima_vigente_millonesimas = 10;
+  int64 monto_minimo_centavos = 11;
+  int64 monto_maximo_centavos = 12;
+  int32 plazo_max_meses = 13;
+  int64 pct_encaje_millonesimas = 14;
+  int32 garantes_requeridos = 15;
+  string resolucion_id = 16;
+  string evaluacion_riesgo_id = 17;
+  string vigente_desde = 18;
+  string vigente_hasta = 19;
+  EvaluacionRiesgoProductoResumen evaluacion_riesgo = 20;
+  repeated PerfilSujetoCreditoDatos perfiles_sujeto = 21;
+  repeated OrdenImputacionCanalDatos ordenes_imputacion = 22;
+  repeated RequisitoDocumentalProductoDatos requisitos_documentales = 23;
+}
+
+message DefinirProductoCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string codigo = 2;
+  string nombre = 3;
+  string segmento_id = 4;
+  NuevoSegmentoCreditoDatos nuevo_segmento = 5;
+  string metodo = 6; // FRANCES | ALEMAN
+  int64 tasa_nominal_anual_millonesimas = 7;
+  int64 monto_minimo_centavos = 8;
+  int64 monto_maximo_centavos = 9;
+  int32 plazo_max_meses = 10;
+  int64 pct_encaje_millonesimas = 11;
+  int32 garantes_requeridos = 12;
+  string vigente_desde = 13; // AAAA-MM-DD
+  string resolucion_id = 14;
+  EvaluacionRiesgoProductoDatos evaluacion_riesgo = 15;
+  bool activar_al_definir = 16;
+  repeated PerfilSujetoCreditoDatos perfiles_sujeto = 17;
+  repeated OrdenImputacionCanalDatos ordenes_imputacion = 18;
+  repeated RequisitoDocumentalProductoDatos requisitos_documentales = 19;
+}
+
+message ActivarProductoCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string producto_id = 2;
+  string resolucion_id = 3;
+  EvaluacionRiesgoProductoDatos evaluacion_riesgo = 4;
+}
+
+message SuspenderProductoCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string producto_id = 2;
+  string resolucion_id = 3;
+}
+
+message RetirarProductoCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string producto_id = 2;
+  string resolucion_id = 3;
+  string vigente_hasta = 4; // Opcional AAAA-MM-DD
+}
+
+message ConsultarProductosCreditoSolicitud {
+  bool solo_activos = 1;
+}
+
+message ProductoCreditoRespuesta {
+  bool exito = 1;
+  ProductoCreditoDatos producto = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ListadoProductosCreditoRespuesta {
+  bool exito = 1;
+  repeated ProductoCreditoDatos productos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
 service ServicioNormasYParametros {
   rpc DefinirProductoAhorro (DefinirProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc ActivarProductoAhorro (ActivarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
@@ -403,6 +517,11 @@ service ServicioNormasYParametros {
   rpc RetirarProductoAhorro (RetirarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc FijarTasaAhorro (FijarTasaAhorroSolicitud) returns (TasaAhorroRespuesta);
   rpc ConsultarProductosAhorro (ConsultarProductosAhorroSolicitud) returns (ListadoProductosAhorroRespuesta);
+  rpc DefinirProductoCredito (DefinirProductoCreditoSolicitud) returns (ProductoCreditoRespuesta);
+  rpc ActivarProductoCredito (ActivarProductoCreditoSolicitud) returns (ProductoCreditoRespuesta);
+  rpc SuspenderProductoCredito (SuspenderProductoCreditoSolicitud) returns (ProductoCreditoRespuesta);
+  rpc RetirarProductoCredito (RetirarProductoCreditoSolicitud) returns (ProductoCreditoRespuesta);
+  rpc ConsultarProductosCredito (ConsultarProductosCreditoSolicitud) returns (ListadoProductosCreditoRespuesta);
   rpc ConfigurarCanalPago (ConfigurarCanalPagoSolicitud) returns (ConfigurarCanalPagoRespuesta);
   rpc ValidarDescuentoRolPagos (ValidarDescuentoRolPagosSolicitud) returns (ValidarDescuentoRolPagosRespuesta);
   rpc ConsultarCanalesPago (ConsultarCanalesPagoSolicitud) returns (ConsultarCanalesPagoRespuesta);

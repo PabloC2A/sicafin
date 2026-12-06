@@ -8,11 +8,12 @@ using TipoErrorContrato = SICAFIN.Contratos.Comun.TipoError;
 
 namespace SICAFIN.Servicio.Modulos.D12;
 
-/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38, <c>CU-D12.3</c> SCRUM-65 y <c>CU-D12.5</c> SCRUM-63).</summary>
+/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38, <c>CU-D12.2</c> SCRUM-64, <c>CU-D12.3</c> SCRUM-65 y <c>CU-D12.5</c> SCRUM-63).</summary>
 public sealed class NormasYParametrosGrpc(
     ServicioDefinirProductoDeAhorro servicio,
     ServicioConfigurarCanalesDePago? canalesPago = null,
-    ServicioVersionarParametroNormativo? versionadorParametros = null)
+    ServicioVersionarParametroNormativo? versionadorParametros = null,
+    ServicioDefinirProductoDeCredito? productoCredito = null)
     : ServicioNormasYParametros.ServicioNormasYParametrosBase
 {
     public override async Task<ProductoAhorroRespuesta> DefinirProductoAhorro(
@@ -142,6 +143,195 @@ public sealed class NormasYParametrosGrpc(
         foreach (var producto in respuesta.Valor)
         {
             salida.Productos.Add(MapearProducto(producto));
+        }
+
+        return salida;
+    }
+
+    /// <summary>Define y opcionalmente activa un producto de crédito (<c>SCRUM-64</c>).</summary>
+    public override async Task<ProductoCreditoRespuesta> DefinirProductoCredito(
+        DefinirProductoCreditoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.ResolucionId, out var resolucionId) ||
+            !IdentificadorOpcional(request.SegmentoId, out var segmentoId) ||
+            !Fecha(request.VigenteDesde, out var vigenteDesde) ||
+            !TryConvertirEvaluacion(request.EvaluacionRiesgo, out var evaluacion))
+        {
+            return new ProductoCreditoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        NuevoSegmentoCreditoEntrada? nuevoSegmento = null;
+        if (request.NuevoSegmento is { } seg)
+        {
+            if (!IdentificadorOpcional(seg.NormaId, out var normaId) ||
+                !FechaOpcional(seg.VigenteDesde, out var segVigenteDesde))
+            {
+                return new ProductoCreditoRespuesta { Error = ErrorSolicitudInvalida() };
+            }
+
+            nuevoSegmento = new NuevoSegmentoCreditoEntrada(
+                seg.Codigo,
+                seg.Nombre,
+                seg.HasTasaEfectivaMaximaMillonesimas ? seg.TasaEfectivaMaximaMillonesimas : null,
+                normaId,
+                segVigenteDesde);
+        }
+
+        var perfiles = request.PerfilesSujeto
+            .Select(static p => new PerfilSujetoCreditoEntrada(
+                p.EdadMin,
+                p.EdadMax,
+                p.Actividades,
+                string.IsNullOrWhiteSpace(p.Genero) ? null : p.Genero,
+                p.IngresoMinimoCentavos))
+            .ToArray();
+
+        var ordenes = new List<OrdenImputacionCanalEntrada>(request.OrdenesImputacion.Count);
+        foreach (var ord in request.OrdenesImputacion)
+        {
+            if (!IdentificadorOpcional(ord.CanalId, out var canalId))
+            {
+                return new ProductoCreditoRespuesta { Error = ErrorSolicitudInvalida() };
+            }
+
+            ordenes.Add(new OrdenImputacionCanalEntrada(
+                canalId,
+                string.IsNullOrWhiteSpace(ord.CodigoCanal) ? null : ord.CodigoCanal,
+                [.. ord.OrdenImputacion.Select(static p => new PosicionImputacionEntrada(p.Componente, p.Orden))]));
+        }
+
+        var requisitos = request.RequisitosDocumentales
+            .Select(static r => new RequisitoDocumentalProductoEntrada(r.Documento, r.Obligatorio, r.AplicaGarante))
+            .ToArray();
+
+        var respuesta = await ObtenerServicioProductoCredito().DefinirProductoCredito(
+            new DefinirProductoCreditoComando(
+                comandoId,
+                request.Codigo,
+                request.Nombre,
+                segmentoId,
+                nuevoSegmento,
+                request.Metodo,
+                request.TasaNominalAnualMillonesimas,
+                request.MontoMinimoCentavos,
+                request.MontoMaximoCentavos,
+                request.PlazoMaxMeses,
+                request.PctEncajeMillonesimas,
+                request.GarantesRequeridos,
+                vigenteDesde,
+                resolucionId,
+                evaluacion,
+                request.ActivarAlDefinir,
+                perfiles,
+                ordenes,
+                requisitos),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return respuesta.Exito
+            ? new ProductoCreditoRespuesta { Exito = true, Producto = MapearProductoCredito(respuesta.Datos!) }
+            : new ProductoCreditoRespuesta { Error = CrearError(respuesta.Error) };
+    }
+
+    /// <summary>Activa o reactiva un producto de crédito (<c>SCRUM-64</c>).</summary>
+    public override async Task<ProductoCreditoRespuesta> ActivarProductoCredito(
+        ActivarProductoCreditoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.ProductoId, out var productoId) ||
+            !Identificador(request.ResolucionId, out var resolucionId) ||
+            !TryConvertirEvaluacion(request.EvaluacionRiesgo, out var evaluacion))
+        {
+            return new ProductoCreditoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        var respuesta = await ObtenerServicioProductoCredito().ActivarProductoCredito(
+            new ActivarProductoCreditoComando(comandoId, productoId, resolucionId, evaluacion),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return respuesta.Exito
+            ? new ProductoCreditoRespuesta { Exito = true, Producto = MapearProductoCredito(respuesta.Datos!) }
+            : new ProductoCreditoRespuesta { Error = CrearError(respuesta.Error) };
+    }
+
+    /// <summary>Suspende un producto de crédito activo (<c>SCRUM-64/CA-4</c>).</summary>
+    public override async Task<ProductoCreditoRespuesta> SuspenderProductoCredito(
+        SuspenderProductoCreditoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.ProductoId, out var productoId) ||
+            !Identificador(request.ResolucionId, out var resolucionId))
+        {
+            return new ProductoCreditoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        var respuesta = await ObtenerServicioProductoCredito().SuspenderProductoCredito(
+            new SuspenderProductoCreditoComando(comandoId, productoId, resolucionId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return respuesta.Exito
+            ? new ProductoCreditoRespuesta { Exito = true, Producto = MapearProductoCredito(respuesta.Datos!) }
+            : new ProductoCreditoRespuesta { Error = CrearError(respuesta.Error) };
+    }
+
+    /// <summary>Retira definitivamente un producto de crédito (<c>SCRUM-64/CA-4</c>).</summary>
+    public override async Task<ProductoCreditoRespuesta> RetirarProductoCredito(
+        RetirarProductoCreditoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.ProductoId, out var productoId) ||
+            !Identificador(request.ResolucionId, out var resolucionId) ||
+            !FechaOpcional(request.VigenteHasta, out var vigenteHasta))
+        {
+            return new ProductoCreditoRespuesta { Error = ErrorSolicitudInvalida() };
+        }
+
+        var respuesta = await ObtenerServicioProductoCredito().RetirarProductoCredito(
+            new RetirarProductoCreditoComando(comandoId, productoId, resolucionId, vigenteHasta),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return respuesta.Exito
+            ? new ProductoCreditoRespuesta { Exito = true, Producto = MapearProductoCredito(respuesta.Datos!) }
+            : new ProductoCreditoRespuesta { Error = CrearError(respuesta.Error) };
+    }
+
+    /// <summary>Consulta los productos de crédito registrados (<c>SCRUM-64</c>).</summary>
+    public override async Task<ListadoProductosCreditoRespuesta> ConsultarProductosCredito(
+        ConsultarProductosCreditoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var respuesta = await ObtenerServicioProductoCredito().ConsultarProductosCredito(
+            request.SoloActivos,
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (respuesta.EsFallo)
+        {
+            return new ListadoProductosCreditoRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        var salida = new ListadoProductosCreditoRespuesta { Exito = true };
+        foreach (var producto in respuesta.Datos!)
+        {
+            salida.Productos.Add(MapearProductoCredito(producto));
         }
 
         return salida;
@@ -649,6 +839,91 @@ public sealed class NormasYParametrosGrpc(
         }
 
         return salida;
+    }
+
+    private ServicioDefinirProductoDeCredito ObtenerServicioProductoCredito() =>
+        productoCredito ?? throw new InvalidOperationException(
+            "El servicio ServicioDefinirProductoDeCredito no está configurado en NormasYParametrosGrpc.");
+
+    private static ProductoCreditoDatos MapearProductoCredito(ProductoCreditoDto dto)
+    {
+        var mensaje = new ProductoCreditoDatos
+        {
+            ProductoId = FormatearGuid(dto.ProductoId),
+            Codigo = dto.Codigo,
+            Nombre = dto.Nombre,
+            Estado = dto.Estado,
+            SegmentoId = FormatearGuid(dto.SegmentoId),
+            CodigoSegmento = dto.CodigoSegmento,
+            NombreSegmento = dto.NombreSegmento,
+            Metodo = dto.Metodo,
+            TasaNominalAnualMillonesimas = dto.TasaNominalAnualMillonesimas,
+            TasaEfectivaMaximaVigenteMillonesimas = dto.TasaEfectivaMaximaVigenteMillonesimas,
+            MontoMinimoCentavos = dto.MontoMinimoCentavos,
+            MontoMaximoCentavos = dto.MontoMaximoCentavos,
+            PlazoMaxMeses = dto.PlazoMaxMeses,
+            PctEncajeMillonesimas = dto.PctEncajeMillonesimas,
+            GarantesRequeridos = dto.GarantesRequeridos,
+            ResolucionId = dto.ResolucionId is { } r ? FormatearGuid(r) : string.Empty,
+            EvaluacionRiesgoId = dto.EvaluacionRiesgoId is { } e ? FormatearGuid(e) : string.Empty,
+            VigenteDesde = FormatearFecha(dto.VigenteDesde),
+            VigenteHasta = dto.VigenteHasta is { } hasta ? FormatearFecha(hasta) : string.Empty,
+        };
+
+        if (dto.EvaluacionRiesgo is { } eval)
+        {
+            mensaje.EvaluacionRiesgo = new EvaluacionRiesgoProductoResumen
+            {
+                EvaluacionRiesgoId = FormatearGuid(eval.EvaluacionRiesgoId),
+                ProductoId = FormatearGuid(eval.ProductoId),
+                RiesgosIdentificados = eval.RiesgosIdentificados,
+                NivelRiesgo = eval.NivelRiesgo,
+                Controles = eval.Controles,
+                Fecha = FormatearFecha(eval.Fecha),
+                ResolucionId = eval.ResolucionId is { } evalRes ? FormatearGuid(evalRes) : string.Empty,
+            };
+        }
+
+        foreach (var perfil in dto.PerfilesSujeto)
+        {
+            mensaje.PerfilesSujeto.Add(new PerfilSujetoCreditoDatos
+            {
+                PerfilSujetoId = FormatearGuid(perfil.PerfilSujetoId),
+                EdadMin = perfil.EdadMin,
+                EdadMax = perfil.EdadMax,
+                Actividades = perfil.Actividades,
+                Genero = perfil.Genero,
+                IngresoMinimoCentavos = perfil.IngresoMinimoCentavos,
+            });
+        }
+
+        foreach (var ordenCanal in dto.OrdenesImputacion)
+        {
+            var canalMsg = new OrdenImputacionCanalDatos
+            {
+                CanalId = FormatearGuid(ordenCanal.CanalId),
+                CodigoCanal = ordenCanal.CodigoCanal,
+            };
+            foreach (var pos in ordenCanal.OrdenImputacion)
+            {
+                canalMsg.OrdenImputacion.Add(MapearPosicionImputacion(pos));
+            }
+
+            mensaje.OrdenesImputacion.Add(canalMsg);
+        }
+
+        foreach (var req in dto.RequisitosDocumentales)
+        {
+            mensaje.RequisitosDocumentales.Add(new RequisitoDocumentalProductoDatos
+            {
+                RequisitoDocumentalId = FormatearGuid(req.RequisitoDocumentalId),
+                Documento = req.Documento,
+                Obligatorio = req.Obligatorio,
+                AplicaGarante = req.AplicaGarante,
+            });
+        }
+
+        return mensaje;
     }
 
     private ServicioVersionarParametroNormativo ObtenerVersionador() =>

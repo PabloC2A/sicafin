@@ -78,6 +78,11 @@ public sealed class SegmentoCreditoRepositorio : ISegmentoCreditoRepositorio
         WHERE tasa_maxima_id = @tasaMaximaId;
         """;
 
+    private const string SqlInsertarSegmento = """
+        INSERT INTO cre_segmento_credito (segmento_id, codigo, nombre)
+        VALUES (@segmentoId, @codigo, @nombre);
+        """;
+
     private const string SqlInsertarTasaMaxima = """
         INSERT INTO cre_tasa_maxima (
             tasa_maxima_id, segmento_id, norma_id, tasa_efectiva_maxima, vigente_desde, vigente_hasta, registrado_en
@@ -129,6 +134,27 @@ public sealed class SegmentoCreditoRepositorio : ISegmentoCreditoRepositorio
             cancellationToken: ct)).ConfigureAwait(false)).ToArray();
 
         return MaterializarUno(filas);
+    }
+
+    /// <inheritdoc />
+    public Task InsertarSegmento(
+        ITransaccionUnidadDeTrabajo transaccion,
+        SegmentoCredito segmento,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(segmento);
+
+        return transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+            SqlInsertarSegmento,
+            new
+            {
+                segmentoId = segmento.SegmentoId,
+                codigo = segmento.Codigo,
+                nombre = segmento.Nombre,
+            },
+            transaccion.Transaccion,
+            cancellationToken: ct));
     }
 
     /// <inheritdoc />

@@ -11,7 +11,7 @@ using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D12;
 
-/// <summary>Registra el módulo D12 de Normas y parámetros (<c>CU-D12.1</c>, <c>CU-D12.3</c> y <c>CU-D12.5</c>).</summary>
+/// <summary>Registra el módulo D12 de Normas y parámetros (<c>CU-D12.1</c>, <c>CU-D12.2</c>, <c>CU-D12.3</c> y <c>CU-D12.5</c>).</summary>
 public sealed class ModuloNormasYParametros : IModuloServicio
 {
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
@@ -25,10 +25,12 @@ public sealed class ModuloNormasYParametros : IModuloServicio
         servicios.AddScoped<ICanalPagoRepositorio, CanalPagoRepositorio>();
         servicios.AddScoped<IParametroNormativoRepositorio, ParametroNormativoRepositorio>();
         servicios.AddScoped<ISegmentoCreditoRepositorio, SegmentoCreditoRepositorio>();
+        servicios.AddScoped<IProductoCreditoRepositorio, ProductoCreditoRepositorio>();
         servicios.AddScoped<IMedidaAlivioRepositorio, MedidaAlivioRepositorio>();
         servicios.AddScoped<IRequisitoCargoRepositorio, RequisitoCargoRepositorio>();
         servicios.AddScoped<IFeriadoRepositorio, FeriadoRepositorio>();
         servicios.AddScoped<ServicioDefinirProductoDeAhorro>();
+        servicios.AddScoped<ServicioDefinirProductoDeCredito>();
         servicios.AddScoped<ServicioConfigurarCanalesDePago>();
         servicios.AddScoped<ServicioVersionarParametroNormativo>();
     }

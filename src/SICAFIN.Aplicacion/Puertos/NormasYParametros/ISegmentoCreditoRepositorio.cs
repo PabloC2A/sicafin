@@ -28,6 +28,12 @@ public interface ISegmentoCreditoRepositorio
         string codigo,
         CancellationToken ct = default);
 
+    /// <summary>Inserta un nuevo segmento de crédito en <c>cre_segmento_credito</c> (<c>CU-D12.2 CA-2</c>).</summary>
+    Task InsertarSegmento(
+        ITransaccionUnidadDeTrabajo transaccion,
+        SegmentoCredito segmento,
+        CancellationToken ct = default);
+
     /// <summary>Obtiene los metadatos de una norma en <c>reg_norma</c>.</summary>
     Task<NormaResumenRegistro?> ObtenerNorma(
         ITransaccionUnidadDeTrabajo transaccion,

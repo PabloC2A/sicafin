@@ -228,6 +228,36 @@ public sealed class SegmentoCredito
         _tasasMaximas.LastOrDefault(t => t.CubreFecha(fecha))?.TasaEfectivaMaxima;
 
     /// <summary>
+    /// Verifica que exista una tasa efectiva máxima vigente en <paramref name="fecha"/> y que
+    /// <paramref name="tasaPropuesta"/> no la supere (<c>CU-D12.2</c>, <c>SCRUM-64</c>).
+    /// </summary>
+    public Resultado<Tasa> VerificarTasaPermitida(Tasa tasaPropuesta, DateOnly fecha)
+    {
+        if (fecha == default)
+        {
+            return Error.Funcional(
+                "E-CRE-TASA-VIGENCIA",
+                "La fecha operativa para verificar la tasa máxima del segmento es obligatoria.");
+        }
+
+        if (TasaMaximaVigente(fecha) is not { } tasaMaxima)
+        {
+            return Error.Funcional(
+                "E-CRE-TASA-MAXIMA-NO-VIGENTE",
+                $"El segmento de crédito '{Codigo}' no registra una tasa efectiva máxima vigente en la fecha {fecha:yyyy-MM-dd}.");
+        }
+
+        if (tasaPropuesta > tasaMaxima)
+        {
+            return Error.Funcional(
+                "E-CRE-TASA-SUPERA-MAXIMA",
+                $"La tasa nominal anual ({tasaPropuesta}) supera la tasa máxima vigente ({tasaMaxima}) del segmento '{Codigo}'.");
+        }
+
+        return tasaMaxima;
+    }
+
+    /// <summary>
     /// Fija una nueva versión de tasa efectiva máxima sin sobrescribir ni solapar las anteriores
     /// (<c>SegmentoCredito.fijarTasaMaxima</c>, <c>E-DAT-006</c>).
     /// </summary>
