@@ -1,0 +1,47 @@
+syntax = "proto3";
+package sicafin.d2.v1;
+option csharp_namespace = "SICAFIN.Contratos.D2";
+import "Comun/comun.proto";
+
+// Consulta por identificador; la autorización se comprueba en el servidor.
+message ConsultarSolicitudAprobacionSolicitud { string solicitud_id = 1; }
+
+// El supervisor decide sobre la intención ya registrada; no suministra montos ni identidad.
+message ResolverSolicitudAprobacionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string solicitud_id = 2;
+  optional bool aprobar = 3;
+  string motivo_rechazo = 4;
+}
+
+// Vista autorizada de la solicitud con evidencia de su resolución.
+message SolicitudAprobacionContrato {
+  string solicitud_id = 1;
+  string operacion = 2;
+  string solicitante_id = 3;
+  string solicitante = 4;
+  string aprobador_id = 5;
+  string estado = 6;
+  int64 monto_centavos = 7;
+  string fecha_solicitud_utc = 8;
+  string fecha_resolucion_utc = 9;
+  string motivo_rechazo = 10;
+}
+message ConsultarSolicitudAprobacionRespuesta {
+  SolicitudAprobacionContrato solicitud = 1;
+  sicafin.comun.v1.Error error = 2;
+}
+message ResolverSolicitudAprobacionRespuesta {
+  string solicitud_id = 1;
+  string estado = 2;
+  string resuelta_por = 3;
+  string fecha_resolucion_utc = 4;
+  string motivo_rechazo = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
+// Resuelve solicitudes; las operaciones financieras se ejecutan en sus servicios propietarios.
+service ServicioSupervisionDeCaja {
+  rpc ConsultarSolicitud (ConsultarSolicitudAprobacionSolicitud) returns (ConsultarSolicitudAprobacionRespuesta);
+  rpc ResolverSolicitud (ResolverSolicitudAprobacionSolicitud) returns (ResolverSolicitudAprobacionRespuesta);
+}
