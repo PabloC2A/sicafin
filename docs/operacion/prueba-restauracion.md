@@ -31,7 +31,8 @@ Antes de aceptar cualquier respaldo (`RespaldoBase.GenerarCopia` y `RespaldoBase
 2. En el equipo alterno, configurar la clave de la base (desde DPAPI de `sicafin-srv` o reconstruida desde los dos custodios `SICAFIN-K1:`).
 3. Ejecutar `IRespaldoBase.VerificarCopia(rutaRespaldo, huellaEsperada)` para comprobar cabecera cifrada, SHA-256, integridad, llaves foráneas, cadena de bitácora y rechazo de clave incorrecta.
 4. Ejecutar `IRespaldoBase.Restaurar(rutaRespaldo, huellaEsperada)`:
-   - El sistema mantiene abierto el respaldo en modo de solo lectura, sin compartir escritura ni eliminación, desde la comprobación de la huella hasta que concluye la copia.
+   - El sistema trabaja sobre una imagen temporal, cifrada y autónoma. Verifica la huella de esa misma imagen y la usa para restaurar; no incorpora archivos auxiliares del medio de origen.
+- El procedimiento requiere espacio libre para una copia cifrada del respaldo y para la base temporal de restauración. No usar la base activa ni sus rutas operativas como destino del respaldo.
 - El sistema comprueba `PRAGMA wal_checkpoint(TRUNCATE);` antes de reemplazar una base existente. SQLite gestiona los archivos auxiliares `-wal` y `-shm` de la base.
    - Copia mediante `SqliteConnection.BackupDatabase` hacia un archivo temporal cifrado, valida integridad y realiza el reemplazo atómico con respaldo `.restore.bak` ante fallos.
 5. Verificar el arranque (`FabricaConexiones.VerificarArranque() == Operativo`), `PRAGMA user_version` y que la consulta `SELECT count(*) FROM v_aud_cadena_rota;` devuelva `0`.

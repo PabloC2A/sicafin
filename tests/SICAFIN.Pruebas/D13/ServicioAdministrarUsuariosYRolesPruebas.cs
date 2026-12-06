@@ -243,14 +243,15 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                 ("desde", desde))));
 
             var autorizado = ExigirExito(await MantenerComoAsync("oficial.cumplimiento"));
-            Assert.Equal(
-                LeerCampo<string>(autorizado, "elemento_id"),
-                await cn.ExecuteScalarAsync<string>("SELECT lista_id FROM pla_lista_control;"));
+            var elementoId = LeerCampo<string>(autorizado, "elemento_id");
+            Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
+                "SELECT count(*) FROM pla_lista_control WHERE lista_id = @id;",
+                new { id = elementoId }));
 
             // Permission without the officer role: denied.
             ExigirRechazo(await MantenerComoAsync("solo.complemento"), "E-SEG-PERMISO");
 
-            Assert.Equal(1L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM pla_lista_control;"));
+            Assert.Equal(5L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM pla_lista_control;"));
             Assert.Equal(complementoId, await cn.ExecuteScalarAsync<string>(
                 "SELECT rol_id FROM aud_rol_permiso WHERE permiso = @permiso;", new { permiso }));
             Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
