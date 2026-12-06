@@ -1,0 +1,134 @@
+﻿syntax = "proto3";
+
+package sicafin.d6.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.D6";
+
+import "Comun/comun.proto";
+
+// Solicitud para registrar una garantía real o autoliquidable y vincular su cobertura a un crédito (SCRUM-71 CA-1).
+message RegistrarGarantiaRealSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  string tipo = 3;
+  string numero_registro = 4;
+  string persona_propietaria_id = 5;
+  string descripcion = 6;
+  sicafin.comun.v1.Dinero valor_avaluo = 7;
+  sicafin.comun.v1.Dinero valor_realizacion = 8;
+  string fecha_avaluo = 9;
+  string perito = 10;
+  sicafin.comun.v1.Dinero valor_cubierto = 11;
+  string garantia_existente_id = 12;
+}
+
+// Proyección de la garantía real vinculada a un crédito.
+message GarantiaRealRegistradaContrato {
+  string credito_id = 1;
+  string garantia_id = 2;
+  string tipo = 3;
+  string numero_registro = 4;
+  string persona_propietaria_id = 5;
+  string descripcion = 6;
+  sicafin.comun.v1.Dinero valor_avaluo = 7;
+  sicafin.comun.v1.Dinero valor_realizacion = 8;
+  string fecha_avaluo = 9;
+  string perito = 10;
+  sicafin.comun.v1.Dinero valor_cubierto = 11;
+  string desde = 12;
+  string hasta = 13;
+}
+
+// Respuesta del registro de garantía real.
+message RegistrarGarantiaRealRespuesta {
+  bool exito = 1;
+  GarantiaRealRegistradaContrato garantia = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para registrar un garante solidario y bloquear su ahorro en el porcentaje pactado (SCRUM-71 CA-1).
+message RegistrarGaranteCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  string socio_garante_id = 3;
+  sicafin.comun.v1.Tasa pct_bloqueo = 4;
+}
+
+// Proyección del garante registrado junto con el bloqueo aplicado sobre su cuenta de ahorro.
+message GaranteCreditoRegistradoContrato {
+  string credito_id = 1;
+  string garante_id = 2;
+  string socio_garante_id = 3;
+  sicafin.comun.v1.Tasa pct_bloqueo = 4;
+  string bloqueo_id = 5;
+  string cuenta_ahorro_id = 6;
+  sicafin.comun.v1.Dinero monto_bloqueado = 7;
+  sicafin.comun.v1.Dinero saldo_bloqueado_cuenta = 8;
+  string desde = 9;
+  string estado_bloqueo = 10;
+}
+
+// Respuesta del registro de garante y bloqueo de ahorro.
+message RegistrarGaranteCreditoRespuesta {
+  bool exito = 1;
+  GaranteCreditoRegistradoContrato garante = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para actualizar el avalúo vigente de una garantía real (SCRUM-71 CA-2).
+message RevaluarGarantiaRealSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string garantia_id = 2;
+  sicafin.comun.v1.Dinero nuevo_valor_avaluo = 3;
+  sicafin.comun.v1.Dinero nuevo_valor_realizacion = 4;
+  string nueva_fecha_avaluo = 5;
+  string nuevo_perito = 6;
+}
+
+// Proyección de la garantía real tras actualizar su avalúo.
+message GarantiaRealRevaluadaContrato {
+  string garantia_id = 1;
+  string tipo = 2;
+  string numero_registro = 3;
+  sicafin.comun.v1.Dinero valor_avaluo = 4;
+  sicafin.comun.v1.Dinero valor_realizacion = 5;
+  string fecha_avaluo = 6;
+  string perito = 7;
+}
+
+// Respuesta de la revaluación de garantía real.
+message RevaluarGarantiaRealRespuesta {
+  bool exito = 1;
+  GarantiaRealRevaluadaContrato garantia = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para liberar garantías reales y bloqueos de garantes de un crédito cancelado.
+message LiberarGarantiasCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+}
+
+// Resumen de garantías liberadas al cancelar el crédito.
+message GarantiasCreditoLiberadasContrato {
+  string credito_id = 1;
+  int32 garantias_reales_liberadas = 2;
+  int32 bloqueos_garantes_liberados = 3;
+  sicafin.comun.v1.Dinero monto_bloqueos_liberados = 4;
+  string fecha_liberacion = 5;
+}
+
+// Respuesta de liberación de garantías de crédito cancelado.
+message LiberarGarantiasCreditoRespuesta {
+  bool exito = 1;
+  GarantiasCreditoLiberadasContrato liberacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Servicio gRPC del módulo D6 Cartera, cobranza y garantías (SCRUM-71 / CU-D6.5).
+service ServicioCobranzaYGarantias {
+  rpc RegistrarGarantiaReal (RegistrarGarantiaRealSolicitud) returns (RegistrarGarantiaRealRespuesta);
+  rpc RegistrarGaranteCredito (RegistrarGaranteCreditoSolicitud) returns (RegistrarGaranteCreditoRespuesta);
+  rpc RevaluarGarantiaReal (RevaluarGarantiaRealSolicitud) returns (RevaluarGarantiaRealRespuesta);
+  rpc LiberarGarantiasCredito (LiberarGarantiasCreditoSolicitud) returns (LiberarGarantiasCreditoRespuesta);
+}
