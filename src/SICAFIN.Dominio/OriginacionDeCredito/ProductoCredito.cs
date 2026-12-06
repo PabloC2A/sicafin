@@ -155,6 +155,8 @@ public sealed class ProductoCredito
     public const long TasaMaximaMillonesimas = 999_999_999L;
     public const long PorcentajeCienMillonesimas = 1_000_000L;
     public const int LongitudMaximaTexto = 200;
+    public const int AntiguedadMinimaMesesDefecto = 3;
+    public const int MaxCreditosSimultaneosDefecto = 2;
 
     private readonly List<PerfilSujetoCredito> _perfilesSujeto;
     private readonly List<OrdenImputacion> _ordenesImputacion;
@@ -656,6 +658,111 @@ public sealed class ProductoCredito
         }
 
         return _perfilesSujeto.Any(p => p.Admite(edadSolicitante, ingresoMensual, generoPersona));
+    }
+
+    /// <summary>
+    /// Evalúa con motivo funcional detallado si el producto admite una solicitud de crédito
+    /// verificando estado, vigencia, monto, plazo, garantes, antigüedad mínima del socio,
+    /// créditos simultáneos y perfil de sujeto (<c>SCRUM-67 / CU-D5.1</c>).
+    /// </summary>
+    public Resultado EvaluarAdmision(
+        int edadSolicitante,
+        Dinero ingresoMensual,
+        Dinero montoSolicitado,
+        int plazoMeses,
+        int garantesPropuestos,
+        int mesesAntiguedadSocio,
+        int creditosVigentesSocio,
+        DateOnly fechaOperativa,
+        string? generoPersona = null,
+        int antiguedadMinimaMeses = AntiguedadMinimaMesesDefecto,
+        int maxCreditosSimultaneos = MaxCreditosSimultaneosDefecto)
+    {
+        if (Estado != EstadoProductoFinanciero.Activo)
+        {
+            return Error.Funcional(
+                "E-CRE-PRODUCTO-NO-ACTIVO",
+                $"El producto de crédito «{Nombre}» no se encuentra activo para recibir solicitudes.");
+        }
+
+        if (VigenteDesde > fechaOperativa || (VigenteHasta is { } hasta && hasta < fechaOperativa))
+        {
+            return Error.Funcional(
+                "E-CRE-PRODUCTO-NO-VIGENTE",
+                $"El producto de crédito «{Nombre}» no está vigente para la fecha operativa actual.");
+        }
+
+        if (montoSolicitado < MontoMinimo || montoSolicitado > MontoMaximo)
+        {
+            return Error.Funcional(
+                "E-CRE-MONTO-FUERA-RANGO",
+                $"El monto solicitado (USD {montoSolicitado}) debe estar entre USD {MontoMinimo} y USD {MontoMaximo} para el producto «{Nombre}».");
+        }
+
+        if (plazoMeses <= 0 || plazoMeses > PlazoMaxMeses)
+        {
+            return Error.Funcional(
+                "E-CRE-PLAZO-FUERA-RANGO",
+                $"El plazo solicitado ({plazoMeses} meses) supera el máximo permitido de {PlazoMaxMeses} meses para el producto «{Nombre}».");
+        }
+
+        if (garantesPropuestos < 0)
+        {
+            return Error.Funcional(
+                "E-CRE-GARANTES-INVALIDO",
+                "La cantidad de garantes propuestos no puede ser negativa.");
+        }
+
+        if (garantesPropuestos < GarantesRequeridos)
+        {
+            return Error.Funcional(
+                "E-CRE-GARANTES-INSUFICIENTES",
+                $"El producto «{Nombre}» exige al menos {GarantesRequeridos} garante(s) y se propusieron {garantesPropuestos}.");
+        }
+
+        if (antiguedadMinimaMeses < 0)
+        {
+            return Error.Funcional(
+                "E-CRE-ANTIGUEDAD-PARAMETRO",
+                "La antigüedad mínima configurada para el producto no puede ser negativa.");
+        }
+
+        if (mesesAntiguedadSocio < antiguedadMinimaMeses)
+        {
+            return Error.Funcional(
+                "E-CRE-ANTIGUEDAD-INSUFICIENTE",
+                $"El socio registra {mesesAntiguedadSocio} mes(es) de antigüedad y el producto exige al menos {antiguedadMinimaMeses} mes(es).");
+        }
+
+        if (maxCreditosSimultaneos <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-MAX-CREDITOS-PARAMETRO",
+                "El máximo de créditos simultáneos configurado para el producto debe ser mayor que cero.");
+        }
+
+        if (creditosVigentesSocio < 0)
+        {
+            return Error.Funcional(
+                "E-CRE-CREDITOS-VIGENTES-INVALIDO",
+                "La cantidad de créditos vigentes del socio no puede ser negativa.");
+        }
+
+        if (creditosVigentesSocio >= maxCreditosSimultaneos)
+        {
+            return Error.Funcional(
+                "E-CRE-MAX-CREDITOS-SIMULTANEOS",
+                $"El socio ya mantiene {creditosVigentesSocio} crédito(s) vigente(s) y el máximo permitido por el producto es {maxCreditosSimultaneos}.");
+        }
+
+        if (_perfilesSujeto.Count > 0 && !_perfilesSujeto.Any(p => p.Admite(edadSolicitante, ingresoMensual, generoPersona)))
+        {
+            return Error.Funcional(
+                "E-CRE-PERFIL-NO-ADMITIDO",
+                $"El socio no cumple el perfil de sujeto de crédito exigido por el producto «{Nombre}».");
+        }
+
+        return Resultado.Exito();
     }
 
     /// <summary>

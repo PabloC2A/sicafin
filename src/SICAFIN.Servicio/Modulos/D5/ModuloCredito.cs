@@ -2,11 +2,15 @@
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.D5;
+using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Credito;
+using SICAFIN.Aplicacion.Puertos.NormasYParametros;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Credito;
+using SICAFIN.Infraestructura.Datos.Repositorios.OriginacionDeCredito;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
 using SICAFIN.Servicio.Host;
@@ -49,9 +53,12 @@ public sealed class ModuloCredito : IModuloServicio
             return new AlmacenArchivoDigitalLocal(Path.Combine(carpetaBase, "archivos_digitales"));
         });
 
+        servicios.TryAddScoped<IProductoCreditoRepositorio, ProductoCreditoRepositorio>();
+        servicios.TryAddScoped<IParametrosVigentes, ParametrosVigentes>();
         servicios.AddScoped<ISolicitudCreditoRepositorio, SolicitudCreditoRepositorio>();
         servicios.AddScoped<IDocumentoCreditoRepositorio, DocumentoCreditoRepositorio>();
         servicios.AddScoped<IExpedienteCreditoRepositorio, ExpedienteCreditoRepositorio>();
+        servicios.AddScoped<ServicioRecibirSolicitudDeCredito>();
         servicios.AddScoped<ServicioCompletarExpedienteDeCredito>();
     }
 

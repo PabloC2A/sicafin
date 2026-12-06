@@ -1,4 +1,5 @@
-﻿using SICAFIN.Aplicacion.Puertos;
+﻿using Dapper;
+using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Credito;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Credito;
@@ -60,6 +61,103 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
         LIMIT 1;
         """;
 
+    private const string SqlInsertarSolicitud = """
+        INSERT INTO cre_solicitud_credito (
+            solicitud_id, socio_id, producto_id, version_manual_id, monto, plazo_meses,
+            destino, capacidad_pago, pct_sobre_activos, socio_es_dignatario, resolucion_id, estado
+        ) VALUES (
+            @solicitudId, @socioId, @productoId, @versionManualId, @monto, @plazoMeses,
+            @destino, @capacidadPago, @pctSobreActivos, @socioEsDignatario, @resolucionId, @estado
+        );
+        """;
+
+    private const string SqlObtenerDatosSocio = """
+        SELECT s.socio_id AS SocioId,
+               s.estado AS EstadoSocio,
+               s.fecha_ingreso AS FechaIngreso,
+               p.fecha_nacimiento AS FechaNacimiento,
+               p.genero AS Genero,
+               p.ingreso_mensual AS IngresoMensual,
+               CASE WHEN EXISTS (
+                   SELECT 1
+                   FROM gob_dignatario d
+                   WHERE d.socio_id = s.socio_id
+                     AND d.posesion <= @fechaOperativa
+                     AND (d.cese IS NULL OR d.cese > @fechaOperativa)
+               ) THEN 1 ELSE 0 END AS EsDignatarioEntero
+        FROM per_socio s
+        JOIN per_persona p ON p.persona_id = s.persona_id
+        WHERE s.socio_id = @socioId
+        LIMIT 1;
+        """;
+
+    private const string SqlResumenCarteraVigente = """
+        SELECT COALESCE(SUM(
+                   CASE
+                       WHEN estado = 'CONCEDIDO' AND saldo_capital = 0 THEN monto
+                       ELSE saldo_capital
+                   END
+               ), 0) AS SaldoCapitalCentavos,
+               COUNT(*) AS CantidadCreditosVigentes
+        FROM cre_credito
+        WHERE socio_id = @socioId
+          AND estado IN ('CONCEDIDO', 'VIGENTE');
+        """;
+
+    private const string SqlObtenerVersionManualCreditoVigente = """
+        SELECT vm.version_manual_id
+        FROM pla_version_manual vm
+        JOIN pla_manual_interno m ON m.manual_id = vm.manual_id
+        WHERE m.tipo = 'CREDITO'
+          AND vm.vigente_desde <= @fechaOperativa
+        ORDER BY vm.vigente_desde DESC, vm.version DESC
+        LIMIT 1;
+        """;
+
+    private const string SqlActivosSaldoContable = """
+        SELECT COALESCE(
+            (SELECT sc.saldo_final
+             FROM con_saldo_contable sc
+             JOIN con_plan_cuenta pc ON pc.cuenta_contable_id = sc.cuenta_contable_id
+             WHERE sc.periodo_contable_id = ult.periodo_contable_id
+               AND pc.codigo = '1'
+             LIMIT 1),
+            (SELECT SUM(sc.saldo_final)
+             FROM con_saldo_contable sc
+             JOIN con_plan_cuenta pc ON pc.cuenta_contable_id = sc.cuenta_contable_id
+             WHERE sc.periodo_contable_id = ult.periodo_contable_id
+               AND pc.movimiento = 1
+               AND substr(pc.codigo, 1, 1) = '1')
+        ) AS ActivosCentavos
+        FROM (
+            SELECT p.periodo_contable_id
+            FROM con_periodo_contable p
+            JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id
+            WHERE EXISTS (
+                SELECT 1
+                FROM con_saldo_contable sc
+                JOIN con_plan_cuenta pc ON pc.cuenta_contable_id = sc.cuenta_contable_id
+                WHERE sc.periodo_contable_id = p.periodo_contable_id
+                  AND substr(pc.codigo, 1, 1) = '1'
+            )
+            ORDER BY e.anio DESC, p.mes DESC
+            LIMIT 1
+        ) ult;
+        """;
+
+    private const string SqlActivosVistaSaldoCorte = """
+        SELECT SUM(s.saldo) AS ActivosCentavos
+        FROM v_con_saldo_cuenta_corte s
+        WHERE s.grupo = '1'
+          AND s.periodo_contable_id = (
+              SELECT p.periodo_contable_id
+              FROM con_periodo_contable p
+              JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id
+              ORDER BY e.anio DESC, p.mes DESC
+              LIMIT 1
+          );
+        """;
+
     /// <summary>Inicializa el repositorio garantizando el registro de manejadores SQLite.</summary>
     public SolicitudCreditoRepositorio()
     {
@@ -104,6 +202,132 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
             fila.SocioEsDignatarioEntero == 1L,
             fila.ResolucionId,
             estado.Valor);
+    }
+
+    /// <inheritdoc />
+    public Task Insertar(
+        ITransaccionUnidadDeTrabajo transaccion,
+        SolicitudCredito solicitud,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(solicitud);
+        ManejadoresDeTipo.Registrar();
+
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlInsertarSolicitud,
+                new
+                {
+                    solicitudId = solicitud.SolicitudId,
+                    socioId = solicitud.SocioId,
+                    productoId = solicitud.ProductoId,
+                    versionManualId = solicitud.VersionManualId,
+                    monto = solicitud.Monto.Centavos,
+                    plazoMeses = solicitud.PlazoMeses,
+                    destino = solicitud.Destino,
+                    capacidadPago = solicitud.CapacidadPago.Centavos,
+                    pctSobreActivos = solicitud.PctSobreActivos.Millonesimas,
+                    socioEsDignatario = solicitud.SocioEsDignatario ? 1 : 0,
+                    resolucionId = solicitud.ResolucionId,
+                    estado = solicitud.EstadoComoTexto(),
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct));
+    }
+
+    /// <inheritdoc />
+    public async Task<DatosSocioParaSolicitud?> ObtenerDatosSocioParaSolicitud(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid socioId,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ManejadoresDeTipo.Registrar();
+
+        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaDatosSocio>(
+            transaccion,
+            SqlObtenerDatosSocio,
+            new { socioId, fechaOperativa },
+            ct).ConfigureAwait(false);
+
+        return fila is null
+            ? null
+            : new DatosSocioParaSolicitud(
+                fila.SocioId,
+                fila.EstadoSocio,
+                fila.FechaIngreso,
+                fila.FechaNacimiento,
+                fila.Genero,
+                fila.IngresoMensual,
+                fila.EsDignatarioEntero == 1L);
+    }
+
+    /// <inheritdoc />
+    public async Task<ResumenCarteraSocio> ObtenerResumenCarteraVigenteSocio(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid socioId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ManejadoresDeTipo.Registrar();
+
+        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaResumenCartera>(
+            transaccion,
+            SqlResumenCarteraVigente,
+            new { socioId },
+            ct).ConfigureAwait(false);
+
+        return fila is null
+            ? new ResumenCarteraSocio(Dinero.Cero, 0)
+            : new ResumenCarteraSocio(
+                Dinero.DeCentavos(fila.SaldoCapitalCentavos),
+                checked((int)fila.CantidadCreditosVigentes));
+    }
+
+    /// <inheritdoc />
+    public Task<Guid?> ObtenerVersionManualCreditoVigente(
+        ITransaccionUnidadDeTrabajo transaccion,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ManejadoresDeTipo.Registrar();
+
+        return ConsultaSql.ConsultarUnoEnTransaccion<Guid?>(
+            transaccion,
+            SqlObtenerVersionManualCreditoVigente,
+            new { fechaOperativa },
+            ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<Dinero?> ObtenerActivosUltimoBalance(
+        ITransaccionUnidadDeTrabajo transaccion,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ManejadoresDeTipo.Registrar();
+
+        var saldoContable = await ConsultaSql.ConsultarUnoEnTransaccion<long?>(
+            transaccion,
+            SqlActivosSaldoContable,
+            null,
+            ct).ConfigureAwait(false);
+
+        if (saldoContable.HasValue)
+        {
+            return Dinero.DeCentavos(saldoContable.Value);
+        }
+
+        var saldoCorte = await ConsultaSql.ConsultarUnoEnTransaccion<long?>(
+            transaccion,
+            SqlActivosVistaSaldoCorte,
+            null,
+            ct).ConfigureAwait(false);
+
+        return saldoCorte.HasValue ? Dinero.DeCentavos(saldoCorte.Value) : null;
     }
 
     /// <inheritdoc />
@@ -194,5 +418,22 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
         public string Documento { get; init; } = string.Empty;
         public long ObligatorioEntero { get; init; }
         public long AplicaGaranteEntero { get; init; }
+    }
+
+    private sealed class FilaDatosSocio
+    {
+        public Guid SocioId { get; init; }
+        public string EstadoSocio { get; init; } = string.Empty;
+        public DateOnly FechaIngreso { get; init; }
+        public DateOnly FechaNacimiento { get; init; }
+        public string Genero { get; init; } = string.Empty;
+        public Dinero IngresoMensual { get; init; }
+        public long EsDignatarioEntero { get; init; }
+    }
+
+    private sealed class FilaResumenCartera
+    {
+        public long SaldoCapitalCentavos { get; init; }
+        public long CantidadCreditosVigentes { get; init; }
     }
 }

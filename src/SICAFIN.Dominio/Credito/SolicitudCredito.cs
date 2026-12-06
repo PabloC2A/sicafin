@@ -1,7 +1,15 @@
 ﻿using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.OriginacionDeCredito;
+using SICAFIN.Dominio.RegulacionYLimites;
 using SICAFIN.Dominio.TiposCompartidos;
 
 namespace SICAFIN.Dominio.Credito;
+
+/// <summary>Resultado de dominio al presentar una solicitud de crédito con su expediente inicial (<c>SCRUM-67</c>).</summary>
+public sealed record SolicitudCreditoPresentada(
+    SolicitudCredito Solicitud,
+    bool AlertaConcentracionNoventaPorCiento,
+    string? MensajeAlertaConcentracion);
 
 /// <summary>Estados permitidos por <c>cre_solicitud_credito.estado</c>.</summary>
 public enum EstadoSolicitudCredito
@@ -173,6 +181,187 @@ public sealed class SolicitudCredito
             resolucionId: null,
             EstadoSolicitudCredito.Ingresada,
             expediente);
+    }
+
+    /// <summary>
+    /// Presenta una nueva solicitud de crédito (<c>SCRUM-67 / CU-D5.1</c>) validando que el socio esté
+    /// <c>ACTIVO</c>, que el producto admita monto/plazo/garantes/perfil/antigüedad/créditos simultáneos,
+    /// que se cumpla <c>PCT_CRED_SOCIO</c> vigente sobre activos totales y abriendo automáticamente
+    /// su <see cref="ExpedienteCredito"/> en estado <see cref="EstadoExpedienteCredito.Incompleto"/>.
+    /// </summary>
+    public static Resultado<SolicitudCreditoPresentada> Presentar(
+        Guid solicitudId,
+        Guid expedienteCreditoId,
+        Guid socioId,
+        string estadoSocio,
+        DateOnly fechaIngresoSocio,
+        DateOnly fechaNacimientoSocio,
+        string? generoSocio,
+        Dinero ingresoMensualSocio,
+        bool socioEsDignatario,
+        ProductoCredito producto,
+        Guid versionManualId,
+        Dinero monto,
+        int plazoMeses,
+        string destino,
+        Dinero capacidadPago,
+        string ubicacionFisicaExpediente,
+        int garantesPropuestos,
+        Dinero saldoVigenteCreditosSocio,
+        int creditosVigentesSocio,
+        Dinero activosTotales,
+        Tasa pctMaxCreditoSocio,
+        DateOnly fechaOperativa,
+        int antiguedadMinimaMeses = ProductoCredito.AntiguedadMinimaMesesDefecto,
+        int maxCreditosSimultaneos = ProductoCredito.MaxCreditosSimultaneosDefecto)
+    {
+        ArgumentNullException.ThrowIfNull(producto);
+
+        if (!string.Equals(estadoSocio?.Trim(), "ACTIVO", StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.Funcional(
+                "E-CRE-SOCIO-INACTIVO",
+                "Solo un socio en estado ACTIVO puede presentar una solicitud de crédito.");
+        }
+
+        if (fechaOperativa == default)
+        {
+            return Error.Funcional(
+                CodigosError.Reg013,
+                "No existe una fecha operativa abierta para presentar la solicitud de crédito.");
+        }
+
+        if (saldoVigenteCreditosSocio.Centavos < 0)
+        {
+            return Error.Funcional(
+                "E-CRE-SALDO-VIGENTE-INVALIDO",
+                "El saldo vigente de créditos del socio no puede ser negativo.");
+        }
+
+        if (activosTotales.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-ACTIVOS-SIN-BALANCE",
+                "No existe un balance contable con activos positivos para evaluar el límite PCT_CRED_SOCIO.");
+        }
+
+        var edadSocio = CalcularAniosCompletos(fechaNacimientoSocio, fechaOperativa);
+        var mesesAntiguedad = CalcularMesesCompletos(fechaIngresoSocio, fechaOperativa);
+
+        var admision = producto.EvaluarAdmision(
+            edadSocio,
+            ingresoMensualSocio,
+            monto,
+            plazoMeses,
+            garantesPropuestos,
+            mesesAntiguedad,
+            creditosVigentesSocio,
+            fechaOperativa,
+            generoSocio,
+            antiguedadMinimaMeses,
+            maxCreditosSimultaneos);
+        if (admision.EsFallo)
+        {
+            return admision.Error;
+        }
+
+        var creditoProyectado = saldoVigenteCreditosSocio + monto;
+        var evaluacionLimites = ValidadorLimites.EvaluarLimitesPrudenciales(
+            new ContextoLimitesPrudenciales(
+                CreditoSocioProyectado: creditoProyectado,
+                ActivosTotales: activosTotales),
+            new ParametrosLimitesNormativos(PctCreditoSocio: pctMaxCreditoSocio));
+
+        if (evaluacionLimites.EsFallo)
+        {
+            return evaluacionLimites.Error;
+        }
+
+        if (!evaluacionLimites.Valor.Permitida)
+        {
+            var bloqueo = evaluacionLimites.Valor.Bloqueo!;
+            return Error.Funcional(
+                bloqueo.CodigoError ?? ValidadorLimites.CodigoErrorLimiteCreditoSocio,
+                bloqueo.Mensaje);
+        }
+
+        var pctSobreActivos = Tasa.DeProporcion((decimal)creditoProyectado.Centavos / activosTotales.Centavos);
+        if (Math.Abs(pctSobreActivos.Millonesimas) > ProductoCredito.TasaMaximaMillonesimas)
+        {
+            return Error.Funcional(
+                "E-CRE-PCT-ACTIVOS-INVALIDO",
+                "El porcentaje de concentración calculado supera el rango admitido.");
+        }
+
+        var expedienteRes = ExpedienteCredito.Crear(
+            expedienteCreditoId,
+            solicitudId,
+            ubicacionFisicaExpediente,
+            producto.RequisitosDocumentales,
+            producto.GarantesRequeridos > 0);
+        if (expedienteRes.EsFallo)
+        {
+            return expedienteRes.Error;
+        }
+
+        var solicitudRes = Crear(
+            solicitudId,
+            socioId,
+            producto.ProductoId,
+            versionManualId,
+            monto,
+            plazoMeses,
+            destino,
+            capacidadPago,
+            pctSobreActivos,
+            socioEsDignatario,
+            expedienteRes.Valor);
+        if (solicitudRes.EsFallo)
+        {
+            return solicitudRes.Error;
+        }
+
+        var alerta = evaluacionLimites.Valor.Evaluaciones.FirstOrDefault(
+            static e => e.Nivel == NivelEvaluacionLimite.AlertaNoventaPorCiento);
+
+        return new SolicitudCreditoPresentada(
+            solicitudRes.Valor,
+            alerta is not null,
+            alerta?.Mensaje);
+    }
+
+    /// <summary>Calcula los años completos transcurridos entre <paramref name="desde"/> y <paramref name="hasta"/>.</summary>
+    public static int CalcularAniosCompletos(DateOnly desde, DateOnly hasta)
+    {
+        if (hasta < desde)
+        {
+            return 0;
+        }
+
+        var anios = hasta.Year - desde.Year;
+        if (hasta.Month < desde.Month || (hasta.Month == desde.Month && hasta.Day < desde.Day))
+        {
+            anios--;
+        }
+
+        return Math.Max(0, anios);
+    }
+
+    /// <summary>Calcula los meses completos transcurridos entre <paramref name="desde"/> y <paramref name="hasta"/>.</summary>
+    public static int CalcularMesesCompletos(DateOnly desde, DateOnly hasta)
+    {
+        if (hasta < desde)
+        {
+            return 0;
+        }
+
+        var meses = ((hasta.Year - desde.Year) * 12) + (hasta.Month - desde.Month);
+        if (hasta.Day < desde.Day)
+        {
+            meses--;
+        }
+
+        return Math.Max(0, meses);
     }
 
     /// <summary>Reconstruye una solicitud existente desde almacenamiento confiable.</summary>

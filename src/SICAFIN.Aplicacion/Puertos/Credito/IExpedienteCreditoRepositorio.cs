@@ -16,6 +16,12 @@ public interface IExpedienteCreditoRepositorio
         bool requiereGarante,
         CancellationToken ct = default);
 
+    /// <summary>Inserta un expediente de crédito recién abierto en <c>cre_expediente_credito</c> (<c>SCRUM-67</c>).</summary>
+    Task Insertar(
+        ITransaccionUnidadDeTrabajo transaccion,
+        ExpedienteCredito expediente,
+        CancellationToken ct = default);
+
     /// <summary>Actualiza el estado de completitud y la fecha de cierre del expediente en base de datos.</summary>
     Task ActualizarEstado(
         ITransaccionUnidadDeTrabajo transaccion,

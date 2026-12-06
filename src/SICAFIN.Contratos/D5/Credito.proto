@@ -118,8 +118,62 @@ message AdjuntarDocumentoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Contrato gRPC del módulo D5 Originación de crédito (SCRUM-68 / CU-D5.2).
+// Estado de la solicitud de crédito (cre_solicitud_credito.estado; SCRUM-67 / CU-D5.1).
+enum EstadoSolicitudCreditoContrato {
+  ESTADO_SOLICITUD_CREDITO_NO_ESPECIFICADO = 0;
+  ESTADO_SOLICITUD_CREDITO_INGRESADA = 1;
+  ESTADO_SOLICITUD_CREDITO_EN_ANALISIS = 2;
+  ESTADO_SOLICITUD_CREDITO_APROBADA = 3;
+  ESTADO_SOLICITUD_CREDITO_NEGADA = 4;
+  ESTADO_SOLICITUD_CREDITO_DESISTIDA = 5;
+}
+
+// Solicitud para presentar una solicitud de crédito y abrir su expediente (SCRUM-67 / CU-D5.1).
+message PresentarSolicitudCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string socio_id = 2;
+  string producto_id = 3;
+  int64 monto_centavos = 4;
+  int32 plazo_meses = 5;
+  string destino = 6;
+  int64 capacidad_pago_centavos = 7;
+  string ubicacion_fisica_expediente = 8;
+  int32 cantidad_garantes = 9;
+  optional int32 antiguedad_minima_meses = 10;
+  optional int32 max_creditos_simultaneos = 11;
+}
+
+// Proyección de la solicitud de crédito ingresada con su expediente y documentos por entregar (CU-D5.1).
+message SolicitudCreditoRecibidaContrato {
+  string solicitud_id = 1;
+  string expediente_credito_id = 2;
+  string socio_id = 3;
+  string producto_id = 4;
+  string version_manual_id = 5;
+  int64 monto_centavos = 6;
+  int32 plazo_meses = 7;
+  string destino = 8;
+  int64 capacidad_pago_centavos = 9;
+  int64 pct_sobre_activos_millonesimas = 10;
+  bool socio_es_dignatario = 11;
+  EstadoSolicitudCreditoContrato estado_solicitud = 12;
+  string ubicacion_fisica_expediente = 13;
+  EstadoExpedienteCreditoContrato estado_expediente = 14;
+  bool alerta_concentracion_noventa_por_ciento = 15;
+  string mensaje_alerta_concentracion = 16;
+  repeated RequisitoDocumentalContrato documentos_por_entregar = 17;
+}
+
+// Respuesta de recepción de solicitud de crédito (SCRUM-67 / CU-D5.1).
+message PresentarSolicitudCreditoRespuesta {
+  bool exito = 1;
+  SolicitudCreditoRecibidaContrato solicitud = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Contrato gRPC del módulo D5 Originación de crédito (SCRUM-67 / CU-D5.1 y SCRUM-68 / CU-D5.2).
 service ServicioCredito {
+  rpc PresentarSolicitudCredito (PresentarSolicitudCreditoSolicitud) returns (PresentarSolicitudCreditoRespuesta);
   rpc ConsultarExpediente (ConsultarExpedienteSolicitud) returns (ConsultarExpedienteRespuesta);
   rpc AdjuntarDocumento (AdjuntarDocumentoSolicitud) returns (AdjuntarDocumentoRespuesta);
 }

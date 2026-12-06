@@ -24,6 +24,14 @@ public sealed class ExpedienteCreditoRepositorio(IDocumentoCreditoRepositorio do
         LIMIT 1;
         """;
 
+    private const string SqlInsertar = """
+        INSERT INTO cre_expediente_credito (
+            expediente_credito_id, solicitud_id, ubicacion_fisica, estado, fecha_cierre
+        ) VALUES (
+            @expedienteCreditoId, @solicitudId, @ubicacionFisica, @estado, @fechaCierre
+        );
+        """;
+
     private const string SqlActualizarEstado = """
         UPDATE cre_expediente_credito
         SET estado = @estado,
@@ -89,6 +97,31 @@ public sealed class ExpedienteCreditoRepositorio(IDocumentoCreditoRepositorio do
             requisitosProducto,
             docs,
             requiereGarante);
+    }
+
+    /// <inheritdoc />
+    public Task Insertar(
+        ITransaccionUnidadDeTrabajo transaccion,
+        ExpedienteCredito expediente,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(expediente);
+        ManejadoresDeTipo.Registrar();
+
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlInsertar,
+                new
+                {
+                    expedienteCreditoId = expediente.ExpedienteCreditoId,
+                    solicitudId = expediente.SolicitudId,
+                    ubicacionFisica = expediente.UbicacionFisica,
+                    estado = expediente.EstadoComoTexto(),
+                    fechaCierre = expediente.FechaCierre,
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct));
     }
 
     /// <inheritdoc />

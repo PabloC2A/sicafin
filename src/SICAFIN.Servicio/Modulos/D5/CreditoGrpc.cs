@@ -9,15 +9,145 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.D5;
 
 /// <summary>
-/// Adaptador gRPC del módulo D5 Originación de crédito (<c>SCRUM-68 / CU-D5.2</c>);
+/// Adaptador gRPC del módulo D5 Originación de crédito (<c>SCRUM-67 / CU-D5.1</c> y <c>SCRUM-68 / CU-D5.2</c>);
 /// valida sintaxis estricta de transporte y delega la lógica transaccional en la capa de Aplicación.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
-public sealed class CreditoGrpc(ServicioCompletarExpedienteDeCredito servicio)
+public sealed class CreditoGrpc(
+    ServicioCompletarExpedienteDeCredito servicio,
+    ServicioRecibirSolicitudDeCredito? servicioRecibirSolicitud = null)
     : ServicioCredito.ServicioCreditoBase
 {
     private readonly ServicioCompletarExpedienteDeCredito _servicio =
         servicio ?? throw new ArgumentNullException(nameof(servicio));
+
+    private readonly ServicioRecibirSolicitudDeCredito? _servicioRecibirSolicitud = servicioRecibirSolicitud;
+
+    /// <summary>Recibe una solicitud de crédito, abre su expediente y devuelve los documentos por entregar (<c>CU-D5.1</c>).</summary>
+    public override async Task<PresentarSolicitudCreditoRespuesta> PresentarSolicitudCredito(
+        PresentarSolicitudCreditoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioRecibirSolicitud is null)
+        {
+            return FalloPresentarSolicitud(
+                "E-CRE-SERVICIO-NO-DISPONIBLE",
+                "El servicio de recepción de solicitudes de crédito no está configurado.",
+                true);
+        }
+
+        if (!IntentarParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return FalloPresentarSolicitud(
+                "E-COM-COMANDO-ID",
+                "El identificador del comando no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuid(request.SocioId, out var socioId))
+        {
+            return FalloPresentarSolicitud(
+                "E-CRE-SOCIO-ID",
+                "El identificador del socio no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (!IntentarParsearUuid(request.ProductoId, out var productoId))
+        {
+            return FalloPresentarSolicitud(
+                "E-CRE-PRODUCTO-ID",
+                "El identificador del producto de crédito no tiene el formato UUID requerido.",
+                false);
+        }
+
+        if (request.MontoCentavos <= 0)
+        {
+            return FalloPresentarSolicitud(
+                "E-CRE-MONTO-INVALIDO",
+                "El monto solicitado debe ser mayor que cero.",
+                false);
+        }
+
+        if (request.PlazoMeses <= 0)
+        {
+            return FalloPresentarSolicitud(
+                "E-CRE-PLAZO-INVALIDO",
+                "El plazo en meses debe ser mayor que cero.",
+                false);
+        }
+
+        if (request.CapacidadPagoCentavos < 0)
+        {
+            return FalloPresentarSolicitud(
+                "E-CRE-CAPACIDAD-PAGO",
+                "La capacidad de pago no puede ser negativa.",
+                false);
+        }
+
+        if (request.CantidadGarantes < 0)
+        {
+            return FalloPresentarSolicitud(
+                "E-CRE-GARANTES-INVALIDO",
+                "La cantidad de garantes propuestos no puede ser negativa.",
+                false);
+        }
+
+        var comando = new PresentarSolicitudComando(
+            comandoId,
+            socioId,
+            productoId,
+            request.MontoCentavos,
+            request.PlazoMeses,
+            request.Destino,
+            request.CapacidadPagoCentavos,
+            string.IsNullOrWhiteSpace(request.UbicacionFisicaExpediente) ? null : request.UbicacionFisicaExpediente,
+            request.CantidadGarantes,
+            request.HasAntiguedadMinimaMeses ? request.AntiguedadMinimaMeses : null,
+            request.HasMaxCreditosSimultaneos ? request.MaxCreditosSimultaneos : null);
+
+        var respuesta = await _servicioRecibirSolicitud
+            .PresentarSolicitudParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return FalloPresentarSolicitud(
+                respuesta.Error?.Codigo ?? "E-CRE-SOLICITUD",
+                respuesta.Error?.Mensaje ?? "No se pudo registrar la solicitud de crédito.",
+                respuesta.Error?.EsTecnico ?? false);
+        }
+
+        var datos = respuesta.Datos;
+        var contrato = new SolicitudCreditoRecibidaContrato
+        {
+            SolicitudId = datos.SolicitudId.ToString("D"),
+            ExpedienteCreditoId = datos.ExpedienteCreditoId.ToString("D"),
+            SocioId = datos.SocioId.ToString("D"),
+            ProductoId = datos.ProductoId.ToString("D"),
+            VersionManualId = datos.VersionManualId.ToString("D"),
+            MontoCentavos = datos.MontoCentavos,
+            PlazoMeses = datos.PlazoMeses,
+            Destino = datos.Destino,
+            CapacidadPagoCentavos = datos.CapacidadPagoCentavos,
+            PctSobreActivosMillonesimas = datos.PctSobreActivosMillonesimas,
+            SocioEsDignatario = datos.SocioEsDignatario,
+            EstadoSolicitud = MapearEstadoSolicitudAContrato(datos.EstadoSolicitud),
+            UbicacionFisicaExpediente = datos.UbicacionFisicaExpediente,
+            EstadoExpediente = MapearEstadoExpedienteAContrato(datos.EstadoExpediente),
+            AlertaConcentracionNoventaPorCiento = datos.AlertaConcentracionNoventaPorCiento,
+            MensajeAlertaConcentracion = datos.MensajeAlertaConcentracion ?? string.Empty,
+        };
+        contrato.DocumentosPorEntregar.AddRange(datos.DocumentosPorEntregar.Select(MapearRequisitoAContrato));
+
+        return new PresentarSolicitudCreditoRespuesta
+        {
+            Exito = true,
+            Solicitud = contrato,
+        };
+    }
 
     /// <summary>Consulta el expediente de crédito, sus documentos adjuntos y sus faltantes (<c>CU-D5.2</c>).</summary>
     public override async Task<ConsultarExpedienteRespuesta> ConsultarExpediente(
@@ -276,6 +406,23 @@ public sealed class CreditoGrpc(ServicioCompletarExpedienteDeCredito servicio)
         "COMPLETO" => EstadoExpedienteCreditoContrato.EstadoExpedienteCreditoCompleto,
         _ => EstadoExpedienteCreditoContrato.EstadoExpedienteCreditoNoEspecificado,
     };
+
+    private static EstadoSolicitudCreditoContrato MapearEstadoSolicitudAContrato(string estado) => estado switch
+    {
+        "INGRESADA" => EstadoSolicitudCreditoContrato.EstadoSolicitudCreditoIngresada,
+        "EN_ANALISIS" => EstadoSolicitudCreditoContrato.EstadoSolicitudCreditoEnAnalisis,
+        "APROBADA" => EstadoSolicitudCreditoContrato.EstadoSolicitudCreditoAprobada,
+        "NEGADA" => EstadoSolicitudCreditoContrato.EstadoSolicitudCreditoNegada,
+        "DESISTIDA" => EstadoSolicitudCreditoContrato.EstadoSolicitudCreditoDesistida,
+        _ => EstadoSolicitudCreditoContrato.EstadoSolicitudCreditoNoEspecificado,
+    };
+
+    private static PresentarSolicitudCreditoRespuesta FalloPresentarSolicitud(string codigo, string mensaje, bool esTecnico) =>
+        new()
+        {
+            Exito = false,
+            Error = CrearError(codigo, mensaje, esTecnico),
+        };
 
     private static string? MapearClasificacionATexto(ClasificacionDocumentoCreditoContrato clasificacion) => clasificacion switch
     {

@@ -1,11 +1,27 @@
-﻿using SICAFIN.Dominio.Credito;
+﻿using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Credito;
 
 namespace SICAFIN.Aplicacion.Puertos.Credito;
 
+/// <summary>Datos del socio y su persona necesarios para validar una nueva solicitud de crédito (<c>SCRUM-67</c>).</summary>
+public sealed record DatosSocioParaSolicitud(
+    Guid SocioId,
+    string EstadoSocio,
+    DateOnly FechaIngreso,
+    DateOnly FechaNacimiento,
+    string Genero,
+    Dinero IngresoMensual,
+    bool EsDignatarioVigente);
+
+/// <summary>Resumen de la cartera crediticia vigente de un socio (<c>SCRUM-67</c>).</summary>
+public sealed record ResumenCarteraSocio(
+    Dinero SaldoCapitalVigente,
+    int CantidadCreditosVigentes);
+
 /// <summary>
-/// Puerto de lectura y consulta de solicitudes de crédito y su catálogo de requisitos
+/// Puerto de lectura y escritura de solicitudes de crédito y su catálogo de requisitos
 /// (<c>cre_solicitud_credito</c>, <c>cre_producto_credito</c>, <c>cre_requisito_documental</c>;
-/// <c>SCRUM-68</c>, <c>ADR-035</c>).
+/// <c>SCRUM-67</c>, <c>SCRUM-68</c>, <c>ADR-035</c>).
 /// </summary>
 public interface ISolicitudCreditoRepositorio
 {
@@ -13,6 +29,36 @@ public interface ISolicitudCreditoRepositorio
     Task<SolicitudCredito?> ObtenerPorId(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid solicitudId,
+        CancellationToken ct = default);
+
+    /// <summary>Inserta una nueva solicitud de crédito en <c>cre_solicitud_credito</c> (<c>SCRUM-67</c>).</summary>
+    Task Insertar(
+        ITransaccionUnidadDeTrabajo transaccion,
+        SolicitudCredito solicitud,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene los datos del socio, persona y condición de dignatario vigente a la fecha operativa.</summary>
+    Task<DatosSocioParaSolicitud?> ObtenerDatosSocioParaSolicitud(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid socioId,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene el saldo vigente total y la cantidad de créditos vigentes del socio.</summary>
+    Task<ResumenCarteraSocio> ObtenerResumenCarteraVigenteSocio(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid socioId,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene el identificador de la versión del manual de crédito vigente a la fecha operativa.</summary>
+    Task<Guid?> ObtenerVersionManualCreditoVigente(
+        ITransaccionUnidadDeTrabajo transaccion,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene el total de activos del último balance contable registrado.</summary>
+    Task<Dinero?> ObtenerActivosUltimoBalance(
+        ITransaccionUnidadDeTrabajo transaccion,
         CancellationToken ct = default);
 
     /// <summary>Obtiene la cantidad de garantes requeridos por el producto de crédito, o <c>null</c> si no existe.</summary>
