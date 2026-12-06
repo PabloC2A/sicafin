@@ -322,6 +322,27 @@ public sealed class CreditoRepositorio : ICreditoRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<Dominio.Credito.Credito?> ObtenerPorNumeroOperacion(
+        ITransaccionUnidadDeTrabajo transaccion,
+        string numeroOperacion,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(numeroOperacion);
+
+        const string sql = $"{SqlSelectBase}\nWHERE numero_operacion = @numeroOperacion\nLIMIT 1;";
+        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaCredito>(
+            transaccion,
+            sql,
+            new { numeroOperacion = numeroOperacion.Trim() },
+            ct).ConfigureAwait(false);
+
+        return fila is null
+            ? null
+            : await MaterializarAsync(transaccion, fila, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task Insertar(
         ITransaccionUnidadDeTrabajo transaccion,
         Dominio.Credito.Credito credito,

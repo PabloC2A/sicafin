@@ -4,6 +4,7 @@ using SICAFIN.Aplicacion.D1;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
+using SICAFIN.Aplicacion.Puertos.Credito;
 using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
@@ -11,6 +12,7 @@ using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
+using SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 using SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
 using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
 using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
@@ -58,11 +60,14 @@ public sealed class ModuloVentanilla : IModuloServicio
         servicios.AddScoped<IArqueoCajaRepositorio, ArqueoCajaRepositorio>();
         servicios.TryAddScoped<ICobroCargoSocioRepositorio, CobroCargoSocioRepositorio>();
         servicios.TryAddScoped<IMovimientoBovedaRepositorio, MovimientoBovedaRepositorio>();
+        servicios.TryAddScoped<ICreditoRepositorio, CreditoRepositorio>();
+        servicios.TryAddScoped<IPagoCreditoRepositorio, PagoCreditoRepositorio>();
         servicios.AddScoped<ServicioAbrirTurno>();
         servicios.AddScoped<ServicioCerrarTurnoConArqueo>();
         servicios.AddScoped<ServicioDepositarAhorro>();
         servicios.AddScoped<ServicioRetirarAhorro>();
         servicios.AddScoped<ServicioCobrarCargoDelSocio>();
+        servicios.AddScoped<ServicioCobrarCuotaDeCredito>();
         servicios.AddScoped<ServicioMoverEfectivoConLaBoveda>();
     }
 

@@ -34,6 +34,51 @@ public sealed class CanalPago
 
         return new CanalPago(canalId, codigo);
     }
+
+    /// <summary>
+    /// Resuelve la prelación de componentes para imputar un pago por este canal sobre un producto
+    /// (<c>cre_orden_imputacion</c>), usando la prelación supletoria <c>MORA → INTERES → CAPITAL</c>
+    /// cuando no existe configuración explícita (<c>SCRUM-74 CA-5</c>).
+    /// </summary>
+    public IReadOnlyList<ComponentePago> Imputar(
+        Guid productoId,
+        IReadOnlyList<OrdenImputacion> configuracion)
+    {
+        ArgumentNullException.ThrowIfNull(configuracion);
+
+        var ordenados = configuracion
+            .Where(o => o.ProductoId == productoId && o.CanalId == CanalId)
+            .OrderBy(static o => o.Orden)
+            .ThenBy(static o => OrdenPorDefecto(o.Componente))
+            .Select(static o => o.Componente)
+            .Distinct()
+            .ToList();
+
+        foreach (var defecto in OrdenSupletorio)
+        {
+            if (!ordenados.Contains(defecto))
+            {
+                ordenados.Add(defecto);
+            }
+        }
+
+        return ordenados;
+    }
+
+    private static readonly ComponentePago[] OrdenSupletorio =
+    [
+        ComponentePago.Mora,
+        ComponentePago.Interes,
+        ComponentePago.Capital,
+    ];
+
+    private static int OrdenPorDefecto(ComponentePago componente) => componente switch
+    {
+        ComponentePago.Mora => 0,
+        ComponentePago.Interes => 1,
+        ComponentePago.Capital => 2,
+        _ => 3,
+    };
 }
 
 /// <summary>Componente de crédito que participa en una orden de imputación.</summary>

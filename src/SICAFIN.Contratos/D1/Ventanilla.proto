@@ -36,6 +36,8 @@ service ServicioVentanilla {
   rpc RetirarAhorro (RetirarAhorroSolicitud) returns (RetirarAhorroRespuesta);
   rpc ConsultarCargosSocio (ConsultarCargosSocioSolicitud) returns (ConsultarCargosSocioRespuesta);
   rpc CobrarCargoSocio (CobrarCargoSocioSolicitud) returns (CobrarCargoSocioRespuesta);
+  rpc ConsultarCreditoCobro (ConsultarCreditoCobroSolicitud) returns (ConsultarCreditoCobroRespuesta);
+  rpc CobrarCuotaCredito (CobrarCuotaCreditoSolicitud) returns (CobrarCuotaCreditoRespuesta);
   rpc MoverEfectivoConLaBoveda (MoverEfectivoConLaBovedaSolicitud) returns (MoverEfectivoConLaBovedaRespuesta);
 }
 
@@ -386,4 +388,113 @@ message MoverEfectivoConLaBovedaRespuesta {
   bytes comprobante_pdf = 24;
   string comprobante_huella_sha256 = 25;
   sicafin.comun.v1.Error error = 26;
+}
+
+// Consulta previa del crédito vigente, cuotas y mora liquidada sobre capital vencido (CU-D1.4 / SCRUM-74).
+message ConsultarCreditoCobroSolicitud {
+  string credito_id = 1;
+  string numero_operacion = 2;
+  string canal_codigo = 3;
+}
+
+// Cuota individual proyectada con su mora liquidada para cobro en ventanilla (CU-D1.4).
+message CuotaPendienteCobroContrato {
+  string cuota_id = 1;
+  int32 numero = 2;
+  string vencimiento = 3;
+  sicafin.comun.v1.Dinero capital = 4;
+  sicafin.comun.v1.Dinero interes = 5;
+  sicafin.comun.v1.Dinero capital_pagado = 6;
+  sicafin.comun.v1.Dinero interes_pagado = 7;
+  sicafin.comun.v1.Dinero mora_calculada = 8;
+  sicafin.comun.v1.Dinero mora_pagada = 9;
+  sicafin.comun.v1.Dinero mora_pendiente = 10;
+  sicafin.comun.v1.Dinero saldo_pendiente_total = 11;
+  string estado = 12;
+}
+
+// Proyección del crédito vigente, titular, prelación vigente y cuotas pendientes (CU-D1.4 pasos 1-2).
+message ConsultarCreditoCobroRespuesta {
+  bool exito = 1;
+  string credito_id = 2;
+  string numero_operacion = 3;
+  string socio_id = 4;
+  string persona_id = 5;
+  string numero_socio = 6;
+  string identificacion_titular = 7;
+  string nombre_titular = 8;
+  string estado_socio = 9;
+  string producto_id = 10;
+  string estado_credito = 11;
+  string estado_cartera = 12;
+  string fecha_consulta = 13;
+  int32 dias_mora = 14;
+  sicafin.comun.v1.Dinero saldo_capital = 15;
+  sicafin.comun.v1.Dinero capital_vencido = 16;
+  sicafin.comun.v1.Dinero interes_pendiente_total = 17;
+  sicafin.comun.v1.Dinero mora_pendiente_total = 18;
+  sicafin.comun.v1.Dinero total_a_pagar = 19;
+  string canal_codigo = 20;
+  repeated string orden_imputacion = 21;
+  repeated CuotaPendienteCobroContrato cuotas = 22;
+  sicafin.comun.v1.Error error = 23;
+}
+
+// Comando idempotente para cobrar total o parcialmente cuotas de crédito (CU-D1.4 / SCRUM-74).
+message CobrarCuotaCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  string numero_operacion = 3;
+  sicafin.comun.v1.Dinero monto = 4;
+  string turno_id = 5;
+  string canal_codigo = 6;
+  string documento_soporte = 7;
+  string solicitud_aprobacion_id = 8;
+  string aprobado_por = 9;
+  FormularioLicitudDepositoContrato formulario_licitud = 10;
+  string codigo_tipo_transaccion = 11;
+}
+
+// Renglón imputado en cre_pago_detalle (CU-D1.4 CA-5..CA-7).
+message DetallePagoCuotaContrato {
+  string pago_detalle_id = 1;
+  string cuota_id = 2;
+  int32 numero_cuota = 3;
+  string cargo_id = 4;
+  string componente = 5;
+  sicafin.comun.v1.Dinero valor = 6;
+}
+
+// Resultado confirmado del cobro de cuota de crédito o solicitud pendiente de doble firma (CU-D1.4).
+message CobrarCuotaCreditoRespuesta {
+  bool exito = 1;
+  bool pendiente_doble_firma = 2;
+  string solicitud_aprobacion_id = 3;
+  string intencion_financiera_id = 4;
+  string pago_id = 5;
+  string transaccion_id = 6;
+  string comprobante = 7;
+  string asiento_id = 8;
+  string numero_asiento = 9;
+  string credito_id = 10;
+  string numero_operacion = 11;
+  string socio_id = 12;
+  string canal_id = 13;
+  string canal_codigo = 14;
+  string turno_id = 15;
+  string fecha_contable = 16;
+  sicafin.comun.v1.Dinero monto_pagado = 17;
+  sicafin.comun.v1.Dinero mora_imputada = 18;
+  sicafin.comun.v1.Dinero interes_imputado = 19;
+  sicafin.comun.v1.Dinero capital_imputado = 20;
+  sicafin.comun.v1.Dinero saldo_capital_anterior = 21;
+  sicafin.comun.v1.Dinero saldo_capital_resultante = 22;
+  string estado_credito_resultante = 23;
+  string formulario_licitud_id = 24;
+  repeated DetallePagoCuotaContrato detalles = 25;
+  string comprobante_nombre_archivo = 26;
+  string comprobante_tipo_contenido = 27;
+  bytes comprobante_pdf = 28;
+  string comprobante_huella_sha256 = 29;
+  sicafin.comun.v1.Error error = 30;
 }

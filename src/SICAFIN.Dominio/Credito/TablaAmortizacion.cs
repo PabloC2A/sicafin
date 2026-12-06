@@ -58,6 +58,32 @@ public sealed class CuotaCredito
     /// <summary>Valor total de la cuota (capital + interés) en centavos exactos.</summary>
     public Dinero TotalCuota => Capital + Interes;
 
+    /// <summary>Capital pendiente de pago en la cuota.</summary>
+    public Dinero CapitalPendiente =>
+        Dinero.DeCentavos(Math.Max(0L, checked(Capital.Centavos - CapitalPagado.Centavos)));
+
+    /// <summary>Interés corriente pendiente de pago en la cuota.</summary>
+    public Dinero InteresPendiente =>
+        Dinero.DeCentavos(Math.Max(0L, checked(Interes.Centavos - InteresPagado.Centavos)));
+
+    /// <summary>Devuelve una nueva instancia de la cuota con el abono aplicado.</summary>
+    internal CuotaCredito ConPagoAplicado(
+        Dinero capitalAdicional,
+        Dinero interesAdicional,
+        EstadoCuotaCredito nuevoEstado) =>
+        new(
+            CuotaId,
+            CreditoId,
+            Numero,
+            Vencimiento,
+            DiasPeriodo,
+            Capital,
+            Interes,
+            CapitalPagado + capitalAdicional,
+            InteresPagado + interesAdicional,
+            SaldoCapitalDespues,
+            nuevoEstado);
+
     /// <summary>Crea una nueva cuota pendiente para la tabla de amortización.</summary>
     public static CuotaCredito CrearPendiente(
         Guid cuotaId,

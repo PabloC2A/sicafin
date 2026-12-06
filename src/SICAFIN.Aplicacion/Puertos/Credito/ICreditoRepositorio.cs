@@ -49,6 +49,12 @@ public interface ICreditoRepositorio
         Guid solicitudId,
         CancellationToken ct = default);
 
+    /// <summary>Obtiene un crédito por su número de operación exacto, o <c>null</c> si no existe (<c>SCRUM-74</c>).</summary>
+    Task<SICAFIN.Dominio.Credito.Credito?> ObtenerPorNumeroOperacion(
+        ITransaccionUnidadDeTrabajo transaccion,
+        string numeroOperacion,
+        CancellationToken ct = default);
+
     /// <summary>Inserta el crédito concedido, su tabla de cuotas, su título en custodia y sus garantes.</summary>
     Task Insertar(
         ITransaccionUnidadDeTrabajo transaccion,
