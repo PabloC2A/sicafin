@@ -19,7 +19,8 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 public sealed class AsientoContableRepositorio :
     IAsientoContableRepositorio,
     IAsientoManualRepositorio,
-    IAsientoCorreccionRepositorio
+    IAsientoCorreccionRepositorio,
+    IAsientoCierreRepositorio
 {
     /// <summary>Inicializa el repositorio registrando los manejadores SQLite.</summary>
     public AsientoContableRepositorio() => ManejadoresDeTipo.Registrar();

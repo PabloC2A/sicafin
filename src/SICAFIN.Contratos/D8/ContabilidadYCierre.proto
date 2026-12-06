@@ -1,4 +1,4 @@
-syntax = "proto3";
+﻿syntax = "proto3";
 
 package sicafin.d8.v1;
 
@@ -323,6 +323,73 @@ message CerrarPeriodoContableRespuesta {
   sicafin.comun.v1.Error error = 16;
 }
 
+message ExcedenteSocioResumen {
+  string socio_id = 1;
+  sicafin.comun.v1.Dinero base_socio = 2;
+  sicafin.comun.v1.Dinero valor = 3;
+}
+
+message CerrarEjercicioSolicitud {
+  string ejercicio_id = 1;
+  string base_reparto = 2;
+  optional int64 pct_reserva_aprobado_millonesimas = 3;
+}
+
+message PropuestaCierreEjercicioRespuesta {
+  bool exito = 1;
+  string ejercicio_id = 2;
+  int32 anio = 3;
+  sicafin.comun.v1.Dinero resultado = 4;
+  sicafin.comun.v1.Dinero excedente_socios = 5;
+  sicafin.comun.v1.Dinero utilidad_terceros = 6;
+  bool es_excedente = 7;
+  int64 pct_reserva_minimo_millonesimas = 8;
+  int64 pct_reserva_aplicado_millonesimas = 9;
+  sicafin.comun.v1.Dinero valor_reserva_legal = 10;
+  sicafin.comun.v1.Dinero monto_distribuible = 11;
+  string base_reparto = 12;
+  repeated ExcedenteSocioResumen socios = 13;
+  sicafin.comun.v1.Error error = 14;
+}
+
+message AprobarCierreEjercicioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string ejercicio_id = 2;
+  string resolucion_asamblea_id = 3;
+  string auditoria_control_id = 4;
+  string base_reparto = 5;
+  optional int64 pct_reserva_aprobado_millonesimas = 6;
+  string directorio_respaldo = 7;
+}
+
+message AprobarCierreEjercicioRespuesta {
+  bool exito = 1;
+  string cierre_id = 2;
+  string ejercicio_id = 3;
+  int32 anio = 4;
+  string estado_ejercicio = 5;
+  sicafin.comun.v1.Dinero resultado = 6;
+  sicafin.comun.v1.Dinero excedente_socios = 7;
+  sicafin.comun.v1.Dinero utilidad_terceros = 8;
+  bool es_excedente = 9;
+  string resolucion_asamblea_id = 10;
+  string auditoria_control_id = 11;
+  string reserva_id = 12;
+  int64 pct_reserva_millonesimas = 13;
+  sicafin.comun.v1.Dinero valor_reserva_legal = 14;
+  string asiento_cierre_id = 15;
+  string distribucion_id = 16;
+  string base_reparto = 17;
+  sicafin.comun.v1.Dinero monto_distribuido = 18;
+  repeated ExcedenteSocioResumen socios = 19;
+  string siguiente_ejercicio_id = 20;
+  int32 siguiente_anio = 21;
+  string siguiente_primer_periodo_id = 22;
+  string ruta_respaldo = 23;
+  string huella_respaldo_sha256 = 24;
+  sicafin.comun.v1.Error error = 25;
+}
+
 service ServicioContabilidadYCierre {
   rpc Mantener (MantenerContabilidadSolicitud) returns (ContabilidadRespuesta);
   rpc CargarPlanCuentas (CargarPlanCuentasSolicitud) returns (ContabilidadRespuesta);
@@ -335,4 +402,6 @@ service ServicioContabilidadYCierre {
   rpc AprobarReversoAsiento (AprobarReversoAsientoSolicitud) returns (CorreccionAsientoRespuesta);
   rpc CuadrarAuxiliares (CuadrarAuxiliaresSolicitud) returns (CuadrarAuxiliaresRespuesta);
   rpc CerrarPeriodoContable (CerrarPeriodoContableSolicitud) returns (CerrarPeriodoContableRespuesta);
+  rpc CerrarEjercicio (CerrarEjercicioSolicitud) returns (PropuestaCierreEjercicioRespuesta);
+  rpc AprobarCierreEjercicio (AprobarCierreEjercicioSolicitud) returns (AprobarCierreEjercicioRespuesta);
 }

@@ -18,6 +18,12 @@ public interface IPeriodoContableRepositorio
         int mes,
         CancellationToken ct = default);
 
+    /// <summary>Lista todos los periodos contables de un ejercicio ordenados por mes (<c>SCRUM-114</c>).</summary>
+    Task<IReadOnlyList<PeriodoContable>> ListarPorEjercicio(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid ejercicioId,
+        CancellationToken ct = default);
+
     /// <summary>Cuenta los asientos en estado <c>BORRADOR</c> registrados en el periodo.</summary>
     Task<int> ContarAsientosEnBorrador(
         ITransaccionUnidadDeTrabajo transaccion,

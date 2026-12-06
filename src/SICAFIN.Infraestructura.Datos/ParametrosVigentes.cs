@@ -18,6 +18,10 @@ public sealed class ParametrosVigentes : IParametrosVigentes
     private const string UnidadTasaCentesimas = "PORCENTAJE_CENTESIMAS";
     private const string UnidadTasaMillonesimas = "MILLONESIMAS";
     private const string UnidadLogico = "LOGICO";
+    private const string UnidadDias = "DIAS";
+    private const string UnidadDiasTermino = "DIAS_TERMINO";
+    private const string UnidadMeses = "MESES";
+    private const string UnidadSocios = "SOCIOS";
 
     private const string SqlVigente = """
         SELECT parametro_id AS ParametroId,
@@ -76,7 +80,7 @@ public sealed class ParametrosVigentes : IParametrosVigentes
 
     /// <inheritdoc />
     public Task<Resultado<int?>> DiasAcumuladoUmbral(DateOnly fecha, CancellationToken ct = default) =>
-        ObtenerEntero("DIAS_ACUMULADO_UMBRAL", "DIAS", fecha, ct);
+        ObtenerEntero("DIAS_ACUMULADO_UMBRAL", UnidadDias, fecha, ct);
 
     /// <inheritdoc />
     public Task<Resultado<bool?>> TopeResuInclusivo(DateOnly fecha, CancellationToken ct = default) =>
@@ -84,11 +88,35 @@ public sealed class ParametrosVigentes : IParametrosVigentes
 
     /// <inheritdoc />
     public Task<Resultado<int?>> BaseDiasAnio(DateOnly fecha, CancellationToken ct = default) =>
-        ObtenerEntero("BASE_DIAS_ANIO", "DIAS", fecha, ct);
+        ObtenerEntero("BASE_DIAS_ANIO", UnidadDias, fecha, ct);
 
     /// <inheritdoc />
     public Task<Resultado<int?>> MesesInactividad(DateOnly fecha, CancellationToken ct = default) =>
-        ObtenerEntero("MESES_INACTIVIDAD_CUENTA", "MESES", fecha, ct);
+        ObtenerEntero("MESES_INACTIVIDAD_CUENTA", UnidadMeses, fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<bool?>> Lim5RegimenArranque(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerLogico("LIM5_REGIMEN_ARRANQUE", fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<int?>> Lim5MinSociosConSaldo(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerEntero("LIM5_MIN_SOCIOS_CON_SALDO", UnidadSocios, fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<Dinero?>> Lim5MinTotalDepositos(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerDinero("LIM5_MIN_TOTAL_DEPOSITOS", fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<int?>> DiasMoraJudicial(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerEntero("DIAS_MORA_JUDICIAL", UnidadDias, fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<int?>> PlazoSuspensionDatos(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerEntero("PLAZO_SUSPENSION_DATOS", UnidadDiasTermino, fecha, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<Tasa?>> ReservaExcedentesPct(DateOnly fecha, CancellationToken ct = default) =>
+        ObtenerTasa("RESERVA_EXCEDENTES_PCT", fecha, ct);
 
     private async Task<Resultado<Dinero?>> ObtenerDinero(string codigo, DateOnly fecha, CancellationToken ct)
     {

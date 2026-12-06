@@ -56,6 +56,67 @@ public sealed class EjercicioRepositorio : IEjercicioRepositorio
         return Mapear(fila);
     }
 
+    /// <inheritdoc />
+    public async Task Insertar(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Ejercicio ejercicio,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(ejercicio);
+
+        const string sql = """
+            INSERT INTO con_ejercicio (
+                ejercicio_id,
+                anio,
+                estado
+            ) VALUES (
+                @EjercicioId,
+                @Anio,
+                @Estado
+            );
+            """;
+
+        await transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sql,
+                new
+                {
+                    ejercicio.EjercicioId,
+                    ejercicio.Anio,
+                    Estado = ejercicio.EstadoSqlite,
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task ActualizarCierre(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Ejercicio ejercicio,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(ejercicio);
+
+        const string sql = """
+            UPDATE con_ejercicio
+            SET estado = @Estado
+            WHERE ejercicio_id = @EjercicioId;
+            """;
+
+        await transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sql,
+                new
+                {
+                    ejercicio.EjercicioId,
+                    Estado = ejercicio.EstadoSqlite,
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
     private static Ejercicio? Mapear(FilaEjercicio? fila)
     {
         if (fila is null)

@@ -71,6 +71,36 @@ public sealed class PeriodoContableRepositorio : IPeriodoContableRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<PeriodoContable>> ListarPorEjercicio(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid ejercicioId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        const string sql = """
+            SELECT p.periodo_contable_id AS PeriodoContableId,
+                   p.ejercicio_id AS EjercicioId,
+                   e.anio AS Anio,
+                   p.mes AS Mes,
+                   p.estado AS Estado,
+                   p.cerrado_por AS CerradoPor,
+                   p.fecha_cierre AS FechaCierre,
+                   p.fecha_validacion_b11 AS FechaValidacionB11
+            FROM con_periodo_contable p
+            JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id
+            WHERE p.ejercicio_id = @ejercicioId
+            ORDER BY p.mes ASC;
+            """;
+
+        var filas = await transaccion.Conexion.QueryAsync<FilaPeriodo>(
+            new CommandDefinition(sql, new { ejercicioId }, transaccion.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+
+        return [.. filas.Select(f => Mapear(f)!)];
+    }
+
+    /// <inheritdoc />
     public async Task<int> ContarAsientosEnBorrador(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid periodoContableId,

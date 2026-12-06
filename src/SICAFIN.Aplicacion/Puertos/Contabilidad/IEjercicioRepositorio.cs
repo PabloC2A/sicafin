@@ -16,4 +16,16 @@ public interface IEjercicioRepositorio
         ITransaccionUnidadDeTrabajo transaccion,
         int anio,
         CancellationToken ct = default);
+
+    /// <summary>Inserta un nuevo ejercicio contable en <c>con_ejercicio</c> (<c>SCRUM-114</c>).</summary>
+    Task Insertar(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Ejercicio ejercicio,
+        CancellationToken ct = default);
+
+    /// <summary>Actualiza el cierre de un ejercicio contable en <c>con_ejercicio</c> (<c>SCRUM-114</c>).</summary>
+    Task ActualizarCierre(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Ejercicio ejercicio,
+        CancellationToken ct = default);
 }

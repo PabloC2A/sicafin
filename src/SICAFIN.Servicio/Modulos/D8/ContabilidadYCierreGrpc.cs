@@ -17,7 +17,8 @@ public sealed partial class ContabilidadYCierreGrpc(
     ServicioRegistrarAsientoManual? asientosManuales = null,
     ServicioCorregirAsiento? correccionAsientos = null,
     ServicioCuadrarAuxiliaresConLaContabilidad? cuadreAuxiliares = null,
-    ServicioCerrarPeriodoContable? cierrePeriodo = null)
+    ServicioCerrarPeriodoContable? cierrePeriodo = null,
+    ServicioCerrarEjercicioYAbrirElSiguiente? cierreEjercicio = null)
     : ServicioContabilidadYCierre.ServicioContabilidadYCierreBase
 {
     public override async Task<ContabilidadRespuesta> Mantener(MantenerContabilidadSolicitud request, ServerCallContext context)
@@ -304,6 +305,69 @@ public sealed partial class ContabilidadYCierreGrpc(
             context.CancellationToken).ConfigureAwait(false);
 
         return ConvertirCierrePeriodo(respuesta);
+    }
+
+    public override async Task<PropuestaCierreEjercicioRespuesta> CerrarEjercicio(
+        CerrarEjercicioSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (cierreEjercicio is null)
+        {
+            return ServicioCierreEjercicioNoDisponiblePropuesta();
+        }
+
+        if (!Identificador(request.EjercicioId, out var ejercicioId))
+        {
+            return PeticionPropuestaCierreEjercicioInvalida();
+        }
+
+        var baseReparto = string.IsNullOrWhiteSpace(request.BaseReparto) ? "AHORRO_PROMEDIO" : request.BaseReparto;
+        var respuesta = await cierreEjercicio.CerrarEjercicio(
+            new CerrarEjercicioComando(
+                ejercicioId,
+                baseReparto,
+                request.HasPctReservaAprobadoMillonesimas ? request.PctReservaAprobadoMillonesimas : null),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirPropuestaCierreEjercicio(respuesta);
+    }
+
+    public override async Task<AprobarCierreEjercicioRespuesta> AprobarCierreEjercicio(
+        AprobarCierreEjercicioSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (cierreEjercicio is null)
+        {
+            return ServicioCierreEjercicioNoDisponibleAprobar();
+        }
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.EjercicioId, out var ejercicioId) ||
+            !IdentificadorOpcional(request.ResolucionAsambleaId, out var resolucionId) ||
+            !IdentificadorOpcional(request.AuditoriaControlId, out var auditoriaId))
+        {
+            return PeticionAprobarCierreEjercicioInvalida();
+        }
+
+        var baseReparto = string.IsNullOrWhiteSpace(request.BaseReparto) ? "AHORRO_PROMEDIO" : request.BaseReparto;
+        var respuesta = await cierreEjercicio.AprobarCierre(
+            new AprobarCierreEjercicioComando(
+                comandoId,
+                ejercicioId,
+                resolucionId,
+                auditoriaId,
+                baseReparto,
+                request.HasPctReservaAprobadoMillonesimas ? request.PctReservaAprobadoMillonesimas : null,
+                Opcional(request.DirectorioRespaldo)),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return ConvertirAprobarCierreEjercicio(respuesta);
     }
 
     private static bool Identificador(string? texto, out Guid id) => Guid.TryParseExact(texto, "D", out id) && id != Guid.Empty;
@@ -684,5 +748,152 @@ public sealed partial class ContabilidadYCierreGrpc(
             RutaRespaldo = dto.RutaRespaldo,
             HuellaRespaldoSha256 = dto.HuellaRespaldoSha256,
         };
+    }
+
+    private static PropuestaCierreEjercicioRespuesta PeticionPropuestaCierreEjercicioInvalida() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SOLICITUD",
+                Mensaje = "Revise el identificador del ejercicio contable para calcular el cierre anual.",
+                Tipo = TipoErrorContrato.Funcional,
+            },
+        };
+
+    private static PropuestaCierreEjercicioRespuesta ServicioCierreEjercicioNoDisponiblePropuesta() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SERVICIO",
+                Mensaje = "El servicio de cierre anual de ejercicio no se encuentra configurado.",
+                Tipo = TipoErrorContrato.Tecnico,
+            },
+        };
+
+    private static PropuestaCierreEjercicioRespuesta ConvertirPropuestaCierreEjercicio(
+        RespuestaAplicacion<PropuestaCierreEjercicioDto> resultado)
+    {
+        if (resultado.EsFallo)
+        {
+            return new PropuestaCierreEjercicioRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = resultado.Error.Codigo,
+                    Mensaje = resultado.Error.Mensaje,
+                    Tipo = resultado.Error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+                },
+            };
+        }
+
+        var dto = resultado.Datos!;
+        var respuesta = new PropuestaCierreEjercicioRespuesta
+        {
+            Exito = true,
+            EjercicioId = dto.EjercicioId.ToString("D"),
+            Anio = dto.Anio,
+            Resultado = new Dinero { Centavos = dto.ResultadoCentavos },
+            ExcedenteSocios = new Dinero { Centavos = dto.ExcedenteSociosCentavos },
+            UtilidadTerceros = new Dinero { Centavos = dto.UtilidadTercerosCentavos },
+            EsExcedente = dto.EsExcedente,
+            PctReservaMinimoMillonesimas = dto.PctReservaMinimoMillonesimas,
+            PctReservaAplicadoMillonesimas = dto.PctReservaAplicadoMillonesimas,
+            ValorReservaLegal = new Dinero { Centavos = dto.ValorReservaLegalCentavos },
+            MontoDistribuible = new Dinero { Centavos = dto.MontoDistribuibleCentavos },
+            BaseReparto = dto.BaseReparto,
+        };
+
+        respuesta.Socios.AddRange(dto.Socios.Select(static s => new ExcedenteSocioResumen
+        {
+            SocioId = s.SocioId.ToString("D"),
+            BaseSocio = new Dinero { Centavos = s.BaseSocioCentavos },
+            Valor = new Dinero { Centavos = s.ValorCentavos },
+        }));
+
+        return respuesta;
+    }
+
+    private static AprobarCierreEjercicioRespuesta PeticionAprobarCierreEjercicioInvalida() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SOLICITUD",
+                Mensaje = "Revise los identificadores del comando, ejercicio y resolución de asamblea.",
+                Tipo = TipoErrorContrato.Funcional,
+            },
+        };
+
+    private static AprobarCierreEjercicioRespuesta ServicioCierreEjercicioNoDisponibleAprobar() =>
+        new()
+        {
+            Exito = false,
+            Error = new ErrorContrato
+            {
+                Codigo = "E-CON-SERVICIO",
+                Mensaje = "El servicio de cierre anual de ejercicio no se encuentra configurado.",
+                Tipo = TipoErrorContrato.Tecnico,
+            },
+        };
+
+    private static AprobarCierreEjercicioRespuesta ConvertirAprobarCierreEjercicio(
+        RespuestaAplicacion<AprobarCierreEjercicioDto> resultado)
+    {
+        if (resultado.EsFallo)
+        {
+            return new AprobarCierreEjercicioRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = resultado.Error.Codigo,
+                    Mensaje = resultado.Error.Mensaje,
+                    Tipo = resultado.Error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+                },
+            };
+        }
+
+        var dto = resultado.Datos!;
+        var respuesta = new AprobarCierreEjercicioRespuesta
+        {
+            Exito = true,
+            CierreId = dto.CierreId.ToString("D"),
+            EjercicioId = dto.EjercicioId.ToString("D"),
+            Anio = dto.Anio,
+            EstadoEjercicio = dto.EstadoEjercicio,
+            Resultado = new Dinero { Centavos = dto.ResultadoCentavos },
+            ExcedenteSocios = new Dinero { Centavos = dto.ExcedenteSociosCentavos },
+            UtilidadTerceros = new Dinero { Centavos = dto.UtilidadTercerosCentavos },
+            EsExcedente = dto.EsExcedente,
+            ResolucionAsambleaId = dto.ResolucionAsambleaId?.ToString("D") ?? string.Empty,
+            AuditoriaControlId = dto.AuditoriaControlId?.ToString("D") ?? string.Empty,
+            ReservaId = dto.ReservaId?.ToString("D") ?? string.Empty,
+            PctReservaMillonesimas = dto.PctReservaMillonesimas,
+            ValorReservaLegal = new Dinero { Centavos = dto.ValorReservaLegalCentavos },
+            AsientoCierreId = dto.AsientoCierreId?.ToString("D") ?? string.Empty,
+            DistribucionId = dto.DistribucionId?.ToString("D") ?? string.Empty,
+            BaseReparto = dto.BaseReparto ?? string.Empty,
+            MontoDistribuido = new Dinero { Centavos = dto.MontoDistribuidoCentavos },
+            SiguienteEjercicioId = dto.SiguienteEjercicioId.ToString("D"),
+            SiguienteAnio = dto.SiguienteAnio,
+            SiguientePrimerPeriodoId = dto.SiguientePrimerPeriodoId.ToString("D"),
+            RutaRespaldo = dto.RutaRespaldo,
+            HuellaRespaldoSha256 = dto.HuellaRespaldoSha256,
+        };
+
+        respuesta.Socios.AddRange(dto.Socios.Select(static s => new ExcedenteSocioResumen
+        {
+            SocioId = s.SocioId.ToString("D"),
+            BaseSocio = new Dinero { Centavos = s.BaseSocioCentavos },
+            Valor = new Dinero { Centavos = s.ValorCentavos },
+        }));
+
+        return respuesta;
     }
 }

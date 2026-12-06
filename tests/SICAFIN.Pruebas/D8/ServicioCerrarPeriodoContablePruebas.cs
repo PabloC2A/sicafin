@@ -641,6 +641,9 @@ public sealed class ServicioCerrarPeriodoContablePruebas : BaseDePrueba
         public Task<PeriodoContable?> ObtenerPorEjercicioYMes(ITransaccionUnidadDeTrabajo transaccion, Guid ejercicio, int mes, CancellationToken ct = default) =>
             Task.FromResult<PeriodoContable?>(null);
 
+        public Task<IReadOnlyList<PeriodoContable>> ListarPorEjercicio(ITransaccionUnidadDeTrabajo transaccion, Guid ejercicioId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<PeriodoContable>>([]);
+
         public Task<int> ContarAsientosEnBorrador(ITransaccionUnidadDeTrabajo transaccion, Guid periodoContableId, CancellationToken ct = default) =>
             Task.FromResult(0);
 
