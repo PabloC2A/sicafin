@@ -43,6 +43,7 @@ public sealed class ModuloContabilidadYCierre : IModuloServicio
         servicios.AddScoped<ServicioCerrarEjercicioYAbrirElSiguiente>();
         servicios.AddScoped<ServicioLiquidarRolDePagos>();
         servicios.AddScoped<ServicioElaborarPresupuestoYSeguirEjecucion>();
+        servicios.AddScoped<ServicioRegistrarNotaDeDebitoODeCredito>();
     }
 
     public void MapearEndpoints(IEndpointRouteBuilder endpoints) =>

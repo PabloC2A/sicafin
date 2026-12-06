@@ -543,4 +543,49 @@ service ServicioContabilidadYCierre {
   rpc RegistrarPresupuesto (RegistrarPresupuestoSolicitud) returns (PresupuestoRespuesta);
   rpc ReformarPresupuesto (ReformarPresupuestoSolicitud) returns (PresupuestoRespuesta);
   rpc ConsultarEjecucionPresupuesto (ConsultarEjecucionPresupuestoSolicitud) returns (EjecucionPresupuestoRespuesta);
+  rpc RegistrarNotaDebitoOCredito (RegistrarNotaDebitoOCreditoSolicitud) returns (RegistrarNotaDebitoOCreditoRespuesta);
+}
+
+// Comando idempotente para registrar nota de débito o crédito sobre cuenta de ahorro (CU-D8.9 / SCRUM-149).
+message RegistrarNotaDebitoOCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string cuenta_ahorro_id = 2;
+  string numero_cuenta = 3;
+  string tipo_nota = 4;
+  sicafin.comun.v1.Dinero monto = 5;
+  string motivo = 6;
+  string documento_soporte = 7;
+  string solicitud_aprobacion_id = 8;
+  string aprobado_por = 9;
+}
+
+// Alerta informativa o regulatoria emitida al registrar nota de crédito (DEC-72).
+message AlertaNotaContableContrato {
+  string destinatario = 1;
+  string codigo = 2;
+  string mensaje = 3;
+}
+
+// Resultado confirmado de nota de débito/crédito o pendiente de doble firma (CU-D8.9).
+message RegistrarNotaDebitoOCreditoRespuesta {
+  bool exito = 1;
+  bool pendiente_doble_firma = 2;
+  string solicitud_aprobacion_id = 3;
+  string intencion_financiera_id = 4;
+  string movimiento_id = 5;
+  string transaccion_id = 6;
+  string comprobante = 7;
+  string asiento_id = 8;
+  string numero_asiento = 9;
+  string cuenta_ahorro_id = 10;
+  string numero_cuenta = 11;
+  string tipo_nota = 12;
+  string fecha_contable = 13;
+  sicafin.comun.v1.Dinero monto = 14;
+  sicafin.comun.v1.Dinero saldo_anterior = 15;
+  sicafin.comun.v1.Dinero saldo_resultante = 16;
+  string documento_soporte = 17;
+  bool alerta_regimen_arranque = 18;
+  repeated AlertaNotaContableContrato alertas = 19;
+  sicafin.comun.v1.Error error = 20;
 }

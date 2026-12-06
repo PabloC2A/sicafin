@@ -20,7 +20,8 @@ public sealed partial class ContabilidadYCierreGrpc(
     ServicioCerrarPeriodoContable? cierrePeriodo = null,
     ServicioCerrarEjercicioYAbrirElSiguiente? cierreEjercicio = null,
     ServicioLiquidarRolDePagos? liquidacionRol = null,
-    ServicioElaborarPresupuestoYSeguirEjecucion? presupuesto = null)
+    ServicioElaborarPresupuestoYSeguirEjecucion? presupuesto = null,
+    ServicioRegistrarNotaDeDebitoODeCredito? notasContables = null)
     : ServicioContabilidadYCierre.ServicioContabilidadYCierreBase
 {
     public override async Task<ContabilidadRespuesta> Mantener(MantenerContabilidadSolicitud request, ServerCallContext context)
@@ -1289,5 +1290,90 @@ public sealed partial class ContabilidadYCierreGrpc(
         }));
 
         return respuesta;
+    }
+
+    public override async Task<RegistrarNotaDebitoOCreditoRespuesta> RegistrarNotaDebitoOCredito(
+        RegistrarNotaDebitoOCreditoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (notasContables is null)
+        {
+            return new()
+            {
+                Exito = false,
+                Error = new ErrorContrato { Codigo = "E-CON-SERVICIO", Mensaje = "El servicio de notas de débito y crédito no está configurado.", Tipo = TipoErrorContrato.Tecnico },
+            };
+        }
+
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId)
+            || !IdentificadorOpcional(request.CuentaAhorroId, out var cuentaId)
+            || !IdentificadorOpcional(request.SolicitudAprobacionId, out var solicitudId)
+            || !IdentificadorOpcional(request.AprobadoPor, out var aprobadoPor))
+        {
+            return new()
+            {
+                Exito = false,
+                Error = new ErrorContrato { Codigo = "E-CON-SOLICITUD", Mensaje = "Revise los identificadores enviados para la nota contable.", Tipo = TipoErrorContrato.Funcional },
+            };
+        }
+
+        var res = await notasContables.RegistrarNota(
+            new RegistrarNotaContableComando(
+                comandoId,
+                cuentaId,
+                Opcional(request.NumeroCuenta),
+                request.TipoNota,
+                request.Monto?.Centavos ?? 0,
+                request.Motivo,
+                request.DocumentoSoporte,
+                solicitudId,
+                aprobadoPor),
+            context.CancellationToken).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return new()
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = res.Error.Codigo,
+                    Mensaje = res.Error.Mensaje,
+                    Tipo = res.Error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+                },
+            };
+        }
+
+        var d = res.Datos!;
+        var resp = new RegistrarNotaDebitoOCreditoRespuesta
+        {
+            Exito = true,
+            PendienteDobleFirma = d.PendienteDobleFirma,
+            SolicitudAprobacionId = d.SolicitudAprobacionId?.ToString("D") ?? string.Empty,
+            IntencionFinancieraId = d.IntencionFinancieraId?.ToString("D") ?? string.Empty,
+            MovimientoId = d.MovimientoId?.ToString("D") ?? string.Empty,
+            TransaccionId = d.TransaccionId?.ToString("D") ?? string.Empty,
+            Comprobante = d.Comprobante ?? string.Empty,
+            AsientoId = d.AsientoId?.ToString("D") ?? string.Empty,
+            NumeroAsiento = d.NumeroAsiento ?? string.Empty,
+            CuentaAhorroId = d.CuentaAhorroId.ToString("D"),
+            NumeroCuenta = d.NumeroCuenta,
+            TipoNota = d.TipoNota,
+            FechaContable = d.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Monto = new Dinero { Centavos = d.MontoCentavos },
+            SaldoAnterior = new Dinero { Centavos = d.SaldoAnteriorCentavos },
+            SaldoResultante = new Dinero { Centavos = d.SaldoResultanteCentavos },
+            DocumentoSoporte = d.DocumentoSoporte,
+            AlertaRegimenArranque = d.AlertaRegimenArranque,
+        };
+        resp.Alertas.AddRange(d.Alertas.Select(static a => new AlertaNotaContableContrato
+        {
+            Destinatario = a.Destinatario,
+            Codigo = a.Codigo,
+            Mensaje = a.Mensaje,
+        }));
+        return resp;
     }
 }
