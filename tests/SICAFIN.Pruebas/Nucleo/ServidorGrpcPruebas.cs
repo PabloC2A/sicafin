@@ -1046,6 +1046,48 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         }
     }
 
+    [Fact]
+    [Trait("Criterio", "U-01/CA-6")]
+    public void ConstruirCertificadosDesdeColeccion_SiFallaInspeccionDeExtensiones_LiberaHojaIntermediosYRestantes()
+    {
+        var marca = Guid.CreateVersion7().ToString("N");
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = CrearCaInterna(rsaCa, $"CN=SICAFIN CA Fallo Carga {marca}");
+        using var rsaIntermedia = RSA.Create(2048);
+        using var certIntermedia = CrearCaIntermedia($"CN=SICAFIN CA Intermedia Fallo {marca}", rsaIntermedia, certCa);
+        using var rsaSrv = RSA.Create(2048);
+        using var certSrv = CrearCertificadoFirmadoPorCa("CN=localhost", rsaSrv, certIntermedia, incluirIp: true);
+
+        using var intermediaPublica = X509CertificateLoader.LoadCertificate(certIntermedia.RawData);
+        using var caPublica = X509CertificateLoader.LoadCertificate(certCa.RawData);
+        var pfxBytes = new X509Certificate2Collection { certSrv, intermediaPublica, caPublica }
+            .Export(X509ContentType.Pfx, "clave-fallo")!;
+
+        var coleccion = X509CertificateLoader.LoadPkcs12Collection(pfxBytes, "clave-fallo");
+        Assert.Equal(3, coleccion.Count);
+
+        var inspeccionados = 0;
+        Assert.Throws<CryptographicException>(() =>
+            ServidorGrpc.ConstruirCertificadosDesdeColeccion(
+                coleccion,
+                "fallo-inspeccion.pfx",
+                esRaiz: _ =>
+                {
+                    inspeccionados++;
+                    if (inspeccionados == 2)
+                    {
+                        throw new CryptographicException("Fallo simulado al decodificar extensiones de certificado.");
+                    }
+
+                    return false;
+                }));
+
+        foreach (var certificado in coleccion)
+        {
+            Assert.Equal(IntPtr.Zero, certificado.Handle);
+        }
+    }
+
     private static int ContarEnAlmacenesIntermedios(string sujeto)
     {
         var total = 0;

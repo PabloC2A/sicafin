@@ -198,11 +198,11 @@ public static partial class ServidorGrpc
     {
         ValidarSinCertificadosKestrel(builder.Configuration);
 
-        X509Certificate2Collection? adicionales = null;
-        var certificado = CargarCertificadoDesdeAlmacen(builder.Configuration)
-            ?? CargarCertificadoDesdeArchivo(builder.Configuration, out adicionales);
+        var certificados = CargarCertificadoDesdeAlmacen(builder.Configuration) is { } desdeAlmacen
+            ? new CertificadosTls(desdeAlmacen, intermedios: null)
+            : CargarCertificadoDesdeArchivo(builder.Configuration);
 
-        if (certificado is null)
+        if (certificados is null)
         {
             if (!string.IsNullOrWhiteSpace(builder.Configuration["Datos:RutaBase"]))
             {
@@ -213,7 +213,8 @@ public static partial class ServidorGrpc
             return null;
         }
 
-        var certificados = new CertificadosTls(certificado, adicionales);
+        var certificado = certificados.Hoja;
+        var adicionales = certificados.Intermedios;
         try
         {
             if (!TieneSanDnsEIpLan(certificado))
@@ -293,11 +294,8 @@ public static partial class ServidorGrpc
             "No se encontró en el almacén de certificados un certificado con clave privada para la huella indicada.");
     }
 
-    private static X509Certificate2? CargarCertificadoDesdeArchivo(
-        ConfigurationManager configuracion,
-        out X509Certificate2Collection? adicionales)
+    private static CertificadosTls? CargarCertificadoDesdeArchivo(ConfigurationManager configuracion)
     {
-        adicionales = null;
         var rutaCertificado = configuracion["Servidor:Certificado:Ruta"];
         if (string.IsNullOrWhiteSpace(rutaCertificado))
         {
@@ -306,14 +304,37 @@ public static partial class ServidorGrpc
 
         var contrasenia = ResolverContraseniaCertificado(configuracion);
         var coleccion = X509CertificateLoader.LoadPkcs12CollectionFromFile(rutaCertificado, contrasenia);
-        var hoja = coleccion.FirstOrDefault(c => c.HasPrivateKey) ?? (coleccion.Count > 0 ? coleccion[0] : null);
-        if (hoja is null)
-        {
-            throw new InvalidOperationException($"El archivo PKCS#12 '{rutaCertificado}' no contiene ningún certificado.");
-        }
+        return ConstruirCertificadosDesdeColeccion(coleccion, rutaCertificado);
+    }
 
-        adicionales = SepararIntermedios(coleccion, hoja);
-        return hoja;
+    internal static CertificadosTls ConstruirCertificadosDesdeColeccion(
+        X509Certificate2Collection coleccion,
+        string rutaCertificado,
+        Func<X509Certificate2, bool>? esRaiz = null)
+    {
+        ArgumentNullException.ThrowIfNull(coleccion);
+        var verificarRaiz = esRaiz ?? EsRaizAutofirmada;
+
+        try
+        {
+            var hoja = coleccion.FirstOrDefault(c => c.HasPrivateKey) ?? (coleccion.Count > 0 ? coleccion[0] : null);
+            if (hoja is null)
+            {
+                throw new InvalidOperationException($"El archivo PKCS#12 '{rutaCertificado}' no contiene ningún certificado.");
+            }
+
+            var adicionales = SepararIntermedios(coleccion, hoja, verificarRaiz);
+            return new CertificadosTls(hoja, adicionales);
+        }
+        catch
+        {
+            foreach (var certificado in coleccion)
+            {
+                certificado.Dispose();
+            }
+
+            throw;
+        }
     }
 
     /// <summary>
@@ -324,7 +345,8 @@ public static partial class ServidorGrpc
     /// </summary>
     private static X509Certificate2Collection? SepararIntermedios(
         X509Certificate2Collection coleccion,
-        X509Certificate2 hoja)
+        X509Certificate2 hoja,
+        Func<X509Certificate2, bool> esRaiz)
     {
         var intermedios = new X509Certificate2Collection();
         foreach (var certificado in coleccion)
@@ -334,7 +356,7 @@ public static partial class ServidorGrpc
                 continue;
             }
 
-            if (EsRaizAutofirmada(certificado))
+            if (esRaiz(certificado))
             {
                 certificado.Dispose();
                 continue;
