@@ -1,0 +1,211 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaCobrosVentanilla"
+             x:DataType="pan:PantallaCobrosVentanillaViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Cobros de cuotas y cargos"
+                             RutaNavegacion="Inicio › Institución › Caja y ventanilla › Cobros de cuotas y cargos"
+                             Subtitulo="Consulta cuotas vigentes de crédito o cargos aprobados de socios y registra el cobro en ventanilla.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button Classes="boton-secundario" Content="Precargar turno"
+                Command="{Binding PrecargarTurnoCommand}" IsEnabled="{Binding PuedeEditar}" />
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo" Margin="0,0,0,12"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+    <TabControl Margin="24,0,24,24" SelectedIndex="{Binding IndicePestana}">
+      <TabItem Header="Cuotas de crédito" IsVisible="{Binding PuedeCobrarCuota}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaCredito, Mode=TwoWay}"
+                                 MarcadorBusqueda="Número de operación o UUID del crédito"
+                                 ComandoBuscar="{Binding BuscarCreditoCommand}"
+                                 ComandoLimpiar="{Binding LimpiarCreditoCommand}" />
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Cuotas pendientes de cobro" Classes="encabezado-tarjeta" />
+                <SelectableTextBlock Text="{Binding ResumenCredito}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenCredito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuotas.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="70,110,110,110,110,130,*" ColumnSpacing="10">
+                      <TextBlock Grid.Column="0" Text="NRO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="VENCE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="CAPITAL" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="INTERÉS" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="MORA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="PENDIENTE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="6" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorCuotas.Elementos}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaCuotaCobroTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="70,110,110,110,110,130,*" ColumnSpacing="10">
+                              <TextBlock Grid.Column="0" Text="{Binding Numero}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Vencimiento}" />
+                              <TextBlock Grid.Column="2" Text="{Binding Capital}" />
+                              <TextBlock Grid.Column="3" Text="{Binding Interes}" />
+                              <TextBlock Grid.Column="4" Text="{Binding MoraPendiente}" />
+                              <TextBlock Grid.Column="5" Text="{Binding SaldoPendienteTotal}" />
+                              <TextBlock Grid.Column="6" Text="{Binding Estado}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorCuotas}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Icono="Creditos" Titulo="Consulte una operación de crédito"
+                                  Mensaje="Ingrese el número de operación o UUID del crédito para ver el detalle de cuotas."
+                                  MostrarAccion="False" IsVisible="{Binding PaginadorCuotas.Vacio}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar cobro de cuota" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Monto recibido (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding MontoCuotaTexto}" PlaceholderText="0.00" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del turno abierto" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoCuotaId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Código de canal" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CanalCodigo}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DocumentoCuota}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudAprobacionCuotaId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AprobadoPorCuota}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cobrar cuota"
+                        Command="{Binding CobrarCuotaCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenPagoCuota}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenPagoCuota, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Cargos del socio" IsVisible="{Binding PuedeCobrarCargo}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaSocioCargos, Mode=TwoWay}"
+                                 MarcadorBusqueda="Cédula, código SOC- o UUID del socio"
+                                 ComandoBuscar="{Binding BuscarCargosSocioCommand}"
+                                 ComandoLimpiar="{Binding LimpiarCargosSocioCommand}" />
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Cargos pendientes del socio" Classes="encabezado-tarjeta" />
+                <SelectableTextBlock Text="{Binding ResumenSocioCargos}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenSocioCargos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorCargos.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="150,110,110,110,120,*" ColumnSpacing="10">
+                      <TextBlock Grid.Column="0" Text="CONCEPTO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="FECHA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="VALOR" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="PAGADO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="PENDIENTE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorCargos.Elementos}"
+                             SelectedItem="{Binding CargoSeleccionado, Mode=TwoWay}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaCargoSocioTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="150,110,110,110,120,*" ColumnSpacing="10">
+                              <TextBlock Grid.Column="0" Text="{Binding CodigoConcepto}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Fecha}" />
+                              <TextBlock Grid.Column="2" Text="{Binding Valor}" />
+                              <TextBlock Grid.Column="3" Text="{Binding Pagado}" />
+                              <TextBlock Grid.Column="4" Text="{Binding SaldoPendiente}" />
+                              <TextBlock Grid.Column="5" Text="{Binding Estado}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorCargos}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Icono="Personas" Titulo="Consulte los cargos de un socio"
+                                  Mensaje="Busque por cédula, número de socio o UUID para seleccionar un cargo pendiente."
+                                  MostrarAccion="False" IsVisible="{Binding PaginadorCargos.Vacio}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar cobro de cargo" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del cargo seleccionado" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CargoSocioId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Monto a cobrar (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding MontoCargoTexto}" PlaceholderText="0.00" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del turno abierto" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoCargoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DocumentoCargo}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudAprobacionCargoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AprobadoPorCargo}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cobrar cargo"
+                        Command="{Binding CobrarCargoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenPagoCargo}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenPagoCargo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>
