@@ -1,4 +1,5 @@
-﻿using Avalonia.Threading;
+﻿using System.Globalization;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -301,6 +302,15 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
 
     /// <summary>Notifica al shell un error de sesión.</summary>
     protected void NotificarErrorSesion(string? codigo) => ErrorSesion?.Invoke(codigo);
+
+    /// <summary>Calcula el plazo UTC para llamadas gRPC desde la pantalla.</summary>
+    protected DateTime Plazo(int segundos = 15) => Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(segundos));
+
+    /// <summary>Formatea una fecha como texto ISO <c>yyyy-MM-dd</c>.</summary>
+    protected static string FechaIso(DateTimeOffset fecha) => fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>Formatea una fecha opcional como texto ISO <c>yyyy-MM-dd</c>, o vacío si es nula.</summary>
+    protected static string FechaIso(DateTimeOffset? fecha) => fecha?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
 
     private void MostrarError(string? codigo, string? mensaje)
     {

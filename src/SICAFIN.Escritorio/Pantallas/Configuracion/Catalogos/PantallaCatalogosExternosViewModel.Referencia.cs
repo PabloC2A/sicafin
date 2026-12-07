@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -119,7 +119,9 @@ public sealed partial class PantallaCatalogosExternosViewModel
             solicitud.TipoTabla = TipoTablaReferenciaContrato.TipoTablaReferenciaJerarquiaNormativa;
             solicitud.Jerarquia = new JerarquiaNormativaDatosContrato
             {
-                Nivel = jerarquia.Nivel.GetValueOrDefault(), Nombre = jerarquia.Nombre, Ejemplo = jerarquia.Ejemplo,
+                Nivel = jerarquia.Nivel.GetValueOrDefault(),
+                Nombre = jerarquia.Nombre,
+                Ejemplo = jerarquia.Ejemplo,
             };
         }
         else if (captura.PoliticaRetencion is { } politica)
@@ -127,7 +129,9 @@ public sealed partial class PantallaCatalogosExternosViewModel
             solicitud.TipoTabla = TipoTablaReferenciaContrato.TipoTablaReferenciaPoliticaRetencion;
             solicitud.PoliticaRetencion = new PoliticaRetencionDatosContrato
             {
-                TipoRegistro = politica.TipoRegistro, EventoInicio = politica.EventoInicio, Anios = politica.Anios.GetValueOrDefault(),
+                TipoRegistro = politica.TipoRegistro,
+                EventoInicio = politica.EventoInicio,
+                Anios = politica.Anios.GetValueOrDefault(),
                 ArticuloId = politica.ArticuloId.ToString("D"),
                 Soporte = politica.Soporte == "FISICO"
                     ? SoportePoliticaRetencionContrato.SoportePoliticaRetencionFisico

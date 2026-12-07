@@ -1,11 +1,11 @@
-﻿using System.Globalization;
-using System.Text.Json;
+﻿using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Formatos;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -84,27 +84,21 @@ public sealed partial class PantallaTiposTransaccionViewModel
             EfectivoEdicion, true, DobleFirmaEdicion, centavos);
         var entrada = new TipoTransaccionEntradaContrato
         {
-            TipoId = captura.TipoId.ToString("D"), Codigo = captura.Codigo,
-            Modulo = (ModuloTransaccionContrato)(modulo + 1), Naturaleza = (NaturalezaTransaccionContrato)naturaleza,
-            AfectaEfectivo = EfectivoEdicion, RequiereDobleFirma = DobleFirmaEdicion, MontoDobleFirma = new Dinero { Centavos = centavos },
+            TipoId = captura.TipoId.ToString("D"),
+            Codigo = captura.Codigo,
+            Modulo = (ModuloTransaccionContrato)(modulo + 1),
+            Naturaleza = (NaturalezaTransaccionContrato)naturaleza,
+            AfectaEfectivo = EfectivoEdicion,
+            RequiereDobleFirma = DobleFirmaEdicion,
+            MontoDobleFirma = new Dinero { Centavos = centavos },
         };
         return EjecutarEscrituraPersonalizadaAsync(Operacion, CrearEnvio(captura, entrada),
             (id, _, token) => RecuperarAsync(captura, id, token), ProcesarAsync, ct);
     }
 
-    private static bool LeerUmbral(string? texto, out long centavos)
-    {
-        centavos = 0;
-        if (texto?.Trim().Replace(',', '.') is not { Length: > 0 and <= 18 } valor ||
-            !decimal.TryParse(valor, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var dolares) ||
-            valor.Length - valor.IndexOf('.') > 3 && valor.Contains('.') || dolares > 9_999_999_999_999.99m)
-        {
-            return false;
-        }
-
-        centavos = (long)(dolares * 100m);
-        return true;
-    }
+    private static bool LeerUmbral(string? texto, out long centavos) =>
+        ParseadorMontos.IntentarConvertirDolaresACentavos(
+            texto, out centavos, maximoCentavos: 999_999_999_999_999L, longitudMaxima: 18, maximoDecimales: 2);
 
     private Func<Guid, CancellationToken, Task<Respuesta>> CrearEnvio(Datos captura, TipoTransaccionEntradaContrato entrada)
     {
@@ -190,8 +184,6 @@ public sealed partial class PantallaTiposTransaccionViewModel
                 tipo.PermitidaNorma, tipo.RequiereDobleFirma, tipo.MontoDobleFirma?.Centavos)
             : null;
     }
-
-    private DateTime Plazo() => Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15));
 
     private sealed record Datos(Guid TipoId, string Codigo, string Modulo, string Naturaleza, bool? AfectaEfectivo,
         bool? PermitidaNorma, bool? RequiereDobleFirma, long? MontoDobleFirmaCentavos);

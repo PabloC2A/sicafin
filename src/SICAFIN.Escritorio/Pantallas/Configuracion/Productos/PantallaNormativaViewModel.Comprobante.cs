@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
@@ -35,8 +35,11 @@ public sealed partial class PantallaNormativaViewModel
         {
             using var llamada = cliente.FijarTasaAhorroAsync(new FijarTasaAhorroSolicitud
             {
-                ComandoId = comando, ProductoId = productoId, ResolucionId = resolucionId,
-                TasaNominalAnualMillonesimas = captura.Tasa, VigenteDesde = captura.Fecha,
+                ComandoId = comando,
+                ProductoId = productoId,
+                ResolucionId = resolucionId,
+                TasaNominalAnualMillonesimas = captura.Tasa,
+                VigenteDesde = captura.Fecha,
             }, deadline: plazo, cancellationToken: ct);
             var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
             var tasa = respuesta.Tasa;
@@ -49,15 +52,23 @@ public sealed partial class PantallaNormativaViewModel
         {
             AccionProductoAhorro.Activar => cliente.ActivarProductoAhorroAsync(new ActivarProductoAhorroSolicitud
             {
-                ComandoId = comando, ProductoId = productoId, ResolucionId = resolucionId, EvaluacionRiesgo = evaluacion,
+                ComandoId = comando,
+                ProductoId = productoId,
+                ResolucionId = resolucionId,
+                EvaluacionRiesgo = evaluacion,
             }, deadline: plazo, cancellationToken: ct),
             AccionProductoAhorro.Suspender => cliente.SuspenderProductoAhorroAsync(new SuspenderProductoAhorroSolicitud
             {
-                ComandoId = comando, ProductoId = productoId, ResolucionId = resolucionId,
+                ComandoId = comando,
+                ProductoId = productoId,
+                ResolucionId = resolucionId,
             }, deadline: plazo, cancellationToken: ct),
             AccionProductoAhorro.Retirar => cliente.RetirarProductoAhorroAsync(new RetirarProductoAhorroSolicitud
             {
-                ComandoId = comando, ProductoId = productoId, ResolucionId = resolucionId, VigenteHasta = captura.Fecha,
+                ComandoId = comando,
+                ProductoId = productoId,
+                ResolucionId = resolucionId,
+                VigenteHasta = captura.Fecha,
             }, deadline: plazo, cancellationToken: ct),
             _ => throw new ArgumentOutOfRangeException(nameof(captura)),
         };

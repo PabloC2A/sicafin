@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D12;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Formatos;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -138,26 +139,8 @@ public sealed partial class PantallaNormativaViewModel
         return null;
     }
 
-    private static bool ConvertirExacto(string? entrada, int factor, out long resultado)
-    {
-        resultado = 0;
-        var texto = entrada?.Trim().Replace(',', '.');
-        if (texto is not { Length: > 0 and <= 24 } ||
-            !decimal.TryParse(texto, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var valor) ||
-            valor > (decimal)long.MaxValue / factor)
-        {
-            return false;
-        }
-
-        var unidades = valor * factor;
-        if (unidades != decimal.Truncate(unidades))
-        {
-            return false;
-        }
-
-        resultado = (long)unidades;
-        return true;
-    }
+    private static bool ConvertirExacto(string? entrada, int factor, out long resultado) =>
+        ParseadorMontos.IntentarConvertirExacto(entrada, factor, out resultado);
 
     private void LimpiarEditorProducto()
     {

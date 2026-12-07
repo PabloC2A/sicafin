@@ -247,7 +247,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     private async Task ConsultarInternoAsync(string persona, int generacion, CancellationToken ct)
     {
         using var llamada = Cliente().ConsultarConsentimientosAsync(
-            new ConsultarConsentimientosSolicitud { PersonaId = persona }, deadline: Plazo(), cancellationToken: ct);
+            new ConsultarConsentimientosSolicitud { PersonaId = persona }, deadline: Plazo(30), cancellationToken: ct);
         var respuesta = await llamada.ResponseAsync;
         if (generacion != _generacion || !TryUuid(PersonaId, out var actual) || actual != persona)
         {
@@ -335,14 +335,14 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
                 PersonaId = captura.Persona,
                 Finalidad = captura.Finalidad,
                 Respaldo = captura.Respaldo,
-            }, deadline: Plazo(), cancellationToken: ct)
+            }, deadline: Plazo(30), cancellationToken: ct)
             : cliente.RevocarConsentimientoAsync(new RevocarConsentimientoSolicitud
             {
                 ComandoId = id,
                 PersonaId = captura.Persona,
                 Finalidad = captura.Finalidad,
                 Respaldo = captura.Respaldo,
-            }, deadline: Plazo(), cancellationToken: ct);
+            }, deadline: Plazo(30), cancellationToken: ct);
         var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
         return new Respuesta(respuesta.Exito, respuesta.Error);
     }
@@ -352,7 +352,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         var cliente = Canal.Cliente<ServicioComun.ServicioComunClient>();
         using var llamada = cliente.ConsultarEstadoComandoAsync(
             new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = captura.Id.ToString("D") } },
-            deadline: Plazo(), cancellationToken: ct);
+            deadline: Plazo(30), cancellationToken: ct);
         var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
         if (respuesta.Error is not null)
         {
@@ -449,7 +449,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         var generacion = _generacion;
         using var llamada = Cliente().ObtenerRespaldoConsentimientoAsync(
             new ObtenerRespaldoConsentimientoSolicitud { ConsentimientoId = fila.ConsentimientoId },
-            deadline: Plazo(), cancellationToken: ct);
+            deadline: Plazo(30), cancellationToken: ct);
         var respuesta = await llamada.ResponseAsync;
         if (generacion != _generacion || fila != Seleccionado)
         {
@@ -529,8 +529,6 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     private static string CalcularHuella(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 
     private ServicioSocios.ServicioSociosClient Cliente() => Canal.Cliente<ServicioSocios.ServicioSociosClient>();
-
-    private DateTime Plazo() => Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(30));
 
     private void MostrarError(Error? error) => MostrarMensaje(error?.Codigo, error?.Mensaje);
 

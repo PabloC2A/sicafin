@@ -94,8 +94,6 @@ public abstract class PantallaRegistroD11ViewModel(CanalServicio canal) : Pantal
         return Task.CompletedTask;
     }
 
-    private DateTime Plazo() => Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15));
-
     private sealed record Respuesta(Guid? Registro, Error? Error);
     private sealed record Comprobante(Guid ElementoId, string? Huella);
 }

@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using SICAFIN.Escritorio.Navegacion;
@@ -58,9 +58,15 @@ public sealed partial class MainWindowViewModel
 
     private static readonly Dictionary<string, string> PadresSeccion = new()
     {
-        ["Institución"] = "Inicio", ["Socios"] = "Institución", ["Gobierno"] = "Institución",
-        ["Contabilidad"] = "Inicio", ["Administración"] = "Inicio", ["Usuarios"] = "Administración",
-        ["Organización"] = "Administración", ["Sistema"] = "Administración", ["Catálogos"] = "Sistema",
+        ["Institución"] = "Inicio",
+        ["Socios"] = "Institución",
+        ["Gobierno"] = "Institución",
+        ["Contabilidad"] = "Inicio",
+        ["Administración"] = "Inicio",
+        ["Usuarios"] = "Administración",
+        ["Organización"] = "Administración",
+        ["Sistema"] = "Administración",
+        ["Catálogos"] = "Sistema",
         ["Productos"] = "Administración",
     };
 

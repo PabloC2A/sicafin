@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D13;
@@ -290,6 +289,4 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         EstadoSuplenciaRol.Revocada => "Revocada",
         _ => "No informado",
     };
-
-    private static string FechaIso(DateTimeOffset fecha) => fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

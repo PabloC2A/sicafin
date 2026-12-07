@@ -1,9 +1,9 @@
-﻿using System.Globalization;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D3;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Formatos;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -148,9 +148,7 @@ public sealed partial class PantallaSociosViewModel
             return AvisarAlta("Complete los datos personales y la actividad económica.");
         }
 
-        if (!decimal.TryParse(captura.Ingreso?.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint,
-                CultureInfo.InvariantCulture, out var ingreso) || ingreso > long.MaxValue / 100m ||
-            ingreso * 100 != decimal.Truncate(ingreso * 100))
+        if (!ParseadorMontos.IntentarConvertirDolaresACentavos(captura.Ingreso, out var ingresoCentavos))
         {
             return AvisarAlta("Ingrese el ingreso mensual en dólares, con hasta dos decimales y sin separadores de miles.");
         }
@@ -167,7 +165,7 @@ public sealed partial class PantallaSociosViewModel
         solicitud.Identificacion = solicitud.Identificacion.Trim();
         solicitud.FechaNacimiento = FechaIso(nacimiento);
         solicitud.EstadoCivil = estadoCivil.Codigo;
-        solicitud.IngresoMensualCentavos = (long)(ingreso * 100);
+        solicitud.IngresoMensualCentavos = ingresoCentavos;
         if (captura.EsJuridica)
         {
             solicitud.Apellidos = string.Empty;
@@ -209,6 +207,4 @@ public sealed partial class PantallaSociosViewModel
         PublicarAviso(TipoNotificacion.Error, mensaje);
         return null;
     }
-
-    private static string FechaIso(DateTimeOffset fecha) => fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

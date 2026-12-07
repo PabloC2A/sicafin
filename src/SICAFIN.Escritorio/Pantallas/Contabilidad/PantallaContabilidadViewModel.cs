@@ -275,7 +275,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
             Movimiento = Cuenta.Movimiento,
             ReportableSeps = Cuenta.ReportableSeps,
             UsadaPorCaja = Cuenta.UsadaPorCaja,
-            VigenteDesde = Fecha(Cuenta.VigenteDesde),
+            VigenteDesde = FechaIso(Cuenta.VigenteDesde),
         };
         return RegistrarAsync("MantenerCuentaContable", "con_plan_cuenta", new MantenerContabilidadSolicitud { Cuenta = datos, ResolucionId = Cuenta.ResolucionId ?? string.Empty }, null, ct);
     }
@@ -295,7 +295,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
             EstadoCartera = Matriz.EstadoCartera ?? string.Empty,
             CuentaDebeId = Matriz.CuentaDebeId ?? string.Empty,
             CuentaHaberId = Matriz.CuentaHaberId ?? string.Empty,
-            VigenteDesde = Fecha(Matriz.VigenteDesde),
+            VigenteDesde = FechaIso(Matriz.VigenteDesde),
         };
         return RegistrarAsync("MantenerMatrizContable", "con_matriz_contable", new MantenerContabilidadSolicitud { Matriz = datos }, null, ct);
     }
@@ -315,7 +315,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
             CuentaDebeId = Concepto.CuentaDebeId ?? string.Empty,
             CuentaHaberId = Concepto.CuentaHaberId ?? string.Empty,
             ArticuloId = Concepto.ArticuloId ?? string.Empty,
-            VigenteDesde = Fecha(Concepto.VigenteDesde),
+            VigenteDesde = FechaIso(Concepto.VigenteDesde),
         };
         if (!string.IsNullOrWhiteSpace(Concepto.Porcentaje))
         {
@@ -361,18 +361,18 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         {
             var solicitud = mantener.Clone();
             solicitud.ComandoId = new ComandoId { Valor = c.Id.ToString("D") };
-            using var llamada = cliente.MantenerAsync(solicitud, deadline: Plazo(), cancellationToken: ct);
+            using var llamada = cliente.MantenerAsync(solicitud, deadline: Plazo(30), cancellationToken: ct);
             return await llamada.ResponseAsync.ConfigureAwait(false);
         }
         var carga = c.Cargar!.Clone();
         carga.ComandoId = new ComandoId { Valor = c.Id.ToString("D") };
-        using var llamadaCarga = cliente.CargarPlanCuentasAsync(carga, deadline: Plazo(), cancellationToken: ct);
+        using var llamadaCarga = cliente.CargarPlanCuentasAsync(carga, deadline: Plazo(30), cancellationToken: ct);
         return await llamadaCarga.ResponseAsync.ConfigureAwait(false);
     }
     private async Task<ContabilidadRespuesta?> ConsultarAsync(Captura c, bool reenviar, CancellationToken ct)
     {
         var cliente = _canal.Cliente<ServicioComun.ServicioComunClient>();
-        using var llamada = cliente.ConsultarEstadoComandoAsync(new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = c.Id.ToString("D") } }, deadline: Plazo(), cancellationToken: ct);
+        using var llamada = cliente.ConsultarEstadoComandoAsync(new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = c.Id.ToString("D") } }, deadline: Plazo(30), cancellationToken: ct);
         var estado = await llamada.ResponseAsync.ConfigureAwait(false);
         if (estado.Error is not null || (estado.Encontrado && (estado.Operacion != c.Operacion || estado.EntidadTabla != c.Tabla)))
         {
@@ -463,8 +463,6 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         }
         PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación." : mensaje, codigo);
     }
-    private static string Fecha(DateTimeOffset? fecha) => fecha?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
-    private DateTime Plazo() => _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(30));
     [RelayCommand]
     private Task ElegirCsvAsync(CancellationToken ct) => EjecutarArchivoAsync(async token =>
     {

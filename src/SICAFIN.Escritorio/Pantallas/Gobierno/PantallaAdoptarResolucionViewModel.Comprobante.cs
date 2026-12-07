@@ -113,8 +113,6 @@ public sealed partial class PantallaAdoptarResolucionViewModel
         NotificarErrorSesion(codigo);
     }
 
-    private DateTime Plazo() => Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15));
-
     private static bool EsUuid(string valor, out Guid id) => Guid.TryParseExact(valor, "D", out id) && id != Guid.Empty;
 
     private static string HuellaTexto(string? texto)

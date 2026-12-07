@@ -236,13 +236,6 @@
         <Grid x:Name="RegionContenido"
               Grid.Row="2"
               Classes.autenticado="{Binding EstaAutenticado}">
-          <ContentControl x:Name="ContenidoPantalla"
-                          Content="{Binding PantallaActiva}"
-                          IsVisible="{Binding MostrarPantallaActiva}"
-                          IsEnabled="{Binding ContenidoHabilitado}"
-                          HorizontalContentAlignment="Stretch"
-                          VerticalContentAlignment="Stretch" />
-
           <ContentControl Content="{Binding SeccionAbierta}" IsVisible="{Binding !MostrarPantallaActiva}"
                           HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
             <ContentControl.ContentTemplate>
@@ -286,6 +279,13 @@
               </DataTemplate>
             </ContentControl.ContentTemplate>
           </ContentControl>
+
+          <ContentControl x:Name="ContenidoPantalla"
+                          Content="{Binding PantallaActiva}"
+                          IsVisible="{Binding MostrarPantallaActiva}"
+                          IsEnabled="{Binding ContenidoHabilitado}"
+                          HorizontalContentAlignment="Stretch"
+                          VerticalContentAlignment="Stretch" />
 
           <Border MaxWidth="480"
                   Padding="28"

@@ -5,6 +5,7 @@ using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Formatos;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -121,8 +122,7 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
         }
 
         if (TipoCaja is not { } tipo ||
-            !decimal.TryParse(LimiteEfectivo?.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var monto) ||
-            monto > long.MaxValue / 100m || monto * 100 != decimal.Truncate(monto * 100))
+            !ParseadorMontos.IntentarConvertirDolaresACentavos(LimiteEfectivo, out var centavos))
         {
             PublicarAviso(TipoNotificacion.Error, "Seleccione el tipo de caja e ingrese el límite en dólares, con hasta dos decimales y sin separadores de miles.");
             return Task.CompletedTask;
@@ -130,7 +130,7 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
 
         if (CajaEnEdicion is { } editada)
         {
-            return GuardarEdicionAsync(editada, oficina, tipo.Codigo, (long)(monto * 100m), ct);
+            return GuardarEdicionAsync(editada, oficina, tipo.Codigo, centavos, ct);
         }
 
         var solicitud = new ConfigurarCajasYTiposTransaccionSolicitud
@@ -139,7 +139,7 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
             {
                 OficinaId = oficina.OficinaId,
                 Tipo = tipo.Codigo,
-                LimiteEfectivo = new Dinero { Centavos = (long)(monto * 100) },
+                LimiteEfectivo = new Dinero { Centavos = centavos },
             } },
         };
         return EjecutarEscrituraAsync(
@@ -283,8 +283,6 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente() =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
-
-    private DateTime Plazo() => Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15));
 }
 
 /// <summary>Tipo operativo de caja aceptado por el contrato.</summary>

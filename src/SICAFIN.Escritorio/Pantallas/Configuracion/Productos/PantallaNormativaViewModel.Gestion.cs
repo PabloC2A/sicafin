@@ -1,5 +1,4 @@
-using System.Globalization;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D12;
 using SICAFIN.Escritorio.Navegacion;
@@ -133,7 +132,10 @@ public sealed partial class PantallaNormativaViewModel
 
             evaluacion = new EvaluacionRiesgoProductoDatos
             {
-                RiesgosIdentificados = riesgos, NivelRiesgo = nivel, Controles = controles, Fecha = FechaIso(FechaEvaluacion),
+                RiesgosIdentificados = riesgos,
+                NivelRiesgo = nivel,
+                Controles = controles,
+                Fecha = FechaIso(FechaEvaluacion),
                 ResolucionId = resolucionEvaluacion == Guid.Empty ? string.Empty : resolucionEvaluacion.ToString("D"),
             };
         }
@@ -159,8 +161,6 @@ public sealed partial class PantallaNormativaViewModel
         FechaCambio = FechaEvaluacion = null;
         IndicarFechaRetiro = false;
     }
-
-    private static string FechaIso(DateTimeOffset? fecha) => fecha?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
 }
 
 public enum AccionProductoAhorro

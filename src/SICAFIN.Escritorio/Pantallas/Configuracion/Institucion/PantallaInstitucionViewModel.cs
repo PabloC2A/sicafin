@@ -198,8 +198,6 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     /// <summary>Indica si la consulta devolvió un vínculo vigente que se puede reemplazar.</summary>
     public bool PuedeCambiarVinculo => PuedeEditar && Configurada && _institucionId.Length > 0 && _hayVinculoVigente;
 
-    private DateTime Plazo() => _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15));
-
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente() =>
         _canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
 
@@ -265,9 +263,6 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         EntidadReferencia = DocumentoLegal = string.Empty;
         VigenteDesde = FechaCierreAnterior = null;
     }
-
-    private static string FechaIso(DateTimeOffset? fecha) =>
-        fecha?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
 
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)

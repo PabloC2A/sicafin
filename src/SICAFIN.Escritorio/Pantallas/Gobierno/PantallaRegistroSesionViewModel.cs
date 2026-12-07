@@ -214,8 +214,6 @@ public sealed partial class PantallaRegistroSesionViewModel(CanalServicio canal)
         return null;
     }
 
-    private DateTime Plazo() => Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15));
-
     private static bool ConvertirUtc(DateTime? fecha, string? hora, TimeSpan desfase, out DateTimeOffset instante)
     {
         instante = default;

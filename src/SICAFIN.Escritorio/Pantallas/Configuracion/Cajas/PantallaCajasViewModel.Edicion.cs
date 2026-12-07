@@ -101,7 +101,9 @@ public sealed partial class PantallaCajasViewModel
             {
                 _cajas[indice] = Mapear(new CajaDatosContrato
                 {
-                    CajaId = dato.CajaId, OficinaId = dato.OficinaId, Tipo = tipo,
+                    CajaId = dato.CajaId,
+                    OficinaId = dato.OficinaId,
+                    Tipo = tipo,
                     LimiteEfectivo = new Dinero { Centavos = dato.LimiteEfectivoCentavos.GetValueOrDefault() },
                 }, oficina);
                 PaginadorCajas.RefrescarFuente(_cajas);
