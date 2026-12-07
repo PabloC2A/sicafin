@@ -4,6 +4,7 @@ using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.D2;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
@@ -16,6 +17,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
@@ -443,6 +445,132 @@ public sealed class ServicioAprobarOperacionConDobleFirmaPruebas : BaseDePrueba
 
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-50/CA-2")]
+    public async Task CajeroSolicitante_ConsultaRechazoYMotivoSinPermisoDeResolver_TerceroEsRechazado()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        Sembrar();
+        var servicio = CrearServicio();
+
+        using (SesionActual.Establecer(_supervisor, "supervisor", _sesionSupervisor, ["SUPERVISOR"]))
+        {
+            var rechazo = await servicio.Rechazar(Guid.CreateVersion7(), _solicitud, "Monto excede respaldo físico.", ct);
+            Assert.True(rechazo.EsExito);
+        }
+
+        // El cajero dueño de la solicitud puede consultar el rechazo y su motivo sin permiso de resolución.
+        using (SesionActual.Establecer(_solicitante, "cajero", _sesionSolicitante, ["CAJERO"]))
+        {
+            var consulta = await servicio.ConsultarSolicitud(_solicitud, ct);
+            Assert.True(consulta.EsExito);
+            Assert.Equal("RECHAZADA", consulta.Valor.Estado);
+            Assert.Equal("Monto excede respaldo físico.", consulta.Valor.MotivoRechazo);
+
+            var intentoAprobar = await servicio.Aprobar(Guid.CreateVersion7(), _solicitud, ct);
+            Assert.True(intentoAprobar.EsFallo);
+            Assert.Equal("E-SEG-PERMISO", intentoAprobar.Error.Codigo);
+
+            var intentoRechazar = await servicio.Rechazar(Guid.CreateVersion7(), _solicitud, "Intento no autorizado", ct);
+            Assert.True(intentoRechazar.EsFallo);
+            Assert.Equal("E-SEG-PERMISO", intentoRechazar.Error.Codigo);
+        }
+
+        // Un tercero distinto del solicitante y sin permiso de supervisor no puede consultar la solicitud.
+        var terceroId = Guid.CreateVersion7();
+        var sesionTercero = Guid.CreateVersion7();
+        using (SesionActual.Establecer(terceroId, "tercero", sesionTercero, ["CAJERO"]))
+        {
+            var consultaTercero = await servicio.ConsultarSolicitud(_solicitud, ct);
+            Assert.True(consultaTercero.EsFallo);
+            Assert.Equal("E-SEG-PERMISO", consultaTercero.Error.Codigo);
+        }
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-50/CA-2")]
+    public async Task SupervisorAprovisionadoPorD13_ConPermisoDobleFirma_ResuelveSinSqlManual()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        Sembrar(insertarPermisoManualSql: false);
+
+        // Aprovisiona el permiso de doble firma vía D13 (CrearRol + AsignarRol), sin INSERT SQL manual en aud_rol_permiso.
+        var adminId = Guid.CreateVersion7();
+        var sesionAdmin = Guid.CreateVersion7();
+        var rolAdmin = Guid.Parse("a07564e0-6d4c-5561-9aa2-8530b9132c29");
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute(
+                """
+                INSERT INTO per_persona(persona_id,tipo_persona,tipo_identificacion,identificacion,nombres,apellidos,
+                    fecha_nacimiento,genero,estado_civil,nacionalidad,pais_nacimiento,nivel_instruccion,
+                    actividad_sujeto,actividad_economica,ingreso_mensual,en_registro_emprendimiento,registrado_en)
+                VALUES(@persona,'N','C','1710000099','Admin','D13','1990-01-01','M','SOLTERO','ECU','ECU','SUPERIOR',
+                    'EMPLEADO','SERVICIOS',120000,0,'2026-11-26T10:00:00.000Z');
+                INSERT INTO aud_usuario(usuario_id,persona_id,nombre_usuario,hash_clave,segundo_factor_activo,estado,fecha_alta)
+                VALUES(@admin,@persona,'admin.d13','$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',0,'ACTIVO','2026-01-01');
+                INSERT INTO aud_usuario_rol(usuario_id,rol_id,desde,asignado_por)
+                VALUES(@admin,@rolAdmin,'2026-01-01',@sistema);
+                INSERT INTO aud_sesion_usuario(sesion_usuario_id,usuario_id,inicio,ip,dispositivo,resultado,huella_token)
+                VALUES(@sesionAdmin,@admin,'2026-11-26T10:00:00.000Z','127.0.0.1','Admin-1','EXITO',@huella);
+                """,
+                new
+                {
+                    persona = Guid.CreateVersion7(),
+                    admin = adminId,
+                    rolAdmin,
+                    sistema = SesionActual.UsuarioSistemaId,
+                    sesionAdmin,
+                    huella = Convert.ToHexStringLower(SHA256.HashData(sesionAdmin.ToByteArray())),
+                });
+        }
+
+        var fabrica = new FabricaConexiones(new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true }, SesionActual.ObtenerSesionSql);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        var traductor = new TraductorErrores();
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 16, 0, 0, TimeSpan.Zero));
+        var sesionActual = new SesionActual();
+        var consultasSql = new ConsultaSql(fabrica);
+        var d13 = new ServicioAdministrarUsuariosYRoles(
+            new UnidadDeTrabajo(fabrica, traductor, reloj),
+            new UsuarioRepositorio(consultasSql),
+            new RolRepositorio(),
+            new SuplenciaRolRepositorio(),
+            new SesionUsuarioRepositorio(),
+            new ParametrosVigentes(consultasSql),
+            new DerivadorClaves(),
+            sesionActual,
+            reloj,
+            traductor);
+
+        using (SesionActual.Establecer(adminId, "admin.d13", sesionAdmin, ["ADMINISTRADOR_SISTEMA"]))
+        {
+            var rolCreado = await d13.CrearRol(new CrearRolComando(
+                Guid.CreateVersion7(),
+                "APROBADOR_DOBLE_FIRMA",
+                [new PermisoRolSolicitado(ServicioAprobarOperacionConDobleFirma.Permiso, 999_999_999L)],
+                []), ct);
+            Assert.True(rolCreado.EsExito, rolCreado.EsFallo ? rolCreado.Error.Mensaje : null);
+
+            var asignado = await d13.AsignarRol(new AsignarRolComando(
+                Guid.CreateVersion7(),
+                _supervisor,
+                rolCreado.Valor.RolId,
+                new DateOnly(2026, 11, 26),
+                null), ct);
+            Assert.True(asignado.EsExito, asignado.EsFallo ? asignado.Error.Mensaje : null);
+        }
+
+        var servicio = CrearServicio();
+        using (SesionActual.Establecer(_supervisor, "supervisor", _sesionSupervisor, ["SUPERVISOR", "APROBADOR_DOBLE_FIRMA"]))
+        {
+            var aprobado = await servicio.Aprobar(Guid.CreateVersion7(), _solicitud, ct);
+            Assert.True(aprobado.EsExito, aprobado.EsFallo ? aprobado.Error.Mensaje : null);
+            Assert.Equal("APROBADA", aprobado.Valor.Estado);
+        }
+    }
+
     private Contabilizar CrearContabilizar()
     {
         var fabrica = new FabricaConexiones(new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true }, SesionActual.ObtenerSesionSql);
@@ -463,7 +591,7 @@ public sealed class ServicioAprobarOperacionConDobleFirmaPruebas : BaseDePrueba
             new SesionUsuarioRepositorio(), new SesionActual(), traductor, reloj);
     }
 
-    private void Sembrar(string tipoOperacion = "CAPITALIZACION")
+    private void Sembrar(string tipoOperacion = "CAPITALIZACION", bool insertarPermisoManualSql = true)
     {
         ManejadoresDeTipo.Registrar();
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
@@ -487,10 +615,14 @@ public sealed class ServicioAprobarOperacionConDobleFirmaPruebas : BaseDePrueba
         }
 
         cn.Execute(
-            """
-            INSERT INTO aud_usuario_rol(usuario_id,rol_id,desde,asignado_por) VALUES(@usuario,@rol,'2026-01-01',@actor);
-            INSERT INTO aud_rol_permiso(rol_id,permiso,monto_limite) VALUES(@rol,@permiso,999999999999999);
-            """, new { usuario = _supervisor, rol = RolSupervisor, actor = SesionActual.UsuarioSistemaId, permiso = ServicioAprobarOperacionConDobleFirma.Permiso });
+            "INSERT INTO aud_usuario_rol(usuario_id,rol_id,desde,asignado_por) VALUES(@usuario,@rol,'2026-01-01',@actor);",
+            new { usuario = _supervisor, rol = RolSupervisor, actor = SesionActual.UsuarioSistemaId });
+        if (insertarPermisoManualSql)
+        {
+            cn.Execute(
+                "INSERT INTO aud_rol_permiso(rol_id,permiso,monto_limite) VALUES(@rol,@permiso,999999999999999);",
+                new { rol = RolSupervisor, permiso = ServicioAprobarOperacionConDobleFirma.Permiso });
+        }
         SesionDePrueba = _sesionSolicitante;
         cn.Execute(
             """

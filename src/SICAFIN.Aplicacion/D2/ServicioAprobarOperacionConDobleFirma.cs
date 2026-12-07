@@ -54,13 +54,19 @@ public sealed class ServicioAprobarOperacionConDobleFirma(
         try
         {
             await using var tx = await unidad.Iniciar(ct).ConfigureAwait(false);
-            if (await Autorizar(tx, ct).ConfigureAwait(false) is { } denegado)
+            var solicitud = await solicitudes.Obtener(tx, solicitudId, ct).ConfigureAwait(false);
+            var esSupervisor = await Autorizar(tx, ct).ConfigureAwait(false) is null;
+            if (esSupervisor)
             {
-                return denegado;
+                return solicitud is null ? NoEncontrada() : solicitud;
             }
 
-            var solicitud = await solicitudes.Obtener(tx, solicitudId, ct).ConfigureAwait(false);
-            return solicitud is null ? NoEncontrada() : solicitud;
+            if (solicitud is not null && solicitud.SolicitanteId == sesion.UsuarioId!.Value)
+            {
+                return solicitud;
+            }
+
+            return Error.Funcional("E-SEG-PERMISO", "Solo el supervisor autorizado o el usuario solicitante pueden consultar esta solicitud.");
         }
         catch (DbException ex)
         {
