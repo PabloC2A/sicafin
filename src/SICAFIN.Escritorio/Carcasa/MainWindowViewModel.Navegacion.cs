@@ -149,7 +149,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AbrirPantalla(IPantalla? pantalla)
     {
-        if (pantalla is not null && Pantallas.Contains(pantalla))
+        if (pantalla is not null && (Pantallas.Contains(pantalla) || (!EstaAutenticado && _todasLasPantallas.Contains(pantalla))))
         {
             SeccionAbierta = null;
             PantallaActiva = pantalla;
