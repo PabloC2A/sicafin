@@ -115,6 +115,8 @@ public sealed partial class MainWindowViewModel
         var esSupervisor = sesion.Roles.Contains("SUPERVISOR", StringComparer.Ordinal);
         var esOficialCredito = sesion.Roles.Contains("OFICIAL_CREDITO", StringComparer.Ordinal);
         var esContador = sesion.Roles.Contains("CONTADOR", StringComparer.Ordinal);
+        var esOficialCumplimiento = sesion.Roles.Contains("OFICIAL_CUMPLIMIENTO", StringComparer.Ordinal);
+        var esAuditorExclusivo = esAuditor && sesion.Roles.Count == 1;
 
         var puedePersona = !esAuditor && esSecretario && permisosUsuario.Contains("d3.registrar_persona");
         var puedeAdmitir = !esAuditor && esSecretario && permisosUsuario.Contains("d3.admitir_socio");
@@ -227,8 +229,27 @@ public sealed partial class MainWindowViewModel
                     !esAuditor && esRepresentante && p.Permisos.Any(permisosUsuario.Contains),
                 PantallaMovimientosBovedaViewModel =>
                     !esAuditor && esCajero && p.Permisos.Any(permisosUsuario.Contains),
-                PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel =>
+                PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel
+                    or PantallaDignatariosYRequisitosViewModel or PantallaMultasSociosViewModel =>
                     !esAuditor && esSecretario && p.Permisos.Any(permisosUsuario.Contains),
+                PantallaDebidaDiligenciaYLicitudViewModel =>
+                    !esAuditor && esOficialCumplimiento && p.Permisos.Any(permisosUsuario.Contains),
+                PantallaAlertasLavadoViewModel or PantallaReportesRosViewModel
+                    or PantallaReportesResuViewModel or PantallaOficialYPlanPrevencionViewModel =>
+                    ((!esAuditor && esOficialCumplimiento) || esAuditor) && p.Permisos.Any(permisosUsuario.Contains),
+                PantallaDerechosTitularViewModel or PantallaDivisionTerritorialViewModel =>
+                    !esAuditor && esAdministrador && p.Permisos.Any(permisosUsuario.Contains),
+                PantallaIncidentesSeguridadViewModel =>
+                    ((!esAuditor && esAdministrador) || esAuditor) && p.Permisos.Any(permisosUsuario.Contains),
+                PantallaAuditoriasYHallazgosViewModel => esAuditorExclusivo,
+                PantallaPlanesAccionAuditoriaViewModel or PantallaIntegridadAuditoriaViewModel
+                    or PantallaRevisionCarteraAuditoriaViewModel =>
+                    esAuditorExclusivo && p.Permisos.Any(permisosUsuario.Contains),
+                PantallaProductosCreditoViewModel or PantallaManualCreditoViewModel
+                    or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel =>
+                    !esAuditor && esRepresentante && p.Permisos.Any(permisosUsuario.Contains),
+                PantallaCanalesPagoViewModel or PantallaParametrosYFeriadosViewModel =>
+                    ((!esAuditor && esRepresentante) || esAuditor) && p.Permisos.Any(permisosUsuario.Contains),
                 _ => (p is not PantallaEscrituraViewModel { RolRequerido: { } rol }
                       || sesion.Roles.Contains(rol, StringComparer.Ordinal))
                     && (p.Permisos.Count == 0 || p.Permisos.Any(permisosUsuario.Contains)),
@@ -294,6 +315,11 @@ public sealed partial class MainWindowViewModel
                         break;
                     case PantallaEstructurasReporteViewModel estructuras:
                         estructuras.EstablecerAutorizacion(puedeListarEstructuras, puedeConfigurarEstructuras, puedePrepararEstructuras);
+                        break;
+                    case PantallaAlertasLavadoViewModel or PantallaReportesRosViewModel or PantallaReportesResuViewModel
+                        or PantallaOficialYPlanPrevencionViewModel or PantallaIncidentesSeguridadViewModel
+                        or PantallaCanalesPagoViewModel or PantallaParametrosYFeriadosViewModel:
+                        ((PantallaOperativaViewModel)pantalla).EstablecerModoLectura(esAuditor);
                         break;
                 }
             }

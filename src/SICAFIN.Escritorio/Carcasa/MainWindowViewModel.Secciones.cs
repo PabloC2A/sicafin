@@ -17,7 +17,8 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
         "Créditos" => MaterialIconKind.FileDocumentOutline,
         "Contabilidad" or "Registro y cierre" => MaterialIconKind.BookSearchOutline,
         "Tesorería" => MaterialIconKind.BankOutline,
-        "Riesgo de cartera" => MaterialIconKind.ShieldCheckOutline,
+        "Riesgo de cartera" or "Cumplimiento" or "Privacidad y seguridad" => MaterialIconKind.ShieldCheckOutline,
+        "Auditoría interna" => MaterialIconKind.ScaleBalance,
         "Reportes" => MaterialIconKind.FileDocumentOutline,
         "Usuarios" or "Socios" => MaterialIconKind.AccountGroupOutline,
         "Productos" or "Ahorros" => MaterialIconKind.PiggyBankOutline,
@@ -70,7 +71,17 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
         PantallaCatalogosExternosViewModel => MaterialIconKind.CogOutline,
         PantallaCargarCatalogoViewModel => MaterialIconKind.UploadOutline,
         PantallaConsultarTraduccionViewModel => MaterialIconKind.Magnify,
-        PantallaNormativaViewModel => MaterialIconKind.PiggyBankOutline,
+        PantallaNormativaViewModel or PantallaProductosCreditoViewModel => MaterialIconKind.PiggyBankOutline,
+        PantallaDignatariosYRequisitosViewModel or PantallaOficialYPlanPrevencionViewModel => MaterialIconKind.BadgeAccountOutline,
+        PantallaMultasSociosViewModel or PantallaCanalesPagoViewModel => MaterialIconKind.CashCheck,
+        PantallaDebidaDiligenciaYLicitudViewModel or PantallaAlertasLavadoViewModel
+            or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel => MaterialIconKind.ShieldCheckOutline,
+        PantallaReportesRosViewModel or PantallaReportesResuViewModel
+            or PantallaManualCreditoViewModel => MaterialIconKind.FileDocumentOutline,
+        PantallaDerechosTitularViewModel or PantallaIncidentesSeguridadViewModel => MaterialIconKind.ShieldLockOutline,
+        PantallaAuditoriasYHallazgosViewModel or PantallaPlanesAccionAuditoriaViewModel
+            or PantallaIntegridadAuditoriaViewModel or PantallaRevisionCarteraAuditoriaViewModel => MaterialIconKind.ScaleBalance,
+        PantallaParametrosYFeriadosViewModel or PantallaDivisionTerritorialViewModel => MaterialIconKind.CogOutline,
         _ => MaterialIconKind.FileDocumentOutline,
     };
 }
@@ -96,6 +107,9 @@ public sealed partial class MainWindowViewModel
         ["Caja y ventanilla"] = "Institución",
         ["Créditos"] = "Institución",
         ["Gobierno"] = "Institución",
+        ["Cumplimiento"] = "Institución",
+        ["Privacidad y seguridad"] = "Institución",
+        ["Auditoría interna"] = "Institución",
         ["Contabilidad"] = "Inicio",
         ["Registro y cierre"] = "Contabilidad",
         ["Tesorería"] = "Contabilidad",
@@ -168,7 +182,16 @@ public sealed partial class MainWindowViewModel
                 or PantallaGarantiasYGarantesViewModel
                 or PantallaCobranzaYPrecancelacionViewModel),
             "Gobierno" => PantallasMenuInstitucion.Where(p => p is PantallaRegistroOrganoViewModel
-                or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel),
+                or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel
+                or PantallaDignatariosYRequisitosViewModel or PantallaMultasSociosViewModel),
+            "Cumplimiento" => PantallasMenuInstitucion.Where(p => p is PantallaDebidaDiligenciaYLicitudViewModel
+                or PantallaAlertasLavadoViewModel or PantallaReportesRosViewModel
+                or PantallaReportesResuViewModel or PantallaOficialYPlanPrevencionViewModel),
+            "Privacidad y seguridad" => PantallasMenuInstitucion.Where(p => p is PantallaDerechosTitularViewModel
+                or PantallaIncidentesSeguridadViewModel),
+            "Auditoría interna" => PantallasMenuInstitucion.Where(p => p is PantallaAuditoriasYHallazgosViewModel
+                or PantallaPlanesAccionAuditoriaViewModel or PantallaIntegridadAuditoriaViewModel
+                or PantallaRevisionCarteraAuditoriaViewModel),
             "Registro y cierre" => PantallasMenuContabilidad.Where(p => p is PantallaContabilidadViewModel
                 or PantallaAsientosContablesViewModel or PantallaCuadreAuxiliaresViewModel
                 or PantallaCierresContablesViewModel or PantallaNominaViewModel
@@ -183,7 +206,8 @@ public sealed partial class MainWindowViewModel
             "Usuarios" => PantallasAdminSeguridad,
             "Organización" => PantallasAdminOrganizacion,
             "Sistema" => PantallasAdminSistema.Where(p => p is PantallaTiposTransaccionViewModel
-                or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel),
+                or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
+                or PantallaParametrosYFeriadosViewModel or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel),
             "Catálogos" => PantallasAdminSistema.Where(p => p is PantallaCatalogosExternosViewModel
                 or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel),
             "Productos" => PantallasAdminProductos,

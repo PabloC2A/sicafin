@@ -139,5 +139,65 @@
     <DataTemplate DataType="pan:PantallaEstructurasReporteViewModel">
       <pan:PantallaEstructurasReporte />
     </DataTemplate>
+    <DataTemplate DataType="pan:PantallaDignatariosYRequisitosViewModel">
+      <pan:PantallaDignatariosYRequisitos />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaMultasSociosViewModel">
+      <pan:PantallaMultasSocios />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaDebidaDiligenciaYLicitudViewModel">
+      <pan:PantallaDebidaDiligenciaYLicitud />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaAlertasLavadoViewModel">
+      <pan:PantallaAlertasLavado />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaReportesRosViewModel">
+      <pan:PantallaReportesRos />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaReportesResuViewModel">
+      <pan:PantallaReportesResu />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaOficialYPlanPrevencionViewModel">
+      <pan:PantallaOficialYPlanPrevencion />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaDerechosTitularViewModel">
+      <pan:PantallaDerechosTitular />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaIncidentesSeguridadViewModel">
+      <pan:PantallaIncidentesSeguridad />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaAuditoriasYHallazgosViewModel">
+      <pan:PantallaAuditoriasYHallazgos />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaPlanesAccionAuditoriaViewModel">
+      <pan:PantallaPlanesAccionAuditoria />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaIntegridadAuditoriaViewModel">
+      <pan:PantallaIntegridadAuditoria />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaRevisionCarteraAuditoriaViewModel">
+      <pan:PantallaRevisionCarteraAuditoria />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaProductosCreditoViewModel">
+      <pan:PantallaProductosCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCanalesPagoViewModel">
+      <pan:PantallaCanalesPago />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaManualCreditoViewModel">
+      <pan:PantallaManualCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaParametrosYFeriadosViewModel">
+      <pan:PantallaParametrosYFeriados />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaPoliticasRiesgoViewModel">
+      <pan:PantallaPoliticasRiesgo />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaNormasYAlertasViewModel">
+      <pan:PantallaNormasYAlertas />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaDivisionTerritorialViewModel">
+      <pan:PantallaDivisionTerritorial />
+    </DataTemplate>
   </Application.DataTemplates>
 </Application>

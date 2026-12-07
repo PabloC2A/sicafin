@@ -44,7 +44,13 @@ public sealed partial class MainWindowViewModel
                 or PantallaCobrosVentanillaViewModel or PantallaMovimientosBovedaViewModel or PantallaSupervisionCajaViewModel
                 or PantallaSolicitudCreditoViewModel or PantallaComiteYDesembolsoViewModel
                 or PantallaGarantiasYGarantesViewModel or PantallaCobranzaYPrecancelacionViewModel
-                or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel)
+                or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel
+                or PantallaDignatariosYRequisitosViewModel or PantallaMultasSociosViewModel
+                or PantallaDebidaDiligenciaYLicitudViewModel or PantallaAlertasLavadoViewModel
+                or PantallaReportesRosViewModel or PantallaReportesResuViewModel or PantallaOficialYPlanPrevencionViewModel
+                or PantallaDerechosTitularViewModel or PantallaIncidentesSeguridadViewModel
+                or PantallaAuditoriasYHallazgosViewModel or PantallaPlanesAccionAuditoriaViewModel
+                or PantallaIntegridadAuditoriaViewModel or PantallaRevisionCarteraAuditoriaViewModel)
             .OrderBy(p => p switch
             {
                 PantallaSociosViewModel => 0,
@@ -64,6 +70,19 @@ public sealed partial class MainWindowViewModel
                 PantallaRegistroOrganoViewModel => 20,
                 PantallaRegistroSesionViewModel => 21,
                 PantallaAdoptarResolucionViewModel => 22,
+                PantallaDignatariosYRequisitosViewModel => 23,
+                PantallaMultasSociosViewModel => 24,
+                PantallaDebidaDiligenciaYLicitudViewModel => 30,
+                PantallaAlertasLavadoViewModel => 31,
+                PantallaReportesRosViewModel => 32,
+                PantallaReportesResuViewModel => 33,
+                PantallaOficialYPlanPrevencionViewModel => 34,
+                PantallaDerechosTitularViewModel => 40,
+                PantallaIncidentesSeguridadViewModel => 41,
+                PantallaAuditoriasYHallazgosViewModel => 50,
+                PantallaPlanesAccionAuditoriaViewModel => 51,
+                PantallaIntegridadAuditoriaViewModel => 52,
+                PantallaRevisionCarteraAuditoriaViewModel => 53,
                 _ => 99,
             })];
 
@@ -120,14 +139,15 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Pantallas de organización agrupadas bajo Administración en la barra superior.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminOrganizacion =>
-        [.. Pantallas.Where(p => p is PantallaInstitucionViewModel or PantallaCajasViewModel)
-            .OrderBy(p => p is PantallaInstitucionViewModel ? 0 : 1)];
+        [.. Pantallas.Where(p => p is PantallaInstitucionViewModel or PantallaCajasViewModel or PantallaDivisionTerritorialViewModel)
+            .OrderBy(p => p is PantallaInstitucionViewModel ? 0 : p is PantallaCajasViewModel ? 1 : 2)];
 
     /// <summary>Opciones de Sistema dentro de Administración, en orden de presentación.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminSistema =>
         [.. Pantallas.Where(p => p is PantallaTiposTransaccionViewModel
                 or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
-                or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel)
+                or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel
+                or PantallaParametrosYFeriadosViewModel or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel)
             .OrderBy(p => p switch
             {
                 PantallaTiposTransaccionViewModel => 1,
@@ -136,12 +156,24 @@ public sealed partial class MainWindowViewModel
                 PantallaListasControlViewModel => 5,
                 PantallaFactoresRiesgoViewModel => 6,
                 PantallaSenalesAlertaViewModel => 7,
+                PantallaParametrosYFeriadosViewModel => 8,
+                PantallaPoliticasRiesgoViewModel => 9,
+                PantallaNormasYAlertasViewModel => 10,
                 _ => 4,
             })];
 
     /// <summary>Pantallas de normas y productos agrupadas bajo Administración en la barra superior.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminProductos =>
-        [.. Pantallas.Where(p => p is PantallaNormativaViewModel)];
+        [.. Pantallas.Where(p => p is PantallaNormativaViewModel
+                or PantallaProductosCreditoViewModel or PantallaCanalesPagoViewModel or PantallaManualCreditoViewModel)
+            .OrderBy(p => p switch
+            {
+                PantallaNormativaViewModel => 0,
+                PantallaProductosCreditoViewModel => 1,
+                PantallaCanalesPagoViewModel => 2,
+                PantallaManualCreditoViewModel => 3,
+                _ => 9,
+            })];
 
     /// <summary>Indica si el menú Administración de la barra superior tiene accesos autorizados.</summary>
     public bool TieneMenuAdministracion =>
@@ -176,7 +208,16 @@ public sealed partial class MainWindowViewModel
             or PantallaInversionesViewModel or PantallaOrdenesTesoreriaViewModel
             or PantallaCalificacionYProvisionesViewModel or PantallaCastigoCreditoViewModel
             or PantallaReportesContablesViewModel or PantallaEstadosFinancierosViewModel
-            or PantallaEstructurasReporteViewModel or PantallaNormativaViewModel);
+            or PantallaEstructurasReporteViewModel or PantallaNormativaViewModel
+            or PantallaDignatariosYRequisitosViewModel or PantallaMultasSociosViewModel
+            or PantallaDebidaDiligenciaYLicitudViewModel or PantallaAlertasLavadoViewModel
+            or PantallaReportesRosViewModel or PantallaReportesResuViewModel or PantallaOficialYPlanPrevencionViewModel
+            or PantallaDerechosTitularViewModel or PantallaIncidentesSeguridadViewModel
+            or PantallaAuditoriasYHallazgosViewModel or PantallaPlanesAccionAuditoriaViewModel
+            or PantallaIntegridadAuditoriaViewModel or PantallaRevisionCarteraAuditoriaViewModel
+            or PantallaProductosCreditoViewModel or PantallaCanalesPagoViewModel or PantallaManualCreditoViewModel
+            or PantallaParametrosYFeriadosViewModel or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel
+            or PantallaDivisionTerritorialViewModel);
 
     /// <summary>Indica si la barra lateral está contraída a modo compacto.</summary>
     [ObservableProperty]

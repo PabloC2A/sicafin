@@ -404,7 +404,8 @@ public sealed class SeguridadEscritorioPruebas
 
                 var menuInstitucion = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuInstitucion"));
                 var gruposInstitucion = Assert.IsType<MenuFlyout>(menuInstitucion.Flyout).Items.OfType<MenuItem>().ToArray();
-                Assert.Equal(["Socios", "Ahorros", "Caja y ventanilla", "Créditos", "Gobierno"],
+                Assert.Equal(
+                    ["Socios", "Ahorros", "Caja y ventanilla", "Créditos", "Gobierno", "Cumplimiento", "Privacidad y seguridad", "Auditoría interna"],
                     gruposInstitucion.Select(item => Assert.IsType<EtiquetaIcono>(item.Header).Texto));
                 void AbrirPortada(MenuItem grupo, string titulo) =>
                     AbrirMenu(grupo.Items.Count == 0 ? grupo : Assert.Single(grupo.Items.OfType<MenuItem>(),
