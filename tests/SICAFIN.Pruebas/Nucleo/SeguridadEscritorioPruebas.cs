@@ -404,14 +404,23 @@ public sealed class SeguridadEscritorioPruebas
 
                 var menuInstitucion = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuInstitucion"));
                 var gruposInstitucion = Assert.IsType<MenuFlyout>(menuInstitucion.Flyout).Items.OfType<MenuItem>().ToArray();
-                Assert.Equal(["Socios", "Ahorros", "Caja y ventanilla", "Gobierno"],
+                Assert.Equal(["Socios", "Ahorros", "Caja y ventanilla", "Créditos", "Gobierno"],
                     gruposInstitucion.Select(item => Assert.IsType<EtiquetaIcono>(item.Header).Texto));
                 void AbrirPortada(MenuItem grupo, string titulo) =>
                     AbrirMenu(grupo.Items.Count == 0 ? grupo : Assert.Single(grupo.Items.OfType<MenuItem>(),
                         item => item.Header is EtiquetaIcono icono && icono.Texto == $"Ver {titulo}"));
 
-                AbrirPortada(gruposInstitucion[3], "Gobierno");
+                AbrirPortada(gruposInstitucion[4], "Gobierno");
                 Assert.Contains(modelo.SeccionAbierta!.Accesos, a => a.Titulo == "Adoptar resolución");
+                AbrirPortada(gruposInstitucion[3], "Créditos");
+                Assert.Equal(
+                    [
+                        "Solicitud y expediente",
+                        "Comité, concesión y desembolso",
+                        "Garantías y garantes",
+                        "Cobranza, diferimiento y precancelación",
+                    ],
+                    modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
                 AbrirPortada(gruposInstitucion[1], "Ahorros");
                 Assert.Equal(["Apertura de cuenta de ahorro", "Bloqueos y medidas sobre cuentas", "Depósitos, retiros y transferencias"],
                     modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));

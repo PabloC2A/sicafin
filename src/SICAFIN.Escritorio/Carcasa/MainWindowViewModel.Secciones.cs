@@ -14,6 +14,7 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
     {
         "Institución" or "Organización" or "Gobierno" => MaterialIconKind.OfficeBuildingOutline,
         "Caja y ventanilla" => MaterialIconKind.CashRegister,
+        "Créditos" => MaterialIconKind.FileDocumentOutline,
         "Contabilidad" => MaterialIconKind.BookSearchOutline,
         "Usuarios" or "Socios" => MaterialIconKind.AccountGroupOutline,
         "Productos" or "Ahorros" => MaterialIconKind.PiggyBankOutline,
@@ -32,6 +33,10 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
         PantallaCobrosVentanillaViewModel => MaterialIconKind.CashCheck,
         PantallaMovimientosBovedaViewModel => MaterialIconKind.SafeSquareOutline,
         PantallaSupervisionCajaViewModel => MaterialIconKind.ShieldAccountOutline,
+        PantallaSolicitudCreditoViewModel => MaterialIconKind.FileDocumentOutline,
+        PantallaComiteYDesembolsoViewModel => MaterialIconKind.CashCheck,
+        PantallaGarantiasYGarantesViewModel => MaterialIconKind.ShieldLockOutline,
+        PantallaCobranzaYPrecancelacionViewModel => MaterialIconKind.CalendarCheckOutline,
         PantallaRegistroOrganoViewModel => MaterialIconKind.OfficeBuildingOutline,
         PantallaRegistroSesionViewModel => MaterialIconKind.CalendarCheckOutline,
         PantallaAdoptarResolucionViewModel => MaterialIconKind.FileDocumentOutline,
@@ -71,6 +76,7 @@ public sealed partial class MainWindowViewModel
         ["Socios"] = "Institución",
         ["Ahorros"] = "Institución",
         ["Caja y ventanilla"] = "Institución",
+        ["Créditos"] = "Institución",
         ["Gobierno"] = "Institución",
         ["Contabilidad"] = "Inicio",
         ["Administración"] = "Inicio",
@@ -135,6 +141,10 @@ public sealed partial class MainWindowViewModel
                 or PantallaCobrosVentanillaViewModel
                 or PantallaMovimientosBovedaViewModel
                 or PantallaSupervisionCajaViewModel),
+            "Créditos" => PantallasMenuInstitucion.Where(p => p is PantallaSolicitudCreditoViewModel
+                or PantallaComiteYDesembolsoViewModel
+                or PantallaGarantiasYGarantesViewModel
+                or PantallaCobranzaYPrecancelacionViewModel),
             "Gobierno" => PantallasMenuInstitucion.Where(p => p is PantallaRegistroOrganoViewModel
                 or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel),
             "Contabilidad" => PantallasMenuContabilidad,

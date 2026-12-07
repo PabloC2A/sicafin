@@ -113,6 +113,7 @@ public sealed partial class MainWindowViewModel
         var esSecretario = sesion.Roles.Contains("SECRETARIO", StringComparer.Ordinal);
         var esCajero = sesion.Roles.Contains("CAJERO", StringComparer.Ordinal);
         var esSupervisor = sesion.Roles.Contains("SUPERVISOR", StringComparer.Ordinal);
+        var esOficialCredito = sesion.Roles.Contains("OFICIAL_CREDITO", StringComparer.Ordinal);
 
         var puedePersona = !esAuditor && esSecretario && permisosUsuario.Contains("d3.registrar_persona");
         var puedeAdmitir = !esAuditor && esSecretario && permisosUsuario.Contains("d3.admitir_socio");
@@ -135,6 +136,18 @@ public sealed partial class MainWindowViewModel
         var puedeRevertir = !esAuditor && permisosUsuario.Contains("d2.revertir_transaccion");
         var puedeAnularDesembolso = !esAuditor && permisosUsuario.Contains("d2.anular_desembolso");
 
+        var puedeRecibirSolicitud = !esAuditor && esOficialCredito && permisosUsuario.Contains("d5.recibir_solicitud_de_credito");
+        var puedeCompletarExpediente = !esAuditor && esOficialCredito && permisosUsuario.Contains("d5.completar_expediente_de_credito");
+        var puedeAnalizarCapacidad = !esAuditor && esOficialCredito && permisosUsuario.Contains("d5.analizar_capacidad_de_pago");
+        var puedeResolverComite = !esAuditor && esOficialCredito && permisosUsuario.Contains("d5.resolver_solicitud_en_comite");
+        var puedeConcederCredito = !esAuditor && esOficialCredito && permisosUsuario.Contains("d5.conceder_credito");
+        var puedeDesembolsarCredito = !esAuditor && esOficialCredito && permisosUsuario.Contains("d5.desembolsar_credito");
+        var puedeRegistrarGarantia = !esAuditor && esOficialCredito && permisosUsuario.Contains("d6.registrar_garantia");
+        var puedeGestionarCobranza = !esAuditor && esOficialCredito && permisosUsuario.Contains("d6.gestionar_cobranza");
+        var puedeConsultarMora = esAuditor || puedeGestionarCobranza;
+        var puedePrecancelar = !esAuditor && (esOficialCredito || esCajero) && permisosUsuario.Contains("d6.precancelar_credito");
+        var puedeSimularPrecancelacion = esAuditor || puedePrecancelar;
+
         var pantallasAutorizadas = _todasLasPantallas
             .Where(p => p switch
             {
@@ -151,6 +164,13 @@ public sealed partial class MainWindowViewModel
                 PantallaCobrosVentanillaViewModel => puedeCobrarCuota || puedeCobrarCargo,
                 PantallaSupervisionCajaViewModel =>
                     puedeDobleFirma || puedeArqueoSorpresivo || puedeRevertir || puedeAnularDesembolso,
+                PantallaSolicitudCreditoViewModel =>
+                    puedeRecibirSolicitud || puedeCompletarExpediente || puedeAnalizarCapacidad,
+                PantallaComiteYDesembolsoViewModel =>
+                    puedeResolverComite || puedeConcederCredito || puedeDesembolsarCredito,
+                PantallaGarantiasYGarantesViewModel => puedeRegistrarGarantia,
+                PantallaCobranzaYPrecancelacionViewModel =>
+                    puedeConsultarMora || puedeGestionarCobranza || puedeSimularPrecancelacion || puedePrecancelar,
                 PantallaAperturaAhorroViewModel or PantallaEmpleadosProveedoresViewModel =>
                     !esAuditor && esSecretario && p.Permisos.Any(permisosUsuario.Contains),
                 PantallaBloqueosCuentaViewModel =>
@@ -193,6 +213,19 @@ public sealed partial class MainWindowViewModel
                         break;
                     case PantallaSupervisionCajaViewModel supervision:
                         supervision.EstablecerAutorizacion(puedeDobleFirma, puedeArqueoSorpresivo, puedeRevertir, puedeAnularDesembolso);
+                        break;
+                    case PantallaSolicitudCreditoViewModel solicitudCredito:
+                        solicitudCredito.EstablecerAutorizacion(puedeRecibirSolicitud, puedeCompletarExpediente, puedeAnalizarCapacidad);
+                        break;
+                    case PantallaComiteYDesembolsoViewModel comiteYDesembolso:
+                        comiteYDesembolso.EstablecerAutorizacion(puedeResolverComite, puedeConcederCredito, puedeDesembolsarCredito);
+                        break;
+                    case PantallaCobranzaYPrecancelacionViewModel cobranzaYPrecancelacion:
+                        cobranzaYPrecancelacion.EstablecerAutorizacion(
+                            puedeConsultarMora,
+                            puedeGestionarCobranza,
+                            puedeSimularPrecancelacion,
+                            puedePrecancelar);
                         break;
                 }
             }

@@ -42,6 +42,8 @@ public sealed partial class MainWindowViewModel
                 or PantallaAperturaAhorroViewModel or PantallaBloqueosCuentaViewModel or PantallaEmpleadosProveedoresViewModel
                 or PantallaTurnosCajaViewModel or PantallaOperacionesAhorroViewModel
                 or PantallaCobrosVentanillaViewModel or PantallaMovimientosBovedaViewModel or PantallaSupervisionCajaViewModel
+                or PantallaSolicitudCreditoViewModel or PantallaComiteYDesembolsoViewModel
+                or PantallaGarantiasYGarantesViewModel or PantallaCobranzaYPrecancelacionViewModel
                 or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel)
             .OrderBy(p => p switch
             {
@@ -55,6 +57,10 @@ public sealed partial class MainWindowViewModel
                 PantallaCobrosVentanillaViewModel => 12,
                 PantallaMovimientosBovedaViewModel => 13,
                 PantallaSupervisionCajaViewModel => 14,
+                PantallaSolicitudCreditoViewModel => 15,
+                PantallaComiteYDesembolsoViewModel => 16,
+                PantallaGarantiasYGarantesViewModel => 17,
+                PantallaCobranzaYPrecancelacionViewModel => 18,
                 PantallaRegistroOrganoViewModel => 20,
                 PantallaRegistroSesionViewModel => 21,
                 PantallaAdoptarResolucionViewModel => 22,
@@ -127,6 +133,8 @@ public sealed partial class MainWindowViewModel
             or PantallaBloqueosCuentaViewModel or PantallaEmpleadosProveedoresViewModel
             or PantallaTurnosCajaViewModel or PantallaOperacionesAhorroViewModel
             or PantallaCobrosVentanillaViewModel or PantallaMovimientosBovedaViewModel or PantallaSupervisionCajaViewModel
+            or PantallaSolicitudCreditoViewModel or PantallaComiteYDesembolsoViewModel
+            or PantallaGarantiasYGarantesViewModel or PantallaCobranzaYPrecancelacionViewModel
             or PantallaAdoptarResolucionViewModel or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel
             or PantallaUsuariosViewModel or PantallaCrearRolViewModel or PantallaSuplenciaViewModel
             or PantallaInstitucionViewModel or PantallaCajasViewModel or PantallaTiposTransaccionViewModel

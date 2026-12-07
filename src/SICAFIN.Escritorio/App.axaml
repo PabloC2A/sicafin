@@ -82,5 +82,17 @@
     <DataTemplate DataType="pan:PantallaSupervisionCajaViewModel">
       <pan:PantallaSupervisionCaja />
     </DataTemplate>
+    <DataTemplate DataType="pan:PantallaSolicitudCreditoViewModel">
+      <pan:PantallaSolicitudCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaComiteYDesembolsoViewModel">
+      <pan:PantallaComiteYDesembolso />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaGarantiasYGarantesViewModel">
+      <pan:PantallaGarantiasYGarantes />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCobranzaYPrecancelacionViewModel">
+      <pan:PantallaCobranzaYPrecancelacion />
+    </DataTemplate>
   </Application.DataTemplates>
 </Application>

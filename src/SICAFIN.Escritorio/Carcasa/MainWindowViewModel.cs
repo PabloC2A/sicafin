@@ -68,6 +68,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(CatalogosActiva))]
     [NotifyPropertyChangedFor(nameof(TiposActiva))]
     [NotifyPropertyChangedFor(nameof(OperacionesAhorroActiva))]
+    [NotifyPropertyChangedFor(nameof(ConfirmacionCreditoActiva))]
     public partial IPantalla? PantallaActiva { get; set; }
 
     /// <summary>Pantalla de suplencias cuyo diálogo puede ocupar la ventana completa.</summary>
@@ -86,6 +87,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Operaciones de ahorro cuya confirmación ocupa la ventana completa.</summary>
     public PantallaOperacionesAhorroViewModel? OperacionesAhorroActiva => PantallaActiva as PantallaOperacionesAhorroViewModel;
+
+    /// <summary>Pantalla operativa activa que requiere confirmación modal antes de enviar.</summary>
+    public IConfirmacionOperacion? ConfirmacionCreditoActiva => PantallaActiva as IConfirmacionOperacion;
 
     /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>
     [ObservableProperty]
@@ -115,6 +119,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (!ReferenceEquals(PantallaActiva, value) && PantallaActiva is PantallaOperacionesAhorroViewModel operaciones)
         {
             operaciones.CancelarConfirmacion();
+        }
+        else if (!ReferenceEquals(PantallaActiva, value) && PantallaActiva is PantallaConConfirmacionViewModel confirmacion)
+        {
+            confirmacion.CancelarConfirmacion();
         }
     }
 
