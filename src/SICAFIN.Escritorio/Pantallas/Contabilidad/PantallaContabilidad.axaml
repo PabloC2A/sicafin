@@ -4,6 +4,8 @@
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaContabilidad"
              x:DataType="pan:PantallaContabilidadViewModel">
   <DockPanel>
@@ -47,7 +49,74 @@
                 SelectedIndex="{Binding IndiceSeccion, Mode=TwoWay}">
       <TabItem Header="Plan de cuentas">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <Border x:Name="FormularioCuenta" Classes="tarjeta" Margin="0,8,0,24" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Spacing="16" Margin="0,8,0,24">
+            <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+                                 TextoBusqueda="{Binding BusquedaPlanCuentas, Mode=TwoWay}"
+                                 MarcadorBusqueda="Buscar cuenta por código o nombre…"
+                                 ComandoBuscar="{Binding BuscarPlanCuentasCommand}"
+                                 ComandoLimpiar="{Binding LimpiarPlanCuentasCommand}">
+              <diseno:BarraFiltros.Filtros>
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                  <CheckBox Content="Solo vigentes" IsChecked="{Binding SoloVigentesPlan, Mode=TwoWay}" />
+                  <CheckBox Content="Solo movimiento" IsChecked="{Binding SoloMovimientoPlan, Mode=TwoWay}" />
+                </StackPanel>
+              </diseno:BarraFiltros.Filtros>
+            </diseno:BarraFiltros>
+
+            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Cuentas registradas en el plan contable" Classes="encabezado-tarjeta" />
+                <tablas:TablaEstandar x:Name="TablaPlanCuentas" AnchoMinimoContenido="980"
+                                      IsVisible="{Binding !PaginadorPlanCuentas.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="130,*,70,110,110,190" ColumnSpacing="12">
+                      <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="NOMBRE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="NIVEL" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="PADRE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="NATURALEZA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="VIGENCIA" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada"
+                             ItemsSource="{Binding PaginadorPlanCuentas.Elementos}"
+                             SelectedItem="{Binding CuentaSeleccionada, Mode=TwoWay}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaPlanCuentaTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="130,*,70,110,110,190" ColumnSpacing="12">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding Nivel}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding CodigoPadre}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="4" Text="{Binding Naturaleza}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="5" Text="{Binding Vigencia}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorPlanCuentas}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Icono="Contabilidad"
+                                  Titulo="Sin cuentas consultadas"
+                                  Mensaje="Consulte el plan único para revisar las cuentas registradas o seleccionar una cuenta padre."
+                                  MostrarAccion="False">
+                  <prim:EstadoVacio.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <Binding Path="PaginadorPlanCuentas.Vacio" />
+                      <Binding Path="!Ocupado" />
+                    </MultiBinding>
+                  </prim:EstadoVacio.IsVisible>
+                </prim:EstadoVacio>
+              </StackPanel>
+            </Border>
+
+            <Border x:Name="FormularioCuenta" Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="16">
               <TextBlock Text="Datos de la cuenta" Classes="encabezado-tarjeta" />
               <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="240" ColumnSpacing="16" RowSpacing="12">
@@ -105,11 +174,84 @@
               <Button Classes="boton-primario" HorizontalAlignment="Right" Content="Guardar cuenta" Command="{Binding GuardarCuentaCommand}" />
             </StackPanel>
           </Border>
+          </StackPanel>
         </ScrollViewer>
       </TabItem>
       <TabItem Header="Matriz contable">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <Border x:Name="FormularioMatriz" Classes="tarjeta" Margin="0,8,0,24" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Spacing="16" Margin="0,8,0,24">
+            <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+                                 TextoBusqueda="{Binding BusquedaMatrizContable, Mode=TwoWay}"
+                                 MarcadorBusqueda="Buscar por tipo, cuenta o componente…"
+                                 ComandoBuscar="{Binding BuscarMatrizContableCommand}"
+                                 ComandoLimpiar="{Binding LimpiarMatrizContableCommand}">
+              <diseno:BarraFiltros.Filtros>
+                <ComboBox ItemsSource="{Binding ModulosMatriz}"
+                          SelectedValue="{Binding ModuloFiltroMatriz, Mode=TwoWay}"
+                          SelectedValueBinding="{CompiledBinding Codigo, DataType=pan:OpcionContable}"
+                          MinWidth="170"
+                          AutomationProperties.Name="Filtrar matriz por módulo">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:OpcionContable"><TextBlock Text="{Binding Nombre}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </diseno:BarraFiltros.Filtros>
+            </diseno:BarraFiltros>
+
+            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Reglas vigentes de la matriz contable" Classes="encabezado-tarjeta" />
+                <tablas:TablaEstandar x:Name="TablaMatrizContable" AnchoMinimoContenido="1040"
+                                      IsVisible="{Binding !PaginadorMatrizContable.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="180,80,120,*,*,120" ColumnSpacing="12">
+                      <TextBlock Grid.Column="0" Text="TIPO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="MÓDULO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="COMPONENTE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="CUENTA DEBE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="CUENTA HABER" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="VIGENTE DESDE" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada"
+                             ItemsSource="{Binding PaginadorMatrizContable.Elementos}"
+                             SelectedItem="{Binding ReglaMatrizSeleccionada, Mode=TwoWay}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaMatrizContableTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="180,80,120,*,*,120" ColumnSpacing="12">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding TipoCodigo}" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Modulo}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding Componente}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="3" Text="{Binding CuentaDebe}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaDebe}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="4" Text="{Binding CuentaHaber}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaHaber}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="5" Text="{Binding VigenteDesde}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorMatrizContable}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Icono="Contabilidad"
+                                  Titulo="Sin reglas consultadas"
+                                  Mensaje="Consulte la matriz contable para revisar las cuentas de contrapartida configuradas."
+                                  MostrarAccion="False">
+                  <prim:EstadoVacio.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <Binding Path="PaginadorMatrizContable.Vacio" />
+                      <Binding Path="!Ocupado" />
+                    </MultiBinding>
+                  </prim:EstadoVacio.IsVisible>
+                </prim:EstadoVacio>
+              </StackPanel>
+            </Border>
+
+            <Border x:Name="FormularioMatriz" Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="16">
               <TextBlock Text="Cuentas de contrapartida" Classes="encabezado-tarjeta" />
               <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
@@ -164,6 +306,7 @@
               <Button Classes="boton-primario" HorizontalAlignment="Left" Content="Guardar regla contable" Command="{Binding GuardarMatrizCommand}" />
             </StackPanel>
           </Border>
+          </StackPanel>
         </ScrollViewer>
       </TabItem>
       <TabItem Header="Conceptos de nómina">

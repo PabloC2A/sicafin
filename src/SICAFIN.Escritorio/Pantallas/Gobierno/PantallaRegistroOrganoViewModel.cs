@@ -85,7 +85,14 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
             EsUnipersonal = EsUnipersonal,
         };
 
-        return EjecutarEscrituraAsync(
+        return RegistrarOrganoYReconsultarAsync(solicitud, ct);
+    }
+
+    private async Task RegistrarOrganoYReconsultarAsync(RegistrarOrganoSolicitud solicitud, CancellationToken ct)
+    {
+        var generacion = GeneracionConsultaActual;
+        var confirmado = false;
+        await EjecutarEscrituraAsync(
             OperacionRegistrarOrgano,
             async (id, token) =>
             {
@@ -98,10 +105,22 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
                 ? null : new Error { Mensaje = "El servicio no devolvió un comprobante válido para este órgano." }),
             respuesta =>
             {
+                confirmado = true;
                 LimpiarFormulario();
                 PublicarAviso(TipoNotificacion.Exito, $"Órgano registrado. Identificador: {respuesta.Organo.OrganoId}.");
             },
             ct);
+
+        if (confirmado && _organosConsultados && generacion == GeneracionConsultaActual && !ct.IsCancellationRequested)
+        {
+            await ConsultarOrganosAsync(_filtroOrganosAplicado, ct, Mensaje);
+        }
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        ReiniciarConsultasOrganos();
     }
 
     protected override void LimpiarFormulario()

@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaRegistroOrgano"
              x:DataType="pan:PantallaRegistroOrganoViewModel">
   <DockPanel>
@@ -11,8 +13,61 @@
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="24,0,24,32" Spacing="16">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Use este formulario para un órgano nuevo. El registro no crea una sesión ni consulta los órganos anteriores. Se necesita una fecha operativa abierta."
+          <TextBlock Text="Consulte los órganos registrados antes de dar de alta uno nuevo. Se necesita una fecha operativa abierta."
                      Classes="banner-informativo-texto" TextWrapping="Wrap" />
+        </Border>
+        <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+                             TextoBusqueda="{Binding BusquedaOrganos, Mode=TwoWay}"
+                             MarcadorBusqueda="Buscar por tipo o modalidad…"
+                             ComandoBuscar="{Binding BuscarOrganosCommand}"
+                             ComandoLimpiar="{Binding LimpiarOrganosCommand}" />
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Órganos registrados" Classes="encabezado-tarjeta" />
+            <tablas:TablaEstandar x:Name="TablaOrganos" AnchoMinimoContenido="820"
+                                  IsVisible="{Binding !PaginadorOrganos.Vacio}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="290,180,180,140" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="INTEGRACIÓN" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada"
+                         ItemsSource="{Binding PaginadorOrganos.Elementos}"
+                         SelectedItem="{Binding OrganoSeleccionado, Mode=TwoWay}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaOrganoTabla">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="290,180,180,140" ColumnSpacing="12">
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding OrganoId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding Modalidad}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Text="{Binding Integracion}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding PaginadorOrganos}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Icono="Institucion"
+                              Titulo="Sin órganos consultados"
+                              Mensaje="Consulte para listar los órganos institucionales registrados."
+                              MostrarAccion="False">
+              <prim:EstadoVacio.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="PaginadorOrganos.Vacio" />
+                  <Binding Path="!Ocupado" />
+                </MultiBinding>
+              </prim:EstadoVacio.IsVisible>
+            </prim:EstadoVacio>
+          </StackPanel>
         </Border>
         <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="16">

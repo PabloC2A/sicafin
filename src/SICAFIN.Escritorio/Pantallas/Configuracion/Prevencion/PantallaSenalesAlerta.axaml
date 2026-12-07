@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaSenalesAlerta"
              x:DataType="pan:PantallaSenalesAlertaViewModel">
@@ -8,7 +10,56 @@
     <StackPanel Margin="24,24,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Señales de alerta"
                                RutaNavegacion="Inicio › Administración › Sistema › Señales de alerta"
-                               Subtitulo="Registre una definición de señal para el área de cumplimiento." />
+                               Subtitulo="Consulte definiciones registradas o registre una nueva señal para el área de cumplimiento." />
+      <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+                           TextoBusqueda="{Binding BusquedaElementos, Mode=TwoWay}"
+                           MarcadorBusqueda="Buscar señales por código, descripción o tipología…"
+                           ComandoBuscar="{Binding BuscarElementosCommand}"
+                           ComandoLimpiar="{Binding LimpiarBusquedaElementosCommand}" />
+      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Señales de alerta registradas" Classes="encabezado-tarjeta" />
+          <tablas:TablaEstandar x:Name="TablaSenalesAlerta" AnchoMinimoContenido="860"
+                                IsVisible="{Binding !PaginadorSenales.Vacio}">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="150,*,*" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="TIPOLOGÍA" Classes="encabezado-lista-entidad" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorSenales.Elementos}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:FilaSenalAlertaTabla">
+                    <Border Classes="fila-datos">
+                      <Grid ColumnDefinitions="150,*,*" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Descripcion}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding Tipologia}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Tipologia}" VerticalAlignment="Center" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie>
+              <tablas:PaginacionControl DataContext="{Binding PaginadorSenales}" />
+            </tablas:TablaEstandar.Pie>
+          </tablas:TablaEstandar>
+          <prim:EstadoVacio Icono="BandejaVacia"
+                            Titulo="Sin señales consultadas"
+                            Mensaje="Consulte para listar las definiciones de señales de alerta registradas."
+                            MostrarAccion="False">
+            <prim:EstadoVacio.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="PaginadorSenales.Vacio" />
+                <Binding Path="!Ocupado" />
+              </MultiBinding>
+            </prim:EstadoVacio.IsVisible>
+          </prim:EstadoVacio>
+        </StackPanel>
+      </Border>
       <Border Classes="tarjeta">
         <StackPanel Spacing="16">
           <TextBlock Text="Datos de la señal" Classes="encabezado-tarjeta" />

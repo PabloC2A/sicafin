@@ -1,4 +1,6 @@
 ﻿using System.Text.Json;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D11;
@@ -8,7 +10,7 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Captura común de registros D11 con confirmación asociada a la tabla de cada pantalla.</summary>
-public abstract class PantallaRegistroD11ViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal)
+public abstract partial class PantallaRegistroD11ViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal)
 {
     private const string Operacion = "D11.MantenerElementoDeLavado";
     private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
@@ -19,10 +21,104 @@ public abstract class PantallaRegistroD11ViewModel(CanalServicio canal) : Pantal
     protected abstract string Entidad { get; }
     protected virtual string DetalleComprobanteInvalido => "El servicio no devolvió un comprobante válido.";
     protected abstract string MensajeConfirmado(Guid id);
+    protected string FiltroElementosAplicado { get; private set; } = string.Empty;
+    protected bool ElementosConsultados { get; private set; }
 
-    protected Task RegistrarElementoAsync(MantenerElementoDeLavadoSolicitud solicitud, CancellationToken ct) =>
-        EjecutarEscrituraPersonalizadaAsync(Operacion, PrepararEnvio(solicitud.Clone()),
+    /// <summary>Texto de filtro para consultar elementos en el servidor.</summary>
+    [ObservableProperty]
+    public partial string BusquedaElementos { get; set; } = string.Empty;
+
+    [RelayCommand]
+    private Task BuscarElementosAsync(CancellationToken ct) =>
+        EjecutarBusquedaD11Async(BusquedaElementos.Trim(), null, ct);
+
+    [RelayCommand]
+    private Task LimpiarBusquedaElementosAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null || !PuedeEditar)
+        {
+            return Task.CompletedTask;
+        }
+
+        BusquedaElementos = string.Empty;
+        return EjecutarBusquedaD11Async(string.Empty, null, ct);
+    }
+
+    protected abstract Task EjecutarBusquedaD11Async(string filtro, string? mensajeConfirmacionPrevio, CancellationToken ct);
+
+    protected virtual void LimpiarElementosConsultados()
+    {
+    }
+
+    protected Task ConsultarElementosD11Async(
+        string filtro,
+        DimensionFactorRiesgoContrato dimension,
+        Action<ConsultarElementosDeLavadoRespuesta> alRecibir,
+        Func<bool> tienePrevios,
+        string errorPorDefecto,
+        string? mensajeConfirmacionPrevio,
+        CancellationToken ct) =>
+        EjecutarConsultaAsync(
+            () => UsuarioActualId is not null && PuedeEditar,
+            async token =>
+            {
+                using var llamada = Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>()
+                    .ConsultarElementosDeLavadoAsync(
+                        new ConsultarElementosDeLavadoSolicitud
+                        {
+                            FiltroTexto = filtro,
+                            Dimension = dimension,
+                        },
+                        deadline: Plazo(),
+                        cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito,
+            static r => r.Error,
+            respuesta =>
+            {
+                ElementosConsultados = true;
+                FiltroElementosAplicado = filtro;
+                alRecibir(respuesta);
+            },
+            () =>
+            {
+                ElementosConsultados = false;
+                LimpiarElementosConsultados();
+            },
+            tienePrevios,
+            errorPorDefecto,
+            ct,
+            mensajeConfirmacionPrevio);
+
+    protected async Task RegistrarElementoAsync(MantenerElementoDeLavadoSolicitud solicitud, CancellationToken ct)
+    {
+        var generacion = GeneracionConsultaActual;
+        await EjecutarEscrituraPersonalizadaAsync(Operacion, PrepararEnvio(solicitud.Clone()),
             (id, _, token) => RecuperarAsync(id, token), MostrarResultadoAsync, ct);
+
+        if (ElementosConsultados && TipoMensaje == TipoNotificacion.Exito
+            && generacion == GeneracionConsultaActual && !ct.IsCancellationRequested)
+        {
+            await EjecutarBusquedaD11Async(FiltroElementosAplicado, Mensaje, ct);
+        }
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        CancelarConsultaActiva(BuscarElementosCommand, LimpiarBusquedaElementosCommand, VerificarCommand);
+        BusquedaElementos = string.Empty;
+        FiltroElementosAplicado = string.Empty;
+        ElementosConsultados = false;
+        LimpiarElementosConsultados();
+    }
+
+    protected override void AlLiberar()
+    {
+        CancelarConsultaActiva(BuscarElementosCommand, LimpiarBusquedaElementosCommand, VerificarCommand);
+        base.AlLiberar();
+    }
 
     private Func<Guid, CancellationToken, Task<Respuesta>> PrepararEnvio(MantenerElementoDeLavadoSolicitud datos)
     {

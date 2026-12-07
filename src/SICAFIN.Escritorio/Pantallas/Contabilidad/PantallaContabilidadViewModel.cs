@@ -227,6 +227,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         SeccionActiva = SeccionContable.Cuenta;
         _generacion++;
         Cancelar();
+        ReiniciarConsultasContables();
     }
     /// <inheritdoc />
     protected override void LimpiarFormulario()
@@ -349,10 +350,13 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         Errores = [];
         RegistrosId = [];
         EvidenciaAprobacion = null;
-        return EjecutarEscrituraPersonalizadaAsync(operacion,
+        _planModificadoPendienteReconsulta = false;
+        return EjecutarYReconsultarContabilidadAsync(
+            operacion,
+            tabla,
             (id, token) => EnviarAsync(captura = new Captura(id, operacion, tabla, mantener, cargar), token),
             (id, reenviar, token) => ConsultarAsync(captura!, reenviar, token),
-            (resultado, token) => { Procesar(resultado); return Task.CompletedTask; }, ct);
+            ct);
     }
     private async Task<ContabilidadRespuesta> EnviarAsync(Captura c, CancellationToken ct)
     {
@@ -448,6 +452,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         else if (RegistrosId.Count > 0)
         {
             PublicarAviso(TipoNotificacion.Exito, "Operación registrada.");
+            _planModificadoPendienteReconsulta = true;
         }
         else
         {
@@ -560,6 +565,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     {
         _generacion++;
         Cancelar();
+        CancelarConsultasContables();
         _csv = null;
     }
     private sealed record ResultadoConfirmado(Guid[]? RegistrosId, AprobacionConfirmada? Aprobacion);

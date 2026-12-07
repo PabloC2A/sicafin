@@ -129,12 +129,14 @@ public sealed partial class PantallaAdoptarResolucionViewModel
         AdoptarCommand.Cancel();
         ElegirActaCommand.Cancel();
         InvalidarAdjunto();
+        ReiniciarConsultasResoluciones();
     }
 
     protected override void AlLiberar()
     {
         AdoptarCommand.Cancel();
         ElegirActaCommand.Cancel();
+        CancelarConsultaResoluciones();
         InvalidarAdjunto();
         _seleccionar = null;
     }
