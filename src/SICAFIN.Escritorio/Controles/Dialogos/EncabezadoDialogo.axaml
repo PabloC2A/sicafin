@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Escritorio.Controles.Dialogos.EncabezadoDialogo"
+             x:Name="Raiz">
+  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+    <StackPanel Spacing="6">
+      <TextBlock Text="{Binding #Raiz.Titulo}" Classes="titulo-dialogo" />
+      <TextBlock x:Name="TextoSubtitulo"
+                 Text="{Binding #Raiz.Subtitulo}"
+                 Classes="mensaje-dialogo"
+                 TextWrapping="Wrap" />
+    </StackPanel>
+    <Button x:Name="BotonCerrar"
+            Grid.Column="1"
+            Classes="boton-accion-fila"
+            Width="36"
+            Height="36"
+            MinWidth="36"
+            MinHeight="36"
+            Padding="0"
+            VerticalAlignment="Top"
+            Background="Transparent"
+            BorderThickness="0"
+            AutomationProperties.Name="Cerrar diálogo"
+            ToolTip.Tip="Cerrar diálogo (Esc)"
+            IsVisible="{Binding #Raiz.MostrarCerrar}"
+            Command="{Binding #Raiz.ComandoCerrar}">
+      <material:MaterialIcon Kind="Close"
+                             Width="20"
+                             Height="20"
+                             Foreground="{DynamicResource ColorTextoSecundario}" />
+    </Button>
+  </Grid>
+</UserControl>

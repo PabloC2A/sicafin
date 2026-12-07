@@ -1,0 +1,286 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaInstitucion"
+             x:DataType="pan:PantallaInstitucionViewModel">
+  <DockPanel LastChildFill="True">
+    <diseno:EncabezadoPagina DockPanel.Dock="Top"
+                             Margin="16,12,16,12"
+                             Titulo="Institución y oficina"
+                             RutaNavegacion="Inicio › Administración › Organización › Institución y oficina"
+                             Subtitulo="Configuración normativa SEPS, oficina única y vínculo común de la caja.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button x:Name="BotonConsultarEncabezado"
+                Classes="boton-secundario"
+                Content="Consultar al servidor"
+                Command="{Binding ConsultarCommand}"
+                IsVisible="{Binding Consultado}"
+                IsEnabled="{Binding PuedeConsultar}" />
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+
+    <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,12" Spacing="6">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Consultando}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}"
+                             TextWrapping="Wrap"
+                             Foreground="{DynamicResource ColorTextoPrimario}"
+                             FontSize="{DynamicResource TamanoTextoDenso}"
+                             AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="24,0,24,32" Spacing="16" HorizontalAlignment="Stretch">
+        <prim:EstadoVacio IsVisible="{Binding !Consultado}"
+                          IsEnabled="{Binding PuedeConsultar}"
+                          Icono="Institucion"
+                          Titulo="Consulta la configuración institucional"
+                          Mensaje="Consulte al servidor para cargar la configuración registrada de la caja, su oficina única y el vínculo común."
+                          TextoAccion="Consultar al servidor"
+                          ComandoAccion="{Binding ConsultarCommand}" />
+
+        <StackPanel Spacing="16" IsVisible="{Binding Consultado}">
+          <Border Classes="tarjeta" IsVisible="{Binding Configurada}">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0"
+                           Text="Configuración registrada"
+                           Classes="titulo-seccion"
+                           VerticalAlignment="Center" />
+                <prim:InsigniaEstado Grid.Column="1" Texto="Configurada" Tipo="aprobada" />
+              </Grid>
+              <SelectableTextBlock Text="{Binding ResumenInstitucion}" Classes="texto-cuerpo" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="tarjeta" IsVisible="{Binding !Configurada}" IsEnabled="{Binding PuedeEditar}">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0"
+                           Text="Datos de la caja"
+                           Classes="titulo-seccion"
+                           VerticalAlignment="Center" />
+                <prim:InsigniaEstado Grid.Column="1" Texto="Configuración inicial" Tipo="pendiente" />
+              </Grid>
+              <TextBlock Text="Ingrese los datos de la resolución de reconocimiento de la SEPS."
+                         Classes="ayuda-campo" />
+              <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2"
+                                             ColumnSpacing="16" RowSpacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="RUC" Classes="etiqueta-campo" />
+                  <TextBox x:Name="RucCaja"
+                           Text="{Binding Ruc, Mode=TwoWay}"
+                           MaxLength="13"
+                           AutomationProperties.Name="RUC" />
+                  <TextBlock Text="13 dígitos." Classes="ayuda-campo" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Denominación" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding Denominacion, Mode=TwoWay}"
+                           MaxLength="200"
+                           AutomationProperties.Name="Denominación" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Tipo de entidad" Classes="etiqueta-campo" />
+                  <ComboBox x:Name="TipoEntidadCaja"
+                            ItemsSource="{Binding TiposEntidad}"
+                            SelectedItem="{Binding TipoEntidad, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Tipo de entidad" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Resolución de la SEPS" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding ResolucionSeps, Mode=TwoWay}"
+                           MaxLength="200"
+                           AutomationProperties.Name="Resolución de la SEPS" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Fecha de la resolución" Classes="etiqueta-campo" />
+                  <form:CampoFecha SelectedDate="{Binding FechaResolucion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                              AutomationProperties.Name="Fecha de la resolución" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Fecha límite de regularización" Classes="etiqueta-campo" />
+                  <form:CampoFecha SelectedDate="{Binding FechaLimiteRegularizacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                              AutomationProperties.Name="Fecha límite de regularización" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Estado jurídico" Classes="etiqueta-campo" />
+                  <ComboBox x:Name="EstadoJuridicoCaja"
+                            ItemsSource="{Binding EstadosJuridicos}"
+                            SelectedItem="{Binding EstadoJuridico, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Estado jurídico" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Estado de regularización" Classes="etiqueta-campo" />
+                  <ComboBox x:Name="EstadoRegularizacionCaja"
+                            ItemsSource="{Binding EstadosRegularizacion}"
+                            SelectedItem="{Binding EstadoRegularizacion, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Estado de regularización" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Teléfono" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding Telefono, Mode=TwoWay}"
+                           MaxLength="20"
+                           AutomationProperties.Name="Teléfono" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Correo electrónico" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding CorreoElectronico, Mode=TwoWay}"
+                           MaxLength="254"
+                           AutomationProperties.Name="Correo electrónico" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Código de catastro (opcional)" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding CodigoCatastro, Mode=TwoWay}"
+                           MaxLength="200"
+                           AutomationProperties.Name="Código de catastro (opcional)" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Código UAFE (opcional)" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding CodigoUafe, Mode=TwoWay}"
+                           MaxLength="20"
+                           AutomationProperties.Name="Código UAFE (opcional)" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Última actualización UAFE (opcional)" Classes="etiqueta-campo" />
+                  <form:CampoFecha SelectedDate="{Binding FechaUltimaActualizacionUafe, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                              AutomationProperties.Name="Última actualización UAFE (opcional)" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Regla para la baja de un socio garante" Classes="etiqueta-campo" />
+                  <ComboBox x:Name="ReglaSocioGaranteCaja"
+                            ItemsSource="{Binding ReglasSocioGarante}"
+                            SelectedItem="{Binding ReglaSocioGarante, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Regla para la baja de un socio garante" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <CheckBox Content="Cuenta con seguro de depósitos" IsChecked="{Binding SeguroDepositos}" />
+                  <CheckBox Content="Exige aprobación de asientos" IsChecked="{Binding ExigeAprobacionAsiento}" />
+                  <CheckBox Content="Exige testigo en el arqueo" IsChecked="{Binding ExigeTestigoArqueo}" />
+                </StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Oficina única" Classes="titulo-seccion" />
+              <TextBlock Text="Actualice la ubicación y los datos de la oficina de la caja."
+                         Classes="texto-secundario" TextWrapping="Wrap" />
+              <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2"
+                                             ColumnSpacing="16" RowSpacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Código de parroquia" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding ParroquiaId, Mode=TwoWay}"
+                           MaxLength="30"
+                           AutomationProperties.Name="Código de parroquia" />
+                  <TextBlock Text="Use el código territorial del catálogo de la caja. Ejemplo: 110150."
+                             Classes="ayuda-campo" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Código SEPS de la oficina" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding CodigoSeps, Mode=TwoWay}"
+                           MaxLength="200"
+                           IsReadOnly="{Binding Configurada}"
+                           AutomationProperties.Name="Código SEPS de la oficina" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Dirección" Classes="etiqueta-campo" />
+                  <TextBox x:Name="DireccionOficina"
+                           Text="{Binding Direccion, Mode=TwoWay}"
+                           MaxLength="2000"
+                           AutomationProperties.Name="Dirección" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Referencia (opcional)" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding Referencia, Mode=TwoWay}"
+                           MaxLength="200"
+                           AutomationProperties.Name="Referencia (opcional)" />
+                </StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+              <CheckBox Content="Exhibe la autorización en la oficina" IsChecked="{Binding ExhibeAutorizacion}" />
+              <Button Classes="boton-secundario"
+                      Content="Guardar cambios de oficina"
+                      Command="{Binding ActualizarOficinaCommand}"
+                      IsVisible="{Binding Configurada}"
+                      IsEnabled="{Binding PuedeEditarOficina}"
+                      HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Vínculo común" Classes="titulo-seccion" />
+              <TextBlock Text="Registre el nuevo vínculo y la fecha de cierre del anterior."
+                         IsVisible="{Binding Configurada}"
+                         Classes="ayuda-campo" />
+              <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2"
+                                             ColumnSpacing="16" RowSpacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Tipo de vínculo" Classes="etiqueta-campo" />
+                  <ComboBox x:Name="TipoVinculoCaja"
+                            ItemsSource="{Binding TiposVinculo}"
+                            SelectedItem="{Binding TipoVinculo, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Tipo de vínculo" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Entidad de referencia (opcional)" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding EntidadReferencia, Mode=TwoWay}"
+                           MaxLength="200"
+                           AutomationProperties.Name="Entidad de referencia (opcional)" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Documento legal del vínculo" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding DocumentoLegal, Mode=TwoWay}"
+                           MaxLength="200"
+                           AutomationProperties.Name="Documento legal del vínculo" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Inicio de vigencia" Classes="etiqueta-campo" />
+                  <form:CampoFecha SelectedDate="{Binding VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                              AutomationProperties.Name="Inicio de vigencia" />
+                </StackPanel>
+                <StackPanel Spacing="4" IsVisible="{Binding Configurada}">
+                  <TextBlock Text="Cierre del vínculo anterior" Classes="etiqueta-campo" />
+                  <form:CampoFecha SelectedDate="{Binding FechaCierreAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                              AutomationProperties.Name="Cierre del vínculo anterior" />
+                </StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+              <Button Classes="boton-secundario"
+                      Content="Registrar cambio de vínculo"
+                      Command="{Binding CambiarVinculoCommand}"
+                      IsVisible="{Binding Configurada}"
+                      IsEnabled="{Binding PuedeCambiarVinculo}"
+                      HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+
+          <Button Classes="accent"
+                  Content="Guardar configuración inicial"
+                  Command="{Binding ConfigurarCommand}"
+                  IsVisible="{Binding !Configurada}"
+                  IsEnabled="{Binding PuedeEditar}"
+                  HorizontalAlignment="Left" />
+
+          <Border Classes="tarjeta" IsVisible="{Binding Configurada}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Historial de vínculos" Classes="titulo-seccion" />
+              <SelectableTextBlock Text="{Binding MensajeHistorial}" Classes="texto-cuerpo" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

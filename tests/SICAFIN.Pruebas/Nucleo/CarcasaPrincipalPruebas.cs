@@ -1,4 +1,5 @@
-﻿using Avalonia;
+﻿using System.Net.Http;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
@@ -7,6 +8,9 @@ using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Navegacion;
 using SICAFIN.Escritorio.Controles.Primitivos;
+using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Presentacion.Convertidores;
+using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
 namespace SICAFIN.Pruebas.Nucleo;
@@ -43,6 +47,31 @@ public sealed class CarcasaPrincipalPruebas
         Assert.Equal(Color.Parse("#123042"), resultado.colorAcercaDe);
     }
 
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task PantallasSocios_ReutilizanCabeceraYTarjetasInstitucionales() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var transporte = new SocketsHttpHandler();
+            using var canal = new CanalServicio(transporte);
+            using var socios = new PantallaSociosViewModel(canal);
+            using var consentimiento = new PantallaConsentimientoViewModel(canal);
+
+            Comprobar(new PantallaSocios { DataContext = socios }, "Personas y contactos", 2);
+            Comprobar(new PantallaConsentimiento { DataContext = consentimiento }, "Consentimiento de datos", 3);
+            return true;
+
+            static void Comprobar(Control vista, string titulo, int tarjetas)
+            {
+                var encabezado = Assert.Single(vista.GetLogicalDescendants().OfType<EncabezadoPagina>());
+                Assert.Equal(titulo, encabezado.Titulo);
+                Assert.Equal(tarjetas, vista.GetLogicalDescendants().OfType<Border>()
+                    .Count(b => b.Classes.Contains("tarjeta") && !b.GetLogicalAncestors().OfType<EstadoVacio>().Any()));
+                Assert.Single(vista.GetLogicalDescendants().OfType<EstadoVacio>());
+                Assert.NotEmpty(vista.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
+            }
+        });
+
     [Theory]
     [InlineData("ColorSobrePrimario", "ColorSuperficieMarca")]
     [InlineData("ColorSobrePrimarioAtenuado", "ColorSuperficieMarca")]
@@ -72,7 +101,7 @@ public sealed class CarcasaPrincipalPruebas
 
         Assert.False(modelo.BarraLateralColapsada);
         Assert.True(modelo.BarraLateralExpandida);
-        Assert.Equal(260, modelo.AnchoBarraLateral);
+        Assert.Equal(240, modelo.AnchoBarraLateral);
         Assert.Equal("Contraer menú lateral", modelo.TextoAlternarBarraLateral);
         Assert.Equal(IconoSicafin.Menu, modelo.IconoAlternarBarraLateral);
 
@@ -80,7 +109,7 @@ public sealed class CarcasaPrincipalPruebas
 
         Assert.True(modelo.BarraLateralColapsada);
         Assert.False(modelo.BarraLateralExpandida);
-        Assert.Equal(76, modelo.AnchoBarraLateral);
+        Assert.Equal(64, modelo.AnchoBarraLateral);
         Assert.Equal("Expandir menú lateral", modelo.TextoAlternarBarraLateral);
         Assert.Equal(IconoSicafin.PanelExpandir, modelo.IconoAlternarBarraLateral);
     }

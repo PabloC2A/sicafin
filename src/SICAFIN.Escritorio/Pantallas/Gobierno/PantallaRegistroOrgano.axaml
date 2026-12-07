@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaRegistroOrgano"
+             x:DataType="pan:PantallaRegistroOrganoViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Registrar órgano" RutaNavegacion="Inicio › Institución › Gobierno › Registrar órgano"
+                             Subtitulo="Registre un órgano institucional antes de su primera sesión." />
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="24,0,24,32" Spacing="16">
+        <Border Classes="banner-informativo">
+          <TextBlock Text="Use este formulario para un órgano nuevo. El registro no crea una sesión ni consulta los órganos anteriores. Se necesita una fecha operativa abierta."
+                     Classes="banner-informativo-texto" TextWrapping="Wrap" />
+        </Border>
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Spacing="16">
+            <TextBlock Text="Datos del órgano" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Tipo de órgano *" Classes="etiqueta-campo" />
+                <ComboBox x:Name="TipoOrgano" ItemsSource="{Binding Tipos}" SelectedItem="{Binding Tipo, Mode=TwoWay}"
+                          PlaceholderText="Seleccione el tipo" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de órgano"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionTipoOrgano}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Modalidad de asamblea *" Classes="etiqueta-campo" />
+                <ComboBox x:Name="ModalidadOrgano" ItemsSource="{Binding Modalidades}" SelectedItem="{Binding Modalidad, Mode=TwoWay}"
+                          PlaceholderText="Seleccione la modalidad" HorizontalAlignment="Stretch" AutomationProperties.Name="Modalidad de asamblea"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionModalidadOrgano}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Integración del órgano" Classes="etiqueta-campo" />
+                <CheckBox x:Name="OrganoUnipersonal" Content="Órgano unipersonal"
+                          IsChecked="{Binding EsUnipersonal, Mode=TwoWay}" IsEnabled="{Binding PermiteUnipersonal}" />
+                <TextBlock Text="El órgano de gobierno es colegiado." Classes="ayuda-campo"
+                           TextWrapping="Wrap" IsVisible="{Binding EsTipoGobierno}" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <Button x:Name="GuardarOrgano" Classes="boton-primario" HorizontalAlignment="Right"
+                    Content="Registrar órgano" Command="{Binding RegistrarCommand}" />
+          </StackPanel>
+        </Border>
+        <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
+        <Border Classes="resumen-operacion"
+                IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

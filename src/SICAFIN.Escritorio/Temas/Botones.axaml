@@ -249,4 +249,30 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ColorSobrePrimario}" />
     <Setter Property="BoxShadow" Value="0 0 0 2 #123042" />
   </Style>
+
+  <!-- Menú desplegable de módulos en barra superior (migrado de Themes/Menus.axaml) -->
+  <Style Selector="MenuFlyoutPresenter.menu-modulo">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="MinWidth" Value="240" />
+  </Style>
+
+  <Style Selector="MenuFlyoutPresenter.menu-modulo MenuItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoCuerpo}" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+
+  <Style Selector="MenuFlyoutPresenter.menu-modulo MenuItem:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource ColorHoverBarraLateral}" />
+  </Style>
+
+  <Style Selector="MenuFlyoutPresenter.menu-modulo MenuItem:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
 </Styles>

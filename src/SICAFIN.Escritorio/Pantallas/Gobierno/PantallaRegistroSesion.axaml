@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaRegistroSesion"
+             x:DataType="pan:PantallaRegistroSesionViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Registrar sesión" RutaNavegacion="Inicio › Institución › Gobierno › Registrar sesión"
+                             Subtitulo="Registre una sesión de un órgano institucional. El servidor confirma el quórum." />
+    <StackPanel DockPanel.Dock="Top" Margin="24,0" Spacing="8">
+      <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
+      <Border Classes="resumen-operacion" Margin="0,0,0,12"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="24,0,24,32" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Órgano y convocatoria" Classes="encabezado-tarjeta" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Identificador del órgano registrado *" Classes="etiqueta-campo" />
+              <TextBox x:Name="OrganoSesion" Text="{Binding OrganoId, Mode=TwoWay}" MaxLength="36"
+                       AutomationProperties.Name="Identificador del órgano registrado" />
+              <TextBlock Text="Copie el UUID que recibió al registrar el órgano." Classes="ayuda-campo" TextWrapping="Wrap" />
+            </StackPanel>
+            <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Clase de sesión *" Classes="etiqueta-campo" />
+                <ComboBox x:Name="ClaseSesion" ItemsSource="{Binding Clases}" SelectedItem="{Binding Clase, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="Clase de sesión"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionClaseSesion}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Modalidad de sesión *" Classes="etiqueta-campo" />
+                <ComboBox x:Name="ModalidadSesion" ItemsSource="{Binding Modalidades}" SelectedItem="{Binding Modalidad, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="Modalidad de sesión"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionModalidadSesion}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Convocatoria *" Classes="etiqueta-campo" />
+                <ComboBox x:Name="ConvocatoriaSesion" ItemsSource="{Binding Convocatorias}" SelectedItem="{Binding Convocatoria, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="Número de convocatoria"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionConvocatoriaSesion}" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Fecha y hora de la sesión" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Seleccione el desfase de las horas que está ingresando. SICAFIN las envía al servidor en UTC."
+                       Classes="texto-secundario" TextWrapping="Wrap" />
+            <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Desfase horario *" Classes="etiqueta-campo" />
+                <ComboBox x:Name="DesfaseSesion" ItemsSource="{Binding Desfases}" SelectedItem="{Binding Desfase, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="Desfase horario de ingreso"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionDesfaseSesion}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Fecha de inicio *" Classes="etiqueta-campo" />
+                <form:CampoFecha x:Name="FechaInicioSesion" SelectedDate="{Binding FechaInicio, Mode=TwoWay}"
+                                 AutomationProperties.Name="Fecha de inicio" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Hora de inicio (24 horas) *" Classes="etiqueta-campo" />
+                <TextBox x:Name="HoraInicioSesion" Text="{Binding HoraInicio, Mode=TwoWay}" MaxLength="5"
+                         PlaceholderText="HH:mm" AutomationProperties.Name="Hora de inicio" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <CheckBox x:Name="RegistrarFinSesion" Content="Registrar el cierre de la sesión" IsChecked="{Binding RegistrarCierre, Mode=TwoWay}" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="590" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12"
+                                           IsVisible="{Binding RegistrarCierre}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Fecha de cierre *" Classes="etiqueta-campo" />
+                <form:CampoFecha x:Name="FechaFinSesion" SelectedDate="{Binding FechaFin, Mode=TwoWay}"
+                                 AutomationProperties.Name="Fecha de cierre" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Hora de cierre (24 horas) *" Classes="etiqueta-campo" />
+                <TextBox x:Name="HoraFinSesion" Text="{Binding HoraFin, Mode=TwoWay}" MaxLength="5"
+                         PlaceholderText="HH:mm" AutomationProperties.Name="Hora de cierre" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Conteo de asistentes" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Ingrese los totales previamente verificados. Este registro no incluye la nómina de asistentes ni el acta."
+                       Classes="texto-secundario" TextWrapping="Wrap" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="590" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Habilitados *" Classes="etiqueta-campo" />
+                <TextBox x:Name="HabilitadosSesion" Text="{Binding Habilitados, Mode=TwoWay}" MaxLength="10"
+                         AutomationProperties.Name="Integrantes habilitados" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Presentes *" Classes="etiqueta-campo" />
+                <TextBox x:Name="PresentesSesion" Text="{Binding Presentes, Mode=TwoWay}" MaxLength="10"
+                         AutomationProperties.Name="Integrantes presentes" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <Button x:Name="GuardarSesion" Classes="boton-primario" HorizontalAlignment="Right"
+                    Content="Registrar sesión" Command="{Binding RegistrarCommand}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

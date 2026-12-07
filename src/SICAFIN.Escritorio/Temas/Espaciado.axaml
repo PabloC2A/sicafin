@@ -24,12 +24,13 @@
     <CornerRadius x:Key="RadioInsignia">12</CornerRadius>
 
     <!-- Geometría común de controles y tablas. -->
-    <x:Double x:Key="AltoMinimoControl">40</x:Double>
+    <x:Double x:Key="AltoMinimoControl">42</x:Double>
     <x:Double x:Key="TamanoAccionCompacta">32</x:Double>
     <x:Double x:Key="AltoMinimoFilaTabla">44</x:Double>
+    <x:Double x:Key="AltoMinimoFilaEntidad">56</x:Double>
     <x:Double x:Key="AnchoMinimoAccion">140</x:Double>
 
-    <Thickness x:Key="RellenoControl">12,8</Thickness>
+    <Thickness x:Key="RellenoControl">14,8</Thickness>
     <Thickness x:Key="RellenoAccion">16,8</Thickness>
     <Thickness x:Key="RellenoInsignia">10,4</Thickness>
     <Thickness x:Key="RellenoTarjeta">20</Thickness>

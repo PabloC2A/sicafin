@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SICAFIN.Escritorio.Controles.Tablas.TablaEstandar"
+             x:Name="Raiz">
+  <Border Classes="superficie-tabla"
+          ClipToBounds="True">
+    <Grid RowDefinitions="*,Auto">
+      <!-- Encabezado y filas comparten ancho y desplazamiento horizontal; el pie queda fijo. -->
+      <ScrollViewer x:Name="VisorTabla"
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Auto">
+        <Grid RowDefinitions="Auto,Auto"
+              Width="{Binding #Raiz.AnchoContenido}"
+              MinWidth="{Binding #Raiz.AnchoMinimoContenido}">
+          <Border Grid.Row="0" Classes="encabezado-tabla-estandar">
+            <ContentControl HorizontalContentAlignment="Stretch"
+                            Content="{Binding #Raiz.Encabezado}" />
+          </Border>
+          <ContentControl Grid.Row="1"
+                          HorizontalContentAlignment="Stretch"
+                          Content="{Binding #Raiz.Filas}" />
+        </Grid>
+      </ScrollViewer>
+      <Border x:Name="ContenedorPie"
+              Grid.Row="1"
+              Padding="16,0,16,8"
+              BorderBrush="{DynamicResource ColorBorde}"
+              BorderThickness="0,1,0,0"
+              IsVisible="{Binding #Raiz.Pie.IsVisible, FallbackValue=False}">
+        <ContentControl HorizontalContentAlignment="Stretch"
+                        Content="{Binding #Raiz.Pie}" />
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>
