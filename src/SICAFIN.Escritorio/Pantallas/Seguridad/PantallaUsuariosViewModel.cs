@@ -415,8 +415,8 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         MostrarModalNuevoUsuario = false;
         MostrarPanelRoles = false;
         TextoBusqueda = string.Empty;
-        UsuarioSeleccionado = null;
-        _usuariosEnTabla.Clear();
+        _filtroUsuariosAplicado = string.Empty;
+        LimpiarListadoConsultaUsuarios();
         PaginadorUsuarios.RefrescarFuente(_usuariosEnTabla);
     }
 
@@ -432,6 +432,12 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
 
     private void RegistrarUsuarioEnTabla(CrearUsuarioRespuesta respuesta)
     {
+        if (_filtroUsuariosAplicado.Length > 0
+            && !respuesta.NombreUsuario.Contains(_filtroUsuariosAplicado, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
         var fila = new FilaUsuarioTabla(
             respuesta.UsuarioId,
             respuesta.NombreUsuario,

@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using CommunityToolkit.Mvvm.Input;
 using Google.Protobuf;
+using Grpc.Core;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -68,19 +69,65 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             Assert.False(pantalla.Ocupado);
         });
 
+    [Fact]
+    public Task Consultar_ConservaElFiltroAlCrearYLasFilasSiFallaLaConexion() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteUsuarios { FallaSegundaConsulta = true };
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-de-prueba");
+            using var pantalla = new PantallaUsuariosViewModel(canal);
+            pantalla.CambiarUsuario(Guid.CreateVersion7());
+            pantalla.TextoBusqueda = "ana";
+            await pantalla.AplicarFiltroCommand.ExecuteAsync(null);
+            var primeraFila = pantalla.PaginadorUsuarios.Elementos[0];
+
+            pantalla.PersonaId = Guid.CreateVersion7().ToString("D");
+            pantalla.NombreUsuario = "beatriz";
+            pantalla.ContraseniaInicial = "clave-de-prueba";
+            pantalla.FechaAlta = "2026-12-07";
+            pantalla.RolesInicialesTexto = $"{Guid.CreateVersion7():D};2026-12-07;";
+            await pantalla.CrearUsuarioCommand.ExecuteAsync(null);
+            Assert.Equal(transporte.IdCuentaCreada, pantalla.UsuarioId);
+            Assert.Equal(primeraFila, pantalla.PaginadorUsuarios.Elementos[0]);
+            Assert.DoesNotContain(pantalla.PaginadorUsuarios.Elementos, fila => fila.Codigo == "beatriz");
+
+            await pantalla.AplicarFiltroCommand.ExecuteAsync(null);
+            Assert.Equal(2, transporte.Solicitudes.Count);
+            Assert.Equal(primeraFila, pantalla.PaginadorUsuarios.Elementos[0]);
+            Assert.NotNull(pantalla.Mensaje);
+        });
+
     private sealed class TransporteUsuarios : HttpMessageHandler
     {
         public List<ConsultarUsuariosSolicitud> Solicitudes { get; } = [];
         public bool EsperarRespuesta { get; init; }
+        public bool FallaSegundaConsulta { get; init; }
+        public string IdCuentaCreada { get; } = Guid.CreateVersion7().ToString("D");
         public TaskCompletionSource SolicitudRecibida { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource LiberarRespuesta { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            Assert.EndsWith("/ConsultarUsuarios", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
+            var ruta = request.RequestUri!.AbsolutePath;
+            if (ruta.EndsWith("/CrearUsuario", StringComparison.Ordinal))
+            {
+                Assert.True(FallaSegundaConsulta);
+                return Enmarcar(new CrearUsuarioRespuesta
+                {
+                    Exito = true, UsuarioId = IdCuentaCreada, NombreUsuario = "beatriz", Estado = "ACTIVO",
+                });
+            }
+
+            Assert.EndsWith("/ConsultarUsuarios", ruta, StringComparison.Ordinal);
             Assert.Equal("sesion-de-prueba", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
             var cuerpo = await request.Content!.ReadAsByteArrayAsync(ct);
             Solicitudes.Add(ConsultarUsuariosSolicitud.Parser.ParseFrom(cuerpo[5..]));
+            if (FallaSegundaConsulta && Solicitudes.Count == 2)
+            {
+                throw new RpcException(new Status(StatusCode.Unavailable, "Sin conexión"));
+            }
+
             SolicitudRecibida.TrySetResult();
             if (EsperarRespuesta)
             {
@@ -101,6 +148,11 @@ public sealed class ConsultarUsuariosEscritorioPruebas
                 respuesta.Usuarios.Add(usuario);
             }
 
+            return Enmarcar(respuesta);
+        }
+
+        private static HttpResponseMessage Enmarcar(IMessage respuesta)
+        {
             var payload = respuesta.ToByteArray();
             var bytes = new byte[5 + payload.Length];
             BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(1, 4), payload.Length);

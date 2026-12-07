@@ -9,6 +9,7 @@ public sealed partial class PantallaUsuariosViewModel
 {
     private int _generacionConsultaUsuarios;
     private bool _consultandoUsuarios;
+    private string _filtroUsuariosAplicado = string.Empty;
 
     [RelayCommand]
     private Task AplicarFiltroAsync(CancellationToken ct) => ConsultarUsuariosAsync(TextoBusqueda.Trim(), ct);
@@ -41,11 +42,6 @@ public sealed partial class PantallaUsuariosViewModel
         _consultandoUsuarios = true;
         Ocupado = true;
         Mensaje = null;
-        UsuarioSeleccionado = null;
-        UsuarioId = UsuarioAccesoId = FechaBajaAcceso = string.Empty;
-        CancelarGestionAcceso();
-        _usuariosEnTabla.Clear();
-        PaginadorUsuarios.RefrescarFuente(_usuariosEnTabla);
         try
         {
             using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
@@ -63,6 +59,8 @@ public sealed partial class PantallaUsuariosViewModel
                 return;
             }
 
+            LimpiarListadoConsultaUsuarios();
+            _filtroUsuariosAplicado = filtro;
             _usuariosEnTabla.AddRange(respuesta.Usuarios.Select(MapearUsuario));
             PaginadorUsuarios.RefrescarFuente(_usuariosEnTabla);
         }
@@ -70,6 +68,12 @@ public sealed partial class PantallaUsuariosViewModel
         {
             if (!ct.IsCancellationRequested && generacion == _generacionConsultaUsuarios)
             {
+                if (error.StatusCode is StatusCode.PermissionDenied or StatusCode.Unauthenticated)
+                {
+                    LimpiarListadoConsultaUsuarios();
+                    PaginadorUsuarios.RefrescarFuente(_usuariosEnTabla);
+                }
+
                 InformarErrorConsultaUsuarios(error.Trailers.GetValue("codigo-error"), null);
             }
         }
@@ -89,10 +93,28 @@ public sealed partial class PantallaUsuariosViewModel
 
     private void InformarErrorConsultaUsuarios(string? codigo, string? mensaje)
     {
-        PublicarAviso(TipoNotificacion.Error,
-            string.IsNullOrWhiteSpace(mensaje) ? "No se pudieron consultar las cuentas. Intente nuevamente." : mensaje,
-            codigo);
+        if (codigo is "E-SEG-PERMISO-DENEGADO" or "E-SEG-SESION")
+        {
+            LimpiarListadoConsultaUsuarios();
+            PaginadorUsuarios.RefrescarFuente(_usuariosEnTabla);
+        }
+
+        var detalle = string.IsNullOrWhiteSpace(mensaje) ? "No se pudieron consultar las cuentas. Intente nuevamente." : mensaje;
+        if (_usuariosEnTabla.Count > 0)
+        {
+            detalle += " Se conservan los resultados anteriores.";
+        }
+
+        PublicarAviso(TipoNotificacion.Error, detalle, codigo);
         NotificarErrorSesion(codigo);
+    }
+
+    private void LimpiarListadoConsultaUsuarios()
+    {
+        UsuarioSeleccionado = null;
+        UsuarioId = UsuarioAccesoId = FechaBajaAcceso = string.Empty;
+        CancelarGestionAcceso();
+        _usuariosEnTabla.Clear();
     }
 
     private void CancelarConsultaUsuarios()
