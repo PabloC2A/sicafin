@@ -4,11 +4,11 @@ using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.NormasYParametros;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Credito;
 using SICAFIN.Dominio.CreditoYCobranza;
 using SICAFIN.Dominio.OriginacionDeCredito;
-using SICAFIN.Dominio.ProductosYAhorro;
 
 namespace SICAFIN.Aplicacion.D12;
 

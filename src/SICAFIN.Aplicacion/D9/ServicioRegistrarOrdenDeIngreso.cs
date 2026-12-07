@@ -11,7 +11,7 @@ using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.CajaYTesoreria;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
 using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
 

@@ -6,7 +6,7 @@ using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D14;
 using SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 using SICAFIN.Dominio.AuditoriaInterna;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;

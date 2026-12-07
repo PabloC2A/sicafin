@@ -1,4 +1,4 @@
-﻿using SICAFIN.Dominio.ContabilidadYNomina;
+﻿using SICAFIN.Dominio.Contabilidad;
 
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 

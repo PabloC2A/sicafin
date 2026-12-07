@@ -1,13 +1,13 @@
 ﻿using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.CajaYTesoreria;
-using SICAFIN.Dominio.CalificacionYProvisiones;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.CreditoYCobranza;
 using SICAFIN.Dominio.OriginacionDeCredito;
 using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
 using SICAFIN.Dominio.RegulacionYLimites;
 using SICAFIN.Dominio.ReportesEIndicadores;
+using SICAFIN.Dominio.RiesgoYProvisiones;
 using SICAFIN.Dominio.TesoreriaEInversiones;
 using Xunit;
 

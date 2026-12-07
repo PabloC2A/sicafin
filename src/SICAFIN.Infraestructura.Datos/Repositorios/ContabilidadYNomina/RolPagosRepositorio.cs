@@ -3,7 +3,8 @@ using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Contabilidad;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.Nomina;
 using SICAFIN.Dominio.PersonasSociosYOrganos;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 

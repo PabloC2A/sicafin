@@ -7,13 +7,12 @@ using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
-using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.Comun;
 using SICAFIN.Servicio.Sesion;
 

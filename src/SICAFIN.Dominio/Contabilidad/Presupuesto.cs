@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Dominio.Contabilidad;
 
 /// <summary>Estado del ciclo de vida de una partida o presupuesto anual.</summary>
 public enum EstadoPresupuesto

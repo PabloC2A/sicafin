@@ -6,7 +6,7 @@ using System.Text.Json;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.CajaYTesoreria;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
 
 namespace SICAFIN.Aplicacion.Comun;
 

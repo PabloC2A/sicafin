@@ -1,4 +1,4 @@
-﻿using SICAFIN.Dominio.CalificacionYProvisiones;
+﻿using SICAFIN.Dominio.RiesgoYProvisiones;
 
 namespace SICAFIN.Aplicacion.Puertos.NormasYParametros;
 

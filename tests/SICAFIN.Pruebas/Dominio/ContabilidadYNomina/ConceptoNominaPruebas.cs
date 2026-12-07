@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.Nomina;
 
 namespace SICAFIN.Pruebas.Dominio.ContabilidadYNomina;
 

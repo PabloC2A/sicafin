@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.ProductosYAhorro;
+namespace SICAFIN.Dominio.Ahorro;
 
 /// <summary>
 /// Foto congelada de una cuenta de ahorro al cierre de un periodo contable (<c>aho_corte_cuenta_ahorro</c>, <c>SCRUM-57</c>).

@@ -2,7 +2,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
 
 namespace SICAFIN.Dominio.CajaYTesoreria;
 

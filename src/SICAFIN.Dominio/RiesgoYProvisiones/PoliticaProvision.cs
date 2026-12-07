@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.CalificacionYProvisiones;
+namespace SICAFIN.Dominio.RiesgoYProvisiones;
 
 /// <summary>
 /// Política interna versionada de provisión asociada a una banda de calificación

@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Dominio.Contabilidad;
 
 /// <summary>Reglas de las cuentas del catálogo contable institucional.</summary>
 public static class CuentaContable

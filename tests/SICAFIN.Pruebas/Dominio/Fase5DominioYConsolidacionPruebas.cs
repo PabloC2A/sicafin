@@ -1,10 +1,10 @@
-﻿using SICAFIN.Dominio.CajaYTesoreria;
+﻿using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.CajaYTesoreria;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Credito;
 using SICAFIN.Dominio.OriginacionDeCredito;
 using SICAFIN.Dominio.PersonasSociosYOrganos;
 using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
-using SICAFIN.Dominio.ProductosYAhorro;
 using SICAFIN.Dominio.RegulacionYLimites;
 
 namespace SICAFIN.Pruebas.Dominio;

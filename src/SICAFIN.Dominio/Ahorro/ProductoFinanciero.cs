@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.ProductosYAhorro;
+namespace SICAFIN.Dominio.Ahorro;
 
 /// <summary>Tipos válidos de producto financiero en <c>cmp_producto_financiero</c>.</summary>
 public enum TipoProductoFinanciero

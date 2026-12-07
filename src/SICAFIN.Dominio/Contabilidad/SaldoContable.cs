@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Dominio.Contabilidad;
 
 /// <summary>
 /// Saldo congelado de una cuenta contable al cierre de un periodo (<c>con_saldo_contable</c>, <c>SCRUM-57</c>).

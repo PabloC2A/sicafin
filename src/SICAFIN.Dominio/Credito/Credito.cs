@@ -1,8 +1,8 @@
 ﻿using System.Globalization;
+using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.CreditoYCobranza;
 using SICAFIN.Dominio.OriginacionDeCredito;
-using SICAFIN.Dominio.ProductosYAhorro;
 
 namespace SICAFIN.Dominio.Credito;
 

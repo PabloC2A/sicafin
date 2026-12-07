@@ -1,4 +1,5 @@
-﻿using SICAFIN.Dominio.ContabilidadYNomina;
+﻿using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.Nomina;
 using SICAFIN.Dominio.PersonasSociosYOrganos;
 
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;

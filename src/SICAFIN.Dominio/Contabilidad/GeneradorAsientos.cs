@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.CajaYTesoreria;
 using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Dominio.Contabilidad;
 
 /// <summary>Periodo contable resuelto para contabilizar una operación.</summary>
 public sealed record PeriodoContableContexto(

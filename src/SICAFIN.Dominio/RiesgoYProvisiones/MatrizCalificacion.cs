@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.CalificacionYProvisiones;
+namespace SICAFIN.Dominio.RiesgoYProvisiones;
 
 /// <summary>Tipo de activo sujeto a calificación de riesgo (<c>cre_matriz_calificacion.tipo_activo</c>).</summary>
 public enum TipoActivoCalificacion

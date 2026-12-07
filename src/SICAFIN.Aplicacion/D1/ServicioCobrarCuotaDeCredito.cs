@@ -12,7 +12,7 @@ using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Dominio.CajaYTesoreria;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.Credito;
 using SICAFIN.Dominio.CreditoYCobranza;
 using SICAFIN.Dominio.PersonasSociosYOrganos;

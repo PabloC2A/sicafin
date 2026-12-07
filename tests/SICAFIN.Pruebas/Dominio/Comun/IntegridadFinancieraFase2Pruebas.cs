@@ -1,7 +1,7 @@
 ﻿using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.CajaYTesoreria;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.RiesgoYProvisiones;
 using SICAFIN.Dominio.TesoreriaEInversiones;
 using SICAFIN.Dominio.TiposCompartidos;

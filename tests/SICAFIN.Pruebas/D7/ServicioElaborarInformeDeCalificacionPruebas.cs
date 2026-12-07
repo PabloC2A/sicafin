@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D7;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.RiesgoYProvisiones;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;

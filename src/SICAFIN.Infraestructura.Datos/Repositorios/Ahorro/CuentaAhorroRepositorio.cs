@@ -4,7 +4,6 @@ using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ProductosYAhorro;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;

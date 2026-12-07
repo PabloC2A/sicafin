@@ -14,7 +14,7 @@ using SICAFIN.Aplicacion.D11;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.PrevencionDeLavado;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
 using SICAFIN.Dominio.RegulacionYLimites;
 using SICAFIN.Infraestructura.Datos;

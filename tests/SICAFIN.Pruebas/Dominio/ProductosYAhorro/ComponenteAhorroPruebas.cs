@@ -1,5 +1,5 @@
-﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ProductosYAhorro;
+﻿using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Pruebas.Dominio.ProductosYAhorro;
 

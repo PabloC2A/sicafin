@@ -2,7 +2,8 @@
 using SICAFIN.Aplicacion.D8;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.Nomina;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 

@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Dominio.Contabilidad;
 
 /// <summary>Estado del ciclo de vida de un asiento contable (<c>con_asiento_contable.estado</c>).</summary>
 public enum EstadoAsiento

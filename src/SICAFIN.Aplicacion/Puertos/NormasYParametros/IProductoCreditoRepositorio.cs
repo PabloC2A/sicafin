@@ -1,7 +1,7 @@
-﻿using SICAFIN.Dominio.Credito;
+﻿using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.Credito;
 using SICAFIN.Dominio.CreditoYCobranza;
 using SICAFIN.Dominio.OriginacionDeCredito;
-using SICAFIN.Dominio.ProductosYAhorro;
 
 namespace SICAFIN.Aplicacion.Puertos.NormasYParametros;
 

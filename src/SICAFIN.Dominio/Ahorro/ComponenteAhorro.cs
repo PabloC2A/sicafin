@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.ProductosYAhorro;
+namespace SICAFIN.Dominio.Ahorro;
 
 /// <summary>
 /// Versión inmutable de tasa pasiva nominal anual para un componente de ahorro (<c>aho_tasa_ahorro</c>).

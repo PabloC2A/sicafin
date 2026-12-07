@@ -10,7 +10,7 @@ using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.PersonasSociosYOrganos;
 using SICAFIN.Dominio.RegulacionYLimites;
 using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;

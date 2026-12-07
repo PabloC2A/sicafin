@@ -9,7 +9,7 @@ using SICAFIN.Aplicacion.D14;
 using SICAFIN.Aplicacion.D15;
 using SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 using SICAFIN.Dominio.AuditoriaInterna;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.TiposCompartidos;
 using SICAFIN.Infraestructura.Datos;

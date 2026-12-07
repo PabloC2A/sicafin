@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Dominio.Contabilidad;
 
 /// <summary>Estados de la máquina de estados ES-08 para <c>con_periodo_contable</c>.</summary>
 public enum EstadoPeriodoContable

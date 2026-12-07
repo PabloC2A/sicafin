@@ -1,6 +1,5 @@
 ﻿using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ProductosYAhorro;
 
 namespace SICAFIN.Aplicacion.Puertos.Ahorro;
 

@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Dominio.Contabilidad;
 
 /// <summary>Transacción operativa sin asiento contable aprobado o con monto descuadrado (<c>v_tes_no_contabilizadas</c>).</summary>
 public sealed record TransaccionSinAsiento(

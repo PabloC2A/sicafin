@@ -1,8 +1,9 @@
 ﻿using System.Globalization;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.PersonasSociosYOrganos;
 
-namespace SICAFIN.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Dominio.Nomina;
 
 /// <summary>Estado del ciclo de vida del rol de pagos (<c>con_rol_pagos.estado</c>, <c>ES-12</c>).</summary>
 public enum EstadoRolPagos

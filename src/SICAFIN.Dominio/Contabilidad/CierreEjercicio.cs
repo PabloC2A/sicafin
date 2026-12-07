@@ -1,7 +1,7 @@
 ﻿using System.Numerics;
 using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Dominio.Contabilidad;
 
 /// <summary>Base de reparto aprobada por la asamblea para distribuir excedentes entre socios (<c>con_distribucion_excedente.base</c>).</summary>
 public enum BaseRepartoExcedente

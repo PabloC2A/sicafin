@@ -1,7 +1,6 @@
 ﻿using System.Globalization;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.PersonasSociosYOrganos;
-using SICAFIN.Dominio.ProductosYAhorro;
 
 namespace SICAFIN.Dominio.Ahorro;
 

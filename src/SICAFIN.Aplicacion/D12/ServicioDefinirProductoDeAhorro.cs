@@ -4,8 +4,8 @@ using System.Text;
 using System.Text.Json;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ProductosYAhorro;
 
 namespace SICAFIN.Aplicacion.D12;
 
