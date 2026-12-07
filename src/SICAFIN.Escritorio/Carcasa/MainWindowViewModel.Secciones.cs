@@ -15,7 +15,10 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
         "Institución" or "Organización" or "Gobierno" => MaterialIconKind.OfficeBuildingOutline,
         "Caja y ventanilla" => MaterialIconKind.CashRegister,
         "Créditos" => MaterialIconKind.FileDocumentOutline,
-        "Contabilidad" => MaterialIconKind.BookSearchOutline,
+        "Contabilidad" or "Registro y cierre" => MaterialIconKind.BookSearchOutline,
+        "Tesorería" => MaterialIconKind.BankOutline,
+        "Riesgo de cartera" => MaterialIconKind.ShieldCheckOutline,
+        "Reportes" => MaterialIconKind.FileDocumentOutline,
         "Usuarios" or "Socios" => MaterialIconKind.AccountGroupOutline,
         "Productos" or "Ahorros" => MaterialIconKind.PiggyBankOutline,
         _ => MaterialIconKind.CogOutline,
@@ -41,6 +44,21 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
         PantallaRegistroSesionViewModel => MaterialIconKind.CalendarCheckOutline,
         PantallaAdoptarResolucionViewModel => MaterialIconKind.FileDocumentOutline,
         PantallaContabilidadViewModel => MaterialIconKind.BookSearchOutline,
+        PantallaAsientosContablesViewModel => MaterialIconKind.FileDocumentOutline,
+        PantallaCuadreAuxiliaresViewModel => MaterialIconKind.ScaleBalance,
+        PantallaCierresContablesViewModel => MaterialIconKind.CalendarCheckOutline,
+        PantallaNominaViewModel => MaterialIconKind.AccountGroupOutline,
+        PantallaPresupuestoViewModel => MaterialIconKind.ChartLine,
+        PantallaNotasDebitoCreditoViewModel => MaterialIconKind.SwapHorizontal,
+        PantallaEntidadesYCuentasViewModel => MaterialIconKind.BankOutline,
+        PantallaConciliacionBancariaViewModel => MaterialIconKind.CashCheck,
+        PantallaInversionesViewModel => MaterialIconKind.SafeSquareOutline,
+        PantallaOrdenesTesoreriaViewModel => MaterialIconKind.CashRegister,
+        PantallaCalificacionYProvisionesViewModel => MaterialIconKind.ShieldCheckOutline,
+        PantallaCastigoCreditoViewModel => MaterialIconKind.ShieldLockOutline,
+        PantallaReportesContablesViewModel => MaterialIconKind.FileDocumentOutline,
+        PantallaEstadosFinancierosViewModel => MaterialIconKind.BookSearchOutline,
+        PantallaEstructurasReporteViewModel => MaterialIconKind.UploadOutline,
         PantallaUsuariosViewModel => MaterialIconKind.AccountGroupOutline,
         PantallaCrearRolViewModel => MaterialIconKind.ShieldAccountOutline,
         PantallaSuplenciaViewModel => MaterialIconKind.CalendarCheckOutline,
@@ -79,6 +97,10 @@ public sealed partial class MainWindowViewModel
         ["Créditos"] = "Institución",
         ["Gobierno"] = "Institución",
         ["Contabilidad"] = "Inicio",
+        ["Registro y cierre"] = "Contabilidad",
+        ["Tesorería"] = "Contabilidad",
+        ["Riesgo de cartera"] = "Contabilidad",
+        ["Reportes"] = "Contabilidad",
         ["Administración"] = "Inicio",
         ["Usuarios"] = "Administración",
         ["Organización"] = "Administración",
@@ -147,7 +169,17 @@ public sealed partial class MainWindowViewModel
                 or PantallaCobranzaYPrecancelacionViewModel),
             "Gobierno" => PantallasMenuInstitucion.Where(p => p is PantallaRegistroOrganoViewModel
                 or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel),
-            "Contabilidad" => PantallasMenuContabilidad,
+            "Registro y cierre" => PantallasMenuContabilidad.Where(p => p is PantallaContabilidadViewModel
+                or PantallaAsientosContablesViewModel or PantallaCuadreAuxiliaresViewModel
+                or PantallaCierresContablesViewModel or PantallaNominaViewModel
+                or PantallaPresupuestoViewModel or PantallaNotasDebitoCreditoViewModel),
+            "Tesorería" => PantallasMenuContabilidad.Where(p => p is PantallaEntidadesYCuentasViewModel
+                or PantallaConciliacionBancariaViewModel or PantallaInversionesViewModel
+                or PantallaOrdenesTesoreriaViewModel),
+            "Riesgo de cartera" => PantallasMenuContabilidad.Where(p => p is PantallaCalificacionYProvisionesViewModel
+                or PantallaCastigoCreditoViewModel),
+            "Reportes" => PantallasMenuContabilidad.Where(p => p is PantallaReportesContablesViewModel
+                or PantallaEstadosFinancierosViewModel or PantallaEstructurasReporteViewModel),
             "Usuarios" => PantallasAdminSeguridad,
             "Organización" => PantallasAdminOrganizacion,
             "Sistema" => PantallasAdminSistema.Where(p => p is PantallaTiposTransaccionViewModel

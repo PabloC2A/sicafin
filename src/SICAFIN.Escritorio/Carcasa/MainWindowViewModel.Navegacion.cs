@@ -76,7 +76,35 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Pantallas del módulo Contabilidad accesibles desde la barra superior.</summary>
     public IReadOnlyList<IPantalla> PantallasMenuContabilidad =>
-        [.. Pantallas.Where(p => p is PantallaContabilidadViewModel)];
+        [.. Pantallas.Where(p => p is PantallaContabilidadViewModel
+                or PantallaAsientosContablesViewModel or PantallaCuadreAuxiliaresViewModel
+                or PantallaCierresContablesViewModel or PantallaNominaViewModel
+                or PantallaPresupuestoViewModel or PantallaNotasDebitoCreditoViewModel
+                or PantallaEntidadesYCuentasViewModel or PantallaConciliacionBancariaViewModel
+                or PantallaInversionesViewModel or PantallaOrdenesTesoreriaViewModel
+                or PantallaCalificacionYProvisionesViewModel or PantallaCastigoCreditoViewModel
+                or PantallaReportesContablesViewModel or PantallaEstadosFinancierosViewModel
+                or PantallaEstructurasReporteViewModel)
+            .OrderBy(p => p switch
+            {
+                PantallaContabilidadViewModel => 0,
+                PantallaAsientosContablesViewModel => 1,
+                PantallaCuadreAuxiliaresViewModel => 2,
+                PantallaCierresContablesViewModel => 3,
+                PantallaNominaViewModel => 4,
+                PantallaPresupuestoViewModel => 5,
+                PantallaNotasDebitoCreditoViewModel => 6,
+                PantallaEntidadesYCuentasViewModel => 10,
+                PantallaConciliacionBancariaViewModel => 11,
+                PantallaInversionesViewModel => 12,
+                PantallaOrdenesTesoreriaViewModel => 13,
+                PantallaCalificacionYProvisionesViewModel => 20,
+                PantallaCastigoCreditoViewModel => 21,
+                PantallaReportesContablesViewModel => 30,
+                PantallaEstadosFinancierosViewModel => 31,
+                PantallaEstructurasReporteViewModel => 32,
+                _ => 99,
+            })];
 
     /// <summary>Indica si el menú Contabilidad de la barra superior tiene accesos autorizados.</summary>
     public bool TieneMenuContabilidad => PantallasMenuContabilidad.Count > 0;
@@ -140,7 +168,15 @@ public sealed partial class MainWindowViewModel
             or PantallaInstitucionViewModel or PantallaCajasViewModel or PantallaTiposTransaccionViewModel
             or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
             or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel
-            or PantallaConsultarTraduccionViewModel or PantallaContabilidadViewModel or PantallaNormativaViewModel);
+            or PantallaConsultarTraduccionViewModel or PantallaContabilidadViewModel
+            or PantallaAsientosContablesViewModel or PantallaCuadreAuxiliaresViewModel
+            or PantallaCierresContablesViewModel or PantallaNominaViewModel
+            or PantallaPresupuestoViewModel or PantallaNotasDebitoCreditoViewModel
+            or PantallaEntidadesYCuentasViewModel or PantallaConciliacionBancariaViewModel
+            or PantallaInversionesViewModel or PantallaOrdenesTesoreriaViewModel
+            or PantallaCalificacionYProvisionesViewModel or PantallaCastigoCreditoViewModel
+            or PantallaReportesContablesViewModel or PantallaEstadosFinancierosViewModel
+            or PantallaEstructurasReporteViewModel or PantallaNormativaViewModel);
 
     /// <summary>Indica si la barra lateral está contraída a modo compacto.</summary>
     [ObservableProperty]

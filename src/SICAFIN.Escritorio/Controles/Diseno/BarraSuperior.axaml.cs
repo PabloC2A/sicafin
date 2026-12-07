@@ -118,10 +118,7 @@ public sealed partial class BarraSuperior : UserControl
         }
 
         flyout.Items.Clear();
-        if (modelo.PantallasMenuContabilidad is [var pantalla])
-        {
-            flyout.Items.Add(CrearElementoPantalla(pantalla, modelo));
-        }
+        PoblarRamas(flyout, "Contabilidad", modelo);
     }
 
     private void PoblarMenuAdministracion(MainWindowViewModel modelo)

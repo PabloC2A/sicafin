@@ -94,5 +94,50 @@
     <DataTemplate DataType="pan:PantallaCobranzaYPrecancelacionViewModel">
       <pan:PantallaCobranzaYPrecancelacion />
     </DataTemplate>
+    <DataTemplate DataType="pan:PantallaAsientosContablesViewModel">
+      <pan:PantallaAsientosContables />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCuadreAuxiliaresViewModel">
+      <pan:PantallaCuadreAuxiliares />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCierresContablesViewModel">
+      <pan:PantallaCierresContables />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaNominaViewModel">
+      <pan:PantallaNomina />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaPresupuestoViewModel">
+      <pan:PantallaPresupuesto />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaNotasDebitoCreditoViewModel">
+      <pan:PantallaNotasDebitoCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaEntidadesYCuentasViewModel">
+      <pan:PantallaEntidadesYCuentas />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaConciliacionBancariaViewModel">
+      <pan:PantallaConciliacionBancaria />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaInversionesViewModel">
+      <pan:PantallaInversiones />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaOrdenesTesoreriaViewModel">
+      <pan:PantallaOrdenesTesoreria />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCalificacionYProvisionesViewModel">
+      <pan:PantallaCalificacionYProvisiones />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCastigoCreditoViewModel">
+      <pan:PantallaCastigoCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaReportesContablesViewModel">
+      <pan:PantallaReportesContables />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaEstadosFinancierosViewModel">
+      <pan:PantallaEstadosFinancieros />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaEstructurasReporteViewModel">
+      <pan:PantallaEstructurasReporte />
+    </DataTemplate>
   </Application.DataTemplates>
 </Application>

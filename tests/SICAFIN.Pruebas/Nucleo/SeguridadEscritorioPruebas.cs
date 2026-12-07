@@ -451,11 +451,13 @@ public sealed class SeguridadEscritorioPruebas
 
 
                 var menuContable = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuContabilidad"));
-                var accesoContable = Assert.Single(Assert.IsType<MenuFlyout>(menuContable.Flyout).Items.OfType<MenuItem>());
-                Assert.Equal("Cuentas contables", Assert.IsType<EtiquetaIcono>(accesoContable.Header).Texto);
-                Assert.Empty(accesoContable.Items);
+                var gruposContabilidad = Assert.IsType<MenuFlyout>(menuContable.Flyout).Items.OfType<MenuItem>().ToArray();
+                Assert.Equal(["Registro y cierre", "Tesorería", "Riesgo de cartera", "Reportes"],
+                    gruposContabilidad.Select(item => Assert.IsType<EtiquetaIcono>(item.Header).Texto));
+                AbrirPortada(gruposContabilidad[0], "Registro y cierre");
+                Assert.Contains(modelo.SeccionAbierta!.Accesos, a => a.Titulo == "Cuentas contables");
                 var contabilidad = Assert.Single(pantallas.OfType<PantallaContabilidadViewModel>());
-                accesoContable.Command!.Execute(accesoContable.CommandParameter);
+                AbrirTarjeta("Cuentas contables");
                 Dispatcher.UIThread.RunJobs();
                 var selectorContable = Assert.Single(ventana.GetVisualDescendants().OfType<TabControl>(),
                     p => p.Name == "SeccionesCuentasContables");
@@ -479,8 +481,9 @@ public sealed class SeguridadEscritorioPruebas
                 }
 
                 modelo.PantallaActiva = usuariosVm;
-                modelo.Pantallas = pantallas.Where(p => !ReferenceEquals(p, contabilidad)).ToArray();
-                accesoContable.Command!.Execute(accesoContable.CommandParameter);
+                var sinContabilidad = pantallas.Where(p => !modelo.PantallasMenuContabilidad.Contains(p)).ToArray();
+                modelo.Pantallas = sinContabilidad;
+                gruposContabilidad[0].Items.OfType<MenuItem>().First().Command!.Execute(gruposContabilidad[0].Items.OfType<MenuItem>().First().CommandParameter);
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(menuContable.IsVisible);
                 Assert.Same(usuariosVm, modelo.PantallaActiva);

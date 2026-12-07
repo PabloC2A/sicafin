@@ -114,6 +114,7 @@ public sealed partial class MainWindowViewModel
         var esCajero = sesion.Roles.Contains("CAJERO", StringComparer.Ordinal);
         var esSupervisor = sesion.Roles.Contains("SUPERVISOR", StringComparer.Ordinal);
         var esOficialCredito = sesion.Roles.Contains("OFICIAL_CREDITO", StringComparer.Ordinal);
+        var esContador = sesion.Roles.Contains("CONTADOR", StringComparer.Ordinal);
 
         var puedePersona = !esAuditor && esSecretario && permisosUsuario.Contains("d3.registrar_persona");
         var puedeAdmitir = !esAuditor && esSecretario && permisosUsuario.Contains("d3.admitir_socio");
@@ -148,6 +149,36 @@ public sealed partial class MainWindowViewModel
         var puedePrecancelar = !esAuditor && (esOficialCredito || esCajero) && permisosUsuario.Contains("d6.precancelar_credito");
         var puedeSimularPrecancelacion = esAuditor || puedePrecancelar;
 
+        var puedeAsientoManual = !esAuditor && esContador && permisosUsuario.Contains("d8.registrar_asiento_manual");
+        var puedeCorregirAsiento = !esAuditor && esContador && permisosUsuario.Contains("d8.corregir_asiento");
+        var puedeCuadrarAuxiliares = !esAuditor && esContador && permisosUsuario.Contains("d8.cuadrar_auxiliares_con_la_contabilidad");
+        var puedeCerrarPeriodo = !esAuditor && esContador && permisosUsuario.Contains("d8.cerrar_periodo_contable");
+        var puedeCerrarEjercicio = !esAuditor && esContador && permisosUsuario.Contains("d8.cerrar_ejercicio_y_abrir_el_siguiente");
+        var puedeLiquidarNomina = !esAuditor && esContador && permisosUsuario.Contains("d8.liquidar_rol_de_pagos");
+        var puedePresupuesto = !esAuditor && esContador && permisosUsuario.Contains("d8.elaborar_presupuesto_y_seguir_su_ejecucion");
+        var puedeNotaContable = !esAuditor && esContador && permisosUsuario.Contains("d8.registrar_nota_de_debito_o_de_credito");
+
+        var puedeConciliacionBanco = !esAuditor && esContador && permisosUsuario.Contains("d9.conciliar_cuenta_bancaria");
+        var puedeInversion = !esAuditor && esContador && permisosUsuario.Contains("d9.registrar_inversion");
+        var puedeOrdenPago = !esAuditor && esCajero && permisosUsuario.Contains("d9.registrar_orden_de_pago");
+        var puedeOrdenIngreso = !esAuditor && esCajero && permisosUsuario.Contains("d9.registrar_orden_de_ingreso");
+
+        var puedeCalificarCartera = !esAuditor && esContador && permisosUsuario.Contains("d7.calificar_y_provisionar_cartera");
+        var puedeCalificarOtros = !esAuditor && esContador && permisosUsuario.Contains("d7.calificar_otros_activos_de_riesgo");
+        var puedeInformeCartera = !esAuditor && esContador && permisosUsuario.Contains("d7.elaborar_informe_de_calificacion");
+        var puedeCastigarCredito = !esAuditor && esContador && permisosUsuario.Contains("d7.castigar_credito");
+
+        var puedeReportesBasicos = permisosUsuario.Contains("d10.consultar_reportes_contables_basicos");
+        var puedeOtrosReportes = permisosUsuario.Contains("d10.consultar_otros_reportes_contables");
+        var puedeEmitirEstados = !esAuditor && permisosUsuario.Contains("d10.emitir_estados_financieros");
+        var puedeReportesStreaming = puedeReportesBasicos
+            || puedeOtrosReportes
+            || puedeEmitirEstados
+            || (!esAuditor && esContador && permisosUsuario.Contains("d8.mantener_plan_de_cuentas_y_matriz_contable"));
+        var puedeConfigurarEstructuras = !esAuditor && permisosUsuario.Contains("d10.configurar_estructuras_de_reporte");
+        var puedePrepararEstructuras = !esAuditor && permisosUsuario.Contains("d10.generar_estructura_y_registrar_su_envio_manual");
+        var puedeListarEstructuras = esAuditor || esContador || puedeConfigurarEstructuras || puedePrepararEstructuras;
+
         var pantallasAutorizadas = _todasLasPantallas
             .Where(p => p switch
             {
@@ -171,6 +202,25 @@ public sealed partial class MainWindowViewModel
                 PantallaGarantiasYGarantesViewModel => puedeRegistrarGarantia,
                 PantallaCobranzaYPrecancelacionViewModel =>
                     puedeConsultarMora || puedeGestionarCobranza || puedeSimularPrecancelacion || puedePrecancelar,
+                PantallaContabilidadViewModel =>
+                    !esAuditor && esContador && p.Permisos.Any(permisosUsuario.Contains),
+                PantallaAsientosContablesViewModel => puedeAsientoManual || puedeCorregirAsiento,
+                PantallaCuadreAuxiliaresViewModel => puedeCuadrarAuxiliares,
+                PantallaCierresContablesViewModel => puedeCerrarPeriodo || puedeCerrarEjercicio,
+                PantallaNominaViewModel => puedeLiquidarNomina,
+                PantallaPresupuestoViewModel => puedePresupuesto,
+                PantallaNotasDebitoCreditoViewModel => puedeNotaContable,
+                PantallaEntidadesYCuentasViewModel or PantallaConciliacionBancariaViewModel => puedeConciliacionBanco,
+                PantallaInversionesViewModel => puedeInversion,
+                PantallaOrdenesTesoreriaViewModel => puedeOrdenPago || puedeOrdenIngreso,
+                PantallaCalificacionYProvisionesViewModel =>
+                    puedeCalificarCartera || puedeCalificarOtros || puedeInformeCartera,
+                PantallaCastigoCreditoViewModel => puedeCastigarCredito,
+                PantallaReportesContablesViewModel =>
+                    puedeReportesBasicos || puedeOtrosReportes || puedeReportesStreaming,
+                PantallaEstadosFinancierosViewModel => puedeEmitirEstados,
+                PantallaEstructurasReporteViewModel =>
+                    puedeListarEstructuras || puedeConfigurarEstructuras || puedePrepararEstructuras,
                 PantallaAperturaAhorroViewModel or PantallaEmpleadosProveedoresViewModel =>
                     !esAuditor && esSecretario && p.Permisos.Any(permisosUsuario.Contains),
                 PantallaBloqueosCuentaViewModel =>
@@ -226,6 +276,24 @@ public sealed partial class MainWindowViewModel
                             puedeGestionarCobranza,
                             puedeSimularPrecancelacion,
                             puedePrecancelar);
+                        break;
+                    case PantallaAsientosContablesViewModel asientos:
+                        asientos.EstablecerAutorizacion(puedeAsientoManual, puedeCorregirAsiento);
+                        break;
+                    case PantallaCierresContablesViewModel cierres:
+                        cierres.EstablecerAutorizacion(puedeCerrarPeriodo, puedeCerrarEjercicio);
+                        break;
+                    case PantallaOrdenesTesoreriaViewModel ordenes:
+                        ordenes.EstablecerAutorizacion(puedeOrdenPago, puedeOrdenIngreso);
+                        break;
+                    case PantallaCalificacionYProvisionesViewModel calificacion:
+                        calificacion.EstablecerAutorizacion(puedeCalificarCartera, puedeCalificarOtros, puedeInformeCartera);
+                        break;
+                    case PantallaReportesContablesViewModel reportesContables:
+                        reportesContables.EstablecerAutorizacion(puedeReportesBasicos, puedeOtrosReportes, puedeReportesStreaming);
+                        break;
+                    case PantallaEstructurasReporteViewModel estructuras:
+                        estructuras.EstablecerAutorizacion(puedeListarEstructuras, puedeConfigurarEstructuras, puedePrepararEstructuras);
                         break;
                 }
             }
