@@ -405,6 +405,13 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         Assert.Empty(Lista(denegado, "usuarios"));
         Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(denegado, "error")!, "codigo"));
 
+        var solicitudRoles = Contrato("D13.ConsultarRolesSolicitud", ("filtro_texto", "AUXILIAR_CUMPLIMIENTO"));
+        var rolesDenegados = await InvocarGrpcAsync(
+            grpc, nameof(SeguridadYAdministracionGrpc.ConsultarRoles), solicitudRoles, contexto);
+        Assert.False(Leer<bool>(rolesDenegados, "exito"));
+        Assert.Empty(Lista(rolesDenegados, "roles"));
+        Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(rolesDenegados, "error")!, "codigo"));
+
         EstablecerSesionSistema(conexion, () =>
             conexion.Execute(
                 """
@@ -428,7 +435,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var respRoles = await InvocarGrpcAsync(
             grpc,
             nameof(SeguridadYAdministracionGrpc.ConsultarRoles),
-            Contrato("D13.ConsultarRolesSolicitud", ("filtro_texto", "AUXILIAR_CUMPLIMIENTO")),
+            solicitudRoles,
             contexto);
 
         Assert.True(Leer<bool>(respRoles, "exito"));

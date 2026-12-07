@@ -1088,8 +1088,8 @@ public sealed class ServicioAdministrarUsuariosYRoles
         }
     }
 
-    /// <summary>Comprueba que la sesión puede consultar el listado con la política de administración de usuarios y roles.</summary>
-    public async Task<RespuestaAplicacion<bool>> AutorizarConsultaUsuarios(CancellationToken ct)
+    /// <summary>Comprueba que la sesión puede consultar usuarios y roles con la política de administración de usuarios y roles.</summary>
+    public async Task<RespuestaAplicacion<bool>> AutorizarConsultaUsuariosYRoles(CancellationToken ct)
     {
         var sesion = ValidarSesionAdministrativa();
         if (sesion.EsFallo)

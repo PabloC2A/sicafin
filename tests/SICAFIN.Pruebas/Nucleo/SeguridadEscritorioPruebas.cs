@@ -150,7 +150,7 @@ public sealed class SeguridadEscritorioPruebas
                 var encabezadoRol = Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<EncabezadoPagina>());
                 Assert.Equal("Roles y permisos", encabezadoRol.Titulo);
                 Assert.Contains(vistaCrearRol.GetLogicalDescendants().OfType<TextBlock>(),
-                    texto => texto.Text == "Perfiles creados en esta sesión");
+                    texto => texto.Text == "Perfiles registrados");
                 Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
                 Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<EstadoVacio>());
