@@ -1,0 +1,1107 @@
+﻿using System.Globalization;
+using Dapper;
+using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.Supervision;
+using SICAFIN.Dominio.CajaYTesoreria;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Infraestructura.Datos.Persistencia;
+
+namespace SICAFIN.Infraestructura.Datos.Repositorios.Supervision;
+
+/// <summary>
+/// Repositorio SQL directo con Dapper para compensación de reversos (<c>SCRUM-153</c>),
+/// reverso de transacciones (<c>SCRUM-51</c>) y anulación de desembolso (<c>SCRUM-152</c>).
+/// </summary>
+public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
+{
+    /// <summary>Inicializa el repositorio garantizando el registro de manejadores SQLite.</summary>
+    public ReversoOperacionRepositorio() => ManejadoresDeTipo.Registrar();
+
+    /// <inheritdoc />
+    public async Task<TransaccionParaReversoDatos?> ObtenerTransaccionParaReverso(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT t.transaccion_id AS TransaccionId,
+                   t.comprobante AS Comprobante,
+                   t.turno_id AS TurnoId,
+                   t.tipo_id AS TipoId,
+                   tt.codigo AS CodigoTipo,
+                   tt.modulo AS ModuloTipo,
+                   tt.naturaleza AS NaturalezaTipo,
+                   tt.afecta_efectivo AS AfectaEfectivo,
+                   tt.permitida_norma AS PermitidaNorma,
+                   tt.requiere_doble_firma AS RequiereDobleFirma,
+                   tt.monto_doble_firma AS MontoDobleFirmaCentavos,
+                   t.socio_id AS SocioId,
+                   t.proveedor_id AS ProveedorId,
+                   t.documento_soporte AS DocumentoSoporte,
+                   t.fecha_contable AS FechaContable,
+                   t.valor AS ValorCentavos,
+                   t.estado AS Estado,
+                   t.reversa_de_id AS ReversaDeId,
+                   t.asiento_id AS AsientoId,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM tes_transaccion r WHERE r.reversa_de_id = t.transaccion_id
+                   ) THEN 1 ELSE 0 END AS TieneReversoRegistrado
+            FROM tes_transaccion t
+            JOIN tes_tipo_transaccion tt ON tt.tipo_id = t.tipo_id
+            WHERE t.transaccion_id = @transaccionId
+            LIMIT 1;
+            """;
+
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaTransaccionReverso>(
+            new CommandDefinition(sql, new { transaccionId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+
+        return fila is null
+            ? null
+            : new TransaccionParaReversoDatos(
+                fila.TransaccionId,
+                fila.Comprobante,
+                fila.TurnoId,
+                fila.TipoId,
+                fila.CodigoTipo,
+                fila.ModuloTipo,
+                fila.NaturalezaTipo,
+                fila.AfectaEfectivo != 0,
+                fila.PermitidaNorma != 0,
+                fila.RequiereDobleFirma != 0,
+                fila.MontoDobleFirmaCentavos,
+                fila.SocioId,
+                fila.ProveedorId,
+                fila.DocumentoSoporte,
+                fila.FechaContable,
+                fila.ValorCentavos,
+                fila.Estado,
+                fila.ReversaDeId,
+                fila.AsientoId,
+                fila.TieneReversoRegistrado != 0);
+    }
+
+    /// <inheritdoc />
+    public async Task<TipoTransaccionDatos?> ObtenerTipoTransaccionPorCodigo(
+        ITransaccionUnidadDeTrabajo tx,
+        string codigo,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+        ArgumentException.ThrowIfNullOrWhiteSpace(codigo);
+
+        const string sql = """
+            SELECT tipo_id AS TipoId,
+                   codigo AS Codigo,
+                   modulo AS Modulo,
+                   naturaleza AS Naturaleza,
+                   afecta_efectivo AS AfectaEfectivo,
+                   permitida_norma AS PermitidaNorma,
+                   requiere_doble_firma AS RequiereDobleFirma,
+                   monto_doble_firma AS MontoDobleFirma
+            FROM tes_tipo_transaccion
+            WHERE codigo = @codigo
+            LIMIT 1;
+            """;
+
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaTipoTransaccion>(
+            new CommandDefinition(sql, new { codigo = codigo.Trim() }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+
+        return fila is null
+            ? null
+            : new TipoTransaccionDatos(
+                fila.TipoId,
+                fila.Codigo,
+                fila.Modulo,
+                fila.Naturaleza,
+                fila.AfectaEfectivo,
+                fila.PermitidaNorma,
+                fila.RequiereDobleFirma,
+                fila.MontoDobleFirma);
+    }
+
+    /// <inheritdoc />
+    public async Task InsertarTransaccionReverso(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionId,
+        string comprobante,
+        Guid? turnoId,
+        Guid tipoId,
+        Guid? socioId,
+        Guid? proveedorId,
+        string? documentoSoporte,
+        DateOnly fechaContable,
+        DateTimeOffset fechaHoraRealUtc,
+        long valorCentavos,
+        Guid reversaDeId,
+        string motivoReverso,
+        Guid registradoPor,
+        Guid? aprobadoPor,
+        Guid asientoId,
+        string hashRegistro,
+        Guid? solicitudAprobacionId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            INSERT INTO tes_transaccion (
+                transaccion_id, comprobante, turno_id, tipo_id, socio_id, proveedor_id,
+                documento_soporte, fecha_contable, fecha_hora_real, valor, estado,
+                reversa_de_id, motivo_reverso, registrado_por, aprobado_por,
+                asiento_id, hash_registro, solicitud_aprobacion_id
+            ) VALUES (
+                @transaccionId, @comprobante, @turnoId, @tipoId, @socioId, @proveedorId,
+                @documentoSoporte, @fechaContable, @fechaHoraReal, @valor, 'V',
+                @reversaDeId, @motivoReverso, @registradoPor, @aprobadoPor,
+                @asientoId, @hashRegistro, @solicitudAprobacionId
+            );
+            """;
+
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sql,
+                new
+                {
+                    transaccionId,
+                    comprobante,
+                    turnoId,
+                    tipoId,
+                    socioId,
+                    proveedorId,
+                    documentoSoporte,
+                    fechaContable,
+                    fechaHoraReal = fechaHoraRealUtc.ToUniversalTime(),
+                    valor = valorCentavos,
+                    reversaDeId,
+                    motivoReverso,
+                    registradoPor,
+                    aprobadoPor,
+                    asientoId,
+                    hashRegistro,
+                    solicitudAprobacionId,
+                },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> MarcarTransaccionOriginalRevertida(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            UPDATE tes_transaccion
+            SET estado = 'R'
+            WHERE transaccion_id = @transaccionOriginalId
+              AND estado = 'V';
+            """;
+
+        var filas = await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(sql, new { transaccionOriginalId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return filas == 1;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> AjustarSaldoSistemaTurno(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid turnoId,
+        long deltaCentavos,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            UPDATE tes_turno_caja
+            SET saldo_sistema = saldo_sistema + @deltaCentavos
+            WHERE turno_id = @turnoId
+              AND estado = 'ABIERTO'
+              AND (saldo_sistema + @deltaCentavos) >= 0;
+            """;
+
+        var filas = await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(sql, new { turnoId, deltaCentavos }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return filas == 1;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<MovimientoAhorroOriginalDatos>> ListarMovimientosAhorroDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT m.movimiento_id AS MovimientoId,
+                   m.transaccion_id AS TransaccionId,
+                   m.cuenta_ahorro_id AS CuentaAhorroId,
+                   c.estado AS EstadoCuenta,
+                   c.saldo_contable AS SaldoContableCuentaCentavos,
+                   c.saldo_bloqueado AS SaldoBloqueadoCuentaCentavos,
+                   m.componente_id AS ComponenteId,
+                   m.naturaleza AS Naturaleza,
+                   m.valor AS ValorCentavos,
+                   m.saldo_resultante AS SaldoResultanteOriginalCentavos,
+                   m.fecha_valor AS FechaValor,
+                   m.secuencia_movimiento AS SecuenciaMovimiento
+            FROM aho_movimiento_ahorro m
+            JOIN aho_cuenta_ahorro c ON c.cuenta_ahorro_id = m.cuenta_ahorro_id
+            WHERE m.transaccion_id = @transaccionOriginalId
+            ORDER BY m.secuencia_movimiento ASC, m.movimiento_id ASC;
+            """;
+
+        var filas = await tx.Conexion.QueryAsync<FilaMovimientoAhorro>(
+            new CommandDefinition(sql, new { transaccionOriginalId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return
+        [
+            .. filas.Select(static f => new MovimientoAhorroOriginalDatos(
+                f.MovimientoId,
+                f.TransaccionId,
+                f.CuentaAhorroId,
+                f.EstadoCuenta,
+                f.SaldoContableCuentaCentavos,
+                f.SaldoBloqueadoCuentaCentavos,
+                f.ComponenteId,
+                f.Naturaleza,
+                f.ValorCentavos,
+                f.SaldoResultanteOriginalCentavos,
+                f.FechaValor,
+                f.SecuenciaMovimiento)),
+        ];
+    }
+
+    /// <inheritdoc />
+    public async Task<long> ObtenerSaldoActualComponente(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cuentaAhorroId,
+        Guid componenteId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT saldo_resultante
+            FROM aho_movimiento_ahorro
+            WHERE cuenta_ahorro_id = @cuentaAhorroId
+              AND componente_id = @componenteId
+            ORDER BY secuencia_movimiento DESC
+            LIMIT 1;
+            """;
+
+        var saldo = await tx.Conexion.QuerySingleOrDefaultAsync<long?>(
+            new CommandDefinition(sql, new { cuentaAhorroId, componenteId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return saldo ?? 0L;
+    }
+
+    /// <inheritdoc />
+    public async Task<long> ObtenerSiguienteSecuenciaMovimiento(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cuentaAhorroId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT COALESCE(MAX(secuencia_movimiento), 0) + 1
+            FROM aho_movimiento_ahorro
+            WHERE cuenta_ahorro_id = @cuentaAhorroId;
+            """;
+
+        return await tx.Conexion.QuerySingleAsync<long>(
+            new CommandDefinition(sql, new { cuentaAhorroId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task RegistrarMovimientoAhorroYActualizarSaldos(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid movimientoId,
+        Guid transaccionId,
+        Guid cuentaAhorroId,
+        Guid componenteId,
+        string naturaleza,
+        long valorCentavos,
+        long saldoResultanteComponenteCentavos,
+        long deltaSaldoContableCentavos,
+        DateOnly fechaValor,
+        long secuenciaMovimiento,
+        Guid? revierteMovimientoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sqlInsertarMov = """
+            INSERT INTO aho_movimiento_ahorro (
+                movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                naturaleza, valor, saldo_resultante, fecha_valor,
+                secuencia_movimiento, revierte_movimiento_id
+            ) VALUES (
+                @movimientoId, @transaccionId, @cuentaAhorroId, @componenteId,
+                @naturaleza, @valorCentavos, @saldoResultanteComponenteCentavos, @fechaValor,
+                @secuenciaMovimiento, @revierteMovimientoId
+            );
+            """;
+
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sqlInsertarMov,
+                new
+                {
+                    movimientoId,
+                    transaccionId,
+                    cuentaAhorroId,
+                    componenteId,
+                    naturaleza,
+                    valorCentavos,
+                    saldoResultanteComponenteCentavos,
+                    fechaValor,
+                    secuenciaMovimiento,
+                    revierteMovimientoId,
+                },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+
+        const string sqlActualizarComponente = """
+            UPDATE aho_saldo_componente
+            SET saldo = @saldoResultanteComponenteCentavos
+            WHERE cuenta_ahorro_id = @cuentaAhorroId
+              AND componente_id = @componenteId;
+            """;
+
+        var filasComp = await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sqlActualizarComponente,
+                new { cuentaAhorroId, componenteId, saldoResultanteComponenteCentavos },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+
+        if (filasComp == 0)
+        {
+            const string sqlInsertarComponente = """
+                INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
+                VALUES (@cuentaAhorroId, @componenteId, @saldoResultanteComponenteCentavos);
+                """;
+
+            await tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    sqlInsertarComponente,
+                    new { cuentaAhorroId, componenteId, saldoResultanteComponenteCentavos },
+                    tx.Transaccion,
+                    cancellationToken: ct)).ConfigureAwait(false);
+        }
+
+        const string sqlActualizarCuenta = """
+            UPDATE aho_cuenta_ahorro
+            SET saldo_contable = saldo_contable + @deltaSaldoContableCentavos,
+                fecha_ultimo_movimiento = @fechaValor
+            WHERE cuenta_ahorro_id = @cuentaAhorroId;
+            """;
+
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sqlActualizarCuenta,
+                new { cuentaAhorroId, deltaSaldoContableCentavos, fechaValor },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<PagoCreditoOriginalDatos?> ObtenerPagoCreditoPorTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT p.pago_id AS PagoId,
+                   p.transaccion_id AS TransaccionId,
+                   p.credito_id AS CreditoId,
+                   c.estado AS EstadoCredito,
+                   c.saldo_capital AS SaldoCapitalCreditoCentavos,
+                   p.valor AS ValorPagoCentavos
+            FROM cre_pago_credito p
+            JOIN cre_credito c ON c.credito_id = p.credito_id
+            WHERE p.transaccion_id = @transaccionOriginalId
+            LIMIT 1;
+            """;
+
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaPagoCredito>(
+            new CommandDefinition(sql, new { transaccionOriginalId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return fila is null
+            ? null
+            : new PagoCreditoOriginalDatos(
+                fila.PagoId,
+                fila.TransaccionId,
+                fila.CreditoId,
+                fila.EstadoCredito,
+                fila.SaldoCapitalCreditoCentavos,
+                fila.ValorPagoCentavos);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<DetallePagoCreditoDatos>> ListarDetallesPagoCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid pagoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT pago_detalle_id AS PagoDetalleId,
+                   cuota_id AS CuotaId,
+                   cargo_id AS CargoId,
+                   componente AS Componente,
+                   valor AS ValorCentavos
+            FROM cre_pago_detalle
+            WHERE pago_id = @pagoId
+            ORDER BY pago_detalle_id ASC;
+            """;
+
+        var filas = await tx.Conexion.QueryAsync<FilaDetallePagoCredito>(
+            new CommandDefinition(sql, new { pagoId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return
+        [
+            .. filas.Select(static f => new DetallePagoCreditoDatos(
+                f.PagoDetalleId,
+                f.CuotaId,
+                f.CargoId,
+                f.Componente,
+                f.ValorCentavos)),
+        ];
+    }
+
+    /// <inheritdoc />
+    public async Task<CuotaCreditoEstadoDatos?> ObtenerCuotaCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cuotaId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT cuota_id AS CuotaId,
+                   credito_id AS CreditoId,
+                   numero AS Numero,
+                   vencimiento AS Vencimiento,
+                   capital AS CapitalCentavos,
+                   interes AS InteresCentavos,
+                   capital_pagado AS CapitalPagadoCentavos,
+                   interes_pagado AS InteresPagadoCentavos,
+                   estado AS Estado
+            FROM cre_cuota_credito
+            WHERE cuota_id = @cuotaId
+            LIMIT 1;
+            """;
+
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaCuotaCredito>(
+            new CommandDefinition(sql, new { cuotaId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return fila is null
+            ? null
+            : new CuotaCreditoEstadoDatos(
+                fila.CuotaId,
+                fila.CreditoId,
+                fila.Numero,
+                fila.Vencimiento,
+                fila.CapitalCentavos,
+                fila.InteresCentavos,
+                fila.CapitalPagadoCentavos,
+                fila.InteresPagadoCentavos,
+                fila.Estado);
+    }
+
+    /// <inheritdoc />
+    public async Task ActualizarCuotaCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cuotaId,
+        long capitalPagadoCentavos,
+        long interesPagadoCentavos,
+        string estado,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            UPDATE cre_cuota_credito
+            SET capital_pagado = @capitalPagadoCentavos,
+                interes_pagado = @interesPagadoCentavos,
+                estado = @estado
+            WHERE cuota_id = @cuotaId;
+            """;
+
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sql,
+                new { cuotaId, capitalPagadoCentavos, interesPagadoCentavos, estado },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task ActualizarCreditoTrasReversoPago(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        long saldoCapitalCentavos,
+        string estado,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            UPDATE cre_credito
+            SET saldo_capital = @saldoCapitalCentavos,
+                estado = @estado
+            WHERE credito_id = @creditoId;
+            """;
+
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sql,
+                new { creditoId, saldoCapitalCentavos, estado },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<CargoSocioEstadoDatos?> ResolverCargoSocioParaReverso(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid? cargoSocioIdOpcional,
+        Guid asientoOriginalId,
+        Guid? socioId,
+        string? documentoSoporte,
+        long valorCentavos,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sqlPorId = """
+            SELECT cargo_socio_id AS CargoSocioId,
+                   socio_id AS SocioId,
+                   valor AS ValorCentavos,
+                   pagado AS PagadoCentavos,
+                   estado AS Estado
+            FROM per_cargo_socio
+            WHERE cargo_socio_id = @cargoSocioId
+            LIMIT 1;
+            """;
+
+        if (cargoSocioIdOpcional is { } idExplicito && idExplicito != Guid.Empty)
+        {
+            var porId = await tx.Conexion.QuerySingleOrDefaultAsync<FilaCargoSocio>(
+                new CommandDefinition(sqlPorId, new { cargoSocioId = idExplicito }, tx.Transaccion, cancellationToken: ct))
+                .ConfigureAwait(false);
+            return MapearCargo(porId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(documentoSoporte) && Guid.TryParseExact(documentoSoporte.Trim(), "D", out var idDoc))
+        {
+            var porDoc = await tx.Conexion.QuerySingleOrDefaultAsync<FilaCargoSocio>(
+                new CommandDefinition(sqlPorId, new { cargoSocioId = idDoc }, tx.Transaccion, cancellationToken: ct))
+                .ConfigureAwait(false);
+            if (porDoc is not null)
+            {
+                return MapearCargo(porDoc);
+            }
+        }
+
+        const string sqlReferenciasAsiento = """
+            SELECT referencia
+            FROM con_asiento_detalle
+            WHERE asiento_id = @asientoOriginalId
+              AND referencia IS NOT NULL;
+            """;
+
+        var referencias = await tx.Conexion.QueryAsync<string>(
+            new CommandDefinition(sqlReferenciasAsiento, new { asientoOriginalId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+
+        foreach (var referencia in referencias)
+        {
+            if (Guid.TryParseExact(referencia.Trim(), "D", out var idRef))
+            {
+                var porRef = await tx.Conexion.QuerySingleOrDefaultAsync<FilaCargoSocio>(
+                    new CommandDefinition(sqlPorId, new { cargoSocioId = idRef }, tx.Transaccion, cancellationToken: ct))
+                    .ConfigureAwait(false);
+                if (porRef is not null)
+                {
+                    return MapearCargo(porRef);
+                }
+            }
+        }
+
+        if (socioId is { } sid && sid != Guid.Empty)
+        {
+            const string sqlPorSocio = """
+                SELECT cargo_socio_id AS CargoSocioId,
+                       socio_id AS SocioId,
+                       valor AS ValorCentavos,
+                       pagado AS PagadoCentavos,
+                       estado AS Estado
+                FROM per_cargo_socio
+                WHERE socio_id = @socioId
+                  AND estado IN ('PAGADO', 'PENDIENTE')
+                  AND pagado >= @valorCentavos
+                ORDER BY fecha DESC, cargo_socio_id DESC
+                LIMIT 1;
+                """;
+
+            var porSocio = await tx.Conexion.QuerySingleOrDefaultAsync<FilaCargoSocio>(
+                new CommandDefinition(sqlPorSocio, new { socioId = sid, valorCentavos }, tx.Transaccion, cancellationToken: ct))
+                .ConfigureAwait(false);
+            return MapearCargo(porSocio);
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc />
+    public async Task RestaurarCargoSocio(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cargoSocioId,
+        long nuevoPagadoCentavos,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            UPDATE per_cargo_socio
+            SET pagado = @nuevoPagadoCentavos,
+                estado = 'PENDIENTE'
+            WHERE cargo_socio_id = @cargoSocioId;
+            """;
+
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(sql, new { cargoSocioId, nuevoPagadoCentavos }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<DesembolsoParaAnulacionDatos?> ObtenerDesembolsoParaAnulacion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT d.desembolso_id AS DesembolsoId,
+                   c.credito_id AS CreditoId,
+                   c.numero_operacion AS NumeroOperacion,
+                   c.socio_id AS SocioId,
+                   c.producto_id AS ProductoId,
+                   p.segmento_id AS SegmentoId,
+                   c.estado AS EstadoCredito,
+                   c.estado_cartera AS EstadoCartera,
+                   c.saldo_capital AS SaldoCapitalCentavos,
+                   d.transaccion_id AS TransaccionDesembolsoId,
+                   d.cuenta_ahorro_id AS CuentaAhorroId,
+                   a.estado AS EstadoCuentaAhorro,
+                   a.saldo_contable AS SaldoContableCuentaCentavos,
+                   a.saldo_bloqueado AS SaldoBloqueadoCuentaCentavos,
+                   d.valor_bruto AS ValorBrutoCentavos,
+                   d.valor_neto AS ValorNetoCentavos,
+                   d.fecha AS FechaDesembolso
+            FROM cre_desembolso d
+            JOIN cre_credito c ON c.credito_id = d.credito_id
+            JOIN cre_producto_credito p ON p.producto_id = c.producto_id
+            JOIN aho_cuenta_ahorro a ON a.cuenta_ahorro_id = d.cuenta_ahorro_id
+            WHERE c.credito_id = @creditoId
+            LIMIT 1;
+            """;
+
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaDesembolsoAnulacion>(
+            new CommandDefinition(sql, new { creditoId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return fila is null
+            ? null
+            : new DesembolsoParaAnulacionDatos(
+                fila.DesembolsoId,
+                fila.CreditoId,
+                fila.NumeroOperacion,
+                fila.SocioId,
+                fila.ProductoId,
+                fila.SegmentoId,
+                fila.EstadoCredito,
+                fila.EstadoCartera,
+                fila.SaldoCapitalCentavos,
+                fila.TransaccionDesembolsoId,
+                fila.CuentaAhorroId,
+                fila.EstadoCuentaAhorro,
+                fila.SaldoContableCuentaCentavos,
+                fila.SaldoBloqueadoCuentaCentavos,
+                fila.ValorBrutoCentavos,
+                fila.ValorNetoCentavos,
+                fila.FechaDesembolso);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ContarPagosVigentesCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT COUNT(*)
+            FROM cre_pago_credito p
+            JOIN tes_transaccion t ON t.transaccion_id = p.transaccion_id
+            WHERE p.credito_id = @creditoId
+              AND t.estado = 'V';
+            """;
+
+        return await tx.Conexion.QuerySingleAsync<int>(
+            new CommandDefinition(sql, new { creditoId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<long> ObtenerTotalBloqueadoVigenteCuenta(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cuentaAhorroId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT COALESCE(SUM(valor), 0)
+            FROM aho_bloqueo_ahorro
+            WHERE cuenta_ahorro_id = @cuentaAhorroId
+              AND estado = 'VIGENTE';
+            """;
+
+        return await tx.Conexion.QuerySingleAsync<long>(
+            new CommandDefinition(sql, new { cuentaAhorroId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> ResolverComponenteParaDebitoAnulacion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionDesembolsoId,
+        Guid cuentaAhorroId,
+        long valorNetoCentavos,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sqlMovimientoDesembolso = """
+            SELECT componente_id
+            FROM aho_movimiento_ahorro
+            WHERE transaccion_id = @transaccionDesembolsoId
+              AND cuenta_ahorro_id = @cuentaAhorroId
+              AND naturaleza = 'C'
+            ORDER BY secuencia_movimiento DESC
+            LIMIT 1;
+            """;
+
+        var componenteOriginal = await tx.Conexion.QuerySingleOrDefaultAsync<Guid?>(
+            new CommandDefinition(
+                sqlMovimientoDesembolso,
+                new { transaccionDesembolsoId, cuentaAhorroId },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+
+        if (componenteOriginal is { } compOrig)
+        {
+            var saldoOrig = await ObtenerSaldoActualComponente(tx, cuentaAhorroId, compOrig, ct).ConfigureAwait(false);
+            if (saldoOrig >= valorNetoCentavos)
+            {
+                return compOrig;
+            }
+        }
+
+        const string sqlComponenteConSaldo = """
+            SELECT componente_id
+            FROM aho_saldo_componente
+            WHERE cuenta_ahorro_id = @cuentaAhorroId
+              AND saldo >= @valorNetoCentavos
+            ORDER BY saldo DESC, componente_id ASC
+            LIMIT 1;
+            """;
+
+        return await tx.Conexion.QuerySingleOrDefaultAsync<Guid?>(
+            new CommandDefinition(
+                sqlComponenteConSaldo,
+                new { cuentaAhorroId, valorNetoCentavos },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<BloqueoGarantiaCreditoDatos>> ListarBloqueosGarantiaVigentesPorCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT bloqueo_id AS BloqueoId,
+                   cuenta_ahorro_id AS CuentaAhorroId,
+                   tipo AS Tipo,
+                   valor AS ValorCentavos,
+                   desde AS Desde
+            FROM aho_bloqueo_ahorro
+            WHERE credito_id = @creditoId
+              AND estado = 'VIGENTE'
+              AND tipo IN ('ENCAJE_CREDITO', 'GARANTE')
+              AND cuenta_ahorro_id IS NOT NULL
+            ORDER BY desde ASC, bloqueo_id ASC;
+            """;
+
+        var filas = await tx.Conexion.QueryAsync<FilaBloqueoGarantia>(
+            new CommandDefinition(sql, new { creditoId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return
+        [
+            .. filas.Select(static f => new BloqueoGarantiaCreditoDatos(
+                f.BloqueoId,
+                f.CuentaAhorroId,
+                f.Tipo,
+                f.ValorCentavos,
+                f.Desde)),
+        ];
+    }
+
+    /// <inheritdoc />
+    public async Task LiberarGarantiasYBloqueosDeCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        IReadOnlyList<BloqueoGarantiaCreditoDatos> bloqueos,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+        ArgumentNullException.ThrowIfNull(bloqueos);
+
+        const string sqlLiberarBloqueo = """
+            UPDATE aho_bloqueo_ahorro
+            SET estado = 'LIBERADO',
+                hasta = @hasta
+            WHERE bloqueo_id = @bloqueoId
+              AND estado = 'VIGENTE';
+            """;
+
+        var cuentasAfectadas = new HashSet<Guid>();
+        foreach (var bloqueo in bloqueos)
+        {
+            var hasta = fechaOperativa >= bloqueo.Desde ? fechaOperativa : bloqueo.Desde;
+            await tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    sqlLiberarBloqueo,
+                    new { bloqueoId = bloqueo.BloqueoId, hasta },
+                    tx.Transaccion,
+                    cancellationToken: ct)).ConfigureAwait(false);
+            cuentasAfectadas.Add(bloqueo.CuentaAhorroId);
+        }
+
+        const string sqlRecalcularBloqueado = """
+            UPDATE aho_cuenta_ahorro
+            SET saldo_bloqueado = COALESCE((
+                SELECT SUM(b.valor)
+                FROM aho_bloqueo_ahorro b
+                WHERE b.cuenta_ahorro_id = @cuentaAhorroId
+                  AND b.estado = 'VIGENTE'
+            ), 0)
+            WHERE cuenta_ahorro_id = @cuentaAhorroId;
+            """;
+
+        foreach (var cuentaId in cuentasAfectadas)
+        {
+            await tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    sqlRecalcularBloqueado,
+                    new { cuentaAhorroId = cuentaId },
+                    tx.Transaccion,
+                    cancellationToken: ct)).ConfigureAwait(false);
+        }
+
+        const string sqlCerrarGarantiasReales = """
+            UPDATE cre_credito_garantia
+            SET hasta = CASE WHEN @fechaTexto >= desde THEN @fechaTexto ELSE desde END
+            WHERE credito_id = @creditoId
+              AND hasta IS NULL;
+            """;
+
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sqlCerrarGarantiasReales,
+                new
+                {
+                    creditoId,
+                    fechaTexto = fechaOperativa.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task CancelarCreditoPorAnulacionDesembolso(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            UPDATE cre_credito
+            SET estado = 'CANCELADO',
+                saldo_capital = 0,
+                capital_vencido = 0,
+                dias_mora = 0
+            WHERE credito_id = @creditoId;
+            """;
+
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(sql, new { creditoId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+    }
+
+    private sealed class FilaTransaccionReverso
+    {
+        public Guid TransaccionId { get; init; }
+        public string Comprobante { get; init; } = string.Empty;
+        public Guid? TurnoId { get; init; }
+        public Guid TipoId { get; init; }
+        public string CodigoTipo { get; init; } = string.Empty;
+        public string ModuloTipo { get; init; } = string.Empty;
+        public string NaturalezaTipo { get; init; } = string.Empty;
+        public long AfectaEfectivo { get; init; }
+        public long PermitidaNorma { get; init; }
+        public long RequiereDobleFirma { get; init; }
+        public long MontoDobleFirmaCentavos { get; init; }
+        public Guid? SocioId { get; init; }
+        public Guid? ProveedorId { get; init; }
+        public string? DocumentoSoporte { get; init; }
+        public DateOnly FechaContable { get; init; }
+        public long ValorCentavos { get; init; }
+        public string Estado { get; init; } = string.Empty;
+        public Guid? ReversaDeId { get; init; }
+        public Guid AsientoId { get; init; }
+        public long TieneReversoRegistrado { get; init; }
+    }
+
+    private static CargoSocioEstadoDatos? MapearCargo(FilaCargoSocio? fila) =>
+        fila is null
+            ? null
+            : new CargoSocioEstadoDatos(
+                fila.CargoSocioId,
+                fila.SocioId,
+                fila.ValorCentavos,
+                fila.PagadoCentavos,
+                fila.Estado);
+
+    private sealed class FilaTipoTransaccion
+    {
+        public Guid TipoId { get; init; }
+        public string Codigo { get; init; } = string.Empty;
+        public string Modulo { get; init; } = string.Empty;
+        public string Naturaleza { get; init; } = string.Empty;
+        public bool AfectaEfectivo { get; init; }
+        public bool PermitidaNorma { get; init; }
+        public bool RequiereDobleFirma { get; init; }
+        public Dinero MontoDobleFirma { get; init; }
+    }
+
+    private sealed class FilaMovimientoAhorro
+    {
+        public Guid MovimientoId { get; init; }
+        public Guid TransaccionId { get; init; }
+        public Guid CuentaAhorroId { get; init; }
+        public string EstadoCuenta { get; init; } = string.Empty;
+        public long SaldoContableCuentaCentavos { get; init; }
+        public long SaldoBloqueadoCuentaCentavos { get; init; }
+        public Guid ComponenteId { get; init; }
+        public string Naturaleza { get; init; } = string.Empty;
+        public long ValorCentavos { get; init; }
+        public long SaldoResultanteOriginalCentavos { get; init; }
+        public DateOnly FechaValor { get; init; }
+        public long SecuenciaMovimiento { get; init; }
+    }
+
+    private sealed class FilaPagoCredito
+    {
+        public Guid PagoId { get; init; }
+        public Guid TransaccionId { get; init; }
+        public Guid CreditoId { get; init; }
+        public string EstadoCredito { get; init; } = string.Empty;
+        public long SaldoCapitalCreditoCentavos { get; init; }
+        public long ValorPagoCentavos { get; init; }
+    }
+
+    private sealed class FilaDetallePagoCredito
+    {
+        public Guid PagoDetalleId { get; init; }
+        public Guid CuotaId { get; init; }
+        public Guid? CargoId { get; init; }
+        public string Componente { get; init; } = string.Empty;
+        public long ValorCentavos { get; init; }
+    }
+
+    private sealed class FilaCuotaCredito
+    {
+        public Guid CuotaId { get; init; }
+        public Guid CreditoId { get; init; }
+        public long Numero { get; init; }
+        public DateOnly Vencimiento { get; init; }
+        public long CapitalCentavos { get; init; }
+        public long InteresCentavos { get; init; }
+        public long CapitalPagadoCentavos { get; init; }
+        public long InteresPagadoCentavos { get; init; }
+        public string Estado { get; init; } = string.Empty;
+    }
+
+    private sealed class FilaCargoSocio
+    {
+        public Guid CargoSocioId { get; init; }
+        public Guid? SocioId { get; init; }
+        public long ValorCentavos { get; init; }
+        public long PagadoCentavos { get; init; }
+        public string Estado { get; init; } = string.Empty;
+    }
+
+    private sealed class FilaDesembolsoAnulacion
+    {
+        public Guid DesembolsoId { get; init; }
+        public Guid CreditoId { get; init; }
+        public string NumeroOperacion { get; init; } = string.Empty;
+        public Guid SocioId { get; init; }
+        public Guid ProductoId { get; init; }
+        public Guid SegmentoId { get; init; }
+        public string EstadoCredito { get; init; } = string.Empty;
+        public string EstadoCartera { get; init; } = string.Empty;
+        public long SaldoCapitalCentavos { get; init; }
+        public Guid TransaccionDesembolsoId { get; init; }
+        public Guid CuentaAhorroId { get; init; }
+        public string EstadoCuentaAhorro { get; init; } = string.Empty;
+        public long SaldoContableCuentaCentavos { get; init; }
+        public long SaldoBloqueadoCuentaCentavos { get; init; }
+        public long ValorBrutoCentavos { get; init; }
+        public long ValorNetoCentavos { get; init; }
+        public DateOnly FechaDesembolso { get; init; }
+    }
+
+    private sealed class FilaBloqueoGarantia
+    {
+        public Guid BloqueoId { get; init; }
+        public Guid CuentaAhorroId { get; init; }
+        public string Tipo { get; init; } = string.Empty;
+        public long ValorCentavos { get; init; }
+        public DateOnly Desde { get; init; }
+    }
+}

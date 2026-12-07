@@ -54,7 +54,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
             "SELECT fuente, fecha_version FROM pla_lista_control WHERE lista_id = @id;",
             new { id = id.ToString("D") });
         Assert.Equal(("Lista consolidada ONU", "2026-11-25"), fila);
-        Assert.Equal(new Conteos(1, 0, 3), Contar(conexion));
+        Assert.Equal(new Conteos(5, 4, 3), Contar(conexion));
         AssertBitacora(conexion, "pla_lista_control", id, oficial.SesionId);
     }
 
@@ -84,7 +84,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
             "SELECT dimension, descripcion, peso, metodologia_version FROM pla_factor_riesgo WHERE factor_id = @id;",
             new { id = id.ToString("D") });
         Assert.Equal((dimension, "Factor de la matriz de riesgo", pesoMillonesimas, (long)metodologiaVersion), fila);
-        Assert.Equal(new Conteos(0, 1, 3), Contar(conexion));
+        Assert.Equal(new Conteos(4, 5, 3), Contar(conexion));
         AssertBitacora(conexion, "pla_factor_riesgo", id, oficial.SesionId);
     }
 
@@ -107,7 +107,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
             "SELECT codigo, descripcion, tipologia FROM pla_senal_alerta WHERE senal_id = @id;",
             new { id = id.ToString("D") });
         Assert.Equal(("PERFIL_INUSUAL", "Operación fuera del perfil declarado", "Perfil transaccional"), fila);
-        Assert.Equal(new Conteos(0, 0, 4), Contar(conexion));
+        Assert.Equal(new Conteos(4, 4, 4), Contar(conexion));
         AssertBitacora(conexion, "pla_senal_alerta", id, oficial.SesionId);
     }
 
@@ -128,7 +128,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
             ExigirExito(await servicio.Mantener(Comando(elemento), ct));
         }
 
-        Assert.Equal(new Conteos(2, 2, 3), Contar(conexion));
+        Assert.Equal(new Conteos(6, 6, 3), Contar(conexion));
         AssertCadenaIntegra(conexion);
     }
 
@@ -201,7 +201,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
             ExigirError("E-COM-IDEMPOTENCIA-CONFLICTO", await servicio.Mantener(alterado, ct));
         }
 
-        Assert.Equal(new Conteos(1, 1, 4), Contar(conexion));
+        Assert.Equal(new Conteos(5, 5, 4), Contar(conexion));
         AssertCadenaIntegra(conexion);
     }
 
@@ -221,7 +221,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
 
         ExigirError("E-PLA-SENAL-DUPLICADA", await servicio.Mantener(comando, ct));
 
-        Assert.Equal(new Conteos(0, 0, 3), Contar(conexion));
+        Assert.Equal(new Conteos(4, 4, 3), Contar(conexion));
         Assert.Equal(0L, ContarComandos(conexion, comando.ComandoId));
         AssertCadenaIntegra(conexion);
     }
@@ -240,7 +240,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
 
         ExigirError("E-PLA-SENAL-DUPLICADA", await servicio.Mantener(Comando(senal), ct));
 
-        Assert.Equal(new Conteos(0, 0, 4), Contar(conexion));
+        Assert.Equal(new Conteos(4, 4, 4), Contar(conexion));
     }
 
     [Fact]
@@ -285,13 +285,13 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
             ExigirError(codigo, await servicio.Mantener(new MantenerElementoDeLavadoComando(comandoId, elemento), ct));
         }
 
-        Assert.Equal(new Conteos(0, 0, 3), Contar(conexion));
+        Assert.Equal(new Conteos(4, 4, 3), Contar(conexion));
         Assert.Equal(0L, ContarEventosPla(conexion));
         Assert.Equal(0L, ContarComandos(conexion, comandoId));
         AssertCadenaIntegra(conexion);
 
         ExigirExito(await servicio.Mantener(new MantenerElementoDeLavadoComando(comandoId, lista), ct));
-        Assert.Equal(new Conteos(1, 0, 3), Contar(conexion));
+        Assert.Equal(new Conteos(5, 4, 3), Contar(conexion));
     }
 
     [Fact]
@@ -309,7 +309,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         ExigirError("E-COM-COMANDO-ID", await servicio.Mantener(
             new MantenerElementoDeLavadoComando(Guid.Empty, ElementoValido("LISTA")), ct));
 
-        Assert.Equal(new Conteos(0, 0, 3), Contar(conexion));
+        Assert.Equal(new Conteos(4, 4, 3), Contar(conexion));
     }
 
     [Fact]
@@ -328,7 +328,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
             ExigirError("E-SEG-SESION", await servicio.Mantener(comando, ct));
         }
 
-        Assert.Equal(new Conteos(0, 0, 3), Contar(conexion));
+        Assert.Equal(new Conteos(4, 4, 3), Contar(conexion));
     }
 
     [Theory]
@@ -351,7 +351,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
             Assert.Equal(0L, ContarComandos(conexion, comando.ComandoId));
         }
 
-        Assert.Equal(new Conteos(0, 0, 3), Contar(conexion));
+        Assert.Equal(new Conteos(4, 4, 3), Contar(conexion));
         AssertCadenaIntegra(conexion);
     }
 
@@ -416,7 +416,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         await InvocarConRechazo(grpc, Solicitud(NuevoId(), "lista_control", Lista("25/11/2026")), llamada, "E-PLA-LISTA-VERSION");
         await InvocarConRechazo(grpc, Solicitud(NuevoId(), "factor_riesgo", Factor(0)), llamada, "E-PLA-FACTOR-DIMENSION");
 
-        Assert.Equal(new Conteos(1, 4, 4), Contar(conexion));
+        Assert.Equal(new Conteos(5, 8, 4), Contar(conexion));
         AssertCadenaIntegra(conexion);
     }
 

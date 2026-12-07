@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaFactoresRiesgo"
+             x:DataType="pan:PantallaFactoresRiesgoViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Factores de riesgo"
+                               RutaNavegacion="Inicio › Administración › Sistema › Factores de riesgo"
+                               Subtitulo="Registre un factor de la metodología de prevención de lavado." />
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="16">
+          <TextBlock Text="Datos del factor" Classes="encabezado-tarjeta" />
+          <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="200" ColumnSpacing="16" RowSpacing="12"
+                                         IsEnabled="{Binding PuedeEditar}">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Dimensión *" Classes="etiqueta-campo" />
+              <ComboBox x:Name="DimensionFactor" ItemsSource="{Binding Dimensiones}" SelectedItem="{Binding Dimension, Mode=TwoWay}"
+                        AutomationProperties.Name="Dimensión del factor" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:DimensionD11"><TextBlock Text="{Binding Etiqueta}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Peso en millonésimas *" Classes="etiqueta-campo" />
+              <TextBox x:Name="PesoFactor" Text="{Binding Peso, Mode=TwoWay}" MaxLength="20"
+                       AutomationProperties.Name="Peso del factor en millonésimas" />
+              <TextBlock Text="Ingrese un entero de 1 a 999999999." Classes="ayuda-campo" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Versión de metodología *" Classes="etiqueta-campo" />
+              <TextBox x:Name="VersionMetodologia" Text="{Binding VersionMetodologia, Mode=TwoWay}" MaxLength="20"
+                       AutomationProperties.Name="Versión de la metodología" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+          <StackPanel Spacing="4" IsEnabled="{Binding PuedeEditar}">
+            <TextBlock Text="Descripción *" Classes="etiqueta-campo" />
+            <TextBox x:Name="DescripcionFactor" Text="{Binding Descripcion, Mode=TwoWay}" MaxLength="2000"
+                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="76" AutomationProperties.Name="Descripción del factor" />
+          </StackPanel>
+          <WrapPanel HorizontalAlignment="Right">
+            <Button x:Name="RegistrarFactor" Classes="boton-primario" Content="Registrar factor"
+                    IsEnabled="{Binding PuedeEditar}" Command="{Binding RegistrarCommand}" />
+          </WrapPanel>
+          <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+          <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

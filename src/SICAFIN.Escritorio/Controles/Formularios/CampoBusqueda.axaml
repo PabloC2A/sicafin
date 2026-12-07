@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Controles.Formularios.CampoBusqueda"
              x:Name="Raiz">
   <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
@@ -12,10 +13,11 @@
              MaxLength="{Binding #Raiz.LongitudMaxima}"
              PlaceholderText="{Binding #Raiz.MarcadorPosicion}">
       <TextBox.InnerLeftContent>
-        <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Buscar}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+        <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Buscar}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                   Width="18"
                   Height="18"
                   Foreground="{DynamicResource ColorTextoSecundario}"
+                  IsVisible="{Binding !#BotonBuscar.IsVisible}"
                   Margin="10,0,0,0" />
       </TextBox.InnerLeftContent>
     </TextBox>
@@ -27,7 +29,7 @@
             ToolTip.Tip="Buscar"
             Command="{Binding #Raiz.ComandoBuscar}"
             CommandParameter="{Binding #Raiz.TextoBusqueda}">
-      <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Buscar}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+      <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Buscar}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                 Width="18"
                 Height="18" />
     </Button>
@@ -38,7 +40,7 @@
             AutomationProperties.HelpText="Borra el texto y vuelve a mostrar todos los resultados"
             ToolTip.Tip="Limpiar"
             Click="AlLimpiar">
-      <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Cerrar}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+      <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Cerrar}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                 Width="18"
                 Height="18" />
     </Button>

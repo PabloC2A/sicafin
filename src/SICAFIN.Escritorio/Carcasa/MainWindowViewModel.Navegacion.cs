@@ -1,0 +1,159 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Escritorio.Controles.Primitivos;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Pantallas;
+
+namespace SICAFIN.Escritorio;
+
+public sealed partial class MainWindowViewModel
+{
+    /// <summary>Pantallas autorizadas visibles para navegación según estado de autenticación y permisos.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarSesionSinModulos))]
+    [NotifyPropertyChangedFor(nameof(PantallasBarraLateral), nameof(TienePantallasBarraLateral))]
+    [NotifyPropertyChangedFor(nameof(PantallasMenuInstitucion), nameof(TieneMenuInstitucion))]
+    [NotifyPropertyChangedFor(nameof(PantallasMenuContabilidad), nameof(TieneMenuContabilidad))]
+    [NotifyPropertyChangedFor(nameof(PantallasAdminSeguridad), nameof(PantallasAdminOrganizacion), nameof(PantallasAdminSistema), nameof(PantallasAdminProductos), nameof(TieneMenuAdministracion))]
+    public partial IReadOnlyList<IPantalla> Pantallas { get; set; } = [];
+
+    /// <summary>Contador incremental que notifica cambios de menú al actualizar pantallas autorizadas.</summary>
+    [ObservableProperty]
+    public partial int VersionMenu { get; private set; }
+
+    partial void OnPantallasChanged(IReadOnlyList<IPantalla> value)
+    {
+        SeccionAbierta = null;
+        VersionMenu++;
+    }
+
+    /// <summary>Pantallas operativas mostradas en el menú principal de la barra lateral.</summary>
+    public IReadOnlyList<IPantalla> PantallasBarraLateral =>
+        EstaAutenticado
+            ? [.. Pantallas.Where(EsPantallaOperativaLateral)]
+            : Pantallas;
+
+    /// <summary>Indica si existen pantallas operativas para mostrar el encabezado del menú lateral.</summary>
+    public bool TienePantallasBarraLateral => PantallasBarraLateral.Count > 0;
+
+    /// <summary>Pantallas operativas accesibles bajo el menú desplegable Institución.</summary>
+    public IReadOnlyList<IPantalla> PantallasMenuInstitucion =>
+        [.. Pantallas.Where(p => p is PantallaSociosViewModel or PantallaConsentimientoViewModel
+                or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel)
+            .OrderBy(p => p switch
+            {
+                PantallaRegistroOrganoViewModel => 1,
+                PantallaRegistroSesionViewModel => 2,
+                PantallaAdoptarResolucionViewModel => 3,
+                _ => 0,
+            })];
+
+    /// <summary>Indica si el menú Institución de la barra superior tiene accesos autorizados.</summary>
+    public bool TieneMenuInstitucion => PantallasMenuInstitucion.Count > 0;
+
+    /// <summary>Indica si la pantalla activa pertenece al módulo Institución.</summary>
+    public bool EsModuloInstitucion =>
+        PantallaActiva is { } activa && PantallasMenuInstitucion.Contains(activa);
+
+    /// <summary>Pantallas del módulo Contabilidad accesibles desde la barra superior.</summary>
+    public IReadOnlyList<IPantalla> PantallasMenuContabilidad =>
+        [.. Pantallas.Where(p => p is PantallaContabilidadViewModel)];
+
+    /// <summary>Indica si el menú Contabilidad de la barra superior tiene accesos autorizados.</summary>
+    public bool TieneMenuContabilidad => PantallasMenuContabilidad.Count > 0;
+
+    /// <summary>Indica si la pantalla activa pertenece al módulo Contabilidad.</summary>
+    public bool EsModuloContabilidad =>
+        PantallaActiva is { } activa && PantallasMenuContabilidad.Contains(activa);
+
+    /// <summary>Pantallas de seguridad agrupadas bajo Administración en la barra superior.</summary>
+    public IReadOnlyList<IPantalla> PantallasAdminSeguridad =>
+        [.. Pantallas.Where(p => p is PantallaUsuariosViewModel or PantallaCrearRolViewModel or PantallaSuplenciaViewModel)
+            .OrderBy(p => p is PantallaUsuariosViewModel ? 0 : p is PantallaCrearRolViewModel ? 1 : 2)];
+
+    /// <summary>Pantallas de organización agrupadas bajo Administración en la barra superior.</summary>
+    public IReadOnlyList<IPantalla> PantallasAdminOrganizacion =>
+        [.. Pantallas.Where(p => p is PantallaInstitucionViewModel or PantallaCajasViewModel)
+            .OrderBy(p => p is PantallaInstitucionViewModel ? 0 : 1)];
+
+    /// <summary>Opciones de Sistema dentro de Administración, en orden de presentación.</summary>
+    public IReadOnlyList<IPantalla> PantallasAdminSistema =>
+        [.. Pantallas.Where(p => p is PantallaTiposTransaccionViewModel
+                or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
+                or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel)
+            .OrderBy(p => p switch
+            {
+                PantallaTiposTransaccionViewModel => 1,
+                PantallaCatalogosExternosViewModel => 2,
+                PantallaCargarCatalogoViewModel => 3,
+                PantallaListasControlViewModel => 5,
+                PantallaFactoresRiesgoViewModel => 6,
+                PantallaSenalesAlertaViewModel => 7,
+                _ => 4,
+            })];
+
+    /// <summary>Pantallas de normas y productos agrupadas bajo Administración en la barra superior.</summary>
+    public IReadOnlyList<IPantalla> PantallasAdminProductos =>
+        [.. Pantallas.Where(p => p is PantallaNormativaViewModel)];
+
+    /// <summary>Indica si el menú Administración de la barra superior tiene accesos autorizados.</summary>
+    public bool TieneMenuAdministracion =>
+        PantallasAdminSeguridad.Count > 0
+        || PantallasAdminOrganizacion.Count > 0
+        || PantallasAdminSistema.Count > 0
+        || PantallasAdminProductos.Count > 0;
+
+    /// <summary>Indica si la pantalla activa pertenece al módulo Administración.</summary>
+    public bool EsModuloAdministracion => PantallaActiva is { } activa
+        && (PantallasAdminSeguridad.Contains(activa) || PantallasAdminOrganizacion.Contains(activa)
+            || PantallasAdminSistema.Contains(activa) || PantallasAdminProductos.Contains(activa));
+
+    private static bool EsPantallaOperativaLateral(IPantalla pantalla) =>
+        pantalla is not (PantallaAdministracionViewModel or PantallaSociosViewModel
+            or PantallaConsentimientoViewModel or PantallaAdoptarResolucionViewModel
+            or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel
+            or PantallaUsuariosViewModel or PantallaCrearRolViewModel or PantallaSuplenciaViewModel
+            or PantallaInstitucionViewModel or PantallaCajasViewModel or PantallaTiposTransaccionViewModel
+            or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
+            or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel
+            or PantallaConsultarTraduccionViewModel or PantallaContabilidadViewModel or PantallaNormativaViewModel);
+
+    /// <summary>Indica si la barra lateral está contraída a modo compacto.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BarraLateralExpandida), nameof(AnchoBarraLateral), nameof(TextoAlternarBarraLateral), nameof(IconoAlternarBarraLateral))]
+    public partial bool BarraLateralColapsada { get; set; }
+
+    /// <summary>Indica si la barra lateral muestra los rótulos completos.</summary>
+    public bool BarraLateralExpandida => !BarraLateralColapsada;
+
+    /// <summary>Ancho visual actual de la barra lateral según su estado.</summary>
+    public double AnchoBarraLateral => BarraLateralColapsada ? 64 : 240;
+
+    /// <summary>Etiqueta accesible del botón para alternar el panel lateral.</summary>
+    public string TextoAlternarBarraLateral => BarraLateralColapsada ? "Expandir menú lateral" : "Contraer menú lateral";
+
+    /// <summary>Icono contextual para alternar la barra lateral.</summary>
+    public IconoSicafin IconoAlternarBarraLateral => BarraLateralColapsada ? IconoSicafin.PanelExpandir : IconoSicafin.Menu;
+
+    /// <summary>Título visible de la pantalla activa en la barra superior.</summary>
+    public string TituloPantallaActiva => PantallaActiva?.Titulo ?? "SICAFIN";
+
+    /// <summary>Nombre del módulo al que pertenece la pantalla activa.</summary>
+    public string ModuloPantallaActiva => PantallaActiva?.Modulo ?? "Sistema financiero";
+
+    /// <summary>Alterna entre barra lateral expandida y compacta.</summary>
+    [RelayCommand]
+    private void AlternarBarraLateral() => BarraLateralColapsada = !BarraLateralColapsada;
+
+    /// <summary>Activa la pantalla seleccionada en la región de contenido.</summary>
+    [RelayCommand]
+    private void AbrirPantalla(IPantalla? pantalla)
+    {
+        if (pantalla is not null && (Pantallas.Contains(pantalla) || (!EstaAutenticado && _todasLasPantallas.Contains(pantalla))))
+        {
+            SeccionAbierta = null;
+            PantallaActiva = pantalla;
+        }
+    }
+
+}

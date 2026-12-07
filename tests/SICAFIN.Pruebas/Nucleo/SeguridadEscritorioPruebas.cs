@@ -1,0 +1,702 @@
+﻿using System.Buffers.Binary;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Google.Protobuf;
+using Material.Icons;
+using Material.Icons.Avalonia;
+using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles.Dialogos;
+using SICAFIN.Escritorio.Controles.Diseno;
+using SICAFIN.Escritorio.Controles.Formularios;
+using SICAFIN.Escritorio.Controles.Primitivos;
+using SICAFIN.Escritorio.Controles.Tablas;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
+using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Pruebas.Comun;
+
+namespace SICAFIN.Pruebas.Nucleo;
+
+[Trait("Categoria", "Escritorio")]
+[Trait("Historia", "U-00")]
+public sealed class SeguridadEscritorioPruebas
+{
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public async Task GrillaCamposAdaptativa_DistribuyeDosColumnasYColapsaBajoAnchoLimite()
+    {
+        await SesionAvalonia.Ejecutar(() =>
+        {
+            var grilla = new GrillaCamposAdaptativa { AnchoColapso = 600, ColumnasMaximas = 2 };
+            grilla.Children.Add(new TextBlock { Text = "Uno" });
+            grilla.Children.Add(new TextBlock { Text = "Dos" });
+
+            var ventana = new Window { Width = 900, Height = 300, Content = grilla };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(2, grilla.ColumnDefinitions.Count);
+
+                ventana.Width = 420;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Single(grilla.ColumnDefinitions);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public async Task CampoContrasenia_AlternaVisibilidadCambioIconoYOcultaAlVaciarTexto()
+    {
+        await SesionAvalonia.Ejecutar(() =>
+        {
+            var campo = new CampoContrasenia { Texto = "ClaveSegura123" };
+            var ventana = new Window { Width = 500, Height = 180, Content = campo };
+
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var entrada = Assert.IsType<TextBox>(campo.FindControl<TextBox>("EntradaContrasenia"));
+                var icono = Assert.IsType<MaterialIcon>(campo.FindControl<MaterialIcon>("IconoRevelar"));
+
+                Assert.Equal('•', entrada.PasswordChar);
+                Assert.Equal(MaterialIconKind.EyeOutline, icono.Kind);
+
+                campo.Revelada = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal('\0', entrada.PasswordChar);
+                Assert.Equal(MaterialIconKind.EyeOffOutline, icono.Kind);
+
+                campo.Texto = string.Empty;
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(campo.Revelada);
+                Assert.Equal('•', entrada.PasswordChar);
+                Assert.Equal(MaterialIconKind.EyeOutline, icono.Kind);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public async Task PantallasSeguridad_RenderizanControlesInstitucionalesYConservanComandos()
+    {
+        using var manejador = new SocketsHttpHandler();
+        using var canal = new CanalServicio(manejador);
+
+        await SesionAvalonia.Ejecutar(() =>
+        {
+            using var usuariosVm = new PantallaUsuariosViewModel(canal);
+            var vistaUsuarios = new PantallaUsuarios { DataContext = usuariosVm };
+            using var crearRolVm = new PantallaCrearRolViewModel(canal);
+            var vistaCrearRol = new PantallaCrearRol { DataContext = crearRolVm };
+            using var suplenciaVm = new PantallaSuplenciaViewModel(canal);
+            var vistaSuplencia = new PantallaSuplencia { DataContext = suplenciaVm };
+
+            var ventana = new Window { Width = 1200, Height = 860 };
+            try
+            {
+                ventana.Content = vistaUsuarios;
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var encabezadoUsuarios = Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<EncabezadoPagina>());
+                Assert.Equal("Usuarios del sistema", encabezadoUsuarios.Titulo);
+                Assert.Contains(vistaUsuarios.GetLogicalDescendants().OfType<TextBlock>(),
+                    texto => texto.Text == "Cuentas creadas en esta sesión");
+                Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
+                Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<BarraFiltros>());
+                var tablaUsuarios = Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<TablaEstandar>());
+                Assert.False(tablaUsuarios.IsVisible);
+                const string usuarioId = "9c87f77b-deed-55a2-ac01-f70f80e03581";
+                usuariosVm.UsuarioSeleccionado = new FilaUsuarioTabla(usuarioId, "cuenta.prueba", null, string.Empty, null, "Activo", true, false);
+                Dispatcher.UIThread.RunJobs();
+                var idUsuario = Assert.IsType<SelectableTextBlock>(vistaUsuarios.FindControl<SelectableTextBlock>("IdentificadorUsuarioSeleccionado"));
+                Assert.Equal(usuarioId, idUsuario.Text);
+                Assert.True(idUsuario.IsEffectivelyVisible);
+                Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<PaginacionControl>());
+                Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<EstadoVacio>());
+                Assert.IsType<Button>(vistaUsuarios.FindControl<Button>("BotonPrepararDesbloqueo"));
+                Assert.IsType<Button>(vistaUsuarios.FindControl<Button>("BotonPrepararBaja"));
+
+                ventana.Content = vistaCrearRol;
+                Dispatcher.UIThread.RunJobs();
+
+                var encabezadoRol = Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<EncabezadoPagina>());
+                Assert.Equal("Roles y permisos", encabezadoRol.Titulo);
+                Assert.Contains(vistaCrearRol.GetLogicalDescendants().OfType<TextBlock>(),
+                    texto => texto.Text == "Perfiles creados en esta sesión");
+                Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
+                Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<PaginacionControl>());
+                Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<EstadoVacio>());
+                Assert.False(crearRolVm.MostrarFormulario);
+                crearRolVm.AlternarFormularioCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(crearRolVm.MostrarFormulario);
+                Assert.Same(crearRolVm.CrearCommand, Assert.IsType<Button>(vistaCrearRol.FindControl<Button>("BotonCrearRol")).Command);
+                Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<EtiquetaIcono>());
+
+                ventana.Content = vistaSuplencia;
+                Dispatcher.UIThread.RunJobs();
+
+                var encabezadoSuplencia = Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<EncabezadoPagina>());
+                Assert.Equal("Suplencia de cumplimiento", encabezadoSuplencia.Titulo);
+                Assert.Contains(vistaSuplencia.GetLogicalDescendants().OfType<TextBlock>(),
+                    texto => texto.Text == "Suplencias registradas en esta sesión");
+                Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<TablaEstandar>());
+                Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<PaginacionControl>());
+                Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<EstadoVacio>());
+                Assert.IsAssignableFrom<CalendarDatePicker>(vistaSuplencia.FindControl<Control>("SelectorDesde"));
+                Assert.IsAssignableFrom<CalendarDatePicker>(vistaSuplencia.FindControl<Control>("SelectorHasta"));
+                Assert.Same(suplenciaVm.RegistrarCommand, Assert.IsType<Button>(vistaSuplencia.FindControl<Button>("BotonRegistrarSuplencia")).Command);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task ModalSuplencia_CubreLaVentanaCompletaYBloqueaAmbasBarras() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var manejador = new SocketsHttpHandler();
+            using var canal = new CanalServicio(manejador);
+            using var suplencia = new PantallaSuplenciaViewModel(canal);
+            using var principal = new MainWindowViewModel
+            {
+                PantallaActiva = suplencia,
+                Pantallas = [suplencia],
+                EstaAutenticado = true,
+                UsuarioAutenticado = "usuario.prueba",
+            };
+            var ventana = new MainWindow { DataContext = principal, Width = 1200, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var modal = Assert.IsType<CapaDialogo>(ventana.FindControl<CapaDialogo>("ModalCerrarSuplencia"));
+                var lateral = Assert.IsAssignableFrom<Control>(ventana.FindControl<Control>("BarraLateralPrincipal"));
+                var superior = Assert.IsAssignableFrom<Control>(ventana.FindControl<Control>("BarraSuperiorPrincipal"));
+                Assert.False(modal.IsVisible);
+                Assert.True(lateral.IsEffectivelyEnabled);
+                Assert.True(superior.IsEffectivelyEnabled);
+                var menu = Assert.IsType<Button>(superior.FindControl<Button>("MenuAdministracion"));
+                var superficieMenu = Assert.Single(menu.GetVisualDescendants().OfType<ContentPresenter>(),
+                    p => p.Name == "PART_ContentPresenter" && ReferenceEquals(p.TemplatedParent, menu));
+                var colorMenu = Assert.IsAssignableFrom<ISolidColorBrush>(superficieMenu.Background).Color;
+                var opacidadMenu = menu.Opacity;
+
+                suplencia.CambiarUsuario(Guid.CreateVersion7());
+                suplencia.EstablecerAutorizacion(esRepresentante: true, esAdministrador: false);
+                suplencia.AbrirCierreCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(modal.IsVisible);
+                Assert.Equal(ventana.ClientSize, modal.Bounds.Size);
+                Assert.False(lateral.IsEffectivelyEnabled);
+                Assert.False(superior.IsEffectivelyEnabled);
+                Assert.Equal(colorMenu, Assert.IsAssignableFrom<ISolidColorBrush>(superficieMenu.Background).Color);
+                Assert.Equal(opacidadMenu, menu.Opacity);
+
+                var formulario = Assert.IsType<DialogoCierreSuplencia>(ventana.FindControl<DialogoCierreSuplencia>("FormularioCierreSuplencia"));
+                var dialogo = Assert.IsType<DialogoFormulario>(formulario.FindControl<DialogoFormulario>("DialogoCerrarSuplencia"));
+                Assert.Same(suplencia.CerrarCommand, formulario.FindControl<Button>("BotonCerrarSuplencia")!.Command);
+                var selector = Assert.IsAssignableFrom<CalendarDatePicker>(formulario.FindControl<Control>("SelectorFechaCierre"));
+                Assert.Equal("dd/MM/yyyy", selector.CustomDateFormatString);
+                selector.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, new DateTime(2026, 12, 3));
+                Assert.Equal(new DateOnly(2026, 12, 3), DateOnly.FromDateTime(suplencia.FechaCierre!.Value.Date));
+
+                dialogo.ComandoCancelar!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(modal.IsVisible);
+                Assert.True(lateral.IsEffectivelyEnabled);
+                Assert.True(superior.IsEffectivelyEnabled);
+                Assert.Null(suplencia.FechaCierre);
+
+                using var usuarios = new PantallaUsuariosViewModel(canal);
+                principal.PantallaActiva = usuarios;
+                usuarios.AbrirFormularioNuevoUsuarioCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                var alta = Assert.IsAssignableFrom<Control>(ventana.FindControl<Control>("ModalNuevoUsuario"));
+                Assert.True(alta.IsVisible);
+                Assert.Equal(ventana.ClientSize, alta.Bounds.Size);
+                Assert.False(lateral.IsEffectivelyEnabled);
+                var formularioAlta = Assert.IsType<DialogoNuevoUsuario>(ventana.FindControl<DialogoNuevoUsuario>("FormularioNuevoUsuario"));
+                var campoClave = Assert.IsType<CampoContrasenia>(formularioAlta.FindControl<CampoContrasenia>("CampoClaveInicial"));
+                usuarios.ContraseniaInicial = "ClaveTemporal2026";
+                Assert.Equal("ClaveTemporal2026", campoClave.Texto);
+                var fechaAlta = Assert.IsAssignableFrom<CalendarDatePicker>(formularioAlta.FindControl<Control>("CampoFechaAlta"));
+                fechaAlta.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, new DateTime(2026, 12, 3));
+                Assert.Equal("2026-12-03", usuarios.FechaAlta);
+                Assert.Same(usuarios.CrearUsuarioCommand, formularioAlta.FindControl<Button>("BotonCrearUsuario")!.Command);
+
+                usuarios.CerrarFormularioNuevoUsuarioCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(alta.IsVisible);
+                Assert.True(lateral.IsEffectivelyEnabled);
+
+                usuarios.AbrirPanelRolesCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                var panel = Assert.IsType<CapaDialogo>(ventana.FindControl<CapaDialogo>("PanelRolesUsuario"));
+                var superficie = Assert.IsType<SuperficieModal>(ventana.FindControl<SuperficieModal>("SuperficieRolesUsuario"));
+                var roles = Assert.IsType<PanelRolesUsuario>(ventana.FindControl<PanelRolesUsuario>("FormularioRolesUsuario"));
+                Assert.True(panel.IsVisible);
+                Assert.True(panel.Lateral);
+                Assert.Equal(ventana.ClientSize, panel.Bounds.Size);
+                Assert.False(superior.IsEffectivelyEnabled);
+                Assert.Equal(panel.Bounds.Width, superficie.Bounds.Right, precision: 1);
+                Assert.InRange(superficie.Bounds.Width, 1, 560);
+                Assert.Single(Assert.Single(roles.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>()).ColumnDefinitions);
+                ventana.Width = 1024;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(ventana.ClientSize, panel.Bounds.Size);
+                Assert.Equal(panel.Bounds.Width, superficie.Bounds.Right, precision: 1);
+                Assert.Same(usuarios.AsignarRolCommand, roles.FindControl<Button>("BotonAsignarRol")!.Command);
+                Assert.Same(usuarios.RetirarRolCommand, roles.FindControl<Button>("BotonRetirarRol")!.Command);
+                usuarios.CerrarPanelRolesCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(panel.IsVisible);
+                Assert.True(superior.IsEffectivelyEnabled);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task CampoFecha_InsertaSeparadoresYRechazaLetras() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var selector = new CampoFecha();
+            var ventana = new Window { Content = selector };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var entrada = Assert.Single(selector.GetVisualDescendants().OfType<TextBox>(), c => c.Name == "PART_TextBox");
+                entrada.Focus();
+                foreach (var caracter in "03x1220267")
+                {
+                    entrada.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = caracter.ToString() });
+                    Dispatcher.UIThread.RunJobs();
+                }
+
+                Assert.Equal("03/12/2026", entrada.Text);
+                entrada.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(new DateTime(2026, 12, 3), selector.SelectedDate);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public async Task BarraSuperiorYBarraLateral_SeparanSeguridadYAdministracionDelMenuLateral()
+    {
+        using var composicion = new Composicion(new SocketsHttpHandler());
+        var modelo = composicion.ModeloPrincipal;
+        var pantallas = composicion.Catalogo.Pantallas
+            .Where(p => p is not PantallaAdministracionViewModel)
+            .ToArray();
+        modelo.Pantallas = pantallas;
+        modelo.EstaAutenticado = true;
+        var usuariosVm = Assert.Single(pantallas.OfType<PantallaUsuariosViewModel>());
+        modelo.PantallaActiva = usuariosVm;
+
+        Assert.Empty(modelo.PantallasBarraLateral);
+        Assert.Contains(modelo.PantallasMenuInstitucion, p => p is PantallaSociosViewModel);
+        Assert.Contains(modelo.PantallasMenuInstitucion, p => p is PantallaConsentimientoViewModel);
+
+        await SesionAvalonia.Ejecutar(() =>
+        {
+            var ventana = composicion.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var barraSuperior = Assert.Single(ventana.GetLogicalDescendants().OfType<BarraSuperior>());
+                var menuAdmin = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuAdministracion"));
+                Assert.True(menuAdmin.IsVisible);
+                Assert.Contains("activo", menuAdmin.Classes);
+                Assert.True(modelo.EsModuloAdministracion);
+                Assert.False(modelo.EsModuloInstitucion);
+
+                var flyout = Assert.IsType<MenuFlyout>(menuAdmin.Flyout);
+                var accesos = flyout.Items.OfType<MenuItem>().ToArray();
+                Assert.Equal(["Usuarios", "Organización", "Sistema", "Productos"],
+                    accesos.Select(item => Assert.IsType<EtiquetaIcono>(item.Header).Texto));
+                void AbrirMenu(MenuItem item)
+                {
+                    item.Command!.Execute(item.CommandParameter);
+                    Dispatcher.UIThread.RunJobs();
+                }
+
+                void AbrirTarjeta(string titulo)
+                {
+                    var boton = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(),
+                        b => b.IsEffectivelyVisible && b.CommandParameter is AccesoSeccion acceso && acceso.Titulo == titulo);
+                    Assert.Equal(2, boton.GetVisualDescendants()
+                        .OfType<Material.Icons.Avalonia.MaterialIcon>().Count());
+                    boton.Command!.Execute(boton.CommandParameter);
+                    Dispatcher.UIThread.RunJobs();
+                }
+
+                AbrirMenu(Assert.Single(accesos[0].Items.OfType<MenuItem>(),
+                    item => item.Header is EtiquetaIcono { Texto: "Ver Usuarios" }));
+                Assert.Contains(modelo.SeccionAbierta!.Accesos, a => a.Titulo == "Roles y permisos");
+                var submenuSistema = accesos[2].Items.OfType<MenuItem>().ToArray();
+                var submenuCatalogos = Assert.Single(submenuSistema,
+                    item => item.Header is EtiquetaIcono { Texto: "Catálogos" });
+                Assert.Contains(submenuCatalogos.Items.OfType<MenuItem>(),
+                    item => item.Header is EtiquetaIcono { Texto: "Consultar traducción de códigos" });
+                AbrirMenu(Assert.Single(submenuSistema, item => item.Header is EtiquetaIcono { Texto: "Ver Sistema" }));
+                Assert.Equal("Sistema", modelo.SeccionAbierta?.Titulo);
+                var opcionesSistema = modelo.SeccionAbierta!.Accesos;
+                Assert.Contains(opcionesSistema, acceso => acceso.Titulo == "Listas de control");
+                Assert.Contains(opcionesSistema, acceso => acceso.Titulo == "Factores de riesgo");
+                Assert.Contains(opcionesSistema, acceso => acceso.Titulo == "Señales de alerta");
+                AbrirTarjeta("Catálogos");
+                Assert.Equal(["Catálogos externos", "Cargar catálogo externo", "Consultar traducción de códigos"],
+                    modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
+                AbrirTarjeta("Catálogos externos");
+                Assert.Equal("Catálogos externos", modelo.PantallaActiva?.Titulo);
+                Assert.DoesNotContain(ventana.GetVisualDescendants().OfType<ItemsControl>(),
+                    control => control.Name == "OpcionesAdministracion");
+
+                var menuInstitucion = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuInstitucion"));
+                var gruposInstitucion = Assert.IsType<MenuFlyout>(menuInstitucion.Flyout).Items.OfType<MenuItem>().ToArray();
+                Assert.Equal(["Socios", "Gobierno"],
+                    gruposInstitucion.Select(item => Assert.IsType<EtiquetaIcono>(item.Header).Texto));
+                void AbrirPortada(MenuItem grupo, string titulo) =>
+                    AbrirMenu(grupo.Items.Count == 0 ? grupo : Assert.Single(grupo.Items.OfType<MenuItem>(),
+                        item => item.Header is EtiquetaIcono icono && icono.Texto == $"Ver {titulo}"));
+
+                AbrirPortada(gruposInstitucion[1], "Gobierno");
+                Assert.Contains(modelo.SeccionAbierta!.Accesos, a => a.Titulo == "Adoptar resolución");
+                Assert.Contains(gruposInstitucion[0].Items.OfType<MenuItem>(),
+                    item => item.Header is EtiquetaIcono { Texto: "Personas y contactos" });
+                AbrirPortada(gruposInstitucion[0], "Socios");
+                Assert.Equal(["Personas y contactos", "Consentimiento de datos"],
+                    modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
+                AbrirTarjeta("Personas y contactos");
+                Assert.IsType<PantallaSociosViewModel>(modelo.PantallaActiva);
+                Assert.True(modelo.EsModuloInstitucion);
+
+                Button EnlaceRuta(string titulo) => Assert.Single(ventana.GetVisualDescendants().OfType<Button>(),
+                    b => b.IsEffectivelyVisible && b.Classes.Contains("enlace-ruta") && Equals(b.Content, titulo));
+                var enlaceSocios = EnlaceRuta("Socios");
+                enlaceSocios.Command!.Execute(enlaceSocios.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("Socios", Assert.Single(ventana.GetVisualDescendants().OfType<EncabezadoPagina>(),
+                    e => e.IsEffectivelyVisible).Titulo);
+                var enlaceInicio = EnlaceRuta("Inicio");
+                enlaceInicio.Command!.Execute(enlaceInicio.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("Inicio", Assert.Single(ventana.GetVisualDescendants().OfType<EncabezadoPagina>(),
+                    e => e.IsEffectivelyVisible).Titulo);
+
+
+                var menuContable = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuContabilidad"));
+                var accesoContable = Assert.Single(Assert.IsType<MenuFlyout>(menuContable.Flyout).Items.OfType<MenuItem>());
+                Assert.Equal("Cuentas contables", Assert.IsType<EtiquetaIcono>(accesoContable.Header).Texto);
+                Assert.Empty(accesoContable.Items);
+                var contabilidad = Assert.Single(pantallas.OfType<PantallaContabilidadViewModel>());
+                accesoContable.Command!.Execute(accesoContable.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                var selectorContable = Assert.Single(ventana.GetVisualDescendants().OfType<TabControl>(),
+                    p => p.Name == "SeccionesCuentasContables");
+                Assert.Equal(["Plan de cuentas", "Matriz contable", "Conceptos de nómina", "Importar plan de cuentas"],
+                    selectorContable.Items.OfType<TabItem>().Select(tab => Assert.IsType<string>(tab.Header)));
+                var cuenta = contabilidad.Cuenta;
+                cuenta.Codigo = "1101";
+                foreach (var seccion in Enum.GetValues<SeccionContable>())
+                {
+                    selectorContable.SelectedIndex = (int)seccion;
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Same(contabilidad, modelo.PantallaActiva);
+                    Assert.Same(cuenta, contabilidad.Cuenta);
+                    Assert.Equal("1101", contabilidad.Cuenta.Codigo);
+                    var encabezado = Assert.Single(ventana.GetVisualDescendants().OfType<EncabezadoPagina>());
+                    Assert.Equal("Cuentas contables", encabezado.Titulo);
+                    var formulario = Assert.Single(ventana.GetVisualDescendants().OfType<Border>(),
+                        b => b.IsEffectivelyVisible && b.Name is "FormularioCuenta" or "FormularioMatriz" or "FormularioNomina" or "FormularioImportacion");
+                    Assert.Equal(seccion, contabilidad.SeccionActiva);
+                    Assert.Equal($"Formulario{seccion}", formulario.Name);
+                }
+
+                modelo.PantallaActiva = usuariosVm;
+                modelo.Pantallas = pantallas.Where(p => !ReferenceEquals(p, contabilidad)).ToArray();
+                accesoContable.Command!.Execute(accesoContable.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(menuContable.IsVisible);
+                Assert.Same(usuariosVm, modelo.PantallaActiva);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public async Task TablaEstandar_Y_PaginacionControl_SincronizanAnchoYPaginanCorrectamente()
+    {
+        var paginador = new PaginadorLista<string>(tamanoPagina: 8);
+        paginador.RefrescarFuente(Enumerable.Range(1, 18).Select(i => $"Registro {i}"));
+
+        Assert.Equal(3, paginador.TotalPaginas);
+        Assert.Equal(1, paginador.MostrandoDesde);
+        Assert.Equal(8, paginador.MostrandoHasta);
+        Assert.Equal(8, paginador.Elementos.Count);
+
+        paginador.PaginaSiguienteCommand.Execute(null);
+        Assert.Equal(2, paginador.PaginaActual);
+        Assert.Equal(9, paginador.MostrandoDesde);
+        Assert.Equal(16, paginador.MostrandoHasta);
+
+        paginador.IrAPaginaCommand.Execute(3);
+        Assert.Equal(3, paginador.PaginaActual);
+        Assert.Equal(2, paginador.Elementos.Count);
+
+        paginador.PaginaAnteriorCommand.Execute(null);
+        Assert.Equal(2, paginador.PaginaActual);
+
+        await SesionAvalonia.Ejecutar(() =>
+        {
+            var tabla = new TablaEstandar
+            {
+                Encabezado = new Grid { ColumnDefinitions = new ColumnDefinitions("130,*,170") },
+                Filas = new TextBlock { Text = "Contenido" },
+                Pie = new PaginacionControl { DataContext = paginador },
+            };
+
+            var ventana = new Window { Width = 900, Height = 500, Content = tabla };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var paginacion = Assert.IsType<PaginacionControl>(tabla.Pie);
+                Assert.Contains(":estrecho", paginacion.Classes);
+                Assert.True(tabla.AnchoContenido >= tabla.AnchoMinimoContenido);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public async Task DialogoFormulario_Y_SuperficieModal_ConfiguranGeometriaYEstado()
+    {
+        await SesionAvalonia.Ejecutar(() =>
+        {
+            using var superficie = new SuperficieModal();
+            superficie.Configurar(lateral: false, new Size(1280, 800), anchoDialogo: 640);
+            Assert.Equal(HorizontalAlignment.Center, superficie.HorizontalAlignment);
+            Assert.Equal(640, superficie.Width);
+
+            superficie.Configurar(lateral: true, new Size(1280, 800), anchoDialogo: 640);
+            Assert.Equal(HorizontalAlignment.Right, superficie.HorizontalAlignment);
+            Assert.Equal(VerticalAlignment.Stretch, superficie.VerticalAlignment);
+            Assert.Equal(560, superficie.Width);
+
+            var dialogo = new DialogoFormulario
+            {
+                Titulo = "Nuevo registro",
+                Subtitulo = "Complete los campos.",
+                MensajeError = "Error de prueba",
+                Ocupado = true,
+            };
+
+            var ventana = new Window { Width = 900, Height = 700, Content = dialogo };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.True(Assert.IsType<Border>(dialogo.FindControl<Border>("AlertaError")).IsVisible);
+                Assert.True(Assert.IsType<StackPanel>(dialogo.FindControl<StackPanel>("FilaOcupado")).IsVisible);
+                Assert.False(Assert.IsType<Button>(dialogo.FindControl<Button>("BotonCancelar")).IsEnabled);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+    }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public async Task MainWindow_NotificacionFlotante_MuestraClasificaYCierraAutomaticamente()
+    {
+        using var manejador = new TransporteRolDuplicado();
+        using var composicion = new Composicion(manejador);
+        var modelo = composicion.ModeloPrincipal;
+        modelo.DuracionNotificacion = TimeSpan.FromSeconds(5);
+
+        var rolesVm = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaCrearRolViewModel>());
+        modelo.EstaAutenticado = true;
+        modelo.PantallaActiva = rolesVm;
+
+        await SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var ventana = composicion.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var tarjeta = Assert.IsType<Border>(ventana.FindControl<Border>("NotificacionFlotante"));
+                Assert.False(tarjeta.IsVisible);
+
+                rolesVm.PublicarAviso(TipoNotificacion.Exito, "Rol creado. Identificador: abc");
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.True(modelo.HayNotificacionAbierta);
+                Assert.True(tarjeta.IsVisible);
+                Assert.Equal(TipoNotificacion.Exito, modelo.TipoNotificacionActual);
+                Assert.Equal("Operación exitosa", modelo.TituloNotificacion);
+                var paginaRol = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaCrearRol>());
+                var resultado = Assert.IsType<SelectableTextBlock>(paginaRol.FindControl<SelectableTextBlock>("ResultadoOperacion"));
+                Assert.Equal("Rol creado. Identificador: abc", resultado.Text);
+                Assert.True(resultado.IsEffectivelyVisible);
+
+                const string rolId = "8c87f77b-deed-55a2-ac01-f70f80e03581";
+                rolesVm.RolSeleccionado = new FilaRolTabla(rolId, "Rol de prueba", 0, []);
+                Dispatcher.UIThread.RunJobs();
+                var identificador = Assert.IsType<SelectableTextBlock>(paginaRol.FindControl<SelectableTextBlock>("IdentificadorRolSeleccionado"));
+                Assert.Equal(rolId, identificador.Text);
+                Assert.True(identificador.IsEffectivelyVisible);
+
+                modelo.CerrarNotificacionCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(modelo.HayNotificacionAbierta);
+                Assert.False(tarjeta.IsVisible);
+                Assert.True(resultado.IsEffectivelyVisible);
+
+                rolesVm.PublicarAviso(TipoNotificacion.Error, "Ingrese un nombre de hasta 200 caracteres.");
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(TipoNotificacion.Error, modelo.TipoNotificacionActual);
+                Assert.True(tarjeta.IsVisible);
+
+                rolesVm.Nombre = "Duplicado";
+                rolesVm.PermisosTexto = "d1.depositar;0";
+                await rolesVm.CrearCommand.ExecuteAsync(null);
+                Assert.Equal(TipoNotificacion.Error, modelo.TipoNotificacionActual);
+                Assert.Equal("Ya existe un rol registrado con ese nombre.", rolesVm.Mensaje);
+                modelo.CerrarNotificacionCommand.Execute(null);
+                await rolesVm.CrearCommand.ExecuteAsync(null);
+                Assert.Contains("E-AUD-019", modelo.MensajeNotificacion);
+                Assert.True(modelo.HayNotificacionAbierta);
+                Assert.Equal(TipoNotificacion.Error, modelo.TipoNotificacionActual);
+                modelo.DuracionNotificacion = TimeSpan.FromMilliseconds(100);
+                await Task.Delay(200, TestContext.Current.CancellationToken);
+                Assert.True(modelo.HayNotificacionAbierta);
+
+                modelo.DuracionNotificacion = TimeSpan.FromMilliseconds(100);
+                rolesVm.PublicarAviso(TipoNotificacion.Advertencia, "Otra operación está pendiente.");
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(TipoNotificacion.Advertencia, modelo.TipoNotificacionActual);
+
+                for (var i = 0; i < 40 && modelo.HayNotificacionAbierta; i++)
+                {
+                    await Task.Delay(50);
+                    Dispatcher.UIThread.RunJobs();
+                }
+
+                Assert.False(modelo.HayNotificacionAbierta);
+                Assert.False(tarjeta.IsVisible);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+    }
+
+    private sealed class TransporteRolDuplicado : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.EndsWith("/CrearRol", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
+            using var error = new MemoryStream();
+            using (var campos = new CodedOutputStream(error, leaveOpen: true))
+            {
+                campos.WriteTag(1, WireFormat.WireType.LengthDelimited);
+                campos.WriteString("E-AUD-019");
+                campos.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                campos.WriteString("Ya existe un rol registrado con ese nombre.");
+            }
+
+            using var cuerpo = new MemoryStream();
+            using (var campos = new CodedOutputStream(cuerpo, leaveOpen: true))
+            {
+                // CrearRolRespuesta.error es el campo 6 del contrato D13.
+                campos.WriteTag(6, WireFormat.WireType.LengthDelimited);
+                campos.WriteBytes(ByteString.CopyFrom(error.ToArray()));
+            }
+
+            var carga = cuerpo.ToArray();
+            var bytes = new byte[5 + carga.Length];
+            BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(1, 4), carga.Length);
+            carga.CopyTo(bytes, 5);
+            var respuesta = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Version = HttpVersion.Version20,
+                Content = new ByteArrayContent(bytes),
+            };
+            respuesta.Content.Headers.ContentType = new MediaTypeHeaderValue("application/grpc");
+            respuesta.TrailingHeaders.Add("grpc-status", "0");
+            return Task.FromResult(respuesta);
+        }
+    }
+}

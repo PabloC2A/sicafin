@@ -147,4 +147,32 @@ public sealed class Organo
         ModalidadAsamblea.Representantes => "REPRESENTANTES",
         _ => throw new InvalidOperationException("Modalidad de asamblea no soportada."),
     };
+
+    /// <summary>Posesiona a un socio como dignatario en este órgano (<c>CU-D4.1</c>).</summary>
+    public Resultado<Dignatario> Posesionar(
+        Guid dignatarioId,
+        Guid socioId,
+        string? cargo,
+        string? calidad,
+        DateOnly fechaPosesion,
+        Dinero? caucion = null) =>
+        Dignatario.Crear(dignatarioId, this, socioId, cargo, calidad, fechaPosesion, caucion);
+
+    /// <summary>Registra el cese de un dignatario perteneciente a este órgano (<c>CU-D4.1</c>, Flujo 1a).</summary>
+    public Resultado Cesar(Dignatario dignatario, DateOnly fechaCese, string? motivoCese)
+    {
+        if (dignatario is null)
+        {
+            return Error.Funcional("E-GOB-DIGNATARIO", "El dignatario indicado es obligatorio.");
+        }
+
+        if (dignatario.Organo.OrganoId != OrganoId)
+        {
+            return Error.Funcional(
+                "E-GOB-ORGANO-INCOMPATIBLE",
+                "El dignatario no pertenece al órgano institucional indicado.");
+        }
+
+        return dignatario.Cesar(fechaCese, motivoCese);
+    }
 }

@@ -1,4 +1,4 @@
-syntax = "proto3";
+﻿syntax = "proto3";
 
 package sicafin.d12.v1;
 
@@ -126,7 +126,720 @@ message ListadoProductosAhorroRespuesta {
   sicafin.comun.v1.Error error = 2;
 }
 
-// Contrato del módulo D12 · Normas y parámetros (SCRUM-38 · CU-D12.1).
+// Posición de imputación para un producto de crédito y canal de pago (SCRUM-65 · CU-D12.3).
+message PosicionImputacionDatos {
+  string producto_id = 1;
+  string canal_id = 2;
+  string componente = 3; // MORA | INTERES | CAPITAL
+  int32 orden = 4;
+}
+
+message CanalPagoDatos {
+  string canal_id = 1;
+  string codigo = 2;
+  string producto_id = 3;
+  string resolucion_id = 4;
+  repeated PosicionImputacionDatos orden_imputacion = 5;
+}
+
+message CanalPagoPublicacionDatos {
+  string canal_id = 1;
+  string codigo = 2;
+  repeated PosicionImputacionDatos orden_imputacion = 3;
+}
+
+message ConfigurarCanalPagoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string codigo_canal = 2;
+  string producto_id = 3;
+  repeated PosicionImputacionDatos orden_imputacion = 4;
+  string resolucion_id = 5;
+}
+
+message ConfigurarCanalPagoRespuesta {
+  bool exito = 1;
+  CanalPagoDatos canal = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ValidarDescuentoRolPagosSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string socio_id = 2;
+  string autorizacion_escrita_archivo_id = 3;
+  int64 remuneracion_informada_centavos = 4;
+  int64 descuento_solicitado_centavos = 5;
+}
+
+message ValidacionDescuentoRolPagosDatos {
+  string canal_id = 1;
+  string socio_id = 2;
+  string autorizacion_escrita_archivo_id = 3;
+  int64 remuneracion_informada_centavos = 4;
+  int64 descuento_solicitado_centavos = 5;
+  int64 descuento_maximo_permitido_centavos = 6;
+  int64 porcentaje_maximo_millonesimas = 7;
+  string fecha_evaluacion = 8; // AAAA-MM-DD
+}
+
+message ValidarDescuentoRolPagosRespuesta {
+  bool exito = 1;
+  ValidacionDescuentoRolPagosDatos validacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarCanalesPagoSolicitud {
+  string producto_id = 1;
+}
+
+message ConsultarCanalesPagoRespuesta {
+  bool exito = 1;
+  repeated CanalPagoPublicacionDatos canales = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Versionamiento de parámetros normativos, tasas máximas, medidas de alivio, requisitos de cargo y feriados (SCRUM-63 · CU-D12.5).
+message ValidacionJerarquicaDatos {
+  string validacion_id = 1;
+  string parametro_inferior_id = 2;
+  string parametro_superior_id = 3;
+  string sentido = 4; // MAXIMO | MINIMO
+  string resultado = 5; // CONFORME | MAS_ESTRICTO | CONTRADICE
+  string fecha_utc = 6;
+}
+
+message ParametroNormativoDatos {
+  string parametro_id = 1;
+  string articulo_id = 2;
+  string codigo = 3;
+  int64 valor = 4;
+  string unidad = 5;
+  string vigente_desde = 6; // AAAA-MM-DD
+  string vigente_hasta = 7; // AAAA-MM-DD o vacío
+  string registrado_en_utc = 8;
+  string parametro_anterior_cerrado_id = 9;
+  ValidacionJerarquicaDatos validacion_jerarquica = 10;
+}
+
+message VersionarParametroNormativoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string codigo = 2;
+  int64 valor = 3;
+  string unidad = 4;
+  string vigente_desde = 5; // AAAA-MM-DD
+  string articulo_id = 6;
+  string parametro_superior_id = 7;
+  string sentido_validacion = 8; // MAXIMO | MINIMO
+}
+
+message ParametroNormativoRespuesta {
+  bool exito = 1;
+  ParametroNormativoDatos parametro = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message TasaMaximaSegmentoDatos {
+  string tasa_maxima_id = 1;
+  string segmento_id = 2;
+  string codigo_segmento = 3;
+  string norma_id = 4;
+  int64 tasa_efectiva_maxima_millonesimas = 5;
+  string vigente_desde = 6; // AAAA-MM-DD
+  string vigente_hasta = 7;
+  string registrado_en_utc = 8;
+  string tasa_anterior_cerrada_id = 9;
+}
+
+message FijarTasaMaximaSegmentoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string segmento_id = 2;
+  int64 tasa_efectiva_maxima_millonesimas = 3;
+  string vigente_desde = 4; // AAAA-MM-DD
+  string norma_id = 5;
+  string articulo_id = 6;
+}
+
+message TasaMaximaRespuesta {
+  bool exito = 1;
+  TasaMaximaSegmentoDatos tasa_maxima = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message TerritorioAlivioDatos {
+  string provincia_id = 1;
+  string canton_id = 2;
+  string parroquia_id = 3;
+}
+
+message MedidaAlivioDatos {
+  string medida_id = 1;
+  string norma_id = 2;
+  string codigo_reporte = 3;
+  string aplicable_desde = 4; // AAAA-MM-DD
+  string aplicable_hasta = 5;
+  string reportar_hasta = 6;
+  repeated TerritorioAlivioDatos territorios = 7;
+}
+
+message RegistrarMedidaAlivioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string norma_id = 2;
+  string codigo_reporte = 3;
+  string aplicable_desde = 4; // AAAA-MM-DD
+  string aplicable_hasta = 5;
+  string reportar_hasta = 6;
+  repeated TerritorioAlivioDatos territorios = 7;
+}
+
+message MedidaAlivioRespuesta {
+  bool exito = 1;
+  MedidaAlivioDatos medida = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message VersionRequisitoCargoDatos {
+  string requisito_id = 1;
+  string grupo_id = 2;
+  string cargo = 3;
+  string requisito = 4;
+  string articulo_id = 5;
+  string vigente_desde = 6; // AAAA-MM-DD
+  string vigente_hasta = 7;
+  string registrado_en_utc = 8;
+  string requisito_anterior_cerrado_id = 9;
+}
+
+message VersionarRequisitoCargoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string grupo_id = 2;
+  string cargo = 3;
+  string requisito = 4;
+  string vigente_desde = 5; // AAAA-MM-DD
+  string articulo_id = 6;
+}
+
+message RequisitoCargoRespuesta {
+  bool exito = 1;
+  VersionRequisitoCargoDatos requisito = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message FeriadoDatos {
+  string feriado_id = 1;
+  string fecha = 2; // AAAA-MM-DD
+  string nombre = 3;
+  string ambito = 4; // NACIONAL | LOCAL
+  string vigente_desde = 5; // AAAA-MM-DD
+  string vigente_hasta = 6;
+  string norma_id = 7;
+  string feriado_anterior_cerrado_id = 8;
+}
+
+message RegistrarFeriadoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha = 2; // AAAA-MM-DD
+  string nombre = 3;
+  string ambito = 4; // NACIONAL | LOCAL
+  string vigente_desde = 5; // AAAA-MM-DD
+  string vigente_hasta = 6;
+  string norma_id = 7;
+}
+
+message CorregirFeriadoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string feriado_anterior_id = 2;
+  string nueva_fecha = 3; // AAAA-MM-DD
+  string nuevo_nombre = 4;
+  string nuevo_ambito = 5; // NACIONAL | LOCAL
+  string nuevo_vigente_desde = 6; // AAAA-MM-DD
+  string nuevo_vigente_hasta = 7;
+  string nueva_norma_id = 8;
+  string fecha_cierre_anterior = 9;
+}
+
+message DarDeBajaFeriadoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string feriado_id = 2;
+  string vigente_hasta = 3; // AAAA-MM-DD
+}
+
+message FeriadoRespuesta {
+  bool exito = 1;
+  FeriadoDatos feriado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarParametrosNormativosSolicitud {
+  string codigo = 1;
+  bool solo_vigentes = 2;
+  string fecha_consulta = 3; // AAAA-MM-DD opcional
+}
+
+message ConsultarParametrosNormativosRespuesta {
+  bool exito = 1;
+  repeated ParametroNormativoDatos parametros = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarCalendarioFeriadosSolicitud {
+  optional int32 anio = 1;
+  bool solo_vigentes = 2;
+  string fecha_referencia = 3; // AAAA-MM-DD opcional
+}
+
+message ConsultarCalendarioFeriadosRespuesta {
+  bool exito = 1;
+  repeated FeriadoDatos feriados = 2;
+  string fecha_referencia = 3;
+  bool requiere_aviso_anio_siguiente = 4;
+  string mensaje_aviso_anio_siguiente = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
+// Contrato del módulo D12 · Normas y parámetros (SCRUM-38 · CU-D12.1, SCRUM-64 · CU-D12.2, SCRUM-65 · CU-D12.3 y SCRUM-63 · CU-D12.5).
+message NuevoSegmentoCreditoDatos {
+  string codigo = 1;
+  string nombre = 2;
+  optional int64 tasa_efectiva_maxima_millonesimas = 3;
+  string norma_id = 4;
+  string vigente_desde = 5; // AAAA-MM-DD
+}
+
+message PerfilSujetoCreditoDatos {
+  string perfil_sujeto_id = 1;
+  int32 edad_min = 2;
+  int32 edad_max = 3;
+  string actividades = 4;
+  string genero = 5;
+  int64 ingreso_minimo_centavos = 6;
+}
+
+message OrdenImputacionCanalDatos {
+  string canal_id = 1;
+  string codigo_canal = 2;
+  repeated PosicionImputacionDatos orden_imputacion = 3;
+}
+
+message RequisitoDocumentalProductoDatos {
+  string requisito_documental_id = 1;
+  string documento = 2;
+  bool obligatorio = 3;
+  bool aplica_garante = 4;
+}
+
+message ProductoCreditoDatos {
+  string producto_id = 1;
+  string codigo = 2;
+  string nombre = 3;
+  string estado = 4;
+  string segmento_id = 5;
+  string codigo_segmento = 6;
+  string nombre_segmento = 7;
+  string metodo = 8; // FRANCES | ALEMAN
+  int64 tasa_nominal_anual_millonesimas = 9;
+  int64 tasa_efectiva_maxima_vigente_millonesimas = 10;
+  int64 monto_minimo_centavos = 11;
+  int64 monto_maximo_centavos = 12;
+  int32 plazo_max_meses = 13;
+  int64 pct_encaje_millonesimas = 14;
+  int32 garantes_requeridos = 15;
+  string resolucion_id = 16;
+  string evaluacion_riesgo_id = 17;
+  string vigente_desde = 18;
+  string vigente_hasta = 19;
+  EvaluacionRiesgoProductoResumen evaluacion_riesgo = 20;
+  repeated PerfilSujetoCreditoDatos perfiles_sujeto = 21;
+  repeated OrdenImputacionCanalDatos ordenes_imputacion = 22;
+  repeated RequisitoDocumentalProductoDatos requisitos_documentales = 23;
+}
+
+message DefinirProductoCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string codigo = 2;
+  string nombre = 3;
+  string segmento_id = 4;
+  NuevoSegmentoCreditoDatos nuevo_segmento = 5;
+  string metodo = 6; // FRANCES | ALEMAN
+  int64 tasa_nominal_anual_millonesimas = 7;
+  int64 monto_minimo_centavos = 8;
+  int64 monto_maximo_centavos = 9;
+  int32 plazo_max_meses = 10;
+  int64 pct_encaje_millonesimas = 11;
+  int32 garantes_requeridos = 12;
+  string vigente_desde = 13; // AAAA-MM-DD
+  string resolucion_id = 14;
+  EvaluacionRiesgoProductoDatos evaluacion_riesgo = 15;
+  bool activar_al_definir = 16;
+  repeated PerfilSujetoCreditoDatos perfiles_sujeto = 17;
+  repeated OrdenImputacionCanalDatos ordenes_imputacion = 18;
+  repeated RequisitoDocumentalProductoDatos requisitos_documentales = 19;
+}
+
+message ActivarProductoCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string producto_id = 2;
+  string resolucion_id = 3;
+  EvaluacionRiesgoProductoDatos evaluacion_riesgo = 4;
+}
+
+message SuspenderProductoCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string producto_id = 2;
+  string resolucion_id = 3;
+}
+
+message RetirarProductoCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string producto_id = 2;
+  string resolucion_id = 3;
+  string vigente_hasta = 4; // Opcional AAAA-MM-DD
+}
+
+message ConsultarProductosCreditoSolicitud {
+  bool solo_activos = 1;
+}
+
+message ProductoCreditoRespuesta {
+  bool exito = 1;
+  ProductoCreditoDatos producto = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ListadoProductosCreditoRespuesta {
+  bool exito = 1;
+  repeated ProductoCreditoDatos productos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Versionamiento del manual de crédito, niveles de aprobación y requisitos documentales (SCRUM-66 · CU-D12.4).
+message NivelAprobacionDatos {
+  string nivel_id = 1;
+  string version_manual_id = 2;
+  int64 monto_desde_centavos = 3;
+  optional int64 monto_hasta_centavos = 4;
+  string riesgo_max = 5; // BAJO | MEDIO | ALTO
+  string organo_id = 6;
+  int32 firmas_requeridas = 7;
+  string registrado_en_utc = 8;
+}
+
+message RequisitoDocumentalManualDatos {
+  string requisito_documental_id = 1;
+  string producto_id = 2;
+  string documento = 3;
+  bool obligatorio = 4;
+  bool aplica_garante = 5;
+}
+
+message ArchivoManualDatos {
+  string nombre = 1;
+  string clasificacion = 2; // PUBLICA | INTERNA | CONFIDENCIAL
+  bytes contenido = 3;
+  string huella_sha256_esperada = 4;
+}
+
+message VersionManualCreditoDatos {
+  string version_manual_id = 1;
+  string manual_id = 2;
+  int32 version = 3;
+  string resolucion_aprobacion_id = 4;
+  string vigente_desde = 5; // AAAA-MM-DD
+  string fecha_ultima_revision = 6; // AAAA-MM-DD o vacío
+  string fecha_envio_seps = 7; // AAAA-MM-DD o vacío
+  string archivo_id = 8;
+  string huella_archivo_sha256 = 9;
+  repeated NivelAprobacionDatos niveles_aprobacion = 10;
+  repeated RequisitoDocumentalManualDatos requisitos_documentales = 11;
+}
+
+message ManualCreditoDatos {
+  string manual_id = 1;
+  string tipo = 2;
+  VersionManualCreditoDatos version_vigente = 3;
+  repeated VersionManualCreditoDatos historial_versiones = 4;
+}
+
+message VersionarManualCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string resolucion_aprobacion_id = 2;
+  string vigente_desde = 3; // AAAA-MM-DD
+  string fecha_ultima_revision = 4; // AAAA-MM-DD opcional
+  string fecha_envio_seps = 5; // AAAA-MM-DD opcional
+  string archivo_id = 6; // UUID existente opcional
+  ArchivoManualDatos nuevo_archivo = 7; // Opcional si se adjunta contenido binario
+  repeated NivelAprobacionDatos niveles_aprobacion = 8;
+  repeated RequisitoDocumentalManualDatos requisitos_documentales = 9;
+}
+
+message VersionManualCreditoRespuesta {
+  bool exito = 1;
+  VersionManualCreditoDatos version_manual = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarManualCreditoSolicitud {
+  string fecha_referencia = 1; // AAAA-MM-DD opcional
+}
+
+message ConsultarManualCreditoRespuesta {
+  bool exito = 1;
+  ManualCreditoDatos manual = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Políticas de riesgo y cumplimiento: bandas de calificación, políticas de provisión y reglas de cumplimiento (SCRUM-96 · CU-D12.6).
+message MatrizCalificacionDatos {
+  string matriz_calificacion_id = 1;
+  string articulo_id = 2;
+  string tipo_activo = 3; // CARTERA | CUENTA_POR_COBRAR | OTRO_ACTIVO | INVERSION | BIEN_ADJUDICADO
+  string segmento_id = 4; // UUID obligatorio para CARTERA; vacío para otros activos
+  string categoria = 5; // A1..E para CARTERA; A..E para otros activos
+  string metodo = 6; // DIAS_MORA | CUALITATIVO | DOCEAVOS
+  optional int32 dias_desde = 7;
+  optional int32 dias_hasta = 8;
+  int64 pct_minimo = 9; // Millonésimas de porcentaje (1_000_000 = 1 %, 100_000_000 = 100 %)
+  int64 pct_maximo = 10;
+  string vigente_desde = 11; // AAAA-MM-DD
+  string vigente_hasta = 12; // AAAA-MM-DD o vacío
+  string registrado_en_utc = 13;
+  string version_anterior_cerrada_id = 14;
+}
+
+message PoliticaProvisionDatos {
+  string politica_provision_id = 1;
+  string matriz_calificacion_id = 2;
+  int64 pct_provision = 3; // Millonésimas de porcentaje (1_000_000 = 1 %, 100_000_000 = 100 %)
+  string resolucion_id = 4;
+  string vigente_desde = 5; // AAAA-MM-DD
+  string vigente_hasta = 6; // AAAA-MM-DD o vacío
+  string registrado_en_utc = 7;
+  string version_anterior_cerrada_id = 8;
+}
+
+message ReglaCumplimientoDatos {
+  string regla_id = 1;
+  string articulo_id = 2;
+  string parametro_id = 3;
+  string grupo_id = 4; // UUID opcional
+  string codigo = 5;
+  string descripcion = 6;
+  string tipo_control = 7; // PREVENTIVO | DETECTIVO
+  string momento = 8; // TRANSACCION | CIERRE_DIARIO | CIERRE_MENSUAL
+  string expresion = 9;
+  string severidad = 10; // BLOQUEO | ALERTA
+}
+
+message FijarPoliticaRiesgoCumplimientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string resolucion_id = 2;
+  MatrizCalificacionDatos banda_calificacion = 3;
+  PoliticaProvisionDatos politica_provision = 4;
+  ReglaCumplimientoDatos regla_cumplimiento = 5;
+  optional bool cerrar_version_anterior = 6;
+}
+
+message PoliticaRiesgoCumplimientoDatos {
+  string tipo_elemento = 1; // BANDA_CALIFICACION | POLITICA_PROVISION | REGLA_CUMPLIMIENTO
+  string resolucion_id = 2;
+  MatrizCalificacionDatos banda_calificacion = 3;
+  PoliticaProvisionDatos politica_provision = 4;
+  ReglaCumplimientoDatos regla_cumplimiento = 5;
+}
+
+message FijarPoliticaRiesgoCumplimientoRespuesta {
+  bool exito = 1;
+  PoliticaRiesgoCumplimientoDatos politica = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarPoliticasRiesgoCumplimientoSolicitud {
+  string tipo_activo = 1;
+  string segmento_id = 2;
+  string matriz_calificacion_id = 3;
+  string grupo_id = 4;
+  bool solo_vigentes = 5;
+  string fecha_referencia = 6; // AAAA-MM-DD opcional
+}
+
+message ConsultarPoliticasRiesgoCumplimientoRespuesta {
+  bool exito = 1;
+  string fecha_referencia = 2;
+  repeated MatrizCalificacionDatos bandas_calificacion = 3;
+  repeated PoliticaProvisionDatos politicas_provision = 4;
+  repeated ReglaCumplimientoDatos reglas_cumplimiento = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
+// Registro de normas, artículos, conflictos y obligaciones de reporte (SCRUM-116 · CU-D12.7).
+message NormaDatos {
+  string norma_id = 1;
+  string ente_id = 2;
+  int32 nivel_jerarquico = 3;
+  string tipo_norma = 4;
+  string norma_superior_id = 5;
+  string ubicacion_codificacion = 6;
+  string numero = 7;
+  string titulo = 8;
+  string fecha_expedicion = 9; // AAAA-MM-DD
+  string vigente_desde = 10; // AAAA-MM-DD
+  string vigente_hasta = 11; // AAAA-MM-DD o vacío
+  string registro_oficial = 12;
+  string url_fuente = 13;
+}
+
+message ArticuloNormaDatos {
+  string articulo_id = 1;
+  string norma_id = 2;
+  string numero = 3;
+  string texto_resumen = 4;
+  string estado_vigencia = 5; // VIGENTE | DEROGADO | REFORMADO
+  string fecha_derogacion = 6; // AAAA-MM-DD o vacío
+  string norma_derogatoria_id = 7;
+  string ambito = 8; // EXPRESO_CAJAS | INTEGRACION_SFPS | SUPLETORIO
+}
+
+message DerogacionArticuloSolicitudDatos {
+  string articulo_id = 1;
+  string fecha_derogacion = 2; // AAAA-MM-DD
+}
+
+message ConflictoNormativoDatos {
+  string conflicto_id = 1;
+  string norma_a_id = 2;
+  string norma_b_id = 3;
+  string materia = 4;
+  string criterio = 5; // JERARQUIA | COMPETENCIA | ESPECIALIDAD | POSTERIORIDAD
+  string norma_prevalece_id = 6;
+  string fundamento = 7;
+  string fecha_analisis = 8; // AAAA-MM-DD
+  string analizado_por = 9;
+}
+
+message ObligacionReporteDatos {
+  string obligacion_id = 1;
+  string ente_id = 2;
+  string norma_id = 3;
+  string estructura_id = 4;
+  string codigo = 5;
+  string periodicidad = 6; // MENSUAL | TRIMESTRAL | ANUAL | POR_EVENTO
+  optional int32 dia_limite = 7;
+  int32 plazo_dias_evento = 8;
+  string formato = 9; // XML | TXT | ZIP | PDF | ZIP_XML_MD5 | XML_UAFE
+}
+
+message RegistrarNormaYObligacionesSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string ente_id = 2;
+  int32 nivel_jerarquico = 3;
+  string tipo_norma = 4;
+  string norma_superior_id = 5;
+  string ubicacion_codificacion = 6;
+  string numero = 7;
+  string titulo = 8;
+  string fecha_expedicion = 9; // AAAA-MM-DD
+  string vigente_desde = 10; // AAAA-MM-DD
+  string vigente_hasta = 11; // AAAA-MM-DD o vacío
+  string registro_oficial = 12;
+  string url_fuente = 13;
+  repeated ArticuloNormaDatos articulos = 14;
+  repeated DerogacionArticuloSolicitudDatos derogaciones = 15;
+  repeated ConflictoNormativoDatos conflictos = 16;
+  repeated ObligacionReporteDatos obligaciones = 17;
+}
+
+message RegistrarNormaYObligacionesRespuesta {
+  bool exito = 1;
+  NormaDatos norma = 2;
+  repeated ArticuloNormaDatos articulos = 3;
+  repeated ArticuloNormaDatos articulos_derogados = 4;
+  repeated ConflictoNormativoDatos conflictos = 5;
+  repeated ObligacionReporteDatos obligaciones = 6;
+  sicafin.comun.v1.Error error = 7;
+}
+
+message DerogarArticuloNormaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string articulo_id = 2;
+  string fecha_derogacion = 3; // AAAA-MM-DD
+  string norma_derogatoria_id = 4;
+}
+
+message DerogarArticuloNormaRespuesta {
+  bool exito = 1;
+  ArticuloNormaDatos articulo = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarNormasYObligacionesSolicitud {
+  string ente_id = 1;
+  string norma_id = 2;
+  bool solo_vigentes = 3;
+  string fecha_referencia = 4; // AAAA-MM-DD opcional
+}
+
+message ConsultarNormasYObligacionesRespuesta {
+  bool exito = 1;
+  string fecha_referencia = 2;
+  repeated NormaDatos normas = 3;
+  repeated ArticuloNormaDatos articulos = 4;
+  repeated ConflictoNormativoDatos conflictos = 5;
+  repeated ObligacionReporteDatos obligaciones = 6;
+  sicafin.comun.v1.Error error = 7;
+}
+
+// Atención y cierre de alertas de cumplimiento normativo (SCRUM-145 · CU-D12.8).
+message AlertaCumplimientoDatos {
+  string alerta_cumplimiento_id = 1;
+  string evaluacion_id = 2;
+  string regla_id = 3;
+  string codigo_regla = 4;
+  string descripcion_regla = 5;
+  string severidad_regla = 6;
+  string fecha_corte_evaluacion = 7; // AAAA-MM-DD
+  int64 valor_medido = 8;
+  int64 valor_limite = 9;
+  string resultado_ultima_evaluacion = 10; // CUMPLE | INCUMPLE
+  string fecha_utc = 11;
+  string estado = 12; // ABIERTA | EN_GESTION | CERRADA
+  string responsable_id = 13;
+  string justificacion = 14;
+  string evidencia_archivo_id = 15;
+  bool incumplimiento_persiste = 16;
+}
+
+message GestionarAlertaCumplimientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string alerta_cumplimiento_id = 2;
+  string responsable_id = 3;
+  string accion_correctiva = 4;
+  string evidencia_archivo_id = 5;
+}
+
+message CerrarAlertaCumplimientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string alerta_cumplimiento_id = 2;
+  string justificacion_cierre = 3;
+  string evidencia_archivo_id = 4;
+}
+
+message AlertaCumplimientoRespuesta {
+  bool exito = 1;
+  AlertaCumplimientoDatos alerta = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarAlertasCumplimientoSolicitud {
+  string estado = 1;
+  string responsable_id = 2;
+  string regla_id = 3;
+  int32 limite = 4;
+}
+
+message ConsultarAlertasCumplimientoRespuesta {
+  bool exito = 1;
+  repeated AlertaCumplimientoDatos alertas = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
 service ServicioNormasYParametros {
   rpc DefinirProductoAhorro (DefinirProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc ActivarProductoAhorro (ActivarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
@@ -134,4 +847,31 @@ service ServicioNormasYParametros {
   rpc RetirarProductoAhorro (RetirarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc FijarTasaAhorro (FijarTasaAhorroSolicitud) returns (TasaAhorroRespuesta);
   rpc ConsultarProductosAhorro (ConsultarProductosAhorroSolicitud) returns (ListadoProductosAhorroRespuesta);
+  rpc DefinirProductoCredito (DefinirProductoCreditoSolicitud) returns (ProductoCreditoRespuesta);
+  rpc ActivarProductoCredito (ActivarProductoCreditoSolicitud) returns (ProductoCreditoRespuesta);
+  rpc SuspenderProductoCredito (SuspenderProductoCreditoSolicitud) returns (ProductoCreditoRespuesta);
+  rpc RetirarProductoCredito (RetirarProductoCreditoSolicitud) returns (ProductoCreditoRespuesta);
+  rpc ConsultarProductosCredito (ConsultarProductosCreditoSolicitud) returns (ListadoProductosCreditoRespuesta);
+  rpc ConfigurarCanalPago (ConfigurarCanalPagoSolicitud) returns (ConfigurarCanalPagoRespuesta);
+  rpc ValidarDescuentoRolPagos (ValidarDescuentoRolPagosSolicitud) returns (ValidarDescuentoRolPagosRespuesta);
+  rpc ConsultarCanalesPago (ConsultarCanalesPagoSolicitud) returns (ConsultarCanalesPagoRespuesta);
+  rpc VersionarParametroNormativo (VersionarParametroNormativoSolicitud) returns (ParametroNormativoRespuesta);
+  rpc FijarTasaMaximaSegmento (FijarTasaMaximaSegmentoSolicitud) returns (TasaMaximaRespuesta);
+  rpc RegistrarMedidaAlivio (RegistrarMedidaAlivioSolicitud) returns (MedidaAlivioRespuesta);
+  rpc VersionarRequisitoCargo (VersionarRequisitoCargoSolicitud) returns (RequisitoCargoRespuesta);
+  rpc RegistrarFeriado (RegistrarFeriadoSolicitud) returns (FeriadoRespuesta);
+  rpc CorregirFeriado (CorregirFeriadoSolicitud) returns (FeriadoRespuesta);
+  rpc DarDeBajaFeriado (DarDeBajaFeriadoSolicitud) returns (FeriadoRespuesta);
+  rpc ConsultarParametrosNormativos (ConsultarParametrosNormativosSolicitud) returns (ConsultarParametrosNormativosRespuesta);
+  rpc ConsultarCalendarioFeriados (ConsultarCalendarioFeriadosSolicitud) returns (ConsultarCalendarioFeriadosRespuesta);
+  rpc VersionarManualCredito (VersionarManualCreditoSolicitud) returns (VersionManualCreditoRespuesta);
+  rpc ConsultarManualCredito (ConsultarManualCreditoSolicitud) returns (ConsultarManualCreditoRespuesta);
+  rpc FijarPoliticaRiesgoCumplimiento (FijarPoliticaRiesgoCumplimientoSolicitud) returns (FijarPoliticaRiesgoCumplimientoRespuesta);
+  rpc ConsultarPoliticasRiesgoCumplimiento (ConsultarPoliticasRiesgoCumplimientoSolicitud) returns (ConsultarPoliticasRiesgoCumplimientoRespuesta);
+  rpc RegistrarNormaYObligaciones (RegistrarNormaYObligacionesSolicitud) returns (RegistrarNormaYObligacionesRespuesta);
+  rpc DerogarArticuloNorma (DerogarArticuloNormaSolicitud) returns (DerogarArticuloNormaRespuesta);
+  rpc ConsultarNormasYObligaciones (ConsultarNormasYObligacionesSolicitud) returns (ConsultarNormasYObligacionesRespuesta);
+  rpc GestionarAlertaCumplimiento (GestionarAlertaCumplimientoSolicitud) returns (AlertaCumplimientoRespuesta);
+  rpc CerrarAlertaCumplimiento (CerrarAlertaCumplimientoSolicitud) returns (AlertaCumplimientoRespuesta);
+  rpc ConsultarAlertasCumplimiento (ConsultarAlertasCumplimientoSolicitud) returns (ConsultarAlertasCumplimientoRespuesta);
 }

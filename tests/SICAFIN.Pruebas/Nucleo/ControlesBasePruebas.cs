@@ -161,6 +161,14 @@ public sealed partial class ControlesBasePruebas
 
                 Assert.True(botonBuscar.IsVisible);
                 Assert.False(botonLimpiar.IsVisible);
+                var lupaInterior = Assert.IsType<PathIcon>(entrada.InnerLeftContent);
+                Assert.False(lupaInterior.IsVisible);
+
+                campo.MostrarBotonBuscar = false;
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(botonBuscar.IsVisible);
+                Assert.True(lupaInterior.IsVisible);
+                campo.MostrarBotonBuscar = true;
 
                 campo.TextoBusqueda = "1710034065";
                 Dispatcher.UIThread.RunJobs();

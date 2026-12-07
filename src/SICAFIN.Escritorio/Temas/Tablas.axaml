@@ -1,0 +1,152 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Estilos institucionales de tablas estándar, listas virtualizadas y DataGrid (migrados de SICAFIN.Desktop). -->
+  <Style Selector="Border.superficie-tabla">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioGrande}" />
+  </Style>
+
+  <Style Selector="Border.encabezado-tabla-estandar">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieMarca}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="CornerRadius" Value="14,14,0,0" />
+    <Setter Property="Padding" Value="{DynamicResource RellenoCeldaTabla}" />
+    <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoFilaTabla}" />
+  </Style>
+
+  <Style Selector="Border.encabezado-tabla-estandar &gt; Grid">
+    <Setter Property="Margin" Value="0" />
+  </Style>
+
+  <Style Selector="TextBlock.texto-encabezado-tabla">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontSize" Value="{DynamicResource TamanoEncabezadoTabla}" />
+  </Style>
+
+  <Style Selector="TextBlock.encabezado-lista-entidad">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontSize" Value="{DynamicResource TamanoEncabezadoTabla}" />
+    <Setter Property="LetterSpacing" Value="0.8" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.encabezado-tabla-estandar TextBlock.texto-encabezado-tabla,
+                     Border.encabezado-tabla-estandar TextBlock.encabezado-lista-entidad,
+                     Border.encabezado-tabla-estandar TextBlock.micro-encabezado">
+    <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+  </Style>
+
+  <Style Selector="TextBlock.entidad-mono, SelectableTextBlock.entidad-mono">
+    <Setter Property="FontFamily" Value="{DynamicResource FuenteCodigo}" />
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDenso}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
+
+  <Style Selector="Border.fila-entidad">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="16,8" />
+    <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoFilaEntidad}" />
+  </Style>
+
+  <Style Selector="Border.fila-entidad:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+  </Style>
+
+  <Style Selector="Border.fila-tabla">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+
+  <Style Selector="Border.fila-tabla:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+  </Style>
+
+  <Style Selector="Border.fila-tabla:selected">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSeleccion}" />
+  </Style>
+
+  <Style Selector="TextBlock.texto-celda-tabla">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDenso}" />
+  </Style>
+
+  <Style Selector="DataGrid">
+    <Setter Property="FontFamily" Value="{DynamicResource FuenteAplicacion}" />
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+    <Setter Property="GridLinesVisibility" Value="Horizontal" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="HeadersVisibility" Value="Column" />
+  </Style>
+
+  <Style Selector="DataGridRow">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+  </Style>
+
+  <Style Selector="DataGridRow:nth-child(even)">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+  </Style>
+
+  <Style Selector="DataGridColumnHeader">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieMarca}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontFamily" Value="{DynamicResource FuenteAplicacion}" />
+    <Setter Property="FontSize" Value="{DynamicResource TamanoEncabezadoTabla}" />
+    <Setter Property="Padding" Value="12,10" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="SeparatorBrush" Value="Transparent" />
+  </Style>
+
+  <Style Selector="DataGridRow:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+  </Style>
+
+  <Style Selector="DataGridRow:selected">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSeleccion}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
+
+  <Style Selector="DataGridCell">
+    <Setter Property="FontFamily" Value="{DynamicResource FuenteAplicacion}" />
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDenso}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="ListBox.tabla-virtualizada">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+  </Style>
+
+  <Style Selector="ListBox.tabla-virtualizada ListBoxItem">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <Style Selector="ListBox.tabla-virtualizada ListBoxItem:selected">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+  </Style>
+
+  <Style Selector="ListBox.tabla-virtualizada ListBoxItem:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+  </Style>
+
+  <Style Selector="ListBox.tabla-virtualizada ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSeleccion}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
+</Styles>

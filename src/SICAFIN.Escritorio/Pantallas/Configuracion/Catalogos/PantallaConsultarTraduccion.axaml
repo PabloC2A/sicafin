@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaConsultarTraduccion"
+             x:DataType="pan:PantallaConsultarTraduccionViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Consultar traducción de códigos"
+                               RutaNavegacion="Inicio › Administración › Sistema › Catálogos › Consultar traducción de códigos"
+                               Subtitulo="Consulte qué código externo corresponde en la fecha del hecho, sin modificar el catálogo." />
+      <Border Classes="tarjeta">
+        <StackPanel IsEnabled="{Binding PuedeEditar}" Spacing="12">
+          <TextBlock Text="Datos de la consulta" Classes="encabezado-tarjeta" />
+          <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2"
+                                         ColumnSpacing="12" RowSpacing="8">
+            <StackPanel>
+              <TextBlock Text="Lista interna" />
+              <TextBox x:Name="ListaInterna" Text="{Binding ListaInterna, Mode=TwoWay}" AutomationProperties.Name="Lista interna" />
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Text="Código interno" />
+              <TextBox x:Name="ValorInterno" Text="{Binding ValorInterno, Mode=TwoWay}" AutomationProperties.Name="Código interno" />
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Text="Fecha del hecho" />
+              <form:CampoFecha x:Name="FechaHecho"
+                         SelectedDate="{Binding FechaHecho, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                         AutomationProperties.Name="Fecha del hecho" />
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Text="Código del ente (opcional)" TextWrapping="Wrap" />
+              <TextBox x:Name="CodigoEnte" MaxLength="200" Text="{Binding CodigoEnte, Mode=TwoWay}" AutomationProperties.Name="Código del ente (opcional)" />
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Text="Número de catálogo (opcional)" TextWrapping="Wrap" />
+              <TextBox x:Name="NumeroCatalogo" Text="{Binding NumeroCatalogo, Mode=TwoWay}" AutomationProperties.Name="Número de catálogo (opcional)" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+          <Button x:Name="ConsultarTraduccion" Classes="boton-primario" HorizontalAlignment="Left" Content="Consultar código externo" Command="{Binding ConsultarCommand}" />
+        </StackPanel>
+      </Border>
+      <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" />
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                           IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Border Classes="tarjeta" IsVisible="{Binding Resultado, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Código externo" Classes="encabezado-tarjeta" />
+          <SelectableTextBlock Text="{Binding Resultado.CodigoExterno}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          <TextBlock Text="{Binding Resultado.Descripcion}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Resultado.CatalogoNumero, StringFormat='Catálogo {0}'}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

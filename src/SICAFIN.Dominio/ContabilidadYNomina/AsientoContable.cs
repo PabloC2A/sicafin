@@ -48,6 +48,9 @@ public sealed class AsientoContable
 {
     private const long MontoMaximoCentavos = 999_999_999_999_999L;
 
+    /// <summary>Longitud máxima de glosa y justificaciones contables.</summary>
+    public const int LongitudMaximaTexto = 2000;
+
     /// <summary>Identificador fijo del usuario técnico interno <c>sistema</c>.</summary>
     public static readonly Guid UsuarioSistemaId = Guid.Parse("4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1");
 
@@ -79,6 +82,42 @@ public sealed class AsientoContable
         TotalDebe = Dinero.Cero;
         TotalHaber = Dinero.Cero;
         HashRegistro = CalcularHash();
+    }
+
+    private AsientoContable(
+        Guid asientoId,
+        string numero,
+        Guid periodoContableId,
+        DateOnly fecha,
+        TipoAsiento tipo,
+        OrigenAsiento origen,
+        string glosa,
+        EstadoAsiento estado,
+        Guid elaboradoPor,
+        Guid? aprobadoPor,
+        Guid? revierteAsientoId,
+        string? motivoReverso,
+        Dinero totalDebe,
+        Dinero totalHaber,
+        string hashRegistro,
+        IEnumerable<LineaAsiento> lineas)
+    {
+        AsientoId = asientoId;
+        Numero = numero;
+        PeriodoContableId = periodoContableId;
+        Fecha = fecha;
+        Tipo = tipo;
+        Origen = origen;
+        Glosa = glosa;
+        Estado = estado;
+        ElaboradoPor = elaboradoPor;
+        AprobadoPor = aprobadoPor;
+        RevierteAsientoId = revierteAsientoId;
+        MotivoReverso = motivoReverso;
+        TotalDebe = totalDebe;
+        TotalHaber = totalHaber;
+        HashRegistro = hashRegistro;
+        _lineas.AddRange(lineas);
     }
 
     /// <summary>Identificador único del asiento.</summary>
@@ -128,6 +167,12 @@ public sealed class AsientoContable
 
     /// <summary>Huella SHA-256 hex minúscula calculada sobre la cabecera inmutable del asiento.</summary>
     public string HashRegistro { get; private set; }
+
+    /// <summary>Indica si la aprobación se registró bajo excepción <c>R-05</c> sin segunda persona.</summary>
+    public bool ExcepcionSinSegundaPersona { get; private set; }
+
+    /// <summary>Justificación persistida cuando se aprueba sin segunda persona (<c>R-05</c>).</summary>
+    public string? JustificacionExcepcion { get; private set; }
 
     /// <summary>Indica si el asiento cumple partida doble con al menos dos líneas y monto positivo.</summary>
     public bool Cuadra
@@ -245,6 +290,112 @@ public sealed class AsientoContable
             motivoLimpio);
     }
 
+    /// <summary>Reconstruye un asiento contable persistido junto con sus partidas.</summary>
+    public static AsientoContable Reconstruir(
+        Guid asientoId,
+        string numero,
+        Guid periodoContableId,
+        DateOnly fecha,
+        TipoAsiento tipo,
+        OrigenAsiento origen,
+        string glosa,
+        EstadoAsiento estado,
+        Guid elaboradoPor,
+        Guid? aprobadoPor,
+        Guid? revierteAsientoId,
+        string? motivoReverso,
+        Dinero totalDebe,
+        Dinero totalHaber,
+        string hashRegistro,
+        IEnumerable<LineaAsiento> lineas) =>
+        new(
+            asientoId,
+            numero,
+            periodoContableId,
+            fecha,
+            tipo,
+            origen,
+            glosa,
+            estado,
+            elaboradoPor,
+            aprobadoPor,
+            revierteAsientoId,
+            motivoReverso,
+            totalDebe,
+            totalHaber,
+            hashRegistro,
+            lineas);
+
+    /// <summary>Valida que el periodo contable esté abierto y contenga la fecha del asiento.</summary>
+    public static Resultado ValidarFechaEnPeriodo(DateOnly fecha, int anioPeriodo, int mesPeriodo, bool periodoAbierto)
+    {
+        if (!periodoAbierto)
+        {
+            return Error.Funcional(CodigosError.Con008, "El periodo contable seleccionado no está abierto.");
+        }
+
+        if (fecha.Year != anioPeriodo || fecha.Month != mesPeriodo)
+        {
+            return Error.Funcional(
+                CodigosError.Con017,
+                "La fecha del asiento debe corresponder al año y mes del periodo contable abierto.");
+        }
+
+        return Resultado.Exito();
+    }
+
+    /// <summary>Valida que una cuenta contable acepte movimiento y esté vigente en la fecha del asiento.</summary>
+    public static Resultado ValidarCuentaImputable(
+        bool esMovimiento,
+        DateOnly fechaAsiento,
+        DateOnly vigenteDesde,
+        DateOnly? vigenteHasta)
+    {
+        if (!esMovimiento)
+        {
+            return Error.Funcional(CodigosError.Con014, "La cuenta contable seleccionada no es una cuenta de movimiento.");
+        }
+
+        if (fechaAsiento < vigenteDesde || (vigenteHasta is { } hasta && fechaAsiento > hasta))
+        {
+            return Error.Funcional(CodigosError.Con013, "La cuenta contable seleccionada no está vigente en la fecha del asiento.");
+        }
+
+        return Resultado.Exito();
+    }
+
+    /// <summary>Convierte el código textual de tipo de asiento en <see cref="TipoAsiento"/>.</summary>
+    public static Resultado<TipoAsiento> ParsearTipo(string? valor) =>
+        (valor?.Trim().ToUpperInvariant()) switch
+        {
+            "DIARIO" => TipoAsiento.Diario,
+            "AJUSTE" => TipoAsiento.Ajuste,
+            "PROVISION" => TipoAsiento.Provision,
+            "DEPRECIACION" => TipoAsiento.Depreciacion,
+            "CIERRE" => TipoAsiento.Cierre,
+            "REVERSO" => TipoAsiento.Reverso,
+            _ => Error.Funcional(CodigosError.PersistenciaValidacion, "El tipo de asiento contable no es válido."),
+        };
+
+    /// <summary>Convierte el código textual de estado en <see cref="EstadoAsiento"/>.</summary>
+    public static Resultado<EstadoAsiento> ParsearEstado(string? valor) =>
+        (valor?.Trim().ToUpperInvariant()) switch
+        {
+            "BORRADOR" => EstadoAsiento.Borrador,
+            "APROBADO" => EstadoAsiento.Aprobado,
+            "ANULADO" => EstadoAsiento.Anulado,
+            _ => Error.Funcional(CodigosError.Con002, "El estado del asiento contable no es válido."),
+        };
+
+    /// <summary>Convierte el código textual de origen en <see cref="OrigenAsiento"/>.</summary>
+    public static Resultado<OrigenAsiento> ParsearOrigen(string? valor) =>
+        (valor?.Trim().ToUpperInvariant()) switch
+        {
+            "AUTOMATICO" => OrigenAsiento.Automatico,
+            "MANUAL" => OrigenAsiento.Manual,
+            _ => Error.Funcional(CodigosError.PersistenciaValidacion, "El origen del asiento contable no es válido."),
+        };
+
     /// <summary>Agrega una partida al debe del asiento mientras permanece en borrador.</summary>
     public Resultado Debitar(Guid cuentaContableId, Dinero monto, Guid? socioId = null, string? referencia = null) =>
         AgregarLinea(cuentaContableId, monto, Dinero.Cero, socioId, referencia);
@@ -253,8 +404,11 @@ public sealed class AsientoContable
     public Resultado Acreditar(Guid cuentaContableId, Dinero monto, Guid? socioId = null, string? referencia = null) =>
         AgregarLinea(cuentaContableId, Dinero.Cero, monto, socioId, referencia);
 
-    /// <summary>Aprueba un asiento en borrador que cumple partida doble y segregación de funciones.</summary>
-    public Resultado Aprobar(Guid aprobadoPor)
+    /// <summary>
+    /// Aprueba un asiento en borrador que cumple partida doble y segregación de funciones (<c>R-05</c>).
+    /// Cuando la institución no exige segunda persona, requiere una justificación para registrar la excepción.
+    /// </summary>
+    public Resultado Aprobar(Guid aprobadoPor, bool exigeSegundaPersona = true, string? justificacionExcepcion = null)
     {
         if (Estado != EstadoAsiento.Borrador)
         {
@@ -266,9 +420,24 @@ public sealed class AsientoContable
             return Error.Funcional(CodigosError.Con005, "El asiento debe cuadrar en partida doble y tener aprobador.");
         }
 
+        var excepcionSinSegundaPersona = false;
+        string? justificacionLimpia = null;
         if (Origen == OrigenAsiento.Manual && aprobadoPor == ElaboradoPor)
         {
-            return Error.Funcional(CodigosError.Con006, "El asiento manual requiere la aprobación de una persona distinta.");
+            if (exigeSegundaPersona)
+            {
+                return Error.Funcional(CodigosError.Con006, "El asiento manual requiere la aprobación de una persona distinta.");
+            }
+
+            justificacionLimpia = string.IsNullOrWhiteSpace(justificacionExcepcion) ? null : justificacionExcepcion.Trim();
+            if (justificacionLimpia is null || justificacionLimpia.Length > LongitudMaximaTexto)
+            {
+                return Error.Funcional(
+                    "E-CON-EXCEPCION-JUSTIFICACION",
+                    "Ingrese una justificación válida para aprobar el asiento sin segunda persona (R-05).");
+            }
+
+            excepcionSinSegundaPersona = true;
         }
 
         if (Origen == OrigenAsiento.Automatico && (ElaboradoPor != UsuarioSistemaId || aprobadoPor != UsuarioSistemaId))
@@ -278,6 +447,184 @@ public sealed class AsientoContable
 
         Estado = EstadoAsiento.Aprobado;
         AprobadoPor = aprobadoPor;
+        ExcepcionSinSegundaPersona = excepcionSinSegundaPersona;
+        JustificacionExcepcion = justificacionLimpia;
+        return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Rechaza la aprobación de un asiento en borrador dejando el asiento en estado <see cref="EstadoAsiento.Borrador"/>
+    /// para que pueda ser corregido (<c>SCRUM-53/CA-3</c>, <c>CU-D8.2</c>).
+    /// </summary>
+    public Resultado Rechazar(Guid rechazadoPor, string motivo)
+    {
+        if (Estado != EstadoAsiento.Borrador)
+        {
+            return Error.Funcional(CodigosError.Con002, "Solo se puede rechazar un asiento que permanezca en estado borrador.");
+        }
+
+        if (rechazadoPor == Guid.Empty)
+        {
+            return Error.Funcional(CodigosError.Seg001, "Se requiere un usuario autenticado para rechazar el asiento.");
+        }
+
+        var motivoLimpio = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
+        if (motivoLimpio is null || motivoLimpio.Length > LongitudMaximaTexto)
+        {
+            return Error.Funcional(
+                "E-CON-RECHAZO-MOTIVO",
+                "Ingrese un motivo de rechazo válido para devolver el asiento a borrador.");
+        }
+
+        return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Anula un asiento en estado <see cref="EstadoAsiento.Borrador"/> (<c>SCRUM-54</c>, <c>CU-D8.2</c>).
+    /// Un asiento aprobado nunca se anula: se corrige mediante <see cref="Revertir"/>.
+    /// </summary>
+    public Resultado Anular(Guid anuladoPor, string motivo)
+    {
+        if (Estado != EstadoAsiento.Borrador)
+        {
+            return Error.Funcional(
+                CodigosError.Con002,
+                "Solo se puede anular un asiento en estado borrador; un asiento aprobado se corrige con su reverso.");
+        }
+
+        if (anuladoPor == Guid.Empty)
+        {
+            return Error.Funcional(CodigosError.Seg001, "Se requiere un usuario autenticado para anular el asiento.");
+        }
+
+        var motivoLimpio = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
+        if (motivoLimpio is null || motivoLimpio.Length > LongitudMaximaTexto)
+        {
+            return Error.Funcional(
+                "E-CON-CORRECCION-MOTIVO",
+                "Ingrese un motivo válido para anular el asiento en borrador.");
+        }
+
+        Estado = EstadoAsiento.Anulado;
+        return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Crea el asiento borrador de reverso en espejo para compensar un asiento en estado
+    /// <see cref="EstadoAsiento.Aprobado"/> (<c>SCRUM-54</c>, <c>CU-D8.2</c>).
+    /// </summary>
+    public Resultado<AsientoContable> Revertir(
+        string numeroReverso,
+        Guid periodoContableId,
+        DateOnly fechaReverso,
+        Guid elaboradoPor,
+        string motivo,
+        string? glosa = null,
+        Guid? reversoId = null)
+    {
+        if (Estado != EstadoAsiento.Aprobado)
+        {
+            return Error.Funcional(CodigosError.Con003, "Solo se puede revertir un asiento en estado aprobado.");
+        }
+
+        if (!Cuadra)
+        {
+            return Error.Funcional(
+                CodigosError.Con004,
+                "El asiento original no cumple partida doble válida para generar su reverso espejo.");
+        }
+
+        var motivoLimpio = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
+        if (motivoLimpio is null || motivoLimpio.Length > LongitudMaximaTexto)
+        {
+            return Error.Funcional(
+                "E-CON-CORRECCION-MOTIVO",
+                "Ingrese un motivo válido para revertir el asiento aprobado.");
+        }
+
+        string glosaFinal;
+        if (string.IsNullOrWhiteSpace(glosa))
+        {
+            var compuesta = string.Concat("Reverso de asiento ", Numero, ": ", motivoLimpio);
+            glosaFinal = compuesta.Length > LongitudMaximaTexto
+                ? compuesta[..LongitudMaximaTexto]
+                : compuesta;
+        }
+        else
+        {
+            glosaFinal = glosa.Trim();
+        }
+
+        var creacion = CrearBorrador(
+            numeroReverso,
+            periodoContableId,
+            fechaReverso,
+            TipoAsiento.Reverso,
+            OrigenAsiento.Manual,
+            glosaFinal,
+            elaboradoPor,
+            reversoId,
+            revierteAsientoId: AsientoId,
+            motivoReverso: motivoLimpio);
+        if (creacion.EsFallo)
+        {
+            return creacion.Error;
+        }
+
+        var reverso = creacion.Valor;
+        foreach (var linea in _lineas)
+        {
+            var resultadoLinea = linea.Debe.Centavos > 0
+                ? reverso.Acreditar(linea.CuentaContableId, linea.Debe, linea.SocioId, linea.Referencia)
+                : reverso.Debitar(linea.CuentaContableId, linea.Haber, linea.SocioId, linea.Referencia);
+            if (resultadoLinea.EsFallo)
+            {
+                return resultadoLinea.Error;
+            }
+        }
+
+        return reverso;
+    }
+
+    /// <summary>
+    /// Verifica que este asiento de reverso sea espejo exacto del asiento <paramref name="original"/> aprobado
+    /// (regla clase II equivalente a <c>trg_con_asiento_contable__reverso_espejo</c>).
+    /// </summary>
+    public Resultado ValidarEspejoDe(AsientoContable original)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+
+        if (RevierteAsientoId is null)
+        {
+            return Resultado.Exito();
+        }
+
+        if (RevierteAsientoId != original.AsientoId || original.Estado != EstadoAsiento.Aprobado)
+        {
+            return Error.Funcional(CodigosError.Con003, "Solo se puede revertir un asiento en estado aprobado.");
+        }
+
+        if (TotalDebe != original.TotalHaber || TotalHaber != original.TotalDebe)
+        {
+            return Error.Funcional(
+                CodigosError.Con004,
+                "El reverso debe tener las mismas cuentas y valores del original en sentido contrario.");
+        }
+
+        var espejoOriginal = original._lineas
+            .Select(static l => (l.CuentaContableId, l.SocioId, Debe: l.Haber.Centavos, Haber: l.Debe.Centavos))
+            .ToHashSet();
+        var actuales = _lineas
+            .Select(static l => (l.CuentaContableId, l.SocioId, Debe: l.Debe.Centavos, Haber: l.Haber.Centavos))
+            .ToHashSet();
+
+        if (!espejoOriginal.SetEquals(actuales))
+        {
+            return Error.Funcional(
+                CodigosError.Con004,
+                "El reverso debe tener las mismas cuentas y valores del original en sentido contrario.");
+        }
+
         return Resultado.Exito();
     }
 

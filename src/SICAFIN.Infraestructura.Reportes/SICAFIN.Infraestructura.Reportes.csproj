@@ -6,6 +6,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="fonts\*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="QuestPDF" />
+    <PackageReference Include="ClosedXML" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SICAFIN.Aplicacion\SICAFIN.Aplicacion.csproj" />
     <ProjectReference Include="..\SICAFIN.Dominio\SICAFIN.Dominio.csproj" />
   </ItemGroup>

@@ -161,6 +161,63 @@ public sealed class ConceptoCargo
         Guid resolucionId) =>
         new(conceptoId, codigo, tipoValor, valor, vigenteDesde, vigenteHasta, resolucionId);
 
+    /// <summary>Indica si el concepto de cargo se encuentra vigente en la fecha operativa indicada.</summary>
+    public bool EstaVigenteEn(DateOnly fecha) =>
+        fecha != default
+        && VigenteDesde <= fecha
+        && (!VigenteHasta.HasValue || VigenteHasta.Value >= fecha);
+
+    /// <summary>
+    /// Calcula el valor monetario en centavos aplicable al cargo según sea <see cref="TipoValorCargo.Fijo"/>
+    /// o <see cref="TipoValorCargo.Porcentaje"/> (<c>MidpointRounding.AwayFromZero</c>).
+    /// </summary>
+    public Resultado<Dinero> CalcularMonto(Dinero? baseCalculo = null)
+    {
+        if (TipoValor == TipoValorCargo.Fijo)
+        {
+            if (baseCalculo is not null)
+            {
+                return Error.Funcional(
+                    "E-GOB-MONTO-BASE-NO-APLICA",
+                    "Un concepto de cargo de valor fijo no admite un monto base de cálculo.");
+            }
+
+            if (Valor <= 0 || Valor > ValorMaximoCentavos)
+            {
+                return Error.Funcional(
+                    "E-GOB-CONCEPTO-VALOR-INVALIDO",
+                    "El monto fijo del concepto de cargo debe ser mayor a cero centavos.");
+            }
+
+            return Dinero.DeCentavos(Valor);
+        }
+
+        if (baseCalculo is null || baseCalculo.Value.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-GOB-MONTO-BASE-REQUERIDO",
+                "Un concepto de cargo porcentual requiere un monto base positivo para calcular la multa.");
+        }
+
+        var tasa = Tasa.DeMillonesimas(Valor);
+        if (tasa.Millonesimas <= 0 || tasa.Millonesimas > ValorMaximoMillonesimas)
+        {
+            return Error.Funcional(
+                "E-GOB-CONCEPTO-VALOR-INVALIDO",
+                "El porcentaje del concepto de cargo debe ubicarse entre 1 y 1 000 000 millonésimas.");
+        }
+
+        var calculado = baseCalculo.Value.AplicarTasa(tasa);
+        if (calculado.Centavos <= 0 || calculado.Centavos > ValorMaximoCentavos)
+        {
+            return Error.Funcional(
+                "E-GOB-CONCEPTO-VALOR-INVALIDO",
+                "El monto calculado para el cargo al socio debe ser mayor a cero centavos y estar dentro del rango permitido.");
+        }
+
+        return calculado;
+    }
+
     /// <summary>Convierte un literal persistido hacia <see cref="TipoValorCargo"/>.</summary>
     public static Resultado<TipoValorCargo> ParsearTipoValor(string? valor) =>
         (valor?.Trim().ToUpperInvariant()) switch

@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:dia="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoAccionAhorro"
+             x:DataType="pan:PantallaNormativaViewModel">
+  <dia:DialogoFormulario Titulo="{Binding TituloCambio}"
+                         Subtitulo="Revise el producto y registre la resolución que autoriza el cambio."
+                         MensajeError="{Binding MensajeErrorActual}" Ocupado="{Binding Ocupado}"
+                         ComandoCancelar="{Binding CancelarCambioCommand}" MostrarBotonAceptar="False">
+    <dia:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="banner-informativo">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding ProductoCambio.Nombre}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <WrapPanel>
+              <TextBlock Text="{Binding ProductoCambio.Codigo}" Margin="0,0,12,0" />
+              <TextBlock Text="{Binding ProductoCambio.Estado}" Classes="texto-secundario" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Classes="banner-advertencia" IsVisible="{Binding EsRetiro}">
+          <TextBlock Text="Al confirmar, el producto queda retirado. La fecha informada cierra su vigencia; no programa el retiro. Esta acción no se puede revertir desde la pantalla."
+                     TextWrapping="Wrap" />
+        </Border>
+        <StackPanel Spacing="4">
+          <TextBlock Text="UUID de la resolución aprobada *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+          <TextBox x:Name="ResolucionAccionAhorro" Text="{Binding ResolucionCambio, Mode=TwoWay}" MaxLength="36"
+                   AutomationProperties.Name="UUID de resolución aprobada" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding EsRetiro}" Spacing="4">
+          <CheckBox x:Name="IndicarFechaRetiroAhorro" Content="Indicar fecha de fin de vigencia"
+                    IsChecked="{Binding IndicarFechaRetiro, Mode=TwoWay}" />
+          <TextBlock Text="Si no indica una fecha, el servicio aplica la fecha de fin correspondiente."
+                     Classes="ayuda-campo" TextWrapping="Wrap" />
+        </StackPanel>
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="185"
+                                        ColumnSpacing="12" RowSpacing="10" IsVisible="{Binding MostrarFechaCambio}">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding EtiquetaFechaCambio}" Classes="etiqueta-campo" />
+            <form:CampoFecha x:Name="FechaAccionAhorro" AutomationProperties.Name="{Binding EtiquetaFechaCambio}"
+                             SelectedDate="{Binding FechaCambio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding MostrarTasaCambio}">
+            <TextBlock Text="Tasa nominal anual (%) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox x:Name="TasaAccionAhorro" MaxLength="24" PlaceholderText="0,0000"
+                     AutomationProperties.Name="Tasa nominal anual en porcentaje" Text="{Binding TasaCambio, Mode=TwoWay}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <StackPanel Spacing="10" IsVisible="{Binding MostrarDrawerActivacion}">
+          <TextBlock Text="Evaluación de riesgos" Classes="encabezado-tarjeta" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Riesgos identificados *" Classes="etiqueta-campo" />
+            <TextBox x:Name="RiesgosAhorro" Text="{Binding RiesgosEvaluacion, Mode=TwoWay}" AcceptsReturn="True"
+                     MinHeight="68" TextWrapping="Wrap" AutomationProperties.Name="Riesgos identificados" />
+          </StackPanel>
+          <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="185" ColumnSpacing="12" RowSpacing="10">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Nivel de riesgo *" Classes="etiqueta-campo" />
+              <ComboBox x:Name="NivelRiesgoAhorro" ItemsSource="{Binding NivelesEvaluacion}"
+                        SelectedItem="{Binding NivelEvaluacion, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="Nivel de riesgo" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Fecha de evaluación *" Classes="etiqueta-campo" />
+              <form:CampoFecha x:Name="FechaEvaluacionAhorro" AutomationProperties.Name="Fecha de evaluación"
+                               SelectedDate="{Binding FechaEvaluacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Controles *" Classes="etiqueta-campo" />
+            <TextBox x:Name="ControlesAhorro" Text="{Binding ControlesEvaluacion, Mode=TwoWay}" AcceptsReturn="True"
+                     MinHeight="68" TextWrapping="Wrap" AutomationProperties.Name="Controles de riesgo" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="UUID de la resolución de evaluación (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox Text="{Binding ResolucionEvaluacion, Mode=TwoWay}" MaxLength="36"
+                     AutomationProperties.Name="UUID de la resolución de evaluación" />
+            <TextBlock Text="Si lo deja vacío, el servicio usa la resolución de activación." Classes="ayuda-campo" TextWrapping="Wrap" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </dia:DialogoFormulario.ContenidoFormulario>
+    <dia:DialogoFormulario.AccionesAdicionales>
+      <WrapPanel>
+        <Button x:Name="VerificarAccionAhorro" Classes="boton-secundario" Content="Verificar resultado" Margin="0,0,8,0"
+                IsVisible="{Binding !CapturaHabilitada}" IsEnabled="{Binding !Ocupado}" Command="{Binding VerificarCommand}" />
+        <Button x:Name="ConfirmarAccionAhorro" Content="{Binding TituloCambio}"
+                Classes.boton-primario="{Binding !EsRetiro}" Classes.boton-precaucion="{Binding EsRetiro}"
+                IsEnabled="{Binding PuedeEditar}" Command="{Binding ConfirmarCambioCommand}" />
+      </WrapPanel>
+    </dia:DialogoFormulario.AccionesAdicionales>
+  </dia:DialogoFormulario>
+</UserControl>

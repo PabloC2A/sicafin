@@ -372,6 +372,15 @@ public sealed class CanalServicio : IDisposable
         return (T)Activator.CreateInstance(typeof(T), _invocador)!;
     }
 
+    // Mantiene la identidad original de la captura sensible durante todos sus intentos.
+    internal T ClienteConSesionFijada<T>() where T : ClientBase<T>
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
+        var token = Volatile.Read(ref _tokenSesion);
+        var invocador = _canal.Intercept(new InterceptorSesionCliente(() => token));
+        return (T)Activator.CreateInstance(typeof(T), invocador)!;
+    }
+
     /// <summary>
     /// Ejecuta un comando de escritura con <paramref name="comandoId"/> fijo, reintentando como
     /// máximo 3 veces únicamente ante errores transitorios de transporte (<c>Unavailable</c>,

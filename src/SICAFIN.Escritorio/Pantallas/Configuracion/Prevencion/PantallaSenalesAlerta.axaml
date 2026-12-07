@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaSenalesAlerta"
+             x:DataType="pan:PantallaSenalesAlertaViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Señales de alerta"
+                               RutaNavegacion="Inicio › Administración › Sistema › Señales de alerta"
+                               Subtitulo="Registre una definición de señal para el área de cumplimiento." />
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="16">
+          <TextBlock Text="Datos de la señal" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Registrar una definición no genera alertas ni inicia una revisión de personas."
+                     Classes="texto-secundario" TextWrapping="Wrap" />
+          <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Código *" Classes="etiqueta-campo" />
+              <TextBox x:Name="CodigoSenal" Text="{Binding Codigo, Mode=TwoWay}" MaxLength="200"
+                       AutomationProperties.Name="Código de la señal" />
+            </StackPanel>
+            <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="240" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Descripción *" Classes="etiqueta-campo" />
+                <TextBox x:Name="DescripcionSenal" Text="{Binding Descripcion, Mode=TwoWay}" MaxLength="2000"
+                         TextWrapping="Wrap" AcceptsReturn="True" MinHeight="88" AutomationProperties.Name="Descripción de la señal" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Tipología *" Classes="etiqueta-campo" />
+                <TextBox x:Name="TipologiaSenal" Text="{Binding Tipologia, Mode=TwoWay}" MaxLength="2000"
+                         TextWrapping="Wrap" AcceptsReturn="True" MinHeight="88" AutomationProperties.Name="Tipología de la señal" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+          </StackPanel>
+          <WrapPanel HorizontalAlignment="Right">
+            <Button x:Name="RegistrarSenal" Classes="boton-primario" Content="Registrar señal"
+                    IsEnabled="{Binding PuedeEditar}" Command="{Binding RegistrarCommand}" />
+          </WrapPanel>
+          <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+          <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

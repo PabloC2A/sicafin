@@ -66,6 +66,7 @@ Grafo resuelto de `packages.lock.json` al crear la solución (`U-00` `CA-9`); la
 | `Avalonia.Skia` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
 | `Avalonia.Win32` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
 | `Avalonia.X11` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `DocumentFormat.OpenXml.Framework` *(transitivo de `DocumentFormat.OpenXml`)* | `3.1.1` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `04/12/2026` | `SICAFIN.Infraestructura.Reportes`, `SICAFIN.Servicio` |
 | `Grpc.AspNetCore.Server` | `2.85.0` | `Apache-2.0` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Servicio` |
 | `Grpc.AspNetCore.Server.ClientFactory` | `2.85.0` | `Apache-2.0` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Servicio` |
 | `Grpc.Net.ClientFactory` | `2.85.0` | `Apache-2.0` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Servicio` |
@@ -83,6 +84,7 @@ Grafo resuelto de `packages.lock.json` al crear la solución (`U-00` `CA-9`); la
 | `SkiaSharp.NativeAssets.macOS` | `3.119.4` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
 | `SkiaSharp.NativeAssets.WebAssembly` | `3.119.4` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
 | `SkiaSharp.NativeAssets.Win32` | `3.119.4` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `System.IO.Packaging` *(transitivo de `DocumentFormat.OpenXml.Framework`)* | `8.0.1` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `04/12/2026` | `SICAFIN.Infraestructura.Reportes`, `SICAFIN.Servicio` |
 | `System.ServiceProcess.ServiceController` | `10.0.15` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Servicio` |
 | `Tmds.DBus.Protocol` | `0.94.1` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
 
@@ -94,8 +96,8 @@ Las fuentes propietarias de Windows u Office (`Arial`, `Calibri`, `Times New Rom
 
 | Fuente embebida | Versión fijada | Licencia (SPDX) | Condición | ¿Gratuita sin condición? | Enlace al texto de la licencia | Fecha de verificación | Proyecto de la solución |
 |---|---|---|---|---|---|---|---|
-| `Inter` (`Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, `Inter-Bold.ttf`) | `4.1` | `OFL-1.1` | No vender la fuente por sí sola; conservar aviso de copyright y texto `OFL-1.1` en `AVISOS_TERCEROS.txt`; no reutilizar el nombre reservado si se modifica. El texto completo consta en el Anexo A de este documento. | Sí | https://github.com/rsms/inter/blob/master/LICENSE.txt | `23/11/2026` | `SICAFIN.Infraestructura.Reportes` |
-| `Noto Sans` (`NotoSans-Regular.ttf`, `NotoSans-Bold.ttf`) *(respaldo glifos extendidos)* | `2.015` | `OFL-1.1` | Mismas condiciones `SIL Open Font License 1.1` (Anexo A). | Sí | https://github.com/notofonts/latin-greek-cyrillic/blob/main/LICENSE | `23/11/2026` | `SICAFIN.Infraestructura.Reportes` |
+| `Inter` (`Inter-Thin.ttf`, `Inter-Light.ttf`, `Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, `Inter-Bold.ttf`) | `4.1` | `OFL-1.1` | No vender la fuente por sí sola; conservar aviso de copyright y texto `OFL-1.1` en `AVISOS_TERCEROS.txt`; no reutilizar el nombre reservado si se modifica. El texto completo consta en el Anexo A de este documento. | Sí | https://github.com/rsms/inter/blob/master/LICENSE.txt | `04/12/2026` | `SICAFIN.Infraestructura.Reportes` |
+| `Noto Sans` (`NotoSans-Regular.ttf`, `NotoSans-Bold.ttf`) *(respaldo futuro de glifos extendidos, aún no embebido en `fonts/`)* | `2.015` | `OFL-1.1` | Mismas condiciones `SIL Open Font License 1.1` (Anexo A). | Sí | https://github.com/notofonts/latin-greek-cyrillic/blob/main/LICENSE | `04/12/2026` | `SICAFIN.Infraestructura.Reportes` |
 
 ---
 

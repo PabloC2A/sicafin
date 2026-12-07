@@ -132,6 +132,31 @@ public sealed class GeneradorAsientos
         return asiento;
     }
 
+    /// <summary>
+    /// Verifica la integridad de contabilización atómica a partir de las transacciones detectadas sin
+    /// asiento aprobado equivalente (<c>SCRUM-55</c>, <c>CA-2</c>).
+    /// </summary>
+    [SuppressMessage("Performance", "CA1822:Mark members as static",
+        Justification = "Servicio de dominio inyectable según el contrato de SCRUM-55.")]
+    public ResultadoIntegridadContable VerificarIntegridad(
+        IReadOnlyList<TransaccionSinAsiento> transaccionesSinAsiento)
+    {
+        ArgumentNullException.ThrowIfNull(transaccionesSinAsiento);
+
+        if (transaccionesSinAsiento.Count == 0)
+        {
+            return new ResultadoIntegridadContable(true, Array.Empty<TransaccionSinAsiento>());
+        }
+
+        var ordenadas = transaccionesSinAsiento
+            .OrderBy(static t => t.FechaContable)
+            .ThenBy(static t => t.Comprobante, StringComparer.Ordinal)
+            .ThenBy(static t => t.TransaccionId)
+            .ToArray();
+
+        return new ResultadoIntegridadContable(false, ordenadas);
+    }
+
     private static Resultado<MatrizContable> SeleccionarRegla(
         IReadOnlyList<MatrizContable> reglas,
         ContextoMatrizContable contexto)

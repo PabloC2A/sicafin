@@ -1047,4 +1047,67 @@ public sealed class Persona
         _consentimientos.Add(revocatoria.Valor);
         return revocatoria.Valor;
     }
+
+    /// <summary>
+    /// Determina si una persona está vinculada a dignatarios o empleados vigentes de la caja, ya sea
+    /// por serlo directamente o por mantener una relación vigente dentro del grado máximo normativo
+    /// (<c>Persona.esVinculadaA</c>; <c>SCRUM-69 / CU-D5.3 CA-2</c>).
+    /// </summary>
+    public static bool EsVinculadaA(
+        Guid personaId,
+        IReadOnlySet<Guid> personasDignatariosOEmpleadosVigentes,
+        IReadOnlyCollection<VinculoPersonaEvaluacion> relacionesVigentes)
+    {
+        if (personaId == Guid.Empty)
+        {
+            return false;
+        }
+
+        ArgumentNullException.ThrowIfNull(personasDignatariosOEmpleadosVigentes);
+        ArgumentNullException.ThrowIfNull(relacionesVigentes);
+
+        if (personasDignatariosOEmpleadosVigentes.Contains(personaId))
+        {
+            return true;
+        }
+
+        foreach (var relacion in relacionesVigentes)
+        {
+            if (relacion.Grado is { } grado && grado > relacion.GradoMaximo)
+            {
+                continue;
+            }
+
+            if (relacion.PersonaOrigenId == personaId
+                && personasDignatariosOEmpleadosVigentes.Contains(relacion.PersonaDestinoId))
+            {
+                return true;
+            }
+
+            if (relacion.PersonaDestinoId == personaId
+                && personasDignatariosOEmpleadosVigentes.Contains(relacion.PersonaOrigenId))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Evalúa si esta instancia de persona está vinculada a dignatarios o empleados vigentes
+    /// (<c>Persona.esVinculadaA</c>; <c>SCRUM-69 / CU-D5.3 CA-2</c>).
+    /// </summary>
+    public bool EsVinculadaA(
+        IReadOnlySet<Guid> personasDignatariosOEmpleadosVigentes,
+        IReadOnlyCollection<VinculoPersonaEvaluacion> relacionesVigentes) =>
+        EsVinculadaA(PersonaId, personasDignatariosOEmpleadosVigentes, relacionesVigentes);
 }
+
+/// <summary>Relación vigente proyectada para evaluar vinculación con dignatarios o empleados (<c>SCRUM-69</c>).</summary>
+public sealed record VinculoPersonaEvaluacion(
+    Guid PersonaOrigenId,
+    Guid PersonaDestinoId,
+    string TipoCodigo,
+    int? Grado,
+    int GradoMaximo);

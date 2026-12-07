@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -147,6 +148,125 @@ public sealed class ServicioRegistrarPersonaPruebas
             VerContacto(pantalla, "nuevo", "022000001");
         });
 
+    [Theory]
+    [InlineData("alta")]
+    [InlineData("juridica")]
+    [InlineData("duplicado")]
+    [InlineData("documento")]
+    [InlineData("verificacion")]
+    [Trait("Criterio", "SCRUM-39/CA-1")]
+    [Trait("Criterio", "SCRUM-39/CA-3")]
+    [Trait("Criterio", "SCRUM-39/CA-4")]
+    [Trait("Criterio", "SCRUM-39/CA-5")]
+    public Task Personas_RegistroEnviaLosDatosYReutilizaLaFicha(string escenario) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new Transporte("SECRETARIO", true) { EscenarioAlta = escenario };
+            using var composicion = new Composicion(transporte, new OpcionesCanalServicio { MaximoIntentosEscritura = 1 });
+            var pantalla = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaSociosViewModel>());
+            composicion.Canal.EstablecerSesion("sesion-sintetica");
+            pantalla.CambiarUsuario(Guid.CreateVersion7());
+            var vista = new PantallaSocios { DataContext = pantalla };
+            var ventana = new Window { Content = vista, Width = 1280, Height = 800 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var abrir = Assert.IsType<Button>(vista.FindControl<Button>("BotonNuevaPersona"));
+                abrir.Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                var editor = Assert.Single(ventana.GetVisualDescendants().OfType<UserControl>(), c => c.GetType().Name == "EditorPersona");
+                Assert.True(editor.IsEffectivelyVisible);
+                void Texto(string campo, string valor) => Assert.IsType<TextBox>(editor.FindControl<TextBox>(campo)).Text = valor;
+                void Opcion(string campo, int indice) => Assert.IsType<ComboBox>(editor.FindControl<ComboBox>(campo)).SelectedIndex = indice;
+                void Fecha(string campo, DateTime valor) => Assert.IsType<CampoFecha>(editor.FindControl<CampoFecha>(campo)).SelectedDate = valor;
+
+                var juridica = escenario == "juridica";
+                Opcion("TipoPersonaAlta", juridica ? 1 : 0);
+                Opcion("DocumentoAlta", juridica ? 1 : 0);
+                var identificacion = juridica ? "0102030405001" : "0901020305";
+                Texto("IdentificacionAlta", identificacion);
+                Texto("NombresAlta", "Elena");
+                if (juridica)
+                {
+                    Texto("RazonSocialAlta", "Entidad de prueba");
+                    Opcion("PepAlta", 2);
+                }
+                else
+                {
+                    Texto("ApellidosAlta", "Socia");
+                }
+                Fecha("NacimientoAlta", new DateTime(1990, 6, 10));
+                Texto("GeneroAlta", "F");
+                Opcion("EstadoCivilAlta", juridica ? 5 : 0);
+                Texto("NacionalidadAlta", "ECU");
+                Texto("PaisNacimientoAlta", "ECU");
+                Texto("InstruccionAlta", "SUPERIOR");
+                Texto("ActividadSujetoAlta", "EMPLEADO");
+                Texto("ActividadEconomicaAlta", "SERVICIOS");
+                Texto("IngresoAlta", "215,50");
+                Texto("ParroquiaAlta", "010101");
+                Opcion("TipoDireccionAlta", 0);
+                Texto("DireccionAlta", "Calle de prueba");
+                Fecha("VigenciaDireccionAlta", new DateTime(2026, 11, 25));
+                Opcion("TipoContactoAlta", 3);
+                Texto("ContactoAlta", "elena@ejemplo.ec");
+                var guardar = Assert.IsType<Button>(editor.FindControl<Button>("BotonGuardarPersona"));
+                var comando = Assert.IsAssignableFrom<CommunityToolkit.Mvvm.Input.IAsyncRelayCommand>(guardar.Command);
+                await comando.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+
+                var alta = Assert.Single(transporte.Altas);
+                Assert.Equal(juridica ? "J" : "N", Leer<string>(alta, "tipo_persona"));
+                Assert.Equal(juridica ? "R" : "C", Leer<string>(alta, "tipo_identificacion"));
+                Assert.Equal(identificacion, Leer<string>(alta, "identificacion"));
+                Assert.Equal(juridica ? "Entidad de prueba" : string.Empty, Leer<string>(alta, "razon_social"));
+                Assert.Equal(juridica ? string.Empty : "Socia", Leer<string>(alta, "apellidos"));
+                Assert.Equal("1990-06-10", Leer<string>(alta, "fecha_nacimiento"));
+                Assert.Equal(21_550, Leer<long>(alta, "ingreso_mensual_centavos"));
+                Assert.Null(alta.Descriptor.FindFieldByName("consentimiento_inicial").Accessor.GetValue(alta));
+                Assert.Equal(juridica, alta.Descriptor.FindFieldByName("es_pep").Accessor.HasValue(alta));
+                Assert.False(Leer<bool>(alta, "es_pep"));
+                Assert.Equal(7, Guid.Parse(Leer<string>(Leer<IMessage>(alta, "comando_id"), "valor")).Version);
+                var direccion = Assert.Single(Leer<IList>(alta, "direcciones").Cast<IMessage>());
+                Assert.Equal("010101", Leer<string>(direccion, "parroquia_id"));
+                Assert.Equal("2026-11-25", Leer<string>(direccion, "vigente_desde"));
+                Assert.Equal("elena@ejemplo.ec", Leer<string>(Assert.Single(Leer<IList>(alta, "contactos").Cast<IMessage>()), "valor"));
+
+                if (escenario == "documento")
+                {
+                    Assert.True(editor.IsEffectivelyVisible);
+                    Assert.False(pantalla.HayPersona);
+                    Assert.Equal("Cédula inválida — verifique el número", pantalla.Mensaje);
+                    return;
+                }
+
+                if (escenario == "verificacion")
+                {
+                    Assert.NotNull(composicion.Canal.ComandoPendienteId);
+                    Assert.True(editor.IsEffectivelyVisible);
+                    Assert.False(guardar.IsEffectivelyEnabled);
+                    transporte.HabilitarConsultaDeEstado = true;
+                    await pantalla.VerificarCommand.ExecuteAsync(null);
+                    Assert.Null(composicion.Canal.ComandoPendienteId);
+                    Assert.Single(transporte.Altas);
+                }
+
+                Assert.Equal(juridica ? "Entidad de prueba" : "Elena Socia", pantalla.NombrePersona);
+                Dispatcher.UIThread.RunJobs();
+                Assert.DoesNotContain(editor, ventana.GetVisualDescendants().Where(c => c.IsEffectivelyVisible));
+                if (escenario == "duplicado")
+                {
+                    Assert.Equal("Cédula ya registrada — verificar con el socio existente", pantalla.Mensaje);
+                    Assert.Equal(1, transporte.Consultas);
+                }
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
     private sealed class Transporte(string rol, bool permiso) : HttpMessageHandler
     {
         private readonly IMessage _persona = Crear("D3.PersonaResumen",
@@ -164,6 +284,8 @@ public sealed class ServicioRegistrarPersonaPruebas
         public int Escrituras { get; private set; }
         public bool PerderRespuesta { get; init; }
         public bool HabilitarConsultaDeEstado { get; set; }
+        public string? EscenarioAlta { get; init; }
+        public List<IMessage> Altas { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -189,6 +311,7 @@ public sealed class ServicioRegistrarPersonaPruebas
             {
                 "BuscarPersona" => Responder(Buscar(solicitud)),
                 "ActualizarContactosPersona" => Responder(Guardar(solicitud), PerderRespuesta),
+                "RegistrarPersona" => Responder(Registrar(solicitud), EscenarioAlta == "verificacion"),
                 "ConsultarEstadoComando" => Responder(ConsultarEstado(solicitud)),
                 _ => throw new InvalidOperationException($"No se esperaba {metodo}."),
             };
@@ -198,7 +321,25 @@ public sealed class ServicioRegistrarPersonaPruebas
         {
             Assert.Equal(_ultimoComando, Leer<string>(Leer<IMessage>(solicitud, "comando_id"), "valor"));
             return Crear("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", HabilitarConsultaDeEstado),
-                ("operacion", "D3.ActualizarContactosPersona"));
+                ("operacion", Altas.Count > 0 ? "D3.RegistrarPersona" : "D3.ActualizarContactosPersona"),
+                ("registro_id", Leer<string>(_persona, "persona_id")));
+        }
+
+        private IMessage Registrar(IMessage solicitud)
+        {
+            Altas.Add(solicitud);
+            _ultimoComando = Leer<string>(Leer<IMessage>(solicitud, "comando_id"), "valor");
+            return EscenarioAlta switch
+            {
+                "duplicado" => Crear("D3.RegistrarPersonaRespuesta", ("error", Crear("Comun.Error",
+                    ("codigo", "E-PER-IDENTIFICACION-DUPLICADA"), ("mensaje", "Cédula ya registrada — verificar con el socio existente")))),
+                "documento" => Crear("D3.RegistrarPersonaRespuesta", ("error", Crear("Comun.Error",
+                    ("codigo", "E-PER-IDENTIFICACION-INVALIDA"), ("mensaje", "Cédula inválida — verifique el número")))),
+                "juridica" => Crear("D3.RegistrarPersonaRespuesta", ("exito", true), ("persona", Crear(
+                    "D3.PersonaResumen", ("persona_id", Leer<string>(_persona, "persona_id")),
+                    ("razon_social", Leer<string>(solicitud, "razon_social"))))),
+                _ => Crear("D3.RegistrarPersonaRespuesta", ("exito", true), ("persona", _persona)),
+            };
         }
 
         private IMessage Buscar(IMessage solicitud)

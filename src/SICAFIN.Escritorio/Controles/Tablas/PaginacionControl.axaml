@@ -1,0 +1,147 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pag="using:SICAFIN.Escritorio.Presentacion.Paginacion"
+             xmlns:sys="using:System"
+             x:Class="SICAFIN.Escritorio.Controles.Tablas.PaginacionControl"
+             x:DataType="pag:IPaginable">
+  <UserControl.Styles>
+    <Style Selector="tablas|PaginacionControl WrapPanel#AccionesPagina">
+      <Setter Property="Grid.Column" Value="2" />
+    </Style>
+    <Style Selector="tablas|PaginacionControl:estrecho StackPanel#InfoRango">
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="tablas|PaginacionControl:estrecho WrapPanel#AccionesPagina">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" Margin="0,16,0,0">
+    <StackPanel x:Name="InfoRango"
+                Grid.Column="0"
+                Orientation="Horizontal"
+                Spacing="6"
+                VerticalAlignment="Center"
+                Margin="0,0,24,0">
+      <TextBlock Text="Mostrando" Foreground="{DynamicResource ColorTextoSecundario}" FontSize="{DynamicResource TamanoTextoDenso}" />
+      <TextBlock Text="{Binding MostrandoDesde}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" FontSize="{DynamicResource TamanoTextoDenso}" />
+      <TextBlock Text="–" Foreground="{DynamicResource ColorTextoSecundario}" FontSize="{DynamicResource TamanoTextoDenso}" />
+      <TextBlock Text="{Binding MostrandoHasta}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" FontSize="{DynamicResource TamanoTextoDenso}" />
+      <TextBlock Text="de" Foreground="{DynamicResource ColorTextoSecundario}" FontSize="{DynamicResource TamanoTextoDenso}" />
+      <TextBlock Text="{Binding TotalRegistros}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" FontSize="{DynamicResource TamanoTextoDenso}" />
+      <TextBlock Text="registros" Foreground="{DynamicResource ColorTextoSecundario}" FontSize="{DynamicResource TamanoTextoDenso}" />
+    </StackPanel>
+
+    <WrapPanel x:Name="AccionesPagina"
+               Orientation="Horizontal"
+               VerticalAlignment="Center"
+               HorizontalAlignment="Right">
+      <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="0,0,12,8">
+        <TextBlock Text="Página" Classes="texto-secundario" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding PaginaActual}" FontWeight="SemiBold" Foreground="{DynamicResource ColorTextoPrimario}" VerticalAlignment="Center" />
+        <TextBlock Text="de" Classes="texto-secundario" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding TotalPaginas}" FontWeight="SemiBold" Foreground="{DynamicResource ColorTextoPrimario}" VerticalAlignment="Center" />
+      </StackPanel>
+
+      <Button x:Name="BotonPaginaAnterior"
+              AutomationProperties.Name="Página anterior"
+              ToolTip.Tip="Página anterior"
+              Classes="boton-secundario"
+              Margin="0,0,8,8"
+              Width="44"
+              Height="44"
+              MinWidth="44"
+              MinHeight="44"
+              Padding="0"
+              Command="{Binding PaginaAnteriorCommand}">
+        <Button.IsEnabled>
+          <MultiBinding Converter="{x:Static conv:PuedeCambiarPaginaConverter.Instancia}" ConverterParameter="Anterior">
+            <Binding Path="PaginaActual" />
+            <Binding Path="TotalPaginas" />
+          </MultiBinding>
+        </Button.IsEnabled>
+        <material:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" />
+      </Button>
+
+      <ItemsControl ItemsSource="{Binding NumerosPagina}"
+                    MaxWidth="{Binding Bounds.Width, RelativeSource={RelativeSource AncestorType=tablas:PaginacionControl}}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="sys:Int32">
+            <Button AutomationProperties.Name="{Binding}"
+                    MinWidth="44"
+                    MinHeight="44"
+                    Height="44"
+                    Padding="4,0"
+                    Margin="0,0,8,8"
+                    HorizontalContentAlignment="Center"
+                    CornerRadius="10"
+                    FontSize="{DynamicResource TamanoTextoDenso}"
+                    FontWeight="SemiBold"
+                    Cursor="Hand"
+                    Content="{Binding}"
+                    Command="{Binding $parent[tablas:PaginacionControl].((pag:IPaginable)DataContext).IrAPaginaCommand}"
+                    CommandParameter="{Binding}">
+              <tablas:PaginacionControl.EsActual>
+                <MultiBinding Converter="{x:Static conv:PaginaActivaConverter.Instancia}">
+                  <Binding />
+                  <Binding Path="$parent[tablas:PaginacionControl].((pag:IPaginable)DataContext).PaginaActual" />
+                </MultiBinding>
+              </tablas:PaginacionControl.EsActual>
+              <Button.Styles>
+                <Style Selector="Button">
+                  <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+                  <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+                  <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+                  <Setter Property="BorderThickness" Value="1" />
+                </Style>
+                <Style Selector="Button.actual">
+                  <Setter Property="Background" Value="{DynamicResource ColorAccionPrimaria}" />
+                  <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+                  <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionPrimaria}" />
+                </Style>
+                <Style Selector="Button.actual:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                                 Button.actual:pressed /template/ ContentPresenter#PART_ContentPresenter">
+                  <Setter Property="Background" Value="{DynamicResource ColorPrimarioHover}" />
+                  <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+                </Style>
+              </Button.Styles>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <Button x:Name="BotonPaginaSiguiente"
+              AutomationProperties.Name="Página siguiente"
+              ToolTip.Tip="Página siguiente"
+              Classes="boton-secundario"
+              Margin="0,0,0,8"
+              Width="44"
+              Height="44"
+              MinWidth="44"
+              MinHeight="44"
+              Padding="0"
+              Command="{Binding PaginaSiguienteCommand}">
+        <Button.IsEnabled>
+          <MultiBinding Converter="{x:Static conv:PuedeCambiarPaginaConverter.Instancia}" ConverterParameter="Siguiente">
+            <Binding Path="PaginaActual" />
+            <Binding Path="TotalPaginas" />
+          </MultiBinding>
+        </Button.IsEnabled>
+        <material:MaterialIcon Kind="ChevronRight" Width="20" Height="20" />
+      </Button>
+    </WrapPanel>
+  </Grid>
+</UserControl>

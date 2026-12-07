@@ -1,0 +1,137 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Material.Icons;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Pantallas;
+
+namespace SICAFIN.Escritorio;
+
+/// <summary>Acceso a una sección o a una pantalla autorizada.</summary>
+public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
+{
+    /// <summary>Icono institucional compartido por las portadas y los menús.</summary>
+    public MaterialIconKind Icono => Pantalla is { } pantalla ? IconoPantalla(pantalla) : Titulo switch
+    {
+        "Institución" or "Organización" or "Gobierno" => MaterialIconKind.OfficeBuildingOutline,
+        "Contabilidad" => MaterialIconKind.BookSearchOutline,
+        "Usuarios" or "Socios" => MaterialIconKind.AccountGroupOutline,
+        "Productos" => MaterialIconKind.PiggyBankOutline,
+        _ => MaterialIconKind.CogOutline,
+    };
+
+    private static MaterialIconKind IconoPantalla(IPantalla pantalla) => pantalla switch
+    {
+        PantallaSociosViewModel => MaterialIconKind.AccountMultipleOutline,
+        PantallaConsentimientoViewModel => MaterialIconKind.ShieldCheckOutline,
+        PantallaRegistroOrganoViewModel => MaterialIconKind.OfficeBuildingOutline,
+        PantallaRegistroSesionViewModel => MaterialIconKind.CalendarCheckOutline,
+        PantallaAdoptarResolucionViewModel => MaterialIconKind.FileDocumentOutline,
+        PantallaContabilidadViewModel => MaterialIconKind.BookSearchOutline,
+        PantallaUsuariosViewModel => MaterialIconKind.AccountGroupOutline,
+        PantallaCrearRolViewModel => MaterialIconKind.ShieldAccountOutline,
+        PantallaSuplenciaViewModel => MaterialIconKind.CalendarCheckOutline,
+        PantallaInstitucionViewModel => MaterialIconKind.OfficeBuildingOutline,
+        PantallaCajasViewModel => MaterialIconKind.CashRegister,
+        PantallaTiposTransaccionViewModel => MaterialIconKind.SwapHorizontal,
+        PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
+            => MaterialIconKind.ShieldCheckOutline,
+        PantallaCatalogosExternosViewModel => MaterialIconKind.CogOutline,
+        PantallaCargarCatalogoViewModel => MaterialIconKind.UploadOutline,
+        PantallaConsultarTraduccionViewModel => MaterialIconKind.Magnify,
+        PantallaNormativaViewModel => MaterialIconKind.PiggyBankOutline,
+        _ => MaterialIconKind.FileDocumentOutline,
+    };
+}
+
+/// <summary>Portada de un nivel de navegación; no posee formularios de captura.</summary>
+public sealed record PortadaSeccion(string Titulo, string Ruta, IReadOnlyList<AccesoSeccion> Accesos);
+
+public sealed partial class MainWindowViewModel
+{
+    /// <summary>Portada de navegación abierta en la región de contenido.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarPantallaActiva))]
+    public partial PortadaSeccion? SeccionAbierta { get; private set; }
+
+    /// <summary>Indica si se muestra la vista funcional en lugar de la portada.</summary>
+    public bool MostrarPantallaActiva => SeccionAbierta is null;
+
+    private static readonly Dictionary<string, string> PadresSeccion = new()
+    {
+        ["Institución"] = "Inicio",
+        ["Socios"] = "Institución",
+        ["Gobierno"] = "Institución",
+        ["Contabilidad"] = "Inicio",
+        ["Administración"] = "Inicio",
+        ["Usuarios"] = "Administración",
+        ["Organización"] = "Administración",
+        ["Sistema"] = "Administración",
+        ["Catálogos"] = "Sistema",
+        ["Productos"] = "Administración",
+    };
+
+    [RelayCommand]
+    private void AbrirSeccion(string? seccion)
+    {
+        if (!EstaAutenticado || seccion is null || (seccion != "Inicio" && !PadresSeccion.ContainsKey(seccion)))
+        {
+            return;
+        }
+
+        var accesos = ObtenerAccesosSeccion(seccion);
+        if (seccion != "Inicio" && accesos.Count == 0)
+        {
+            return;
+        }
+
+        var ruta = seccion;
+        for (var nivel = seccion; PadresSeccion.TryGetValue(nivel, out var padre); nivel = padre)
+        {
+            ruta = $"{padre} › {ruta}";
+        }
+
+        SeccionAbierta = new(seccion, ruta, accesos);
+    }
+
+    [RelayCommand]
+    private void AbrirAccesoSeccion(AccesoSeccion? acceso)
+    {
+        if (!EstaAutenticado || acceso is null)
+        {
+            return;
+        }
+
+        if (acceso.Pantalla is { } pantalla)
+        {
+            AbrirPantalla(pantalla);
+        }
+        else
+        {
+            AbrirSeccion(acceso.Titulo);
+        }
+    }
+
+    internal IReadOnlyList<AccesoSeccion> ObtenerAccesosSeccion(string seccion)
+    {
+        IEnumerable<IPantalla> hojas = seccion switch
+        {
+            "Socios" => PantallasMenuInstitucion.Where(p => p is PantallaSociosViewModel or PantallaConsentimientoViewModel)
+                .OrderBy(p => p is PantallaSociosViewModel ? 0 : 1),
+            "Gobierno" => PantallasMenuInstitucion.Where(p => p is PantallaRegistroOrganoViewModel
+                or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel),
+            "Contabilidad" => PantallasMenuContabilidad,
+            "Usuarios" => PantallasAdminSeguridad,
+            "Organización" => PantallasAdminOrganizacion,
+            "Sistema" => PantallasAdminSistema.Where(p => p is PantallaTiposTransaccionViewModel
+                or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel),
+            "Catálogos" => PantallasAdminSistema.Where(p => p is PantallaCatalogosExternosViewModel
+                or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel),
+            "Productos" => PantallasAdminProductos,
+            _ => [],
+        };
+
+        return [.. hojas.Select(p => new AccesoSeccion(p.Titulo, p)),
+            .. PadresSeccion.Where(par => par.Value == seccion && ObtenerAccesosSeccion(par.Key).Count > 0)
+                .Select(par => new AccesoSeccion(par.Key))];
+    }
+}

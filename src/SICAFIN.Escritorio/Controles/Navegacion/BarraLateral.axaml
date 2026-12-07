@@ -3,6 +3,7 @@
              xmlns:vm="using:SICAFIN.Escritorio"
              xmlns:nav="using:SICAFIN.Escritorio.Navegacion"
              xmlns:navc="using:SICAFIN.Escritorio.Controles.Navegacion"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Controles.Navegacion.BarraLateral"
              x:DataType="vm:MainWindowViewModel"
              x:Name="RaizBarraLateral"
@@ -46,17 +47,31 @@
                     Margin="0,6,0,0"
                     HorizontalScrollBarVisibility="Disabled"
                     VerticalScrollBarVisibility="Auto">
-        <ListBox x:Name="ListaPantallas"
-                 Classes="lista-barra-lateral"
-                 Classes.colapsada="{Binding BarraLateralColapsada}"
-                 ItemsSource="{Binding Pantallas}"
-                 SelectedItem="{Binding PantallaActiva, Mode=TwoWay}"
-                 AutomationProperties.Name="Navegación de módulos">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Menú principal"
+                     FontSize="{DynamicResource TamanoTextoLeyenda}"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource ColorTextoSecundario}"
+                     Margin="20,6,20,4">
+            <TextBlock.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="BarraLateralExpandida" />
+                <Binding Path="TienePantallasBarraLateral" />
+              </MultiBinding>
+            </TextBlock.IsVisible>
+          </TextBlock>
+          <ListBox x:Name="ListaPantallas"
+                     IsVisible="{Binding TienePantallasBarraLateral}"
+                   Classes="lista-barra-lateral"
+                   Classes.colapsada="{Binding BarraLateralColapsada}"
+                   ItemsSource="{Binding PantallasBarraLateral}"
+                   SelectedItem="{Binding PantallaActiva, Mode=TwoWay}"
+                   AutomationProperties.Name="Navegación de módulos">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="nav:IPantalla">
               <Grid ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding Titulo}">
                 <PathIcon Grid.Column="0"
-                          Data="{Binding Modulo, Converter={x:Static navc:ModuloAIconoConverter.Instancia}}"
+                          Data="{Binding Modulo, Converter={x:Static conv:ModuloAIconoConverter.Instancia}}"
                           Width="18" Height="18"
                           VerticalAlignment="Center"
                           Foreground="{DynamicResource ColorTextoBarraLateral}" />
@@ -77,7 +92,8 @@
               </Grid>
             </DataTemplate>
           </ListBox.ItemTemplate>
-        </ListBox>
+          </ListBox>
+        </StackPanel>
       </ScrollViewer>
 
       <Border Grid.Row="3"
