@@ -228,7 +228,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         }
 
         solicitud.ContraseniaInicial = ContraseniaInicial;
-        var generacion = _generacionConsultaUsuarios;
+        var generacion = GeneracionConsultaActual;
         string? usuarioParaReconsulta = null;
         try
         {
@@ -259,7 +259,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
                 },
                 ct,
                 () => ContraseniaInicial = string.Empty);
-            if (usuarioParaReconsulta is not null && generacion == _generacionConsultaUsuarios && !ct.IsCancellationRequested)
+            if (usuarioParaReconsulta is not null && generacion == GeneracionConsultaActual && !ct.IsCancellationRequested)
             {
                 await ConsultarUsuariosAsync(_filtroUsuariosAplicado, ct, usuarioParaReconsulta);
             }

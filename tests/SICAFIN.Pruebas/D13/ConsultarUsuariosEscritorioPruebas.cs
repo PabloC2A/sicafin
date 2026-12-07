@@ -1,11 +1,7 @@
-using System.Buffers.Binary;
-using System.Net;
-using System.Net.Http;
-using System.Net.Http.Headers;
+﻿using System.Net.Http;
 using CommunityToolkit.Mvvm.Input;
 using Google.Protobuf;
 using Grpc.Core;
-using SICAFIN.Contratos.D13;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -29,7 +25,7 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             var buscar = Assert.IsAssignableFrom<IAsyncRelayCommand>(pantalla.AplicarFiltroCommand);
             await buscar.ExecuteAsync(null);
 
-            Assert.Equal("Ana", Assert.Single(transporte.Solicitudes).FiltroTexto);
+            Assert.Equal("Ana", ContratosGrpcPrueba.Campo<string>(Assert.Single(transporte.Solicitudes), "filtro_texto"));
             Assert.Equal(8, pantalla.PaginadorUsuarios.Elementos.Count);
             Assert.Equal(2, pantalla.PaginadorUsuarios.TotalPaginas);
             var fila = pantalla.PaginadorUsuarios.Elementos[0];
@@ -98,7 +94,8 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             await pantalla.CrearUsuarioCommand.ExecuteAsync(null);
 
             Assert.Equal(2, transporte.Solicitudes.Count);
-            Assert.All(transporte.Solicitudes, solicitud => Assert.Equal("ana", solicitud.FiltroTexto));
+            Assert.All(transporte.Solicitudes, solicitud =>
+                Assert.Equal("ana", ContratosGrpcPrueba.Campo<string>(solicitud, "filtro_texto")));
             Assert.Equal(transporte.IdCuentaCreada, pantalla.UsuarioId);
             Assert.Contains("Usuario creado", pantalla.Mensaje);
             Assert.Equal(coincidePorPersona, pantalla.PaginadorUsuarios.Elementos.Any(fila => fila.Codigo == "beatriz"));
@@ -111,7 +108,7 @@ public sealed class ConsultarUsuariosEscritorioPruebas
 
     private sealed class TransporteUsuarios : HttpMessageHandler
     {
-        public List<ConsultarUsuariosSolicitud> Solicitudes { get; } = [];
+        public List<IMessage> Solicitudes { get; } = [];
         public bool EsperarRespuesta { get; init; }
         public bool AdmiteAlta { get; init; }
         public bool CoincidePorPersona { get; init; }
@@ -126,16 +123,18 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             if (ruta.EndsWith("/CrearUsuario", StringComparison.Ordinal))
             {
                 Assert.True(AdmiteAlta);
-                return Enmarcar(new CrearUsuarioRespuesta
-                {
-                    Exito = true, UsuarioId = IdCuentaCreada, NombreUsuario = "beatriz", Estado = "ACTIVO",
-                });
+                return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                    "D13.CrearUsuarioRespuesta",
+                    ("exito", true),
+                    ("usuario_id", IdCuentaCreada),
+                    ("nombre_usuario", "beatriz"),
+                    ("estado", "ACTIVO")));
             }
 
             Assert.EndsWith("/ConsultarUsuarios", ruta, StringComparison.Ordinal);
             Assert.Equal("sesion-de-prueba", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
             var cuerpo = await request.Content!.ReadAsByteArrayAsync(ct);
-            Solicitudes.Add(ConsultarUsuariosSolicitud.Parser.ParseFrom(cuerpo[5..]));
+            Solicitudes.Add(ContratosGrpcPrueba.LeerSolicitud("D13.ConsultarUsuariosSolicitud", cuerpo));
             if (FallaSegundaConsulta && Solicitudes.Count == 2)
             {
                 throw new RpcException(new Status(StatusCode.Unavailable, "Sin conexión"));
@@ -147,48 +146,37 @@ public sealed class ConsultarUsuariosEscritorioPruebas
                 await LiberarRespuesta.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
             }
 
-            var respuesta = new ConsultarUsuariosRespuesta { Exito = true };
+            var respuesta = ContratosGrpcPrueba.Crear("D13.ConsultarUsuariosRespuesta", ("exito", true));
             for (var i = 0; i < 9; i++)
             {
-                var usuario = new UsuarioResumenContrato
-                {
-                    UsuarioId = Guid.CreateVersion7().ToString("D"),
-                    NombreUsuario = $"ana{i}",
-                    NombrePersona = $"Ana {i}",
-                    Estado = "BLOQUEADO",
-                };
-                usuario.Roles.Add(new AsignacionRolUsuarioResumenContrato { NombreRol = "Contador" });
-                respuesta.Usuarios.Add(usuario);
+                var usuario = ContratosGrpcPrueba.Crear(
+                    "D13.UsuarioResumenContrato",
+                    ("usuario_id", Guid.CreateVersion7().ToString("D")),
+                    ("nombre_usuario", $"ana{i}"),
+                    ("nombre_persona", $"Ana {i}"),
+                    ("estado", "BLOQUEADO"));
+                ContratosGrpcPrueba.Agregar(
+                    usuario,
+                    "roles",
+                    ContratosGrpcPrueba.Crear("D13.AsignacionRolUsuarioResumenContrato", ("nombre_rol", "Contador")));
+                ContratosGrpcPrueba.Agregar(respuesta, "usuarios", usuario);
             }
 
             if (CoincidePorPersona && Solicitudes.Count == 2)
             {
-                respuesta.Usuarios.Insert(0, new UsuarioResumenContrato
-                {
-                    UsuarioId = IdCuentaCreada,
-                    NombreUsuario = "beatriz",
-                    NombrePersona = "Ana Beatriz",
-                    Estado = "ACTIVO",
-                });
+                ContratosGrpcPrueba.Insertar(
+                    respuesta,
+                    "usuarios",
+                    0,
+                    ContratosGrpcPrueba.Crear(
+                        "D13.UsuarioResumenContrato",
+                        ("usuario_id", IdCuentaCreada),
+                        ("nombre_usuario", "beatriz"),
+                        ("nombre_persona", "Ana Beatriz"),
+                        ("estado", "ACTIVO")));
             }
 
-            return Enmarcar(respuesta);
-        }
-
-        private static HttpResponseMessage Enmarcar(IMessage respuesta)
-        {
-            var payload = respuesta.ToByteArray();
-            var bytes = new byte[5 + payload.Length];
-            BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(1, 4), payload.Length);
-            payload.CopyTo(bytes, 5);
-            var mensaje = new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Version = HttpVersion.Version20,
-                Content = new ByteArrayContent(bytes),
-            };
-            mensaje.Content.Headers.ContentType = new MediaTypeHeaderValue("application/grpc");
-            mensaje.TrailingHeaders.Add("grpc-status", "0");
-            return mensaje;
+            return ContratosGrpcPrueba.Enmarcar(respuesta);
         }
     }
 }

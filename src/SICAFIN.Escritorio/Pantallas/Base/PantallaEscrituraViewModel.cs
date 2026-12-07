@@ -2,6 +2,7 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
@@ -17,6 +18,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     private Guid? _usuarioId;
     private int _versionSesion;
     private int _liberado;
+    private int _generacionConsulta;
+    private bool _consultando;
     private Func<Guid, CancellationToken, Task>? _verificarPersonalizado;
 
     /// <summary>Inicializa el formulario con el canal compartido.</summary>
@@ -33,6 +36,9 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
 
     /// <summary>Identificador del usuario autenticado en el escritorio.</summary>
     protected Guid? UsuarioActualId => _usuarioId;
+
+    /// <summary>Generación vigente de consultas para descartar respuestas de sesiones previas.</summary>
+    protected int GeneracionConsultaActual => _generacionConsulta;
 
     /// <summary>Rol adicional requerido para abrir la pantalla desde el menú.</summary>
     internal virtual string? RolRequerido => null;
@@ -222,6 +228,127 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
             Ocupado = false;
             ActualizarEstado();
         }
+    }
+
+    /// <summary>Ejecuta una consulta gRPC controlando concurrencia, cancelación y errores de sesión.</summary>
+    protected async Task EjecutarConsultaAsync<TRespuesta>(
+        Func<bool> puedeConsultar,
+        Func<CancellationToken, Task<TRespuesta>> invocar,
+        Func<TRespuesta, bool> esExito,
+        Func<TRespuesta, Error?> obtenerError,
+        Action<TRespuesta> alRecibir,
+        Action limpiarEnAccesoDenegado,
+        Func<bool> tieneResultadosPrevios,
+        string mensajeErrorPorDefecto,
+        CancellationToken ct,
+        string? mensajeConfirmacionPrevio = null)
+        where TRespuesta : class
+    {
+        if (!puedeConsultar() || Volatile.Read(ref _liberado) != 0)
+        {
+            return;
+        }
+
+        var generacion = _generacionConsulta;
+        _consultando = true;
+        Ocupado = true;
+        Mensaje = mensajeConfirmacionPrevio;
+        try
+        {
+            var respuesta = await invocar(ct);
+            if (ct.IsCancellationRequested || generacion != _generacionConsulta || Volatile.Read(ref _liberado) != 0)
+            {
+                return;
+            }
+
+            var error = obtenerError(respuesta);
+            if (!esExito(respuesta) || error is not null)
+            {
+                NotificarFalloConsulta(
+                    error?.Codigo,
+                    error?.Mensaje,
+                    accesoDenegado: false,
+                    limpiarEnAccesoDenegado,
+                    tieneResultadosPrevios,
+                    mensajeErrorPorDefecto,
+                    mensajeConfirmacionPrevio);
+                return;
+            }
+
+            alRecibir(respuesta);
+        }
+        catch (RpcException error)
+        {
+            if (!ct.IsCancellationRequested && generacion == _generacionConsulta && Volatile.Read(ref _liberado) == 0)
+            {
+                var accesoDenegado = error.StatusCode is StatusCode.PermissionDenied or StatusCode.Unauthenticated;
+                NotificarFalloConsulta(
+                    error.Trailers.GetValue("codigo-error"),
+                    null,
+                    accesoDenegado,
+                    limpiarEnAccesoDenegado,
+                    tieneResultadosPrevios,
+                    mensajeErrorPorDefecto,
+                    mensajeConfirmacionPrevio);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Se descarta la consulta cancelada por cambio de sesión o liberación de pantalla.
+        }
+        finally
+        {
+            if (generacion == _generacionConsulta && Volatile.Read(ref _liberado) == 0)
+            {
+                _consultando = false;
+                Ocupado = false;
+            }
+        }
+    }
+
+    /// <summary>Invalida y cancela los comandos de consulta activos en la pantalla.</summary>
+    protected void CancelarConsultaActiva(params IAsyncRelayCommand[] comandos)
+    {
+        _generacionConsulta++;
+        foreach (var comando in comandos)
+        {
+            comando.Cancel();
+        }
+
+        if (_consultando)
+        {
+            _consultando = false;
+            Ocupado = false;
+        }
+    }
+
+    private void NotificarFalloConsulta(
+        string? codigo,
+        string? mensaje,
+        bool accesoDenegado,
+        Action limpiarEnAccesoDenegado,
+        Func<bool> tieneResultadosPrevios,
+        string mensajeErrorPorDefecto,
+        string? mensajeConfirmacionPrevio)
+    {
+        if (accesoDenegado || codigo is "E-SEG-PERMISO-DENEGADO" or "E-SEG-PERMISO" or "E-SEG-SESION")
+        {
+            limpiarEnAccesoDenegado();
+        }
+
+        var detalle = string.IsNullOrWhiteSpace(mensaje) ? mensajeErrorPorDefecto : mensaje;
+        if (tieneResultadosPrevios())
+        {
+            detalle += " Se conservan los resultados anteriores.";
+        }
+
+        if (!string.IsNullOrWhiteSpace(mensajeConfirmacionPrevio))
+        {
+            detalle = $"{mensajeConfirmacionPrevio} {detalle}";
+        }
+
+        PublicarAviso(TipoNotificacion.Error, detalle, codigo);
+        NotificarErrorSesion(codigo);
     }
 
     /// <summary>Libera recursos propios de la pantalla.</summary>
