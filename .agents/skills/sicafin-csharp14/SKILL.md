@@ -4,7 +4,7 @@ description: "Trigger: C# 14, .NET 10, extension members, field, ?.=, asignació
 license: Apache-2.0
 metadata:
   author: "PabloC2A"
-  version: "3.0"
+  version: "2.1"
 ---
 
 # C# 14 (.NET 10) — Guía de Maestría, Sintaxis Oficial y Buenas Prácticas
