@@ -128,7 +128,7 @@ public sealed class SeguridadEscritorioPruebas
                 var encabezadoUsuarios = Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<EncabezadoPagina>());
                 Assert.Equal("Usuarios del sistema", encabezadoUsuarios.Titulo);
                 Assert.Contains(vistaUsuarios.GetLogicalDescendants().OfType<TextBlock>(),
-                    texto => texto.Text == "Cuentas creadas en esta sesión");
+                    texto => texto.Text == "Cuentas de usuario");
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<BarraFiltros>());
                 var tablaUsuarios = Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<TablaEstandar>());

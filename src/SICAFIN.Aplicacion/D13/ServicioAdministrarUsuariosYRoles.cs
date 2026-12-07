@@ -1,4 +1,5 @@
 ﻿using System.Data.Common;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
@@ -1087,6 +1088,31 @@ public sealed class ServicioAdministrarUsuariosYRoles
         }
     }
 
+    /// <summary>Comprueba que la sesión puede consultar el listado con la política de administración de usuarios y roles.</summary>
+    public async Task<RespuestaAplicacion<bool>> AutorizarConsultaUsuarios(CancellationToken ct)
+    {
+        var sesion = ValidarSesionAdministrativa();
+        if (sesion.EsFallo)
+        {
+            return RespuestaAplicacion.Desde<bool>(sesion.Error);
+        }
+
+        try
+        {
+            await using var tx = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var autorizacion = await VerificarAutorizacionAdministrativa(tx, _sesion.UsuarioId!.Value, ct)
+                .ConfigureAwait(false);
+            await tx.Deshacer(ct).ConfigureAwait(false);
+            return autorizacion.EsFallo
+                ? RespuestaAplicacion.Desde<bool>(autorizacion.Error)
+                : RespuestaAplicacion.Exito(true);
+        }
+        catch (DbException ex)
+        {
+            return RespuestaAplicacion.Desde<bool>(_traductorErrores.Traducir(ex));
+        }
+    }
+
     private Resultado ValidarComandoYSesion(Guid comandoId)
     {
         if (comandoId == Guid.Empty)
@@ -1094,15 +1120,13 @@ public sealed class ServicioAdministrarUsuariosYRoles
             return Error.Funcional("E-COM-COMANDO-ID", "El identificador del comando es obligatorio.");
         }
 
-        if (!_sesion.Autenticada || _sesion.EsSistema || _sesion.UsuarioId is null)
-        {
-            return Error.Funcional(
-                "E-SEG-SESION",
-                "Debe mantener una sesión humana autenticada y activa para ejecutar esta operación.");
-        }
-
-        return Resultado.Exito();
+        return ValidarSesionAdministrativa();
     }
+
+    private Resultado ValidarSesionAdministrativa() =>
+        !_sesion.Autenticada || _sesion.EsSistema || _sesion.UsuarioId is null
+            ? Error.Funcional("E-SEG-SESION", "Debe mantener una sesión humana autenticada y activa para ejecutar esta operación.")
+            : Resultado.Exito();
 
     private async Task<Resultado> VerificarAutorizacionAdministrativa(
         ITransaccionUnidadDeTrabajo tx,

@@ -33,7 +33,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
 {
     internal const string PermisoGestionarAcceso = "d13.desbloquear_o_dar_de_baja_a_un_usuario";
 
-    private readonly List<FilaUsuarioTabla> _usuariosSesion = [];
+    private readonly List<FilaUsuarioTabla> _usuariosEnTabla = [];
     private GestionarAccesoUsuarioSolicitud? _accesoPendiente;
 
     /// <summary>Indica si la sesión tiene el rol y el permiso de gestión de acceso.</summary>
@@ -74,10 +74,10 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d13.administrar_usuarios_y_roles"];
 
-    /// <summary>Paginador de cuentas creadas en la sesión, con los datos confirmados al crear.</summary>
+    /// <summary>Paginador de cuentas consultadas o confirmadas por el servidor.</summary>
     public PaginadorLista<FilaUsuarioTabla> PaginadorUsuarios { get; } = new(8);
 
-    /// <summary>Texto de búsqueda rápida sobre código de usuario o identificador de rol inicial.</summary>
+    /// <summary>Texto consultado por usuario, nombre o identificación de la persona.</summary>
     [ObservableProperty]
     public partial string TextoBusqueda { get; set; } = string.Empty;
 
@@ -137,8 +137,6 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     [ObservableProperty]
     public partial string FechaRetiro { get; set; } = string.Empty;
 
-    partial void OnTextoBusquedaChanged(string value) => FiltrarUsuarios(reiniciarPagina: true);
-
     partial void OnUsuarioSeleccionadoChanged(FilaUsuarioTabla? value)
     {
         if (value is not null)
@@ -186,16 +184,6 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         {
             MostrarPanelRoles = false;
         }
-    }
-
-    [RelayCommand]
-    private void AplicarFiltro() => FiltrarUsuarios(reiniciarPagina: true);
-
-    [RelayCommand]
-    private void LimpiarFiltros()
-    {
-        TextoBusqueda = string.Empty;
-        FiltrarUsuarios(reiniciarPagina: true);
     }
 
     [RelayCommand]
@@ -364,7 +352,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
 
         Mensaje = string.Empty;
         _accesoPendiente = new GestionarAccesoUsuarioSolicitud { Accion = accion, UsuarioId = usuario, FechaBaja = fecha };
-        var codigo = _usuariosSesion.Find(fila => string.Equals(fila.UsuarioId, usuario, StringComparison.OrdinalIgnoreCase))?.Codigo;
+        var codigo = _usuariosEnTabla.Find(fila => string.Equals(fila.UsuarioId, usuario, StringComparison.OrdinalIgnoreCase))?.Codigo;
         var cuenta = string.IsNullOrWhiteSpace(codigo) ? usuario : $"{codigo} ({usuario})";
         ConfirmacionAcceso = darDeBaja
             ? $"Dar de baja definitiva a {cuenta} con fecha {fecha}. El servicio cerrará sus roles y sesiones vigentes."
@@ -400,16 +388,16 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
             respuesta =>
             {
                 var estado = TextoEstadoCuenta(respuesta.Estado);
-                var indice = _usuariosSesion.FindIndex(fila => string.Equals(fila.UsuarioId, respuesta.UsuarioId, StringComparison.OrdinalIgnoreCase));
+                var indice = _usuariosEnTabla.FindIndex(fila => string.Equals(fila.UsuarioId, respuesta.UsuarioId, StringComparison.OrdinalIgnoreCase));
                 if (indice >= 0)
                 {
-                    _usuariosSesion[indice] = _usuariosSesion[indice] with
+                    _usuariosEnTabla[indice] = _usuariosEnTabla[indice] with
                     {
                         Estado = estado,
                         Activo = respuesta.Estado == "ACTIVO",
                         Bloqueado = respuesta.Estado == "BLOQUEADO",
                     };
-                    FiltrarUsuarios(reiniciarPagina: false);
+                    PaginadorUsuarios.EstablecerFuente(_usuariosEnTabla);
                 }
 
                 FechaBajaAcceso = string.Empty;
@@ -422,13 +410,14 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
+        CancelarConsultaUsuarios();
         EstablecerAutorizacionAcceso(false);
         MostrarModalNuevoUsuario = false;
         MostrarPanelRoles = false;
         TextoBusqueda = string.Empty;
         UsuarioSeleccionado = null;
-        _usuariosSesion.Clear();
-        PaginadorUsuarios.RefrescarFuente(_usuariosSesion);
+        _usuariosEnTabla.Clear();
+        PaginadorUsuarios.RefrescarFuente(_usuariosEnTabla);
     }
 
     /// <inheritdoc />
@@ -452,9 +441,9 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
             TextoEstadoCuenta(respuesta.Estado),
             Activo: respuesta.Estado == "ACTIVO",
             Bloqueado: respuesta.Estado == "BLOQUEADO");
-        _usuariosSesion.RemoveAll(u => string.Equals(u.UsuarioId, respuesta.UsuarioId, StringComparison.OrdinalIgnoreCase));
-        _usuariosSesion.Insert(0, fila);
-        FiltrarUsuarios(reiniciarPagina: true);
+        _usuariosEnTabla.RemoveAll(u => string.Equals(u.UsuarioId, respuesta.UsuarioId, StringComparison.OrdinalIgnoreCase));
+        _usuariosEnTabla.Insert(0, fila);
+        PaginadorUsuarios.RefrescarFuente(_usuariosEnTabla);
         UsuarioSeleccionado = fila;
     }
 
@@ -466,25 +455,6 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         "" => "No informado",
         _ => estado,
     };
-
-    private void FiltrarUsuarios(bool reiniciarPagina)
-    {
-        var filtro = TextoBusqueda.Trim();
-        IEnumerable<FilaUsuarioTabla> origen = string.IsNullOrEmpty(filtro)
-            ? _usuariosSesion
-            : _usuariosSesion.Where(u =>
-                u.Codigo.Contains(filtro, StringComparison.OrdinalIgnoreCase)
-                || u.Rol.Contains(filtro, StringComparison.OrdinalIgnoreCase));
-
-        if (reiniciarPagina)
-        {
-            PaginadorUsuarios.RefrescarFuente(origen);
-        }
-        else
-        {
-            PaginadorUsuarios.EstablecerFuente(origen);
-        }
-    }
 
     private static bool Id(string texto, out string id)
     {

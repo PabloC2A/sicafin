@@ -18,6 +18,13 @@ public sealed partial class SeguridadYAdministracionGrpc
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
 
+        var autorizacion = await servicioAdministrarUsuariosYRoles.AutorizarConsultaUsuarios(context.CancellationToken)
+            .ConfigureAwait(false);
+        if (autorizacion.EsFallo)
+        {
+            return new ConsultarUsuariosRespuesta { Error = MapearErrorAplicacion(autorizacion.Error) };
+        }
+
         var estadoFiltro = string.IsNullOrWhiteSpace(request.Estado)
             ? null
             : request.Estado.Trim().ToUpperInvariant();
