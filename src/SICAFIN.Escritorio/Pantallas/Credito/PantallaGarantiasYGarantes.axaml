@@ -1,0 +1,258 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaGarantiasYGarantes"
+             x:DataType="pan:PantallaGarantiasYGarantesViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Garantías y garantes"
+                             RutaNavegacion="Inicio › Institución › Créditos › Garantías y garantes"
+                             Subtitulo="Registra y revalúa garantías reales, vincula garantes solidarios con bloqueo de ahorro y libera garantías al cancelar.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo" Margin="0,0,0,12"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+    <TabControl Margin="24,0,24,24" SelectedIndex="{Binding IndicePestana}">
+      <TabItem Header="Garantías reales">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="banner-informativo">
+              <TextBlock Text="Dependencia de consulta: D6 aún no expone un listado de garantías por crédito; aquí se registran y revalúan garantías reales conservando el historial de esta sesión."
+                         TextWrapping="Wrap" />
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar garantía real" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del crédito" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CreditoGarantiaId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de garantía" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposGarantiaReal}" SelectedItem="{Binding TipoGarantiaActual}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaGarantiasYGarantesViewModel+OpcionTipoGarantia}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Número de registro" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding NumeroRegistro}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID de persona propietaria" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PersonaPropietariaId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Valor de avalúo (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ValorAvaluoTexto}" PlaceholderText="0.00" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Valor de realización (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ValorRealizacionTexto}" PlaceholderText="0.00" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Valor cubierto (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ValorCubiertoTexto}" PlaceholderText="0.00" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha de avalúo (YYYY-MM-DD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding FechaAvaluo}" MaxLength="10" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Perito valuador" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding Perito}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID garantía existente (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding GarantiaExistenteId}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBox Text="{Binding DescripcionGarantia}" MaxLength="400" PlaceholderText="Descripción detallada del bien en garantía" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar garantía real"
+                        Command="{Binding RegistrarGarantiaRealCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenGarantia}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenGarantia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Garantías registradas en esta sesión" Classes="encabezado-tarjeta" />
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorGarantias.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="200,70,110,110,110,*" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="GARANTÍA ID" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="AVALÚO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="COBERTURA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="FECHA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="PERITO" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorGarantias.Elementos}"
+                             SelectedItem="{Binding GarantiaSeleccionada, Mode=TwoWay}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaGarantiaRegistradaTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="200,70,110,110,110,*" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding GarantiaId}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="1" Text="{Binding Tipo}" />
+                              <TextBlock Grid.Column="2" Text="{Binding ValorAvaluo}" />
+                              <TextBlock Grid.Column="3" Text="{Binding ValorCubierto}" />
+                              <TextBlock Grid.Column="4" Text="{Binding FechaAvaluo}" />
+                              <TextBlock Grid.Column="5" Text="{Binding Perito}" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorGarantias}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Icono="Creditos" Titulo="Sin garantías en esta sesión"
+                                  Mensaje="Registre una garantía real para conservar su identificador y revaluarla desde esta vista."
+                                  MostrarAccion="False" IsVisible="{Binding PaginadorGarantias.Vacio}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Revaluar garantía real" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID de la garantía real" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding GarantiaRevaluoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Nueva fecha de avalúo (YYYY-MM-DD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding NuevaFechaAvaluo}" MaxLength="10" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Nuevo valor de avalúo (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding NuevoValorAvaluoTexto}" PlaceholderText="0.00" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Nuevo valor de realización (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding NuevoValorRealizacionTexto}" PlaceholderText="0.00" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Nuevo perito valuador" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding NuevoPerito}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Revaluar garantía"
+                        Command="{Binding RevaluarGarantiaRealCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenRevaluo}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenRevaluo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Garantes y liberación">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="banner-informativo">
+              <TextBlock Text="Dependencia de consulta: D6 aún no expone un listado de garantes por crédito; aquí se registran garantes solidarios y se liberan bloqueos al cancelar el crédito."
+                         TextWrapping="Wrap" />
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar garante solidario y bloqueo de ahorro" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del crédito" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CreditoGaranteId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del socio garante" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SocioGaranteId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Porcentaje de bloqueo (%)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PctBloqueoTexto}" PlaceholderText="10.00" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar garante y bloquear ahorro"
+                        Command="{Binding RegistrarGaranteCreditoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenGarante}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenGarante, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Garantes registrados en esta sesión" Classes="encabezado-tarjeta" />
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorGarantes.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="200,200,100,120,*" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="GARANTE ID" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="SOCIO GARANTE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="BLOQUEO %" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="MONTO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorGarantes.Elementos}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaGaranteRegistradoTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="200,200,100,120,*" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding GaranteId}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding SocioGaranteId}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="2" Text="{Binding PorcentajeBloqueo}" />
+                              <TextBlock Grid.Column="3" Text="{Binding MontoBloqueado}" />
+                              <TextBlock Grid.Column="4" Text="{Binding EstadoBloqueo}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorGarantes}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Icono="Creditos" Titulo="Sin garantes en esta sesión"
+                                  Mensaje="Registre un garante solidario para ver el bloqueo aplicado sobre su cuenta de ahorro."
+                                  MostrarAccion="False" IsVisible="{Binding PaginadorGarantes.Vacio}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Liberar garantías y bloqueos de crédito cancelado" Classes="encabezado-tarjeta" />
+                <StackPanel Spacing="4">
+                  <TextBlock Text="UUID del crédito cancelado" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding CreditoLiberacionId}" />
+                </StackPanel>
+                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Liberar garantías del crédito"
+                        Command="{Binding LiberarGarantiasCreditoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenLiberacion}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenLiberacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>
