@@ -162,8 +162,10 @@ public sealed class ServicioRegistrarNormaYObligaciones(
     IArticuloNormaRepositorio articulos,
     IConflictoNormativoRepositorio conflictos,
     IObligacionReporteRepositorio obligaciones,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    TimeProvider? reloj = null)
 {
+    private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
     public const string RolPermitido = "REPRESENTANTE_LEGAL";
     public const string PermisoRegistrarNorma = "d12.registrar_norma_y_obligaciones";
 
@@ -237,7 +239,7 @@ public sealed class ServicioRegistrarNormaYObligaciones(
 
                 var fechaRef = filtro.FechaReferencia
                     ?? await normas.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false)
-                    ?? DateOnly.FromDateTime(DateTime.UtcNow);
+                    ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
 
                 IReadOnlyList<Norma> listaNormas;
                 if (filtro.NormaId is { } normaId && normaId != Guid.Empty)
@@ -417,7 +419,7 @@ public sealed class ServicioRegistrarNormaYObligaciones(
         if (comando.Conflictos is { Count: > 0 })
         {
             var fechaOperativa = await normas.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false)
-                ?? DateOnly.FromDateTime(DateTime.UtcNow);
+                ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
 
             foreach (var conf in comando.Conflictos)
             {

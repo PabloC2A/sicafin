@@ -28,8 +28,11 @@ public sealed class ModuloReportesEIndicadores : IModuloServicio
 
         servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
-        servicios.TryAddScoped<IConsultasContables>(sp => new ConsultasContables(sp.GetRequiredService<ConsultaSql>()));
-        servicios.TryAddSingleton<IExportadorReporte>(_ => new ExportadorReporte());
+        servicios.TryAddScoped<IConsultasContables>(sp => new ConsultasContables(
+            sp.GetRequiredService<ConsultaSql>(),
+            reloj: sp.GetRequiredService<TimeProvider>()));
+        servicios.TryAddSingleton<IExportadorReporte>(sp => new ExportadorReporte(
+            reloj: sp.GetRequiredService<TimeProvider>()));
         servicios.TryAddScoped<IReportesEIndicadoresRepositorio, ReportesEIndicadoresRepositorio>();
 
         servicios.AddScoped<ServicioConsultarOtrosReportesContables>();

@@ -14,7 +14,13 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ReportesEIndicadores;
 /// </summary>
 public sealed class ReportesEIndicadoresRepositorio : IReportesEIndicadoresRepositorio
 {
-    public ReportesEIndicadoresRepositorio() => ManejadoresDeTipo.Registrar();
+    private readonly TimeProvider _reloj;
+
+    public ReportesEIndicadoresRepositorio(TimeProvider? reloj = null)
+    {
+        _reloj = reloj ?? TimeProvider.System;
+        ManejadoresDeTipo.Registrar();
+    }
 
     /// <inheritdoc />
     public async Task<PeriodoContableInfo?> ObtenerPeriodoPorId(
@@ -435,7 +441,7 @@ public sealed class ReportesEIndicadoresRepositorio : IReportesEIndicadoresRepos
             ORDER BY codigo ASC, vigente_desde DESC;
             """;
 
-        var fechaTxt = (fechaReferencia ?? DateOnly.FromDateTime(DateTime.UtcNow))
+        var fechaTxt = (fechaReferencia ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime))
             .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         var filas = await tx.Conexion.QueryAsync<FilaEstructura>(new CommandDefinition(

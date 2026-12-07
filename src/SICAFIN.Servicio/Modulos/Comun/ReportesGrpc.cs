@@ -13,8 +13,11 @@ namespace SICAFIN.Servicio.Modulos.Comun;
 /// Implementación gRPC de <see cref="ServicioReportes"/> para vista previa tabular y exportación
 /// documental por server-streaming en fragmentos de 64 KB (<c>SCRUM-147</c>).
 /// </summary>
-public sealed class ReportesGrpc(PresentarReporte presentar) : ServicioReportes.ServicioReportesBase
+public sealed class ReportesGrpc(
+    PresentarReporte presentar,
+    TimeProvider? reloj = null) : ServicioReportes.ServicioReportesBase
 {
+    private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
     /// <summary>Tamaño fijo de cada fragmento emitido en <see cref="ExportarReporte"/> (64 KB).</summary>
     public const int TamanoFragmentoBytes = 65536;
 
@@ -132,7 +135,7 @@ public sealed class ReportesGrpc(PresentarReporte presentar) : ServicioReportes.
         }
     }
 
-    private static RespuestaAplicacion<SolicitudReporteContable> ParsearSolicitud(
+    private RespuestaAplicacion<SolicitudReporteContable> ParsearSolicitud(
         ConsultaReporteContableSolicitud request)
     {
         var tipo = MapearTipoReporte(request.Tipo);
@@ -153,7 +156,7 @@ public sealed class ReportesGrpc(PresentarReporte presentar) : ServicioReportes.
                     "Indique la fecha de corte en formato yyyy-MM-dd.");
             }
 
-            fechaCorte = DateOnly.FromDateTime(DateTime.UtcNow);
+            fechaCorte = DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
         }
         else if (!DateOnly.TryParseExact(
             request.FechaCorte.Trim(),

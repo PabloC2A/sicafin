@@ -135,8 +135,10 @@ public sealed class ServicioFijarPoliticasDeRiesgoYCumplimiento(
     IMatrizCalificacionRepositorio matrices,
     IPoliticaProvisionRepositorio politicas,
     IReglaCumplimientoRepositorio reglas,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    TimeProvider? reloj = null)
 {
+    private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
     public const string RolPermitido = "REPRESENTANTE_LEGAL";
     public const string PermisoFijarPoliticas = "d12.fijar_politicas_de_riesgo_y_cumplimiento";
 
@@ -229,7 +231,7 @@ public sealed class ServicioFijarPoliticasDeRiesgoYCumplimiento(
 
                 var fechaRef = filtro.FechaReferencia
                     ?? await matrices.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false)
-                    ?? DateOnly.FromDateTime(DateTime.UtcNow);
+                    ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
 
                 var bandas = await matrices.Listar(tx, tipoActivo, filtro.SegmentoId, filtro.SoloVigentes, fechaRef, ct)
                     .ConfigureAwait(false);
@@ -311,7 +313,7 @@ public sealed class ServicioFijarPoliticasDeRiesgoYCumplimiento(
                 "Fijar políticas de riesgo y cumplimiento requiere una resolución aprobada con cuórum y materia CREDITO o REGLAMENTO del Órgano directivo en sesión no informativa.");
         }
 
-        var ahoraUtc = DateTimeOffset.UtcNow;
+        var ahoraUtc = _reloj.GetUtcNow();
 
         if (comando.BandaCalificacion is { } bandaEntrada)
         {

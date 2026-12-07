@@ -41,6 +41,7 @@ public sealed class ExportadorReporte : IExportadorReporte, IDisposable
     private readonly SemaphoreSlim _semaforo;
     private readonly TimeSpan _timeout;
     private readonly string _nombreCaja;
+    private readonly TimeProvider _reloj;
     private bool _liberado;
 
     /// <summary>
@@ -49,10 +50,12 @@ public sealed class ExportadorReporte : IExportadorReporte, IDisposable
     /// <param name="maxExportacionesSimultaneas">Cantidad máxima de exportaciones concurrentes permitidas.</param>
     /// <param name="timeoutEspera">Tiempo máximo de espera para adquirir un cupo de exportación.</param>
     /// <param name="nombreCaja">Nombre de la caja mostrado en la cabecera de los documentos.</param>
+    /// <param name="reloj">Proveedor de reloj determinista (<c>ADR-036</c>).</param>
     public ExportadorReporte(
         int maxExportacionesSimultaneas = 2,
         TimeSpan? timeoutEspera = null,
-        string? nombreCaja = null)
+        string? nombreCaja = null,
+        TimeProvider? reloj = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxExportacionesSimultaneas);
         if (timeoutEspera is { } espera && espera < TimeSpan.Zero)
@@ -63,6 +66,7 @@ public sealed class ExportadorReporte : IExportadorReporte, IDisposable
         _semaforo = new SemaphoreSlim(maxExportacionesSimultaneas, maxExportacionesSimultaneas);
         _timeout = timeoutEspera ?? TimeSpan.FromSeconds(5);
         _nombreCaja = string.IsNullOrWhiteSpace(nombreCaja) ? NombreCajaPorDefecto : nombreCaja.Trim();
+        _reloj = reloj ?? TimeProvider.System;
     }
 
     /// <inheritdoc />
@@ -125,7 +129,7 @@ public sealed class ExportadorReporte : IExportadorReporte, IDisposable
         try
         {
             AsegurarFuentesInicializadas();
-            var generadoUtc = DateTimeOffset.UtcNow;
+            var generadoUtc = _reloj.GetUtcNow();
 
             return await Task.Run(async () =>
             {

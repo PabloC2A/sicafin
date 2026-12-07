@@ -101,8 +101,10 @@ public sealed class ServicioMantenerManualDeCredito(
     IRequisitoDocumentalRepositorio requisitos,
     IArchivoDigitalRepositorio archivos,
     IParametrosVigentes parametrosVigentes,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    TimeProvider? reloj = null)
 {
+    private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
     public const string RolPermitido = "REPRESENTANTE_LEGAL";
     public const string PermisoMantenerManualDeCredito = "d12.mantener_manual_de_credito";
 
@@ -163,7 +165,7 @@ public sealed class ServicioMantenerManualDeCredito(
 
                 var fechaRef = fechaReferencia
                     ?? await manuales.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false)
-                    ?? DateOnly.FromDateTime(DateTime.UtcNow);
+                    ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
 
                 var huellas = new Dictionary<Guid, string>();
                 foreach (var version in manual.Versiones)
@@ -316,7 +318,7 @@ public sealed class ServicioMantenerManualDeCredito(
             }
         }
 
-        var ahoraUtc = DateTimeOffset.UtcNow;
+        var ahoraUtc = _reloj.GetUtcNow();
         Guid? archivoIdFinal = comando.ArchivoId;
         string? huellaArchivo = null;
 

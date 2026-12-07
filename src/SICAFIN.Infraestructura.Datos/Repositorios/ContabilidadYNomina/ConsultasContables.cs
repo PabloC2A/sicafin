@@ -93,16 +93,19 @@ public sealed class ConsultasContables : IConsultasContables
 
     private readonly ConsultaSql _consultas;
     private readonly string? _rutaArchivoSql;
+    private readonly TimeProvider _reloj;
     private readonly Lazy<IReadOnlyDictionary<string, string>> _consultasBasicas;
 
     /// <summary>Inicializa el repositorio de consultas contables.</summary>
     /// <param name="consultas">Ejecutor Dapper sobre conexiones de solo lectura.</param>
     /// <param name="rutaArchivoSql">Ruta opcional a <c>06_consultas_reportes_basicos.sql</c>.</param>
-    public ConsultasContables(ConsultaSql consultas, string? rutaArchivoSql = null)
+    /// <param name="reloj">Proveedor de reloj determinista (<c>ADR-036</c>).</param>
+    public ConsultasContables(ConsultaSql consultas, string? rutaArchivoSql = null, TimeProvider? reloj = null)
     {
         ArgumentNullException.ThrowIfNull(consultas);
         _consultas = consultas;
         _rutaArchivoSql = rutaArchivoSql;
+        _reloj = reloj ?? TimeProvider.System;
         _consultasBasicas = new Lazy<IReadOnlyDictionary<string, string>>(CargarSqlBasicos);
     }
 
@@ -546,7 +549,7 @@ public sealed class ConsultasContables : IConsultasContables
         var fechaOperativa = await _consultas.ConsultarEscalar<string>(sqlFecha, ct: ct).ConfigureAwait(false);
         var corte = DateOnly.TryParseExact(fechaOperativa, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha)
             ? fecha
-            : DateOnly.FromDateTime(DateTime.UtcNow);
+            : DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
 
         const string sql = """
             SELECT codigo,

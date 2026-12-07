@@ -143,8 +143,10 @@ public sealed class ServicioDefinirProductoDeCredito(
     IProductoCreditoRepositorio productos,
     ISegmentoCreditoRepositorio segmentos,
     IParametrosVigentes parametrosVigentes,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    TimeProvider? reloj = null)
 {
+    private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
     public const string RolPermitido = "REPRESENTANTE_LEGAL";
     public const string PermisoDefinirProductoDeCredito = "d12.definir_producto_de_credito";
 
@@ -246,7 +248,7 @@ public sealed class ServicioDefinirProductoDeCredito(
 
                 var lista = await productos.ListarCredito(tx, soloActivos, ct).ConfigureAwait(false);
                 var fechaOperativa = await productos.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
-                var fechaRef = fechaOperativa ?? DateOnly.FromDateTime(DateTime.UtcNow);
+                var fechaRef = fechaOperativa ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
                 var segmentosCache = new Dictionary<Guid, SegmentoCredito>();
                 var canalIds = lista.SelectMany(static p => p.OrdenesImputacion.Select(static o => o.CanalId)).Distinct();
                 var codigosCanales = await productos.ObtenerCodigosCanales(tx, canalIds, ct).ConfigureAwait(false);
@@ -715,7 +717,7 @@ public sealed class ServicioDefinirProductoDeCredito(
                 Tasa.DeMillonesimas(tasaMax),
                 fechaInicioTasa,
                 normaId,
-                DateTimeOffset.UtcNow,
+                _reloj.GetUtcNow(),
                 norma.VigenteDesde);
             if (fijar.EsFallo)
             {

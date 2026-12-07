@@ -101,8 +101,10 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManual(
     IParametrosVigentes parametrosVigentes,
     ISesionUsuarioRepositorio sesiones,
     ISesion sesion,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    TimeProvider? reloj = null)
 {
+    private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
     public const string RolOficialCumplimiento = "OFICIAL_CUMPLIMIENTO";
     public const string RolAuditor = "AUDITOR";
     public const string PermisoGenerarResu = "d11.generar_resu_y_registrar_su_envio_manual";
@@ -408,7 +410,7 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManual(
         var obligacionId = acumulacion.Valor.EsNoResu
             ? catalogo.ObligacionNoResuId
             : catalogo.ObligacionResuId;
-        var ahoraUtc = DateTimeOffset.UtcNow;
+        var ahoraUtc = _reloj.GetUtcNow();
 
         Resultado<ReporteResu> emision;
         if (comando.ReemplazaEmisionId.HasValue)
