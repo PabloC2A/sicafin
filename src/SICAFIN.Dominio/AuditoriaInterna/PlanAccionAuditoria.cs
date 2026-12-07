@@ -189,12 +189,14 @@ public sealed class PlanAccion
         }
 
         var seguimiento = seguimientoRes.Valor;
-        if (string.Equals(seguimiento.Avance, SeguimientoPlanAccion.AvanceCumplido, StringComparison.Ordinal)
-            && !verificadoPor.HasValue)
+        if (string.Equals(seguimiento.Avance, SeguimientoPlanAccion.AvanceCumplido, StringComparison.Ordinal))
         {
-            return Error.Funcional(
-                CodigoErrorIndependencia,
-                "El cierre de un plan de acción requiere verificación de un auditor independiente.");
+            if (!verificadoPor.HasValue || rolesVerificador is null || rolesVerificador.Count == 0)
+            {
+                return Error.Funcional(
+                    CodigoErrorIndependencia,
+                    "El cierre de un plan de acción requiere verificación de un auditor independiente con rol acreditado.");
+            }
         }
 
         var nuevoEstado = seguimiento.Avance switch

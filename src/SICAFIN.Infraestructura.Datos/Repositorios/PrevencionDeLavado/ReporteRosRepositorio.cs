@@ -268,6 +268,33 @@ public sealed class ReporteRosRepositorio : IReporteRosRepositorio
             ct);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlySet<DateOnly>> ListarFeriadosVigentes(
+        ITransaccionUnidadDeTrabajo tx,
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT fecha
+            FROM reg_feriado
+            WHERE fecha >= @desde
+              AND fecha <= @hasta
+              AND vigente_desde <= @hasta
+              AND (vigente_hasta IS NULL OR vigente_hasta >= @desde);
+            """;
+
+        var fechas = await ConsultaSql.ConsultarEnTransaccion<DateOnly>(
+            tx,
+            sql,
+            new { desde, hasta },
+            ct).ConfigureAwait(false);
+
+        return new HashSet<DateOnly>(fechas);
+    }
+
     private static ReporteRos Mapear(FilaReporteRos fila)
     {
         DateOnly? fechaEnvio = string.IsNullOrWhiteSpace(fila.FechaEnvioTexto)

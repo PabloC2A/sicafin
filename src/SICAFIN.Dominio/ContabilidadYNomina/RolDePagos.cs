@@ -128,7 +128,7 @@ public sealed class RolPagos
     public Guid? TransaccionId { get; private set; }
 
     /// <summary>Líneas liquidadas de ingresos, descuentos, aportes patronales y provisiones.</summary>
-    public IReadOnlyList<DetalleRolPagos> Detalles => _detalles;
+    public IReadOnlyList<DetalleRolPagos> Detalles => _detalles.AsReadOnly();
 
     /// <summary>
     /// Crea y liquida el borrador del rol de pagos para los empleados activos del periodo,

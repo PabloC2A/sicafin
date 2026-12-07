@@ -144,16 +144,11 @@ public sealed class ReporteResu
 
     public IReadOnlyList<LineaOperacionResu> Lineas { get; }
 
-    /// <summary>Si <paramref name="fecha"/> cae en sábado, domingo o feriado vigente, avanza al siguiente día hábil (<c>CA-5</c>, <c>DEC-92</c>).</summary>
+    /// <summary>Si <paramref name="fecha"/> cae en sábado, domingo o feriado vigente, avanza al siguiente día hábil.</summary>
     public static DateOnly AjustarSiguienteDiaHabil(DateOnly fecha, IReadOnlySet<DateOnly>? feriados = null)
     {
-        var actual = fecha;
-        while (EsInhabil(actual, feriados))
-        {
-            actual = actual.AddDays(1);
-        }
-
-        return actual;
+        var ajuste = CalendarioHabil.AjustarSiguienteDiaHabil(fecha, feriados, CodigoErrorDatos);
+        return ajuste.EsExito ? ajuste.Valor : fecha;
     }
 
     /// <summary>Suma <paramref name="diasTermino"/> días hábiles (lunes a viernes excluyendo feriados) desde <paramref name="fechaBase"/>.</summary>
@@ -162,30 +157,17 @@ public sealed class ReporteResu
         int diasTermino,
         IReadOnlySet<DateOnly>? feriados = null)
     {
-        if (fechaBase == default)
-        {
-            return Error.Funcional(CodigoErrorDatos, "La fecha base para calcular el término es obligatoria.");
-        }
-
         if (diasTermino <= 0)
         {
             return Error.Funcional(CodigoErrorParametro, "El término en días hábiles debe ser mayor que cero.");
         }
 
-        var actual = fechaBase;
-        var contados = 0;
-        while (contados < diasTermino)
-        {
-            actual = actual.AddDays(1);
-            if (EsInhabil(actual, feriados))
-            {
-                continue;
-            }
-
-            contados++;
-        }
-
-        return actual;
+        return CalendarioHabil.SumarDiasTermino(
+            fechaBase,
+            diasTermino,
+            feriados,
+            codigoErrorFecha: CodigoErrorDatos,
+            codigoErrorPlazo: CodigoErrorParametro);
     }
 
     /// <summary>
@@ -544,10 +526,6 @@ public sealed class ReporteResu
             acuseRecibo,
             acuseArchivoId,
             lineas);
-
-    private static bool EsInhabil(DateOnly fecha, IReadOnlySet<DateOnly>? feriados) =>
-        fecha.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday
-        || (feriados is not null && feriados.Contains(fecha));
 
     private static Resultado ValidarLineas(IReadOnlyList<LineaOperacionResu> lineas, bool esNoResu)
     {

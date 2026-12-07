@@ -133,9 +133,16 @@ public sealed class Auditor
     {
         ArgumentNullException.ThrowIfNull(rolesActivos);
 
+        if (rolesActivos.Count == 0)
+        {
+            return Error.Funcional(
+                CodigoErrorIndependencia,
+                "El auditor debe contar con el rol Auditor activo y mantener independencia de roles operativos.");
+        }
+
         foreach (var rol in rolesActivos)
         {
-            if (!string.Equals(rol, RolAuditor, StringComparison.Ordinal))
+            if (!string.Equals(rol?.Trim(), RolAuditor, StringComparison.OrdinalIgnoreCase))
             {
                 return Error.Funcional(
                     CodigoErrorIndependencia,

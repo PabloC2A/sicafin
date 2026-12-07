@@ -35,7 +35,7 @@ public sealed class ConciliacionBancaria
         Diferencia = diferencia;
         ElaboradoPor = elaboradoPor;
         RevisadoPor = revisadoPor;
-        Partidas = partidas;
+        Partidas = Array.AsReadOnly([.. partidas]);
     }
 
     /// <summary>Identificador único de la conciliación (<c>tes_conciliacion_bancaria.conciliacion_id</c>).</summary>

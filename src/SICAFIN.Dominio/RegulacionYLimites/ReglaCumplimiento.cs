@@ -118,12 +118,34 @@ public sealed class ReglaCumplimiento
                 "La descripción de la regla de cumplimiento es obligatoria y no puede superar 2000 caracteres.");
         }
 
+        if (!Enum.IsDefined(tipoControl))
+        {
+            return Error.Funcional("E-REG-REGLA-TIPO-CONTROL", "El tipo de control debe ser PREVENTIVO o DETECTIVO.");
+        }
+
+        if (!Enum.IsDefined(momento))
+        {
+            return Error.Funcional("E-REG-REGLA-MOMENTO", "El momento debe ser TRANSACCION, CIERRE_DIARIO o CIERRE_MENSUAL.");
+        }
+
+        if (!Enum.IsDefined(severidad))
+        {
+            return Error.Funcional("E-REG-REGLA-SEVERIDAD", "La severidad debe ser BLOQUEO o ALERTA.");
+        }
+
         var expresionLimpia = expresion?.Trim() ?? string.Empty;
         if (expresionLimpia.Length == 0 || expresionLimpia.Length > LongitudMaximaExpresion)
         {
             return Error.Funcional(
                 "E-REG-REGLA-EXPRESION",
                 "La expresión de control de la regla de cumplimiento es obligatoria y no puede superar 200 caracteres.");
+        }
+
+        if (ResolverOperador(expresionLimpia) is null)
+        {
+            return Error.Funcional(
+                "E-REG-REGLA-EXPRESION",
+                "La expresión de control debe incluir un operador relacional explícito (<=, >=, !=, <>, <, > o =).");
         }
 
         return new ReglaCumplimiento(
@@ -167,7 +189,7 @@ public sealed class ReglaCumplimiento
     {
         TipoControlCumplimiento.Preventivo => "PREVENTIVO",
         TipoControlCumplimiento.Detectivo => "DETECTIVO",
-        _ => "PREVENTIVO",
+        _ => throw new InvalidOperationException($"Tipo de control no reconocido: {TipoControl}."),
     };
 
     public string MomentoComoTexto() => Momento switch
@@ -175,14 +197,14 @@ public sealed class ReglaCumplimiento
         MomentoControlCumplimiento.Transaccion => "TRANSACCION",
         MomentoControlCumplimiento.CierreDiario => "CIERRE_DIARIO",
         MomentoControlCumplimiento.CierreMensual => "CIERRE_MENSUAL",
-        _ => "TRANSACCION",
+        _ => throw new InvalidOperationException($"Momento de control no reconocido: {Momento}."),
     };
 
     public string SeveridadComoTexto() => Severidad switch
     {
         SeveridadReglaCumplimiento.Bloqueo => "BLOQUEO",
         SeveridadReglaCumplimiento.Alerta => "ALERTA",
-        _ => "BLOQUEO",
+        _ => throw new InvalidOperationException($"Severidad de regla no reconocida: {Severidad}."),
     };
 
     public static Resultado<TipoControlCumplimiento> ParsearTipoControl(string? texto) =>
@@ -223,20 +245,71 @@ public sealed class ReglaCumplimiento
                 "Los valores medido y límite para evaluar una regla de cumplimiento no pueden ser negativos.");
         }
 
-        var expr = Expresion.Trim();
-        var cumple = expr.Contains("<=", StringComparison.Ordinal) ? valorMedido <= valorLimite
-            : expr.Contains(">=", StringComparison.Ordinal) ? valorMedido >= valorLimite
-            : expr.Contains("!=", StringComparison.Ordinal) || expr.Contains("<>", StringComparison.Ordinal) ? valorMedido != valorLimite
-            : expr.Contains('<', StringComparison.Ordinal) ? valorMedido < valorLimite
-            : expr.Contains('>', StringComparison.Ordinal) ? valorMedido > valorLimite
-            : expr.Contains('=', StringComparison.Ordinal) ? valorMedido == valorLimite
-            : valorMedido <= valorLimite;
+        var operador = ResolverOperador(Expresion);
+        if (operador is null)
+        {
+            return Error.Funcional(
+                "E-REG-REGLA-EXPRESION",
+                "La expresión de la regla de cumplimiento no contiene un operador relacional válido.");
+        }
+
+        var cumple = operador switch
+        {
+            "<=" => valorMedido <= valorLimite,
+            ">=" => valorMedido >= valorLimite,
+            "!=" => valorMedido != valorLimite,
+            "<" => valorMedido < valorLimite,
+            ">" => valorMedido > valorLimite,
+            "=" => valorMedido == valorLimite,
+            _ => throw new InvalidOperationException($"Operador no soportado: {operador}."),
+        };
 
         return new ResultadoEvaluacionRegla(
             cumple,
             cumple ? "CUMPLE" : "INCUMPLE",
             valorMedido,
             valorLimite);
+    }
+
+    private static string? ResolverOperador(string? expresion)
+    {
+        var expr = expresion?.Trim();
+        if (string.IsNullOrEmpty(expr))
+        {
+            return null;
+        }
+
+        if (expr.Contains("<=", StringComparison.Ordinal))
+        {
+            return "<=";
+        }
+
+        if (expr.Contains(">=", StringComparison.Ordinal))
+        {
+            return ">=";
+        }
+
+        if (expr.Contains("!=", StringComparison.Ordinal) || expr.Contains("<>", StringComparison.Ordinal))
+        {
+            return "!=";
+        }
+
+        if (expr.Contains('<', StringComparison.Ordinal))
+        {
+            return "<";
+        }
+
+        if (expr.Contains('>', StringComparison.Ordinal))
+        {
+            return ">";
+        }
+
+        if (expr.Contains('=', StringComparison.Ordinal))
+        {
+            return "=";
+        }
+
+        return null;
     }
 }
 

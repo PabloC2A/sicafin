@@ -1,9 +1,8 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
 
 namespace SICAFIN.Dominio.PersonasSociosYOrganos;
 
-/// <summary>Relationship type catalog entry for links between people.</summary>
+/// <summary>Catálogo de tipos de relación entre personas.</summary>
 public sealed class TipoRelacion
 {
     public const int LongitudMaximaCodigo = 30;

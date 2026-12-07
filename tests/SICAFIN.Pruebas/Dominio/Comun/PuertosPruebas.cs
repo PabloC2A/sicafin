@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.Estrategias;
+using SICAFIN.Dominio.Credito;
 
 namespace SICAFIN.Pruebas.Dominio.Comun;
 
@@ -23,12 +23,6 @@ public sealed class PuertosPruebas
         nameof(IDerivadorClaves),
     ];
 
-    private static readonly string[] EstrategiasEsperadas =
-    [
-        nameof(IGeneradorEstructura),
-        nameof(IMetodoAmortizacion),
-    ];
-
     [Fact]
     [Trait("Criterio", "U-01/CA-3")]
     public void Aplicacion_ExponeExactamenteLosOncePuertosDeLaFicha()
@@ -45,16 +39,16 @@ public sealed class PuertosPruebas
 
     [Fact]
     [Trait("Criterio", "U-01/CA-3")]
-    public void Dominio_ExponeLasDosEstrategiasYNoContienePuertosNiReferenciasExternas()
+    public void Dominio_ExponeEstrategiaUnicaDeAmortizacionYNoContienePuertosNiReferenciasExternas()
     {
         var ensamblado = typeof(Dinero).Assembly;
-        var estrategias = ensamblado.GetTypes()
-            .Where(t => t.IsInterface && t.Namespace == "SICAFIN.Dominio.Estrategias")
-            .Select(t => t.Name)
-            .Order(StringComparer.Ordinal)
+        var interfacesAmortizacion = ensamblado.GetTypes()
+            .Where(t => t.IsInterface && t.Name == nameof(IMetodoAmortizacion))
             .ToArray();
 
-        Assert.Equal(EstrategiasEsperadas.Order(StringComparer.Ordinal).ToArray(), estrategias);
+        Assert.Single(interfacesAmortizacion);
+        Assert.Equal(typeof(IMetodoAmortizacion), interfacesAmortizacion[0]);
+        Assert.DoesNotContain(ensamblado.GetTypes(), t => t.Namespace == "SICAFIN.Dominio.Estrategias");
         Assert.DoesNotContain(ensamblado.GetTypes(), t => t.Namespace?.Contains("Puertos", StringComparison.Ordinal) == true);
         Assert.DoesNotContain(ensamblado.GetReferencedAssemblies(), a =>
             a.Name!.StartsWith("Microsoft.Data.Sqlite", StringComparison.Ordinal)
@@ -74,6 +68,5 @@ public sealed class PuertosPruebas
         Assert.NotNull(typeof(IDerivadorClaves).GetMethod(nameof(IDerivadorClaves.Derivar)));
         Assert.NotNull(typeof(IRespaldoBase).GetMethod(nameof(IRespaldoBase.GenerarCopia)));
         Assert.NotNull(typeof(IMetodoAmortizacion).GetMethod(nameof(IMetodoAmortizacion.GenerarTabla)));
-        Assert.NotNull(typeof(IGeneradorEstructura).GetMethod(nameof(IGeneradorEstructura.Generar)));
     }
 }

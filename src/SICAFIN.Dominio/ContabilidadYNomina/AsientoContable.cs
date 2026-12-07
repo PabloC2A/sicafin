@@ -163,7 +163,7 @@ public sealed class AsientoContable
     public Dinero TotalHaber { get; private set; }
 
     /// <summary>Partidas de débito y crédito registradas en el asiento.</summary>
-    public IReadOnlyList<LineaAsiento> Lineas => _lineas;
+    public IReadOnlyList<LineaAsiento> Lineas => _lineas.AsReadOnly();
 
     /// <summary>Huella SHA-256 hex minúscula calculada sobre la cabecera inmutable del asiento.</summary>
     public string HashRegistro { get; private set; }
@@ -611,14 +611,41 @@ public sealed class AsientoContable
                 "El reverso debe tener las mismas cuentas y valores del original en sentido contrario.");
         }
 
-        var espejoOriginal = original._lineas
-            .Select(static l => (l.CuentaContableId, l.SocioId, Debe: l.Haber.Centavos, Haber: l.Debe.Centavos))
-            .ToHashSet();
-        var actuales = _lineas
-            .Select(static l => (l.CuentaContableId, l.SocioId, Debe: l.Debe.Centavos, Haber: l.Haber.Centavos))
-            .ToHashSet();
+        if (_lineas.Count != original._lineas.Count)
+        {
+            return Error.Funcional(
+                CodigosError.Con004,
+                "El reverso debe tener las mismas cuentas y valores del original en sentido contrario.");
+        }
 
-        if (!espejoOriginal.SetEquals(actuales))
+        var frecuencias = new Dictionary<(Guid CuentaContableId, Guid? SocioId, long Debe, long Haber), int>(_lineas.Count);
+        foreach (var l in original._lineas)
+        {
+            var clave = (l.CuentaContableId, l.SocioId, Debe: l.Haber.Centavos, Haber: l.Debe.Centavos);
+            frecuencias[clave] = frecuencias.TryGetValue(clave, out var count) ? count + 1 : 1;
+        }
+
+        foreach (var l in _lineas)
+        {
+            var clave = (l.CuentaContableId, l.SocioId, Debe: l.Debe.Centavos, Haber: l.Haber.Centavos);
+            if (!frecuencias.TryGetValue(clave, out var restante) || restante == 0)
+            {
+                return Error.Funcional(
+                    CodigosError.Con004,
+                    "El reverso debe tener las mismas cuentas y valores del original en sentido contrario.");
+            }
+
+            if (restante == 1)
+            {
+                frecuencias.Remove(clave);
+            }
+            else
+            {
+                frecuencias[clave] = restante - 1;
+            }
+        }
+
+        if (frecuencias.Count != 0)
         {
             return Error.Funcional(
                 CodigosError.Con004,

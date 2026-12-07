@@ -1,8 +1,6 @@
-﻿using SICAFIN.Dominio.Comun;
+﻿namespace SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
-
-/// <summary>Required text rule shared by the money laundering prevention catalogs.</summary>
+/// <summary>Validación común de campos de texto obligatorios con longitud máxima acotada.</summary>
 internal static class TextoObligatorio
 {
     public static Resultado<string> Validar(string? valor, int longitudMaxima, string codigo, string campo)

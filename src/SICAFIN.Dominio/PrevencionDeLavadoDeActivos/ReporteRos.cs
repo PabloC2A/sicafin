@@ -70,11 +70,6 @@ public sealed class ReporteRos
         int plazoRosDiasTermino,
         IReadOnlySet<DateOnly>? feriados = null)
     {
-        if (fechaConocimiento == default)
-        {
-            return Error.Funcional(CodigoErrorDatos, "La fecha de conocimiento del comité es obligatoria.");
-        }
-
         if (plazoRosDiasTermino <= 0)
         {
             return Error.Funcional(
@@ -82,30 +77,16 @@ public sealed class ReporteRos
                 "El parámetro normativo PLAZO_ROS debe ser mayor que cero días término.");
         }
 
-        var actual = fechaConocimiento;
-        var contados = 0;
-        while (contados < plazoRosDiasTermino)
-        {
-            actual = actual.AddDays(1);
-            if (actual.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
-            {
-                continue;
-            }
-
-            if (feriados is not null && feriados.Contains(actual))
-            {
-                continue;
-            }
-
-            contados++;
-        }
-
-        return actual;
+        return CalendarioHabil.SumarDiasTermino(
+            fechaConocimiento,
+            plazoRosDiasTermino,
+            feriados,
+            codigoErrorFecha: CodigoErrorDatos,
+            codigoErrorPlazo: CodigoErrorPlazo);
     }
 
     /// <summary>
-    /// Crea un <see cref="ReporteRos"/> pendiente de subida manual al portal de la UAFE
-    /// (<c>CU-D11.3</c>, <c>CA-1</c>, <c>CA-2</c>, <c>CA-5</c>).
+    /// Crea un <see cref="ReporteRos"/> pendiente de subida manual al portal de la UAFE.
     /// </summary>
     public static Resultado<ReporteRos> Crear(
         Guid rosId,
@@ -115,7 +96,8 @@ public sealed class ReporteRos
         int plazoRosDiasTermino,
         Guid? sesionComiteId = null,
         Guid? reporteEmitidoId = null,
-        bool requiereAprobacionComite = false)
+        bool requiereAprobacionComite = false,
+        IReadOnlySet<DateOnly>? feriadosVigentes = null)
     {
         if (rosId == Guid.Empty)
         {
@@ -142,7 +124,7 @@ public sealed class ReporteRos
             return Error.Funcional(CodigoErrorDatos, "El identificador del reporte emitido no puede ser vacío.");
         }
 
-        var fechaLimite = CalcularFechaLimiteEnvio(fechaConocimiento, plazoRosDiasTermino);
+        var fechaLimite = CalcularFechaLimiteEnvio(fechaConocimiento, plazoRosDiasTermino, feriadosVigentes);
         if (fechaLimite.EsFallo)
         {
             return fechaLimite.Error;

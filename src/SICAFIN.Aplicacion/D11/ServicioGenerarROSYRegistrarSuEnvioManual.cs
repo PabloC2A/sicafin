@@ -444,19 +444,25 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManual(
             alerta = alertaManual.Valor;
         }
 
+        var rangoFeriadosHasta = fechaConocimiento.AddDays(Math.Max(30, plazoRos.Valor * 4));
+        var feriadosVigentes = await reportesRos
+            .ListarFeriadosVigentes(tx, fechaConocimiento, rangoFeriadosHasta, ct)
+            .ConfigureAwait(false);
+
         var ros = alerta.Reportar(
             Guid.CreateVersion7(),
             fechaConocimiento,
             plazoRos.Valor,
             comando.SesionComiteId,
             comando.ReporteEmitidoId,
-            requiereComite);
+            requiereComite,
+            feriadosVigentes);
         if (ros.EsFallo)
         {
             return ros.Error;
         }
 
-        var fechaLimite = ReporteRos.CalcularFechaLimiteEnvio(ros.Valor.FechaConocimiento, plazoRos.Valor);
+        var fechaLimite = ReporteRos.CalcularFechaLimiteEnvio(ros.Valor.FechaConocimiento, plazoRos.Valor, feriadosVigentes);
         if (fechaLimite.EsFallo)
         {
             return fechaLimite.Error;
@@ -514,7 +520,12 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManual(
             return enviado.Error;
         }
 
-        var fechaLimite = ReporteRos.CalcularFechaLimiteEnvio(enviado.Valor.FechaConocimiento, plazoRos.Valor);
+        var rangoFeriadosHasta = enviado.Valor.FechaConocimiento.AddDays(Math.Max(30, plazoRos.Valor * 4));
+        var feriadosVigentes = await reportesRos
+            .ListarFeriadosVigentes(tx, enviado.Valor.FechaConocimiento, rangoFeriadosHasta, ct)
+            .ConfigureAwait(false);
+
+        var fechaLimite = ReporteRos.CalcularFechaLimiteEnvio(enviado.Valor.FechaConocimiento, plazoRos.Valor, feriadosVigentes);
         if (fechaLimite.EsFallo)
         {
             return fechaLimite.Error;

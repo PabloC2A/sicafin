@@ -424,10 +424,6 @@ public sealed class CierreEjercicio
             var baseSocio = basesPositivas[i].BaseSocio.Centavos;
             var numerador = new BigInteger(montoADistribuir) * baseSocio;
             var (cociente, residuo) = BigInteger.DivRem(numerador, sumaBases);
-            if ((residuo << 1) >= sumaBases)
-            {
-                cociente += BigInteger.One;
-            }
 
             var valor = checked((long)cociente);
             valores[i] = valor;
@@ -435,10 +431,10 @@ public sealed class CierreEjercicio
             residuos[i] = (i, residuo, baseSocio, basesPositivas[i].SocioId);
         }
 
+        // Método de restos mayores (Hamilton): asigna exactamente 1 centavo a los 'diferencia' mayores residuos.
         var diferencia = montoADistribuir - sumaAsignada;
         if (diferencia > 0)
         {
-            // Se asigna 1 centavo adicional empezando por los residuos más cercanos al siguiente entero.
             Array.Sort(residuos, static (a, b) =>
             {
                 var cmpResiduo = b.Residuo.CompareTo(a.Residuo);
@@ -456,32 +452,6 @@ public sealed class CierreEjercicio
             {
                 valores[residuos[i].Indice]++;
                 restante--;
-            }
-        }
-        else if (diferencia < 0)
-        {
-            // Se resta 1 centavo empezando por quienes recibieron redondeo por exceso con menor residuo.
-            Array.Sort(residuos, static (a, b) =>
-            {
-                var cmpResiduo = a.Residuo.CompareTo(b.Residuo);
-                if (cmpResiduo != 0)
-                {
-                    return cmpResiduo;
-                }
-
-                var cmpBase = a.Base.CompareTo(b.Base);
-                return cmpBase != 0 ? cmpBase : b.SocioId.CompareTo(a.SocioId);
-            });
-
-            var exceso = -diferencia;
-            for (var i = 0; i < residuos.Length && exceso > 0; i++)
-            {
-                var idx = residuos[i].Indice;
-                if (valores[idx] > 0)
-                {
-                    valores[idx]--;
-                    exceso--;
-                }
             }
         }
 
