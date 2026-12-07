@@ -115,4 +115,11 @@ public interface IDesembolsoCreditoRepositorio
         ITransaccionUnidadDeTrabajo transaccion,
         Guid solicitudAprobacionId,
         CancellationToken ct = default);
+
+    /// <summary>Registra el bloqueo de encaje de crédito en <c>aho_bloqueo_ahorro</c> y actualiza <c>saldo_bloqueado</c>.</summary>
+    Task RegistrarBloqueoEncaje(
+        ITransaccionUnidadDeTrabajo transaccion,
+        BloqueoAhorro bloqueo,
+        CuentaAhorro cuentaAhorro,
+        CancellationToken ct = default);
 }

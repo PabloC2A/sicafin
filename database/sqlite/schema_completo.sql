@@ -10144,9 +10144,9 @@ CREATE VIEW v_con_flujo_efectivo AS
 WITH mov_mon AS (
   SELECT p.periodo_contable_id, e.anio, p.mes, pc.cuenta_contable_id, pc.codigo AS cuenta, pc.nombre AS nombre_cuenta,
          substr(pc.codigo, 1, 1) AS grupo,
-         CASE WHEN substr(pc.codigo, 1, 2) = '11' THEN 'EFECTIVO'
-              WHEN substr(pc.codigo, 1, 2) IN ('13', '18') THEN 'INVERSION'
-              WHEN substr(pc.codigo, 1, 2) = '26' OR substr(pc.codigo, 1, 1) = '3' THEN 'FINANCIAMIENTO'
+         CASE WHEN substr(replace(pc.codigo, '.', ''), 1, 2) = '11' THEN 'EFECTIVO'
+              WHEN substr(replace(pc.codigo, '.', ''), 1, 2) IN ('13', '18') THEN 'INVERSION'
+              WHEN substr(replace(pc.codigo, '.', ''), 1, 2) = '26' OR substr(replace(pc.codigo, '.', ''), 1, 1) = '3' THEN 'FINANCIAMIENTO'
               ELSE 'OPERACION' END AS actividad,
          COALESCE((SELECT sum(CASE WHEN pc.naturaleza = 'D' THEN d.debe - d.haber ELSE d.haber - d.debe END)
            FROM con_asiento_contable a JOIN con_asiento_detalle d ON d.asiento_id = a.asiento_id
@@ -10171,7 +10171,7 @@ CREATE VIEW v_con_presupuesto_real AS
 SELECT pr.ejercicio_id, e.anio, pr.mes, pr.cuenta_contable_id, pc.codigo AS cuenta, pc.nombre AS nombre_cuenta, pr.valor AS presupuestado,
        COALESCE((SELECT sum(CASE WHEN pc.naturaleza = 'D' THEN d.debe - d.haber ELSE d.haber - d.debe END)
          FROM con_asiento_contable a JOIN con_asiento_detalle d ON d.asiento_id = a.asiento_id JOIN con_periodo_contable p ON p.periodo_contable_id = a.periodo_contable_id
-         WHERE a.estado = 'APROBADO' AND d.cuenta_contable_id = pr.cuenta_contable_id AND p.ejercicio_id = pr.ejercicio_id AND p.mes = pr.mes), 0) AS ejecutado
+         WHERE a.estado = 'APROBADO' AND a.tipo <> 'CIERRE' AND d.cuenta_contable_id = pr.cuenta_contable_id AND p.ejercicio_id = pr.ejercicio_id AND p.mes = pr.mes), 0) AS ejecutado
 FROM con_presupuesto pr JOIN con_ejercicio e ON e.ejercicio_id = pr.ejercicio_id JOIN con_plan_cuenta pc ON pc.cuenta_contable_id = pr.cuenta_contable_id;
 
 -- 7. Plan de cuentas con su jerarquia

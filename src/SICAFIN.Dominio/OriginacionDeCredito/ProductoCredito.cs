@@ -223,9 +223,9 @@ public sealed class ProductoCredito
     public EvaluacionRiesgoProducto? EvaluacionRiesgo { get; private set; }
     public DateOnly VigenteDesde { get; }
     public DateOnly? VigenteHasta { get; private set; }
-    public IReadOnlyList<PerfilSujetoCredito> PerfilesSujeto => _perfilesSujeto;
-    public IReadOnlyList<OrdenImputacion> OrdenesImputacion => _ordenesImputacion;
-    public IReadOnlyList<RequisitoDocumental> RequisitosDocumentales => _requisitosDocumentales;
+    public IReadOnlyList<PerfilSujetoCredito> PerfilesSujeto => _perfilesSujeto.AsReadOnly();
+    public IReadOnlyList<OrdenImputacion> OrdenesImputacion => _ordenesImputacion.AsReadOnly();
+    public IReadOnlyList<RequisitoDocumental> RequisitosDocumentales => _requisitosDocumentales.AsReadOnly();
 
     /// <summary>
     /// Crea un producto de crédito en estado inicial <c>EN_EVALUACION</c> validando todas sus invariantes
@@ -345,7 +345,7 @@ public sealed class ProductoCredito
                 "Ingrese la fecha de inicio de vigencia del producto de crédito.");
         }
 
-        var validacionTasa = segmento.VerificarTasaPermitida(tasaNominalAnual, fechaReferenciaTasa);
+        var validacionTasa = segmento.VerificarTasaNominalPermitida(tasaNominalAnual, fechaReferenciaTasa);
         if (validacionTasa.EsFallo)
         {
             return validacionTasa.Error;
@@ -538,7 +538,7 @@ public sealed class ProductoCredito
                 "El producto de crédito solo puede activarse cuando su vigencia cubre la fecha operativa abierta.");
         }
 
-        var validacionTasa = segmento.VerificarTasaPermitida(TasaNominalAnual, fechaEfectivaActivacion);
+        var validacionTasa = segmento.VerificarTasaNominalPermitida(TasaNominalAnual, fechaEfectivaActivacion);
         if (validacionTasa.EsFallo)
         {
             return validacionTasa.Error;

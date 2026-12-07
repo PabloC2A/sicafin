@@ -43,9 +43,12 @@ public sealed class Transaccion
         DateOnly fechaContable,
         DateTimeOffset fechaHoraRealUtc,
         Dinero valor,
+        EstadoTransaccion estado,
         Guid registradoPor,
         Guid? aprobadoPor,
-        Guid? solicitudAprobacionId)
+        Guid? solicitudAprobacionId,
+        Guid? asientoId = null,
+        string? hashRegistro = null)
     {
         TransaccionId = transaccionId;
         Comprobante = comprobante;
@@ -57,11 +60,12 @@ public sealed class Transaccion
         FechaContable = fechaContable;
         FechaHoraRealUtc = fechaHoraRealUtc.ToUniversalTime();
         Valor = valor;
-        Estado = EstadoTransaccion.Vigente;
+        Estado = estado;
         RegistradoPor = registradoPor;
         AprobadoPor = aprobadoPor;
         SolicitudAprobacionId = solicitudAprobacionId;
-        HashRegistro = CalcularHash();
+        AsientoId = asientoId;
+        HashRegistro = string.IsNullOrWhiteSpace(hashRegistro) ? CalcularHash() : hashRegistro;
     }
 
     /// <summary>Identificador único de la transacción.</summary>
@@ -95,7 +99,7 @@ public sealed class Transaccion
     public Dinero Valor { get; }
 
     /// <summary>Estado vigente o revertido de la transacción.</summary>
-    public EstadoTransaccion Estado { get; }
+    public EstadoTransaccion Estado { get; private set; }
 
     /// <summary>Identificador del usuario humano que registra la transacción.</summary>
     public Guid RegistradoPor { get; }
@@ -225,9 +229,110 @@ public sealed class Transaccion
             fechaContable,
             fechaHoraRealUtc,
             valor,
+            EstadoTransaccion.Vigente,
             registradoPor,
             aprobadoPor,
             solicitudAprobacionId);
+    }
+
+    /// <summary>Reconstruye una transacción persistida validando sus invariantes mínimos.</summary>
+    public static Resultado<Transaccion> Reconstruir(
+        Guid transaccionId,
+        string comprobante,
+        Guid? turnoId,
+        Guid tipoId,
+        Guid? socioId,
+        Guid? proveedorId,
+        string? documentoSoporte,
+        DateOnly fechaContable,
+        DateTimeOffset fechaHoraRealUtc,
+        Dinero valor,
+        EstadoTransaccion estado,
+        Guid registradoPor,
+        Guid? aprobadoPor,
+        Guid? solicitudAprobacionId,
+        Guid? asientoId,
+        string hashRegistro)
+    {
+        if (transaccionId == Guid.Empty || tipoId == Guid.Empty || registradoPor == Guid.Empty)
+        {
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "Los identificadores obligatorios de la transacción no son válidos.");
+        }
+
+        if (string.IsNullOrWhiteSpace(comprobante) || valor.Centavos <= 0 || valor.Centavos > MontoMaximoCentavos)
+        {
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "El comprobante y valor de la transacción persistida son inválidos.");
+        }
+
+        if (estado is not (EstadoTransaccion.Vigente or EstadoTransaccion.Revertida))
+        {
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "El estado de la transacción persistida no es válido.");
+        }
+
+        if (string.IsNullOrWhiteSpace(hashRegistro))
+        {
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "La huella hash de la transacción persistida es obligatoria.");
+        }
+
+        return new Transaccion(
+            transaccionId,
+            comprobante.Trim(),
+            turnoId,
+            tipoId,
+            socioId,
+            proveedorId,
+            string.IsNullOrWhiteSpace(documentoSoporte) ? null : documentoSoporte.Trim(),
+            fechaContable,
+            fechaHoraRealUtc,
+            valor,
+            estado,
+            registradoPor,
+            aprobadoPor,
+            solicitudAprobacionId,
+            asientoId,
+            hashRegistro.Trim());
+    }
+
+    /// <summary>Marca la transacción vigente como revertida verificando trazabilidad y separación de funciones.</summary>
+    public Resultado Revertir(
+        Guid transaccionReversoId,
+        Guid revertidoPor,
+        Guid? aprobadoPor = null,
+        Guid? solicitudAprobacionId = null)
+    {
+        if (Estado != EstadoTransaccion.Vigente)
+        {
+            return Error.Funcional(
+                "E-TES-YA-REVERTIDA",
+                "Solo una transacción en estado VIGENTE puede ser revertida.");
+        }
+
+        if (transaccionReversoId == Guid.Empty || transaccionReversoId == TransaccionId)
+        {
+            return Error.Funcional(
+                CodigosError.PersistenciaValidacion,
+                "La transacción de reverso debe tener un identificador válido y distinto de la original.");
+        }
+
+        if (revertidoPor == Guid.Empty)
+        {
+            return Error.Funcional(CodigosError.Seg001, "Se requiere un usuario autenticado para revertir la transacción.");
+        }
+
+        if (aprobadoPor is { } aprobador && (aprobador == Guid.Empty || aprobador == revertidoPor))
+        {
+            return Error.Funcional(
+                CodigosError.Tes013,
+                "El supervisor que aprueba el reverso debe ser distinto de quien lo ejecuta.");
+        }
+
+        if (solicitudAprobacionId == Guid.Empty)
+        {
+            return Error.Funcional(CodigosError.Tes013, "La solicitud de aprobación del reverso no es válida.");
+        }
+
+        Estado = EstadoTransaccion.Revertida;
+        return Resultado.Exito();
     }
 
     /// <summary>Vincula la transacción al asiento contable aprobado por su mismo valor y fecha.</summary>

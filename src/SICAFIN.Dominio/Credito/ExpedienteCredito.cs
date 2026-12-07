@@ -64,10 +64,10 @@ public sealed class ExpedienteCredito
     public bool RequiereGarante { get; }
 
     /// <summary>Catálogo completo de requisitos documentales del producto asociado.</summary>
-    public IReadOnlyList<RequisitoDocumental> Requisitos => _requisitos;
+    public IReadOnlyList<RequisitoDocumental> Requisitos => _requisitos.AsReadOnly();
 
     /// <summary>Documentos habilitantes adjuntados hasta el momento.</summary>
-    public IReadOnlyList<DocumentoCredito> Documentos => _documentos;
+    public IReadOnlyList<DocumentoCredito> Documentos => _documentos.AsReadOnly();
 
     /// <summary>Crea un expediente nuevo en estado <see cref="EstadoExpedienteCredito.Incompleto"/>.</summary>
     public static Resultado<ExpedienteCredito> Crear(

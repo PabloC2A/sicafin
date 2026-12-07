@@ -250,7 +250,7 @@ public sealed class RevisionCartera
     public Guid RevisadoPor { get; }
 
     /// <summary>Expedientes evaluados en la muestra de esta revisión.</summary>
-    public IReadOnlyList<RevisionExpediente> Expedientes => _expedientes;
+    public IReadOnlyList<RevisionExpediente> Expedientes => _expedientes.AsReadOnly();
 
     /// <summary>Valida que el auditor mantenga independencia estricta (<c>DEC-103</c>).</summary>
     public static Resultado ValidarIndependencia(IReadOnlyCollection<string> roles) =>

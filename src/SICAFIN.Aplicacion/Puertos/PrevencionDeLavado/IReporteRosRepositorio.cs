@@ -55,4 +55,11 @@ public interface IReporteRosRepositorio
     Task<Guid?> ObtenerPrimeraSenalAlerta(
         ITransaccionUnidadDeTrabajo tx,
         CancellationToken ct = default);
+
+    /// <summary>Lista las fechas de feriados vigentes en <c>reg_feriado</c> dentro del intervalo indicado.</summary>
+    Task<IReadOnlySet<DateOnly>> ListarFeriadosVigentes(
+        ITransaccionUnidadDeTrabajo tx,
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken ct = default);
 }

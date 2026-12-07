@@ -11,8 +11,14 @@ namespace SICAFIN.Dominio.Comun;
 /// </summary>
 public readonly record struct Dinero : IComparable<Dinero>
 {
+    /// <summary>Tope máximo positivo admitido por las reglas contables y de persistencia (±9,999,999,999,999.99).</summary>
+    public const long MaximoCentavos = 999_999_999_999_999L;
+
+    /// <summary>Tope mínimo negativo admitido por las reglas contables y de persistencia.</summary>
+    public const long MinimoCentavos = -MaximoCentavos;
+
     private const decimal CentavosPorDolar = 100m;
-    private const decimal MillonesimasPorUnidad = 1_000_000m;
+    private const long MillonesimasPorUnidadEntero = 1_000_000L;
     private static readonly BigInteger[] PotenciasDe10 = CrearPotenciasDe10();
 
     /// <summary>Inicializa un monto exacto a partir de centavos.</summary>
@@ -28,8 +34,28 @@ public readonly record struct Dinero : IComparable<Dinero>
     /// <summary>Cantidad exacta en centavos.</summary>
     public long Centavos { get; }
 
+    /// <summary>Indica si el monto es exactamente cero.</summary>
+    public bool EsCero => Centavos == 0;
+
+    /// <summary>Indica si el monto es estrictamente positivo.</summary>
+    public bool EsPositivo => Centavos > 0;
+
+    /// <summary>Indica si el monto es estrictamente negativo.</summary>
+    public bool EsNegativo => Centavos < 0;
+
+    /// <summary>Indica si el monto se encuentra dentro del rango admitido [<see cref="MinimoCentavos"/>, <see cref="MaximoCentavos"/>].</summary>
+    public bool EstaEnRangoPermitido => Centavos is >= MinimoCentavos and <= MaximoCentavos;
+
     /// <summary>Construye un monto entero directamente desde centavos sin redondeo adicional.</summary>
     public static Dinero DeCentavos(long centavos) => new(centavos);
+
+    /// <summary>Crea un monto validando que se encuentre dentro del rango financiero admitido.</summary>
+    public static Resultado<Dinero> Crear(long centavos, string codigoError = "E-COM-MONTO-RANGO") =>
+        centavos is < MinimoCentavos or > MaximoCentavos
+            ? Error.Funcional(
+                codigoError,
+                $"El monto excede el rango financiero permitido ({MinimoCentavos} a {MaximoCentavos} centavos).")
+            : new Dinero(centavos);
 
     /// <summary>Convierte dólares decimales a centavos redondeando con <see cref="MidpointRounding.AwayFromZero"/>.</summary>
     public static Dinero DeDolares(decimal dolares)
@@ -53,12 +79,25 @@ public readonly record struct Dinero : IComparable<Dinero>
     /// <summary>Valor absoluto con verificación de desborde.</summary>
     public Dinero Abs() => new(Centavos < 0 ? checked(-Centavos) : Centavos);
 
-    /// <summary>Aplica una tasa en millonésimas y redondea al centavo con <see cref="MidpointRounding.AwayFromZero"/>.</summary>
+    /// <summary>Aplica una tasa en millonésimas con aritmética entera <see cref="Int128"/> y redondea al centavo con <see cref="MidpointRounding.AwayFromZero"/>.</summary>
     public Dinero AplicarTasa(Tasa tasa)
     {
-        var producto = checked((decimal)Centavos * tasa.Millonesimas);
-        var redondeado = Math.Round(producto / MillonesimasPorUnidad, 0, MidpointRounding.AwayFromZero);
-        return new(checked((long)redondeado));
+        if (Centavos == 0 || tasa.Millonesimas == 0)
+        {
+            return Cero;
+        }
+
+        var producto = (Int128)Centavos * tasa.Millonesimas;
+        var esNegativo = producto < 0;
+        var absProducto = esNegativo ? -producto : producto;
+        var (cociente, residuo) = Int128.DivRem(absProducto, MillonesimasPorUnidadEntero);
+        if ((residuo << 1) >= MillonesimasPorUnidadEntero)
+        {
+            cociente += Int128.One;
+        }
+
+        var resultado = esNegativo ? -cociente : cociente;
+        return new(checked((long)resultado));
     }
 
     /// <summary>Multiplica por un factor decimal exacto redondeando al centavo con <see cref="MidpointRounding.AwayFromZero"/>.</summary>

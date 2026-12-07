@@ -94,7 +94,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
         Assert.Equal(95_000L, dto.ValorNetoCentavos);
         Assert.Equal(5_000L, dto.ValorRetenidoReservaCentavos);
         Assert.Equal(100_000L, dto.SaldoCapitalCentavos);
-        Assert.Equal(95_000L, dto.SaldoCuentaResultanteCentavos);
+        Assert.Equal(100_000L, dto.SaldoCuentaResultanteCentavos);
         Assert.NotNull(dto.TransaccionId);
         Assert.NotNull(dto.AsientoId);
         Assert.NotNull(dto.MovimientoAhorroId);
@@ -108,6 +108,12 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
         using var cn = AbrirConexion();
         Assert.Equal(1L, cn.ExecuteScalar<long>(
             "SELECT COUNT(*) FROM cre_desembolso WHERE credito_id = @id;",
+            new { id = esc.CreditoId.ToString("D") }));
+        Assert.Equal(5_000L, cn.ExecuteScalar<long>(
+            "SELECT saldo_bloqueado FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
+            new { id = esc.CuentaAhorroId.ToString("D") }));
+        Assert.Equal(5_000L, cn.ExecuteScalar<long>(
+            "SELECT valor FROM aho_bloqueo_ahorro WHERE credito_id = @id AND tipo = 'ENCAJE_CREDITO' AND estado = 'VIGENTE';",
             new { id = esc.CreditoId.ToString("D") }));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_tes_no_contabilizadas;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));

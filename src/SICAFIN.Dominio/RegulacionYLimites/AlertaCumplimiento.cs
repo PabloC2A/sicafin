@@ -239,7 +239,7 @@ public sealed class AlertaCumplimiento
         EstadoAlertaCumplimiento.Abierta => EstadoAbierta,
         EstadoAlertaCumplimiento.EnGestion => EstadoEnGestion,
         EstadoAlertaCumplimiento.Cerrada => EstadoCerrada,
-        _ => EstadoAbierta,
+        _ => throw new ArgumentOutOfRangeException(nameof(Estado), Estado, "Estado de alerta de cumplimiento no reconocido."),
     };
 
     public static Resultado<EstadoAlertaCumplimiento> ParsearEstado(string? texto) =>

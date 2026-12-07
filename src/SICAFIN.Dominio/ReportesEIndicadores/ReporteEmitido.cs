@@ -297,7 +297,7 @@ public sealed class ReporteEmitido
 
     public Guid? AcuseArchivoId { get; private set; }
 
-    public IReadOnlyList<LineaReporteEmitido> Lineas => _lineas;
+    public IReadOnlyList<LineaReporteEmitido> Lineas => _lineas.AsReadOnly();
 
     /// <summary>Crea una emisión nueva de estado financiero en estado <c>GENERADO</c> sin firmantes.</summary>
     public static Resultado<ReporteEmitido> CrearEstadoFinanciero(
@@ -682,7 +682,7 @@ public sealed class ReporteEmitido
         };
     }
 
-    public static EstadoReporteEmitido ParsearEstado(string? texto) =>
+    public static Resultado<EstadoReporteEmitido> ParsearEstado(string? texto) =>
         (texto?.Trim().ToUpperInvariant()) switch
         {
             "GENERADO" => EstadoReporteEmitido.Generado,
@@ -692,21 +692,30 @@ public sealed class ReporteEmitido
             "ACEPTADO" => EstadoReporteEmitido.Aceptado,
             "RECHAZADO" => EstadoReporteEmitido.Rechazado,
             "REEMPLAZADO" => EstadoReporteEmitido.Reemplazado,
-            _ => EstadoReporteEmitido.Generado,
+            _ => Error.Funcional(
+                "E-REP-ESTADO",
+                "El estado del reporte emitido no es válido."),
         };
 
-    public static TipoReporteEmitido ParsearTipo(string? texto) =>
+    public static Resultado<TipoReporteEmitido> ParsearTipo(string? texto) =>
         (texto?.Trim().ToUpperInvariant()) switch
         {
             "ESTRUCTURA" => TipoReporteEmitido.Estructura,
             "ESTADO_FINANCIERO" => TipoReporteEmitido.EstadoFinanciero,
             "INDICADORES" => TipoReporteEmitido.Indicadores,
             "PRESUPUESTO" => TipoReporteEmitido.Presupuesto,
-            _ => TipoReporteEmitido.EstadoFinanciero,
+            _ => Error.Funcional(
+                "E-REP-TIPO",
+                "El tipo de reporte emitido no es válido."),
         };
 
-    public static ClaseReporteEmitido ParsearClase(string? texto) =>
-        string.Equals(texto?.Trim(), "GERENCIAL", StringComparison.OrdinalIgnoreCase)
-            ? ClaseReporteEmitido.Gerencial
-            : ClaseReporteEmitido.Normativo;
+    public static Resultado<ClaseReporteEmitido> ParsearClase(string? texto) =>
+        (texto?.Trim().ToUpperInvariant()) switch
+        {
+            "GERENCIAL" => ClaseReporteEmitido.Gerencial,
+            "NORMATIVO" => ClaseReporteEmitido.Normativo,
+            _ => Error.Funcional(
+                "E-REP-CLASE",
+                "La clase del reporte emitido debe ser NORMATIVO o GERENCIAL."),
+        };
 }

@@ -310,6 +310,44 @@ public sealed class TituloCredito
             };
 }
 
+/// <summary>Datos del título valor en custodia al conceder un crédito.</summary>
+public sealed record DatosTituloConcesion(
+    TipoTituloCredito TipoTitulo,
+    string NumeroPagare,
+    string CustodioPagare,
+    Guid? ArchivoPagareId = null);
+
+/// <summary>Metadatos operativos y regulatorios de la operación de crédito concedida.</summary>
+public sealed record MetadatosOperacionCredito(
+    string ParroquiaDestinoId,
+    string PeriodicidadPago = "MENSUAL",
+    TipoOrigenCredito TipoOrigen = TipoOrigenCredito.Nueva,
+    Guid? FinanciamientoId = null,
+    string OrigenOperacion = "PROPIO",
+    string TipoOperacion = "CREDITO",
+    string CondicionMujerEmprendedora = "NA",
+    string? DestinoFinanciero = null,
+    string? ActividadDestino = null,
+    string ClaseGarantia = "GQ",
+    string? CausalVinculacion = null);
+
+/// <summary>Solicitud tipada con todos los insumos de negocio para conceder un crédito.</summary>
+public sealed record SolicitudConcesionCredito(
+    Guid CreditoId,
+    string NumeroOperacion,
+    SolicitudCredito Solicitud,
+    ProductoCredito Producto,
+    SegmentoCredito Segmento,
+    ManualCredito Manual,
+    IMetodoAmortizacion MetodoAmortizacion,
+    int BaseDiasAnio,
+    DateOnly FechaConcesion,
+    DatosTituloConcesion Titulo,
+    MetadatosOperacionCredito Metadatos,
+    DateOnly? FechaPrimerVencimiento = null,
+    Dinero? CargosIniciales = null,
+    IReadOnlyList<DatosGaranteConcesion>? Garantes = null);
+
 /// <summary>
 /// Garante solidario vinculado al crédito concedido (<c>cre_garante_credito</c>; <c>SCRUM-72 / CU-D5.5</c>).
 /// </summary>
@@ -481,7 +519,7 @@ public sealed class Credito
     public DateOnly FechaConcesion { get; }
     public DateOnly FechaVencimiento { get; }
     public Tasa TasaNominalAnual { get; }
-    public Tasa TasaEfectivaAnual { get; }
+    public Tasa TasaEfectivaAnual { get; private set; }
     public DateOnly? FechaDesembolso { get; private set; }
     public Tasa? TasaMaximaAplicada { get; private set; }
     public Dinero InteresDevengado { get; private set; }
@@ -493,8 +531,98 @@ public sealed class Credito
     public EstadoCredito Estado { get; private set; }
     public DesembolsoCredito? Desembolso { get; private set; }
     public TituloCredito TituloEnCustodia { get; }
-    public IReadOnlyList<CuotaCredito> Cuotas => _cuotas;
-    public IReadOnlyList<GaranteCredito> Garantes => _garantes;
+    public IReadOnlyList<CuotaCredito> Cuotas => _cuotas.AsReadOnly();
+    public IReadOnlyList<GaranteCredito> Garantes => _garantes.AsReadOnly();
+
+    /// <summary>
+    /// Formaliza y concede un crédito usando el registro de dominio <see cref="SolicitudConcesionCredito"/>.
+    /// </summary>
+    public static Resultado<Credito> Conceder(SolicitudConcesionCredito datos)
+    {
+        ArgumentNullException.ThrowIfNull(datos);
+        ArgumentNullException.ThrowIfNull(datos.Solicitud);
+        ArgumentNullException.ThrowIfNull(datos.Producto);
+        ArgumentNullException.ThrowIfNull(datos.Segmento);
+        ArgumentNullException.ThrowIfNull(datos.Manual);
+        ArgumentNullException.ThrowIfNull(datos.MetodoAmortizacion);
+        ArgumentNullException.ThrowIfNull(datos.Titulo);
+        ArgumentNullException.ThrowIfNull(datos.Metadatos);
+
+        var precondiciones = ValidarPrecondicionesConcesion(datos);
+        if (precondiciones.EsFallo)
+        {
+            return precondiciones.Error;
+        }
+
+        var metadatosRes = NormalizarMetadatosConcesion(datos.NumeroOperacion, datos.Metadatos, datos.Segmento.Codigo);
+        if (metadatosRes.EsFallo)
+        {
+            return metadatosRes.Error;
+        }
+
+        var meta = metadatosRes.Valor;
+        var garantesRes = ConstruirGarantesConcesion(datos.CreditoId, datos.Solicitud.SocioId, datos.Producto.GarantesRequeridos, datos.Garantes);
+        if (garantesRes.EsFallo)
+        {
+            return garantesRes.Error;
+        }
+
+        var tablaYTasaRes = ResolverTablaYTieConcesion(datos, meta.ClaseGarantia);
+        if (tablaYTasaRes.EsFallo)
+        {
+            return tablaYTasaRes.Error;
+        }
+
+        var (tasaNominal, tabla) = tablaYTasaRes.Valor;
+        var tituloRes = TituloCredito.Crear(
+            Guid.CreateVersion7(),
+            datos.CreditoId,
+            datos.Titulo.TipoTitulo,
+            datos.Titulo.NumeroPagare,
+            datos.FechaConcesion,
+            datos.Titulo.CustodioPagare,
+            datos.Titulo.ArchivoPagareId);
+        if (tituloRes.EsFallo)
+        {
+            return tituloRes.Error;
+        }
+
+        return new Credito(
+            datos.CreditoId,
+            meta.NumeroOperacion,
+            datos.Solicitud.SolicitudId,
+            datos.Solicitud.SocioId,
+            datos.Producto.ProductoId,
+            datos.Solicitud.Monto,
+            datos.Solicitud.PlazoMeses,
+            meta.PeriodicidadPago,
+            datos.Metadatos.TipoOrigen,
+            datos.Metadatos.FinanciamientoId,
+            meta.OrigenOperacion,
+            meta.TipoOperacion,
+            meta.CondicionMujerEmprendedora,
+            meta.DestinoFinanciero,
+            meta.ActividadDestino,
+            meta.ParroquiaDestinoId,
+            meta.CausalVinculacion,
+            meta.ClaseGarantia,
+            datos.FechaConcesion,
+            tabla.FechaVencimientoFinal,
+            tasaNominal,
+            tabla.TasaEfectivaAnual,
+            fechaDesembolso: null,
+            tasaMaximaAplicada: null,
+            Dinero.Cero,
+            Dinero.Cero,
+            Dinero.Cero,
+            Dinero.Cero,
+            diasMora: 0,
+            EstadoCarteraCredito.PorVencer,
+            EstadoCredito.Concedido,
+            tituloRes.Valor,
+            [.. tabla.Cuotas],
+            garantesRes.Valor);
+    }
 
     /// <summary>
     /// Formaliza y concede un crédito desde una solicitud <c>APROBADA</c> (<c>CU-D5.5</c>),
@@ -529,59 +657,101 @@ public sealed class Credito
         string? actividadDestino = null,
         string claseGarantia = "GQ",
         string? causalVinculacion = null,
-        IReadOnlyList<DatosGaranteConcesion>? garantes = null)
-    {
-        ArgumentNullException.ThrowIfNull(solicitud);
-        ArgumentNullException.ThrowIfNull(producto);
-        ArgumentNullException.ThrowIfNull(segmento);
-        ArgumentNullException.ThrowIfNull(manual);
-        ArgumentNullException.ThrowIfNull(metodoAmortizacion);
+        IReadOnlyList<DatosGaranteConcesion>? garantes = null) =>
+        Conceder(new SolicitudConcesionCredito(
+            creditoId,
+            numeroOperacion,
+            solicitud,
+            producto,
+            segmento,
+            manual,
+            metodoAmortizacion,
+            baseDiasAnio,
+            fechaConcesion,
+            new DatosTituloConcesion(tipoTitulo, numeroPagare, custodioPagare, archivoPagareId),
+            new MetadatosOperacionCredito(
+                parroquiaDestinoId,
+                periodicidadPago,
+                tipoOrigen,
+                financiamientoId,
+                origenOperacion,
+                tipoOperacion,
+                condicionMujerEmprendedora,
+                destinoFinanciero,
+                actividadDestino,
+                claseGarantia,
+                causalVinculacion),
+            fechaPrimerVencimiento,
+            cargosIniciales,
+            garantes));
 
-        if (creditoId == Guid.Empty)
+    private static Resultado ValidarPrecondicionesConcesion(SolicitudConcesionCredito datos)
+    {
+        if (datos.CreditoId == Guid.Empty)
         {
             return Error.Funcional("E-CRE-CREDITO-ID", "El identificador del crédito es obligatorio.");
         }
 
-        if (solicitud.Estado != EstadoSolicitudCredito.Aprobada)
+        if (datos.Solicitud.Estado != EstadoSolicitudCredito.Aprobada)
         {
             return Error.Funcional(
                 "E-CRE-SOLICITUD-ESTADO",
                 "Solo se puede conceder un crédito a partir de una solicitud en estado APROBADA.");
         }
 
-        if (solicitud.ResolucionId is null || solicitud.ResolucionId == Guid.Empty)
+        if (datos.Solicitud.ResolucionId is null || datos.Solicitud.ResolucionId == Guid.Empty)
         {
             return Error.Funcional(
                 "E-CRE-SIN-RESOLUCION",
                 "La solicitud aprobada requiere una resolución de comité para conceder el crédito.");
         }
 
-        if (solicitud.ProductoId != producto.ProductoId)
+        if (datos.Solicitud.ProductoId != datos.Producto.ProductoId)
         {
             return Error.Funcional(
                 "E-CRE-PRODUCTO-INCONSISTENTE",
                 "El producto de crédito no corresponde a la solicitud aprobada.");
         }
 
-        if (producto.Estado != EstadoProductoFinanciero.Activo)
+        if (datos.Producto.Estado != EstadoProductoFinanciero.Activo)
         {
             return Error.Funcional(
                 "E-CRE-PRODUCTO-NO-ACTIVO",
                 "El producto de crédito debe estar ACTIVO para formalizar la concesión.");
         }
 
-        if (producto.SegmentoId != segmento.SegmentoId)
+        if (datos.Producto.SegmentoId != datos.Segmento.SegmentoId)
         {
             return Error.Funcional(
                 "E-CRE-SEGMENTO-MISMATCH",
                 "El segmento de crédito no corresponde al producto configurado.");
         }
 
-        if (fechaConcesion == default)
+        if (datos.FechaConcesion == default)
         {
             return Error.Funcional("E-REG-013", "No existe fecha operativa abierta para conceder el crédito.");
         }
 
+        return Resultado.Exito();
+    }
+
+    private sealed record MetadatosConcesionNormalizados(
+        string NumeroOperacion,
+        string ParroquiaDestinoId,
+        string ClaseGarantia,
+        string CondicionMujerEmprendedora,
+        string PeriodicidadPago,
+        string OrigenOperacion,
+        string TipoOperacion,
+        string DestinoFinanciero,
+        string ActividadDestino,
+        string? CausalVinculacion);
+
+    private static Resultado<MetadatosConcesionNormalizados> NormalizarMetadatosConcesion(
+        string numeroOperacion,
+        MetadatosOperacionCredito metadatos,
+        string codigoSegmento)
+    {
         var numeroLimpio = (numeroOperacion ?? string.Empty).Trim();
         if (numeroLimpio.Length == 0 || numeroLimpio.Length > LongitudMaximaNumeroOperacion)
         {
@@ -590,7 +760,7 @@ public sealed class Credito
                 $"El número de operación es obligatorio y no supera {LongitudMaximaNumeroOperacion} caracteres.");
         }
 
-        var parroquiaLimpia = (parroquiaDestinoId ?? string.Empty).Trim();
+        var parroquiaLimpia = (metadatos.ParroquiaDestinoId ?? string.Empty).Trim();
         if (parroquiaLimpia.Length == 0 || parroquiaLimpia.Length > LongitudMaximaCampoCorto)
         {
             return Error.Funcional(
@@ -598,13 +768,13 @@ public sealed class Credito
                 $"La parroquia de destino es obligatoria y no supera {LongitudMaximaCampoCorto} caracteres.");
         }
 
-        var claseGarantiaLimpia = (claseGarantia ?? "GQ").Trim().ToUpper(CultureInfo.InvariantCulture);
+        var claseGarantiaLimpia = (metadatos.ClaseGarantia ?? "GQ").Trim().ToUpper(CultureInfo.InvariantCulture);
         if (claseGarantiaLimpia is not ("GQ" or "GR"))
         {
             return Error.Funcional("E-CRE-CLASE-GARANTIA", "La clase de garantía debe ser GQ o GR.");
         }
 
-        var condicionLimpia = (condicionMujerEmprendedora ?? "NA").Trim().ToUpper(CultureInfo.InvariantCulture);
+        var condicionLimpia = (metadatos.CondicionMujerEmprendedora ?? "NA").Trim().ToUpper(CultureInfo.InvariantCulture);
         if (condicionLimpia is not ("MEF" or "MEN" or "NA"))
         {
             return Error.Funcional(
@@ -612,21 +782,35 @@ public sealed class Credito
                 "La condición de mujer emprendedora debe ser MEF, MEN o NA.");
         }
 
-        var periodicidadLimpia = NormalizarTextoCorto(periodicidadPago, "MENSUAL");
-        var origenLimpio = NormalizarTextoCorto(origenOperacion, "PROPIO");
-        var tipoOperacionLimpio = NormalizarTextoCorto(tipoOperacion, "CREDITO");
-        var destinoFinancieroLimpio = NormalizarTextoCorto(destinoFinanciero, segmento.Codigo);
-        var actividadDestinoLimpia = NormalizarTextoCorto(actividadDestino, "GENERAL");
-        var causalLimpia = string.IsNullOrWhiteSpace(causalVinculacion)
+        var causalLimpia = string.IsNullOrWhiteSpace(metadatos.CausalVinculacion)
             ? null
-            : NormalizarTextoCorto(causalVinculacion, string.Empty);
+            : NormalizarTextoCorto(metadatos.CausalVinculacion, string.Empty);
 
+        return new MetadatosConcesionNormalizados(
+            numeroLimpio,
+            parroquiaLimpia,
+            claseGarantiaLimpia,
+            condicionLimpia,
+            NormalizarTextoCorto(metadatos.PeriodicidadPago, "MENSUAL"),
+            NormalizarTextoCorto(metadatos.OrigenOperacion, "PROPIO"),
+            NormalizarTextoCorto(metadatos.TipoOperacion, "CREDITO"),
+            NormalizarTextoCorto(metadatos.DestinoFinanciero, codigoSegmento),
+            NormalizarTextoCorto(metadatos.ActividadDestino, "GENERAL"),
+            causalLimpia);
+    }
+
+    private static Resultado<List<GaranteCredito>> ConstruirGarantesConcesion(
+        Guid creditoId,
+        Guid socioDeudorId,
+        int garantesRequeridos,
+        IReadOnlyList<DatosGaranteConcesion>? garantes)
+    {
         var entradaGarantes = garantes ?? [];
-        if (entradaGarantes.Count < producto.GarantesRequeridos)
+        if (entradaGarantes.Count < garantesRequeridos)
         {
             return Error.Funcional(
                 "E-CRE-GARANTES-INSUFICIENTES",
-                $"El producto exige al menos {producto.GarantesRequeridos} garante(s) solidario(s) para conceder el crédito.");
+                $"El producto exige al menos {garantesRequeridos} garante(s) solidario(s) para conceder el crédito.");
         }
 
         var garantesCreados = new List<GaranteCredito>(entradaGarantes.Count);
@@ -644,7 +828,7 @@ public sealed class Credito
                 Guid.CreateVersion7(),
                 creditoId,
                 item.SocioGaranteId,
-                solicitud.SocioId,
+                socioDeudorId,
                 item.PctBloqueo);
             if (garanteRes.EsFallo)
             {
@@ -654,37 +838,44 @@ public sealed class Credito
             garantesCreados.Add(garanteRes.Valor);
         }
 
-        var tasaNominalRes = manual.TasaPara(
-            producto,
-            solicitud.Monto,
-            solicitud.PlazoMeses,
+        return garantesCreados;
+    }
+
+    private static Resultado<(Tasa TasaNominal, TablaAmortizacion Tabla)> ResolverTablaYTieConcesion(
+        SolicitudConcesionCredito datos,
+        string claseGarantiaLimpia)
+    {
+        var tasaNominalRes = datos.Manual.TasaPara(
+            datos.Producto,
+            datos.Solicitud.Monto,
+            datos.Solicitud.PlazoMeses,
             claseGarantiaLimpia,
-            solicitud.Destino,
-            fechaConcesion,
-            solicitud.VersionManualId,
-            segmento);
+            datos.Solicitud.Destino,
+            datos.FechaConcesion,
+            datos.Solicitud.VersionManualId,
+            datos.Segmento);
         if (tasaNominalRes.EsFallo)
         {
             return tasaNominalRes.Error;
         }
 
         var tasaNominal = tasaNominalRes.Valor;
-        var encajeCentavos = solicitud.Monto.AplicarTasa(producto.PctEncaje);
-        var cargos = cargosIniciales ?? Dinero.Cero;
+        var encajeCentavos = datos.Solicitud.Monto.AplicarTasa(datos.Producto.PctEncaje);
+        var cargos = datos.CargosIniciales ?? Dinero.Cero;
         if (cargos.Centavos < 0)
         {
             return Error.Funcional("E-CRE-CARGOS-INVALIDOS", "Los cargos iniciales no pueden ser negativos.");
         }
 
         var retencionesTotales = encajeCentavos + cargos;
-        var tablaRes = metodoAmortizacion.GenerarTabla(
-            creditoId,
-            solicitud.Monto,
-            solicitud.PlazoMeses,
+        var tablaRes = datos.MetodoAmortizacion.GenerarTabla(
+            datos.CreditoId,
+            datos.Solicitud.Monto,
+            datos.Solicitud.PlazoMeses,
             tasaNominal,
-            baseDiasAnio,
-            fechaConcesion,
-            fechaPrimerVencimiento,
+            datos.BaseDiasAnio,
+            datos.FechaConcesion,
+            datos.FechaPrimerVencimiento,
             retencionesTotales);
         if (tablaRes.EsFallo)
         {
@@ -692,64 +883,15 @@ public sealed class Credito
         }
 
         var tabla = tablaRes.Valor;
-
-        // CA-2 y CA-7: la tasa efectiva anual (TIE) incluyendo retenciones/encaje no puede superar la máxima vigente del segmento.
-        var validacionTie = segmento.VerificarTasaPermitida(tabla.TasaEfectivaAnual, fechaConcesion);
+        var validacionTie = datos.Segmento.VerificarTasaPermitida(tabla.TasaEfectivaAnual, datos.FechaConcesion);
         if (validacionTie.EsFallo)
         {
             return Error.Funcional(
                 validacionTie.Error.Codigo,
-                $"La tasa efectiva anual ({tabla.TasaEfectivaAnual}) supera la tasa máxima vigente del segmento '{segmento.Codigo}' ({validacionTie.Error.Mensaje}).");
+                $"La tasa efectiva anual ({tabla.TasaEfectivaAnual}) supera la tasa máxima vigente del segmento '{datos.Segmento.Codigo}' ({validacionTie.Error.Mensaje}).");
         }
 
-        var tituloRes = TituloCredito.Crear(
-            Guid.CreateVersion7(),
-            creditoId,
-            tipoTitulo,
-            numeroPagare,
-            fechaConcesion,
-            custodioPagare,
-            archivoPagareId);
-        if (tituloRes.EsFallo)
-        {
-            return tituloRes.Error;
-        }
-
-        return new Credito(
-            creditoId,
-            numeroLimpio,
-            solicitud.SolicitudId,
-            solicitud.SocioId,
-            producto.ProductoId,
-            solicitud.Monto,
-            solicitud.PlazoMeses,
-            periodicidadLimpia,
-            tipoOrigen,
-            financiamientoId,
-            origenLimpio,
-            tipoOperacionLimpio,
-            condicionLimpia,
-            destinoFinancieroLimpio,
-            actividadDestinoLimpia,
-            parroquiaLimpia,
-            causalLimpia,
-            claseGarantiaLimpia,
-            fechaConcesion,
-            tabla.FechaVencimientoFinal,
-            tasaNominal,
-            tabla.TasaEfectivaAnual,
-            fechaDesembolso: null,
-            tasaMaximaAplicada: null,
-            Dinero.Cero,
-            Dinero.Cero,
-            Dinero.Cero,
-            Dinero.Cero,
-            diasMora: 0,
-            EstadoCarteraCredito.PorVencer,
-            EstadoCredito.Concedido,
-            tituloRes.Valor,
-            [.. tabla.Cuotas],
-            garantesCreados);
+        return (tasaNominal, tabla);
     }
 
     /// <summary>
@@ -765,7 +907,8 @@ public sealed class Credito
         SegmentoCredito segmento,
         Tasa pctRetencionReserva,
         Dinero? otrosDescuentos = null,
-        Dinero? montoAdicionalNovacion = null)
+        Dinero? montoAdicionalNovacion = null,
+        int baseDiasAnio = 360)
     {
         ArgumentNullException.ThrowIfNull(segmento);
 
@@ -790,14 +933,6 @@ public sealed class Credito
                 "La fecha de desembolso debe ser válida y no puede preceder a la fecha de concesión.");
         }
 
-        var validacionTasa = segmento.VerificarTasaPermitida(TasaEfectivaAnual, fechaDesembolso);
-        if (validacionTasa.EsFallo)
-        {
-            return Error.Funcional(
-                validacionTasa.Error.Codigo,
-                $"La tasa efectiva anual ({TasaEfectivaAnual}) supera o incumple la tasa máxima vigente del segmento '{segmento.Codigo}' a la fecha {fechaDesembolso:yyyy-MM-dd} ({validacionTasa.Error.Mensaje}).");
-        }
-
         var desembolsoRes = DesembolsoCredito.Crear(
             desembolsoId,
             CreditoId,
@@ -813,6 +948,30 @@ public sealed class Credito
             return desembolsoRes.Error;
         }
 
+        var tieAValidar = TasaEfectivaAnual;
+        var tieneDescuentos = pctRetencionReserva.Millonesimas > 0 || (otrosDescuentos is { Centavos: > 0 });
+        if (tieneDescuentos && _cuotas.Count > 0 && baseDiasAnio > 0)
+        {
+            var flujoNeto = checked(
+                Monto.Centavos
+                - desembolsoRes.Valor.ValorRetenidoReserva.Centavos
+                - desembolsoRes.Valor.OtrosDescuentos.Centavos);
+            var tieRecalculada = TablaAmortizacion.CalcularTasaEfectivaAnual(flujoNeto, _cuotas, baseDiasAnio);
+            if (tieRecalculada.Millonesimas > tieAValidar.Millonesimas)
+            {
+                tieAValidar = tieRecalculada;
+            }
+        }
+
+        var validacionTasa = segmento.VerificarTasaPermitida(tieAValidar, fechaDesembolso);
+        if (validacionTasa.EsFallo)
+        {
+            return Error.Funcional(
+                validacionTasa.Error.Codigo,
+                $"La tasa efectiva anual ({tieAValidar}) supera o incumple la tasa máxima vigente del segmento '{segmento.Codigo}' a la fecha {fechaDesembolso:yyyy-MM-dd} ({validacionTasa.Error.Mensaje}).");
+        }
+
+        TasaEfectivaAnual = tieAValidar;
         FechaDesembolso = fechaDesembolso;
         TasaMaximaAplicada = validacionTasa.Valor;
         SaldoCapital = Monto;
@@ -890,14 +1049,18 @@ public sealed class Credito
         totales.AddRange(cargosExistentes);
         var nuevos = new List<CargoCredito>();
 
-        var cuotasConCargo = new HashSet<Guid>(cargosExistentes.Select(static c => c.CuotaId));
+        var recargosMotor = new RecargosMoraVigentes(
+            recargos.Recargo1A15Dias.Millonesimas / 100L,
+            recargos.Recargo16A30Dias.Millonesimas / 100L,
+            recargos.Recargo31A60Dias.Millonesimas / 100L,
+            recargos.RecargoMasDe60Dias.Millonesimas / 100L);
+
+        var moraRegistradaPorCuota = cargosExistentes
+            .GroupBy(static c => c.CuotaId)
+            .ToDictionary(static g => g.Key, static g => g.Sum(static c => c.Valor.Centavos));
+
         foreach (var cuota in _cuotas.OrderBy(static c => c.Numero))
         {
-            if (cuotasConCargo.Contains(cuota.CuotaId))
-            {
-                continue;
-            }
-
             var diasRetraso = fechaCorte.DayNumber - cuota.Vencimiento.DayNumber;
             var capitalPendiente = cuota.CapitalPendiente;
             if (diasRetraso <= 0 || capitalPendiente.Centavos <= 0)
@@ -905,14 +1068,20 @@ public sealed class Credito
                 continue;
             }
 
-            var recargo = recargos.RecargoParaDias(diasRetraso);
-            var tasaMora = TasaNominalAnual.AProporcion() * (1m + recargo.AProporcion());
-            var moraCentavos = checked((long)Math.Round(
-                capitalPendiente.Centavos * tasaMora * diasRetraso / baseDiasAnio,
-                0,
-                MidpointRounding.AwayFromZero));
+            var calculoRes = MotorMora.CalcularMoraAcumulada(
+                capitalPendiente,
+                TasaNominalAnual,
+                diasRetraso,
+                baseDiasAnio,
+                recargosMotor);
+            if (calculoRes.EsFallo)
+            {
+                return calculoRes.Error;
+            }
 
-            if (moraCentavos <= 0)
+            var yaRegistrado = moraRegistradaPorCuota.GetValueOrDefault(cuota.CuotaId, 0L);
+            var deltaMora = calculoRes.Valor.MoraAcumulada.Centavos - yaRegistrado;
+            if (deltaMora <= 0)
             {
                 continue;
             }
@@ -922,7 +1091,7 @@ public sealed class Credito
                 cuota.CuotaId,
                 capitalPendiente,
                 capitalPendiente,
-                Dinero.DeCentavos(moraCentavos));
+                Dinero.DeCentavos(deltaMora));
             if (cargoRes.EsFallo)
             {
                 return cargoRes.Error;
@@ -1062,6 +1231,191 @@ public sealed class Credito
             cuotasModificadas,
             saldoAnterior,
             SaldoCapital);
+    }
+
+    /// <summary>
+    /// Revierte la imputación de un pago de crédito restaurando cuotas (capital e interés),
+    /// cargos de mora, saldo de capital, estado del crédito y estado de cartera (<see cref="EstadoCartera"/>).
+    /// </summary>
+    public Resultado<ResultadoReversoPagoCredito> RevertirPago(
+        IReadOnlyList<PagoDetalleCredito> detallesPago,
+        IReadOnlyList<CargoCredito> cargosAsociados,
+        DateOnly fechaOperativa)
+    {
+        ArgumentNullException.ThrowIfNull(detallesPago);
+        ArgumentNullException.ThrowIfNull(cargosAsociados);
+
+        if (Estado is not (EstadoCredito.Vigente or EstadoCredito.Cancelado))
+        {
+            return Error.Funcional(
+                "E-CRE-REVERSO-ESTADO",
+                "Solo un crédito VIGENTE o CANCELADO admite reverso de pagos.");
+        }
+
+        if (detallesPago.Count == 0)
+        {
+            return Error.Funcional(
+                "E-CRE-REVERSO-SIN-DETALLE",
+                "El pago a revertir debe contener al menos un renglón de imputación.");
+        }
+
+        if (fechaOperativa == default)
+        {
+            return Error.Funcional("E-REG-013", "La fecha operativa del reverso es obligatoria.");
+        }
+
+        var cuotasPorId = _cuotas
+            .Select((c, idx) => (Cuota: c, Indice: idx))
+            .ToDictionary(static x => x.Cuota.CuotaId);
+        var cargosPorId = cargosAsociados.ToDictionary(static c => c.CargoId);
+
+        var cuotasActualizadas = new List<(int Indice, CuotaCredito Cuota)>();
+        var reversosMora = new List<(CargoCredito Cargo, Dinero Monto)>();
+        long totalCapitalRevertido = 0;
+
+        foreach (var grupo in detallesPago.GroupBy(static d => d.CuotaId))
+        {
+            if (!cuotasPorId.TryGetValue(grupo.Key, out var entrada))
+            {
+                return Error.Funcional(
+                    CodigosError.PersistenciaReferencia,
+                    "No se encontró la cuota de crédito asociada a la imputación a revertir.");
+            }
+
+            long capRev = 0;
+            long intRev = 0;
+            foreach (var det in grupo)
+            {
+                switch (det.Componente)
+                {
+                    case ComponentePago.Capital:
+                        capRev = checked(capRev + det.Valor.Centavos);
+                        break;
+                    case ComponentePago.Interes:
+                        intRev = checked(intRev + det.Valor.Centavos);
+                        break;
+                    case ComponentePago.Mora:
+                        if (det.CargoId is not { } cargoId || !cargosPorId.TryGetValue(cargoId, out var cargo))
+                        {
+                            return Error.Funcional(
+                                CodigosError.PersistenciaReferencia,
+                                "No se encontró el cargo de mora asociado al detalle del pago a revertir.");
+                        }
+
+                        if (det.Valor > cargo.Pagado)
+                        {
+                            return Error.Funcional(
+                                "E-CRE-CARGO-REVERSO",
+                                "El valor de mora a revertir supera el monto pagado del cargo.");
+                        }
+
+                        reversosMora.Add((cargo, det.Valor));
+                        break;
+                }
+            }
+
+            var c = entrada.Cuota;
+            var nuevoCapPagado = checked(c.CapitalPagado.Centavos - capRev);
+            var nuevoIntPagado = checked(c.InteresPagado.Centavos - intRev);
+            if (nuevoCapPagado < 0 || nuevoIntPagado < 0)
+            {
+                return Error.Funcional(
+                    "E-CRE-CUOTA-SALDO-INVALIDO",
+                    "Los valores pagados de la cuota no permiten deshacer la imputación del pago.");
+            }
+
+            EstadoCuotaCredito nuevoEstadoCuota;
+            if (nuevoCapPagado == 0 && nuevoIntPagado == 0)
+            {
+                nuevoEstadoCuota = c.Vencimiento < fechaOperativa
+                    ? EstadoCuotaCredito.Vencida
+                    : EstadoCuotaCredito.Pendiente;
+            }
+            else if (nuevoCapPagado >= c.Capital.Centavos && nuevoIntPagado >= c.Interes.Centavos)
+            {
+                nuevoEstadoCuota = EstadoCuotaCredito.Pagada;
+            }
+            else
+            {
+                nuevoEstadoCuota = EstadoCuotaCredito.Parcial;
+            }
+
+            var cuotaRestaurada = CuotaCredito.Reconstruir(
+                c.CuotaId,
+                c.CreditoId,
+                c.Numero,
+                c.Vencimiento,
+                c.DiasPeriodo,
+                c.Capital,
+                c.Interes,
+                Dinero.DeCentavos(nuevoCapPagado),
+                Dinero.DeCentavos(nuevoIntPagado),
+                c.SaldoCapitalDespues,
+                nuevoEstadoCuota);
+
+            cuotasActualizadas.Add((entrada.Indice, cuotaRestaurada));
+            totalCapitalRevertido = checked(totalCapitalRevertido + capRev);
+        }
+
+        // Aplicar mutaciones de forma atómica una vez validadas todas las cuotas y cargos.
+        var cargosModificados = new List<CargoCredito>();
+        foreach (var (cargo, montoMora) in reversosMora)
+        {
+            var rCargo = cargo.RevertirAbono(montoMora);
+            if (rCargo.EsFallo)
+            {
+                return rCargo.Error;
+            }
+
+            if (!cargosModificados.Contains(cargo))
+            {
+                cargosModificados.Add(cargo);
+            }
+        }
+
+        var cuotasRestauradas = new List<CuotaCredito>(cuotasActualizadas.Count);
+        foreach (var (indice, cuotaRestaurada) in cuotasActualizadas)
+        {
+            _cuotas[indice] = cuotaRestaurada;
+            cuotasRestauradas.Add(cuotaRestaurada);
+        }
+
+        var saldoAnterior = SaldoCapital;
+        SaldoCapital = Dinero.DeCentavos(checked(SaldoCapital.Centavos + totalCapitalRevertido));
+        if (Estado == EstadoCredito.Cancelado && SaldoCapital.Centavos > 0)
+        {
+            Estado = EstadoCredito.Vigente;
+        }
+
+        long capitalVencido = 0;
+        var maxDiasMora = 0;
+        foreach (var cuota in _cuotas)
+        {
+            if (cuota.CapitalPendiente.Centavos > 0 && cuota.Vencimiento < fechaOperativa)
+            {
+                capitalVencido = checked(capitalVencido + cuota.CapitalPendiente.Centavos);
+                var dias = fechaOperativa.DayNumber - cuota.Vencimiento.DayNumber;
+                if (dias > maxDiasMora)
+                {
+                    maxDiasMora = dias;
+                }
+            }
+        }
+
+        CapitalVencido = Dinero.DeCentavos(capitalVencido);
+        DiasMora = maxDiasMora;
+        EstadoCartera = maxDiasMora > 0
+            ? EstadoCarteraCredito.Vencida
+            : EstadoCarteraCredito.PorVencer;
+
+        return new ResultadoReversoPagoCredito(
+            cuotasRestauradas,
+            cargosModificados,
+            saldoAnterior,
+            SaldoCapital,
+            Estado,
+            EstadoCartera,
+            DiasMora);
     }
 
     private Resultado<PlanImputacion> CalcularImputacion(
