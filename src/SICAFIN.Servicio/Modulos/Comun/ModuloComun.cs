@@ -22,6 +22,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Operacion;
+using SICAFIN.Infraestructura.Reportes;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
@@ -118,7 +119,22 @@ public sealed partial class ModuloComun : IModuloServicio
         servicios.AddScoped<ILimitesNormativosRepositorio, LimitesNormativosRepositorio>();
         servicios.AddScoped<VerificarLimites>();
         servicios.AddSingleton<IRespaldoBase, RespaldoBase>();
-        servicios.AddSingleton<IActualizadorBase, ActualizadorBase>();
+        servicios.AddSingleton<IActualizadorBase>(sp =>
+        {
+            var fabrica = sp.GetRequiredService<FabricaConexiones>();
+            var respaldo = sp.GetRequiredService<IRespaldoBase>();
+            var scripts = CargarScriptsMigracion(configuracion["Datos:DirectorioMigraciones"]);
+            return ActualizadorBase.ConMigraciones(fabrica, scripts, respaldo);
+        });
+        servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.TryAddScoped<IConsultasContables, ConsultasContables>();
+        servicios.TryAddSingleton<IExportadorReporte>(_ => new ExportadorReporte());
+        servicios.AddScoped(sp => new PresentarReporte(
+            sp.GetRequiredService<IConsultasContables>(),
+            sp.GetRequiredService<IExportadorReporte>(),
+            sp.GetRequiredService<IUnidadDeTrabajo>(),
+            sp.GetRequiredService<ISesion>(),
+            sp.GetRequiredService<ISesionUsuarioRepositorio>()));
     }
 
     /// <inheritdoc />
@@ -126,6 +142,7 @@ public sealed partial class ModuloComun : IModuloServicio
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         endpoints.MapGrpcService<ServicioComunGrpc>().RequireRateLimiting(ServidorGrpc.PoliticaTasaCriticos);
+        endpoints.MapGrpcService<ReportesGrpc>().RequireRateLimiting(ServidorGrpc.PoliticaTasaCriticos);
     }
 
     /// <summary>Identifica el archivo que aporta la clave efectiva; una anulación no se atribuye a un JSON anterior.</summary>
@@ -153,6 +170,27 @@ public sealed partial class ModuloComun : IModuloServicio
 
         var archivo = proveedorArchivos.GetFileInfo(json.Source.Path);
         return archivo.Exists && archivo.PhysicalPath is { } ruta ? Path.GetFullPath(ruta) : null;
+    }
+
+    private static Dictionary<int, string> CargarScriptsMigracion(string? directorio)
+    {
+        var scripts = new Dictionary<int, string>();
+        if (string.IsNullOrWhiteSpace(directorio) || !Directory.Exists(directorio))
+        {
+            return scripts;
+        }
+
+        foreach (var archivo in Directory.EnumerateFiles(directorio, "*.sql", SearchOption.TopDirectoryOnly).OrderBy(static f => f, StringComparer.OrdinalIgnoreCase))
+        {
+            var nombre = Path.GetFileNameWithoutExtension(archivo);
+            var digitos = new string(nombre.TrimStart('v', 'V').TakeWhile(char.IsDigit).ToArray());
+            if (int.TryParse(digitos, NumberStyles.None, CultureInfo.InvariantCulture, out var version) && version > 0)
+            {
+                scripts[version] = File.ReadAllText(archivo, Encoding.UTF8);
+            }
+        }
+
+        return scripts;
     }
 
     private static ProteccionClave ResolverProteccionClave(string? valorConfigurado)

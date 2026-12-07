@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Aplicacion.Comun;
@@ -31,17 +32,33 @@ public sealed record SolicitudReporteContable(
 /// </summary>
 public sealed class PresentarReporte
 {
+    private const string PermisoReportesBasicos = "d10.consultar_reportes_contables_basicos";
+    private const string PermisoOtrosReportes = "d10.consultar_otros_reportes_contables";
+    private const string PermisoEstadosFinancieros = "d10.emitir_estados_financieros";
+    private const string PermisoPlanCuentas = "d8.mantener_plan_de_cuentas_y_matriz_contable";
+
     private readonly IConsultasContables _consultas;
     private readonly IExportadorReporte _exportador;
+    private readonly IUnidadDeTrabajo? _unidadDeTrabajo;
+    private readonly ISesion? _sesion;
+    private readonly ISesionUsuarioRepositorio? _sesiones;
 
     /// <summary>Inicializa la secuencia común de presentación y exportación de reportes.</summary>
-    public PresentarReporte(IConsultasContables consultas, IExportadorReporte exportador)
+    public PresentarReporte(
+        IConsultasContables consultas,
+        IExportadorReporte exportador,
+        IUnidadDeTrabajo? unidadDeTrabajo = null,
+        ISesion? sesion = null,
+        ISesionUsuarioRepositorio? sesiones = null)
     {
         ArgumentNullException.ThrowIfNull(consultas);
         ArgumentNullException.ThrowIfNull(exportador);
 
         _consultas = consultas;
         _exportador = exportador;
+        _unidadDeTrabajo = unidadDeTrabajo;
+        _sesion = sesion;
+        _sesiones = sesiones;
     }
 
     /// <summary>Consulta y proyecta el reporte contable solicitado en formato tabular para vista previa.</summary>
@@ -90,16 +107,76 @@ public sealed class PresentarReporte
     /// <summary>Consulta el reporte contable devolviendo una respuesta libre de tipos de dominio para gRPC.</summary>
     public async Task<RespuestaAplicacion<TablaReporte>> ConsultarParaServicio(
         SolicitudReporteContable solicitud,
-        CancellationToken ct = default) =>
-        RespuestaAplicacion.Desde(await ConsultarReporteContable(solicitud, ct).ConfigureAwait(false));
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(solicitud);
+        var auth = await AutorizarParaServicioAsync(solicitud.Tipo, ct).ConfigureAwait(false);
+        if (auth.EsFallo)
+        {
+            return RespuestaAplicacion.Desde<TablaReporte>(auth.Error);
+        }
+
+        return RespuestaAplicacion.Desde(await ConsultarReporteContable(solicitud, ct).ConfigureAwait(false));
+    }
 
     /// <summary>Exporta el reporte sobre <paramref name="destino"/> devolviendo una respuesta libre de tipos de dominio para gRPC.</summary>
     public async Task<RespuestaAplicacion<MetadatosArchivoSalida>> ExportarEnFlujoParaServicio(
         SolicitudReporteContable solicitud,
         FormatoSalida formato,
         Stream destino,
-        CancellationToken ct = default) =>
-        RespuestaAplicacion.Desde(await ExportarEnFlujo(solicitud, formato, destino, ct).ConfigureAwait(false));
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(solicitud);
+        var auth = await AutorizarParaServicioAsync(solicitud.Tipo, ct).ConfigureAwait(false);
+        if (auth.EsFallo)
+        {
+            return RespuestaAplicacion.Desde<MetadatosArchivoSalida>(auth.Error);
+        }
+
+        return RespuestaAplicacion.Desde(await ExportarEnFlujo(solicitud, formato, destino, ct).ConfigureAwait(false));
+    }
+
+    private async Task<Resultado> AutorizarParaServicioAsync(TipoReporteContable tipo, CancellationToken ct)
+    {
+        if (_sesion is null || _sesiones is null || _unidadDeTrabajo is null)
+        {
+            return Resultado.Exito();
+        }
+
+        if (!_sesion.Autenticada ||
+            _sesion.EsSistema ||
+            _sesion.UsuarioId is not { } actorId ||
+            actorId == Guid.Empty ||
+            _sesion.SesionId is not { } sesionId ||
+            sesionId == Guid.Empty)
+        {
+            return Error.Funcional("E-SEG-SESION", "Se requiere una sesión de usuario activa para consultar o exportar reportes.");
+        }
+
+        await using var tx = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+        var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        var autorizado = tipo switch
+        {
+            TipoReporteContable.BalanceGeneral
+                or TipoReporteContable.EstadoResultados
+                or TipoReporteContable.BalanceComprobacion
+                or TipoReporteContable.MayorGeneral =>
+                rolesYPermisos.Permisos.Contains(PermisoReportesBasicos, StringComparer.Ordinal)
+                || rolesYPermisos.Permisos.Contains(PermisoEstadosFinancieros, StringComparer.Ordinal),
+            TipoReporteContable.DiarioGeneral or TipoReporteContable.FlujoEfectivo =>
+                rolesYPermisos.Permisos.Contains(PermisoOtrosReportes, StringComparer.Ordinal)
+                || rolesYPermisos.Permisos.Contains(PermisoEstadosFinancieros, StringComparer.Ordinal),
+            TipoReporteContable.PlanDeCuentas =>
+                rolesYPermisos.Permisos.Contains(PermisoReportesBasicos, StringComparer.Ordinal)
+                || rolesYPermisos.Permisos.Contains(PermisoOtrosReportes, StringComparer.Ordinal)
+                || rolesYPermisos.Permisos.Contains(PermisoPlanCuentas, StringComparer.Ordinal),
+            _ => false,
+        };
+
+        return autorizado
+            ? Resultado.Exito()
+            : Error.Funcional("E-SEG-PERMISO", "No cuenta con el permiso vigente para consultar o exportar este reporte contable.");
+    }
 
     /// <summary>Valida una proyección tabular existente para vista previa.</summary>
     public static Task<Resultado<TablaReporte>> Presentar(TablaReporte tabla, CancellationToken ct = default)
