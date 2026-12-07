@@ -493,8 +493,8 @@ public sealed class Credito
     public EstadoCredito Estado { get; private set; }
     public DesembolsoCredito? Desembolso { get; private set; }
     public TituloCredito TituloEnCustodia { get; }
-    public IReadOnlyList<CuotaCredito> Cuotas => _cuotas;
-    public IReadOnlyList<GaranteCredito> Garantes => _garantes;
+    public IReadOnlyList<CuotaCredito> Cuotas => _cuotas.AsReadOnly();
+    public IReadOnlyList<GaranteCredito> Garantes => _garantes.AsReadOnly();
 
     /// <summary>
     /// Formaliza y concede un crédito desde una solicitud <c>APROBADA</c> (<c>CU-D5.5</c>),

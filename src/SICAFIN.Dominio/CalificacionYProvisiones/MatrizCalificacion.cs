@@ -109,6 +109,20 @@ public sealed class MatrizCalificacion
             return Error.Funcional("E-CRE-MATRIZ-ARTICULO", "El artículo normativo de respaldo es obligatorio.");
         }
 
+        if (!Enum.IsDefined(tipoActivo))
+        {
+            return Error.Funcional(
+                "E-CRE-MATRIZ-TIPO-ACTIVO",
+                "El tipo de activo debe ser CARTERA, CUENTA_POR_COBRAR, OTRO_ACTIVO, INVERSION o BIEN_ADJUDICADO.");
+        }
+
+        if (!Enum.IsDefined(metodo))
+        {
+            return Error.Funcional(
+                "E-CRE-MATRIZ-METODO",
+                "El método de calificación debe ser DIAS_MORA, CUALITATIVO o DOCEAVOS.");
+        }
+
         var esCartera = tipoActivo == TipoActivoCalificacion.Cartera;
         var tieneSegmento = segmentoId is { } seg && seg != Guid.Empty;
         if (esCartera && !tieneSegmento)
@@ -253,7 +267,7 @@ public sealed class MatrizCalificacion
         TipoActivoCalificacion.OtroActivo => "OTRO_ACTIVO",
         TipoActivoCalificacion.Inversion => "INVERSION",
         TipoActivoCalificacion.BienAdjudicado => "BIEN_ADJUDICADO",
-        _ => "CARTERA",
+        _ => throw new InvalidOperationException($"Tipo de activo de calificación no reconocido: {TipoActivo}."),
     };
 
     public string MetodoComoTexto() => Metodo switch
@@ -261,7 +275,7 @@ public sealed class MatrizCalificacion
         MetodoCalificacion.DiasMora => "DIAS_MORA",
         MetodoCalificacion.Cualitativo => "CUALITATIVO",
         MetodoCalificacion.Doceavos => "DOCEAVOS",
-        _ => "DIAS_MORA",
+        _ => throw new InvalidOperationException($"Método de calificación no reconocido: {Metodo}."),
     };
 
     public static Resultado<TipoActivoCalificacion> ParsearTipoActivo(string? texto) =>

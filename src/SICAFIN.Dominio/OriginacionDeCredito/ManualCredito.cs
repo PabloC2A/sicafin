@@ -152,8 +152,8 @@ public sealed class VersionManualCredito
     public DateOnly? FechaUltimaRevision { get; }
     public DateOnly? FechaEnvioSeps { get; }
     public Guid? ArchivoId { get; }
-    public IReadOnlyList<NivelAprobacion> NivelesAprobacion => _nivelesAprobacion;
-    public IReadOnlyList<CriterioTasa> CriteriosTasa => _criteriosTasa;
+    public IReadOnlyList<NivelAprobacion> NivelesAprobacion => _nivelesAprobacion.AsReadOnly();
+    public IReadOnlyList<CriterioTasa> CriteriosTasa => _criteriosTasa.AsReadOnly();
 
     /// <summary>Crea y valida una versión del manual de crédito con sus niveles de aprobación.</summary>
     public static Resultado<VersionManualCredito> Crear(
@@ -278,7 +278,7 @@ public sealed class ManualCredito
 
     public Guid ManualId { get; }
     public string Tipo { get; }
-    public IReadOnlyList<VersionManualCredito> Versiones => _versiones;
+    public IReadOnlyList<VersionManualCredito> Versiones => _versiones.AsReadOnly();
 
     /// <summary>Última versión registrada por número de versión, o <c>null</c> si aún no tiene versiones.</summary>
     public VersionManualCredito? UltimaVersion =>
@@ -496,7 +496,7 @@ public sealed class ManualCredito
 
         if (segmento is not null && fechaReferencia is { } fechaRef)
         {
-            var verificacion = segmento.VerificarTasaPermitida(tasaNominal, fechaRef);
+            var verificacion = segmento.VerificarTasaNominalPermitida(tasaNominal, fechaRef);
             if (verificacion.EsFallo)
             {
                 return verificacion.Error;

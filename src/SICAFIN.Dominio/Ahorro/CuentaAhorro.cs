@@ -151,10 +151,10 @@ public sealed class CuentaAhorro
     public int UltimaSecuenciaMovimiento { get; private set; }
 
     /// <summary>Saldos por componente asociados a la cuenta (<c>aho_saldo_componente</c>).</summary>
-    public IReadOnlyList<SaldoComponenteAhorro> SaldosComponentes => _saldosComponentes;
+    public IReadOnlyList<SaldoComponenteAhorro> SaldosComponentes => _saldosComponentes.AsReadOnly();
 
     /// <summary>Movimientos de ahorro pendientes o cargados en el agregado (<c>aho_movimiento_ahorro</c>).</summary>
-    public IReadOnlyList<MovimientoAhorro> Movimientos => _movimientos;
+    public IReadOnlyList<MovimientoAhorro> Movimientos => _movimientos.AsReadOnly();
 
     /// <summary>Formatea el número correlativo determinista de la cuenta (<c>AHO-000001</c>).</summary>
     public static Resultado<string> FormatearNumeroCuenta(long correlativo) =>

@@ -365,10 +365,10 @@ public sealed class Socio
     public bool EsFundador { get; }
 
     /// <summary>Verificaciones de vínculo común asociadas al socio.</summary>
-    public IReadOnlyList<VerificacionVinculo> VerificacionVinculos => _verificacionVinculos;
+    public IReadOnlyList<VerificacionVinculo> VerificacionVinculos => _verificacionVinculos.AsReadOnly();
 
     /// <summary>Historial inmutable de estados del socio.</summary>
-    public IReadOnlyList<HistorialEstadoSocio> HistorialEstados => _historialEstados;
+    public IReadOnlyList<HistorialEstadoSocio> HistorialEstados => _historialEstados.AsReadOnly();
 
     /// <summary>Formatea el número correlativo determinista de socio (<c>SOC-000001</c>).</summary>
     public static Resultado<string> FormatearNumeroSocio(long correlativo) =>

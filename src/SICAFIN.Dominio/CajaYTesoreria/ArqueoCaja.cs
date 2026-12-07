@@ -166,7 +166,7 @@ public sealed class ArqueoCaja
     public bool PendienteRegularizar => Resultado != ResultadoArqueo.Cuadra && AsientoId is null;
 
     /// <summary>Desglose de denominaciones y cantidades contadas.</summary>
-    public IReadOnlyList<DetalleArqueo> Detalles => _detalles;
+    public IReadOnlyList<DetalleArqueo> Detalles => _detalles.AsReadOnly();
 
     /// <summary>Inicia un nuevo arqueo de cierre diario o sorpresivo sobre un turno abierto.</summary>
     public static Resultado<ArqueoCaja> Crear(

@@ -1,9 +1,8 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
 
 namespace SICAFIN.Dominio.TiposCompartidos;
 
-/// <summary>Canton catalog entry belonging to a province.</summary>
+/// <summary>Catálogo de cantón perteneciente a una provincia del Ecuador.</summary>
 public sealed class Canton
 {
     public const int LongitudMaximaIdentificador = 30;

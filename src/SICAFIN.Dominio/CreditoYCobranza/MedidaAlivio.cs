@@ -109,7 +109,7 @@ public sealed class MedidaAlivio
 {
     public const int LongitudMaximaCodigoReporte = 200;
 
-    private readonly IReadOnlyList<TerritorioAlivio> _territorios;
+    private readonly System.Collections.ObjectModel.ReadOnlyCollection<TerritorioAlivio> _territorios;
 
     private MedidaAlivio(
         Guid medidaId,
@@ -126,7 +126,7 @@ public sealed class MedidaAlivio
         AplicableDesde = aplicableDesde;
         AplicableHasta = aplicableHasta;
         ReportarHasta = reportarHasta;
-        _territorios = territorios;
+        _territorios = Array.AsReadOnly([.. territorios]);
     }
 
     public Guid MedidaId { get; }

@@ -172,7 +172,7 @@ public sealed class SegmentoCredito
     public Guid SegmentoId { get; }
     public string Codigo { get; }
     public string Nombre { get; }
-    public IReadOnlyList<TasaMaxima> TasasMaximas => _tasasMaximas;
+    public IReadOnlyList<TasaMaxima> TasasMaximas => _tasasMaximas.AsReadOnly();
 
     /// <summary>Crea un segmento de crédito con validaciones de código y nombre.</summary>
     public static Resultado<SegmentoCredito> Crear(
@@ -229,9 +229,9 @@ public sealed class SegmentoCredito
 
     /// <summary>
     /// Verifica que exista una tasa efectiva máxima vigente en <paramref name="fecha"/> y que
-    /// <paramref name="tasaPropuesta"/> no la supere (<c>CU-D12.2</c>, <c>SCRUM-64</c>).
+    /// <paramref name="tasaEfectivaPropuesta"/> no la supere.
     /// </summary>
-    public Resultado<Tasa> VerificarTasaPermitida(Tasa tasaPropuesta, DateOnly fecha)
+    public Resultado<Tasa> VerificarTasaPermitida(Tasa tasaEfectivaPropuesta, DateOnly fecha)
     {
         if (fecha == default)
         {
@@ -247,14 +247,32 @@ public sealed class SegmentoCredito
                 $"El segmento de crédito '{Codigo}' no registra una tasa efectiva máxima vigente en la fecha {fecha:yyyy-MM-dd}.");
         }
 
-        if (tasaPropuesta > tasaMaxima)
+        if (tasaEfectivaPropuesta > tasaMaxima)
         {
             return Error.Funcional(
                 "E-CRE-TASA-SUPERA-MAXIMA",
-                $"La tasa nominal anual ({tasaPropuesta}) supera la tasa máxima vigente ({tasaMaxima}) del segmento '{Codigo}'.");
+                $"La tasa efectiva anual ({tasaEfectivaPropuesta}) supera la tasa efectiva máxima vigente ({tasaMaxima}) del segmento '{Codigo}'.");
         }
 
         return tasaMaxima;
+    }
+
+    /// <summary>
+    /// Convierte una tasa nominal anual (TNA) a tasa efectiva anual (TEA) según la frecuencia de
+    /// capitalización y verifica que no supere la tasa efectiva máxima vigente del segmento.
+    /// </summary>
+    public Resultado<Tasa> VerificarTasaNominalPermitida(
+        Tasa tasaNominalAnual,
+        DateOnly fecha,
+        int periodosPorAnio = 12)
+    {
+        var teaRes = tasaNominalAnual.ANominalEfectivaAnual(periodosPorAnio);
+        if (teaRes.EsFallo)
+        {
+            return teaRes.Error;
+        }
+
+        return VerificarTasaPermitida(teaRes.Valor, fecha);
     }
 
     /// <summary>

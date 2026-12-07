@@ -610,7 +610,7 @@ public sealed class InformeCalificacion
     public Guid? AsientoId { get; private set; }
     public DateOnly? FechaPresentacion { get; private set; }
     public string? Recomendaciones { get; private set; }
-    public IReadOnlyList<LineaInformeCalificacion> Renglones => _renglones;
+    public IReadOnlyList<LineaInformeCalificacion> Renglones => _renglones.AsReadOnly();
 
     /// <summary>Suma de los ajustes requeridos de todos los renglones sin compensar excedentes.</summary>
     public Dinero TotalAjusteRequerido =>

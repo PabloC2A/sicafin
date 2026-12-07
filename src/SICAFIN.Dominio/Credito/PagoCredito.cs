@@ -227,7 +227,7 @@ public sealed class PagoCredito
         CreditoId = creditoId;
         CanalId = canalId;
         Valor = valor;
-        Detalles = detalles;
+        Detalles = Array.AsReadOnly([.. detalles]);
     }
 
     public Guid PagoId { get; }

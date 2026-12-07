@@ -163,7 +163,7 @@ public sealed class AsientoContable
     public Dinero TotalHaber { get; private set; }
 
     /// <summary>Partidas de débito y crédito registradas en el asiento.</summary>
-    public IReadOnlyList<LineaAsiento> Lineas => _lineas;
+    public IReadOnlyList<LineaAsiento> Lineas => _lineas.AsReadOnly();
 
     /// <summary>Huella SHA-256 hex minúscula calculada sobre la cabecera inmutable del asiento.</summary>
     public string HashRegistro { get; private set; }
