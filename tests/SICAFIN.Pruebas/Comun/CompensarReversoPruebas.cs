@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using Dapper;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Infraestructura.Datos;

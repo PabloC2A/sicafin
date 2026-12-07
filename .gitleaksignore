@@ -1,0 +1,2 @@
+# Falso positivo: GUID semilla del rol SECRETARIO (la subcadena "Secret" en RolSecretarioId dispara generic-api-key)
+cc50f83be2efe97e152cd58130c0ca8ed403ac35:tests/SICAFIN.Pruebas/D12/ServicioVersionarParametroNormativoPruebas.cs:generic-api-key:33
