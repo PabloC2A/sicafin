@@ -13,6 +13,7 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
     public MaterialIconKind Icono => Pantalla is { } pantalla ? IconoPantalla(pantalla) : Titulo switch
     {
         "Institución" or "Organización" or "Gobierno" => MaterialIconKind.OfficeBuildingOutline,
+        "Caja y ventanilla" => MaterialIconKind.CashRegister,
         "Contabilidad" => MaterialIconKind.BookSearchOutline,
         "Usuarios" or "Socios" => MaterialIconKind.AccountGroupOutline,
         "Productos" => MaterialIconKind.PiggyBankOutline,
@@ -23,6 +24,14 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
     {
         PantallaSociosViewModel => MaterialIconKind.AccountMultipleOutline,
         PantallaConsentimientoViewModel => MaterialIconKind.ShieldCheckOutline,
+        PantallaAperturaAhorroViewModel => MaterialIconKind.PiggyBankOutline,
+        PantallaBloqueosCuentaViewModel => MaterialIconKind.ShieldLockOutline,
+        PantallaEmpleadosProveedoresViewModel => MaterialIconKind.BadgeAccountOutline,
+        PantallaTurnosCajaViewModel => MaterialIconKind.CashRegister,
+        PantallaOperacionesAhorroViewModel => MaterialIconKind.SwapHorizontal,
+        PantallaCobrosVentanillaViewModel => MaterialIconKind.CashCheck,
+        PantallaMovimientosBovedaViewModel => MaterialIconKind.SafeSquareOutline,
+        PantallaSupervisionCajaViewModel => MaterialIconKind.ShieldAccountOutline,
         PantallaRegistroOrganoViewModel => MaterialIconKind.OfficeBuildingOutline,
         PantallaRegistroSesionViewModel => MaterialIconKind.CalendarCheckOutline,
         PantallaAdoptarResolucionViewModel => MaterialIconKind.FileDocumentOutline,
@@ -60,6 +69,7 @@ public sealed partial class MainWindowViewModel
     {
         ["Institución"] = "Inicio",
         ["Socios"] = "Institución",
+        ["Caja y ventanilla"] = "Institución",
         ["Gobierno"] = "Institución",
         ["Contabilidad"] = "Inicio",
         ["Administración"] = "Inicio",
@@ -115,8 +125,16 @@ public sealed partial class MainWindowViewModel
     {
         IEnumerable<IPantalla> hojas = seccion switch
         {
-            "Socios" => PantallasMenuInstitucion.Where(p => p is PantallaSociosViewModel or PantallaConsentimientoViewModel)
-                .OrderBy(p => p is PantallaSociosViewModel ? 0 : 1),
+            "Socios" => PantallasMenuInstitucion.Where(p => p is PantallaSociosViewModel
+                or PantallaConsentimientoViewModel
+                or PantallaAperturaAhorroViewModel
+                or PantallaBloqueosCuentaViewModel
+                or PantallaEmpleadosProveedoresViewModel),
+            "Caja y ventanilla" => PantallasMenuInstitucion.Where(p => p is PantallaTurnosCajaViewModel
+                or PantallaOperacionesAhorroViewModel
+                or PantallaCobrosVentanillaViewModel
+                or PantallaMovimientosBovedaViewModel
+                or PantallaSupervisionCajaViewModel),
             "Gobierno" => PantallasMenuInstitucion.Where(p => p is PantallaRegistroOrganoViewModel
                 or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel),
             "Contabilidad" => PantallasMenuContabilidad,

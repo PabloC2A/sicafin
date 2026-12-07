@@ -40,6 +40,15 @@ internal static class ContratosGrpcPrueba
         }
     }
 
+    public static void AgregarTextos(IMessage mensaje, string campoLista, params string[] valores)
+    {
+        var lista = (IList)BuscarCampo(mensaje, campoLista).Accessor.GetValue(mensaje)!;
+        foreach (var valor in valores)
+        {
+            lista.Add(valor);
+        }
+    }
+
     public static void Insertar(IMessage mensaje, string campoLista, int indice, IMessage elemento)
     {
         var lista = (IList)BuscarCampo(mensaje, campoLista).Accessor.GetValue(mensaje)!;

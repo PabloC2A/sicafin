@@ -110,6 +110,31 @@ public sealed partial class MainWindowViewModel
         var esAdministrador = sesion.Roles.Contains("ADMINISTRADOR_SISTEMA", StringComparer.Ordinal);
         var esAuditor = sesion.Roles.Contains("AUDITOR", StringComparer.Ordinal);
         var esRepresentante = sesion.Roles.Contains("REPRESENTANTE_LEGAL", StringComparer.Ordinal);
+        var esSecretario = sesion.Roles.Contains("SECRETARIO", StringComparer.Ordinal);
+        var esCajero = sesion.Roles.Contains("CAJERO", StringComparer.Ordinal);
+        var esSupervisor = sesion.Roles.Contains("SUPERVISOR", StringComparer.Ordinal);
+
+        var puedePersona = !esAuditor && esSecretario && permisosUsuario.Contains("d3.registrar_persona");
+        var puedeAdmitir = !esAuditor && esSecretario && permisosUsuario.Contains("d3.admitir_socio");
+        var puedeDarBaja = !esAuditor && esSecretario && permisosUsuario.Contains("d3.dar_de_baja_socio");
+        var puedeLiquidar = !esAuditor && esSecretario && permisosUsuario.Contains("d3.liquidar_haberes");
+        var puedePagarLiquidacion = !esAuditor && (esSecretario || esCajero) && permisosUsuario.Contains("d3.liquidar_haberes");
+
+        var puedeAbrirTurno = !esAuditor && esCajero && permisosUsuario.Contains("d1.abrir_turno");
+        var puedeCerrarTurno = !esAuditor && esCajero && permisosUsuario.Contains("d1.cerrar_turno_con_arqueo");
+
+        var puedeDepositar = !esAuditor && esCajero && permisosUsuario.Contains("d1.depositar_ahorro");
+        var puedeRetirar = !esAuditor && esCajero && permisosUsuario.Contains("d1.retirar_ahorro");
+        var puedeTransferir = !esAuditor && esCajero && permisosUsuario.Contains("d1.transferir_entre_cuentas");
+
+        var puedeCobrarCuota = !esAuditor && esCajero && permisosUsuario.Contains("d1.cobrar_cuota_de_credito");
+        var puedeCobrarCargo = !esAuditor && esCajero && permisosUsuario.Contains("d1.cobrar_cargo_del_socio");
+
+        var puedeDobleFirma = !esAuditor && esSupervisor && permisosUsuario.Contains("d2.aprobar_operacion_con_doble_firma");
+        var puedeArqueoSorpresivo = !esAuditor && esSupervisor && permisosUsuario.Contains("d2.hacer_arqueo_sorpresivo");
+        var puedeRevertir = !esAuditor && permisosUsuario.Contains("d2.revertir_transaccion");
+        var puedeAnularDesembolso = !esAuditor && permisosUsuario.Contains("d2.anular_desembolso");
+
         var pantallasAutorizadas = _todasLasPantallas
             .Where(p => p switch
             {
@@ -119,9 +144,21 @@ public sealed partial class MainWindowViewModel
                 PantallaSuplenciaViewModel => esRepresentante || esAdministrador,
                 PantallaCajasViewModel or PantallaTiposTransaccionViewModel =>
                     esAdministrador && !esAuditor && p.Permisos.Any(permisosUsuario.Contains),
+                PantallaSociosViewModel =>
+                    puedePersona || puedeAdmitir || puedeDarBaja || puedeLiquidar || puedePagarLiquidacion,
+                PantallaTurnosCajaViewModel => puedeAbrirTurno || puedeCerrarTurno,
+                PantallaOperacionesAhorroViewModel => puedeDepositar || puedeRetirar || puedeTransferir,
+                PantallaCobrosVentanillaViewModel => puedeCobrarCuota || puedeCobrarCargo,
+                PantallaSupervisionCajaViewModel =>
+                    puedeDobleFirma || puedeArqueoSorpresivo || puedeRevertir || puedeAnularDesembolso,
+                PantallaAperturaAhorroViewModel or PantallaEmpleadosProveedoresViewModel =>
+                    !esAuditor && esSecretario && p.Permisos.Any(permisosUsuario.Contains),
+                PantallaBloqueosCuentaViewModel =>
+                    !esAuditor && esRepresentante && p.Permisos.Any(permisosUsuario.Contains),
+                PantallaMovimientosBovedaViewModel =>
+                    !esAuditor && esCajero && p.Permisos.Any(permisosUsuario.Contains),
                 PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel =>
-                    !esAuditor && sesion.Roles.Contains("SECRETARIO", StringComparer.Ordinal)
-                    && p.Permisos.Any(permisosUsuario.Contains),
+                    !esAuditor && esSecretario && p.Permisos.Any(permisosUsuario.Contains),
                 _ => (p is not PantallaEscrituraViewModel { RolRequerido: { } rol }
                       || sesion.Roles.Contains(rol, StringComparer.Ordinal))
                     && (p.Permisos.Count == 0 || p.Permisos.Any(permisosUsuario.Contains)),
@@ -133,14 +170,30 @@ public sealed partial class MainWindowViewModel
             foreach (var pantalla in _pantallasDeCaptura)
             {
                 pantalla.CambiarUsuario(sesion.UsuarioId);
-                if (pantalla is PantallaSuplenciaViewModel suplencia)
+                switch (pantalla)
                 {
-                    suplencia.EstablecerAutorizacion(esRepresentante, esAdministrador);
-                }
-                else if (pantalla is PantallaUsuariosViewModel usuarios)
-                {
-                    usuarios.EstablecerAutorizacionAcceso(esAdministrador && !esAuditor
-                        && permisosUsuario.Contains(PantallaUsuariosViewModel.PermisoGestionarAcceso));
+                    case PantallaSuplenciaViewModel suplencia:
+                        suplencia.EstablecerAutorizacion(esRepresentante, esAdministrador);
+                        break;
+                    case PantallaUsuariosViewModel usuarios:
+                        usuarios.EstablecerAutorizacionAcceso(esAdministrador && !esAuditor
+                            && permisosUsuario.Contains(PantallaUsuariosViewModel.PermisoGestionarAcceso));
+                        break;
+                    case PantallaSociosViewModel socios:
+                        socios.EstablecerAutorizacion(puedePersona, puedeAdmitir, puedeDarBaja, puedeLiquidar, puedePagarLiquidacion);
+                        break;
+                    case PantallaTurnosCajaViewModel turnos:
+                        turnos.EstablecerAutorizacion(puedeAbrirTurno, puedeCerrarTurno);
+                        break;
+                    case PantallaOperacionesAhorroViewModel operaciones:
+                        operaciones.EstablecerAutorizacion(puedeDepositar, puedeRetirar, puedeTransferir);
+                        break;
+                    case PantallaCobrosVentanillaViewModel cobros:
+                        cobros.EstablecerAutorizacion(puedeCobrarCuota, puedeCobrarCargo);
+                        break;
+                    case PantallaSupervisionCajaViewModel supervision:
+                        supervision.EstablecerAutorizacion(puedeDobleFirma, puedeArqueoSorpresivo, puedeRevertir, puedeAnularDesembolso);
+                        break;
                 }
             }
 

@@ -58,5 +58,29 @@
     <DataTemplate DataType="pan:PantallaNormativaViewModel">
       <pan:PantallaNormativa />
     </DataTemplate>
+    <DataTemplate DataType="pan:PantallaAperturaAhorroViewModel">
+      <pan:PantallaAperturaAhorro />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaBloqueosCuentaViewModel">
+      <pan:PantallaBloqueosCuenta />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaEmpleadosProveedoresViewModel">
+      <pan:PantallaEmpleadosProveedores />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaTurnosCajaViewModel">
+      <pan:PantallaTurnosCaja />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaOperacionesAhorroViewModel">
+      <pan:PantallaOperacionesAhorro />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCobrosVentanillaViewModel">
+      <pan:PantallaCobrosVentanilla />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaMovimientosBovedaViewModel">
+      <pan:PantallaMovimientosBoveda />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaSupervisionCajaViewModel">
+      <pan:PantallaSupervisionCaja />
+    </DataTemplate>
   </Application.DataTemplates>
 </Application>

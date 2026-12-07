@@ -39,13 +39,26 @@ public sealed partial class MainWindowViewModel
     /// <summary>Pantallas operativas accesibles bajo el menú desplegable Institución.</summary>
     public IReadOnlyList<IPantalla> PantallasMenuInstitucion =>
         [.. Pantallas.Where(p => p is PantallaSociosViewModel or PantallaConsentimientoViewModel
+                or PantallaAperturaAhorroViewModel or PantallaBloqueosCuentaViewModel or PantallaEmpleadosProveedoresViewModel
+                or PantallaTurnosCajaViewModel or PantallaOperacionesAhorroViewModel
+                or PantallaCobrosVentanillaViewModel or PantallaMovimientosBovedaViewModel or PantallaSupervisionCajaViewModel
                 or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel)
             .OrderBy(p => p switch
             {
-                PantallaRegistroOrganoViewModel => 1,
-                PantallaRegistroSesionViewModel => 2,
-                PantallaAdoptarResolucionViewModel => 3,
-                _ => 0,
+                PantallaSociosViewModel => 0,
+                PantallaConsentimientoViewModel => 1,
+                PantallaAperturaAhorroViewModel => 2,
+                PantallaBloqueosCuentaViewModel => 3,
+                PantallaEmpleadosProveedoresViewModel => 4,
+                PantallaTurnosCajaViewModel => 10,
+                PantallaOperacionesAhorroViewModel => 11,
+                PantallaCobrosVentanillaViewModel => 12,
+                PantallaMovimientosBovedaViewModel => 13,
+                PantallaSupervisionCajaViewModel => 14,
+                PantallaRegistroOrganoViewModel => 20,
+                PantallaRegistroSesionViewModel => 21,
+                PantallaAdoptarResolucionViewModel => 22,
+                _ => 99,
             })];
 
     /// <summary>Indica si el menú Institución de la barra superior tiene accesos autorizados.</summary>
@@ -110,8 +123,11 @@ public sealed partial class MainWindowViewModel
 
     private static bool EsPantallaOperativaLateral(IPantalla pantalla) =>
         pantalla is not (PantallaAdministracionViewModel or PantallaSociosViewModel
-            or PantallaConsentimientoViewModel or PantallaAdoptarResolucionViewModel
-            or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel
+            or PantallaConsentimientoViewModel or PantallaAperturaAhorroViewModel
+            or PantallaBloqueosCuentaViewModel or PantallaEmpleadosProveedoresViewModel
+            or PantallaTurnosCajaViewModel or PantallaOperacionesAhorroViewModel
+            or PantallaCobrosVentanillaViewModel or PantallaMovimientosBovedaViewModel or PantallaSupervisionCajaViewModel
+            or PantallaAdoptarResolucionViewModel or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel
             or PantallaUsuariosViewModel or PantallaCrearRolViewModel or PantallaSuplenciaViewModel
             or PantallaInstitucionViewModel or PantallaCajasViewModel or PantallaTiposTransaccionViewModel
             or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel

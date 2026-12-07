@@ -404,18 +404,21 @@ public sealed class SeguridadEscritorioPruebas
 
                 var menuInstitucion = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuInstitucion"));
                 var gruposInstitucion = Assert.IsType<MenuFlyout>(menuInstitucion.Flyout).Items.OfType<MenuItem>().ToArray();
-                Assert.Equal(["Socios", "Gobierno"],
+                Assert.Equal(["Socios", "Caja y ventanilla", "Gobierno"],
                     gruposInstitucion.Select(item => Assert.IsType<EtiquetaIcono>(item.Header).Texto));
                 void AbrirPortada(MenuItem grupo, string titulo) =>
                     AbrirMenu(grupo.Items.Count == 0 ? grupo : Assert.Single(grupo.Items.OfType<MenuItem>(),
                         item => item.Header is EtiquetaIcono icono && icono.Texto == $"Ver {titulo}"));
 
-                AbrirPortada(gruposInstitucion[1], "Gobierno");
+                AbrirPortada(gruposInstitucion[2], "Gobierno");
                 Assert.Contains(modelo.SeccionAbierta!.Accesos, a => a.Titulo == "Adoptar resolución");
+                AbrirPortada(gruposInstitucion[1], "Caja y ventanilla");
+                Assert.Equal(["Turnos y arqueo", "Depósitos, retiros y transferencias", "Cobros de cuotas y cargos", "Movimientos con bóveda", "Supervisión de caja"],
+                    modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
                 Assert.Contains(gruposInstitucion[0].Items.OfType<MenuItem>(),
                     item => item.Header is EtiquetaIcono { Texto: "Personas y contactos" });
                 AbrirPortada(gruposInstitucion[0], "Socios");
-                Assert.Equal(["Personas y contactos", "Consentimiento de datos"],
+                Assert.Equal(["Personas y contactos", "Consentimiento de datos", "Apertura de cuenta de ahorro", "Bloqueos y medidas sobre cuentas", "Empleados y proveedores"],
                     modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
                 AbrirTarjeta("Personas y contactos");
                 Assert.IsType<PantallaSociosViewModel>(modelo.PantallaActiva);
