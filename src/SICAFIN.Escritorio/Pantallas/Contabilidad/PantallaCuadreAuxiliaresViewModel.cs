@@ -1,0 +1,151 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.D8;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Partida comparada entre auxiliar operativo y mayor contable.</summary>
+public sealed record FilaDiferenciaAuxiliarTabla(
+    string Auxiliar,
+    string CodigoCuenta,
+    string NombreCuenta,
+    string SaldoAuxiliar,
+    string SaldoMayor,
+    string Diferencia,
+    string Cuadra,
+    string FuenteMayor);
+
+/// <summary>Cuadre diario de auxiliares con contabilidad (D8).</summary>
+public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio canal)
+    : PantallaEscrituraViewModel(canal), IPantalla
+{
+    private readonly List<FilaDiferenciaAuxiliarTabla> _partidas = [];
+
+    /// <inheritdoc />
+    public string Titulo => "Cuadre de auxiliares";
+
+    /// <inheritdoc />
+    public string Modulo => "Registro y cierre";
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Permisos { get; } = ["d8.cuadrar_auxiliares_con_la_contabilidad"];
+
+    internal override string RolRequerido => "CONTADOR";
+
+    public PaginadorLista<FilaDiferenciaAuxiliarTabla> PaginadorPartidas { get; } = new(8);
+
+    [ObservableProperty] public partial string FechaCorte { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PeriodoContableId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenCuadre { get; private set; } = string.Empty;
+
+    [RelayCommand]
+    private void PrecargarDesdeSesion()
+    {
+        if (Canal.Operativo.UltimoPeriodoContableId is { Length: > 0 } periodoId)
+        {
+            PeriodoContableId = periodoId;
+        }
+    }
+
+    [RelayCommand]
+    private async Task CuadrarAuxiliaresAsync(CancellationToken ct)
+    {
+        if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaCorte, out var fecha)
+            || !FormatosOperativos.TryParseUuidOpcional(PeriodoContableId, out var periodoId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese fecha de corte (YYYY-MM-DD) y UUID opcional de período válidos.");
+            return;
+        }
+
+        if (fecha.Length == 0 && periodoId.Length == 0)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Indique la fecha de corte o el UUID del período contable.");
+            return;
+        }
+
+        await EjecutarConsultaAsync(
+            () => UsuarioActualId is not null && !Ocupado,
+            async token =>
+            {
+                using var llamada = Canal.Cliente<ServicioContabilidadYCierre.ServicioContabilidadYCierreClient>()
+                    .CuadrarAuxiliaresAsync(
+                        new CuadrarAuxiliaresSolicitud { FechaCorte = fecha, PeriodoContableId = periodoId },
+                        deadline: Plazo(),
+                        cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito,
+            static r => r.Error,
+            r =>
+            {
+                if (!string.IsNullOrWhiteSpace(r.PeriodoContableId))
+                {
+                    Canal.Operativo.UltimoPeriodoContableId = r.PeriodoContableId;
+                }
+
+                _partidas.Clear();
+                foreach (var p in r.Partidas.Concat(r.Diferencias))
+                {
+                    _partidas.Add(new FilaDiferenciaAuxiliarTabla(
+                        p.Auxiliar,
+                        p.CodigoCuenta,
+                        p.NombreCuenta,
+                        FormatosOperativos.FormatearDolares(p.SaldoAuxiliar?.Centavos ?? 0),
+                        FormatosOperativos.FormatearDolares(p.SaldoMayor?.Centavos ?? 0),
+                        FormatosOperativos.FormatearDolares(p.Diferencia?.Centavos ?? 0),
+                        p.Cuadra ? "Sí" : "No",
+                        p.FuenteMayor));
+                }
+
+                PaginadorPartidas.RefrescarFuente(_partidas);
+                ResumenCuadre =
+                    $"Corte {r.FechaCorte} · Integridad aprobada: {(r.IntegridadAprobada ? "Sí" : "No")} · Auxiliares cuadrados: {(r.AuxiliaresCuadrados ? "Sí" : "No")} · " +
+                    $"Transacciones sin asiento: {r.TransaccionesSinAsiento.Count} · Discrepancias ahorro: {r.DiscrepanciasAhorro.Count} · Diferencias: {r.Diferencias.Count}";
+                PublicarAviso(
+                    r.IntegridadAprobada && r.AuxiliaresCuadrados ? TipoNotificacion.Exito : TipoNotificacion.Advertencia,
+                    r.IntegridadAprobada && r.AuxiliaresCuadrados
+                        ? "Cuadre de auxiliares aprobado sin discrepancias."
+                        : "Se detectaron discrepancias entre auxiliares y contabilidad.");
+            },
+            LimpiarResultados,
+            () => _partidas.Count > 0,
+            "No se pudo ejecutar el cuadre de auxiliares.",
+            ct);
+    }
+
+    [RelayCommand]
+    private void LimpiarCuadre()
+    {
+        FechaCorte = string.Empty;
+        PeriodoContableId = string.Empty;
+        LimpiarResultados();
+    }
+
+    private void LimpiarResultados()
+    {
+        _partidas.Clear();
+        ResumenCuadre = string.Empty;
+        PaginadorPartidas.RefrescarFuente(_partidas);
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        CancelarConsultaActiva(CuadrarAuxiliaresCommand);
+    }
+
+    protected override void AlLiberar()
+    {
+        CancelarConsultaActiva(CuadrarAuxiliaresCommand);
+        base.AlLiberar();
+    }
+
+    protected override void LimpiarFormulario()
+    {
+        FechaCorte = PeriodoContableId = string.Empty;
+        LimpiarResultados();
+    }
+}

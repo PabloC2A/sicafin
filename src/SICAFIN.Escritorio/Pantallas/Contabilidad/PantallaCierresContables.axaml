@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaCierresContables"
+             x:DataType="pan:PantallaCierresContablesViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Cierres de período y ejercicio"
+                             RutaNavegacion="Inicio › Contabilidad › Registro y cierre › Cierres de período y ejercicio"
+                             Subtitulo="Ejecuta el cierre mensual de período y calcula/aprueba la propuesta de cierre anual del ejercicio.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo" Margin="0,0,0,12"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+    <TabControl Margin="24,0,24,24" SelectedIndex="{Binding IndicePestana}">
+      <TabItem Header="Cierre de período" IsVisible="{Binding PuedeCerrarPeriodo}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Cerrar período contable mensual" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del período contable" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PeriodoCierreId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Directorio de respaldo (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DirectorioRespaldoPeriodo}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cerrar período contable"
+                        Command="{Binding CerrarPeriodoContableCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenCierrePeriodo}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenCierrePeriodo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Cierre de ejercicio" IsVisible="{Binding PuedeCerrarEjercicio}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Calcular propuesta de cierre anual" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del ejercicio" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding EjercicioId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Base de reparto" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding BasesReparto}" SelectedItem="{Binding BaseReparto}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="% reserva aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PctReservaTexto}" PlaceholderText="20.00" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Consultar propuesta"
+                        Command="{Binding ConsultarPropuestaCierreCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenPropuestaEjercicio}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenPropuestaEjercicio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="640" IsVisible="{Binding !PaginadorSocios.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="*,140,140" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="SOCIO ID" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="BASE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="EXCEDENTE" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorSocios.Elementos}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaExcedenteSocioTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="*,140,140" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding SocioId}" />
+                              <TextBlock Grid.Column="1" Text="{Binding BaseSocio}" />
+                              <TextBlock Grid.Column="2" Text="{Binding Valor}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorSocios}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Aprobar cierre de ejercicio" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID resolución asamblea (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ResolucionAsambleaId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID auditoría de control (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AuditoriaControlId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Directorio respaldo (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DirectorioRespaldoEjercicio}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Aprobar cierre de ejercicio"
+                        Command="{Binding AprobarCierreEjercicioCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenAprobacionEjercicio}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenAprobacionEjercicio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

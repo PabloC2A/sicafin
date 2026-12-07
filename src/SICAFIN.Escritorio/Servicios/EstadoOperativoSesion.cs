@@ -17,6 +17,16 @@ internal sealed class EstadoOperativoSesion
     public string? UltimoCreditoId { get; set; }
     public string? UltimoNumeroOperacionCredito { get; set; }
     public string? UltimaGarantiaId { get; set; }
+    public string? UltimoPeriodoContableId { get; set; }
+    public string? UltimoEjercicioId { get; set; }
+    public string? UltimoAsientoId { get; set; }
+    public string? UltimoRolPagosId { get; set; }
+    public string? UltimaEntidadSfnId { get; set; }
+    public string? UltimaCuentaInstitucionalId { get; set; }
+    public string? UltimaConciliacionId { get; set; }
+    public string? UltimaInversionId { get; set; }
+    public string? UltimoInformeCalificacionId { get; set; }
+    public string? UltimoReporteEmitidoId { get; set; }
 
     public void Limpiar()
     {
@@ -31,5 +41,15 @@ internal sealed class EstadoOperativoSesion
         UltimoCreditoId = null;
         UltimoNumeroOperacionCredito = null;
         UltimaGarantiaId = null;
+        UltimoPeriodoContableId = null;
+        UltimoEjercicioId = null;
+        UltimoAsientoId = null;
+        UltimoRolPagosId = null;
+        UltimaEntidadSfnId = null;
+        UltimaCuentaInstitucionalId = null;
+        UltimaConciliacionId = null;
+        UltimaInversionId = null;
+        UltimoInformeCalificacionId = null;
+        UltimoReporteEmitidoId = null;
     }
 }

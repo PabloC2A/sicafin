@@ -90,6 +90,30 @@ internal static class FormatosOperativos
         return false;
     }
 
+    public static bool TryParseFechaIso(string? texto, out string normalizada)
+    {
+        if (DateOnly.TryParseExact(texto?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha))
+        {
+            normalizada = fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            return true;
+        }
+
+        normalizada = string.Empty;
+        return false;
+    }
+
+    public static bool TryParseFechaIsoOpcional(string? texto, out string normalizada)
+    {
+        var limpio = texto?.Trim() ?? string.Empty;
+        if (limpio.Length == 0)
+        {
+            normalizada = string.Empty;
+            return true;
+        }
+
+        return TryParseFechaIso(limpio, out normalizada);
+    }
+
     public static async Task<ResultadoLecturaArchivo> LeerArchivoDigitalAsync(
         string nombre,
         Stream contenido,
