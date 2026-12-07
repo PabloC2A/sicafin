@@ -1,0 +1,488 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.D12;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Definición y ciclo de vida de productos de crédito y segmentos (D12 / CU-D12.1).</summary>
+public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativaViewModel, IPantalla
+{
+    private readonly Dictionary<string, string> _segmentosPorProducto = new(StringComparer.Ordinal);
+
+    public PantallaProductosCreditoViewModel(CanalServicio canal) : base(canal)
+    {
+        TablaProductos.FilaSeleccionada += fila =>
+        {
+            if (fila.Id is { Length: > 0 } id)
+            {
+                ProductoGestionId = id;
+                Canal.Operativo.UltimoProductoCreditoId = id;
+                if (_segmentosPorProducto.TryGetValue(id, out var seg))
+                {
+                    SegmentoId = seg;
+                    Canal.Operativo.UltimoSegmentoCreditoId = seg;
+                }
+            }
+        };
+    }
+
+    /// <inheritdoc />
+    public string Titulo => "Productos de crédito";
+
+    /// <inheritdoc />
+    public string Modulo => "Productos";
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Permisos { get; } = ["d12.definir_producto_de_credito"];
+
+    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
+
+    private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
+        Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();
+
+    public IReadOnlyList<string> MetodosAmortizacion { get; } = ["FRANCES", "ALEMAN"];
+    public IReadOnlyList<string> NivelesRiesgo { get; } = ["BAJO", "MEDIO", "ALTO"];
+
+    public TablaTextoViewModel TablaProductos { get; } = new("CÓDIGO", "NOMBRE", "MÉTODO / TASA", "MONTOS", "ESTADO");
+
+    // Consulta
+    [ObservableProperty] public partial bool SoloActivos { get; set; }
+
+    // Definición
+    [ObservableProperty] public partial string Codigo { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Nombre { get; set; } = string.Empty;
+    [ObservableProperty] public partial string SegmentoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool UsarNuevoSegmento { get; set; }
+    [ObservableProperty] public partial string NuevoSegmentoCodigo { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NuevoSegmentoNombre { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NuevoSegmentoTasaMaxTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NuevoSegmentoNormaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NuevoSegmentoDesde { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Metodo { get; set; } = "FRANCES";
+    [ObservableProperty] public partial string TasaNominalTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string MontoMinimoTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string MontoMaximoTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PlazoMaxMesesTexto { get; set; } = "12";
+    [ObservableProperty] public partial string PctEncajeTexto { get; set; } = "0";
+    [ObservableProperty] public partial string GarantesRequeridosTexto { get; set; } = "0";
+    [ObservableProperty] public partial string VigenteDesde { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResolucionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool ActivarAlDefinir { get; set; }
+    [ObservableProperty] public partial string PerfilesTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string RequisitosDocTexto { get; set; } = string.Empty;
+
+    // Evaluación de riesgo (para definir o activar)
+    [ObservableProperty] public partial string RiesgosIdentificados { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NivelRiesgo { get; set; } = "BAJO";
+    [ObservableProperty] public partial string ControlesRiesgo { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FechaEvaluacionRiesgo { get; set; } = string.Empty;
+
+    // Ciclo de vida
+    [ObservableProperty] public partial string ProductoGestionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string GestionResolucionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FechaRetiro { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenProducto { get; private set; } = string.Empty;
+
+    [RelayCommand]
+    private void PrecargarDesdeSesion()
+    {
+        var op = Canal.Operativo;
+        ProductoGestionId = op.UltimoProductoCreditoId ?? string.Empty;
+        SegmentoId = op.UltimoSegmentoCreditoId ?? string.Empty;
+        NuevoSegmentoNormaId = op.UltimaNormaId ?? string.Empty;
+        ResolucionId = GestionResolucionId = op.UltimaResolucionOrganoId ?? string.Empty;
+    }
+
+    [RelayCommand]
+    private Task ConsultarProductosAsync(CancellationToken ct) =>
+        LeerAsync(
+            token => Cliente.ConsultarProductosCreditoAsync(
+                new ConsultarProductosCreditoSolicitud { SoloActivos = SoloActivos },
+                deadline: Plazo(),
+                cancellationToken: token),
+            static r => r.Exito,
+            static r => r.Error,
+            r =>
+            {
+                _segmentosPorProducto.Clear();
+                foreach (var p in r.Productos)
+                {
+                    if (!string.IsNullOrWhiteSpace(p.SegmentoId))
+                    {
+                        _segmentosPorProducto[p.ProductoId] = p.SegmentoId;
+                    }
+                }
+
+                TablaProductos.Cargar(r.Productos.Select(p => new FilaTexto(
+                    p.Codigo,
+                    p.Nombre,
+                    $"{p.Metodo} · {FormatosOperativos.FormatearPorcentaje(p.TasaNominalAnualMillonesimas)}",
+                    $"{FormatosOperativos.FormatearDolares(p.MontoMinimoCentavos)} - {FormatosOperativos.FormatearDolares(p.MontoMaximoCentavos)}",
+                    p.Estado,
+                    p.ProductoId)));
+                if (r.Productos.FirstOrDefault() is { } primero && string.IsNullOrWhiteSpace(ProductoGestionId))
+                {
+                    ProductoGestionId = primero.ProductoId;
+                    Canal.Operativo.UltimoProductoCreditoId = primero.ProductoId;
+                    Canal.Operativo.UltimoSegmentoCreditoId = primero.SegmentoId;
+                }
+
+                AvisarExito($"Se encontraron {r.Productos.Count} producto(s) de crédito.");
+            },
+            "No se pudieron consultar los productos de crédito.",
+            ct,
+            TablaProductos.Limpiar);
+
+    private bool TryConstruirEvaluacionRiesgo(string resolucionId, out EvaluacionRiesgoProductoDatos eval)
+    {
+        eval = new EvaluacionRiesgoProductoDatos();
+        if (string.IsNullOrWhiteSpace(RiesgosIdentificados)
+            || string.IsNullOrWhiteSpace(ControlesRiesgo)
+            || !FormatosOperativos.TryParseFechaIso(FechaEvaluacionRiesgo, out var fecha))
+        {
+            AvisarError("Verifique riesgos identificados, controles y fecha de evaluación de riesgo (AAAA-MM-DD).");
+            return false;
+        }
+
+        eval = new EvaluacionRiesgoProductoDatos
+        {
+            RiesgosIdentificados = RiesgosIdentificados.Trim(),
+            NivelRiesgo = NivelRiesgo,
+            Controles = ControlesRiesgo.Trim(),
+            Fecha = fecha,
+            ResolucionId = resolucionId,
+        };
+        return true;
+    }
+
+    [RelayCommand]
+    private async Task DefinirProductoAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Codigo)
+            || string.IsNullOrWhiteSpace(Nombre)
+            || !FormatosOperativos.TryParsePorcentajeMillonesimas(TasaNominalTexto, out var tasaNominal)
+            || !FormatosOperativos.TryParseCentavos(MontoMinimoTexto, out var montoMin)
+            || !FormatosOperativos.TryParseCentavos(MontoMaximoTexto, out var montoMax)
+            || !FormatosOperativos.TryParseEntero(PlazoMaxMesesTexto, 1, 600, out var plazoMax)
+            || !FormatosOperativos.TryParsePorcentajeMillonesimas(PctEncajeTexto, out var pctEncaje, permitirCero: true)
+            || !FormatosOperativos.TryParseEntero(GarantesRequeridosTexto, 0, 20, out var garantes)
+            || !FormatosOperativos.TryParseFechaIso(VigenteDesde, out var desde)
+            || !FormatosOperativos.TryParseUuid(ResolucionId, out var resolucion))
+        {
+            AvisarError("Verifique código, nombre, tasa, montos, plazo, fecha vigente (AAAA-MM-DD) y UUID de resolución.");
+            return;
+        }
+
+        var resStr = resolucion.ToString("D");
+        var solicitud = new DefinirProductoCreditoSolicitud
+        {
+            Codigo = Codigo.Trim(),
+            Nombre = Nombre.Trim(),
+            Metodo = Metodo,
+            TasaNominalAnualMillonesimas = tasaNominal,
+            MontoMinimoCentavos = montoMin,
+            MontoMaximoCentavos = montoMax,
+            PlazoMaxMeses = plazoMax,
+            PctEncajeMillonesimas = pctEncaje,
+            GarantesRequeridos = garantes,
+            VigenteDesde = desde,
+            ResolucionId = resStr,
+            ActivarAlDefinir = ActivarAlDefinir,
+        };
+
+        if (UsarNuevoSegmento)
+        {
+            if (string.IsNullOrWhiteSpace(NuevoSegmentoCodigo)
+                || string.IsNullOrWhiteSpace(NuevoSegmentoNombre)
+                || !FormatosOperativos.TryParseUuid(NuevoSegmentoNormaId, out var normaSeg)
+                || !FormatosOperativos.TryParseFechaIso(NuevoSegmentoDesde, out var segDesde))
+            {
+                AvisarError("Verifique código, nombre, UUID de norma y fecha de inicio del nuevo segmento.");
+                return;
+            }
+
+            var nuevoSeg = new NuevoSegmentoCreditoDatos
+            {
+                Codigo = NuevoSegmentoCodigo.Trim(),
+                Nombre = NuevoSegmentoNombre.Trim(),
+                NormaId = normaSeg.ToString("D"),
+                VigenteDesde = segDesde,
+            };
+            if (!string.IsNullOrWhiteSpace(NuevoSegmentoTasaMaxTexto))
+            {
+                if (!FormatosOperativos.TryParsePorcentajeMillonesimas(NuevoSegmentoTasaMaxTexto, out var tasaMaxSeg))
+                {
+                    AvisarError("La tasa efectiva máxima del segmento no es válida.");
+                    return;
+                }
+
+                nuevoSeg.TasaEfectivaMaximaMillonesimas = tasaMaxSeg;
+            }
+
+            solicitud.NuevoSegmento = nuevoSeg;
+        }
+        else
+        {
+            if (!FormatosOperativos.TryParseUuid(SegmentoId, out var seg))
+            {
+                AvisarError("Ingrese el UUID del segmento de crédito o marque crear nuevo segmento.");
+                return;
+            }
+
+            solicitud.SegmentoId = seg.ToString("D");
+        }
+
+        if (!string.IsNullOrWhiteSpace(RiesgosIdentificados) || ActivarAlDefinir)
+        {
+            if (!TryConstruirEvaluacionRiesgo(resStr, out var eval))
+            {
+                return;
+            }
+
+            solicitud.EvaluacionRiesgo = eval;
+        }
+
+        if (!TryParsearPerfiles(PerfilesTexto, out var perfiles)
+            || !TryParsearRequisitos(RequisitosDocTexto, out var reqs))
+        {
+            AvisarError("Revise el formato de perfiles de sujeto o requisitos documentales.");
+            return;
+        }
+
+        solicitud.PerfilesSujeto.AddRange(perfiles);
+        solicitud.RequisitosDocumentales.AddRange(reqs);
+
+        await EscribirAsync(
+            "D12.DefinirProductoCredito",
+            (id, token) =>
+            {
+                solicitud.ComandoId = id;
+                return Cliente.DefinirProductoCreditoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+            },
+            static r => r.Exito && r.Producto is not null ? null : ErrorPorDefecto(r.Error, "No se pudo definir el producto de crédito."),
+            r => GuardarProducto(r.Producto, "Producto de crédito definido."),
+            ct);
+    }
+
+    [RelayCommand]
+    private async Task ActivarProductoAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseUuid(ProductoGestionId, out var prod)
+            || !FormatosOperativos.TryParseUuid(GestionResolucionId, out var res))
+        {
+            AvisarError("Verifique UUID del producto y UUID de la resolución.");
+            return;
+        }
+
+        var resStr = res.ToString("D");
+        var solicitud = new ActivarProductoCreditoSolicitud
+        {
+            ProductoId = prod.ToString("D"),
+            ResolucionId = resStr,
+        };
+        if (!string.IsNullOrWhiteSpace(RiesgosIdentificados))
+        {
+            if (!TryConstruirEvaluacionRiesgo(resStr, out var eval))
+            {
+                return;
+            }
+
+            solicitud.EvaluacionRiesgo = eval;
+        }
+
+        await EscribirAsync(
+            "D12.ActivarProductoCredito",
+            (id, token) =>
+            {
+                solicitud.ComandoId = id;
+                return Cliente.ActivarProductoCreditoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+            },
+            static r => r.Exito && r.Producto is not null ? null : ErrorPorDefecto(r.Error, "No se pudo activar el producto."),
+            r => GuardarProducto(r.Producto, "Producto de crédito activado."),
+            ct);
+    }
+
+    [RelayCommand]
+    private void SolicitarSuspension()
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseUuid(ProductoGestionId, out var prod)
+            || !FormatosOperativos.TryParseUuid(GestionResolucionId, out var res))
+        {
+            AvisarError("Verifique UUID del producto y UUID de la resolución.");
+            return;
+        }
+
+        var solicitud = new SuspenderProductoCreditoSolicitud
+        {
+            ProductoId = prod.ToString("D"),
+            ResolucionId = res.ToString("D"),
+        };
+
+        Confirmar(
+            "Suspender producto de crédito",
+            $"Se suspenderá el producto {solicitud.ProductoId}.",
+            "Suspender",
+            ct => EscribirAsync(
+                "D12.SuspenderProductoCredito",
+                (id, token) =>
+                {
+                    solicitud.ComandoId = id;
+                    return Cliente.SuspenderProductoCreditoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                },
+                static r => r.Exito && r.Producto is not null ? null : ErrorPorDefecto(r.Error, "No se pudo suspender el producto."),
+                r => GuardarProducto(r.Producto, "Producto suspendido."),
+                ct));
+    }
+
+    [RelayCommand]
+    private void SolicitarRetiro()
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseUuid(ProductoGestionId, out var prod)
+            || !FormatosOperativos.TryParseUuid(GestionResolucionId, out var res)
+            || !FormatosOperativos.TryParseFechaIsoOpcional(FechaRetiro, out var hasta))
+        {
+            AvisarError("Verifique UUID del producto, resolución y fecha opcional de retiro (AAAA-MM-DD).");
+            return;
+        }
+
+        var solicitud = new RetirarProductoCreditoSolicitud
+        {
+            ProductoId = prod.ToString("D"),
+            ResolucionId = res.ToString("D"),
+            VigenteHasta = hasta,
+        };
+
+        Confirmar(
+            "Retirar producto de crédito",
+            $"Se retirará definitivamente el producto {solicitud.ProductoId}.",
+            "Retirar producto",
+            ct => EscribirAsync(
+                "D12.RetirarProductoCredito",
+                (id, token) =>
+                {
+                    solicitud.ComandoId = id;
+                    return Cliente.RetirarProductoCreditoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                },
+                static r => r.Exito && r.Producto is not null ? null : ErrorPorDefecto(r.Error, "No se pudo retirar el producto."),
+                r => GuardarProducto(r.Producto, "Producto retirado."),
+                ct));
+    }
+
+    private void GuardarProducto(ProductoCreditoDatos p, string aviso)
+    {
+        Canal.Operativo.UltimoProductoCreditoId = p.ProductoId;
+        Canal.Operativo.UltimoSegmentoCreditoId = p.SegmentoId;
+        ProductoGestionId = p.ProductoId;
+        SegmentoId = p.SegmentoId;
+        ResumenProducto = $"Producto {p.Codigo} ({p.ProductoId}) · Estado {p.Estado} · Segmento {p.CodigoSegmento} · Tasa {FormatosOperativos.FormatearPorcentaje(p.TasaNominalAnualMillonesimas)}.";
+        AvisarExito(aviso);
+    }
+
+    private static bool TryParsearPerfiles(string texto, out List<PerfilSujetoCreditoDatos> lista)
+    {
+        lista = [];
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return true;
+        }
+
+        foreach (var linea in texto.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var partes = linea.Split('|', StringSplitOptions.TrimEntries);
+            if (partes.Length != 5
+                || !FormatosOperativos.TryParseEntero(partes[0], 18, 120, out var edadMin)
+                || !FormatosOperativos.TryParseEntero(partes[1], edadMin, 120, out var edadMax)
+                || !FormatosOperativos.TryParseCentavos(partes[4], out var ing, permitirCero: true))
+            {
+                return false;
+            }
+
+            lista.Add(new PerfilSujetoCreditoDatos
+            {
+                EdadMin = edadMin,
+                EdadMax = edadMax,
+                Actividades = partes[2],
+                Genero = partes[3],
+                IngresoMinimoCentavos = ing,
+            });
+        }
+
+        return true;
+    }
+
+    private static bool TryParsearRequisitos(string texto, out List<RequisitoDocumentalProductoDatos> lista)
+    {
+        lista = [];
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return true;
+        }
+
+        foreach (var linea in texto.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var partes = linea.Split('|', StringSplitOptions.TrimEntries);
+            if (partes.Length < 1 || string.IsNullOrWhiteSpace(partes[0]))
+            {
+                return false;
+            }
+
+            lista.Add(new RequisitoDocumentalProductoDatos
+            {
+                Documento = partes[0],
+                Obligatorio = partes.Length < 2 || !partes[1].Equals("NO", StringComparison.OrdinalIgnoreCase),
+                AplicaGarante = partes.Length >= 3 && partes[2].Equals("SI", StringComparison.OrdinalIgnoreCase),
+            });
+        }
+
+        return true;
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        CancelarConsultaActiva(ConsultarProductosCommand);
+    }
+
+    protected override void AlLiberar()
+    {
+        CancelarConsultaActiva(ConsultarProductosCommand);
+        base.AlLiberar();
+    }
+
+    protected override void LimpiarFormulario()
+    {
+        Codigo = Nombre = SegmentoId = NuevoSegmentoCodigo = NuevoSegmentoNombre = NuevoSegmentoTasaMaxTexto =
+            NuevoSegmentoNormaId = NuevoSegmentoDesde = TasaNominalTexto = MontoMinimoTexto = MontoMaximoTexto =
+            VigenteDesde = ResolucionId = PerfilesTexto = RequisitosDocTexto = RiesgosIdentificados =
+            ControlesRiesgo = FechaEvaluacionRiesgo = ProductoGestionId = GestionResolucionId = FechaRetiro =
+            ResumenProducto = string.Empty;
+        PlazoMaxMesesTexto = "12";
+        PctEncajeTexto = GarantesRequeridosTexto = "0";
+        Metodo = "FRANCES";
+        NivelRiesgo = "BAJO";
+        SoloActivos = UsarNuevoSegmento = ActivarAlDefinir = false;
+        TablaProductos.Limpiar();
+    }
+}

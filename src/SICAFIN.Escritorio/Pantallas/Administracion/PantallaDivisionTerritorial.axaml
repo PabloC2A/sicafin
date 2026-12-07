@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaDivisionTerritorial"
+             x:DataType="pan:PantallaDivisionTerritorialViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="División territorial y relaciones"
+                             RutaNavegacion="Inicio › Administración › Organización › División territorial y relaciones"
+                             Subtitulo="Administra provincias, cantones, parroquias INEC y los tipos de relación entre personas." />
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="resumen-operacion" Margin="0,0,0,12"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+    <TabControl Margin="24,0,24,24">
+      <TabItem Header="Catálogos vigentes">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Consultar división territorial" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Código provincia (opcional)" Texto="{Binding FiltroProvinciaId}" />
+                  <form:CampoTexto Etiqueta="Código cantón (opcional)" Texto="{Binding FiltroCantonId}" />
+                  <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Listar catálogos"
+                          Command="{Binding ListarCatalogosCommand}" />
+                </diseno:GrillaCamposAdaptativa>
+              </StackPanel>
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Provincias" Classes="encabezado-tarjeta" />
+                <tablas:TablaTexto DataContext="{Binding TablaProvincias}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Cantones" Classes="encabezado-tarjeta" />
+                <tablas:TablaTexto DataContext="{Binding TablaCantones}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Parroquias" Classes="encabezado-tarjeta" />
+                <tablas:TablaTexto DataContext="{Binding TablaParroquias}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Tipos de relación" Classes="encabezado-tarjeta" />
+                <tablas:TablaTexto DataContext="{Binding TablaTiposRelacion}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Registrar o actualizar">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Mantenimiento de división territorial y relaciones" Classes="encabezado-tarjeta" />
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Elemento a mantener *" Classes="etiqueta-campo" />
+                  <ComboBox ItemsSource="{Binding TiposElemento}" SelectedItem="{Binding TipoElemento}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+
+                <diseno:GrillaCamposAdaptativa IsVisible="{Binding EsProvincia}" AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Código INEC provincia *" Texto="{Binding ProvinciaId}" />
+                  <form:CampoTexto Etiqueta="Nombre de provincia *" Texto="{Binding ProvinciaNombre}" />
+                </diseno:GrillaCamposAdaptativa>
+
+                <diseno:GrillaCamposAdaptativa IsVisible="{Binding EsCanton}" AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Código INEC cantón *" Texto="{Binding CantonId}" />
+                  <form:CampoTexto Etiqueta="Código INEC provincia *" Texto="{Binding CantonProvinciaId}" />
+                  <form:CampoTexto Etiqueta="Nombre de cantón *" Texto="{Binding CantonNombre}" />
+                </diseno:GrillaCamposAdaptativa>
+
+                <diseno:GrillaCamposAdaptativa IsVisible="{Binding EsParroquia}" AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Código INEC parroquia *" Texto="{Binding ParroquiaId}" />
+                  <form:CampoTexto Etiqueta="Código INEC cantón *" Texto="{Binding ParroquiaCantonId}" />
+                  <form:CampoTexto Etiqueta="Nombre de parroquia *" Texto="{Binding ParroquiaNombre}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de parroquia *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposParroquia}" SelectedItem="{Binding TipoParroquia}" HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+
+                <diseno:GrillaCamposAdaptativa IsVisible="{Binding EsTipoRelacion}" AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID existente (vacío = nuevo)" Texto="{Binding TipoRelacionId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Código de relación *" Texto="{Binding TipoRelacionCodigo}" />
+                  <form:CampoTexto Etiqueta="Grado máximo (0-10) *" Texto="{Binding GradoMaximoTexto}" />
+                </diseno:GrillaCamposAdaptativa>
+
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar elemento"
+                        Command="{Binding GuardarElementoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenElemento}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenElemento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>
