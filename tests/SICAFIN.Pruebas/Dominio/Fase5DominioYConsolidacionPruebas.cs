@@ -3,6 +3,7 @@ using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Credito;
 using SICAFIN.Dominio.OriginacionDeCredito;
 using SICAFIN.Dominio.PersonasSociosYOrganos;
+using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
 using SICAFIN.Dominio.ProductosYAhorro;
 using SICAFIN.Dominio.RegulacionYLimites;
 
@@ -216,6 +217,33 @@ public sealed class Fase5DominioYConsolidacionPruebas
             DateTimeOffset.UtcNow);
         Assert.True(personaPorObjetos.EsExito);
         Assert.Equal(new DateOnly(1992, 5, 14), personaPorObjetos.Valor.FechaNacimiento);
+    }
+
+    [Fact]
+    public void AlertaLavadoReportar_ConFeriadosVigentes_DesplazaFechaLimiteUafe()
+    {
+        var viernes = new DateOnly(2026, 4, 3);
+        var lunesFeriado = new DateOnly(2026, 4, 6);
+        var feriados = new HashSet<DateOnly> { lunesFeriado };
+
+        var alerta = AlertaLavado.CrearManualCerradaParaReportar(
+            Guid.CreateVersion7(),
+            contraparteId: null,
+            Guid.CreateVersion7(),
+            transaccionId: null,
+            viernes,
+            Dinero.DeCentavos(500_000L),
+            "Operación inusual",
+            "Análisis documentado",
+            Guid.CreateVersion7()).Valor;
+
+        var ros = alerta.Reportar(Guid.CreateVersion7(), viernes, plazoRosDiasTermino: 2, feriadosVigentes: feriados);
+        Assert.True(ros.EsExito);
+
+        var limiteSinFeriado = ReporteRos.CalcularFechaLimiteEnvio(viernes, 2).Valor;
+        var limiteConFeriado = ReporteRos.CalcularFechaLimiteEnvio(viernes, 2, feriados).Valor;
+        Assert.Equal(new DateOnly(2026, 4, 7), limiteSinFeriado);
+        Assert.Equal(new DateOnly(2026, 4, 8), limiteConFeriado);
     }
 
     private static (SICAFIN.Dominio.Credito.Credito Credito, SegmentoCredito Segmento) CrearCreditoConcedido(
