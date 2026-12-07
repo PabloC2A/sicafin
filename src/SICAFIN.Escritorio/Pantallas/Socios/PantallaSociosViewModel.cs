@@ -1,0 +1,258 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
+using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.D3;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Registra personas, consulta sus fichas y actualiza sus contactos (SCRUM-39).</summary>
+public sealed partial class PantallaSociosViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
+{
+    private Busca? _busquedaActual;
+    private Busca? _busquedaPendiente;
+    private int _generacion;
+
+    /// <inheritdoc />
+    public string Titulo => "Personas y contactos";
+
+    /// <inheritdoc />
+    public string Modulo => "Socios";
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Permisos { get; } = ["d3.registrar_persona"];
+
+    internal override string RolRequerido => "SECRETARIO";
+
+    public IReadOnlyList<Opcion> TiposIdentificacion { get; } =
+        [new("C", "Cédula"), new("R", "RUC"), new("P", "Pasaporte"), new("F", "Refugiado")];
+
+    public IReadOnlyList<Opcion> TiposContacto { get; } =
+        [new("CELULAR", "Celular"), new("FIJO", "Teléfono fijo"), new("EMAIL", "Correo electrónico")];
+
+    [ObservableProperty]
+    public partial Opcion? TipoIdentificacion { get; set; }
+
+    [ObservableProperty]
+    public partial string Identificacion { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayPersona), nameof(NombrePersona))]
+    public partial PersonaResumen? Persona { get; private set; }
+
+    public bool HayPersona => Persona is not null;
+
+    public string NombrePersona => Persona is { } p
+        ? (string.IsNullOrWhiteSpace(p.RazonSocial) ? $"{p.Nombres} {p.Apellidos}".Trim() : p.RazonSocial)
+        : string.Empty;
+
+    [ObservableProperty]
+    public partial ContactoPersonaResumen? ContactoSeleccionado { get; set; }
+
+    [ObservableProperty]
+    public partial Opcion? TipoContacto { get; set; }
+
+    [ObservableProperty]
+    public partial string Valor { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool Principal { get; set; }
+
+    partial void OnTipoIdentificacionChanged(Opcion? value) => LimpiarResultado();
+
+    partial void OnIdentificacionChanged(string value) => LimpiarResultado();
+
+    partial void OnContactoSeleccionadoChanged(ContactoPersonaResumen? value)
+    {
+        TipoContacto = TiposContacto.FirstOrDefault(t => t.Codigo == value?.Tipo);
+        Valor = value?.Valor ?? string.Empty;
+        Principal = value?.Principal ?? false;
+    }
+
+    [RelayCommand]
+    private void NuevoContacto()
+    {
+        ContactoSeleccionado = null;
+        OnContactoSeleccionadoChanged(null);
+    }
+
+    [RelayCommand]
+    private async Task BuscarAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        LimpiarResultado();
+        Mensaje = null;
+        if (TipoIdentificacion is not { } tipo || string.IsNullOrWhiteSpace(Identificacion))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Seleccione el tipo e ingrese el número de identificación.");
+            return;
+        }
+
+        Ocupado = true;
+        try
+        {
+            await ConsultarAsync(new Busca(tipo.Codigo, Identificacion.Trim()), _generacion, ct);
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task GuardarContactoAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || Persona is not { } persona || _busquedaActual is not { } busqueda)
+        {
+            return;
+        }
+
+        if (TipoContacto is not { } tipo || string.IsNullOrWhiteSpace(Valor))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Seleccione el tipo de contacto e ingrese su valor.");
+            return;
+        }
+
+        var solicitud = new ActualizarContactosPersonaSolicitud
+        {
+            PersonaId = persona.PersonaId,
+            Contactos =
+            {
+                new ContactoPersonaEntrada
+                {
+                    ContactoId = ContactoSeleccionado?.ContactoId ?? string.Empty,
+                    Tipo = tipo.Codigo,
+                    Valor = Valor.Trim(),
+                    Principal = Principal,
+                },
+            },
+        };
+
+        var confirmada = false;
+        var generacion = _generacion;
+        await EjecutarEscrituraAsync(
+            "D3.ActualizarContactosPersona",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>().ActualizarContactosPersonaAsync(
+                    solicitud, deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            r => r.Exito ? null : r.Error ?? new Error { Mensaje = "No se pudo guardar el contacto." },
+            _ => confirmada = true, ct, () => _busquedaPendiente = busqueda);
+
+        if (Canal.ComandoPendienteId is null)
+        {
+            _busquedaPendiente = null;
+        }
+
+        if (confirmada && generacion == _generacion)
+        {
+            Ocupado = true;
+            try
+            {
+                await RecargarConfirmadaAsync(busqueda, ct);
+            }
+            finally
+            {
+                Ocupado = false;
+            }
+        }
+    }
+
+    protected override Task AlConfirmarVerificacionAsync(CancellationToken ct) =>
+        _altaPendiente is { } alta ? RecargarAltaConfirmadaAsync(alta, ct)
+        : _busquedaPendiente is { } busqueda ? RecargarConfirmadaAsync(busqueda, ct) : Task.CompletedTask;
+
+    protected override void AlCambiarUsuario()
+    {
+        _generacion++;
+        if (Canal.ComandoPendienteId is null)
+        {
+            _busquedaPendiente = null;
+            _altaPendiente = null;
+        }
+    }
+
+    protected override void AlLiberar() => _generacion++;
+
+    protected override void LimpiarFormulario()
+    {
+        AltaPersona = null;
+        TipoIdentificacion = null;
+        Identificacion = string.Empty;
+        LimpiarResultado();
+    }
+
+    private void LimpiarResultado()
+    {
+        NuevoContacto();
+        Persona = null;
+        _busquedaActual = null;
+    }
+
+    private async Task RecargarConfirmadaAsync(Busca busqueda, CancellationToken ct)
+    {
+        _busquedaPendiente = null;
+        LimpiarResultado();
+        TipoIdentificacion = TiposIdentificacion.First(t => t.Codigo == busqueda.Tipo);
+        Identificacion = busqueda.Numero;
+        Mensaje = null;
+        var generacion = _generacion;
+        await ConsultarAsync(busqueda, generacion, ct);
+        if (generacion == _generacion)
+        {
+            PublicarAviso(TipoMensaje == TipoNotificacion.Error ? TipoNotificacion.Advertencia : TipoNotificacion.Exito,
+                Mensaje is null ? "Contacto guardado." : $"Contacto guardado. {Mensaje}");
+        }
+    }
+
+    private async Task ConsultarAsync(Busca busqueda, int generacion, CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>().BuscarPersonaAsync(
+                new BuscarPersonaSolicitud { Identificacion = busqueda.Numero, TipoIdentificacion = busqueda.Tipo },
+                deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync;
+            if (generacion != _generacion)
+            {
+                return;
+            }
+
+            if (!respuesta.Exito)
+            {
+                PublicarAviso(TipoNotificacion.Error, respuesta.Error?.Mensaje ?? "No se pudo consultar a la persona.", respuesta.Error?.Codigo);
+                NotificarErrorSesion(respuesta.Error?.Codigo);
+            }
+            else if (!respuesta.Encontrada || respuesta.Persona is null)
+            {
+                Mensaje = "No encontramos una persona con esa identificación.";
+            }
+            else
+            {
+                Persona = respuesta.Persona;
+                _busquedaActual = busqueda;
+            }
+        }
+        catch (RpcException error)
+        {
+            if (generacion == _generacion)
+            {
+                PublicarAviso(TipoNotificacion.Error, "No se pudo consultar a la persona. Compruebe la conexión e intente nuevamente.");
+                NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
+            }
+        }
+    }
+
+    public sealed record Opcion(string Codigo, string Etiqueta);
+
+    private sealed record Busca(string Tipo, string Numero);
+}

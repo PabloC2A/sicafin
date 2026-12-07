@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Controles.Diseno.BarraFiltros"
              x:Name="Raiz">
   <Border Classes="tarjeta" Padding="14,12">
@@ -40,7 +41,7 @@
                   CommandParameter="{Binding #Raiz.TextoBusqueda}"
                   ToolTip.Tip="Consultar con los criterios seleccionados">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Buscar}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+              <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.Buscar}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                         Width="16"
                         Height="16"
                         Foreground="{DynamicResource ColorPrimario}" />
@@ -55,7 +56,7 @@
                   Command="{Binding #Raiz.ComandoLimpiar}"
                   ToolTip.Tip="Limpiar filtros">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.LimpiarFiltro}, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+              <PathIcon Data="{Binding Source={x:Static prim:IconoSicafin.LimpiarFiltro}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                         Width="16"
                         Height="16"
                         Foreground="{DynamicResource ColorPrimario}" />

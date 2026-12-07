@@ -56,6 +56,8 @@
 
       <!-- Superficie de marca y barra superior -->
       <SolidColorBrush x:Key="ColorSuperficieMarca" Color="#1B4965" />
+      <SolidColorBrush x:Key="ColorVeloModal" Color="#80000000" />
+      <SolidColorBrush x:Key="ColorVeloClaro" Color="#4D000000" />
       <SolidColorBrush x:Key="ColorSobrePrimarioAtenuado" Color="#A9BCC8" />
       <SolidColorBrush x:Key="ColorSobrePrimarioFuerte" Color="#F2FFFFFF" />
       <SolidColorBrush x:Key="ColorSobrePrimarioHover" Color="#26FFFFFF" />

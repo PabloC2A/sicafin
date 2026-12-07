@@ -62,6 +62,10 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                 idTexto = pantalla.Mensaje!["Rol creado. Identificador: ".Length..];
                 Assert.True(Guid.TryParseExact(idTexto, "D", out var rolId));
                 Assert.NotEqual(Guid.Empty, rolId);
+                var fila = Assert.Single(pantalla.RolesVisibles);
+                Assert.Equal(idTexto, fila.RolId);
+                Assert.Equal(nombreRol, fila.Nombre);
+                Assert.Equal($"{permiso} ({tope} ct)", Assert.Single(fila.Permisos));
             });
 
             Assert.Equal(nombreRol, await cn.ExecuteScalarAsync<string>(
@@ -464,6 +468,13 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             Assert.NotEqual(Guid.Empty, usuarioId);
             Assert.Equal($"Usuario creado. Identificador: {idAlta}", pantalla.Mensaje);
             Assert.Empty(pantalla.ContraseniaInicial);
+            var fila = Assert.Single(pantalla.PaginadorUsuarios.Elementos);
+            Assert.Equal(idAlta, fila.UsuarioId);
+            Assert.Equal("usuario.aceptacion", fila.Codigo);
+            Assert.Null(fila.Nombres);
+            Assert.Null(fila.UltimoAcceso);
+            Assert.Equal(RolCajeroId, fila.Rol);
+            Assert.Equal("Activo", fila.Estado);
 
             await SesionAvalonia.EjecutarAsync(() =>
             {
@@ -623,6 +634,10 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                 await pantalla.RegistrarCommand.ExecuteAsync(null);
                 Assert.StartsWith("Suplencia registrada por ", pantalla.Mensaje);
                 var suplenciaId = pantalla.SuplenciaId;
+                var fila = Assert.Single(pantalla.PaginadorSuplencias.Elementos);
+                Assert.Equal(suplenciaId, fila.SuplenciaId);
+                Assert.Equal("2026-11-30 al 2026-12-18", fila.Periodo);
+                Assert.Equal("Vigente", fila.Estado);
                 Assert.True(Guid.TryParseExact(suplenciaId, "D", out var id));
                 Assert.NotEqual(Guid.Empty, id);
                 using var verificacion = fabrica.Abrir();
@@ -643,6 +658,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                     principal.ManejarErrorSesion("E-SEG-SESION");
                     Assert.False(pantalla.PuedeRegistrar);
                     Assert.False(pantalla.PuedeCerrar);
+                    Assert.Empty(pantalla.PaginadorSuplencias.Elementos);
                     var admin = await EntrarDesdeMenuAsync(principal, "admin.suplencia", clave);
                     Assert.Contains("ADMINISTRADOR_SISTEMA", admin.Roles);
                     Assert.Same(pantalla, Assert.Single(principal.Pantallas.OfType<PantallaSuplenciaViewModel>()));
@@ -657,6 +673,10 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                 pantalla.FechaCierre = new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero);
                 await pantalla.CerrarCommand.ExecuteAsync(null);
                 Assert.Equal("Suplencia finalizada. Fecha de cierre: 2026-12-03", pantalla.Mensaje);
+                if (!cierrePorAdministrador)
+                {
+                    Assert.Equal("Finalizada", Assert.Single(pantalla.PaginadorSuplencias.Elementos).Estado);
+                }
                 Assert.Equal(1L, await verificacion.ExecuteScalarAsync<long>("""
                     SELECT count(*) FROM aud_suplencia_rol WHERE suplencia_rol_id = @id AND estado = 'FINALIZADA'
                         AND fecha_cierre = '2026-12-03' AND cerrado_por = @actor;

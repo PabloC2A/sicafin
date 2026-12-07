@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:d13="using:SICAFIN.Contratos.D13"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaCatalogosExternos"
+             x:DataType="pan:PantallaCatalogosExternosViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Catálogos externos"
+                               RutaNavegacion="Inicio › Administración › Sistema › Catálogos › Catálogos externos"
+                               Subtitulo="Consulte catálogos por ente o registre una tabla de referencia.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button x:Name="NuevaReferencia" Classes="boton-primario" Command="{Binding NuevaReferenciaCommand}"
+                  IsEnabled="{Binding PuedeEditar}">
+            <prim:EtiquetaIcono Icono="Plus" Texto="Registrar tabla de referencia" TamanoIcono="16" />
+          </Button>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Filtrar por ente" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Deje el código vacío para ver todos los catálogos."
+                     Classes="texto-secundario" TextWrapping="Wrap" />
+          <DockPanel LastChildFill="True">
+            <Button x:Name="ConsultarCatalogos" DockPanel.Dock="Right" Margin="12,0,0,0"
+                    Classes="boton-primario" Content="Consultar catálogos" Command="{Binding ConsultarCommand}" />
+            <TextBox x:Name="CodigoEnte" MaxLength="200" Text="{Binding CodigoEnte, Mode=TwoWay}"
+                     PlaceholderText="Código del ente, por ejemplo SEPS" AutomationProperties.Name="Código del ente" />
+          </DockPanel>
+        </StackPanel>
+      </Border>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <prim:EstadoVacio Icono="BandejaVacia" Titulo="Sin resultados para mostrar"
+                        Mensaje="Consulte los catálogos registrados o cambie el filtro por ente."
+                        MostrarAccion="False" IsVisible="{Binding !Catalogos.Count}" />
+      <Border Classes="tarjeta" IsVisible="{Binding Catalogos.Count}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Catálogos registrados" Classes="encabezado-tarjeta" />
+          <tablas:TablaEstandar AnchoMinimoContenido="700">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="*,*,90,100,140" ColumnSpacing="12">
+                <TextBlock Text="CATÁLOGO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="ENTE" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="NÚMERO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="VERSIÓN" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="4" Text="VIGENTE DESDE" Classes="encabezado-lista-entidad" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ItemsControl ItemsSource="{Binding PaginadorCatalogos.Elementos}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="d13:CatalogoExternoDatosContrato">
+                    <Border Classes="fila-datos">
+                      <Grid ColumnDefinitions="*,*,90,100,140" ColumnSpacing="12">
+                        <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding EnteNombre}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding Numero}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding VersionFuente}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding VigenteDesde}" VerticalAlignment="Center" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie>
+              <tablas:PaginacionControl DataContext="{Binding PaginadorCatalogos}" />
+            </tablas:TablaEstandar.Pie>
+          </tablas:TablaEstandar>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

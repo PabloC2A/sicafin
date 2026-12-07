@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Controles.Tarjetas.TarjetaKpi"
              x:Name="Raiz">
   <Border Classes="tarjeta-kpi">
@@ -17,7 +18,7 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MinHeight="36">
-          <PathIcon Data="{Binding #Raiz.Icono, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+          <PathIcon Data="{Binding #Raiz.Icono, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                     IsVisible="{Binding #Raiz.Icono, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static prim:IconoSicafin.Ninguno}}"
                     Width="18"
                     Height="18"

@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaCargarCatalogo"
+             x:DataType="pan:PantallaCargarCatalogoViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Cargar catálogo externo"
+                             RutaNavegacion="Inicio › Administración › Sistema › Catálogos › Cargar catálogo externo"
+                             Subtitulo="Registre los valores y las homologaciones de una versión del catálogo." />
+    <StackPanel DockPanel.Dock="Bottom" Margin="24,8,24,16" Spacing="8">
+      <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                           IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <CheckBox x:Name="ConfirmarCarga" IsChecked="{Binding Confirmada, Mode=TwoWay}" IsEnabled="{Binding PuedeEditar}"
+                Content="Revisé los datos y confirmo la carga." />
+      <Button x:Name="EnviarCarga" Classes="boton-primario" HorizontalAlignment="Left"
+              Content="Cargar y verificar" Command="{Binding CargarCommand}">
+        <Button.IsEnabled>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="Confirmada" />
+            <Binding Path="PuedeEditar" />
+          </MultiBinding>
+        </Button.IsEnabled>
+      </Button>
+    </StackPanel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="24,0,24,12" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Datos del catálogo" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Use el manual técnico del ente. Los valores y las homologaciones se guardan juntos si la verificación pasa."
+                       TextWrapping="Wrap" />
+            <TextBlock Text="Si el ente, el número y la versión ya existen, se agregan filas; no se reemplazan el nombre ni la vigencia inicial."
+                       TextWrapping="Wrap" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2"
+                                           ColumnSpacing="12" RowSpacing="8">
+              <StackPanel>
+                <TextBlock Text="Código del ente" />
+                <TextBox x:Name="EnteCodigo" MaxLength="200" Text="{Binding EnteCodigo, Mode=TwoWay}" AutomationProperties.Name="Código del ente" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Nombre del ente" />
+                <TextBox x:Name="EnteNombre" Text="{Binding EnteNombre, Mode=TwoWay}" AutomationProperties.Name="Nombre del ente" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Número de catálogo" />
+                <TextBox x:Name="Numero" Text="{Binding Numero, Mode=TwoWay}" AutomationProperties.Name="Número de catálogo" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Nombre de catálogo" />
+                <TextBox x:Name="NombreCatalogo" Text="{Binding NombreCatalogo, Mode=TwoWay}" AutomationProperties.Name="Nombre de catálogo" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Versión de fuente" />
+                <TextBox x:Name="VersionFuente" Text="{Binding VersionFuente, Mode=TwoWay}" AutomationProperties.Name="Versión de fuente" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Vigente desde" />
+                <form:CampoFecha x:Name="VigenteDesde"
+                             SelectedDate="{Binding VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Vigente desde" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Valores y homologaciones" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Pegue filas sin encabezado, con columnas separadas por tabulaciones. Use fechas AAAA-MM-DD."
+                       TextWrapping="Wrap" />
+            <StackPanel>
+              <TextBlock Text="Valores: código, descripción, desde, hasta (opcional)" TextWrapping="Wrap" />
+              <TextBox x:Name="Valores" Text="{Binding ValoresTexto, Mode=TwoWay}"
+                       AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="72" MaxHeight="160" AutomationProperties.Name="Valores" />
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Text="Homologaciones: lista interna, valor interno, código externo, desde, hasta (opcional)" TextWrapping="Wrap" />
+              <TextBox x:Name="Homologaciones" Text="{Binding HomologacionesTexto, Mode=TwoWay}"
+                       AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="72" MaxHeight="160" AutomationProperties.Name="Homologaciones" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Verificación previa" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Indique qué traducción se debe comprobar antes de guardar."
+                       Classes="texto-secundario" TextWrapping="Wrap" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2"
+                                           ColumnSpacing="12" RowSpacing="12">
+              <StackPanel>
+                <TextBlock Text="Lista interna" />
+                <TextBox x:Name="ListaVerificacion" Text="{Binding ListaVerificacion, Mode=TwoWay}" AutomationProperties.Name="Lista a verificar" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Valor interno" />
+                <TextBox x:Name="ValorVerificacion" Text="{Binding ValorVerificacion, Mode=TwoWay}" AutomationProperties.Name="Valor a verificar" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Fecha del hecho" />
+                <form:CampoFecha x:Name="FechaVerificacion"
+                             SelectedDate="{Binding FechaVerificacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Fecha del hecho" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

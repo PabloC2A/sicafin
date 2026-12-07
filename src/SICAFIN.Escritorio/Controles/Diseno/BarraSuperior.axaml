@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Escritorio"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Controles.Diseno.BarraSuperior"
              x:DataType="vm:MainWindowViewModel">
   <UserControl.Styles>
@@ -17,6 +18,46 @@
     </Style>
     <Style Selector="Button.barra-herramientas-icono:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource ColorSobrePrimarioHover}" />
+    </Style>
+
+    <Style Selector="Button.barra-herramientas-enlace">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimarioAtenuado}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="8,10" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDenso}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.barra-herramientas-enlace:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ColorSobrePrimarioHover}" />
+    </Style>
+    <Style Selector="Button.barra-herramientas-enlace:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+    </Style>
+    <Style Selector="Button.barra-herramientas-enlace.activo">
+      <Setter Property="Background" Value="{DynamicResource ColorSobrePrimarioHover}" />
+      <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
+    </Style>
+
+    <!-- El velo modal atenúa la barra por sí solo. El bloqueo no cambia su paleta. -->
+    <Style Selector="Button.barra-herramientas-icono:disabled, Button.barra-herramientas-enlace:disabled">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.barra-herramientas-icono:disabled /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.barra-herramientas-enlace:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimarioAtenuado}" />
+    </Style>
+    <Style Selector="Button.barra-herramientas-enlace.activo:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ColorSobrePrimarioHover}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
+      <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
     </Style>
 
     <Style Selector="Menu.menu-barra-superior">
@@ -53,14 +94,14 @@
           MinHeight="64">
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
 
-      <!-- Izquierda: alternar panel lateral + contexto de pantalla activa -->
+      <!-- Izquierda: alternar panel lateral + pestañas de módulos con MenuFlyout (1:1 con Header.axaml). -->
       <Grid Grid.Column="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="4" VerticalAlignment="Center">
         <Button Grid.Column="0"
                 Classes="barra-herramientas-icono"
                 Command="{Binding AlternarBarraLateralCommand}"
                 AutomationProperties.Name="{Binding TextoAlternarBarraLateral}"
                 ToolTip.Tip="{Binding TextoAlternarBarraLateral}">
-          <PathIcon Data="{Binding IconoAlternarBarraLateral, Converter={x:Static prim:IconoAGeometriaConverter.Instancia}}"
+          <PathIcon Data="{Binding IconoAlternarBarraLateral, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                     Width="20" Height="20"
                     Foreground="{DynamicResource ColorSobrePrimario}" />
         </Button>
@@ -71,17 +112,61 @@
                 VerticalAlignment="Center"
                 Margin="8,0" />
 
-        <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
-          <TextBlock Text="{Binding TituloPantallaActiva}"
-                     FontSize="{DynamicResource TamanoTituloTarjeta}"
-                     FontWeight="SemiBold"
-                     Foreground="{DynamicResource ColorSobrePrimario}"
-                     TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding ModuloPantallaActiva}"
-                     FontSize="{DynamicResource TamanoTextoLeyenda}"
-                     Foreground="{DynamicResource ColorSobrePrimarioAtenuado}"
-                     TextTrimming="CharacterEllipsis" />
-        </StackPanel>
+        <ScrollViewer x:Name="DesplazadorModulos"
+                      Grid.Column="2"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Disabled"
+                      VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <Button x:Name="MenuInstitucion"
+                    Classes="barra-herramientas-enlace"
+                    Classes.activo="{Binding EsModuloInstitucion}"
+                    IsVisible="{Binding TieneMenuInstitucion}"
+                    AutomationProperties.Name="Institución"
+                    ToolTip.Tip="Institución">
+              <Button.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="menu-modulo" />
+              </Button.Flyout>
+              <prim:EtiquetaIcono Icono="BankOutline"
+                                  Texto="Institución"
+                                  TamanoIcono="20"
+                                  Separacion="8"
+                                  Negrita="False" />
+            </Button>
+
+            <Button x:Name="MenuContabilidad"
+                    Classes="barra-herramientas-enlace"
+                    Classes.activo="{Binding EsModuloContabilidad}"
+                    IsVisible="{Binding TieneMenuContabilidad}"
+                    AutomationProperties.Name="Contabilidad"
+                    ToolTip.Tip="Contabilidad">
+              <Button.Flyout>
+                <MenuFlyout Placement="Bottom" FlyoutPresenterClasses="menu-modulo" />
+              </Button.Flyout>
+              <prim:EtiquetaIcono Icono="Calculator"
+                                  Texto="Contabilidad"
+                                  TamanoIcono="20"
+                                  Separacion="8"
+                                  Negrita="False" />
+            </Button>
+
+            <Button x:Name="MenuAdministracion"
+                    Classes="barra-herramientas-enlace"
+                    Classes.activo="{Binding EsModuloAdministracion}"
+                    IsVisible="{Binding TieneMenuAdministracion}"
+                    AutomationProperties.Name="Administración"
+                    ToolTip.Tip="Administración">
+              <Button.Flyout>
+                <MenuFlyout Placement="Bottom" FlyoutPresenterClasses="menu-modulo" />
+              </Button.Flyout>
+              <prim:EtiquetaIcono Icono="CogOutline"
+                                  Texto="Administración"
+                                  TamanoIcono="20"
+                                  Separacion="8"
+                                  Negrita="False" />
+            </Button>
+          </StackPanel>
+        </ScrollViewer>
       </Grid>
 
       <!-- Derecha: menú de ayuda y distintivo del usuario -->

@@ -3,13 +3,19 @@ using System.Collections;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles.Dialogos;
+using SICAFIN.Escritorio.Controles.Diseno;
+using SICAFIN.Escritorio.Controles.Formularios;
+using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
@@ -48,6 +54,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
                 Assert.Contains(ventana.GetVisualDescendants(), v => v.GetType().Name == "PantallaCatalogosExternos");
+                Assert.Contains(ventana.GetVisualDescendants().OfType<EncabezadoPagina>(), c => c.Titulo == "Catálogos externos");
                 var boton = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarCatalogos");
                 var filtro = Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(), c => c.Name == "CodigoEnte");
                 Assert.Equal(200, filtro.MaxLength);
@@ -59,11 +66,26 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Assert.Contains("Superintendencia de Economía Popular y Solidaria", Textos(ventana));
                 Assert.Contains("2026.11", Textos(ventana));
                 Assert.Contains("2026-11-28", Textos(ventana));
+                var tabla = Assert.Single(ventana.GetVisualDescendants().OfType<TablaEstandar>());
+                var filas = Assert.IsType<ItemsControl>(tabla.Filas);
+                var pie = Assert.IsType<PaginacionControl>(tabla.Pie);
+                var paginador = Assert.IsAssignableFrom<IPaginable>(pie.DataContext);
+                Assert.Equal(8, filas.ItemCount);
+                Assert.Equal(9, paginador.TotalRegistros);
+                Assert.Equal(2, paginador.TotalPaginas);
+                Assert.DoesNotContain("Catálogo de prueba 9", Textos(ventana));
+                paginador.PaginaSiguienteCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(1, filas.ItemCount);
+                Assert.Contains("Catálogo de prueba 9", Textos(ventana));
+                Assert.DoesNotContain("Destinos de crédito", Textos(ventana));
 
                 filtro.Text = " BCE ";
                 transporte.Salida = "vacio";
                 await consultar.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
+                Assert.Equal(1, paginador.PaginaActual);
+                Assert.Equal(0, filas.ItemCount);
                 Assert.Contains("No encontramos catálogos para el ente indicado.", Textos(ventana));
                 Assert.DoesNotContain("Destinos de crédito", Textos(ventana));
 
@@ -104,18 +126,20 @@ public sealed class CatalogosExternosEscritorioPruebas
             {
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
-                var controles = ventana.GetVisualDescendants().OfType<TextBox>().ToDictionary(c => c.Name!);
+                var controles = ventana.GetVisualDescendants().OfType<TextBox>()
+                    .Where(c => c.Name is { } nombre && !nombre.StartsWith("PART_", StringComparison.Ordinal))
+                    .ToDictionary(c => c.Name!);
                 controles["EnteCodigo"].Text = "SEPS";
                 controles["EnteNombre"].Text = "Ente de prueba";
                 controles["Numero"].Text = "018";
                 controles["NombreCatalogo"].Text = "Destinos de crédito";
                 controles["VersionFuente"].Text = "2026.11";
-                controles["VigenteDesde"].Text = "2026-11-28";
+                FijarFecha(ventana, "VigenteDesde", new DateTime(2026, 11, 28));
                 controles["Valores"].Text = "001\tProductivo\t2026-11-28";
                 controles["Homologaciones"].Text = "DESTINOS\tP\t001\t2026-11-28";
                 controles["ListaVerificacion"].Text = "DESTINOS";
                 controles["ValorVerificacion"].Text = "P";
-                controles["FechaVerificacion"].Text = "2026-11-29";
+                FijarFecha(ventana, "FechaVerificacion", new DateTime(2026, 11, 29));
                 var confirmar = Assert.Single(ventana.GetVisualDescendants().OfType<CheckBox>(), c => c.Name == "ConfirmarCarga");
                 var enviar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Assert.Single(
                     ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "EnviarCarga").Command);
@@ -164,18 +188,21 @@ public sealed class CatalogosExternosEscritorioPruebas
             using var composicion = new Composicion(transporte);
             await EntrarAsync(composicion);
             var modelo = composicion.ModeloPrincipal;
-            modelo.AbrirPantallaCommand.Execute(Assert.Single(modelo.Pantallas, p => p.Titulo == "Consultar traducción de códigos"));
+            var pantalla = Assert.Single(modelo.Pantallas.OfType<PantallaConsultarTraduccionViewModel>());
+            modelo.AbrirPantallaCommand.Execute(pantalla);
             var ventana = composicion.CrearVentanaPrincipal();
             try
             {
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
-                var controles = ventana.GetVisualDescendants().OfType<TextBox>().ToDictionary(c => c.Name!);
+                var controles = ventana.GetVisualDescendants().OfType<TextBox>()
+                    .Where(c => c.Name is { } nombre && !nombre.StartsWith("PART_", StringComparison.Ordinal))
+                    .ToDictionary(c => c.Name!);
                 var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Assert.Single(
                     ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarTraduccion").Command);
                 controles["ListaInterna"].Text = " DESTINOS ";
                 controles["ValorInterno"].Text = "P";
-                controles["FechaHecho"].Text = "2026-02-30";
+                pantalla.FechaHecho = "2026-02-30";
                 Assert.Equal(200, controles["CodigoEnte"].MaxLength);
                 controles["CodigoEnte"].Text = " SEPS ";
                 controles["NumeroCatalogo"].Text = "018";
@@ -185,13 +212,13 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Assert.Empty(transporte.FechasTraduccion);
                 Assert.Contains("Ingrese la fecha del hecho en formato AAAA-MM-DD.", Textos(ventana));
 
-                controles["FechaHecho"].Text = "2026-11-29";
+                FijarFecha(ventana, "FechaHecho", new DateTime(2026, 11, 29));
                 await consultar.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Contains("001", Textos(ventana));
                 Assert.Contains("Crédito productivo", Textos(ventana));
 
-                controles["FechaHecho"].Text = "2026-11-27";
+                FijarFecha(ventana, "FechaHecho", new DateTime(2026, 11, 27));
                 Dispatcher.UIThread.RunJobs();
                 Assert.DoesNotContain("001", Textos(ventana));
                 await consultar.ExecuteAsync(null);
@@ -216,6 +243,13 @@ public sealed class CatalogosExternosEscritorioPruebas
         });
 
 
+    private static void FijarFecha(Window ventana, string nombre, DateTime fecha)
+    {
+        var campo = Assert.Single(ventana.GetVisualDescendants().OfType<CampoFecha>(), c => c.Name == nombre);
+        campo.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, fecha);
+        Dispatcher.UIThread.RunJobs();
+    }
+
     private static string?[] Textos(Window ventana) =>
         [.. ventana.GetVisualDescendants().OfType<TextBlock>().Select(c => c.Text),
          .. ventana.GetVisualDescendants().OfType<SelectableTextBlock>().Select(c => c.Text)];
@@ -229,6 +263,104 @@ public sealed class CatalogosExternosEscritorioPruebas
         Assert.True(composicion.ModeloPrincipal.EstaAutenticado, acceso.MensajeError);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [Trait("Criterio", "SCRUM-36/CA-2")]
+    public Task Referencia_RegistraUnaSolaRamaYVerificaElIdentificadorOriginal(bool politica, bool recuperar) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new Transporte("ADMINISTRADOR_SISTEMA", true) { RecuperarReferencia = recuperar };
+            using var composicion = new Composicion(transporte);
+            await EntrarAsync(composicion);
+            var modelo = composicion.ModeloPrincipal;
+            var pantalla = Assert.IsType<PantallaCatalogosExternosViewModel>(
+                Assert.Single(modelo.Pantallas, p => p.Titulo == "Catálogos externos"));
+            modelo.AbrirPantallaCommand.Execute(pantalla);
+            var ventana = composicion.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                T Visible<T>(string nombre) where T : Control => Assert.Single(
+                    ventana.GetVisualDescendants().OfType<T>(), c => c.Name == nombre && c.IsEffectivelyVisible);
+                Visible<Button>("NuevaReferencia").Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(Visible<CapaDialogo>("ModalReferencia").Lateral);
+                Assert.False(Visible<Button>("MenuAdministracion").IsEffectivelyEnabled);
+                Visible<ComboBox>("TipoReferencia").SelectedIndex = politica ? 1 : 0;
+                Dispatcher.UIThread.RunJobs();
+                string articulo = Guid.CreateVersion7().ToString("D");
+                if (politica)
+                {
+                    Visible<TextBox>("TipoRegistroReferencia").Text = "Acta de prueba";
+                    Visible<ComboBox>("SoporteReferencia").SelectedIndex = 1;
+                    Visible<TextBox>("EventoReferencia").Text = "Cierre del expediente";
+                    Visible<TextBox>("AniosReferencia").Text = "0";
+                    Visible<TextBox>("ArticuloReferencia").Text = "incorrecto";
+                }
+                else
+                {
+                    Visible<TextBox>("NivelReferencia").Text = "-1";
+                    Visible<TextBox>("NombreReferencia").Text = "Nivel de prueba";
+                    Visible<TextBox>("EjemploReferencia").Text = "Ejemplo sintético";
+                }
+                var confirmar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConfirmarReferencia").Command);
+                await confirmar.ExecuteAsync(null);
+                Assert.Null(transporte.Referencia);
+                if (politica)
+                {
+                    Visible<TextBox>("ArticuloReferencia").Text = articulo;
+                }
+                else
+                {
+                    Visible<TextBox>("NivelReferencia").Text = "0";
+                }
+                await confirmar.ExecuteAsync(null);
+
+                if (recuperar)
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(modelo.PuedeVerificarCaptura);
+                    Assert.False(Visible<Button>("ConfirmarReferencia").IsEffectivelyEnabled);
+                    transporte.ConfirmarRecibo = true;
+                    transporte.IdReferenciaIncorrecto = true;
+                    var verificar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("VerificarReferencia").Command);
+                    await verificar.ExecuteAsync(null);
+                    Assert.True(modelo.PuedeVerificarCaptura);
+                    transporte.IdReferenciaIncorrecto = false;
+                    await verificar.ExecuteAsync(null);
+                    Assert.False(modelo.PuedeVerificarCaptura);
+                }
+                var captura = Assert.IsAssignableFrom<IMessage>(transporte.Referencia);
+                Assert.Equal(1, transporte.EscriturasReferencia);
+                Assert.Equal(politica ? 2 : 1, Convert.ToInt32(Campo(captura, "tipo_tabla"), System.Globalization.CultureInfo.InvariantCulture));
+                if (politica)
+                {
+                    Assert.Null(Campo(captura, "jerarquia"));
+                    var retencion = Assert.IsAssignableFrom<IMessage>(Campo(captura, "politica_retencion"));
+                    Assert.Equal(0, Campo(retencion, "anios"));
+                    Assert.Equal(articulo, Campo(retencion, "articulo_id"));
+                    Assert.Equal(string.Empty, Campo(retencion, "politica_retencion_id"));
+                    Assert.Contains(transporte.PoliticaId, pantalla.Mensaje, StringComparison.Ordinal);
+                }
+                else
+                {
+                    Assert.Null(Campo(captura, "politica_retencion"));
+                    Assert.Equal(0, Campo(Assert.IsAssignableFrom<IMessage>(Campo(captura, "jerarquia")), "nivel"));
+                    Assert.Contains("Nivel: 0", pantalla.Mensaje, StringComparison.Ordinal);
+                }
+                Assert.DoesNotContain(ventana.GetVisualDescendants().OfType<CapaDialogo>(),
+                    c => c.Name == "ModalReferencia" && c.IsEffectivelyVisible);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
     private sealed class Transporte(string rol, bool permiso) : HttpMessageHandler
     {
         public string? Salida { get; set; }
@@ -239,6 +371,11 @@ public sealed class CatalogosExternosEscritorioPruebas
         public bool ConfirmarRecibo { get; set; }
         public int Escrituras { get; private set; }
         private string? _comandoCarga;
+        public bool RecuperarReferencia { get; init; }
+        public int EscriturasReferencia { get; private set; }
+        public bool IdReferenciaIncorrecto { get; set; }
+        public IMessage? Referencia { get; private set; }
+        public string PoliticaId { get; } = Guid.CreateVersion7().ToString("D");
 
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -258,6 +395,11 @@ public sealed class CatalogosExternosEscritorioPruebas
             }
 
             var metodo = request.RequestUri!.Segments[^1];
+            if (metodo == "RegistrarTablaReferencia" || metodo == "ConsultarEstadoComando" && Referencia is not null)
+            {
+                return await ProbarReferenciaAsync(request, metodo, cancellationToken);
+            }
+
             if (metodo is "CargarCatalogoExterno" or "ConsultarEstadoComando")
             {
                 return await ProbarCargaAsync(request, metodo, cancellationToken);
@@ -294,9 +436,76 @@ public sealed class CatalogosExternosEscritorioPruebas
                     ("ente_codigo", "SEPS"), ("ente_nombre", "Superintendencia de Economía Popular y Solidaria"),
                     ("numero", "018"), ("nombre", "Destinos de crédito"), ("version_fuente", "2026.11"),
                     ("vigente_desde", "2026-11-28")));
+
+                for (var fila = 2; fila <= 9; fila++)
+                {
+                    ((IList)Campo(respuesta, "catalogos")).Add(Mensaje("D13.CatalogoExternoDatosContrato",
+                        ("ente_codigo", "SEPS"), ("numero", $"{fila}"), ("nombre", $"Catálogo de prueba {fila}")));
+                }
             }
 
             return Grpc(respuesta);
+        }
+
+        private async Task<HttpResponseMessage> ProbarReferenciaAsync(HttpRequestMessage request, string metodo, CancellationToken ct)
+        {
+            Assert.Equal("sesion-sintetica", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
+            var bytes = await request.Content!.ReadAsByteArrayAsync(ct);
+            if (metodo == "RegistrarTablaReferencia")
+            {
+                EscriturasReferencia++;
+                Referencia = Mensaje("D13.RegistrarTablaReferenciaSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
+                var id = (string)Campo((IMessage)Campo(Referencia, "comando_id"), "valor");
+                Assert.True(Guid.TryParseExact(id, "D", out var comando) && comando.Version == 7);
+                if (RecuperarReferencia)
+                {
+                    return Grpc(Mensaje("D13.RegistrarTablaReferenciaRespuesta"), "2");
+                }
+
+                var respuesta = Mensaje("D13.RegistrarTablaReferenciaRespuesta", ("exito", true),
+                    ("tipo_tabla", Campo(Referencia, "tipo_tabla")));
+                if (Campo(Referencia, "politica_retencion") is IMessage politica)
+                {
+                    var datos = Mensaje("D13.PoliticaRetencionDatosContrato", ("politica_retencion_id", PoliticaId),
+                        ("tipo_registro", Campo(politica, "tipo_registro")), ("soporte", Campo(politica, "soporte")),
+                        ("evento_inicio", Campo(politica, "evento_inicio")), ("anios", Campo(politica, "anios")),
+                        ("articulo_id", Campo(politica, "articulo_id")));
+                    respuesta.Descriptor.FindFieldByName("politica_retencion").Accessor.SetValue(respuesta, datos);
+                }
+                else
+                {
+                    respuesta.Descriptor.FindFieldByName("jerarquia").Accessor.SetValue(respuesta, Campo(Referencia, "jerarquia"));
+                }
+                return Grpc(respuesta);
+            }
+
+            var consulta = Mensaje("Comun.ConsultaEstadoComandoSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
+            var registro = Referencia!;
+            Assert.Equal(Campo(registro, "comando_id"), Campo(consulta, "comando_id"));
+            var retencion = Campo(registro, "politica_retencion") as IMessage;
+            var nivel = Campo(registro, "jerarquia") as IMessage;
+            var json = JsonSerializer.Serialize(new
+            {
+                huella = new string('a', 64),
+                respuesta = new
+                {
+                    tipoTabla = retencion is null ? "JERARQUIA_NORMATIVA" : "POLITICA_RETENCION",
+                    jerarquia = nivel is null ? null : new { nivel = Campo(nivel, "nivel"), nombre = Campo(nivel, "nombre"), ejemplo = Campo(nivel, "ejemplo") },
+                    politicaRetencion = retencion is null ? null : new
+                    {
+                        politicaRetencionId = PoliticaId,
+                        tipoRegistro = Campo(retencion, "tipo_registro"),
+                        soporte = "DIGITAL",
+                        eventoInicio = Campo(retencion, "evento_inicio"),
+                        anios = Campo(retencion, "anios"),
+                        articuloId = Campo(retencion, "articulo_id"),
+                    },
+                },
+            });
+            return Grpc(Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", ConfirmarRecibo),
+                ("operacion", "D13.RegistrarTablaReferencia"),
+                ("registro_id", IdReferenciaIncorrecto ? "1" : retencion is null ? "0" : PoliticaId),
+                ("entidad_tabla", retencion is null ? "reg_jerarquia_normativa" : "aud_politica_retencion"), ("resultado_json", json)));
         }
 
         private async Task<HttpResponseMessage> ProbarCargaAsync(HttpRequestMessage request, string metodo, CancellationToken ct)
