@@ -1,0 +1,458 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.D7;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Resumen agrupado por categoría de riesgo al calificar cartera.</summary>
+public sealed record FilaCategoriaCarteraTabla(
+    string Categoria,
+    int CantidadCreditos,
+    string SaldoTotal,
+    string BaseProvision,
+    string ProvisionRequerida,
+    string ProvisionConstituida);
+
+/// <summary>Renglón del informe de calificación de activos de riesgo.</summary>
+public sealed record FilaLineaInformeRiesgoTabla(
+    int Renglon,
+    string TipoActivo,
+    string Categoria,
+    string Agrupacion,
+    string Saldo,
+    string ProvisionRequerida,
+    string ProvisionConstituida,
+    string AjusteRequerido);
+
+/// <summary>Calificación y provisión de cartera, otros activos e informes trimestrales (D7).</summary>
+public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServicio canal)
+    : PantallaEscrituraViewModel(canal), IPantalla
+{
+    private readonly List<FilaCategoriaCarteraTabla> _categorias = [];
+    private readonly List<FilaLineaInformeRiesgoTabla> _renglones = [];
+
+    /// <inheritdoc />
+    public string Titulo => "Calificación, provisiones e informes";
+
+    /// <inheritdoc />
+    public string Modulo => "Riesgo de cartera";
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Permisos { get; } =
+    [
+        "d7.calificar_y_provisionar_cartera",
+        "d7.calificar_otros_activos_de_riesgo",
+        "d7.elaborar_informe_de_calificacion",
+    ];
+
+    internal override string RolRequerido => "CONTADOR";
+
+    public IReadOnlyList<string> TiposOtroActivo { get; } = ["INVERSION", "CUENTA_POR_COBRAR", "DACION_PAGO", "OTRO"];
+
+    public PaginadorLista<FilaCategoriaCarteraTabla> PaginadorCategorias { get; } = new(8);
+    public PaginadorLista<FilaLineaInformeRiesgoTabla> PaginadorRenglones { get; } = new(8);
+
+    [ObservableProperty] public partial int IndicePestana { get; set; }
+    [ObservableProperty] public partial bool PuedeCalificarCartera { get; private set; } = true;
+    [ObservableProperty] public partial bool PuedeCalificarOtros { get; private set; } = true;
+    [ObservableProperty] public partial bool PuedeInforme { get; private set; } = true;
+
+    // --- Tab 0: Calificar cartera ---
+    [ObservableProperty] public partial string FechaCorteCartera { get; set; } = string.Empty;
+    [ObservableProperty] public partial string GlosaCartera { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenCartera { get; private set; } = string.Empty;
+
+    // --- Tab 1: Otros activos ---
+    [ObservableProperty] public partial string FechaCorteActivo { get; set; } = string.Empty;
+    [ObservableProperty] public partial string TipoActivo { get; set; } = "INVERSION";
+    [ObservableProperty] public partial string CuentaActivoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string SaldoActivoTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string DiasMoraActivoTexto { get; set; } = "0";
+    [ObservableProperty] public partial string FechaExigibilidadActivo { get; set; } = string.Empty;
+    [ObservableProperty] public partial string InversionActivoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string DacionActivoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ReferenciaActivo { get; set; } = string.Empty;
+    [ObservableProperty] public partial string CategoriaCualitativa { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool ExentoActivo { get; set; }
+    [ObservableProperty] public partial string FundamentoActivo { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool TieneProvisionManual { get; set; }
+    [ObservableProperty] public partial string ProvisionManualTexto { get; set; } = "0.00";
+    [ObservableProperty] public partial string ResumenOtroActivo { get; private set; } = string.Empty;
+
+    // --- Tab 2: Informes ---
+    [ObservableProperty] public partial string FechaCorteInforme { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool GenerarAsientoAjuste { get; set; }
+    [ObservableProperty] public partial string GlosaAjusteInforme { get; set; } = string.Empty;
+    [ObservableProperty] public partial string InformeId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FirmadoRepresentanteId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResolucionDirectivoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResolucionControlId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ArchivoInformeId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string AsientoInformeId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string RecomendacionesInforme { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FechaPresentacionInforme { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenInforme { get; private set; } = string.Empty;
+
+    internal void EstablecerAutorizacion(bool puedeCalificarCartera, bool puedeCalificarOtros, bool puedeInforme)
+    {
+        PuedeCalificarCartera = puedeCalificarCartera;
+        PuedeCalificarOtros = puedeCalificarOtros;
+        PuedeInforme = puedeInforme;
+        IndicePestana = puedeCalificarCartera ? 0 : puedeCalificarOtros ? 1 : 2;
+    }
+
+    [RelayCommand]
+    private void PrecargarDesdeSesion()
+    {
+        if (Canal.Operativo.UltimaInversionId is { Length: > 0 } invId)
+        {
+            InversionActivoId = invId;
+        }
+
+        if (Canal.Operativo.UltimoInformeCalificacionId is { Length: > 0 } informeId)
+        {
+            InformeId = informeId;
+        }
+
+        if (Canal.Operativo.UltimoAsientoId is { Length: > 0 } asientoId)
+        {
+            AsientoInformeId = asientoId;
+        }
+    }
+
+    [RelayCommand]
+    private async Task CalificarCarteraAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || !PuedeCalificarCartera)
+        {
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseFechaIso(FechaCorteCartera, out var fecha))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha de corte en formato YYYY-MM-DD.");
+            return;
+        }
+
+        var solicitud = new CalificarCarteraSolicitud
+        {
+            FechaCorte = fecha,
+            Glosa = GlosaCartera.Trim(),
+        };
+
+        await EjecutarEscrituraAsync(
+            "D7.CalificarCartera",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioRiesgoYProvisiones.ServicioRiesgoYProvisionesClient>()
+                    .CalificarCarteraAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito && r.Calificacion is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo calificar la cartera." },
+            r =>
+            {
+                var c = r.Calificacion!;
+                Canal.Operativo.UltimoPeriodoContableId = c.PeriodoContableId;
+                if (!string.IsNullOrWhiteSpace(c.AsientoId))
+                {
+                    Canal.Operativo.UltimoAsientoId = c.AsientoId;
+                }
+
+                _categorias.Clear();
+                foreach (var cat in c.ResumenPorCategoria)
+                {
+                    _categorias.Add(new FilaCategoriaCarteraTabla(
+                        cat.Categoria,
+                        cat.CantidadCreditos,
+                        FormatosOperativos.FormatearDolares(cat.SaldoTotal?.Centavos ?? 0),
+                        FormatosOperativos.FormatearDolares(cat.BaseProvision?.Centavos ?? 0),
+                        FormatosOperativos.FormatearDolares(cat.ProvisionRequerida?.Centavos ?? 0),
+                        FormatosOperativos.FormatearDolares(cat.ProvisionConstituida?.Centavos ?? 0)));
+                }
+
+                PaginadorCategorias.RefrescarFuente(_categorias);
+                ResumenCartera =
+                    $"Corte {c.FechaCorte} · Créditos: {c.TotalCreditosCalificados} · Saldo {FormatosOperativos.FormatearDolares(c.SaldoTotal?.Centavos ?? 0)} · " +
+                    $"Requerida {FormatosOperativos.FormatearDolares(c.ProvisionRequeridaTotal?.Centavos ?? 0)} · " +
+                    $"Contabilizada {FormatosOperativos.FormatearDolares(c.ProvisionContabilizada?.Centavos ?? 0)} · Asiento {c.NumeroAsiento}";
+                PublicarAviso(TipoNotificacion.Exito, $"Cartera calificada al {c.FechaCorte}.");
+            },
+            ct);
+    }
+
+    [RelayCommand]
+    private async Task CalificarOtroActivoAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || !PuedeCalificarOtros)
+        {
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseFechaIso(FechaCorteActivo, out var fechaCorte)
+            || !FormatosOperativos.TryParseUuid(CuentaActivoId, out var cuentaId)
+            || !FormatosOperativos.TryParseCentavos(SaldoActivoTexto, out var saldoCentavos)
+            || !FormatosOperativos.TryParseEntero(DiasMoraActivoTexto, 0, 10_000, out var diasMora)
+            || !FormatosOperativos.TryParseFechaIsoOpcional(FechaExigibilidadActivo, out var fechaExig)
+            || !FormatosOperativos.TryParseUuidOpcional(InversionActivoId, out var invId)
+            || !FormatosOperativos.TryParseUuidOpcional(DacionActivoId, out var dacionId)
+            || !FormatosOperativos.TryParseCentavos(ProvisionManualTexto, out var provisionManualCentavos, permitirCero: true))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Verifique fecha de corte, cuenta contable, saldo positivo, días de mora y UUIDs opcionales.");
+            return;
+        }
+
+        var solicitud = new CalificarOtroActivoSolicitud
+        {
+            FechaCorte = fechaCorte,
+            TipoActivo = string.IsNullOrWhiteSpace(TipoActivo) ? "INVERSION" : TipoActivo,
+            CuentaContableId = cuentaId.ToString("D"),
+            Saldo = new Dinero { Centavos = saldoCentavos },
+            DiasMora = diasMora,
+            FechaExigibilidad = fechaExig,
+            InversionId = invId,
+            DacionId = dacionId,
+            Referencia = ReferenciaActivo.Trim(),
+            CategoriaCualitativa = CategoriaCualitativa.Trim(),
+            Exento = ExentoActivo,
+            Fundamento = FundamentoActivo.Trim(),
+            TieneProvisionManual = TieneProvisionManual,
+            ProvisionConstituidaManual = new Dinero { Centavos = TieneProvisionManual ? provisionManualCentavos : 0 },
+        };
+
+        await EjecutarEscrituraAsync(
+            "D7.CalificarOtroActivo",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioRiesgoYProvisiones.ServicioRiesgoYProvisionesClient>()
+                    .CalificarOtroActivoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito && r.Calificacion is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo calificar el activo." },
+            r =>
+            {
+                var c = r.Calificacion!;
+                Canal.Operativo.UltimoPeriodoContableId = c.PeriodoContableId;
+                ResumenOtroActivo =
+                    $"Calificación {c.CalificacionActivoId} ({c.TipoActivo}) · Categoría {c.Categoria} · " +
+                    $"Requerida {FormatosOperativos.FormatearDolares(c.ProvisionRequerida?.Centavos ?? 0)} · " +
+                    $"Constituida {FormatosOperativos.FormatearDolares(c.ProvisionConstituida?.Centavos ?? 0)} · " +
+                    $"Candidata castigo: {(c.CandidataACastigo ? "Sí" : "No")}";
+                PublicarAviso(TipoNotificacion.Exito, $"Activo calificado en categoría {c.Categoria}.");
+            },
+            ct);
+    }
+
+    [RelayCommand]
+    private async Task ElaborarInformeAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || !PuedeInforme)
+        {
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseFechaIso(FechaCorteInforme, out var fecha))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha de corte del informe en formato YYYY-MM-DD.");
+            return;
+        }
+
+        var solicitud = new ElaborarInformeCalificacionSolicitud
+        {
+            FechaCorte = fecha,
+            GenerarAsientoAjuste = GenerarAsientoAjuste,
+            GlosaAjuste = GlosaAjusteInforme.Trim(),
+        };
+
+        await EjecutarEscrituraAsync(
+            "D7.ElaborarInformeCalificacion",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioRiesgoYProvisiones.ServicioRiesgoYProvisionesClient>()
+                    .ElaborarInformeCalificacionAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito && r.Informe is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo elaborar el informe de calificación." },
+            r => CargarInforme(r.Informe!, "Informe de calificación elaborado."),
+            ct);
+    }
+
+    [RelayCommand]
+    private async Task ConsultarInformeAsync(CancellationToken ct)
+    {
+        var infTexto = string.IsNullOrWhiteSpace(InformeId) ? Canal.Operativo.UltimoInformeCalificacionId : InformeId;
+        if (!FormatosOperativos.TryParseUuid(infTexto, out var informeId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del informe de calificación.");
+            return;
+        }
+
+        await EjecutarConsultaAsync(
+            () => UsuarioActualId is not null && !Ocupado && PuedeInforme,
+            async token =>
+            {
+                using var llamada = Canal.Cliente<ServicioRiesgoYProvisiones.ServicioRiesgoYProvisionesClient>()
+                    .ConsultarInformeCalificacionAsync(
+                        new ConsultarInformeCalificacionSolicitud { InformeCalificacionId = informeId.ToString("D") },
+                        deadline: Plazo(),
+                        cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito && r.Informe is not null,
+            static r => r.Error,
+            r => CargarInforme(r.Informe!, "Informe de calificación consultado."),
+            LimpiarInforme,
+            () => _renglones.Count > 0,
+            "No se pudo consultar el informe de calificación.",
+            ct);
+    }
+
+    [RelayCommand]
+    private async Task AprobarInformeAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || !PuedeInforme)
+        {
+            return;
+        }
+
+        var infTexto = string.IsNullOrWhiteSpace(InformeId) ? Canal.Operativo.UltimoInformeCalificacionId : InformeId;
+        if (!FormatosOperativos.TryParseUuid(infTexto, out var informeId)
+            || !FormatosOperativos.TryParseUuid(FirmadoRepresentanteId, out var repId)
+            || !FormatosOperativos.TryParseUuid(ResolucionDirectivoId, out var resDirId)
+            || !FormatosOperativos.TryParseUuid(ResolucionControlId, out var resCtrlId)
+            || !FormatosOperativos.TryParseUuid(ArchivoInformeId, out var archivoId)
+            || !FormatosOperativos.TryParseUuidOpcional(AsientoInformeId, out var asientoId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Complete UUID de informe, representante, resoluciones directivo/control y archivo.");
+            return;
+        }
+
+        var solicitud = new AprobarInformeCalificacionSolicitud
+        {
+            InformeCalificacionId = informeId.ToString("D"),
+            FirmadoRepresentante = repId.ToString("D"),
+            ResolucionDirectivoId = resDirId.ToString("D"),
+            ResolucionControlId = resCtrlId.ToString("D"),
+            ArchivoId = archivoId.ToString("D"),
+            Recomendaciones = RecomendacionesInforme.Trim(),
+            AsientoId = asientoId,
+        };
+
+        await EjecutarEscrituraAsync(
+            "D7.AprobarInformeCalificacion",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioRiesgoYProvisiones.ServicioRiesgoYProvisionesClient>()
+                    .AprobarInformeCalificacionAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito && r.Informe is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo aprobar el informe de calificación." },
+            r => CargarInforme(r.Informe!, "Informe de calificación aprobado."),
+            ct);
+    }
+
+    [RelayCommand]
+    private async Task PresentarInformeAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || !PuedeInforme)
+        {
+            return;
+        }
+
+        var infTexto = string.IsNullOrWhiteSpace(InformeId) ? Canal.Operativo.UltimoInformeCalificacionId : InformeId;
+        if (!FormatosOperativos.TryParseUuid(infTexto, out var informeId)
+            || !FormatosOperativos.TryParseFechaIso(FechaPresentacionInforme, out var fechaPresentacion))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID del informe y fecha de presentación (YYYY-MM-DD).");
+            return;
+        }
+
+        var solicitud = new PresentarInformeCalificacionSolicitud
+        {
+            InformeCalificacionId = informeId.ToString("D"),
+            FechaPresentacion = fechaPresentacion,
+        };
+
+        await EjecutarEscrituraAsync(
+            "D7.PresentarInformeCalificacion",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioRiesgoYProvisiones.ServicioRiesgoYProvisionesClient>()
+                    .PresentarInformeCalificacionAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito && r.Informe is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo registrar la presentación del informe." },
+            r => CargarInforme(r.Informe!, "Presentación del informe registrada."),
+            ct);
+    }
+
+    private void CargarInforme(InformeCalificacionContrato inf, string aviso)
+    {
+        Canal.Operativo.UltimoInformeCalificacionId = inf.InformeCalificacionId;
+        Canal.Operativo.UltimoPeriodoContableId = inf.PeriodoContableId;
+        InformeId = inf.InformeCalificacionId;
+        _renglones.Clear();
+        foreach (var l in inf.Renglones)
+        {
+            _renglones.Add(new FilaLineaInformeRiesgoTabla(
+                l.Renglon,
+                l.TipoActivo,
+                l.Categoria,
+                l.Agrupacion,
+                FormatosOperativos.FormatearDolares(l.Saldo?.Centavos ?? 0),
+                FormatosOperativos.FormatearDolares(l.ProvisionRequerida?.Centavos ?? 0),
+                FormatosOperativos.FormatearDolares(l.ProvisionConstituida?.Centavos ?? 0),
+                FormatosOperativos.FormatearDolares(l.AjusteRequerido?.Centavos ?? 0)));
+        }
+
+        PaginadorRenglones.RefrescarFuente(_renglones);
+        ResumenInforme =
+            $"Informe {inf.InformeCalificacionId} ({inf.Estado}) · Corte {inf.FechaCorte} · " +
+            $"Total ajuste requerido {FormatosOperativos.FormatearDolares(inf.TotalAjusteRequerido?.Centavos ?? 0)}" +
+            (string.IsNullOrWhiteSpace(inf.FechaPresentacion) ? string.Empty : $" · Presentado {inf.FechaPresentacion}");
+        PublicarAviso(TipoNotificacion.Exito, aviso);
+    }
+
+    private void LimpiarInforme()
+    {
+        _renglones.Clear();
+        ResumenInforme = string.Empty;
+        PaginadorRenglones.RefrescarFuente(_renglones);
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        CancelarConsultaActiva(ConsultarInformeCommand);
+    }
+
+    protected override void AlLiberar()
+    {
+        CancelarConsultaActiva(ConsultarInformeCommand);
+        base.AlLiberar();
+    }
+
+    protected override void LimpiarFormulario()
+    {
+        FechaCorteCartera = GlosaCartera = ResumenCartera = FechaCorteActivo = CuentaActivoId =
+            SaldoActivoTexto = FechaExigibilidadActivo = InversionActivoId = DacionActivoId = ReferenciaActivo =
+            CategoriaCualitativa = FundamentoActivo = ResumenOtroActivo = FechaCorteInforme = GlosaAjusteInforme =
+            InformeId = FirmadoRepresentanteId = ResolucionDirectivoId = ResolucionControlId = ArchivoInformeId =
+            AsientoInformeId = RecomendacionesInforme = FechaPresentacionInforme = string.Empty;
+        TipoActivo = "INVERSION";
+        DiasMoraActivoTexto = "0";
+        ProvisionManualTexto = "0.00";
+        ExentoActivo = TieneProvisionManual = GenerarAsientoAjuste = false;
+        _categorias.Clear();
+        PaginadorCategorias.RefrescarFuente(_categorias);
+        LimpiarInforme();
+    }
+}

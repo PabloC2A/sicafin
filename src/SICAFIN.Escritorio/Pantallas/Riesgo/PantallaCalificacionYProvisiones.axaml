@@ -1,0 +1,266 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaCalificacionYProvisiones"
+             x:DataType="pan:PantallaCalificacionYProvisionesViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Calificación, provisiones e informes"
+                             RutaNavegacion="Inicio › Contabilidad › Riesgo de cartera › Calificación, provisiones e informes"
+                             Subtitulo="Califica cartera y otros activos de riesgo, y elabora, aprueba o presenta informes trimestrales de calificación.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo" Margin="0,0,0,12"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+    <TabControl Margin="24,0,24,24" SelectedIndex="{Binding IndicePestana}">
+      <TabItem Header="Calificar cartera" IsVisible="{Binding PuedeCalificarCartera}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Calificar y provisionar cartera al corte" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha de corte (YYYY-MM-DD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding FechaCorteCartera}" MaxLength="10" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Glosa contable (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding GlosaCartera}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Calificar cartera"
+                        Command="{Binding CalificarCarteraCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenCartera}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenCartera, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCategorias.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="100,90,120,120,120,*" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="CATEGORÍA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="CRÉDITOS" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="SALDO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="BASE PROV." Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="REQUERIDA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="CONSTITUIDA" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorCategorias.Elementos}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaCategoriaCarteraTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="100,90,120,120,120,*" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Text="{Binding Categoria}" />
+                              <TextBlock Grid.Column="1" Text="{Binding CantidadCreditos}" />
+                              <TextBlock Grid.Column="2" Text="{Binding SaldoTotal}" />
+                              <TextBlock Grid.Column="3" Text="{Binding BaseProvision}" />
+                              <TextBlock Grid.Column="4" Text="{Binding ProvisionRequerida}" />
+                              <TextBlock Grid.Column="5" Text="{Binding ProvisionConstituida}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorCategorias}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin calificación ejecutada"
+                                  Mensaje="Ejecute la calificación de cartera al corte para ver el resumen por categoría."
+                                  MostrarAccion="False" IsVisible="{Binding PaginadorCategorias.Vacio}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Otros activos" IsVisible="{Binding PuedeCalificarOtros}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Calificar otros activos de riesgo" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha de corte (YYYY-MM-DD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding FechaCorteActivo}" MaxLength="10" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de activo" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposOtroActivo}" SelectedItem="{Binding TipoActivo}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID de cuenta contable" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CuentaActivoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Saldo (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SaldoActivoTexto}" PlaceholderText="0.00" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Días de mora" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DiasMoraActivoTexto}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha exigibilidad (YYYY-MM-DD, opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding FechaExigibilidadActivo}" MaxLength="10" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID inversión (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding InversionActivoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID dación en pago (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DacionActivoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Referencia" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ReferenciaActivo}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Categoría cualitativa (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CategoriaCualitativa}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Provisión manual (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ProvisionManualTexto}" PlaceholderText="0.00" IsEnabled="{Binding TieneProvisionManual}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <CheckBox Content="Activo exento de provisión" IsChecked="{Binding ExentoActivo}" />
+                <CheckBox Content="Usar provisión constituida manual" IsChecked="{Binding TieneProvisionManual}" />
+                <TextBox Text="{Binding FundamentoActivo}" PlaceholderText="Fundamento técnico / normativo" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Calificar otro activo"
+                        Command="{Binding CalificarOtroActivoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenOtroActivo}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenOtroActivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Informes" IsVisible="{Binding PuedeInforme}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Elaborar y consultar informe de calificación" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha de corte (YYYY-MM-DD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding FechaCorteInforme}" MaxLength="10" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Glosa asiento de ajuste (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding GlosaAjusteInforme}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <CheckBox Content="Generar asiento de ajuste automáticamente" IsChecked="{Binding GenerarAsientoAjuste}" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Elaborar informe"
+                        Command="{Binding ElaborarInformeCommand}" />
+
+                <form:CampoBusqueda TextoBusqueda="{Binding InformeId, Mode=TwoWay}" LongitudMaxima="36"
+                                    MarcadorPosicion="UUID del informe de calificación"
+                                    MostrarBotonLimpiar="False"
+                                    AutomationProperties.Name="Consultar informe de calificación"
+                                    ComandoBuscar="{Binding ConsultarInformeCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenInforme}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenInforme, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorRenglones.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="60,120,80,*,110,110,110" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="REN." Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="TIPO ACTIVO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="CAT." Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="AGRUPACIÓN" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="SALDO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="REQUERIDA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="6" Text="AJUSTE" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorRenglones.Elementos}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaLineaInformeRiesgoTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="60,120,80,*,110,110,110" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Text="{Binding Renglon}" />
+                              <TextBlock Grid.Column="1" Text="{Binding TipoActivo}" />
+                              <TextBlock Grid.Column="2" Text="{Binding Categoria}" />
+                              <TextBlock Grid.Column="3" Text="{Binding Agrupacion}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="4" Text="{Binding Saldo}" />
+                              <TextBlock Grid.Column="5" Text="{Binding ProvisionRequerida}" />
+                              <TextBlock Grid.Column="6" Text="{Binding AjusteRequerido}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorRenglones}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <Border IsVisible="{Binding PuedeMostrarEstadoVacioConsulta}">
+                  <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin renglones del informe"
+                                    Mensaje="{Binding MensajeSinFilasConsulta}"
+                                    MostrarAccion="False" IsVisible="{Binding PaginadorRenglones.Vacio}" />
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Aprobar y presentar informe ante SEPS" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID representante firmante" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding FirmadoRepresentanteId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID resolución directivo" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ResolucionDirectivoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID resolución control" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ResolucionControlId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID archivo adjunto" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ArchivoInformeId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID asiento ajuste (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AsientoInformeId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha presentación (YYYY-MM-DD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding FechaPresentacionInforme}" MaxLength="10" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBox Text="{Binding RecomendacionesInforme}" PlaceholderText="Recomendaciones del informe" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="boton-primario" Content="Aprobar informe" Command="{Binding AprobarInformeCommand}" />
+                  <Button Classes="boton-secundario" Content="Presentar ante SEPS" Command="{Binding PresentarInformeCommand}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>
