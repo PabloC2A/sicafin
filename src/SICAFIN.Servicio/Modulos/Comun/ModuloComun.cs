@@ -127,14 +127,18 @@ public sealed partial class ModuloComun : IModuloServicio
             return ActualizadorBase.ConMigraciones(fabrica, scripts, respaldo);
         });
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
-        servicios.TryAddScoped<IConsultasContables, ConsultasContables>();
-        servicios.TryAddSingleton<IExportadorReporte>(_ => new ExportadorReporte());
+        servicios.TryAddScoped<IConsultasContables>(sp => new ConsultasContables(
+            sp.GetRequiredService<ConsultaSql>(),
+            reloj: sp.GetRequiredService<TimeProvider>()));
+        servicios.TryAddSingleton<IExportadorReporte>(sp => new ExportadorReporte(
+            reloj: sp.GetRequiredService<TimeProvider>()));
         servicios.AddScoped(sp => new PresentarReporte(
             sp.GetRequiredService<IConsultasContables>(),
             sp.GetRequiredService<IExportadorReporte>(),
             sp.GetRequiredService<IUnidadDeTrabajo>(),
             sp.GetRequiredService<ISesion>(),
-            sp.GetRequiredService<ISesionUsuarioRepositorio>()));
+            sp.GetRequiredService<ISesionUsuarioRepositorio>(),
+            sp.GetRequiredService<TimeProvider>()));
     }
 
     /// <inheritdoc />

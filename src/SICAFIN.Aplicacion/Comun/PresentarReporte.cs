@@ -42,6 +42,7 @@ public sealed class PresentarReporte
     private readonly IUnidadDeTrabajo? _unidadDeTrabajo;
     private readonly ISesion? _sesion;
     private readonly ISesionUsuarioRepositorio? _sesiones;
+    private readonly TimeProvider _reloj;
 
     /// <summary>Inicializa la secuencia común de presentación y exportación de reportes.</summary>
     public PresentarReporte(
@@ -49,7 +50,8 @@ public sealed class PresentarReporte
         IExportadorReporte exportador,
         IUnidadDeTrabajo? unidadDeTrabajo = null,
         ISesion? sesion = null,
-        ISesionUsuarioRepositorio? sesiones = null)
+        ISesionUsuarioRepositorio? sesiones = null,
+        TimeProvider? reloj = null)
     {
         ArgumentNullException.ThrowIfNull(consultas);
         ArgumentNullException.ThrowIfNull(exportador);
@@ -59,6 +61,7 @@ public sealed class PresentarReporte
         _unidadDeTrabajo = unidadDeTrabajo;
         _sesion = sesion;
         _sesiones = sesiones;
+        _reloj = reloj ?? TimeProvider.System;
     }
 
     /// <summary>Consulta y proyecta el reporte contable solicitado en formato tabular para vista previa.</summary>
@@ -67,6 +70,13 @@ public sealed class PresentarReporte
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(solicitud);
+
+        var hoy = DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+        if (solicitud.FechaCorte > hoy)
+        {
+            return Task.FromResult(Resultado<TablaReporte>.Fallo(
+                Error.Funcional("E-REP-FECHA-FUTURA", "La fecha de corte no puede ser posterior a la fecha actual.")));
+        }
 
         var fechaDesdePorDefecto = new DateOnly(solicitud.FechaCorte.Year, solicitud.FechaCorte.Month, 1);
 
@@ -140,7 +150,9 @@ public sealed class PresentarReporte
     {
         if (_sesion is null || _sesiones is null || _unidadDeTrabajo is null)
         {
-            return Resultado.Exito();
+            return Error.Tecnico(
+                "E-SEG-CONFIGURACION",
+                "El servicio de reportes requiere sesión, repositorio de permisos y unidad de trabajo configurados.");
         }
 
         if (!_sesion.Autenticada ||

@@ -15,12 +15,16 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 using SICAFIN.Infraestructura.Datos.Seguridad;
@@ -56,10 +60,11 @@ public sealed class PresentarReportePruebas : BaseDePrueba
         var ejercicioId = SembrarAsientoYPresupuesto(conexion);
 
         var consultasSql = CrearConsultasSql();
-        var repo = new ConsultasContables(consultasSql);
-        using var exportador = new ExportadorReporte(nombreCaja: "Caja Comunal Andina");
-        var presentar = new PresentarReporte(repo, exportador);
-        var grpc = new ReportesGrpc(presentar);
+        var relojPrueba = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
+        var repo = new ConsultasContables(consultasSql, reloj: relojPrueba);
+        using var exportador = new ExportadorReporte(nombreCaja: "Caja Comunal Andina", reloj: relojPrueba);
+        var presentar = CrearPresentarAutorizadoParaPrueba(repo, exportador, relojPrueba);
+        var grpc = new ReportesGrpc(presentar, relojPrueba);
 
         var balance = await repo.BalanceGeneral(FechaCortePrueba, nivel: 6, ct);
         Assert.True(balance.EsExito);
@@ -144,6 +149,94 @@ public sealed class PresentarReportePruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "SCRUM-147/CA-1")]
+    public async Task PresentarReporte_FailClosedSinAutorizacionYRechazaFechaCorteFutura()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var relojFijo = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
+        using var exportador = new ExportadorReporte(reloj: relojFijo);
+        var stubConsultas = new ConsultasTablaFijaStub(CrearTablaSimple());
+
+        // 1. Fail-closed: *ParaServicio sin dependencias de autorización jamás responde éxito
+        var sinAuth = new PresentarReporte(stubConsultas, exportador, reloj: relojFijo);
+        var respSinAuth = await sinAuth.ConsultarParaServicio(
+            new SolicitudReporteContable(TipoReporteContable.BalanceGeneral, new DateOnly(2026, 11, 26)),
+            ct);
+        Assert.True(respSinAuth.EsFallo);
+        Assert.Equal("E-SEG-CONFIGURACION", respSinAuth.Error?.Codigo);
+
+        using var ms = new MemoryStream();
+        var expSinAuth = await sinAuth.ExportarEnFlujoParaServicio(
+            new SolicitudReporteContable(TipoReporteContable.BalanceGeneral, new DateOnly(2026, 11, 26)),
+            FormatoSalida.Pdf,
+            ms,
+            ct);
+        Assert.True(expSinAuth.EsFallo);
+        Assert.Equal("E-SEG-CONFIGURACION", expSinAuth.Error?.Codigo);
+
+        // 2. Fecha de corte futura rechazada con E-REP-FECHA-FUTURA usando TimeProvider
+        var autorizado = CrearPresentarAutorizadoParaPrueba(stubConsultas, exportador, relojFijo);
+        var fechaFutura = await autorizado.ConsultarParaServicio(
+            new SolicitudReporteContable(TipoReporteContable.BalanceGeneral, new DateOnly(2026, 11, 27)),
+            ct);
+        Assert.True(fechaFutura.EsFallo);
+        Assert.Equal("E-REP-FECHA-FUTURA", fechaFutura.Error?.Codigo);
+    }
+
+    private PresentarReporte CrearPresentarAutorizadoParaPrueba(
+        IConsultasContables consultas,
+        IExportadorReporte exportador,
+        TimeProvider reloj)
+    {
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
+            () => SesionActual.SesionTecnicaSistemaId);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        var uow = new UnidadDeTrabajo(fabrica, new TraductorErrores(), reloj);
+        return new PresentarReporte(
+            consultas,
+            exportador,
+            uow,
+            new SesionAutorizadaPruebaStub(),
+            new SesionPermisosReportesPruebaStub(),
+            reloj);
+    }
+
+    private sealed class SesionAutorizadaPruebaStub : ISesion
+    {
+        public bool Autenticada => true;
+        public Guid? UsuarioId => Guid.Parse("01920000-0000-7000-8000-000000000147");
+        public string? NombreUsuario => "contador.reportes";
+        public Guid? SesionId => Guid.Parse("01920000-0000-7000-8000-000000000148");
+        public IReadOnlyList<string> Roles { get; } = ["CONTADOR"];
+        public bool EsSistema => false;
+
+        public IDisposable AmbitoSistema()
+        {
+            throw new NotImplementedException();
+        }
+    }
+
+    private sealed class SesionPermisosReportesPruebaStub : ISesionUsuarioRepositorio
+    {
+        public Task Insertar(ITransaccionUnidadDeTrabajo transaccion, SesionUsuario sesion, CancellationToken ct = default) =>
+            Task.CompletedTask;
+
+        public Task<int> ContarIntentosFallidosRecientes(ITransaccionUnidadDeTrabajo transaccion, Guid usuarioId, CancellationToken ct = default) =>
+            Task.FromResult(0);
+
+        public Task<RolesYPermisosUsuario> ObtenerRolesYPermisos(ITransaccionUnidadDeTrabajo transaccion, Guid usuarioId, CancellationToken ct = default) =>
+            Task.FromResult(new RolesYPermisosUsuario(
+                ["CONTADOR"],
+                [
+                    "d10.consultar_reportes_contables_basicos",
+                    "d10.consultar_otros_reportes_contables",
+                    "d10.emitir_estados_financieros",
+                    "d8.mantener_plan_de_cuentas_y_matriz_contable",
+                ]));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-147/CA-1")]
     public async Task ExportarReporteGrpc_Supera4MbEnFragmentosDe64KbYReconstruyeSha256()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -156,7 +249,8 @@ public sealed class PresentarReportePruebas : BaseDePrueba
             $"Se esperaba archivo > 4 MB para validar streaming; tamaño real: {archivoDirecto.Valor.Contenido.Length} bytes.");
 
         var stubConsultas = new ConsultasTablaFijaStub(tablaGrande);
-        var grpc = new ReportesGrpc(new PresentarReporte(stubConsultas, exportador));
+        var relojPrueba = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
+        var grpc = new ReportesGrpc(CrearPresentarAutorizadoParaPrueba(stubConsultas, exportador, relojPrueba), relojPrueba);
 
         var (meta, reconstruido, fragmentos) = await InvocarExportarGrpcDetallado(
             grpc,
