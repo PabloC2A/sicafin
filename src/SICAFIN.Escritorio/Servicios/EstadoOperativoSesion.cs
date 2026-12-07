@@ -27,6 +27,29 @@ internal sealed class EstadoOperativoSesion
     public string? UltimaInversionId { get; set; }
     public string? UltimoInformeCalificacionId { get; set; }
     public string? UltimoReporteEmitidoId { get; set; }
+    public string? UltimoOrganoId { get; set; }
+    public string? UltimaSesionOrganoId { get; set; }
+    public string? UltimaResolucionOrganoId { get; set; }
+    public string? UltimoDignatarioId { get; set; }
+    public string? UltimaContraparteId { get; set; }
+    public string? UltimaDiligenciaId { get; set; }
+    public string? UltimaAlertaLavadoId { get; set; }
+    public string? UltimoRosId { get; set; }
+    public string? UltimoPlanPrevencionId { get; set; }
+    public string? UltimaSolicitudDerechoId { get; set; }
+    public string? UltimoIncidenteSeguridadId { get; set; }
+    public string? UltimoAuditorId { get; set; }
+    public string? UltimaAuditoriaId { get; set; }
+    public string? UltimoHallazgoAuditoriaId { get; set; }
+    public string? UltimoPlanAccionAuditoriaId { get; set; }
+    public string? UltimaRevisionCarteraId { get; set; }
+    public string? UltimoProductoCreditoId { get; set; }
+    public string? UltimoSegmentoCreditoId { get; set; }
+    public string? UltimaNormaId { get; set; }
+    public string? UltimoArticuloNormaId { get; set; }
+    public string? UltimoParametroNormativoId { get; set; }
+    public string? UltimaMatrizCalificacionId { get; set; }
+    public string? UltimaAlertaCumplimientoId { get; set; }
 
     public void Limpiar()
     {
@@ -51,5 +74,28 @@ internal sealed class EstadoOperativoSesion
         UltimaInversionId = null;
         UltimoInformeCalificacionId = null;
         UltimoReporteEmitidoId = null;
+        UltimoOrganoId = null;
+        UltimaSesionOrganoId = null;
+        UltimaResolucionOrganoId = null;
+        UltimoDignatarioId = null;
+        UltimaContraparteId = null;
+        UltimaDiligenciaId = null;
+        UltimaAlertaLavadoId = null;
+        UltimoRosId = null;
+        UltimoPlanPrevencionId = null;
+        UltimaSolicitudDerechoId = null;
+        UltimoIncidenteSeguridadId = null;
+        UltimoAuditorId = null;
+        UltimaAuditoriaId = null;
+        UltimoHallazgoAuditoriaId = null;
+        UltimoPlanAccionAuditoriaId = null;
+        UltimaRevisionCarteraId = null;
+        UltimoProductoCreditoId = null;
+        UltimoSegmentoCreditoId = null;
+        UltimaNormaId = null;
+        UltimoArticuloNormaId = null;
+        UltimoParametroNormativoId = null;
+        UltimaMatrizCalificacionId = null;
+        UltimaAlertaCumplimientoId = null;
     }
 }

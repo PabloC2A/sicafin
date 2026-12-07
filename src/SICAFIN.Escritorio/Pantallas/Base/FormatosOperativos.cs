@@ -202,4 +202,67 @@ internal static class FormatosOperativos
             TamanoBytesDeclarado = archivo.TamanoBytes,
             ConservarHasta = conservarHasta ?? string.Empty,
         };
+
+    public static bool TryParseUtcIso(string? texto, bool opcional, out string normalizado)
+    {
+        normalizado = string.Empty;
+        var limpio = texto?.Trim();
+        if (limpio is not { Length: > 0 })
+        {
+            return opcional;
+        }
+
+        if (!DateTimeOffset.TryParse(
+            limpio,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+            out var fecha))
+        {
+            return false;
+        }
+
+        normalizado = fecha.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+        return true;
+    }
+
+    public static bool TryParseEnteroLargo(string? texto, long minimo, long maximo, out long valor)
+    {
+        valor = 0;
+        var limpio = texto?.Trim();
+        if (limpio is not { Length: > 0 }
+            || !long.TryParse(limpio, NumberStyles.Integer, CultureInfo.InvariantCulture, out valor))
+        {
+            return false;
+        }
+
+        return valor >= minimo && valor <= maximo;
+    }
+
+    public static bool TryParseUuidLista(string? texto, bool opcional, out List<string> uuids)
+    {
+        uuids = [];
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return opcional;
+        }
+
+        var partes = texto.Split([',', ';', '\r', '\n', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var vistos = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var parte in partes)
+        {
+            if (!TryParseUuid(parte, out var uuid))
+            {
+                uuids.Clear();
+                return false;
+            }
+
+            var normalizado = uuid.ToString("D");
+            if (vistos.Add(normalizado))
+            {
+                uuids.Add(normalizado);
+            }
+        }
+
+        return uuids.Count > 0 || opcional;
+    }
 }
