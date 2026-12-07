@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaRevisionCarteraAuditoria"
+             x:DataType="pan:PantallaRevisionCarteraAuditoriaViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Muestreo y revisión de cartera"
+                             RutaNavegacion="Inicio › Institución › Auditoría interna › Muestreo y revisión de cartera"
+                             Subtitulo="Selecciona muestras priorizadas de cartera, registra evaluaciones de expedientes y consulta revisiones.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo" Margin="0,0,0,8">
+        <TextBlock Text="El servidor consulta revisiones previas por UUID y genera muestras sobre un rango de fechas."
+                   TextWrapping="Wrap" />
+      </Border>
+      <Border Classes="resumen-operacion" Margin="0,0,0,12"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+    <TabControl Margin="24,0,24,24">
+      <TabItem Header="Muestreo y dictamen">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Seleccionar muestra priorizada" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Fecha desde (AAAA-MM-DD) *" Texto="{Binding MuestraFechaDesde}" LongitudMaxima="10" />
+                  <form:CampoTexto Etiqueta="Fecha hasta (AAAA-MM-DD) *" Texto="{Binding MuestraFechaHasta}" LongitudMaxima="10" />
+                  <form:CampoTexto Etiqueta="Tamaño de muestra (opcional)" Texto="{Binding TamanoMuestraTexto}" />
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Seleccionar muestra"
+                        Command="{Binding SeleccionarMuestraCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenMuestra}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenMuestra, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tablas:TablaTexto DataContext="{Binding TablaMuestra}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar revisión periódica" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Periodicidad *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Periodicidades}" SelectedItem="{Binding Periodicidad}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Morosidad ampliada (%)" Texto="{Binding MorosidadAmpliadaTexto}" />
+                  <form:CampoTexto Etiqueta="Cobertura provisiones (%)" Texto="{Binding CoberturaProvisionesTexto}" />
+                </diseno:GrillaCamposAdaptativa>
+                <form:CampoTexto Etiqueta="Conclusiones *" Texto="{Binding Conclusiones}" Multilinea="True" />
+                <form:CampoTexto Etiqueta="Expedientes revisados *" Texto="{Binding ExpedientesTexto}" Multilinea="True"
+                                 Ayuda="Una línea por expediente: expediente_uuid|resultado|observaciones" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar revisión"
+                        Command="{Binding SolicitarRevisionCommand}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Consultar revisión">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Consultar revisión por UUID" Classes="encabezado-tarjeta" />
+                <form:CampoBusqueda TextoBusqueda="{Binding ConsultaRevisionId, Mode=TwoWay}" LongitudMaxima="36"
+                                    MarcadorPosicion="UUID de revisión de cartera"
+                                    MostrarBotonLimpiar="False"
+                                    ComandoBuscar="{Binding ConsultarRevisionCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenRevision}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenRevision, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tablas:TablaTexto DataContext="{Binding TablaRevisados}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

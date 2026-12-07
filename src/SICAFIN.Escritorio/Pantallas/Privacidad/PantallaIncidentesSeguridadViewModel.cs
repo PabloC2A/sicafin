@@ -1,0 +1,342 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.D13;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Gestión de incidentes de seguridad y vulneraciones de datos personales (D13 / CU-D13.8).</summary>
+public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOperativaViewModel, IPantalla
+{
+    public PantallaIncidentesSeguridadViewModel(CanalServicio canal) : base(canal)
+    {
+        TablaIncidentes.FilaSeleccionada += fila =>
+        {
+            if (fila.Id is { Length: > 0 } id)
+            {
+                IncidenteId = id;
+                Canal.Operativo.UltimoIncidenteSeguridadId = id;
+            }
+        };
+    }
+
+    /// <inheritdoc />
+    public string Titulo => "Incidentes de seguridad";
+
+    /// <inheritdoc />
+    public string Modulo => "Privacidad y seguridad";
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Permisos { get; } = ["d13.gestionar_incidente_de_seguridad"];
+
+    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
+
+    private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente =>
+        Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
+
+    public IReadOnlyList<string> FiltrosDatosPersonales { get; } = ["Todos", "Solo datos personales", "Otros incidentes"];
+
+    public IReadOnlyList<OpcionContrato> TiposIncidente { get; } =
+    [
+        OpcionContrato.De(TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadAccesoIndebido, "Acceso indebido"),
+        OpcionContrato.De(TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadFuga, "Fuga de información"),
+        OpcionContrato.De(TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadAlteracion, "Alteración"),
+        OpcionContrato.De(TipoIncidenteSeguridadContrato.TipoIncidenteSeguridadPerdida, "Pérdida"),
+    ];
+
+    public IReadOnlyList<OpcionContrato> Destinatarios { get; } =
+    [
+        OpcionContrato.De(DestinatarioIncidenteContrato.DestinatarioIncidenteAutoridad, "Autoridad de protección de datos"),
+        OpcionContrato.De(DestinatarioIncidenteContrato.DestinatarioIncidenteSeps, "SEPS"),
+        OpcionContrato.De(DestinatarioIncidenteContrato.DestinatarioIncidenteCsirt, "CSIRT"),
+        OpcionContrato.De(DestinatarioIncidenteContrato.DestinatarioIncidenteTitulares, "Titulares afectados"),
+        OpcionContrato.De(DestinatarioIncidenteContrato.DestinatarioIncidenteEncargado, "Aviso desde encargado"),
+    ];
+
+    public TablaTextoViewModel TablaIncidentes { get; } = new("INCIDENTE", "TIPO", "DETECTADO UTC", "DATOS PERS.", "TITULARES");
+
+    [ObservableProperty] public partial string FiltroTipoDatos { get; set; } = "Todos";
+
+    // Registro inicial
+    [ObservableProperty] public partial string DetectadoUtc { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ConocimientoUtc { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionContrato? TipoIncidente { get; set; }
+    [ObservableProperty] public partial bool AfectaDatosPersonales { get; set; } = true;
+    [ObservableProperty] public partial string TitularesAfectadosTexto { get; set; } = "0";
+    [ObservableProperty] public partial string MedidasIniciales { get; set; } = string.Empty;
+    [ObservableProperty] public partial string EvidenciasInicialesTexto { get; set; } = string.Empty;
+
+    // Gestión sobre incidente seleccionado
+    [ObservableProperty] public partial string IncidenteId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string MedidasContencion { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FechaConocimientoContencionUtc { get; set; } = string.Empty;
+    [ObservableProperty] public partial string EvidenciasContencionTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string JustificacionRiesgo { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionContrato? Destinatario { get; set; }
+    [ObservableProperty] public partial string FechaNotificacionUtc { get; set; } = string.Empty;
+    [ObservableProperty] public partial string MedidasCorrectivasCierre { get; set; } = string.Empty;
+    [ObservableProperty] public partial string EvidenciasCierreTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenIncidente { get; private set; } = string.Empty;
+
+    [RelayCommand]
+    private void PrecargarDesdeSesion() =>
+        IncidenteId = Canal.Operativo.UltimoIncidenteSeguridadId ?? string.Empty;
+
+    [RelayCommand]
+    private Task ListarIncidentesAsync(CancellationToken ct)
+    {
+        var solicitud = new ListarIncidentesSeguridadSolicitud();
+        if (FiltroTipoDatos == "Solo datos personales")
+        {
+            solicitud.SoloDatosPersonales = true;
+        }
+        else if (FiltroTipoDatos == "Otros incidentes")
+        {
+            solicitud.SoloDatosPersonales = false;
+        }
+
+        return LeerAsync(
+            token => Cliente.ListarIncidentesSeguridadAsync(solicitud, deadline: Plazo(), cancellationToken: token),
+            static r => r.Exito,
+            static r => r.Error,
+            r =>
+            {
+                TablaIncidentes.Cargar(r.Incidentes.Select(i => new FilaTexto(
+                    i.IncidenteId,
+                    i.Tipo.ToString(),
+                    i.DetectadoUtc,
+                    i.AfectaDatosPersonales ? "Sí" : "No",
+                    i.TitularesAfectados.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    i.IncidenteId)));
+                if (r.Incidentes.FirstOrDefault() is { } primero && string.IsNullOrWhiteSpace(IncidenteId))
+                {
+                    IncidenteId = primero.IncidenteId;
+                    Canal.Operativo.UltimoIncidenteSeguridadId = primero.IncidenteId;
+                }
+
+                AvisarExito($"Se encontraron {r.Incidentes.Count} incidente(s) de seguridad.");
+            },
+            "No se pudieron listar los incidentes de seguridad.",
+            ct,
+            TablaIncidentes.Limpiar);
+    }
+
+    [RelayCommand]
+    private async Task RegistrarIncidenteAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (TipoIncidente is not { } tipo
+            || !FormatosOperativos.TryParseUtcIso(DetectadoUtc, opcional: false, out var detectado)
+            || !FormatosOperativos.TryParseUtcIso(ConocimientoUtc, opcional: true, out var conocimiento)
+            || !FormatosOperativos.TryParseEnteroLargo(TitularesAfectadosTexto, 0, 100_000_000, out var titulares)
+            || !FormatosOperativos.TryParseUuidLista(EvidenciasInicialesTexto, opcional: true, out var evidencias)
+            || string.IsNullOrWhiteSpace(MedidasIniciales))
+        {
+            AvisarError("Verifique fecha UTC de detección, tipo, titulares afectados, medidas iniciales y UUID de evidencias.");
+            return;
+        }
+
+        var solicitud = new RegistrarIncidenteSeguridadSolicitud
+        {
+            DetectadoUtc = detectado,
+            FechaConocimientoUtc = conocimiento,
+            Tipo = tipo.Como<TipoIncidenteSeguridadContrato>(),
+            AfectaDatosPersonales = AfectaDatosPersonales,
+            TitularesAfectados = titulares,
+            Medidas = MedidasIniciales.Trim(),
+        };
+        solicitud.ArchivoEvidenciaIds.AddRange(evidencias);
+
+        await EscribirAsync(
+            "D13.RegistrarIncidenteSeguridad",
+            (id, token) =>
+            {
+                solicitud.ComandoId = id;
+                return Cliente.RegistrarIncidenteSeguridadAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+            },
+            static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo registrar el incidente."),
+            r => ActualizarResumen(r.Incidente, "Incidente registrado."),
+            ct);
+    }
+
+    [RelayCommand]
+    private async Task RegistrarContencionAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseUuid(IncidenteId, out var incidente)
+            || string.IsNullOrWhiteSpace(MedidasContencion)
+            || !FormatosOperativos.TryParseUtcIso(FechaConocimientoContencionUtc, opcional: true, out var conocimiento)
+            || !FormatosOperativos.TryParseUuidLista(EvidenciasContencionTexto, opcional: true, out var evidencias))
+        {
+            AvisarError("Verifique UUID de incidente, medidas de contención y evidencias opcionales.");
+            return;
+        }
+
+        var solicitud = new RegistrarContencionIncidenteSolicitud
+        {
+            IncidenteId = incidente.ToString("D"),
+            Medidas = MedidasContencion.Trim(),
+            FechaConocimientoUtc = conocimiento,
+        };
+        solicitud.ArchivoEvidenciaIds.AddRange(evidencias);
+
+        await EscribirAsync(
+            "D13.RegistrarContencionIncidente",
+            (id, token) =>
+            {
+                solicitud.ComandoId = id;
+                return Cliente.RegistrarContencionIncidenteAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+            },
+            static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo registrar la contención."),
+            r => ActualizarResumen(r.Incidente, "Contención actualizada."),
+            ct);
+    }
+
+    [RelayCommand]
+    private async Task MarcarRiesgoImprobableAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseUuid(IncidenteId, out var incidente)
+            || string.IsNullOrWhiteSpace(JustificacionRiesgo))
+        {
+            AvisarError("Ingrese UUID de incidente y la justificación de riesgo improbable.");
+            return;
+        }
+
+        var solicitud = new MarcarRiesgoImprobableIncidenteSolicitud
+        {
+            IncidenteId = incidente.ToString("D"),
+            JustificacionRiesgo = JustificacionRiesgo.Trim(),
+        };
+
+        await EscribirAsync(
+            "D13.MarcarRiesgoImprobableIncidente",
+            (id, token) =>
+            {
+                solicitud.ComandoId = id;
+                return Cliente.MarcarRiesgoImprobableIncidenteAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+            },
+            static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo marcar riesgo improbable."),
+            r => ActualizarResumen(r.Incidente, "Excepción de riesgo improbable registrada."),
+            ct);
+    }
+
+    [RelayCommand]
+    private async Task NotificarIncidenteAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (Destinatario is not { } destinatario
+            || !FormatosOperativos.TryParseUuid(IncidenteId, out var incidente)
+            || !FormatosOperativos.TryParseUtcIso(FechaNotificacionUtc, opcional: false, out var fecha))
+        {
+            AvisarError("Verifique UUID de incidente, destinatario y fecha/hora UTC de notificación.");
+            return;
+        }
+
+        var solicitud = new NotificarIncidenteSeguridadSolicitud
+        {
+            IncidenteId = incidente.ToString("D"),
+            Destinatario = destinatario.Como<DestinatarioIncidenteContrato>(),
+            FechaNotificacionUtc = fecha,
+        };
+
+        await EscribirAsync(
+            "D13.NotificarIncidenteSeguridad",
+            (id, token) =>
+            {
+                solicitud.ComandoId = id;
+                return Cliente.NotificarIncidenteSeguridadAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+            },
+            static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo documentar la notificación."),
+            r => ActualizarResumen(r.Incidente, "Constancia manual de notificación registrada."),
+            ct);
+    }
+
+    [RelayCommand]
+    private void SolicitarCierre()
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseUuid(IncidenteId, out var incidente)
+            || string.IsNullOrWhiteSpace(MedidasCorrectivasCierre)
+            || !FormatosOperativos.TryParseUuidLista(EvidenciasCierreTexto, opcional: true, out var evidencias))
+        {
+            AvisarError("Verifique UUID de incidente, medidas correctivas de cierre y evidencias opcionales.");
+            return;
+        }
+
+        var solicitud = new CerrarIncidenteSeguridadSolicitud
+        {
+            IncidenteId = incidente.ToString("D"),
+            MedidasCorrectivas = MedidasCorrectivasCierre.Trim(),
+        };
+        solicitud.ArchivoEvidenciaIds.AddRange(evidencias);
+
+        Confirmar(
+            "Cerrar incidente de seguridad",
+            $"Se cerrará el incidente {solicitud.IncidenteId} con sus medidas correctivas definitivas.",
+            "Cerrar incidente",
+            ct => EscribirAsync(
+                "D13.CerrarIncidenteSeguridad",
+                (id, token) =>
+                {
+                    solicitud.ComandoId = id;
+                    return Cliente.CerrarIncidenteSeguridadAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                },
+                static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo cerrar el incidente."),
+                r => ActualizarResumen(r.Incidente, "Incidente de seguridad cerrado."),
+                ct));
+    }
+
+    private void ActualizarResumen(IncidenteSeguridadDatosContrato i, string aviso)
+    {
+        Canal.Operativo.UltimoIncidenteSeguridadId = i.IncidenteId;
+        IncidenteId = i.IncidenteId;
+        ResumenIncidente = $"Incidente {i.IncidenteId} · Límite autoridad {i.FechaLimiteAutoridades} (en plazo: {(i.AutoridadEnPlazo ? "Sí" : "No")}) · Límite titulares {i.FechaLimiteTitulares} · Riesgo improbable: {(i.RiesgoImprobable ? "Sí" : "No")}.";
+        AvisarExito(aviso);
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        CancelarConsultaActiva(ListarIncidentesCommand);
+    }
+
+    protected override void AlLiberar()
+    {
+        CancelarConsultaActiva(ListarIncidentesCommand);
+        base.AlLiberar();
+    }
+
+    protected override void LimpiarFormulario()
+    {
+        DetectadoUtc = ConocimientoUtc = MedidasIniciales = EvidenciasInicialesTexto = IncidenteId =
+            MedidasContencion = FechaConocimientoContencionUtc = EvidenciasContencionTexto = JustificacionRiesgo =
+            FechaNotificacionUtc = MedidasCorrectivasCierre = EvidenciasCierreTexto = ResumenIncidente = string.Empty;
+        FiltroTipoDatos = "Todos";
+        TitularesAfectadosTexto = "0";
+        TipoIncidente = Destinatario = null;
+        AfectaDatosPersonales = true;
+        TablaIncidentes.Limpiar();
+    }
+}

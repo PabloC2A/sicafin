@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaPlanesAccionAuditoria"
+             x:DataType="pan:PantallaPlanesAccionAuditoriaViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Planes de acción y seguimiento"
+                             RutaNavegacion="Inicio › Institución › Auditoría interna › Planes de acción y seguimiento"
+                             Subtitulo="Registra compromisos de corrección sobre hallazgos y documenta su seguimiento con evidencias.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo" Margin="0,0,0,8">
+        <TextBlock Text="El servidor consulta planes de acción por UUID; ingrese el identificador del hallazgo o del plan para operar."
+                   TextWrapping="Wrap" />
+      </Border>
+      <Border Classes="resumen-operacion" Margin="0,0,0,12"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+    <TabControl Margin="24,0,24,24">
+      <TabItem Header="Consultar plan">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Consultar plan por UUID" Classes="encabezado-tarjeta" />
+                <form:CampoBusqueda TextoBusqueda="{Binding ConsultaPlanId, Mode=TwoWay}" LongitudMaxima="36"
+                                    MarcadorPosicion="UUID del plan de acción"
+                                    MostrarBotonLimpiar="False"
+                                    ComandoBuscar="{Binding ConsultarPlanCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenPlan}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenPlan, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tablas:TablaTexto DataContext="{Binding TablaSeguimientos}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Comprometer plan">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Comprometer plan de acción sobre hallazgo" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID del hallazgo *" Texto="{Binding HallazgoId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="UUID del responsable *" Texto="{Binding ResponsableId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Fecha compromiso (AAAA-MM-DD) *" Texto="{Binding FechaCompromiso}" LongitudMaxima="10" />
+                </diseno:GrillaCamposAdaptativa>
+                <form:CampoTexto Etiqueta="Acción comprometida *" Texto="{Binding AccionComprometida}" Multilinea="True" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Comprometer plan"
+                        Command="{Binding ComprometerPlanCommand}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Registrar seguimiento">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Seguimiento del plan de acción" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID del plan *" Texto="{Binding SeguimientoPlanId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Fecha (AAAA-MM-DD) *" Texto="{Binding FechaSeguimiento}" LongitudMaxima="10" />
+                  <form:CampoTexto Etiqueta="UUID archivo evidencia (opcional)" Texto="{Binding EvidenciaArchivoId}" LongitudMaxima="36" />
+                </diseno:GrillaCamposAdaptativa>
+                <form:CampoTexto Etiqueta="Avance observado *" Texto="{Binding Avance}" Multilinea="True" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar seguimiento"
+                        Command="{Binding RegistrarSeguimientoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenSeguimiento}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenSeguimiento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

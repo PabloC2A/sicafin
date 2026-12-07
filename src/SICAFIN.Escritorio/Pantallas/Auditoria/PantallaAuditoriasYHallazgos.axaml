@@ -1,0 +1,144 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaAuditoriasYHallazgos"
+             x:DataType="pan:PantallaAuditoriasYHallazgosViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Auditorías y hallazgos"
+                             RutaNavegacion="Inicio › Institución › Auditoría interna › Auditorías y hallazgos"
+                             Subtitulo="Planifica auditorías, registra al auditor calificado, documenta hallazgos y emite el informe final.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo" Margin="0,0,0,8">
+        <TextBlock Text="El servicio de auditoría consulta expedientes por UUID y exige independencia del auditor en cada operación."
+                   TextWrapping="Wrap" />
+      </Border>
+      <Border Classes="resumen-operacion" Margin="0,0,0,12"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+    <TabControl Margin="24,0,24,24">
+      <TabItem Header="Consultar auditoría">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Consultar auditoría por UUID" Classes="encabezado-tarjeta" />
+                <form:CampoBusqueda TextoBusqueda="{Binding ConsultaAuditoriaId, Mode=TwoWay}" LongitudMaxima="36"
+                                    MarcadorPosicion="UUID de auditoría"
+                                    MostrarBotonLimpiar="False"
+                                    ComandoBuscar="{Binding ConsultarAuditoriaCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenAuditoria}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenAuditoria, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tablas:TablaTexto DataContext="{Binding TablaHallazgos}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Auditor y apertura">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar o actualizar auditor" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID de persona *" Texto="{Binding AuditorPersonaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="UUID auditor (opcional si actualiza)" Texto="{Binding AuditorId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de auditor *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposAuditor}" SelectedItem="{Binding AuditorTipo}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Calificación SEPS" Texto="{Binding RegistroCalificacionSeps}" />
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Guardar auditor"
+                        Command="{Binding RegistrarAuditorCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenAuditor}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenAuditor, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Abrir auditoría de período" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de auditoría *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposAuditoria}" SelectedItem="{Binding TipoAuditoria}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Período desde (AAAA-MM-DD) *" Texto="{Binding PeriodoDesde}" LongitudMaxima="10" />
+                  <form:CampoTexto Etiqueta="Período hasta (AAAA-MM-DD) *" Texto="{Binding PeriodoHasta}" LongitudMaxima="10" />
+                  <form:CampoTexto Etiqueta="UUID plan control (opcional)" Texto="{Binding PlanControlId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Año del plan (opcional)" Texto="{Binding PlanAnioTexto}" LongitudMaxima="4" />
+                  <form:CampoTexto Etiqueta="UUID resolución (opcional)" Texto="{Binding ResolucionId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Año verificación PLA (opcional)" Texto="{Binding VerificacionPlaAnioTexto}" LongitudMaxima="4" />
+                </diseno:GrillaCamposAdaptativa>
+                <form:CampoTexto Etiqueta="Actividades del plan" Texto="{Binding PlanActividades}" Multilinea="True" />
+                <CheckBox Content="Incluye verificación independiente PLA" IsChecked="{Binding EsVerificacionPla}" />
+                <form:CampoTexto Etiqueta="Conclusión verificación PLA (si aplica)" Texto="{Binding VerificacionPlaConclusion}" Multilinea="True" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Abrir auditoría"
+                        Command="{Binding AbrirAuditoriaCommand}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Hallazgos e informe">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar hallazgo" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID de auditoría *" Texto="{Binding HallazgoAuditoriaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Título *" Texto="{Binding HallazgoTitulo}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Nivel de riesgo *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding HallazgoRiesgo}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="UUID artículo normativo (opcional)" Texto="{Binding HallazgoArticuloId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="UUID archivo evidencia (opcional)" Texto="{Binding HallazgoEvidenciaArchivoId}" LongitudMaxima="36" />
+                </diseno:GrillaCamposAdaptativa>
+                <form:CampoTexto Etiqueta="Condición *" Texto="{Binding HallazgoCondicion}" Multilinea="True" />
+                <form:CampoTexto Etiqueta="Criterio normativo" Texto="{Binding HallazgoCriterio}" Multilinea="True" />
+                <form:CampoTexto Etiqueta="Recomendación" Texto="{Binding HallazgoRecomendacion}" Multilinea="True" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar hallazgo"
+                        Command="{Binding RegistrarHallazgoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenHallazgo}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenHallazgo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Emitir informe final" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID de auditoría *" Texto="{Binding InformeAuditoriaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Período hasta (AAAA-MM-DD, opcional)" Texto="{Binding InformePeriodoHasta}" LongitudMaxima="10" />
+                  <form:CampoTexto Etiqueta="UUID archivo informe (opcional)" Texto="{Binding InformeArchivoId}" LongitudMaxima="36" />
+                </diseno:GrillaCamposAdaptativa>
+                <form:CampoTexto Etiqueta="Opinión de auditoría *" Texto="{Binding InformeOpinion}" Multilinea="True" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Emitir informe final"
+                        Command="{Binding SolicitarInformeCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenInforme}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenInforme, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

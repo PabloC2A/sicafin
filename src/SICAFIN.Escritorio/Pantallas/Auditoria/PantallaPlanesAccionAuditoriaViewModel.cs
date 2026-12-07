@@ -1,0 +1,196 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.D14;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Compromiso y seguimiento de planes de acción sobre hallazgos de auditoría (D14 / CU-D14.2).</summary>
+public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio canal)
+    : PantallaOperativaViewModel(canal), IPantalla
+{
+    /// <inheritdoc />
+    public string Titulo => "Planes de acción y seguimiento";
+
+    /// <inheritdoc />
+    public string Modulo => "Auditoría interna";
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Permisos { get; } = ["d14.seguir_plan_de_accion"];
+
+    internal override string RolRequerido => "AUDITOR";
+
+    private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
+        Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();
+
+    public TablaTextoViewModel TablaSeguimientos { get; } = new("SEGUIMIENTO", "FECHA", "AVANCE", "VERIFICADO POR", string.Empty);
+
+    [ObservableProperty] public partial string ConsultaPlanId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenPlan { get; private set; } = string.Empty;
+
+    [ObservableProperty] public partial string HallazgoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string AccionComprometida { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResponsableId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FechaCompromiso { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial string SeguimientoPlanId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FechaSeguimiento { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Avance { get; set; } = string.Empty;
+    [ObservableProperty] public partial string EvidenciaArchivoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenSeguimiento { get; private set; } = string.Empty;
+
+    [RelayCommand]
+    private void PrecargarDesdeSesion()
+    {
+        var op = Canal.Operativo;
+        HallazgoId = op.UltimoHallazgoAuditoriaId ?? string.Empty;
+        ConsultaPlanId = SeguimientoPlanId = op.UltimoPlanAccionAuditoriaId ?? string.Empty;
+    }
+
+    [RelayCommand]
+    private Task ConsultarPlanAsync(CancellationToken ct)
+    {
+        if (!FormatosOperativos.TryParseUuid(ConsultaPlanId, out var plan))
+        {
+            AvisarError("Ingrese el UUID del plan de acción.");
+            return Task.CompletedTask;
+        }
+
+        return LeerAsync(
+            token => Cliente.ConsultarPlanAccionAsync(
+                new ConsultarPlanAccionSolicitud { PlanAccionId = plan.ToString("D") },
+                deadline: Plazo(),
+                cancellationToken: token),
+            static r => r.Exito && r.Plan is not null,
+            static r => r.Error,
+            r =>
+            {
+                var p = r.Plan;
+                Canal.Operativo.UltimoPlanAccionAuditoriaId = p.PlanAccionId;
+                SeguimientoPlanId = p.PlanAccionId;
+                TablaSeguimientos.Cargar(p.Seguimientos.Select(s => new FilaTexto(
+                    s.SeguimientoId,
+                    s.Fecha,
+                    s.Avance,
+                    s.VerificadoPor,
+                    string.Empty,
+                    s.SeguimientoId)));
+                ResumenPlan = $"Plan {p.PlanAccionId} · Estado {p.Estado} · Compromiso {p.FechaCompromiso} · Evidencias {p.Evidencias.Count}.";
+                AvisarExito("Plan de acción consultado.");
+            },
+            "No se pudo consultar el plan de acción.",
+            ct,
+            LimpiarConsulta);
+    }
+
+    [RelayCommand]
+    private async Task ComprometerPlanAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseUuid(HallazgoId, out var hallazgo)
+            || string.IsNullOrWhiteSpace(AccionComprometida)
+            || !FormatosOperativos.TryParseUuid(ResponsableId, out var responsable)
+            || !FormatosOperativos.TryParseFechaIso(FechaCompromiso, out var compromiso))
+        {
+            AvisarError("Verifique UUID de hallazgo, acción comprometida, UUID del responsable y fecha compromiso (AAAA-MM-DD).");
+            return;
+        }
+
+        var solicitud = new ComprometerPlanAccionSolicitud
+        {
+            HallazgoId = hallazgo.ToString("D"),
+            Accion = AccionComprometida.Trim(),
+            ResponsableId = responsable.ToString("D"),
+            FechaCompromiso = compromiso,
+        };
+
+        await EscribirAsync(
+            "D14.ComprometerPlanAccion",
+            (id, token) =>
+            {
+                solicitud.ComandoId = id;
+                return Cliente.ComprometerPlanAccionAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+            },
+            static r => r.Exito && r.Plan is not null ? null : ErrorPorDefecto(r.Error, "No se pudo comprometer el plan de acción."),
+            r =>
+            {
+                Canal.Operativo.UltimoPlanAccionAuditoriaId = r.Plan.PlanAccionId;
+                ConsultaPlanId = SeguimientoPlanId = r.Plan.PlanAccionId;
+                ResumenPlan = $"Plan {r.Plan.PlanAccionId} · Estado {r.Plan.Estado} · Compromiso {r.Plan.FechaCompromiso}.";
+                AvisarExito("Plan de acción comprometido.");
+            },
+            ct);
+    }
+
+    [RelayCommand]
+    private async Task RegistrarSeguimientoAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseUuid(SeguimientoPlanId, out var plan)
+            || !FormatosOperativos.TryParseFechaIso(FechaSeguimiento, out var fecha)
+            || string.IsNullOrWhiteSpace(Avance)
+            || !FormatosOperativos.TryParseUuidOpcional(EvidenciaArchivoId, out var evidencia))
+        {
+            AvisarError("Verifique UUID del plan, fecha (AAAA-MM-DD), avance y evidencia opcional.");
+            return;
+        }
+
+        var solicitud = new RegistrarSeguimientoPlanAccionSolicitud
+        {
+            PlanAccionId = plan.ToString("D"),
+            Fecha = fecha,
+            Avance = Avance.Trim(),
+            EvidenciaArchivoId = evidencia,
+        };
+
+        await EscribirAsync(
+            "D14.RegistrarSeguimientoPlanAccion",
+            (id, token) =>
+            {
+                solicitud.ComandoId = id;
+                return Cliente.RegistrarSeguimientoPlanAccionAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+            },
+            static r => r.Exito && r.Seguimiento is not null ? null : ErrorPorDefecto(r.Error, "No se pudo registrar el seguimiento."),
+            r =>
+            {
+                Canal.Operativo.UltimoPlanAccionAuditoriaId = r.Seguimiento.PlanAccionId;
+                ResumenSeguimiento = $"Seguimiento {r.Seguimiento.SeguimientoId} · Nuevo estado del plan: {r.Seguimiento.EstadoPlan}.";
+                AvisarExito("Seguimiento registrado.");
+            },
+            ct);
+    }
+
+    private void LimpiarConsulta()
+    {
+        TablaSeguimientos.Limpiar();
+        ResumenPlan = string.Empty;
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        CancelarConsultaActiva(ConsultarPlanCommand);
+    }
+
+    protected override void AlLiberar()
+    {
+        CancelarConsultaActiva(ConsultarPlanCommand);
+        base.AlLiberar();
+    }
+
+    protected override void LimpiarFormulario()
+    {
+        ConsultaPlanId = HallazgoId = AccionComprometida = ResponsableId = FechaCompromiso =
+            SeguimientoPlanId = FechaSeguimiento = Avance = EvidenciaArchivoId = ResumenSeguimiento = string.Empty;
+        LimpiarConsulta();
+    }
+}
