@@ -473,7 +473,15 @@ public sealed class Sesion
             return Error.Funcional("E-GOB-VOTOS-NEGATIVOS", "El conteo de votos y abstenciones no puede ser negativo.");
         }
 
-        if ((long)votosFavor + votosContra + abstenciones > Presentes)
+        var totalVotos = (long)votosFavor + votosContra + abstenciones;
+        if (totalVotos == 0)
+        {
+            return Error.Funcional(
+                "E-GOB-SIN-VOTACION",
+                "La resolución de crédito requiere al menos un voto registrado en la sesión.");
+        }
+
+        if (totalVotos > Presentes)
         {
             return Error.Funcional(
                 "E-GOB-VOTOS-EXCEDEN-PRESENTES",
@@ -593,7 +601,15 @@ public sealed class Sesion
             return Error.Funcional("E-GOB-VOTOS-NEGATIVOS", "El conteo de votos y abstenciones no puede ser negativo.");
         }
 
-        if ((long)votosFavor + votosContra + abstenciones > Presentes)
+        var totalVotos = (long)votosFavor + votosContra + abstenciones;
+        if (totalVotos == 0)
+        {
+            return Error.Funcional(
+                "E-GOB-SIN-VOTACION",
+                "La resolución de crédito requiere al menos un voto registrado en la sesión.");
+        }
+
+        if (totalVotos > Presentes)
         {
             return Error.Funcional(
                 "E-GOB-VOTOS-EXCEDEN-PRESENTES",

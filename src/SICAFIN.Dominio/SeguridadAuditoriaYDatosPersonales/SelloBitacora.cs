@@ -197,9 +197,19 @@ public sealed class SelloBitacora
                 return false;
             }
 
-            if (i > 0 && actual.EventoId <= eventos[i - 1].EventoId)
+            if (actual.EventoId == 1 && actual.HashAnterior is not null)
             {
                 return false;
+            }
+
+            if (i > 0)
+            {
+                var previo = eventos[i - 1];
+                if (actual.EventoId != previo.EventoId + 1
+                    || !string.Equals(actual.HashAnterior, previo.HashActual, StringComparison.Ordinal))
+                {
+                    return false;
+                }
             }
         }
 
@@ -255,15 +265,8 @@ public sealed class SelloBitacora
             if (i > 0)
             {
                 var previo = eventos[i - 1];
-                if (actual.EventoId <= previo.EventoId)
-                {
-                    return Error.Funcional(
-                        CodigosError.Aud008,
-                        "La verificación de la bitácora encontró una inconsistencia. Informe al administrador.");
-                }
-
-                if (actual.EventoId == previo.EventoId + 1
-                    && !string.Equals(actual.HashAnterior, previo.HashActual, StringComparison.Ordinal))
+                if (actual.EventoId != previo.EventoId + 1
+                    || !string.Equals(actual.HashAnterior, previo.HashActual, StringComparison.Ordinal))
                 {
                     return Error.Funcional(
                         CodigosError.Aud008,

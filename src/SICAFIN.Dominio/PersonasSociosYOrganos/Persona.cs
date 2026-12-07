@@ -305,9 +305,9 @@ public sealed class RelacionPersona
             return Error.Funcional("E-PER-GRADO-INVALIDO", "El grado de vinculación no puede ser negativo.");
         }
 
-        if (porcentajeMillonesimas is { } pct && Math.Abs(pct) > 999_999_999L)
+        if (porcentajeMillonesimas is { } pct && (pct < 0 || pct > Tasa.CienPorCientoMillonesimas))
         {
-            return Error.Funcional("E-PER-PORCENTAJE-INVALIDO", "El porcentaje de vinculación excede el rango permitido.");
+            return Error.Funcional("E-PER-PORCENTAJE-INVALIDO", "El porcentaje de vinculación debe ubicarse entre 0 % y 100 %.");
         }
 
         if (vigenteHasta is { } hasta && hasta < vigenteDesde)

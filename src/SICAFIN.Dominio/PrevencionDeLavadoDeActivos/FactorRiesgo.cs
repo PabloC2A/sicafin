@@ -2,13 +2,13 @@
 
 namespace SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
 
-/// <summary>Weighted factor of the money laundering risk matrix (<c>pla_factor_riesgo</c>; <c>SCRUM-89</c>).</summary>
+/// <summary>Factor ponderado de la matriz de riesgo de prevención de lavado de activos.</summary>
 public sealed class FactorRiesgo
 {
     public const int LongitudMaximaDescripcion = 2000;
 
-    /// <summary>Column limit of <c>pla_factor_riesgo.peso</c>.</summary>
-    public const long PesoMaximoMillonesimas = 999_999_999;
+    /// <summary>Peso máximo de un factor de riesgo en millonésimas (100 % = 1 000 000).</summary>
+    public const long PesoMaximoMillonesimas = Tasa.CienPorCientoMillonesimas;
 
     private FactorRiesgo(Guid factorId, DimensionFactorRiesgo dimension, string descripcion, Tasa peso, int metodologiaVersion)
     {
@@ -36,6 +36,11 @@ public sealed class FactorRiesgo
         Tasa peso,
         int metodologiaVersion)
     {
+        if (factorId == Guid.Empty)
+        {
+            return Error.Funcional("E-PLA-FACTOR-ID", "El identificador del factor de riesgo es obligatorio.");
+        }
+
         if (!Enum.IsDefined(dimension))
         {
             return Error.Funcional("E-PLA-FACTOR-DIMENSION", "La dimensión del factor de riesgo no es válida.");
