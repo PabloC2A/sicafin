@@ -10,7 +10,7 @@ namespace SICAFIN.Pruebas.D8;
 public sealed class ConsultarContabilidadEscritorioPruebas
 {
     [Fact]
-    public Task BuscarPlanYMatriz_ConsultanServidorPaginanDiezYSincronizanPadre() =>
+    public Task BuscarPlanYMatriz_ConsultanServidorPaginanDiezYNoCambianPadreAlSeleccionar() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
             using var transporte = new TransporteContabilidad();
@@ -32,6 +32,8 @@ public sealed class ConsultarContabilidadEscritorioPruebas
 
             var primera = pantalla.PaginadorPlanCuentas.Elementos[0];
             pantalla.CuentaSeleccionada = primera;
+            Assert.True(string.IsNullOrEmpty(pantalla.Cuenta.CodigoPadre));
+            pantalla.UsarCuentaComoPadreCommand.Execute(null);
             Assert.Equal(primera.Codigo, pantalla.Cuenta.CodigoPadre);
 
             pantalla.BusquedaMatrizContable = "  DEPOSITO  ";

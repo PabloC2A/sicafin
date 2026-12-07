@@ -106,12 +106,12 @@
             <prim:EstadoVacio x:Name="EstadoVacioUsuarios"
                               Icono="Personas"
                               Titulo="Sin cuentas para mostrar"
-                              Mensaje="Pulse Buscar para consultar las cuentas o cambie los filtros si no hay coincidencias."
+                              Mensaje="{Binding MensajeSinFilasConsulta}"
                               MostrarAccion="False">
               <prim:EstadoVacio.IsVisible>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                   <Binding Path="PaginadorUsuarios.Vacio" />
-                  <Binding Path="!Ocupado" />
+                  <Binding Path="PuedeMostrarEstadoVacioConsulta" />
                 </MultiBinding>
               </prim:EstadoVacio.IsVisible>
             </prim:EstadoVacio>

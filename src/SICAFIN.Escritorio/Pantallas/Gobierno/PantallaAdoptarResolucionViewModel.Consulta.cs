@@ -110,14 +110,15 @@ public sealed partial class PantallaAdoptarResolucionViewModel
         CancelarConsultaResoluciones();
         BusquedaResoluciones = string.Empty;
         _filtroResolucionesAplicado = string.Empty;
-        SesionSeleccionada = null;
-        SesionesDisponibles.Clear();
         LimpiarTablaResoluciones();
     }
 
     private void LimpiarTablaResoluciones()
     {
         _resolucionesConsultadas = false;
+        SesionSeleccionada = null;
+        SesionId = null;
+        SesionesDisponibles.Clear();
         ResolucionSeleccionada = null;
         _resolucionesEnTabla.Clear();
         PaginadorResoluciones.RefrescarFuente(_resolucionesEnTabla);

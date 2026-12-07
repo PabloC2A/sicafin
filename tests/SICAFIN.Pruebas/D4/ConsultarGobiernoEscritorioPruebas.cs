@@ -1,5 +1,8 @@
 ﻿using System.Net.Http;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using Google.Protobuf;
+using Grpc.Core;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -57,10 +60,92 @@ public sealed class ConsultarGobiernoEscritorioPruebas
             Assert.Empty(vmResolucion.SesionesDisponibles);
         });
 
+    [Theory]
+    [InlineData("Comité de crédito", "COMITE_CREDITO")]
+    [InlineData("De socios", "SOCIOS")]
+    [InlineData("De representantes", "REPRESENTANTES")]
+    public Task BuscarOrganos_TraduceLaEtiquetaMostrada(string etiqueta, string codigo) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteGobierno();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-de-prueba");
+            using var vm = new PantallaRegistroOrganoViewModel(canal);
+            vm.CambiarUsuario(Guid.CreateVersion7());
+            vm.BusquedaOrganos = etiqueta;
+
+            await vm.BuscarOrganosCommand.ExecuteAsync(null);
+
+            Assert.Equal(codigo, ContratosGrpcPrueba.Campo<string>(Assert.Single(transporte.ConsultasOrganos), "filtro_texto"));
+        });
+
+    [Fact]
+    public Task ConsultarResoluciones_DenegacionEliminaSesionesYSeleccion() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteGobierno { DenegarSegundaConsultaSesiones = true };
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-de-prueba");
+            using var vm = new PantallaAdoptarResolucionViewModel(canal);
+            vm.CambiarUsuario(Guid.CreateVersion7());
+            await vm.BuscarResolucionesCommand.ExecuteAsync(null);
+            vm.SesionSeleccionada = vm.SesionesDisponibles[0];
+            Assert.False(string.IsNullOrEmpty(vm.SesionId));
+            Assert.True(vm.PuedeMostrarEstadoVacioConsulta);
+
+            await vm.BuscarResolucionesCommand.ExecuteAsync(null);
+
+            Assert.Empty(vm.PaginadorResoluciones.Elementos);
+            Assert.Empty(vm.SesionesDisponibles);
+            Assert.Null(vm.SesionSeleccionada);
+            Assert.True(string.IsNullOrEmpty(vm.SesionId));
+            Assert.False(vm.PuedeMostrarEstadoVacioConsulta);
+        });
+
+    [Fact]
+    public Task SeleccionarRegistro_ExponeIdentificadoresCompletosEnControlesSeleccionables() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteGobierno();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-de-prueba");
+            using var organos = new PantallaRegistroOrganoViewModel(canal);
+            using var sesiones = new PantallaRegistroSesionViewModel(canal);
+            organos.CambiarUsuario(Guid.CreateVersion7());
+            sesiones.CambiarUsuario(Guid.CreateVersion7());
+            await organos.BuscarOrganosCommand.ExecuteAsync(null);
+            await sesiones.BuscarSesionesCommand.ExecuteAsync(null);
+            organos.OrganoSeleccionado = organos.PaginadorOrganos.Elementos[0];
+            sesiones.SesionSeleccionada = sesiones.PaginadorSesiones.Elementos[0];
+
+            var vistaOrgano = new PantallaRegistroOrgano { DataContext = organos };
+            var vistaSesion = new PantallaRegistroSesion { DataContext = sesiones };
+            var ventana = new Window { Content = vistaOrgano, Width = 1200, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var idOrgano = Assert.IsType<SelectableTextBlock>(vistaOrgano.FindControl<SelectableTextBlock>("IdentificadorOrganoSeleccionado"));
+                Assert.Equal(organos.OrganoSeleccionado!.OrganoId, idOrgano.Text);
+                Assert.True(idOrgano.IsEffectivelyVisible);
+
+                ventana.Content = vistaSesion;
+                Dispatcher.UIThread.RunJobs();
+                var idSesion = Assert.IsType<SelectableTextBlock>(vistaSesion.FindControl<SelectableTextBlock>("IdentificadorSesionSeleccionada"));
+                Assert.Equal(sesiones.SesionSeleccionada!.SesionId, idSesion.Text);
+                Assert.True(idSesion.IsEffectivelyVisible);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
     private sealed class TransporteGobierno : HttpMessageHandler
     {
         public List<IMessage> ConsultasOrganos { get; } = [];
         public List<IMessage> ConsultasSesiones { get; } = [];
+        public bool DenegarSegundaConsultaSesiones { get; init; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -86,6 +171,11 @@ public sealed class ConsultarGobiernoEscritorioPruebas
 
             Assert.EndsWith("/ConsultarSesionesYResoluciones", request.RequestUri.AbsolutePath, StringComparison.Ordinal);
             ConsultasSesiones.Add(ContratosGrpcPrueba.LeerSolicitud("D4.ConsultarSesionesYResolucionesSolicitud", payload));
+            if (DenegarSegundaConsultaSesiones && ConsultasSesiones.Count == 2)
+            {
+                throw new RpcException(new Status(StatusCode.PermissionDenied, "Consulta no autorizada"));
+            }
+
             var respSes = ContratosGrpcPrueba.Crear("D4.ConsultarSesionesYResolucionesRespuesta", ("exito", true));
             for (var i = 0; i < 9; i++)
             {

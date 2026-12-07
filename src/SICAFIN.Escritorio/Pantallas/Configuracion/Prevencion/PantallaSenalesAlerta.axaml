@@ -54,7 +54,7 @@
             <prim:EstadoVacio.IsVisible>
               <MultiBinding Converter="{x:Static BoolConverters.And}">
                 <Binding Path="PaginadorSenales.Vacio" />
-                <Binding Path="!Ocupado" />
+                <Binding Path="PuedeMostrarEstadoVacioConsulta" />
               </MultiBinding>
             </prim:EstadoVacio.IsVisible>
           </prim:EstadoVacio>

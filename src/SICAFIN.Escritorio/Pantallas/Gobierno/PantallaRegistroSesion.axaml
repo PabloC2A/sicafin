@@ -70,6 +70,10 @@
                 <tablas:PaginacionControl DataContext="{Binding PaginadorSesiones}" />
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
+            <StackPanel Spacing="4" IsVisible="{Binding SesionSeleccionada, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="Identificador de la sesión seleccionada" Classes="etiqueta-campo" />
+              <SelectableTextBlock x:Name="IdentificadorSesionSeleccionada" Text="{Binding SesionSeleccionada.SesionId}" Classes="entidad-mono" TextWrapping="Wrap" />
+            </StackPanel>
             <prim:EstadoVacio Icono="Calendario"
                               Titulo="Sin sesiones consultadas"
                               Mensaje="Consulte para ver las sesiones registradas."
@@ -77,7 +81,7 @@
               <prim:EstadoVacio.IsVisible>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                   <Binding Path="PaginadorSesiones.Vacio" />
-                  <Binding Path="!Ocupado" />
+                  <Binding Path="PuedeMostrarEstadoVacioConsulta" />
                 </MultiBinding>
               </prim:EstadoVacio.IsVisible>
             </prim:EstadoVacio>

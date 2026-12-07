@@ -56,6 +56,10 @@
                 <tablas:PaginacionControl DataContext="{Binding PaginadorOrganos}" />
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
+            <StackPanel Spacing="4" IsVisible="{Binding OrganoSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="Identificador del órgano seleccionado" Classes="etiqueta-campo" />
+              <SelectableTextBlock x:Name="IdentificadorOrganoSeleccionado" Text="{Binding OrganoSeleccionado.OrganoId}" Classes="entidad-mono" TextWrapping="Wrap" />
+            </StackPanel>
             <prim:EstadoVacio Icono="Institucion"
                               Titulo="Sin órganos consultados"
                               Mensaje="Consulte para listar los órganos institucionales registrados."
@@ -63,7 +67,7 @@
               <prim:EstadoVacio.IsVisible>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                   <Binding Path="PaginadorOrganos.Vacio" />
-                  <Binding Path="!Ocupado" />
+                  <Binding Path="PuedeMostrarEstadoVacioConsulta" />
                 </MultiBinding>
               </prim:EstadoVacio.IsVisible>
             </prim:EstadoVacio>

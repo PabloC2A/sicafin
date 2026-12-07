@@ -102,6 +102,9 @@
                     <tablas:PaginacionControl DataContext="{Binding PaginadorPlanCuentas}" />
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
+                <Button Content="Usar como cuenta padre" Classes="boton-secundario" HorizontalAlignment="Left"
+                        Command="{Binding UsarCuentaComoPadreCommand}" IsEnabled="{Binding PuedeEditar}"
+                        IsVisible="{Binding CuentaSeleccionada, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <prim:EstadoVacio Icono="Contabilidad"
                                   Titulo="Sin cuentas consultadas"
                                   Mensaje="Consulte el plan único para revisar las cuentas registradas o seleccionar una cuenta padre."
@@ -109,7 +112,7 @@
                   <prim:EstadoVacio.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.And}">
                       <Binding Path="PaginadorPlanCuentas.Vacio" />
-                      <Binding Path="!Ocupado" />
+                      <Binding Path="PuedeMostrarEstadoVacioConsulta" />
                     </MultiBinding>
                   </prim:EstadoVacio.IsVisible>
                 </prim:EstadoVacio>
@@ -244,7 +247,7 @@
                   <prim:EstadoVacio.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.And}">
                       <Binding Path="PaginadorMatrizContable.Vacio" />
-                      <Binding Path="!Ocupado" />
+                      <Binding Path="PuedeMostrarEstadoVacioConsulta" />
                     </MultiBinding>
                   </prim:EstadoVacio.IsVisible>
                 </prim:EstadoVacio>

@@ -86,11 +86,12 @@ public sealed partial class PantallaContabilidadViewModel
     [ObservableProperty]
     public partial FilaMatrizContableTabla? ReglaMatrizSeleccionada { get; set; }
 
-    partial void OnCuentaSeleccionadaChanged(FilaPlanCuentaTabla? value)
+    [RelayCommand]
+    private void UsarCuentaComoPadre()
     {
-        if (value is not null && string.IsNullOrWhiteSpace(Cuenta.CodigoPadre))
+        if (PuedeEditar && CuentaSeleccionada is { } cuenta)
         {
-            Cuenta.CodigoPadre = value.Codigo;
+            Cuenta.CodigoPadre = cuenta.Codigo;
         }
     }
 

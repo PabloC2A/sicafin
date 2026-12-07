@@ -20,6 +20,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     private int _liberado;
     private int _generacionConsulta;
     private bool _consultando;
+    private CancellationTokenSource? _cancelacionArchivo;
+    private int _generacionArchivo;
     private Func<Guid, CancellationToken, Task>? _verificarPersonalizado;
 
     /// <summary>Inicializa el formulario con el canal compartido.</summary>
@@ -75,8 +77,24 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
 
     /// <summary>Indica que se está enviando o verificando.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PuedeEditar))]
+    [NotifyPropertyChangedFor(nameof(PuedeEditar), nameof(PuedeMostrarEstadoVacioConsulta))]
     public partial bool Ocupado { get; protected set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeMostrarEstadoVacioConsulta))]
+    private partial bool ConsultaFallida { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MensajeSinFilasConsulta))]
+    private partial bool ConsultaRealizada { get; set; }
+
+    /// <summary>El mensaje de lista vacía no se muestra durante una consulta ni sobre su error.</summary>
+    public bool PuedeMostrarEstadoVacioConsulta => !Ocupado && !ConsultaFallida;
+
+    /// <summary>Distingue la primera búsqueda de una consulta sin coincidencias.</summary>
+    public string MensajeSinFilasConsulta => ConsultaRealizada
+        ? "No hay registros que coincidan con la búsqueda."
+        : "Pulse Buscar para consultar los registros.";
 
     /// <summary>Indica si el canal permite nuevas capturas.</summary>
     [ObservableProperty]
@@ -91,6 +109,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
 
     internal void CambiarUsuario(Guid? usuarioId)
     {
+        CancelarCargaArchivoActiva();
         AlCambiarUsuario();
         _usuarioId = usuarioId;
         _versionSesion++;
@@ -252,6 +271,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
         var generacion = _generacionConsulta;
         _consultando = true;
         Ocupado = true;
+        ConsultaFallida = false;
         Mensaje = mensajeConfirmacionPrevio;
         try
         {
@@ -276,6 +296,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
             }
 
             alRecibir(respuesta);
+            ConsultaRealizada = true;
         }
         catch (RpcException error)
         {
@@ -310,6 +331,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     protected void CancelarConsultaActiva(params IAsyncRelayCommand[] comandos)
     {
         _generacionConsulta++;
+        ConsultaFallida = false;
+        ConsultaRealizada = false;
         foreach (var comando in comandos)
         {
             comando.Cancel();
@@ -331,6 +354,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
         string mensajeErrorPorDefecto,
         string? mensajeConfirmacionPrevio)
     {
+        ConsultaFallida = true;
         if (accesoDenegado || codigo is "E-SEG-PERMISO-DENEGADO" or "E-SEG-PERMISO" or "E-SEG-SESION")
         {
             limpiarEnAccesoDenegado();
@@ -350,6 +374,124 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
         PublicarAviso(TipoNotificacion.Error, detalle, codigo);
         NotificarErrorSesion(codigo);
     }
+
+    /// <summary>Cancela cualquier lectura digital pendiente para que no aplique sobre la sesión nueva.</summary>
+    protected void CancelarCargaArchivoActiva()
+    {
+        _generacionArchivo++;
+        var cancelacion = _cancelacionArchivo;
+        _cancelacionArchivo = null;
+        if (cancelacion is not null)
+        {
+            cancelacion.Cancel();
+            Ocupado = false;
+        }
+    }
+
+    internal Task CargarArchivoDigitalProtegidoAsync(
+        string nombre,
+        Stream flujo,
+        long limiteBytes,
+        Action<ArchivoDigitalCargado> alCargar,
+        string errorLectura,
+        CancellationToken ct) =>
+        EjecutarCargaArchivoAsync(
+            (generacion, token) => LeerArchivoProtegidoAsync(nombre, flujo, limiteBytes, alCargar, generacion, token),
+            errorLectura,
+            ct);
+
+    internal Task ElegirArchivoDigitalProtegidoAsync(
+        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task>? seleccionar,
+        long limiteBytes,
+        Action<ArchivoDigitalCargado> alCargar,
+        string errorLectura,
+        CancellationToken ct)
+    {
+        if (!PuedeEditar || seleccionar is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return EjecutarCargaArchivoAsync(
+            (generacion, token) => seleccionar(
+                (nombre, flujo, _) => LeerArchivoProtegidoAsync(nombre, flujo, limiteBytes, alCargar, generacion, token),
+                token),
+            errorLectura,
+            ct);
+    }
+
+    private async Task EjecutarCargaArchivoAsync(
+        Func<int, CancellationToken, Task> cargar,
+        string errorLectura,
+        CancellationToken ct)
+    {
+        if (Volatile.Read(ref _liberado) != 0 || ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        CancelarCargaArchivoActiva();
+        var generacion = _generacionArchivo;
+        using var cancelacion = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _cancelacionArchivo = cancelacion;
+        Ocupado = true;
+        try
+        {
+            await cargar(generacion, cancelacion.Token);
+        }
+        catch (OperationCanceledException) when (cancelacion.IsCancellationRequested)
+        {
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+        {
+            if (EsCargaArchivoVigente(generacion, cancelacion.Token))
+            {
+                PublicarAviso(TipoNotificacion.Error, errorLectura);
+            }
+        }
+        finally
+        {
+            if (Volatile.Read(ref _liberado) == 0 && generacion == _generacionArchivo)
+            {
+                _cancelacionArchivo = null;
+                Ocupado = false;
+            }
+        }
+    }
+
+    private async Task LeerArchivoProtegidoAsync(
+        string nombre,
+        Stream flujo,
+        long limiteBytes,
+        Action<ArchivoDigitalCargado> alCargar,
+        int generacion,
+        CancellationToken ct)
+    {
+        if (!EsCargaArchivoVigente(generacion, ct))
+        {
+            return;
+        }
+
+        var lectura = await FormatosOperativos.LeerArchivoDigitalAsync(nombre, flujo, limiteBytes, ct);
+        if (!EsCargaArchivoVigente(generacion, ct))
+        {
+            return;
+        }
+
+        if (lectura.ErrorMensaje is { } err)
+        {
+            PublicarAviso(TipoNotificacion.Error, err);
+            return;
+        }
+
+        if (lectura.Archivo is { } archivo)
+        {
+            alCargar(archivo);
+        }
+    }
+
+    private bool EsCargaArchivoVigente(int generacion, CancellationToken ct) =>
+        Volatile.Read(ref _liberado) == 0 && generacion == _generacionArchivo && !ct.IsCancellationRequested;
 
     /// <summary>Libera recursos propios de la pantalla.</summary>
     protected virtual void AlLiberar()
@@ -471,6 +613,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     {
         if (Interlocked.Exchange(ref _liberado, 1) == 0)
         {
+            CancelarCargaArchivoActiva();
             AlLiberar();
             _verificarPersonalizado = null;
             Canal.EstadoCambiado -= ActualizarEstado;

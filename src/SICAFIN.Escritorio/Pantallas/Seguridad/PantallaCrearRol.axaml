@@ -110,9 +110,15 @@
               <prim:EstadoVacio x:Name="EstadoVacioRoles"
                                 Icono="Configuracion"
                                 Titulo="Sin perfiles para mostrar"
-                                Mensaje="Pulse Buscar para consultar los perfiles o cambie el filtro si no hay coincidencias."
-                                MostrarAccion="False"
-                                IsVisible="{Binding SinRolesVisibles}" />
+                                Mensaje="{Binding MensajeSinFilasConsulta}"
+                                MostrarAccion="False">
+                <prim:EstadoVacio.IsVisible>
+                  <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="SinRolesVisibles" />
+                    <Binding Path="PuedeMostrarEstadoVacioConsulta" />
+                  </MultiBinding>
+                </prim:EstadoVacio.IsVisible>
+              </prim:EstadoVacio>
             </StackPanel>
           </Border>
         </StackPanel>

@@ -51,7 +51,7 @@ public sealed partial class PantallaRegistroOrganoViewModel
             async token =>
             {
                 using var llamada = Canal.Cliente<ServicioGobierno.ServicioGobiernoClient>()
-                    .ConsultarOrganosAsync(new ConsultarOrganosSolicitud { FiltroTexto = filtro },
+                    .ConsultarOrganosAsync(new ConsultarOrganosSolicitud { FiltroTexto = EtiquetasGobierno.CodigoBusquedaOrgano(filtro) },
                         deadline: Plazo(), cancellationToken: token);
                 return await llamada.ResponseAsync.ConfigureAwait(false);
             },

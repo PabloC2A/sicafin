@@ -22,6 +22,14 @@ internal static class EtiquetasGobierno
         _ => "No informada",
     };
 
+    public static string CodigoBusquedaOrgano(string filtro) => filtro.ToUpperInvariant() switch
+    {
+        "COMITÉ DE CRÉDITO" or "COMITE DE CREDITO" => "COMITE_CREDITO",
+        "DE SOCIOS" => "SOCIOS",
+        "DE REPRESENTANTES" => "REPRESENTANTES",
+        _ => filtro,
+    };
+
     public static string TextoClaseSesion(ClaseSesionContrato clase) => clase switch
     {
         ClaseSesionContrato.ClaseSesionOrdinaria => "Ordinaria",
