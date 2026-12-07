@@ -16,7 +16,7 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
         "Caja y ventanilla" => MaterialIconKind.CashRegister,
         "Contabilidad" => MaterialIconKind.BookSearchOutline,
         "Usuarios" or "Socios" => MaterialIconKind.AccountGroupOutline,
-        "Productos" => MaterialIconKind.PiggyBankOutline,
+        "Productos" or "Ahorros" => MaterialIconKind.PiggyBankOutline,
         _ => MaterialIconKind.CogOutline,
     };
 
@@ -69,6 +69,7 @@ public sealed partial class MainWindowViewModel
     {
         ["Institución"] = "Inicio",
         ["Socios"] = "Institución",
+        ["Ahorros"] = "Institución",
         ["Caja y ventanilla"] = "Institución",
         ["Gobierno"] = "Institución",
         ["Contabilidad"] = "Inicio",
@@ -127,11 +128,10 @@ public sealed partial class MainWindowViewModel
         {
             "Socios" => PantallasMenuInstitucion.Where(p => p is PantallaSociosViewModel
                 or PantallaConsentimientoViewModel
-                or PantallaAperturaAhorroViewModel
-                or PantallaBloqueosCuentaViewModel
                 or PantallaEmpleadosProveedoresViewModel),
+            "Ahorros" => PantallasMenuInstitucion.Where(p => p is PantallaAperturaAhorroViewModel
+                or PantallaBloqueosCuentaViewModel or PantallaOperacionesAhorroViewModel),
             "Caja y ventanilla" => PantallasMenuInstitucion.Where(p => p is PantallaTurnosCajaViewModel
-                or PantallaOperacionesAhorroViewModel
                 or PantallaCobrosVentanillaViewModel
                 or PantallaMovimientosBovedaViewModel
                 or PantallaSupervisionCajaViewModel),

@@ -209,6 +209,12 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             return Task.CompletedTask;
         }
 
+        if (FilaDenominacionArqueo.ObtenerErrorConteo(Denominaciones) is { } errorConteo)
+        {
+            PublicarAviso(TipoNotificacion.Error, errorConteo);
+            return Task.CompletedTask;
+        }
+
         if (!FormatosOperativos.TryParseUuidOpcional(CajaSorpresivoId, out var cajaId)
             || !FormatosOperativos.TryParseUuidOpcional(TurnoSorpresivoId, out var turnoId)
             || (cajaId.Length == 0 && turnoId.Length == 0))
@@ -245,56 +251,43 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             ct);
     }
 
-    internal async Task CargarActaSorpresivaAsync(string nombre, Stream flujo, CancellationToken ct)
-    {
-        var lectura = await FormatosOperativos.LeerArchivoDigitalAsync(nombre, flujo, LimiteActaBytes, ct);
-        if (lectura.ErrorMensaje is { } err)
-        {
-            PublicarAviso(TipoNotificacion.Error, err);
-            return;
-        }
-
-        if (lectura.Archivo is { } archivo)
-        {
-            _actaSorpresiva = archivo;
-            NombreActaSorpresiva = archivo.Nombre;
-        }
-    }
+    internal Task CargarActaSorpresivaAsync(string nombre, Stream flujo, CancellationToken ct) =>
+        CargarArchivoDigitalProtegidoAsync(
+            nombre,
+            flujo,
+            LimiteActaBytes,
+            archivo =>
+            {
+                _actaSorpresiva = archivo;
+                NombreActaSorpresiva = archivo.Nombre;
+            },
+            "No se pudo leer el acta seleccionada.",
+            ct);
 
     [RelayCommand]
-    private async Task ElegirActaSorpresivaAsync(CancellationToken ct)
-    {
-        if (!PuedeEditar || _seleccionarActa is null)
-        {
-            return;
-        }
-
-        Ocupado = true;
-        try
-        {
-            await _seleccionarActa(CargarActaSorpresivaAsync, ct);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
-        {
-            if (!ct.IsCancellationRequested)
+    private Task ElegirActaSorpresivaAsync(CancellationToken ct) =>
+        ElegirArchivoDigitalProtegidoAsync(
+            _seleccionarActa,
+            LimiteActaBytes,
+            archivo =>
             {
-                PublicarAviso(TipoNotificacion.Error, "No se pudo leer el acta seleccionada.");
-            }
-        }
-        finally
-        {
-            Ocupado = false;
-        }
-    }
+                _actaSorpresiva = archivo;
+                NombreActaSorpresiva = archivo.Nombre;
+            },
+            "No se pudo leer el acta seleccionada.",
+            ct);
 
     [RelayCommand]
     private Task CerrarArqueoSorpresivoAsync(CancellationToken ct)
     {
         if (!PuedeEditar || !PuedeArqueoSorpresivo)
         {
+            return Task.CompletedTask;
+        }
+
+        if (FilaDenominacionArqueo.ObtenerErrorConteo(Denominaciones) is { } errorConteo)
+        {
+            PublicarAviso(TipoNotificacion.Error, errorConteo);
             return Task.CompletedTask;
         }
 

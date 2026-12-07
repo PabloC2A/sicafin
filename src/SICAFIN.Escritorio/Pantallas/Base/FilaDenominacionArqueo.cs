@@ -17,17 +17,25 @@ public sealed partial class FilaDenominacionArqueo : ObservableObject
     public string Etiqueta { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Cantidad), nameof(SubtotalCentavos), nameof(SubtotalTexto))]
+    [NotifyPropertyChangedFor(nameof(Cantidad), nameof(CantidadInvalida), nameof(SubtotalCentavos), nameof(SubtotalTexto))]
     public partial string CantidadTexto { get; set; } = "0";
 
-    public int Cantidad =>
-        int.TryParse(CantidadTexto.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var valor) && valor >= 0
-            ? valor
-            : 0;
+    public int Cantidad => IntentarLeerCantidad(out var cantidad) ? cantidad : 0;
+
+    /// <summary>Indica si el conteo de la denominación es un entero no negativo.</summary>
+    public bool CantidadInvalida => !IntentarLeerCantidad(out _);
 
     public long SubtotalCentavos => DenominacionCentavos * Cantidad;
 
-    public string SubtotalTexto => FormatosOperativos.FormatearDolares(SubtotalCentavos);
+    public string SubtotalTexto => CantidadInvalida ? "—" : FormatosOperativos.FormatearDolares(SubtotalCentavos);
+
+    private bool IntentarLeerCantidad(out int cantidad) =>
+        int.TryParse(CantidadTexto?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out cantidad);
+
+    internal static string? ObtenerErrorConteo(IEnumerable<FilaDenominacionArqueo> filas) =>
+        filas.FirstOrDefault(static fila => fila.CantidadInvalida) is { } invalida
+            ? $"Ingrese una cantidad entera mayor o igual a cero para la denominación {invalida.Etiqueta}."
+            : null;
 
     /// <summary>Crea la grilla estándar de denominaciones USD en circulación para Ecuador.</summary>
     public static IReadOnlyList<FilaDenominacionArqueo> CrearTablaEcuador() =>

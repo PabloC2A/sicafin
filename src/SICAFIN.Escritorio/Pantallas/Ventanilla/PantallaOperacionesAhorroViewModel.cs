@@ -11,6 +11,44 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
+    private string? _cuentaDepositoConfirmada;
+    private string? _cuentaRetiroConfirmada;
+    private string? _cuentaOrigenConfirmada;
+    private string? _cuentaDestinoConfirmada;
+
+    partial void OnCuentaDepositoChanged(string value) => InvalidarCuentaDeposito();
+    partial void OnCuentaRetiroChanged(string value) => InvalidarCuentaRetiro();
+    partial void OnCuentaOrigenChanged(string value) => InvalidarCuentaOrigen();
+    partial void OnCuentaDestinoChanged(string value) => InvalidarCuentaDestino();
+
+    private void InvalidarCuentaDeposito()
+    {
+        CancelarConfirmacion();
+        _cuentaDepositoConfirmada = null;
+        ResumenCuentaDeposito = string.Empty;
+    }
+
+    private void InvalidarCuentaRetiro()
+    {
+        CancelarConfirmacion();
+        _cuentaRetiroConfirmada = null;
+        ResumenCuentaRetiro = string.Empty;
+    }
+
+    private void InvalidarCuentaOrigen()
+    {
+        CancelarConfirmacion();
+        _cuentaOrigenConfirmada = null;
+        ResumenCuentaOrigen = string.Empty;
+    }
+
+    private void InvalidarCuentaDestino()
+    {
+        CancelarConfirmacion();
+        _cuentaDestinoConfirmada = null;
+        ResumenCuentaDestino = string.Empty;
+    }
+
     /// <inheritdoc />
     public string Titulo => "Depósitos, retiros y transferencias";
 
@@ -49,6 +87,10 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
     [ObservableProperty] public partial string MontoRetiroTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string TurnoRetiroId { get; set; } = string.Empty;
     [ObservableProperty] public partial string DocumentoRetiro { get; set; } = string.Empty;
+    [ObservableProperty] public partial string BeneficiarioRetiro { get; set; } = string.Empty;
+    [ObservableProperty] public partial string OrigenFondosRetiro { get; set; } = string.Empty;
+    [ObservableProperty] public partial string DestinoFondosRetiro { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ArchivoLicitudRetiroId { get; set; } = string.Empty;
     [ObservableProperty] public partial string SolicitudAprobacionRetiroId { get; set; } = string.Empty;
     [ObservableProperty] public partial string AprobadoPorRetiro { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenResultadoRetiro { get; private set; } = string.Empty;
@@ -66,6 +108,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
 
     internal void EstablecerAutorizacion(bool puedeDepositar, bool puedeRetirar, bool puedeTransferir)
     {
+        CancelarConfirmacion();
         PuedeDepositar = puedeDepositar;
         PuedeRetirar = puedeRetirar;
         PuedeTransferir = puedeTransferir;
@@ -119,6 +162,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
         }
 
         CuentaDeposito = entrada;
+        InvalidarCuentaDeposito();
         var esUuid = FormatosOperativos.TryParseUuid(entrada, out _);
         return EjecutarConsultaAsync(
             () => UsuarioActualId is not null && PuedeEditar && PuedeDepositar,
@@ -135,12 +179,18 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
             static r => r.Error,
             r =>
             {
+                if (!CoincideCuentaConsultada(CuentaDeposito, entrada, r.CuentaAhorroId, r.NumeroCuenta))
+                {
+                    return;
+                }
+
+                _cuentaDepositoConfirmada = r.CuentaAhorroId;
                 Canal.Operativo.UltimaCuentaAhorroId = r.CuentaAhorroId;
                 Canal.Operativo.UltimoNumeroCuenta = r.NumeroCuenta;
                 ResumenCuentaDeposito = $"{r.NombreTitular} ({r.IdentificacionTitular}) · Cuenta {r.NumeroCuenta} ({r.EstadoCuenta}) · "
                     + $"Disponible {FormatosOperativos.FormatearDolares(r.SaldoDisponible?.Centavos ?? 0)}";
             },
-            () => ResumenCuentaDeposito = string.Empty,
+            InvalidarCuentaDeposito,
             static () => false,
             "No se pudo consultar la cuenta para depósito.",
             ct);
@@ -154,10 +204,13 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
             return Task.CompletedTask;
         }
 
-        var cuentaTexto = ResolverCuenta(CuentaDeposito);
+        if (_cuentaDepositoConfirmada is not { } cuentaId)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Consulte la cuenta antes de registrar la operación.");
+            return Task.CompletedTask;
+        }
         var turnoTexto = string.IsNullOrWhiteSpace(TurnoDepositoId) ? Canal.Operativo.TurnoActivoId : TurnoDepositoId;
-        if (cuentaTexto.Length == 0
-            || !FormatosOperativos.TryParseCentavos(MontoDepositoTexto, out var montoCentavos)
+        if (!FormatosOperativos.TryParseCentavos(MontoDepositoTexto, out var montoCentavos)
             || !FormatosOperativos.TryParseUuidOpcional(turnoTexto, out var turnoId))
         {
             PublicarAviso(TipoNotificacion.Error, "Indique cuenta, monto positivo y un UUID válido de turno (si aplica).");
@@ -171,9 +224,10 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
             Naturaleza = "C",
             DocumentoSoporte = DocumentoDeposito.Trim(),
         };
-        AsignarCuenta(cuentaTexto, id => solicitud.CuentaAhorroId = id, num => solicitud.NumeroCuenta = num);
+        solicitud.CuentaAhorroId = cuentaId;
 
-        if (!string.IsNullOrWhiteSpace(BeneficiarioDeposito) || !string.IsNullOrWhiteSpace(OrigenFondosDeposito))
+        if (!string.IsNullOrWhiteSpace(BeneficiarioDeposito) || !string.IsNullOrWhiteSpace(OrigenFondosDeposito)
+            || !string.IsNullOrWhiteSpace(DestinoFondosDeposito))
         {
             solicitud.FormularioLicitud = new FormularioLicitudDepositoContrato
             {
@@ -184,7 +238,13 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
             };
         }
 
-        return EjecutarEscrituraAsync(
+        PrepararConfirmacion("Confirmar depósito", ResumenCuentaDeposito, montoCentavos,
+            token => EnviarDepositoAsync(solicitud, token), () => PuedeDepositar);
+        return Task.CompletedTask;
+    }
+
+    private Task EnviarDepositoAsync(DepositarAhorroSolicitud solicitud, CancellationToken ct) =>
+        EjecutarEscrituraAsync(
             "D1.DepositarAhorro",
             async (id, token) =>
             {
@@ -203,7 +263,6 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
                 PublicarAviso(TipoNotificacion.Exito, $"Depósito confirmado · Comprobante {r.Comprobante}.");
             },
             ct);
-    }
 
     [RelayCommand]
     private Task ConsultarCuentaRetiroAsync(CancellationToken ct)
@@ -216,6 +275,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
         }
 
         CuentaRetiro = entrada;
+        InvalidarCuentaRetiro();
         var esUuid = FormatosOperativos.TryParseUuid(entrada, out _);
         return EjecutarConsultaAsync(
             () => UsuarioActualId is not null && PuedeEditar && PuedeRetirar,
@@ -232,11 +292,17 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
             static r => r.Error,
             r =>
             {
+                if (!CoincideCuentaConsultada(CuentaRetiro, entrada, r.CuentaAhorroId, r.NumeroCuenta))
+                {
+                    return;
+                }
+
+                _cuentaRetiroConfirmada = r.CuentaAhorroId;
                 Canal.Operativo.UltimaCuentaAhorroId = r.CuentaAhorroId;
                 Canal.Operativo.UltimoNumeroCuenta = r.NumeroCuenta;
                 ResumenCuentaRetiro = FormatearResumenDisponibilidad(r);
             },
-            () => ResumenCuentaRetiro = string.Empty,
+            InvalidarCuentaRetiro,
             static () => false,
             "No se pudo consultar la cuenta para retiro.",
             ct);
@@ -250,13 +316,17 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
             return Task.CompletedTask;
         }
 
-        var cuentaTexto = ResolverCuenta(CuentaRetiro);
+        if (_cuentaRetiroConfirmada is not { } cuentaId)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Consulte la cuenta antes de registrar la operación.");
+            return Task.CompletedTask;
+        }
         var turnoTexto = string.IsNullOrWhiteSpace(TurnoRetiroId) ? Canal.Operativo.TurnoActivoId : TurnoRetiroId;
-        if (cuentaTexto.Length == 0
-            || !FormatosOperativos.TryParseCentavos(MontoRetiroTexto, out var montoCentavos)
+        if (!FormatosOperativos.TryParseCentavos(MontoRetiroTexto, out var montoCentavos)
             || !FormatosOperativos.TryParseUuidOpcional(turnoTexto, out var turnoId)
             || !FormatosOperativos.TryParseUuidOpcional(SolicitudAprobacionRetiroId, out var solAprobId)
-            || !FormatosOperativos.TryParseUuidOpcional(AprobadoPorRetiro, out var aprobadoPor))
+            || !FormatosOperativos.TryParseUuidOpcional(AprobadoPorRetiro, out var aprobadoPor)
+            || !FormatosOperativos.TryParseUuidOpcional(ArchivoLicitudRetiroId, out var archivoLicitudId))
         {
             PublicarAviso(TipoNotificacion.Error, "Verifique la cuenta, el monto positivo de retiro y los UUID opcionales.");
             return Task.CompletedTask;
@@ -271,9 +341,28 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
             SolicitudAprobacionId = solAprobId,
             AprobadoPor = aprobadoPor,
         };
-        AsignarCuenta(cuentaTexto, id => solicitud.CuentaAhorroId = id, num => solicitud.NumeroCuenta = num);
+        solicitud.CuentaAhorroId = cuentaId;
 
-        return EjecutarEscrituraAsync(
+        if (!string.IsNullOrWhiteSpace(BeneficiarioRetiro) || !string.IsNullOrWhiteSpace(OrigenFondosRetiro)
+            || !string.IsNullOrWhiteSpace(DestinoFondosRetiro) || archivoLicitudId.Length > 0)
+        {
+            solicitud.FormularioLicitud = new FormularioLicitudDepositoContrato
+            {
+                BeneficiarioFinal = BeneficiarioRetiro.Trim(),
+                OrigenFondos = OrigenFondosRetiro.Trim(),
+                DestinoFondos = DestinoFondosRetiro.Trim(),
+                Forma = "EFECTIVO",
+                ArchivoId = archivoLicitudId,
+            };
+        }
+
+        PrepararConfirmacion("Confirmar retiro", ResumenCuentaRetiro, montoCentavos,
+            token => EnviarRetiroAsync(solicitud, token), () => PuedeRetirar);
+        return Task.CompletedTask;
+    }
+
+    private Task EnviarRetiroAsync(RetirarAhorroSolicitud solicitud, CancellationToken ct) =>
+        EjecutarEscrituraAsync(
             "D1.RetirarAhorro",
             async (id, token) =>
             {
@@ -298,31 +387,31 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
                 PublicarAviso(TipoNotificacion.Exito, $"Retiro confirmado · Comprobante {r.Comprobante}.");
             },
             ct);
-    }
 
     [RelayCommand]
     private Task ConsultarOrigenTransferenciaAsync(CancellationToken ct) =>
-        ConsultarTransferenciaInternoAsync(CuentaOrigen, r =>
+        ConsultarTransferenciaInternoAsync(() => CuentaOrigen, r =>
         {
-            CuentaOrigen = r.NumeroCuenta;
+            _cuentaOrigenConfirmada = r.CuentaAhorroId;
             ResumenCuentaOrigen = FormatearResumenDisponibilidad(r);
-        }, () => ResumenCuentaOrigen = string.Empty, ct);
+        }, InvalidarCuentaOrigen, ct);
 
     [RelayCommand]
     private Task ConsultarDestinoTransferenciaAsync(CancellationToken ct) =>
-        ConsultarTransferenciaInternoAsync(CuentaDestino, r =>
+        ConsultarTransferenciaInternoAsync(() => CuentaDestino, r =>
         {
-            CuentaDestino = r.NumeroCuenta;
+            _cuentaDestinoConfirmada = r.CuentaAhorroId;
             ResumenCuentaDestino = FormatearResumenDisponibilidad(r);
-        }, () => ResumenCuentaDestino = string.Empty, ct);
+        }, InvalidarCuentaDestino, ct);
 
     private Task ConsultarTransferenciaInternoAsync(
-        string cuenta,
+        Func<string> leerCuenta,
         Action<ConsultarCuentaRetiroRespuesta> alEncontrar,
         Action limpiar,
         CancellationToken ct)
     {
-        var entrada = cuenta.Trim();
+        var entrada = leerCuenta().Trim();
+        limpiar();
         if (entrada.Length == 0)
         {
             PublicarAviso(TipoNotificacion.Error, "Ingrese el número o UUID de la cuenta.");
@@ -343,7 +432,13 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
             },
             static r => r.Exito,
             static r => r.Error,
-            alEncontrar,
+            r =>
+            {
+                if (CoincideCuentaConsultada(leerCuenta(), entrada, r.CuentaAhorroId, r.NumeroCuenta))
+                {
+                    alEncontrar(r);
+                }
+            },
             limpiar,
             static () => false,
             "No se pudo consultar la cuenta para transferencia.",
@@ -358,10 +453,13 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
             return Task.CompletedTask;
         }
 
-        var origen = CuentaOrigen.Trim();
-        var destino = CuentaDestino.Trim();
-        if (origen.Length == 0 || destino.Length == 0
-            || !FormatosOperativos.TryParseCentavos(MontoTransferenciaTexto, out var montoCentavos)
+        if (_cuentaOrigenConfirmada is not { } origen || _cuentaDestinoConfirmada is not { } destino)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Consulte las cuentas de origen y destino antes de transferir.");
+            return Task.CompletedTask;
+        }
+
+        if (!FormatosOperativos.TryParseCentavos(MontoTransferenciaTexto, out var montoCentavos)
             || !FormatosOperativos.TryParseUuidOpcional(SolicitudAprobacionTransferenciaId, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(AprobadoPorTransferencia, out var aprobadoPor))
         {
@@ -376,10 +474,16 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
             SolicitudAprobacionId = solAprobId,
             AprobadoPor = aprobadoPor,
         };
-        AsignarCuenta(origen, id => solicitud.CuentaOrigenId = id, num => solicitud.NumeroCuentaOrigen = num);
-        AsignarCuenta(destino, id => solicitud.CuentaDestinoId = id, num => solicitud.NumeroCuentaDestino = num);
+        solicitud.CuentaOrigenId = origen;
+        solicitud.CuentaDestinoId = destino;
 
-        return EjecutarEscrituraAsync(
+        PrepararConfirmacion("Confirmar transferencia", $"Origen: {ResumenCuentaOrigen}\nDestino: {ResumenCuentaDestino}", montoCentavos,
+            token => EnviarTransferenciaAsync(solicitud, token), () => PuedeTransferir);
+        return Task.CompletedTask;
+    }
+
+    private Task EnviarTransferenciaAsync(TransferirEntreCuentasSolicitud solicitud, CancellationToken ct) =>
+        EjecutarEscrituraAsync(
             "D1.TransferirEntreCuentas",
             async (id, token) =>
             {
@@ -406,23 +510,29 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
                 PublicarAviso(TipoNotificacion.Exito, $"Transferencia confirmada · Comprobante {r.Comprobante}.");
             },
             ct);
-    }
 
     private string ResolverCuenta(string entrada) =>
         string.IsNullOrWhiteSpace(entrada)
             ? Canal.Operativo.UltimoNumeroCuenta ?? Canal.Operativo.UltimaCuentaAhorroId ?? string.Empty
             : entrada.Trim();
 
-    private static void AsignarCuenta(string valor, Action<string> setId, Action<string> setNumero)
+    private bool CoincideCuentaConsultada(string campoActual, string entrada, string id, string numero)
     {
-        if (FormatosOperativos.TryParseUuid(valor, out var uuid))
+        if (!string.Equals(campoActual.Trim(), entrada, StringComparison.OrdinalIgnoreCase))
         {
-            setId(uuid.ToString("D"));
+            return false;
         }
-        else
+
+        var coincide = FormatosOperativos.TryParseUuid(id, out var idRespuesta)
+            && (FormatosOperativos.TryParseUuid(entrada, out var idSolicitado)
+                ? idRespuesta == idSolicitado
+                : string.Equals(entrada, numero, StringComparison.OrdinalIgnoreCase));
+        if (!coincide)
         {
-            setNumero(valor);
+            PublicarAviso(TipoNotificacion.Error, "El servidor no confirmó la identidad de la cuenta consultada.");
         }
+
+        return coincide;
     }
 
     private static string FormatearResumenDisponibilidad(ConsultarCuentaRetiroRespuesta r) =>
@@ -432,6 +542,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
 
     protected override void AlCambiarUsuario()
     {
+        CancelarConfirmacion();
         base.AlCambiarUsuario();
         CancelarConsultaActiva(
             ConsultarCuentaDepositoCommand,
@@ -442,6 +553,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
 
     protected override void AlLiberar()
     {
+        CancelarConfirmacion();
         CancelarConsultaActiva(
             ConsultarCuentaDepositoCommand,
             ConsultarCuentaRetiroCommand,
@@ -455,7 +567,8 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
         CuentaDeposito = ResumenCuentaDeposito = MontoDepositoTexto = TurnoDepositoId = DocumentoDeposito =
             BeneficiarioDeposito = OrigenFondosDeposito = DestinoFondosDeposito = ResumenResultadoDeposito = string.Empty;
         CuentaRetiro = ResumenCuentaRetiro = MontoRetiroTexto = TurnoRetiroId = DocumentoRetiro =
-            SolicitudAprobacionRetiroId = AprobadoPorRetiro = ResumenResultadoRetiro = string.Empty;
+            SolicitudAprobacionRetiroId = AprobadoPorRetiro = ResumenResultadoRetiro =
+            BeneficiarioRetiro = OrigenFondosRetiro = DestinoFondosRetiro = ArchivoLicitudRetiroId = string.Empty;
         CuentaOrigen = ResumenCuentaOrigen = CuentaDestino = ResumenCuentaDestino = MontoTransferenciaTexto =
             DocumentoTransferencia = SolicitudAprobacionTransferenciaId = AprobadoPorTransferencia =
             ResumenResultadoTransferencia = string.Empty;

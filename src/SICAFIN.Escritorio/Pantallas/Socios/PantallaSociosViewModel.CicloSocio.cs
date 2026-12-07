@@ -125,63 +125,81 @@ public sealed partial class PantallaSociosViewModel
 
     [RelayCommand]
     private Task ElegirSolicitudAdmisionAsync(CancellationToken ct) =>
-        SeleccionarArchivoSocioAsync(_seleccionarSolicitudAdmision, cargar: CargarSolicitudAdmisionAsync, ct);
+        ElegirArchivoDigitalProtegidoAsync(
+            _seleccionarSolicitudAdmision,
+            LimiteArchivoD3Bytes,
+            archivo =>
+            {
+                _archivoSolicitudAdmision = archivo;
+                NombreArchivoSolicitudAdmision = archivo.Nombre;
+            },
+            "No se pudo leer el archivo seleccionado.",
+            ct);
 
     [RelayCommand]
     private Task ElegirEvidenciaAdmisionAsync(CancellationToken ct) =>
-        SeleccionarArchivoSocioAsync(_seleccionarEvidenciaAdmision, cargar: CargarEvidenciaAdmisionAsync, ct);
+        ElegirArchivoDigitalProtegidoAsync(
+            _seleccionarEvidenciaAdmision,
+            LimiteArchivoD3Bytes,
+            archivo =>
+            {
+                _archivoEvidenciaAdmision = archivo;
+                NombreArchivoEvidenciaAdmision = archivo.Nombre;
+            },
+            "No se pudo leer el archivo seleccionado.",
+            ct);
 
     [RelayCommand]
     private Task ElegirRespaldoBajaAsync(CancellationToken ct) =>
-        SeleccionarArchivoSocioAsync(_seleccionarRespaldoBaja, cargar: CargarRespaldoBajaAsync, ct);
+        ElegirArchivoDigitalProtegidoAsync(
+            _seleccionarRespaldoBaja,
+            LimiteArchivoD3Bytes,
+            archivo =>
+            {
+                _archivoRespaldoBaja = archivo;
+                NombreArchivoRespaldoBaja = archivo.Nombre;
+            },
+            "No se pudo leer el archivo seleccionado.",
+            ct);
 
-    internal async Task CargarSolicitudAdmisionAsync(string nombre, Stream flujo, CancellationToken ct)
-    {
-        var lectura = await FormatosOperativos.LeerArchivoDigitalAsync(nombre, flujo, LimiteArchivoD3Bytes, ct);
-        if (lectura.ErrorMensaje is { } err)
-        {
-            PublicarAviso(TipoNotificacion.Error, err);
-            return;
-        }
+    internal Task CargarSolicitudAdmisionAsync(string nombre, Stream flujo, CancellationToken ct) =>
+        CargarArchivoDigitalProtegidoAsync(
+            nombre,
+            flujo,
+            LimiteArchivoD3Bytes,
+            archivo =>
+            {
+                _archivoSolicitudAdmision = archivo;
+                NombreArchivoSolicitudAdmision = archivo.Nombre;
+            },
+            "No se pudo leer el archivo seleccionado.",
+            ct);
 
-        if (lectura.Archivo is { } archivo)
-        {
-            _archivoSolicitudAdmision = archivo;
-            NombreArchivoSolicitudAdmision = archivo.Nombre;
-        }
-    }
+    internal Task CargarEvidenciaAdmisionAsync(string nombre, Stream flujo, CancellationToken ct) =>
+        CargarArchivoDigitalProtegidoAsync(
+            nombre,
+            flujo,
+            LimiteArchivoD3Bytes,
+            archivo =>
+            {
+                _archivoEvidenciaAdmision = archivo;
+                NombreArchivoEvidenciaAdmision = archivo.Nombre;
+            },
+            "No se pudo leer el archivo seleccionado.",
+            ct);
 
-    internal async Task CargarEvidenciaAdmisionAsync(string nombre, Stream flujo, CancellationToken ct)
-    {
-        var lectura = await FormatosOperativos.LeerArchivoDigitalAsync(nombre, flujo, LimiteArchivoD3Bytes, ct);
-        if (lectura.ErrorMensaje is { } err)
-        {
-            PublicarAviso(TipoNotificacion.Error, err);
-            return;
-        }
-
-        if (lectura.Archivo is { } archivo)
-        {
-            _archivoEvidenciaAdmision = archivo;
-            NombreArchivoEvidenciaAdmision = archivo.Nombre;
-        }
-    }
-
-    internal async Task CargarRespaldoBajaAsync(string nombre, Stream flujo, CancellationToken ct)
-    {
-        var lectura = await FormatosOperativos.LeerArchivoDigitalAsync(nombre, flujo, LimiteArchivoD3Bytes, ct);
-        if (lectura.ErrorMensaje is { } err)
-        {
-            PublicarAviso(TipoNotificacion.Error, err);
-            return;
-        }
-
-        if (lectura.Archivo is { } archivo)
-        {
-            _archivoRespaldoBaja = archivo;
-            NombreArchivoRespaldoBaja = archivo.Nombre;
-        }
-    }
+    internal Task CargarRespaldoBajaAsync(string nombre, Stream flujo, CancellationToken ct) =>
+        CargarArchivoDigitalProtegidoAsync(
+            nombre,
+            flujo,
+            LimiteArchivoD3Bytes,
+            archivo =>
+            {
+                _archivoRespaldoBaja = archivo;
+                NombreArchivoRespaldoBaja = archivo.Nombre;
+            },
+            "No se pudo leer el archivo seleccionado.",
+            ct);
 
     [RelayCommand]
     private Task AdmitirSocioAsync(CancellationToken ct)
@@ -438,37 +456,6 @@ public sealed partial class PantallaSociosViewModel
                 PublicarAviso(TipoNotificacion.Exito, $"Liquidación pagada · Comprobante {p.Comprobante}.");
             },
             ct);
-    }
-
-    private async Task SeleccionarArchivoSocioAsync(
-        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task>? selector,
-        Func<string, Stream, CancellationToken, Task> cargar,
-        CancellationToken ct)
-    {
-        if (!PuedeEditar || selector is null)
-        {
-            return;
-        }
-
-        Ocupado = true;
-        try
-        {
-            await selector(cargar, ct);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
-        {
-            if (!ct.IsCancellationRequested)
-            {
-                PublicarAviso(TipoNotificacion.Error, "No se pudo leer el archivo seleccionado.");
-            }
-        }
-        finally
-        {
-            Ocupado = false;
-        }
     }
 
     private void LimpiarCicloSocio()

@@ -2,12 +2,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaOperacionesAhorro"
              x:DataType="pan:PantallaOperacionesAhorroViewModel">
   <DockPanel>
     <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
                              Titulo="Depósitos, retiros y transferencias"
-                             RutaNavegacion="Inicio › Institución › Caja y ventanilla › Depósitos, retiros y transferencias"
+                             RutaNavegacion="Inicio › Institución › Ahorros › Depósitos, retiros y transferencias"
                              Subtitulo="Consulta disponibilidad real de la cuenta y registra depósitos, retiros o transferencias con doble firma cuando aplique.">
       <diseno:EncabezadoPagina.AccionesAdicionales>
         <Button Classes="boton-secundario" Content="Precargar desde sesión"
@@ -28,11 +29,10 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Depósito de ahorro en efectivo" Classes="encabezado-tarjeta" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                  <TextBox Text="{Binding CuentaDeposito}" PlaceholderText="Número de cuenta o UUID" />
-                  <Button Grid.Column="1" Classes="boton-secundario" Content="Consultar cuenta"
-                          Command="{Binding ConsultarCuentaDepositoCommand}" />
-                </Grid>
+                <form:CampoBusqueda x:Name="BusquedaCuentaDeposito" TextoBusqueda="{Binding CuentaDeposito}"
+                                    MarcadorPosicion="Número de cuenta o UUID"
+                                    AutomationProperties.Name="Número de cuenta o UUID"
+                                    ComandoBuscar="{Binding ConsultarCuentaDepositoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenCuentaDeposito}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenCuentaDeposito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
@@ -77,11 +77,10 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Retiro de ahorro en efectivo" Classes="encabezado-tarjeta" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                  <TextBox Text="{Binding CuentaRetiro}" PlaceholderText="Número de cuenta o UUID" />
-                  <Button Grid.Column="1" Classes="boton-secundario" Content="Consultar disponibilidad"
-                          Command="{Binding ConsultarCuentaRetiroCommand}" />
-                </Grid>
+                <form:CampoBusqueda x:Name="BusquedaCuentaRetiro" TextoBusqueda="{Binding CuentaRetiro}"
+                                    MarcadorPosicion="Número de cuenta o UUID"
+                                    AutomationProperties.Name="Número de cuenta o UUID"
+                                    ComandoBuscar="{Binding ConsultarCuentaRetiroCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenCuentaRetiro}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenCuentaRetiro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
@@ -96,6 +95,22 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding DocumentoRetiro}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding BeneficiarioRetiro}" AutomationProperties.Name="Beneficiario final del retiro" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Origen de fondos (licitud)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding OrigenFondosRetiro}" AutomationProperties.Name="Origen de fondos del retiro" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Destino de fondos (licitud)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DestinoFondosRetiro}" AutomationProperties.Name="Destino de fondos del retiro" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del respaldo de licitud (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ArchivoLicitudRetiroId}" AutomationProperties.Name="UUID del respaldo de licitud del retiro" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
@@ -122,18 +137,16 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Transferencia entre cuentas de ahorro" Classes="encabezado-tarjeta" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                  <TextBox Text="{Binding CuentaOrigen}" PlaceholderText="Cuenta origen (número o UUID)" />
-                  <Button Grid.Column="1" Classes="boton-secundario" Content="Consultar origen"
-                          Command="{Binding ConsultarOrigenTransferenciaCommand}" />
-                </Grid>
+                <form:CampoBusqueda x:Name="BusquedaCuentaOrigen" TextoBusqueda="{Binding CuentaOrigen}"
+                                    MarcadorPosicion="Cuenta origen (número o UUID)"
+                                    AutomationProperties.Name="Cuenta origen (número o UUID)"
+                                    ComandoBuscar="{Binding ConsultarOrigenTransferenciaCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenCuentaOrigen}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenCuentaOrigen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                  <TextBox Text="{Binding CuentaDestino}" PlaceholderText="Cuenta destino (número o UUID)" />
-                  <Button Grid.Column="1" Classes="boton-secundario" Content="Consultar destino"
-                          Command="{Binding ConsultarDestinoTransferenciaCommand}" />
-                </Grid>
+                <form:CampoBusqueda x:Name="BusquedaCuentaDestino" TextoBusqueda="{Binding CuentaDestino}"
+                                    MarcadorPosicion="Cuenta destino (número o UUID)"
+                                    AutomationProperties.Name="Cuenta destino (número o UUID)"
+                                    ComandoBuscar="{Binding ConsultarDestinoTransferenciaCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenCuentaDestino}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenCuentaDestino, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">

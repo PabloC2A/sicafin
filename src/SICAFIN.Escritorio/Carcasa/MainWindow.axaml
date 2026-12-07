@@ -118,6 +118,24 @@
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
 
+    <dialogos:CapaDialogo x:Name="ModalConfirmarOperacionAhorro" AnchoPreferido="620"
+                         IsVisible="{Binding OperacionesAhorroActiva.MostrarConfirmacion, FallbackValue=False}"
+                         ComandoCerrar="{Binding OperacionesAhorroActiva.CancelarConfirmacionCommand}">
+      <dialogos:SuperficieModal DataContext="{Binding OperacionesAhorroActiva}">
+        <dialogos:DialogoFormulario x:DataType="pan:PantallaOperacionesAhorroViewModel"
+                                   Titulo="{Binding TituloConfirmacion}"
+                                   Subtitulo="Revise las cuentas, sus titulares y el importe antes de confirmar el envío."
+                                   TextoAceptar="Confirmar operación"
+                                   ComandoAceptar="{Binding ConfirmarOperacionCommand}"
+                                   ComandoCancelar="{Binding CancelarConfirmacionCommand}">
+          <dialogos:DialogoFormulario.ContenidoFormulario>
+            <SelectableTextBlock Text="{Binding ResumenConfirmacion}" TextWrapping="Wrap"
+                                 AutomationProperties.Name="Resumen de la operación de ahorro" />
+          </dialogos:DialogoFormulario.ContenidoFormulario>
+        </dialogos:DialogoFormulario>
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+
     <!-- Notificación flotante con cierre automático (1:1 con MainShellView). -->
     <Border x:Name="NotificacionFlotante"
             ZIndex="1200"
@@ -174,6 +192,7 @@
     <Grid ColumnDefinitions="Auto,*">
       <Grid.IsEnabled>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="!#ModalConfirmarOperacionAhorro.IsVisible" />
           <Binding Path="!#ModalCerrarSuplencia.IsVisible" />
           <Binding Path="!#ModalNuevoUsuario.IsVisible" />
           <Binding Path="!#PanelRolesUsuario.IsVisible" />

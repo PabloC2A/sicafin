@@ -118,11 +118,13 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
             await ops.ConsultarCuentaDepositoCommand.ExecuteAsync(null);
             ops.MontoDepositoTexto = "50.00";
             await ops.DepositarCommand.ExecuteAsync(null);
+            await ops.ConfirmarOperacionCommand.ExecuteAsync(null);
             Assert.Contains("Depósito confirmado", ops.Mensaje);
 
             await ops.ConsultarCuentaRetiroCommand.ExecuteAsync(null);
             ops.MontoRetiroTexto = "400.00";
             await ops.RetirarCommand.ExecuteAsync(null);
+            await ops.ConfirmarOperacionCommand.ExecuteAsync(null);
             Assert.Contains("doble firma", ops.ResumenResultadoRetiro);
             Assert.Equal(transporte.SolicitudAprobacionId, canal.Operativo.UltimaSolicitudAprobacionId);
 
@@ -137,6 +139,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
 
             // 4. Cajero ejecuta retiro aprobado, transferencia, cobros y movimiento con bóveda
             await ops.RetirarCommand.ExecuteAsync(null);
+            await ops.ConfirmarOperacionCommand.ExecuteAsync(null);
             Assert.Contains("Retiro confirmado", ops.Mensaje);
 
             ops.CuentaDestino = "AHO-0002";
@@ -144,6 +147,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
             await ops.ConsultarDestinoTransferenciaCommand.ExecuteAsync(null);
             ops.MontoTransferenciaTexto = "25.00";
             await ops.TransferirCommand.ExecuteAsync(null);
+            await ops.ConfirmarOperacionCommand.ExecuteAsync(null);
             Assert.Contains("Transferencia confirmada", ops.Mensaje);
 
             using var cobros = new PantallaCobrosVentanillaViewModel(canal);
@@ -207,6 +211,84 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
             Assert.Null(canal.Operativo.TurnoActivoId);
         });
 
+    [Theory]
+    [InlineData("1.5")]
+    [InlineData("-1")]
+    [InlineData("abc")]
+    [InlineData("")]
+    public Task Arqueos_RechazanCantidadesInvalidasSinEnviarAlServidor(string cantidad) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteFlujoCompleto();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-flujo-completo");
+            var actor = Guid.CreateVersion7();
+            using var turnos = new PantallaTurnosCajaViewModel(canal);
+            turnos.CambiarUsuario(actor);
+            turnos.TurnoCierreId = transporte.TurnoId;
+            turnos.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
+            await using var acta = new MemoryStream(Encoding.UTF8.GetBytes("acta-prueba"));
+            await turnos.CargarActaAsync("acta.pdf", acta, CancellationToken.None);
+            turnos.Denominaciones[0].CantidadTexto = cantidad;
+
+            using var supervision = new PantallaSupervisionCajaViewModel(canal);
+            supervision.CambiarUsuario(actor);
+            supervision.TurnoSorpresivoId = transporte.TurnoId;
+            supervision.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
+            await using var actaSorpresiva = new MemoryStream(Encoding.UTF8.GetBytes("acta-prueba"));
+            await supervision.CargarActaSorpresivaAsync("acta.pdf", actaSorpresiva, CancellationToken.None);
+            supervision.Denominaciones[0].CantidadTexto = cantidad;
+
+            await turnos.CalcularArqueoCommand.ExecuteAsync(null);
+            await turnos.CerrarTurnoConArqueoCommand.ExecuteAsync(null);
+            await supervision.PrevisualizarSorpresivoCommand.ExecuteAsync(null);
+            await supervision.CerrarArqueoSorpresivoCommand.ExecuteAsync(null);
+
+            Assert.Empty(transporte.Metodos);
+            Assert.Contains(turnos.Denominaciones[0].Etiqueta, turnos.Mensaje);
+            Assert.Contains(supervision.Denominaciones[0].Etiqueta, supervision.Mensaje);
+        });
+
+    [Fact]
+    public Task OperacionesDeAhorro_NoEnvianUnaCuentaDistintaDeLaConsultada() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteFlujoCompleto();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-flujo-completo");
+            using var operaciones = new PantallaOperacionesAhorroViewModel(canal);
+            operaciones.CambiarUsuario(Guid.CreateVersion7());
+
+            operaciones.CuentaDeposito = "AHO-0001";
+            await operaciones.ConsultarCuentaDepositoCommand.ExecuteAsync(null);
+            Assert.NotEmpty(operaciones.ResumenCuentaDeposito);
+            operaciones.CuentaDeposito = "AHO-0003";
+            operaciones.MontoDepositoTexto = "25.00";
+            await operaciones.DepositarCommand.ExecuteAsync(null);
+            Assert.DoesNotContain("DepositarAhorro", transporte.Metodos);
+            Assert.Empty(operaciones.ResumenCuentaDeposito);
+
+            operaciones.CuentaRetiro = "AHO-0001";
+            await operaciones.ConsultarCuentaRetiroCommand.ExecuteAsync(null);
+            Assert.NotEmpty(operaciones.ResumenCuentaRetiro);
+            operaciones.CuentaRetiro = "AHO-0003";
+            operaciones.MontoRetiroTexto = "25.00";
+            await operaciones.RetirarCommand.ExecuteAsync(null);
+            Assert.DoesNotContain("RetirarAhorro", transporte.Metodos);
+            Assert.Empty(operaciones.ResumenCuentaRetiro);
+
+            operaciones.CuentaOrigen = "AHO-0001";
+            operaciones.CuentaDestino = "AHO-0002";
+            await operaciones.ConsultarOrigenTransferenciaCommand.ExecuteAsync(null);
+            await operaciones.ConsultarDestinoTransferenciaCommand.ExecuteAsync(null);
+            Assert.NotEmpty(operaciones.ResumenCuentaDestino);
+            operaciones.CuentaDestino = "AHO-0003";
+            operaciones.MontoTransferenciaTexto = "25.00";
+            await operaciones.TransferirCommand.ExecuteAsync(null);
+            Assert.DoesNotContain("TransferirEntreCuentas", transporte.Metodos);
+            Assert.Empty(operaciones.ResumenCuentaDestino);
+        });
+
     private static async Task AutenticarAsync(Composicion comp)
     {
         var acceso = Assert.IsType<PantallaAdministracionViewModel>(comp.ModeloPrincipal.PantallaActiva);
@@ -237,16 +319,27 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
     private sealed class TransporteFlujoCompleto : HttpMessageHandler
     {
         private bool _retiroAutorizado;
+        public List<string> Metodos { get; } = [];
         public string SocioId { get; } = Guid.CreateVersion7().ToString("D");
         public string CuentaAhorroId { get; } = Guid.CreateVersion7().ToString("D");
+        public string CuentaDestinoId { get; } = Guid.CreateVersion7().ToString("D");
         public string CajaId { get; } = Guid.CreateVersion7().ToString("D");
         public string TurnoId { get; } = Guid.CreateVersion7().ToString("D");
         public string SolicitudAprobacionId { get; } = Guid.CreateVersion7().ToString("D");
         public string TransaccionId { get; } = Guid.CreateVersion7().ToString("D");
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var metodo = request.RequestUri!.Segments[^1];
+            Metodos.Add(metodo);
+            var esDestino = false;
+            if (metodo == "ConsultarCuentaTransferencia")
+            {
+                var payload = await request.Content!.ReadAsByteArrayAsync(ct);
+                var consulta = ContratosGrpcPrueba.LeerSolicitud("D1.ConsultarCuentaTransferenciaSolicitud", payload);
+                esDestino = ContratosGrpcPrueba.Campo<string>(consulta, "numero_cuenta") == "AHO-0002";
+            }
+
             IMessage resp = metodo switch
             {
                 "AdmitirSocio" => ContratosGrpcPrueba.Crear(
@@ -293,8 +386,8 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                 "ConsultarCuentaRetiro" or "ConsultarCuentaTransferencia" => ContratosGrpcPrueba.Crear(
                     "D1.ConsultarCuentaRetiroRespuesta",
                     ("exito", true),
-                    ("cuenta_ahorro_id", CuentaAhorroId),
-                    ("numero_cuenta", "AHO-0001"),
+                    ("cuenta_ahorro_id", esDestino ? CuentaDestinoId : CuentaAhorroId),
+                    ("numero_cuenta", esDestino ? "AHO-0002" : "AHO-0001"),
                     ("nombre_titular", "Socio Prueba"),
                     ("estado_cuenta", "ACTIVA"),
                     ("saldo_contable", Dinero(15000L)),
@@ -391,7 +484,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                 _ => throw new InvalidOperationException($"Operación no esperada: {metodo}"),
             };
 
-            return Task.FromResult(ContratosGrpcPrueba.Enmarcar(resp));
+            return ContratosGrpcPrueba.Enmarcar(resp);
         }
 
         private IMessage CrearCajas()

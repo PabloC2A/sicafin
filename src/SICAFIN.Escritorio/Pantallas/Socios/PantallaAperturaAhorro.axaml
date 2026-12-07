@@ -9,7 +9,7 @@
   <DockPanel>
     <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
                              Titulo="Apertura de cuenta de ahorro"
-                             RutaNavegacion="Inicio › Institución › Socios › Apertura de cuenta de ahorro"
+                             RutaNavegacion="Inicio › Institución › Ahorros › Apertura de cuenta de ahorro"
                              Subtitulo="Abre cuentas de ahorro a la vista para socios activos y registra depósito inicial opcional.">
       <diseno:EncabezadoPagina.AccionesAdicionales>
         <Button Classes="boton-secundario" Content="Precargar desde sesión"

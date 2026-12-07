@@ -9,7 +9,7 @@
   <DockPanel>
     <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
                              Titulo="Bloqueos y medidas sobre cuentas"
-                             RutaNavegacion="Inicio › Institución › Socios › Bloqueos y medidas sobre cuentas"
+                             RutaNavegacion="Inicio › Institución › Ahorros › Bloqueos y medidas sobre cuentas"
                              Subtitulo="Consulta bloqueos judiciales o UAFE por cuenta y aplica, ratifica, levanta o traslada fondos al BCE." />
     <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />

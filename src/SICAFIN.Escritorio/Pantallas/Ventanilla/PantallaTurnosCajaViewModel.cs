@@ -171,6 +171,12 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
             return Task.CompletedTask;
         }
 
+        if (FilaDenominacionArqueo.ObtenerErrorConteo(Denominaciones) is { } errorConteo)
+        {
+            PublicarAviso(TipoNotificacion.Error, errorConteo);
+            return Task.CompletedTask;
+        }
+
         var turnoTexto = string.IsNullOrWhiteSpace(TurnoCierreId) ? Canal.Operativo.TurnoActivoId : TurnoCierreId;
         if (!FormatosOperativos.TryParseUuidOpcional(turnoTexto, out var turnoId))
         {
@@ -207,56 +213,43 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
             ct);
     }
 
-    internal async Task CargarActaAsync(string nombre, Stream flujo, CancellationToken ct)
-    {
-        var lectura = await FormatosOperativos.LeerArchivoDigitalAsync(nombre, flujo, LimiteActaBytes, ct);
-        if (lectura.ErrorMensaje is { } err)
-        {
-            PublicarAviso(TipoNotificacion.Error, err);
-            return;
-        }
-
-        if (lectura.Archivo is { } archivo)
-        {
-            _acta = archivo;
-            NombreActa = archivo.Nombre;
-        }
-    }
+    internal Task CargarActaAsync(string nombre, Stream flujo, CancellationToken ct) =>
+        CargarArchivoDigitalProtegidoAsync(
+            nombre,
+            flujo,
+            LimiteActaBytes,
+            archivo =>
+            {
+                _acta = archivo;
+                NombreActa = archivo.Nombre;
+            },
+            "No se pudo leer el acta seleccionada.",
+            ct);
 
     [RelayCommand]
-    private async Task ElegirActaAsync(CancellationToken ct)
-    {
-        if (!PuedeEditar || _seleccionarActa is null)
-        {
-            return;
-        }
-
-        Ocupado = true;
-        try
-        {
-            await _seleccionarActa(CargarActaAsync, ct);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
-        {
-            if (!ct.IsCancellationRequested)
+    private Task ElegirActaAsync(CancellationToken ct) =>
+        ElegirArchivoDigitalProtegidoAsync(
+            _seleccionarActa,
+            LimiteActaBytes,
+            archivo =>
             {
-                PublicarAviso(TipoNotificacion.Error, "No se pudo leer el acta seleccionada.");
-            }
-        }
-        finally
-        {
-            Ocupado = false;
-        }
-    }
+                _acta = archivo;
+                NombreActa = archivo.Nombre;
+            },
+            "No se pudo leer el acta seleccionada.",
+            ct);
 
     [RelayCommand]
     private Task CerrarTurnoConArqueoAsync(CancellationToken ct)
     {
         if (!PuedeEditar || !PuedeCerrarTurno)
         {
+            return Task.CompletedTask;
+        }
+
+        if (FilaDenominacionArqueo.ObtenerErrorConteo(Denominaciones) is { } errorConteo)
+        {
+            PublicarAviso(TipoNotificacion.Error, errorConteo);
             return Task.CompletedTask;
         }
 

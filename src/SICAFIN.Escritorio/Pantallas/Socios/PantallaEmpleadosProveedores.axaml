@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaEmpleadosProveedores"
              x:DataType="pan:PantallaEmpleadosProveedoresViewModel">
   <DockPanel>
@@ -25,12 +26,14 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Buscar persona por identificación" Classes="encabezado-tarjeta" />
-            <Grid ColumnDefinitions="200,*,Auto" ColumnSpacing="12">
+            <Grid ColumnDefinitions="200,*" ColumnSpacing="12">
               <ComboBox ItemsSource="{Binding TiposIdentificacion}" SelectedItem="{Binding TipoIdentificacionBusqueda}"
                         HorizontalAlignment="Stretch"
                         DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}" />
-              <TextBox Grid.Column="1" Text="{Binding IdentificacionBusqueda}" MaxLength="15" PlaceholderText="Cédula o RUC" />
-              <Button Grid.Column="2" Classes="boton-secundario" Content="Buscar persona" Command="{Binding BuscarPersonaCommand}" />
+              <form:CampoBusqueda Grid.Column="1" TextoBusqueda="{Binding IdentificacionBusqueda, Mode=TwoWay}"
+                                  LongitudMaxima="15" MarcadorPosicion="Cédula o RUC"
+                                  MostrarBotonLimpiar="False"
+                                  ComandoBuscar="{Binding BuscarPersonaCommand}" />
             </Grid>
             <SelectableTextBlock Text="{Binding PersonaEncontradaResumen}"
                                  IsVisible="{Binding PersonaEncontradaResumen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

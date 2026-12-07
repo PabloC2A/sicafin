@@ -67,6 +67,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(EsModuloInstitucion), nameof(EsModuloContabilidad), nameof(EsModuloAdministracion))]
     [NotifyPropertyChangedFor(nameof(CatalogosActiva))]
     [NotifyPropertyChangedFor(nameof(TiposActiva))]
+    [NotifyPropertyChangedFor(nameof(OperacionesAhorroActiva))]
     public partial IPantalla? PantallaActiva { get; set; }
 
     /// <summary>Pantalla de suplencias cuyo diálogo puede ocupar la ventana completa.</summary>
@@ -82,6 +83,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public PantallaTiposTransaccionViewModel? TiposActiva => PantallaActiva as PantallaTiposTransaccionViewModel;
 
     public PantallaCatalogosExternosViewModel? CatalogosActiva => PantallaActiva as PantallaCatalogosExternosViewModel;
+
+    /// <summary>Operaciones de ahorro cuya confirmación ocupa la ventana completa.</summary>
+    public PantallaOperacionesAhorroViewModel? OperacionesAhorroActiva => PantallaActiva as PantallaOperacionesAhorroViewModel;
 
     /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>
     [ObservableProperty]
@@ -105,6 +109,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Indica que hace falta iniciar sesión con la cuenta que realizó la captura.</summary>
     public bool RequiereCuentaDeCaptura => EstaAutenticado && !CapturaHabilitada && !PuedeVerificarCaptura;
+
+    partial void OnPantallaActivaChanging(IPantalla? value)
+    {
+        if (!ReferenceEquals(PantallaActiva, value) && PantallaActiva is PantallaOperacionesAhorroViewModel operaciones)
+        {
+            operaciones.CancelarConfirmacion();
+        }
+    }
 
     partial void OnPantallaActivaChanged(IPantalla? value)
     {

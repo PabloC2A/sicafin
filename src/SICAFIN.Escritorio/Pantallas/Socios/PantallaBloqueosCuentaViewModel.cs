@@ -79,50 +79,31 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
         }
     }
 
-    internal async Task CargarOficioAsync(string nombre, Stream flujo, CancellationToken ct)
-    {
-        var lectura = await FormatosOperativos.LeerArchivoDigitalAsync(nombre, flujo, LimiteOficioBytes, ct);
-        if (lectura.ErrorMensaje is { } err)
-        {
-            PublicarAviso(TipoNotificacion.Error, err);
-            return;
-        }
-
-        if (lectura.Archivo is { } archivo)
-        {
-            _oficio = archivo;
-            NombreOficio = archivo.Nombre;
-        }
-    }
+    internal Task CargarOficioAsync(string nombre, Stream flujo, CancellationToken ct) =>
+        CargarArchivoDigitalProtegidoAsync(
+            nombre,
+            flujo,
+            LimiteOficioBytes,
+            archivo =>
+            {
+                _oficio = archivo;
+                NombreOficio = archivo.Nombre;
+            },
+            "No se pudo leer el oficio seleccionado.",
+            ct);
 
     [RelayCommand]
-    private async Task ElegirOficioAsync(CancellationToken ct)
-    {
-        if (!PuedeEditar || _seleccionarOficio is null)
-        {
-            return;
-        }
-
-        Ocupado = true;
-        try
-        {
-            await _seleccionarOficio(CargarOficioAsync, ct);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
-        {
-            if (!ct.IsCancellationRequested)
+    private Task ElegirOficioAsync(CancellationToken ct) =>
+        ElegirArchivoDigitalProtegidoAsync(
+            _seleccionarOficio,
+            LimiteOficioBytes,
+            archivo =>
             {
-                PublicarAviso(TipoNotificacion.Error, "No se pudo leer el oficio seleccionado.");
-            }
-        }
-        finally
-        {
-            Ocupado = false;
-        }
-    }
+                _oficio = archivo;
+                NombreOficio = archivo.Nombre;
+            },
+            "No se pudo leer el oficio seleccionado.",
+            ct);
 
     [RelayCommand]
     private Task BuscarBloqueosAsync(CancellationToken ct)

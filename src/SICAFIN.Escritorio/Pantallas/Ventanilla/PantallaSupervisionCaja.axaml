@@ -3,6 +3,7 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaSupervisionCaja"
              x:DataType="pan:PantallaSupervisionCajaViewModel">
   <DockPanel>
@@ -33,11 +34,10 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar y resolver solicitud" Classes="encabezado-tarjeta" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                  <TextBox Text="{Binding SolicitudId}" PlaceholderText="UUID de la solicitud de doble firma" />
-                  <Button Grid.Column="1" Classes="boton-secundario" Content="Consultar solicitud"
-                          Command="{Binding ConsultarSolicitudCommand}" />
-                </Grid>
+                <form:CampoBusqueda TextoBusqueda="{Binding SolicitudId, Mode=TwoWay}" LongitudMaxima="36"
+                                    MarcadorPosicion="UUID de la solicitud de doble firma"
+                                    AutomationProperties.Name="Consultar solicitud de doble firma"
+                                    ComandoBuscar="{Binding ConsultarSolicitudCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenSolicitud}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenSolicitud, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <TextBox Text="{Binding MotivoRechazo}" MaxLength="400"
@@ -85,7 +85,13 @@
                           <Border Classes="fila-datos">
                             <Grid ColumnDefinitions="150,140,*" ColumnSpacing="12">
                               <TextBlock Grid.Column="0" Text="{Binding Etiqueta}" VerticalAlignment="Center" />
-                              <TextBox Grid.Column="1" Text="{Binding CantidadTexto}" MaxLength="7" />
+                              <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBox Text="{Binding CantidadTexto}" MaxLength="7"
+                                         AutomationProperties.Name="{Binding Etiqueta, StringFormat='Cantidad para {0}'}" />
+                                <TextBlock Text="Ingrese un entero de 0 o más." IsVisible="{Binding CantidadInvalida}"
+                                           Foreground="{DynamicResource ColorTextoError}" TextWrapping="Wrap"
+                                           AutomationProperties.LiveSetting="Polite" />
+                              </StackPanel>
                               <TextBlock Grid.Column="2" Text="{Binding SubtotalTexto}" VerticalAlignment="Center" />
                             </Grid>
                           </Border>
