@@ -99,6 +99,50 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidasPruebas : BaseDePru
         }
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-75/CA-8")]
+    [Trait("Criterio", "SCRUM-75/CA-9")]
+    public async Task DebitoAutomatico_BloqueoVigenteImpideDebitoYDisparadorSeTraduceSinSql()
+    {
+        ManejadoresDeTipo.Registrar();
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using var sesion = new SesionActual().AmbitoSistema();
+
+        var esc = SembrarCreditoVencidoYAhorro(saldoAhorroCentavos: 100_000);
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute(
+                """
+                INSERT INTO aho_bloqueo_ahorro(bloqueo_id, cuenta_ahorro_id, tipo, credito_id, valor, desde, estado)
+                VALUES(@id, @cuentaId, 'ENCAJE_CREDITO', @creditoId, 80000, '2026-11-01', 'VIGENTE');
+                """,
+                new { id = Guid.CreateVersion7(), cuentaId = esc.CuentaId, creditoId = esc.CreditoId });
+        }
+
+        var servicio = CrearServicio();
+        var fechaCorte = new DateOnly(2026, 11, 26);
+
+        // CA-9: saldo contable 100000 - bloqueo vigente 80000 = disponible 20000 (< cuota 49007) -> no se debita
+        var res = await servicio.ProcesarVencidas(
+            new GenerarMoraYDebitarCuotasComando(Guid.CreateVersion7(), fechaCorte, new HashSet<Guid> { esc.CreditoId }),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(res.EsFallo, res.EsFallo ? res.Error?.Mensaje : null);
+        Assert.Equal(0, res.Datos!.CuotasDebitadas);
+
+        using (var cn = AbrirConexion())
+        {
+            Assert.Equal(100_000L, cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @c;", new { c = esc.CuentaId }));
+
+            // CA-8: rechazo de disparador SQLite se traduce a código funcional sin texto SQL
+            var ex = Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() =>
+                cn.Execute("DELETE FROM aud_evento_bitacora;"));
+            var traducido = new TraductorErrores().Traducir(ex);
+            Assert.StartsWith("E-", traducido.Codigo, StringComparison.Ordinal);
+            Assert.DoesNotContain("SQLite", traducido.Mensaje, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     private ServicioGenerarMoraYDebitarCuotasVencidas CrearServicio()
     {
         var fabrica = new FabricaConexiones(

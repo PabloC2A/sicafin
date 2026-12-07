@@ -67,6 +67,34 @@ public sealed class ServicioCapitalizarInteresesPruebas : BaseDePrueba
         Assert.True(cn.ExecuteScalar<long>("SELECT COUNT(*) FROM pla_alerta_lavado;") >= 1);
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-60/CA-3")]
+    [Trait("Criterio", "SCRUM-60/CA-5")]
+    public async Task CapitalizarMes_CuentaConErrorSeRegistraEnInformeSinExponerSql()
+    {
+        ManejadoresDeTipo.Registrar();
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using var sesion = new SesionActual().AmbitoSistema();
+
+        _ = SembrarEscenarioCapitalizacion(saldoInicialCentavos: 50_000);
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute("UPDATE con_periodo_contable SET estado = 'CERRADO';");
+        }
+
+        var servicio = CrearServicio();
+        var res = await servicio.CapitalizarMes(
+            new CapitalizarInteresesComando(Guid.CreateVersion7(), new DateOnly(2026, 11, 26)),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(res.EsFallo, res.EsFallo ? res.Error?.Mensaje : null);
+        Assert.Equal(0, res.Datos!.CuentasCapitalizadas);
+        Assert.Equal(1, res.Datos.CuentasConError);
+        var error = Assert.Single(res.Datos.Errores);
+        Assert.StartsWith("E-", error.Codigo, StringComparison.Ordinal);
+        Assert.DoesNotContain("SQLite", error.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
     private ServicioCapitalizarIntereses CrearServicio()
     {
         var fabrica = new FabricaConexiones(

@@ -160,6 +160,79 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCreditoPruebas : BaseDePrueb
         }
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-149/CA-4")]
+    [Trait("Criterio", "SCRUM-149/CA-6")]
+    public async Task Flujo5a_PeriodoCerrado_RechazaConCodigoFuncionalSinTextoSqlYNoGrabaNada()
+    {
+        var esc = SembrarEscenario(saldoInicialCentavos: 200_000, requiereDobleFirma: false);
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute("UPDATE con_periodo_contable SET estado = 'CERRADO';");
+        }
+
+        var servicio = CrearServicio();
+        using var sesion = SesionActual.Establecer(esc.ContadorId, "cont.d89", esc.SesionContadorId, ["CONTADOR"]);
+
+        var res = await servicio.RegistrarNota(
+            new RegistrarNotaContableComando(
+                Guid.CreateVersion7(),
+                esc.CuentaId,
+                null,
+                "DEBITO",
+                20_000,
+                "Nota en período cerrado",
+                "MEMO-CERRADO"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(res.EsFallo);
+        Assert.StartsWith("E-", res.Error!.Codigo, StringComparison.Ordinal);
+        Assert.DoesNotContain("SQLite", res.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+        using var cnVerif = AbrirConexion();
+        Assert.Equal(200_000L, cnVerif.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;", new { id = esc.CuentaId }));
+        Assert.Equal(0L, cnVerif.ExecuteScalar<long>("SELECT COUNT(*) FROM v_tes_no_contabilizadas;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-149/CA-12")]
+    public async Task CambioParametroNormativoVigente_CambiaUmbralResuSinTocarCodigo()
+    {
+        var esc = SembrarEscenario(saldoInicialCentavos: 180_000, requiereDobleFirma: false);
+        using (var cn = AbrirConexion())
+        {
+            var artId = cn.ExecuteScalar<string>("SELECT articulo_id FROM reg_parametro_normativo WHERE codigo = 'UMBRAL_RESU' LIMIT 1;");
+            var unidad = cn.ExecuteScalar<string>("SELECT unidad FROM reg_parametro_normativo WHERE codigo = 'UMBRAL_RESU' LIMIT 1;");
+            cn.Execute("UPDATE reg_parametro_normativo SET vigente_hasta = '2026-11-25' WHERE codigo = 'UMBRAL_RESU' AND vigente_hasta IS NULL;");
+            cn.Execute(
+                """
+                INSERT INTO reg_parametro_normativo(
+                    parametro_id, articulo_id, codigo, valor, unidad, vigente_desde, vigente_hasta)
+                VALUES(
+                    @id, @artId, 'UMBRAL_RESU', 200000, @unidad, '2026-11-26', NULL);
+                """,
+                new { id = Guid.CreateVersion7().ToString("D"), artId, unidad });
+        }
+
+        var servicio = CrearServicio();
+        using var sesion = SesionActual.Establecer(esc.ContadorId, "cont.d89", esc.SesionContadorId, ["CONTADOR"]);
+
+        var cred = await servicio.RegistrarNota(
+            new RegistrarNotaContableComando(
+                Guid.CreateVersion7(),
+                esc.CuentaId,
+                null,
+                "CREDITO",
+                30_000,
+                "Crédito que supera nuevo umbral RESU",
+                "MEMO-CA12"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(cred.EsFallo);
+        using var cnVerif = AbrirConexion();
+        Assert.True(cnVerif.ExecuteScalar<long>("SELECT COUNT(*) FROM pla_alerta_lavado;") >= 1);
+    }
+
     private ServicioRegistrarNotaDeDebitoODeCredito CrearServicio()
     {
         var fabrica = new FabricaConexiones(

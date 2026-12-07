@@ -132,6 +132,127 @@ public sealed class ServicioRegistrarOrdenDeIngresoPruebas : BaseDePrueba
         Assert.True(cn.ExecuteScalar<long>("SELECT COUNT(*) FROM pla_alerta_lavado;") >= 1);
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-151/CA-4")]
+    [Trait("Criterio", "SCRUM-151/CA-6")]
+    public async Task Flujo4a_PeriodoCerrado_RechazaConCodigoFuncionalSinTextoSqlYNoGrabaNada()
+    {
+        var esc = SembrarEscenario(saldoTurnoCentavos: 100_000, turnoAbierto: true);
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute("UPDATE con_periodo_contable SET estado = 'CERRADO';");
+        }
+
+        var servicio = CrearServicio();
+        using var sesion = SesionActual.Establecer(esc.CajeroId, "caj.d96", esc.SesionCajeroId, ["CAJERO"]);
+
+        var res = await servicio.RegistrarOrdenIngreso(
+            new RegistrarOrdenDeIngresoComando(
+                Guid.CreateVersion7(),
+                esc.TurnoId,
+                esc.PersonaEntregaId,
+                null,
+                "María Cobros",
+                "Ingreso en período cerrado",
+                25_000),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(res.EsFallo);
+        Assert.StartsWith("E-", res.Error!.Codigo, StringComparison.Ordinal);
+        Assert.DoesNotContain("SQLite", res.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+        using var cnVerif = AbrirConexion();
+        Assert.Equal(100_000L, cnVerif.ExecuteScalar<long>("SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @id;", new { id = esc.TurnoId }));
+        Assert.Equal(0L, cnVerif.ExecuteScalar<long>("SELECT COUNT(*) FROM v_tes_no_contabilizadas;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-151/CA-8")]
+    public async Task DobleFirmaExigida_CreaSolicitudPendienteYNoGrabaSinAprobacion()
+    {
+        var esc = SembrarEscenario(saldoTurnoCentavos: 100_000, turnoAbierto: true);
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute(
+                "UPDATE tes_tipo_transaccion SET requiere_doble_firma = 1, monto_doble_firma = 20000 WHERE codigo = 'ORDEN_INGRESO';");
+        }
+
+        var servicio = CrearServicio();
+        using var sesion = SesionActual.Establecer(esc.CajeroId, "caj.d96", esc.SesionCajeroId, ["CAJERO"]);
+
+        var pend = await servicio.RegistrarOrdenIngreso(
+            new RegistrarOrdenDeIngresoComando(
+                Guid.CreateVersion7(),
+                esc.TurnoId,
+                esc.PersonaEntregaId,
+                null,
+                "María Cobros",
+                "Ingreso sujeto a doble firma",
+                30_000),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(pend.EsFallo, pend.EsFallo ? pend.Error?.Mensaje : null);
+        Assert.True(pend.Datos!.PendienteDobleFirma);
+        Assert.NotNull(pend.Datos.SolicitudAprobacionId);
+        Assert.Null(pend.Datos.TransaccionId);
+
+        using var cnVerif = AbrirConexion();
+        Assert.Equal(100_000L, cnVerif.ExecuteScalar<long>("SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @id;", new { id = esc.TurnoId }));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-151/CA-12")]
+    public async Task CambioParametroNormativoVigente_CambiaEfectivoMaximoYLicitudSinTocarCodigo()
+    {
+        var esc = SembrarEscenario(saldoTurnoCentavos: 100_000, turnoAbierto: true);
+        using (var cn = AbrirConexion())
+        {
+            var artLic = cn.ExecuteScalar<string>("SELECT articulo_id FROM reg_parametro_normativo WHERE codigo = 'UMBRAL_LICITUD' LIMIT 1;");
+            var uniLic = cn.ExecuteScalar<string>("SELECT unidad FROM reg_parametro_normativo WHERE codigo = 'UMBRAL_LICITUD' LIMIT 1;");
+            var artMax = cn.ExecuteScalar<string>("SELECT articulo_id FROM reg_parametro_normativo WHERE codigo = 'EFECTIVO_MAXIMO' LIMIT 1;");
+            var uniMax = cn.ExecuteScalar<string>("SELECT unidad FROM reg_parametro_normativo WHERE codigo = 'EFECTIVO_MAXIMO' LIMIT 1;");
+            cn.Execute("UPDATE reg_parametro_normativo SET vigente_hasta = '2026-11-25' WHERE codigo IN ('UMBRAL_LICITUD', 'EFECTIVO_MAXIMO') AND vigente_hasta IS NULL;");
+            cn.Execute(
+                """
+                INSERT INTO reg_parametro_normativo(
+                    parametro_id, articulo_id, codigo, valor, unidad, vigente_desde, vigente_hasta)
+                VALUES
+                    (@idLic, @artLic, 'UMBRAL_LICITUD', 50000, @uniLic, '2026-11-26', NULL),
+                    (@idMax, @artMax, 'EFECTIVO_MAXIMO', 80000, @uniMax, '2026-11-26', NULL);
+                """,
+                new { idLic = Guid.CreateVersion7().ToString("D"), artLic, uniLic, idMax = Guid.CreateVersion7().ToString("D"), artMax, uniMax });
+        }
+
+        var servicio = CrearServicio();
+        using var sesion = SesionActual.Establecer(esc.CajeroId, "caj.d96", esc.SesionCajeroId, ["CAJERO"]);
+
+        var sinLic = await servicio.RegistrarOrdenIngreso(
+            new RegistrarOrdenDeIngresoComando(
+                Guid.CreateVersion7(),
+                esc.TurnoId,
+                esc.PersonaEntregaId,
+                null,
+                "María Cobros",
+                "Alcanza nuevo UMBRAL_LICITUD",
+                60_000),
+            TestContext.Current.CancellationToken);
+        Assert.True(sinLic.EsFallo);
+        Assert.Equal("E-PLA-LICITUD-REQUERIDA", sinLic.Error?.Codigo);
+
+        var sobreMax = await servicio.RegistrarOrdenIngreso(
+            new RegistrarOrdenDeIngresoComando(
+                Guid.CreateVersion7(),
+                esc.TurnoId,
+                esc.PersonaEntregaId,
+                null,
+                "María Cobros",
+                "Alcanza nuevo EFECTIVO_MAXIMO",
+                85_000),
+            TestContext.Current.CancellationToken);
+        Assert.True(sobreMax.EsFallo);
+        Assert.Equal("E-PLA-EFECTIVO-MAXIMO", sobreMax.Error?.Codigo);
+    }
+
     private ServicioRegistrarOrdenDeIngreso CrearServicio()
     {
         var fabrica = new FabricaConexiones(

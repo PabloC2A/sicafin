@@ -124,6 +124,35 @@ public sealed class PlanificadorProcesosPruebas : BaseDePrueba
         }
     }
 
+    [Fact]
+    [Trait("Categoria", "Carga")]
+    [Trait("Criterio", "SCRUM-86/CA-5")]
+    public async Task EjecutarLote_CincoMilSocios_CompletaEnMenosDeCincoMinutos()
+    {
+        ManejadoresDeTipo.Registrar();
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using var sesion = new SesionActual().AmbitoSistema();
+
+        var planificador = CrearPlanificador();
+        var socios = Enumerable.Range(1, 5_000).Select(i => $"SOC-{i:D5}").ToArray();
+        var cronometro = System.Diagnostics.Stopwatch.StartNew();
+
+        var r = await planificador.EjecutarLote(
+            "CIERRE_CARGA_5000",
+            new DateOnly(2026, 11, 26),
+            socios,
+            x => x,
+            (_, _) => Task.FromResult(Resultado.Exito()),
+            _ => Task.FromResult(Resultado.Exito()),
+            TestContext.Current.CancellationToken);
+
+        cronometro.Stop();
+        Assert.True(r.EsExito, r.EsFallo ? r.Error.Mensaje : null);
+        Assert.Equal("COMPLETADO", r.Valor.EstadoFinal);
+        Assert.Equal(5_000, r.Valor.RegistrosProcesados);
+        Assert.True(cronometro.Elapsed < TimeSpan.FromMinutes(5), $"Duración excedida: {cronometro.Elapsed}");
+    }
+
     private PlanificadorProcesos CrearPlanificador()
     {
         var fabrica = new FabricaConexiones(

@@ -167,6 +167,40 @@ public sealed class ServicioTransferirEntreCuentasPruebas : BaseDePrueba
         }
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-148/CA-4")]
+    [Trait("Criterio", "SCRUM-148/CA-6")]
+    public async Task Flujo7a_PeriodoContableCerrado_RechazaConCodigoFuncionalSinTextoSqlYNoGrabaNada()
+    {
+        var esc = SembrarEscenario(saldoOrigenCentavos: 200_000, saldoDestinoCentavos: 50_000);
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute("UPDATE con_periodo_contable SET estado = 'CERRADO';");
+        }
+
+        var servicio = CrearServicio();
+        using var sesion = SesionActual.Establecer(esc.CajeroId, "caj.d19", esc.SesionCajeroId, ["CAJERO"]);
+
+        var res = await servicio.Transferir(
+            new TransferirEntreCuentasComando(
+                Guid.CreateVersion7(),
+                esc.CuentaOrigenId,
+                null,
+                esc.CuentaDestinoId,
+                null,
+                MontoCentavos: 25_000),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(res.EsFallo);
+        Assert.StartsWith("E-", res.Error!.Codigo, StringComparison.Ordinal);
+        Assert.DoesNotContain("SQLite", res.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+        using var cnVerif = AbrirConexion();
+        Assert.Equal(200_000L, cnVerif.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;", new { id = esc.CuentaOrigenId }));
+        Assert.Equal(50_000L, cnVerif.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;", new { id = esc.CuentaDestinoId }));
+        Assert.Equal(0L, cnVerif.ExecuteScalar<long>("SELECT COUNT(*) FROM v_tes_no_contabilizadas;"));
+    }
+
     private ServicioTransferirEntreCuentas CrearServicio()
     {
         var fabrica = new FabricaConexiones(

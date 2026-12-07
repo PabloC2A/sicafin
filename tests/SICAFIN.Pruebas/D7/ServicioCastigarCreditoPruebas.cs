@@ -166,6 +166,34 @@ public sealed class ServicioCastigarCreditoPruebas : BaseDePrueba
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_tes_no_contabilizadas;"));
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-101/CA-3")]
+    public async Task CastigarCredito_RechazoDeDisparador_SeTraduceAErrorFuncionalConCodigoSinTextoSql()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var esc = await SembrarEscenarioAsync(categoriaCorte: "E", provisionConstituidaCentavos: 150_000L, interesDevengadoCentavos: 0L, ct);
+        var servicio = CrearServicio();
+
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute("UPDATE con_periodo_contable SET estado = 'CERRADO';");
+        }
+
+        using var ambito = EstablecerSesion(esc.Contador);
+        var res = await servicio.Castigar(new CastigarCreditoComando(
+            Guid.CreateVersion7(),
+            esc.CreditoId,
+            esc.ResolucionDirectivoId,
+            esc.SolicitudAprobacionId), ct);
+
+        Assert.True(res.EsFallo);
+        Assert.StartsWith("E-", res.Error!.Codigo, StringComparison.Ordinal);
+        Assert.DoesNotContain("SQLite", res.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+        using var cnVerif = AbrirConexion();
+        Assert.Equal(0L, cnVerif.ExecuteScalar<long>("SELECT COUNT(*) FROM cre_castigo_credito;"));
+    }
+
     private ServicioCastigarCredito CrearServicio()
     {
         var sesion = new SesionActual();

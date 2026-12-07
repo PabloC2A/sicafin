@@ -182,6 +182,41 @@ public sealed class ServicioRegistrarOrdenDePagoPruebas : BaseDePrueba
         }
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-150/CA-5")]
+    [Trait("Criterio", "SCRUM-150/CA-7")]
+    public async Task Flujo4a_PeriodoCerrado_RechazaConCodigoFuncionalSinTextoSqlYNoGrabaNada()
+    {
+        var esc = SembrarEscenario(saldoTurnoCentavos: 300_000, turnoAbierto: true, requiereDobleFirma: false);
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute("UPDATE con_periodo_contable SET estado = 'CERRADO';");
+        }
+
+        var servicio = CrearServicio();
+        using var sesion = SesionActual.Establecer(esc.CajeroId, "caj.d95", esc.SesionCajeroId, ["CAJERO"]);
+
+        var res = await servicio.RegistrarOrdenPago(
+            new RegistrarOrdenDePagoComando(
+                Guid.CreateVersion7(),
+                esc.TurnoId,
+                esc.PersonaBeneficiarioId,
+                null,
+                "Proveedor Período Cerrado",
+                "Pago en período cerrado",
+                25_000,
+                "FAC-CERRADO"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(res.EsFallo);
+        Assert.StartsWith("E-", res.Error!.Codigo, StringComparison.Ordinal);
+        Assert.DoesNotContain("SQLite", res.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+        using var cnVerif = AbrirConexion();
+        Assert.Equal(300_000L, cnVerif.ExecuteScalar<long>("SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @id;", new { id = esc.TurnoId }));
+        Assert.Equal(0L, cnVerif.ExecuteScalar<long>("SELECT COUNT(*) FROM v_tes_no_contabilizadas;"));
+    }
+
     private ServicioRegistrarOrdenDePago CrearServicio()
     {
         var fabrica = new FabricaConexiones(

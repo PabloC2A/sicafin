@@ -420,7 +420,15 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
             SELECT c.cuenta_ahorro_id AS CuentaAhorroId,
                    c.socio_id AS SocioId,
                    c.saldo_contable AS SaldoContableCentavos,
-                   c.saldo_bloqueado AS SaldoBloqueadoCentavos,
+                   MAX(
+                       c.saldo_bloqueado,
+                       COALESCE((
+                           SELECT SUM(b.valor)
+                           FROM aho_bloqueo_ahorro b
+                           WHERE b.cuenta_ahorro_id = c.cuenta_ahorro_id
+                             AND b.estado = 'VIGENTE'
+                       ), 0)
+                   ) AS SaldoBloqueadoCentavos,
                    sc.componente_id AS ComponenteId,
                    sc.saldo AS SaldoComponenteCentavos,
                    COALESCE((SELECT MAX(m.secuencia_movimiento) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = c.cuenta_ahorro_id), 0) AS UltimaSecuenciaMovimiento

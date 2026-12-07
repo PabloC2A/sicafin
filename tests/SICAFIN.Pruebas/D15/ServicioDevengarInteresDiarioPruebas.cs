@@ -69,6 +69,25 @@ public sealed class ServicioDevengarInteresDiarioPruebas : BaseDePrueba
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 
+    [Fact]
+    [Trait("Criterio", "SCRUM-59/CA-5")]
+    [Trait("Criterio", "SCRUM-59/CA-6")]
+    public void ControlesV1_SinFondoSolidarioYRechazosDeDisparadorTraducidosSinSql()
+    {
+        ManejadoresDeTipo.Registrar();
+        using var cn = AbrirConexion();
+
+        // CA-6: FONDO_SOLIDARIO no existe ni se activa en V1 (DEC-70 / DEC-78)
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_componente_ahorro WHERE codigo = 'FONDO_SOLIDARIO';"));
+
+        // CA-5: cualquier rechazo de disparador SQLite llega como error funcional con código, nunca texto SQL
+        var ex = Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() =>
+            cn.Execute("DELETE FROM aud_evento_bitacora;"));
+        var traducido = new TraductorErrores().Traducir(ex);
+        Assert.StartsWith("E-", traducido.Codigo, StringComparison.Ordinal);
+        Assert.DoesNotContain("SQLite", traducido.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
     private ServicioDevengarInteresDiario CrearServicio()
     {
         var fabrica = new FabricaConexiones(
