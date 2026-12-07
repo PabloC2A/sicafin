@@ -1,0 +1,272 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaEstructurasReporte"
+             x:DataType="pan:PantallaEstructurasReporteViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Estructuras de reporte y envíos"
+                             RutaNavegacion="Inicio › Contabilidad › Reportes › Estructuras de reporte y envíos"
+                             Subtitulo="Lista y configura estructuras reglamentarias, genera archivos validados para descarga manual y registra envíos o acuses.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo" Margin="0,0,0,12"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+    <TabControl Margin="24,0,24,24" SelectedIndex="{Binding IndicePestana}">
+      <TabItem Header="Catálogo de estructuras" IsVisible="{Binding PuedeListar}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <diseno:BarraFiltros TextoBusqueda="{Binding FiltroCodigo, Mode=TwoWay}"
+                                 MarcadorBusqueda="Código de estructura (vacío para todas)"
+                                 ComandoBuscar="{Binding ListarEstructurasCommand}"
+                                 ComandoLimpiar="{Binding LimpiarCatalogoFiltroCommand}" />
+            <StackPanel Orientation="Horizontal" Spacing="16">
+              <CheckBox Content="Solo vigentes" IsChecked="{Binding SoloVigentes}" />
+              <TextBox Width="180" Text="{Binding FechaReferenciaCatalogo}" MaxLength="10" PlaceholderText="Fecha ref. (YYYY-MM-DD)" />
+            </StackPanel>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Estructuras registradas" Classes="encabezado-tarjeta" />
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorEstructuras.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="110,90,90,*,110,80,80" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="VERSIÓN" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="FORMATO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="APLICABILIDAD" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="DESDE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="CAMPOS" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="6" Text="REGLAS" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorEstructuras.Elementos}"
+                             SelectedItem="{Binding EstructuraSeleccionada, Mode=TwoWay}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaEstructuraCatalogoTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="110,90,90,*,110,80,80" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Codigo}" />
+                              <TextBlock Grid.Column="1" Text="{Binding VersionManual}" />
+                              <TextBlock Grid.Column="2" Text="{Binding Formato}" />
+                              <TextBlock Grid.Column="3" Text="{Binding Aplicabilidad}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="4" Text="{Binding VigenteDesde}" />
+                              <TextBlock Grid.Column="5" Text="{Binding CantidadCampos}" />
+                              <TextBlock Grid.Column="6" Text="{Binding CantidadReglasCuadre}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorEstructuras}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <Border IsVisible="{Binding PuedeMostrarEstadoVacioConsulta}">
+                  <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin estructuras listadas"
+                                    Mensaje="{Binding MensajeSinFilasConsulta}"
+                                    MostrarAccion="False" IsVisible="{Binding PaginadorEstructuras.Vacio}" />
+                </Border>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Configurar estructura" IsVisible="{Binding PuedeConfigurar}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Definir estructura reglamentaria" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del ente regulador" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding EnteId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Código" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CodigoEstructuraConfig}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Versión manual" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding VersionManual}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Formato" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding FormatosEstructura}" SelectedItem="{Binding FormatoEstructura}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Patrón de nombre" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PatronNombre}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Aplicabilidad" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding Aplicabilidad}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Vigente desde (YYYY-MM-DD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding VigenteDesde}" MaxLength="10" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Vigente hasta (YYYY-MM-DD, opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding VigenteHasta}" MaxLength="10" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID estructura previa requerida (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding RequiereEstructuraId}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+
+                <TextBlock Text="Campos de la estructura" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="10" RowSpacing="8">
+                  <TextBox Text="{Binding OrdenCampoTexto}" PlaceholderText="Orden" />
+                  <TextBox Text="{Binding NombreCampo}" PlaceholderText="Nombre del campo" />
+                  <TextBox Text="{Binding DominioCampo}" PlaceholderText="Dominio" />
+                  <TextBox Text="{Binding LongitudCampoTexto}" PlaceholderText="Longitud" />
+                  <TextBox Text="{Binding OrigenCampo}" PlaceholderText="Origen" />
+                  <TextBox Text="{Binding CatalogoCampoId}" PlaceholderText="UUID catálogo (opcional)" />
+                </diseno:GrillaCamposAdaptativa>
+                <CheckBox Content="Campo obligatorio" IsChecked="{Binding CampoObligatorio}" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="boton-secundario" Content="Agregar campo" Command="{Binding AgregarCampoEstructuraCommand}" />
+                  <Button Classes="boton-secundario" Content="Quitar campo" Command="{Binding QuitarCampoEstructuraCommand}" />
+                </StackPanel>
+
+                <TextBlock Text="Reglas de cuadre" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="4" ColumnSpacing="10" RowSpacing="8">
+                  <TextBox Text="{Binding DescripcionRegla}" PlaceholderText="Descripción de regla" />
+                  <TextBox Text="{Binding CuentaReglaId}" PlaceholderText="UUID cuenta (opcional)" />
+                  <TextBox Text="{Binding FiltroRegla}" PlaceholderText="Filtro (opcional)" />
+                  <TextBox Text="{Binding ToleranciaReglaTexto}" PlaceholderText="Tolerancia (USD)" />
+                </diseno:GrillaCamposAdaptativa>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="boton-secundario" Content="Agregar regla" Command="{Binding AgregarReglaCuadreCommand}" />
+                  <Button Classes="boton-secundario" Content="Quitar regla" Command="{Binding QuitarReglaCuadreCommand}" />
+                </StackPanel>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar estructura"
+                        Command="{Binding ConfigurarEstructuraCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenConfiguracion}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenConfiguracion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Preparar y enviar" IsVisible="{Binding PuedePrepararYEnviar}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Preparar archivo de estructura" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del período contable" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PeriodoPrepararId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Código de estructura" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CodigoEstructuraPreparar}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID emisión anterior a reemplazar (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ReemplazaEmisionId}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <CheckBox Content="Carga inicial" IsChecked="{Binding EsCargaInicial}" />
+                <Grid ColumnDefinitions="*,150,Auto,Auto" ColumnSpacing="10">
+                  <TextBox Text="{Binding ReglaValorId}" PlaceholderText="ID regla de cuadre (opcional)" />
+                  <TextBox Grid.Column="1" Text="{Binding ValorReglaTexto}" PlaceholderText="Valor (USD)" />
+                  <Button Grid.Column="2" Classes="boton-secundario" Content="Agregar valor" Command="{Binding AgregarValorReglaCommand}" />
+                  <Button Grid.Column="3" Classes="boton-secundario" Content="Quitar" Command="{Binding QuitarValorReglaCommand}" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="boton-primario" Content="Preparar estructura" Command="{Binding PrepararEstructuraCommand}" />
+                  <Button Classes="boton-secundario" Content="Guardar archivo generado"
+                          Command="{Binding GuardarArchivoEstructuraCommand}" IsVisible="{Binding TieneArchivoGenerado}" />
+                </StackPanel>
+                <SelectableTextBlock Text="{Binding ResumenPreparacion}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenPreparacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorCuadres.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="*,110,110,110,100" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="REGLA DE CUADRE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="ESTRUCTURA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="CONTABLE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="DIFERENCIA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="RESULTADO" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorCuadres.Elementos}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaResultadoCuadreTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="*,110,110,110,100" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Text="{Binding Descripcion}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="1" Text="{Binding ValorEstructura}" />
+                              <TextBlock Grid.Column="2" Text="{Binding ValorContable}" />
+                              <TextBlock Grid.Column="3" Text="{Binding Diferencia}" />
+                              <TextBlock Grid.Column="4" Text="{Binding Resultado}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorCuadres}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar envío manual y acuse del regulador" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del reporte emitido" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ReporteEnvioId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha envío UTC (opcional, terminada en 'Z')" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding FechaEnvioUtc}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Número / detalle de acuse de recibo" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AcuseRecibo}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID archivo de acuse (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AcuseArchivoId}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <CheckBox Content="Acuse aceptado por el ente regulador" IsChecked="{Binding AcuseAceptado}" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="boton-secundario" Content="Registrar envío manual" Command="{Binding RegistrarEnvioEstructuraCommand}" />
+                  <Button Classes="boton-primario" Content="Registrar acuse" Command="{Binding RegistrarAcuseEstructuraCommand}" />
+                </StackPanel>
+                <SelectableTextBlock Text="{Binding ResumenEnvio}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenEnvio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

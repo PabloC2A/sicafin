@@ -1,0 +1,462 @@
+﻿using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
+using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.D10;
+using SICAFIN.Escritorio.Comun;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Fila tabular formateada para presentación paginada de reportes D10 y Comun.</summary>
+public sealed record FilaReporteTabular(int Numero, string Contenido);
+
+/// <summary>Consulta y exportación PDF/Excel de reportes contables básicos, otros reportes y flujo SHA-256 (D10 + Comun).</summary>
+public sealed partial class PantallaReportesContablesViewModel(CanalServicio canal)
+    : PantallaEscrituraViewModel(canal), IPantalla
+{
+    private readonly List<FilaReporteTabular> _filasBasico = [];
+    private readonly List<FilaReporteTabular> _filasOtro = [];
+    private readonly List<FilaReporteTabular> _filasStreaming = [];
+    private Func<string, byte[], CancellationToken, Task<bool>>? _guardarArchivo;
+    private Func<string, Task<string?>>? _seleccionarRuta;
+
+    /// <inheritdoc />
+    public string Titulo => "Reportes contables y exportación";
+
+    /// <inheritdoc />
+    public string Modulo => "Reportes";
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Permisos { get; } =
+    [
+        "d10.consultar_reportes_contables_basicos",
+        "d10.consultar_otros_reportes_contables",
+        "d10.emitir_estados_financieros",
+    ];
+
+    internal override string? RolRequerido => null;
+
+    public IReadOnlyList<string> TiposBasicos { get; } =
+        ["BALANCE_GENERAL", "ESTADO_RESULTADOS", "BALANCE_COMPROBACION", "MAYOR_GENERAL"];
+
+    public IReadOnlyList<string> TiposOtros { get; } =
+        ["DIARIO_GENERAL", "SALDOS_AL_CORTE", "FLUJO_EFECTIVO", "PRESUPUESTO_CONTRA_REAL", "PLAN_DE_CUENTAS"];
+
+    public IReadOnlyList<OpcionTipoReporteStreaming> TiposStreaming { get; } =
+    [
+        new(TipoReporteContableProto.BalanceGeneral, "Balance general"),
+        new(TipoReporteContableProto.EstadoResultados, "Estado de resultados"),
+        new(TipoReporteContableProto.BalanceComprobacion, "Balance de comprobación"),
+        new(TipoReporteContableProto.MayorGeneral, "Mayor general"),
+        new(TipoReporteContableProto.DiarioGeneral, "Diario general"),
+        new(TipoReporteContableProto.FlujoEfectivo, "Flujo de efectivo"),
+        new(TipoReporteContableProto.PlanDeCuentas, "Plan de cuentas"),
+    ];
+
+    public PaginadorLista<FilaReporteTabular> PaginadorBasico { get; } = new(10);
+    public PaginadorLista<FilaReporteTabular> PaginadorOtro { get; } = new(10);
+    public PaginadorLista<FilaReporteTabular> PaginadorStreaming { get; } = new(10);
+
+    [ObservableProperty] public partial int IndicePestana { get; set; }
+    [ObservableProperty] public partial bool PuedeBasicos { get; private set; } = true;
+    [ObservableProperty] public partial bool PuedeOtros { get; private set; } = true;
+    [ObservableProperty] public partial bool PuedeStreaming { get; private set; } = true;
+
+    // --- Tab 0: Básicos D10 ---
+    [ObservableProperty] public partial string TipoBasico { get; set; } = "BALANCE_GENERAL";
+    [ObservableProperty] public partial string FechaCorteBasico { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FechaDesdeBasico { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NivelDetalleBasicoTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string CuentaBasicoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenBasico { get; private set; } = string.Empty;
+
+    // --- Tab 1: Otros D10 ---
+    [ObservableProperty] public partial string TipoOtro { get; set; } = "DIARIO_GENERAL";
+    [ObservableProperty] public partial string FechaDesdeOtro { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FechaCorteOtro { get; set; } = string.Empty;
+    [ObservableProperty] public partial string GruposContablesTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string EjercicioOtroId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenOtro { get; private set; } = string.Empty;
+
+    // --- Tab 2: Streaming Comun (VistaPreviaReporteViewModel) ---
+    [ObservableProperty] public partial OpcionTipoReporteStreaming? TipoStreaming { get; set; }
+    [ObservableProperty] public partial string FechaCorteStreaming { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FechaDesdeStreaming { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NivelStreamingTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string CuentaStreamingId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenStreaming { get; private set; } = string.Empty;
+
+    internal void EstablecerAutorizacion(bool puedeBasicos, bool puedeOtros, bool puedeStreaming)
+    {
+        PuedeBasicos = puedeBasicos;
+        PuedeOtros = puedeOtros;
+        PuedeStreaming = puedeStreaming;
+        IndicePestana = puedeBasicos ? 0 : puedeOtros ? 1 : 2;
+    }
+
+    internal void ConectarGuardador(Func<string, byte[], CancellationToken, Task<bool>> guardador) =>
+        _guardarArchivo = guardador;
+
+    internal void ConectarSelectorRuta(Func<string, Task<string?>> selector) =>
+        _seleccionarRuta = selector;
+
+    [RelayCommand]
+    private void PrecargarDesdeSesion()
+    {
+        if (Canal.Operativo.UltimoEjercicioId is { Length: > 0 } ejercicioId)
+        {
+            EjercicioOtroId = ejercicioId;
+        }
+    }
+
+    [RelayCommand]
+    private Task ConsultarBasicoAsync(CancellationToken ct) => EjecutarReporteBasicoAsync(string.Empty, ct);
+
+    [RelayCommand]
+    private Task ExportarBasicoPdfAsync(CancellationToken ct) => EjecutarReporteBasicoAsync("PDF", ct);
+
+    [RelayCommand]
+    private Task ExportarBasicoExcelAsync(CancellationToken ct) => EjecutarReporteBasicoAsync("EXCEL", ct);
+
+    private async Task EjecutarReporteBasicoAsync(string formatoExportacion, CancellationToken ct)
+    {
+        if (!FormatosOperativos.TryParseFechaIso(FechaCorteBasico, out var fechaCorte)
+            || !FormatosOperativos.TryParseFechaIsoOpcional(FechaDesdeBasico, out var fechaDesde)
+            || !FormatosOperativos.TryParseUuidOpcional(CuentaBasicoId, out var cuentaId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Verifique fecha de corte (YYYY-MM-DD), fecha desde opcional y UUID de cuenta.");
+            return;
+        }
+
+        int? nivel = null;
+        if (!string.IsNullOrWhiteSpace(NivelDetalleBasicoTexto))
+        {
+            if (!FormatosOperativos.TryParseEntero(NivelDetalleBasicoTexto, 1, 9, out var n))
+            {
+                PublicarAviso(TipoNotificacion.Error, "El nivel de detalle debe estar entre 1 y 9.");
+                return;
+            }
+
+            nivel = n;
+        }
+
+        ArchivoExportadoD10? archivoRecibido = null;
+        await EjecutarConsultaAsync(
+            () => UsuarioActualId is not null && !Ocupado && PuedeBasicos,
+            async token =>
+            {
+                var solicitud = new ConsultarReporteContableBasicoSolicitud
+                {
+                    TipoReporte = string.IsNullOrWhiteSpace(TipoBasico) ? "BALANCE_GENERAL" : TipoBasico,
+                    FechaCorte = fechaCorte,
+                    FechaDesde = fechaDesde,
+                    CuentaContableId = cuentaId,
+                    FormatoExportacion = formatoExportacion,
+                };
+                if (nivel is { } nValor)
+                {
+                    solicitud.NivelDetalle = nValor;
+                }
+
+                using var llamada = Canal.Cliente<ServicioReportesEIndicadores.ServicioReportesEIndicadoresClient>()
+                    .ConsultarReporteContableBasicoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito,
+            static r => r.Error,
+            r =>
+            {
+                _filasBasico.Clear();
+                if (r.Tabla is { } t)
+                {
+                    _filasBasico.AddRange(FormatearFilasD10(t));
+                    var firmas = r.LineasFirmaManual.Count > 0 ? $" · Firmas: {string.Join(" / ", r.LineasFirmaManual)}" : string.Empty;
+                    ResumenBasico = $"{t.Titulo} · Corte {t.FechaCorte} · Cuadra: {(r.Cuadra ? "Sí" : "No")}{(r.EsPreliminar ? " · Preliminar" : string.Empty)}{firmas}";
+                }
+
+                PaginadorBasico.RefrescarFuente(_filasBasico);
+                archivoRecibido = r.Archivo;
+                if (string.IsNullOrEmpty(formatoExportacion))
+                {
+                    PublicarAviso(TipoNotificacion.Informacion, $"Reporte consultado ({_filasBasico.Count} filas).");
+                }
+            },
+            LimpiarBasico,
+            () => _filasBasico.Count > 0,
+            "No se pudo consultar el reporte contable básico.",
+            ct);
+
+        if (archivoRecibido is { Contenido.Length: > 0 })
+        {
+            await GuardarArchivoD10Async(archivoRecibido, ct);
+        }
+    }
+
+    [RelayCommand]
+    private Task ConsultarOtroAsync(CancellationToken ct) => EjecutarOtroReporteAsync(string.Empty, ct);
+
+    [RelayCommand]
+    private Task ExportarOtroPdfAsync(CancellationToken ct) => EjecutarOtroReporteAsync("PDF", ct);
+
+    [RelayCommand]
+    private Task ExportarOtroExcelAsync(CancellationToken ct) => EjecutarOtroReporteAsync("EXCEL", ct);
+
+    private async Task EjecutarOtroReporteAsync(string formatoExportacion, CancellationToken ct)
+    {
+        var ejTexto = string.IsNullOrWhiteSpace(EjercicioOtroId) ? Canal.Operativo.UltimoEjercicioId : EjercicioOtroId;
+        if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaDesdeOtro, out var fechaDesde)
+            || !FormatosOperativos.TryParseFechaIsoOpcional(FechaCorteOtro, out var fechaCorte)
+            || !FormatosOperativos.TryParseUuidOpcional(ejTexto, out var ejercicioId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (YYYY-MM-DD) y UUID de ejercicio.");
+            return;
+        }
+
+        ArchivoExportadoD10? archivoRecibido = null;
+        await EjecutarConsultaAsync(
+            () => UsuarioActualId is not null && !Ocupado && PuedeOtros,
+            async token =>
+            {
+                var solicitud = new ConsultarOtroReporteContableSolicitud
+                {
+                    TipoReporte = string.IsNullOrWhiteSpace(TipoOtro) ? "DIARIO_GENERAL" : TipoOtro,
+                    FechaDesde = fechaDesde,
+                    FechaCorte = fechaCorte,
+                    EjercicioId = ejercicioId,
+                    FormatoExportacion = formatoExportacion,
+                };
+                if (!string.IsNullOrWhiteSpace(GruposContablesTexto))
+                {
+                    solicitud.GruposContables.AddRange(GruposContablesTexto
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                }
+
+                using var llamada = Canal.Cliente<ServicioReportesEIndicadores.ServicioReportesEIndicadoresClient>()
+                    .ConsultarOtroReporteContableAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito,
+            static r => r.Error,
+            r =>
+            {
+                _filasOtro.Clear();
+                if (r.Tabla is { } t)
+                {
+                    _filasOtro.AddRange(FormatearFilasD10(t));
+                    ResumenOtro = $"{t.Titulo} · Corte {t.FechaCorte}{(t.EsPreliminar ? " · Preliminar" : string.Empty)}";
+                }
+
+                PaginadorOtro.RefrescarFuente(_filasOtro);
+                archivoRecibido = r.Archivo;
+                if (string.IsNullOrEmpty(formatoExportacion))
+                {
+                    PublicarAviso(TipoNotificacion.Informacion, $"Reporte consultado ({_filasOtro.Count} filas).");
+                }
+            },
+            LimpiarOtro,
+            () => _filasOtro.Count > 0,
+            "No se pudo consultar el reporte contable.",
+            ct);
+
+        if (archivoRecibido is { Contenido.Length: > 0 })
+        {
+            await GuardarArchivoD10Async(archivoRecibido, ct);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ConsultarStreamingAsync(CancellationToken ct)
+    {
+        if (!TryConstruirConsultaComun(out var consulta))
+        {
+            return;
+        }
+
+        await EjecutarConsultaAsync(
+            () => UsuarioActualId is not null && !Ocupado && PuedeStreaming,
+            async token =>
+            {
+                using var llamada = Canal.Cliente<ServicioReportes.ServicioReportesClient>()
+                    .ConsultarReporteContableAsync(consulta, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Error is null,
+            static r => r.Error,
+            r =>
+            {
+                _filasStreaming.Clear();
+                var indice = 1;
+                foreach (var fila in r.Filas)
+                {
+                    var celdas = r.Columnas.Select(col =>
+                    {
+                        var val = fila.Celdas.FirstOrDefault(c => c.Columna == col.Nombre)?.Valor ?? string.Empty;
+                        return $"{col.Etiqueta}: {val}";
+                    });
+                    _filasStreaming.Add(new FilaReporteTabular(indice++, string.Join(" · ", celdas)));
+                }
+
+                PaginadorStreaming.RefrescarFuente(_filasStreaming);
+                ResumenStreaming = $"{r.Titulo} · Corte {r.FechaCorte}{(r.EsPreliminar ? " · Preliminar" : string.Empty)}";
+                PublicarAviso(TipoNotificacion.Informacion, $"Vista previa cargada ({_filasStreaming.Count} filas).");
+            },
+            LimpiarStreaming,
+            () => _filasStreaming.Count > 0,
+            "No se pudo consultar la vista previa del reporte.",
+            ct);
+    }
+
+    [RelayCommand]
+    private Task ExportarStreamingPdfAsync(CancellationToken ct) => ExportarStreamingAsync(FormatoSalidaProto.Pdf, ct);
+
+    [RelayCommand]
+    private Task ExportarStreamingExcelAsync(CancellationToken ct) => ExportarStreamingAsync(FormatoSalidaProto.Excel, ct);
+
+    private async Task ExportarStreamingAsync(FormatoSalidaProto formato, CancellationToken ct)
+    {
+        if (!PuedeStreaming || !TryConstruirConsultaComun(out var consulta))
+        {
+            return;
+        }
+
+        if (_seleccionarRuta is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, "El selector de destino de archivo no está disponible.");
+            return;
+        }
+
+        var tipoNombre = consulta.Tipo.ToString().ToLowerInvariant();
+        var ext = formato == FormatoSalidaProto.Pdf ? "pdf" : "xlsx";
+        var destino = await _seleccionarRuta($"reporte-{tipoNombre}.{ext}");
+        if (string.IsNullOrWhiteSpace(destino) || ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var vista = new VistaPreviaReporteViewModel(Canal, consulta, _ => Task.FromResult<string?>(destino));
+        try
+        {
+            await vista.ExportarAsync(formato, destino, ct);
+            PublicarAviso(TipoNotificacion.Exito, $"Reporte exportado con verificación SHA-256 en {Path.GetFileName(destino)}.");
+        }
+        catch (Exception ex) when (ex is RpcException or IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            PublicarAviso(TipoNotificacion.Error, ex.Message);
+        }
+    }
+
+    private bool TryConstruirConsultaComun(out ConsultaReporteContableSolicitud consulta)
+    {
+        consulta = new ConsultaReporteContableSolicitud();
+        if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaCorteStreaming, out var fechaCorte)
+            || !FormatosOperativos.TryParseFechaIsoOpcional(FechaDesdeStreaming, out var fechaDesde)
+            || !FormatosOperativos.TryParseUuidOpcional(CuentaStreamingId, out var cuentaId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (YYYY-MM-DD) y UUID de cuenta.");
+            return false;
+        }
+
+        var opcion = TipoStreaming ?? TiposStreaming[0];
+        consulta.Tipo = opcion.Valor;
+        consulta.FechaCorte = fechaCorte;
+        consulta.FechaDesde = fechaDesde;
+        consulta.CuentaContableId = cuentaId;
+
+        if (!string.IsNullOrWhiteSpace(NivelStreamingTexto))
+        {
+            if (!FormatosOperativos.TryParseEntero(NivelStreamingTexto, 1, 9, out var n))
+            {
+                PublicarAviso(TipoNotificacion.Error, "El nivel del reporte debe estar entre 1 y 9.");
+                return false;
+            }
+
+            consulta.Nivel = n;
+        }
+
+        return true;
+    }
+
+    private async Task GuardarArchivoD10Async(ArchivoExportadoD10 archivo, CancellationToken ct)
+    {
+        if (_guardarArchivo is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, "El selector de destino de archivo no está disponible.");
+            return;
+        }
+
+        var nombre = string.IsNullOrWhiteSpace(archivo.NombreArchivo)
+            ? $"reporte-contable-{DateTime.UtcNow:yyyyMMddHHmmss}.bin"
+            : archivo.NombreArchivo;
+        var guardado = await _guardarArchivo(nombre, archivo.Contenido.ToByteArray(), ct);
+        if (guardado)
+        {
+            PublicarAviso(TipoNotificacion.Exito, $"Archivo exportado: {nombre} (SHA-256: {archivo.HuellaSha256}).");
+        }
+    }
+
+    private static IEnumerable<FilaReporteTabular> FormatearFilasD10(TablaD10 tabla)
+    {
+        var indice = 1;
+        foreach (var fila in tabla.Filas)
+        {
+            var texto = string.Join(" · ", tabla.Columnas.Select(col =>
+            {
+                var valor = fila.Celdas.FirstOrDefault(c => c.Columna == col.Nombre)?.Valor ?? string.Empty;
+                return $"{col.Etiqueta}: {valor}";
+            }));
+            yield return new FilaReporteTabular(indice++, texto);
+        }
+    }
+
+    private void LimpiarBasico()
+    {
+        _filasBasico.Clear();
+        ResumenBasico = string.Empty;
+        PaginadorBasico.RefrescarFuente(_filasBasico);
+    }
+
+    private void LimpiarOtro()
+    {
+        _filasOtro.Clear();
+        ResumenOtro = string.Empty;
+        PaginadorOtro.RefrescarFuente(_filasOtro);
+    }
+
+    private void LimpiarStreaming()
+    {
+        _filasStreaming.Clear();
+        ResumenStreaming = string.Empty;
+        PaginadorStreaming.RefrescarFuente(_filasStreaming);
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        CancelarConsultaActiva(ConsultarBasicoCommand, ConsultarOtroCommand, ConsultarStreamingCommand);
+    }
+
+    protected override void AlLiberar()
+    {
+        CancelarConsultaActiva(ConsultarBasicoCommand, ConsultarOtroCommand, ConsultarStreamingCommand);
+        base.AlLiberar();
+    }
+
+    protected override void LimpiarFormulario()
+    {
+        FechaCorteBasico = FechaDesdeBasico = NivelDetalleBasicoTexto = CuentaBasicoId =
+            FechaDesdeOtro = FechaCorteOtro = GruposContablesTexto = EjercicioOtroId =
+            FechaCorteStreaming = FechaDesdeStreaming = NivelStreamingTexto = CuentaStreamingId = string.Empty;
+        TipoBasico = "BALANCE_GENERAL";
+        TipoOtro = "DIARIO_GENERAL";
+        TipoStreaming = TiposStreaming[0];
+        LimpiarBasico();
+        LimpiarOtro();
+        LimpiarStreaming();
+    }
+
+    public sealed record OpcionTipoReporteStreaming(TipoReporteContableProto Valor, string Etiqueta);
+}
