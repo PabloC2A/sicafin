@@ -270,6 +270,13 @@ public sealed partial class SeguridadYAdministracionGrpc
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
 
+        var autorizacion = await servicioAdministrarUsuariosYRoles.AutorizarConsultaSuplencias(context.CancellationToken)
+            .ConfigureAwait(false);
+        if (autorizacion.EsFallo)
+        {
+            return new ConsultarSuplenciasRespuesta { Exito = false, Error = MapearErrorAplicacion(autorizacion.Error) };
+        }
+
         if (!TryParsearUuidOpcional(
             request.UsuarioSuplenteId,
             "E-AUD-017",

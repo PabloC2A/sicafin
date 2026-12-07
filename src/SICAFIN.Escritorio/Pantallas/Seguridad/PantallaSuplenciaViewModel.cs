@@ -42,6 +42,14 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     /// <summary>Paginador local para la tabla de suplencias registradas en la sesión.</summary>
     public PaginadorLista<FilaSuplenciaTabla> PaginadorSuplencias { get; } = new(8);
 
+    /// <summary>Filtro aplicado sobre la consulta de suplencias.</summary>
+    [ObservableProperty]
+    public partial string BusquedaSuplencias { get; set; } = string.Empty;
+
+    /// <summary>Restringe la consulta a suplencias vigentes.</summary>
+    [ObservableProperty]
+    public partial bool SoloVigentes { get; set; }
+
     /// <summary>Fila seleccionada actualmente en la tabla de suplencias.</summary>
     [ObservableProperty]
     public partial FilaSuplenciaTabla? SuplenciaSeleccionada { get; set; }
@@ -103,6 +111,12 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     /// <inheritdoc />
     protected override void AlCambiarUsuario()
     {
+        CancelarConsultaSuplencias();
+        _filtroSuplenciasAplicado = string.Empty;
+        _soloVigentesAplicado = false;
+        _consultaSuplenciasActiva = false;
+        BusquedaSuplencias = string.Empty;
+        SoloVigentes = false;
         PuedeRegistrar = false;
         PuedeCerrar = false;
         MostrarCierre = false;
@@ -176,7 +190,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
             Motivo = motivoRegistrado,
         };
 
-        return EjecutarEscrituraAsync(
+        return EjecutarYReconsultarAsync(
             "D13.RegistrarSuplencia",
             async (id, token) =>
             {
@@ -197,6 +211,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
                 LimpiarFormulario();
                 SuplenciaId = respuesta.SuplenciaRolId;
                 PublicarAviso(TipoNotificacion.Exito, $"Suplencia registrada por {respuesta.DiasHabiles} días hábiles. Identificador: {respuesta.SuplenciaRolId}");
+                return respuesta.SuplenciaRolId;
             },
             ct);
     }
@@ -225,7 +240,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
             FechaCierre = FechaIso(fecha),
         };
 
-        return EjecutarEscrituraAsync(
+        return EjecutarYReconsultarAsync(
             "D13.CerrarSuplencia",
             async (id, token) =>
             {
@@ -251,8 +266,34 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
                 {
                     PublicarAviso(TipoNotificacion.Advertencia, "El servidor confirmó la operación, pero no informó un estado de cierre.");
                 }
+
+                return respuesta.SuplenciaRolId;
             },
             ct);
+    }
+
+    private async Task EjecutarYReconsultarAsync<T>(
+        string operacion,
+        Func<Guid, CancellationToken, Task<T>> enviar,
+        Func<T, Error?> obtenerError,
+        Func<T, string?> alConfirmar,
+        CancellationToken ct)
+        where T : class
+    {
+        var generacion = GeneracionConsultaActual;
+        string? suplenciaConfirmada = null;
+        await EjecutarEscrituraAsync(
+            operacion,
+            enviar,
+            obtenerError,
+            respuesta => suplenciaConfirmada = alConfirmar(respuesta),
+            ct);
+
+        if (_consultaSuplenciasActiva && suplenciaConfirmada is not null
+            && generacion == GeneracionConsultaActual && !ct.IsCancellationRequested)
+        {
+            await ConsultarSuplenciasAsync(_filtroSuplenciasAplicado, _soloVigentesAplicado, ct, suplenciaConfirmada);
+        }
     }
 
     /// <inheritdoc />

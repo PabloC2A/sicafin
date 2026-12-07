@@ -167,7 +167,7 @@ public sealed class SeguridadEscritorioPruebas
                 var encabezadoSuplencia = Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<EncabezadoPagina>());
                 Assert.Equal("Suplencia de cumplimiento", encabezadoSuplencia.Titulo);
                 Assert.Contains(vistaSuplencia.GetLogicalDescendants().OfType<TextBlock>(),
-                    texto => texto.Text == "Suplencias registradas en esta sesión");
+                    texto => texto.Text == "Suplencias registradas");
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<TablaEstandar>());
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<EstadoVacio>());

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Globalization;
 using Dapper;
 using Google.Protobuf;
@@ -411,6 +411,18 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         Assert.False(Leer<bool>(rolesDenegados, "exito"));
         Assert.Empty(Lista(rolesDenegados, "roles"));
         Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(rolesDenegados, "error")!, "codigo"));
+
+        using (SesionActual.Establecer(Guid.CreateVersion7(), "auditor.lectura", Guid.CreateVersion7(), ["AUDITOR"]))
+        {
+            var suplenciasDenegadas = await InvocarGrpcAsync(
+                grpc,
+                nameof(SeguridadYAdministracionGrpc.ConsultarSuplencias),
+                Contrato("D13.ConsultarSuplenciasSolicitud"),
+                contexto);
+            Assert.False(Leer<bool>(suplenciasDenegadas, "exito"));
+            Assert.Empty(Lista(suplenciasDenegadas, "suplencias"));
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(suplenciasDenegadas, "error")!, "codigo"));
+        }
 
         EstablecerSesionSistema(conexion, () =>
             conexion.Execute(
