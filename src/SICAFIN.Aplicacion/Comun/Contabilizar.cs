@@ -87,7 +87,8 @@ public sealed record SolicitudContabilizacion(
     Guid? AprobadoPor = null,
     Guid? SolicitudAprobacionId = null,
     IReadOnlyList<PartidaAContabilizar>? Partidas = null,
-    TipoAsiento TipoAsiento = TipoAsiento.Diario);
+    TipoAsiento TipoAsiento = TipoAsiento.Diario,
+    bool PermitirSesionSistema = false);
 
 /// <summary>Comando autónomo e idempotente para ejecutar <see cref="Contabilizar"/>.</summary>
 public sealed record ComandoContabilizacion(
@@ -145,7 +146,7 @@ public sealed class Contabilizar(
         ArgumentNullException.ThrowIfNull(tx);
         ArgumentNullException.ThrowIfNull(solicitud);
 
-        if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is not { } actorId || sesion.SesionId is null)
+        if (!sesion.Autenticada || (!solicitud.PermitirSesionSistema && sesion.EsSistema) || sesion.UsuarioId is not { } actorId || sesion.SesionId is null)
         {
             return Error.Funcional("E-SEG-SESION", "Se requiere una sesión de usuario activa para contabilizar la transacción.");
         }

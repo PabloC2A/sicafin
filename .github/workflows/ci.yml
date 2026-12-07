@@ -201,7 +201,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error "Falta la etiqueta legado." }
           $legadas = 'SICAFIN.Domain/','SICAFIN.Application/','SICAFIN.Infrastructure/','SICAFIN.Desktop/','SICAFIN.Api/','SICAFIN.Tests/','scripts/','tools/Sicafin.DevelopmentData/','.run/','.vscode/','.github/workflows/release.yml','.env.example','.env.development.example','.env.qa.example','.env.staging.example','.env.production.example','coverlet.runsettings','nuget.config'
           $presentes = git ls-files | Where-Object { $f = $_; $legadas | Where-Object { $f.StartsWith($_) } }
-          $docs = git ls-files docs | Where-Object { -not $_.StartsWith('docs/adr/') -and -not $_.StartsWith('docs/agentes/') -and $_ -ne 'docs/LICENCIAS_TERCEROS.md' }
+          $docs = git ls-files docs | Where-Object { -not $_.StartsWith('docs/adr/') -and -not $_.StartsWith('docs/agentes/') -and -not $_.StartsWith('docs/operacion/') -and $_ -ne 'docs/LICENCIAS_TERCEROS.md' }
           if ($presentes -or $docs) { Write-Error ("Rutas legadas en el árbol:`n" + (@($presentes) + @($docs) -join "`n")) }
       - name: .gitignore no excluye src, tests ni la base entregada (CA-8)
         shell: pwsh

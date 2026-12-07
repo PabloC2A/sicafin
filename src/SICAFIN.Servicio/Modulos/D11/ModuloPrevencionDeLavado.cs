@@ -1,8 +1,12 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D11;
+using SICAFIN.Aplicacion.Puertos.Gobierno;
+using SICAFIN.Aplicacion.Puertos.PrevencionDeLavado;
 using SICAFIN.Aplicacion.Puertos.PrevencionDeLavadoDeActivos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Repositorios.Gobierno;
+using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionDeLavado;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionDeLavadoDeActivos;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Servicio.Host;
@@ -22,7 +26,21 @@ public sealed class ModuloPrevencionDeLavado : IModuloServicio
         servicios.AddScoped<IListaControlRepositorio, ListaControlRepositorio>();
         servicios.AddScoped<IFactorRiesgoRepositorio, FactorRiesgoRepositorio>();
         servicios.AddScoped<ISenalAlertaRepositorio, SenalAlertaRepositorio>();
+        servicios.AddScoped<IContraparteRepositorio, ContraparteRepositorio>();
+        servicios.AddScoped<IAlertaLavadoRepositorio, AlertaLavadoRepositorio>();
+        servicios.AddScoped<IReporteRosRepositorio, ReporteRosRepositorio>();
+        servicios.AddScoped<IReporteResuRepositorio, ReporteResuRepositorio>();
+        servicios.AddScoped<IFormularioLicitudRepositorio, FormularioLicitudRepositorio>();
+        servicios.AddScoped<IControlLavadoRepositorio, ControlLavadoRepositorio>();
+        servicios.TryAddScoped<IOficialCumplimientoRepositorio, OficialCumplimientoRepositorio>();
+        servicios.AddScoped<IPlanPrevencionRepositorio, PlanPrevencionRepositorio>();
         servicios.AddScoped<ServicioMantenerListasFactoresYSenalesDeAlerta>();
+        servicios.AddScoped<ServicioAplicarDebidaDiligencia>();
+        servicios.AddScoped<ServicioControlLavadoEnEfectivo>();
+        servicios.AddScoped<ServicioAnalizarAlerta>();
+        servicios.AddScoped<ServicioGenerarROSYRegistrarSuEnvioManual>();
+        servicios.AddScoped<ServicioGenerarResuYRegistrarSuEnvioManual>();
+        servicios.AddScoped<ServicioPlanificarYCapacitarEnPrevencion>();
     }
 
     public void MapearEndpoints(IEndpointRouteBuilder endpoints)

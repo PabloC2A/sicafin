@@ -11,14 +11,31 @@
 
 | Ámbito | Qué se ejecuta y verifica | Regla clave |
 |---|---|---|
-| **Diario (PR / historia)** | Trazabilidad obligatoria de cada `CA-n` a `[Trait("Historia", "<UNIDAD>")]` y `[Trait("Criterio", "<UNIDAD>/CA-n")]`; ejecución de `compuerta.ps1` (excluye `Categoria=Carga`) y scripts SQLite en Python cuando aplique. | Cero casos ejecutados no acredita criterio; prohibido relajar aserciones. |
+| **Diario (PR / historia)** | Trazabilidad obligatoria de cada `CA-n` a `[Trait("Historia", "<UNIDAD>")]` y `[Trait("Criterio", "<UNIDAD>/CA-n")]`; ejecución de `compuerta.ps1` (excluye `Categoria=Carga`) y ejecución obligatoria de los scripts Python SQLite (`verificar_entrega.py`, `probar_esquema.py` y `tools/generador-esquema/generar.py --verificar`) ante cambios en `database/sqlite/**`, `tools/generador-esquema/**`, `sqlite/**` o `src/SICAFIN.Infraestructura.Datos/**`, además de la corrida completa previa al PR. | Cero casos ejecutados no acredita criterio; prohibido relajar aserciones. |
 | **Por release (`vX.Y.Z`)** | Matriz Windows 11 x64 y Windows 10 Pro x64 con el mismo hash; carga sostenida `[Trait("Categoria", "Carga")]` (`5` estaciones concurrentes, espera `p95 < 0,5 s` sin `SQLITE_BUSY` ni daño en `v_aud_cadena_rota`); mutación en `SICAFIN.Dominio` con `dotnet-stryker` (`.config/dotnet-tools.json`). | No repetir carga, mutación ni matriz completa en cada PR diario ni en cambios documentales. |
 
-Comando por historia desde la raíz del worktree:
+**Advertencia PowerShell 7 vs Windows PowerShell 5.1 junto a `compuerta.ps1`:** `pwsh` (PowerShell 7) y `powershell.exe` (Windows PowerShell 5.1) no son intercambiables por defecto. Al invocar `.agents/skills/sicafin-qa-pruebas/scripts/compuerta.ps1` o comandos `dotnet`/`python` en Windows PowerShell 5.1, encadenar con `;` verificando `$LASTEXITCODE` (sin `&&`, `||`, `?:` ni `??`).
+
+Comandos de ejecución desde la raíz del worktree (`Microsoft.Testing.Platform`, opciones propias tras `--`):
 
 ```powershell
+# Subconjunto por historia
 dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Historia=<SCRUM-n>"
+
+# Subconjunto UI headless (SesionAvalonia): núcleo visual (Categoria=Escritorio)
+dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Categoria=Escritorio"
+
+# Subconjunto UI headless ampliado (incluye *Escritorio* y pruebas mixtas que invocan SesionAvalonia fuera de Categoria=Escritorio)
+dotnet test --project tests/SICAFIN.Pruebas -- --filter-class "*Escritorio*" --filter-class "*CarcasaPrincipalPruebas" --filter-class "*ControlesBasePruebas" --filter-class "*SistemaVisualPruebas" --filter-class "*NavegacionPruebas" --filter-class "*ComposicionPruebas" --filter-class "*ServicioAdministrarUsuariosYRolesPruebas" --filter-class "*ServicioConfigurarInstitucionYOficinasPruebas" --filter-class "*ServicioIniciarSesionPruebas" --filter-class "*ServicioRegistrarPersonaPruebas" --filter-class "*ServicioMantenerPlanDeCuentasYMatrizContablePruebas"
+
+# Subconjunto arquitectura y licencias (DEC-88 / Clean Architecture)
+dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Categoria=Arquitectura"
+
+# Subconjunto backend, dominio e integración pura sin UI headless (SesionAvalonia) ni carga
+dotnet test --project tests/SICAFIN.Pruebas -- --filter-not-trait "Categoria=Escritorio" --filter-not-trait "Categoria=Carga" --filter-not-class "*Escritorio*" --filter-not-class "*NavegacionPruebas" --filter-not-class "*ComposicionPruebas" --filter-not-class "*ServicioAdministrarUsuariosYRolesPruebas" --filter-not-class "*ServicioConfigurarInstitucionYOficinasPruebas" --filter-not-class "*ServicioIniciarSesionPruebas" --filter-not-class "*ServicioRegistrarPersonaPruebas" --filter-not-class "*ServicioMantenerPlanDeCuentasYMatrizContablePruebas"
 ```
+
+Nota sobre filtros UI headless: además de `Categoria=Escritorio` y las clases `*Escritorio*` (`NormativaEscritorioPruebas`, `CatalogosExternosEscritorioPruebas`, `ConsentimientoEscritorioPruebas`, `EscritorioHumoPruebas`), también usan `SesionAvalonia` fuera de `Categoria=Escritorio` las clases `ComposicionPruebas`, `NavegacionPruebas`, `ServicioAdministrarUsuariosYRolesPruebas`, `ServicioConfigurarInstitucionYOficinasPruebas`, `ServicioIniciarSesionPruebas`, `ServicioRegistrarPersonaPruebas` y `ServicioMantenerPlanDeCuentasYMatrizContablePruebas`. Si deseas excluir toda prueba que levante `SesionAvalonia`, conserva todas ellas en `--filter-not-class`.
 
 ## 3. Matriz Windows 11 / Windows 10 Pro x64 (solo por release)
 

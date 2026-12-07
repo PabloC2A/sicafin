@@ -1,11 +1,16 @@
-﻿using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
+using SICAFIN.Aplicacion.Puertos.PersonasSociosYOrganos;
 using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
+using SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
 using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
@@ -17,7 +22,8 @@ namespace SICAFIN.Servicio.Modulos.D13;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para D13 Seguridad y administración
-/// (<c>SCRUM-31</c>, <c>SCRUM-32</c>, <c>SCRUM-34</c>, <c>SCRUM-35</c>, <c>SCRUM-36</c>; descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// (<c>SCRUM-31</c>, <c>SCRUM-32</c>, <c>SCRUM-33</c>, <c>SCRUM-34</c>, <c>SCRUM-35</c>, <c>SCRUM-36</c>;
+/// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloSeguridadYAdministracion : IModuloServicio
 {
@@ -42,8 +48,19 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<ICatalogoExternoRepositorio, CatalogoExternoRepositorio>();
         servicios.AddScoped<IJerarquiaNormativaRepositorio, JerarquiaNormativaRepositorio>();
         servicios.AddScoped<IPoliticaRetencionRepositorio, PoliticaRetencionRepositorio>();
+        servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.AddScoped<ICajaRepositorio, CajaRepositorio>();
         servicios.AddScoped<ITipoTransaccionRepositorio, TipoTransaccionRepositorio>();
+        servicios.AddScoped<IProvinciaRepositorio, ProvinciaRepositorio>();
+        servicios.AddScoped<ICantonRepositorio, CantonRepositorio>();
+        servicios.AddScoped<IParroquiaRepositorio, ParroquiaRepositorio>();
+        servicios.AddScoped<ITipoRelacionRepositorio, TipoRelacionRepositorio>();
+        servicios.AddScoped<IAccesoDatoPersonalRepositorio, AccesoDatoPersonalRepositorio>();
+        servicios.AddScoped<ISolicitudDerechoDatosRepositorio, SolicitudDerechoDatosRepositorio>();
+        servicios.AddScoped<IIncidenteSeguridadRepositorio, IncidenteSeguridadRepositorio>();
+        servicios.TryAddScoped<IEventoBitacoraRepositorio, EventoBitacoraRepositorio>();
+        servicios.TryAddScoped<ISelloBitacoraRepositorio, SelloBitacoraRepositorio>();
+        servicios.TryAddScoped<IBitacora, Bitacora>();
         servicios.AddScoped(sp => new ServicioIniciarSesion(
             sp.GetRequiredService<IUnidadDeTrabajo>(),
             sp.GetRequiredService<IUsuarioRepositorio>(),
@@ -57,6 +74,9 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<ServicioConfigurarInstitucionYOficinas>();
         servicios.AddScoped<ServicioMantenerCatalogosExternos>();
         servicios.AddScoped<ServicioConfigurarCajasYTiposDeTransaccion>();
+        servicios.AddScoped<ServicioMantenerDivisionTerritorialYTiposDeRelacion>();
+        servicios.AddScoped<ServicioAtenderDerechosDelTitular>();
+        servicios.AddScoped<ServicioGestionarIncidenteDeSeguridad>();
     }
 
     /// <inheritdoc />

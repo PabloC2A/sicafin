@@ -1,0 +1,341 @@
+﻿syntax = "proto3";
+
+package sicafin.d6.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.D6";
+
+import "Comun/comun.proto";
+
+// Solicitud para registrar una garantía real o autoliquidable y vincular su cobertura a un crédito (SCRUM-71 CA-1).
+message RegistrarGarantiaRealSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  string tipo = 3;
+  string numero_registro = 4;
+  string persona_propietaria_id = 5;
+  string descripcion = 6;
+  sicafin.comun.v1.Dinero valor_avaluo = 7;
+  sicafin.comun.v1.Dinero valor_realizacion = 8;
+  string fecha_avaluo = 9;
+  string perito = 10;
+  sicafin.comun.v1.Dinero valor_cubierto = 11;
+  string garantia_existente_id = 12;
+}
+
+// Proyección de la garantía real vinculada a un crédito.
+message GarantiaRealRegistradaContrato {
+  string credito_id = 1;
+  string garantia_id = 2;
+  string tipo = 3;
+  string numero_registro = 4;
+  string persona_propietaria_id = 5;
+  string descripcion = 6;
+  sicafin.comun.v1.Dinero valor_avaluo = 7;
+  sicafin.comun.v1.Dinero valor_realizacion = 8;
+  string fecha_avaluo = 9;
+  string perito = 10;
+  sicafin.comun.v1.Dinero valor_cubierto = 11;
+  string desde = 12;
+  string hasta = 13;
+}
+
+// Respuesta del registro de garantía real.
+message RegistrarGarantiaRealRespuesta {
+  bool exito = 1;
+  GarantiaRealRegistradaContrato garantia = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para registrar un garante solidario y bloquear su ahorro en el porcentaje pactado (SCRUM-71 CA-1).
+message RegistrarGaranteCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  string socio_garante_id = 3;
+  sicafin.comun.v1.Tasa pct_bloqueo = 4;
+}
+
+// Proyección del garante registrado junto con el bloqueo aplicado sobre su cuenta de ahorro.
+message GaranteCreditoRegistradoContrato {
+  string credito_id = 1;
+  string garante_id = 2;
+  string socio_garante_id = 3;
+  sicafin.comun.v1.Tasa pct_bloqueo = 4;
+  string bloqueo_id = 5;
+  string cuenta_ahorro_id = 6;
+  sicafin.comun.v1.Dinero monto_bloqueado = 7;
+  sicafin.comun.v1.Dinero saldo_bloqueado_cuenta = 8;
+  string desde = 9;
+  string estado_bloqueo = 10;
+}
+
+// Respuesta del registro de garante y bloqueo de ahorro.
+message RegistrarGaranteCreditoRespuesta {
+  bool exito = 1;
+  GaranteCreditoRegistradoContrato garante = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para actualizar el avalúo vigente de una garantía real (SCRUM-71 CA-2).
+message RevaluarGarantiaRealSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string garantia_id = 2;
+  sicafin.comun.v1.Dinero nuevo_valor_avaluo = 3;
+  sicafin.comun.v1.Dinero nuevo_valor_realizacion = 4;
+  string nueva_fecha_avaluo = 5;
+  string nuevo_perito = 6;
+}
+
+// Proyección de la garantía real tras actualizar su avalúo.
+message GarantiaRealRevaluadaContrato {
+  string garantia_id = 1;
+  string tipo = 2;
+  string numero_registro = 3;
+  sicafin.comun.v1.Dinero valor_avaluo = 4;
+  sicafin.comun.v1.Dinero valor_realizacion = 5;
+  string fecha_avaluo = 6;
+  string perito = 7;
+}
+
+// Respuesta de la revaluación de garantía real.
+message RevaluarGarantiaRealRespuesta {
+  bool exito = 1;
+  GarantiaRealRevaluadaContrato garantia = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para liberar garantías reales y bloqueos de garantes de un crédito cancelado.
+message LiberarGarantiasCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+}
+
+// Resumen de garantías liberadas al cancelar el crédito.
+message GarantiasCreditoLiberadasContrato {
+  string credito_id = 1;
+  int32 garantias_reales_liberadas = 2;
+  int32 bloqueos_garantes_liberados = 3;
+  sicafin.comun.v1.Dinero monto_bloqueos_liberados = 4;
+  string fecha_liberacion = 5;
+}
+
+// Respuesta de liberación de garantías de crédito cancelado.
+message LiberarGarantiasCreditoRespuesta {
+  bool exito = 1;
+  GarantiasCreditoLiberadasContrato liberacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Consulta de créditos en mora para gestión de cobranza (SCRUM-94 / CU-D6.1).
+message ConsultarMoraSolicitud {
+  string credito_id = 1;
+}
+
+// Proyección de un crédito en mora con días de retraso y etapa sugerida.
+message CreditoEnMoraContrato {
+  string credito_id = 1;
+  string numero_operacion = 2;
+  string socio_id = 3;
+  string numero_socio = 4;
+  string nombre_socio = 5;
+  sicafin.comun.v1.Dinero saldo_capital = 6;
+  sicafin.comun.v1.Dinero capital_vencido = 7;
+  int32 dias_mora = 8;
+  int32 cuotas_vencidas = 9;
+  string estado_cartera = 10;
+  string etapa_sugerida = 11;
+  bool elegible_etapa_judicial = 12;
+  string fecha_vencimiento_mas_antigua = 13;
+}
+
+// Respuesta de consulta de cartera en mora.
+message ConsultarMoraRespuesta {
+  bool exito = 1;
+  string fecha_corte = 2;
+  int32 dias_mora_judicial_vigente = 3;
+  repeated CreditoEnMoraContrato creditos = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
+// Solicitud para registrar una gestión de cobranza sin cargo al socio (SCRUM-94).
+message RegistrarGestionCobranzaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  string etapa = 3;
+  string medio = 4;
+  string resultado = 5;
+  string compromiso_pago = 6;
+  string numero_juicio = 7;
+  string abogado_patrocinador = 8;
+  bool es_prorroga_o_justificacion = 9;
+  string archivo_respaldo_id = 10;
+  sicafin.comun.v1.Dinero cargo_notificacion = 11;
+}
+
+// Proyección de la gestión de cobranza registrada.
+message GestionCobranzaRegistradaContrato {
+  string gestion_id = 1;
+  string credito_id = 2;
+  string etapa = 3;
+  string fecha = 4;
+  string medio = 5;
+  string resultado = 6;
+  string compromiso_pago = 7;
+  string numero_juicio = 8;
+  string abogado_patrocinador = 9;
+  string archivo_respaldo_id = 10;
+  string gestor_id = 11;
+  sicafin.comun.v1.Dinero cargo_cobrado = 12;
+}
+
+// Respuesta del registro de gestión de cobranza.
+message RegistrarGestionCobranzaRespuesta {
+  bool exito = 1;
+  GestionCobranzaRegistradaContrato gestion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para aplicar diferimiento extraordinario JPRFM-2026-051-F (SCRUM-94 CA-2).
+message DiferirCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  string medida_id = 3;
+  int32 dias_diferimiento = 4;
+  string resolucion_id = 5;
+  string archivo_evidencia_id = 6;
+  bool evaluacion_afectacion_realizada = 7;
+  bool tabla_informada_al_deudor = 8;
+  bool aceptacion_escrita_deudor = 9;
+}
+
+// Proyección del diferimiento extraordinario aplicado.
+message DiferimientoCreditoAplicadoContrato {
+  string credito_id = 1;
+  string medida_id = 2;
+  string periodo_gracia = 3;
+  int32 numero_periodos_gracia = 4;
+  int32 dias_diferimiento = 5;
+  string resolucion_id = 6;
+  string archivo_evidencia_id = 7;
+  int32 cuotas_diferidas = 8;
+  string nueva_fecha_vencimiento = 9;
+}
+
+// Respuesta del diferimiento extraordinario.
+message DiferirCreditoRespuesta {
+  bool exito = 1;
+  DiferimientoCreditoAplicadoContrato diferimiento = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Consulta para simular una precancelación total o parcial sin penalidad (SCRUM-95 / CU-D6.2).
+message SimularPrecancelacionSolicitud {
+  string credito_id = 1;
+  string numero_operacion = 2;
+  bool total = 3;
+  sicafin.comun.v1.Dinero monto_abono_capital = 4;
+  string recalculo = 5;
+}
+
+// Proyección de la simulación de precancelación.
+message SimulacionPrecancelacionContrato {
+  string credito_id = 1;
+  string numero_operacion = 2;
+  string fecha_corte = 3;
+  bool total = 4;
+  string recalculo = 5;
+  sicafin.comun.v1.Dinero capital_pendiente_anterior = 6;
+  sicafin.comun.v1.Dinero capital_abonado = 7;
+  sicafin.comun.v1.Dinero capital_pendiente_resultante = 8;
+  sicafin.comun.v1.Dinero interes_devengado_al_corte = 9;
+  sicafin.comun.v1.Dinero mora_pendiente = 10;
+  sicafin.comun.v1.Dinero penalidad = 11;
+  sicafin.comun.v1.Dinero total_a_pagar = 12;
+  int32 cuotas_pendientes_anteriores = 13;
+  int32 cuotas_pendientes_resultantes = 14;
+  string nueva_fecha_vencimiento = 15;
+}
+
+// Respuesta de simulación de precancelación.
+message SimularPrecancelacionRespuesta {
+  bool exito = 1;
+  SimulacionPrecancelacionContrato simulacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Datos del formulario de licitud de fondos en efectivo para precancelación (SCRUM-95 CA-2).
+message FormularioLicitudPrecancelacionContrato {
+  string beneficiario_final = 1;
+  string origen_fondos = 2;
+  string destino_fondos = 3;
+  string forma = 4;
+  string archivo_id = 5;
+}
+
+// Solicitud para ejecutar la precancelación total o parcial de un crédito (SCRUM-95 / CU-D6.2).
+message PrecancelarCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  string numero_operacion = 3;
+  bool total = 4;
+  sicafin.comun.v1.Dinero monto_abono_capital = 5;
+  string recalculo = 6;
+  string turno_id = 7;
+  string canal_codigo = 8;
+  string documento_soporte = 9;
+  string solicitud_aprobacion_id = 10;
+  string aprobado_por = 11;
+  FormularioLicitudPrecancelacionContrato formulario_licitud = 12;
+  string codigo_tipo_transaccion = 13;
+}
+
+// Proyección de la precancelación ejecutada o pendiente de doble firma.
+message PrecancelacionCreditoContrato {
+  bool pendiente_doble_firma = 1;
+  string solicitud_aprobacion_id = 2;
+  string intencion_financiera_id = 3;
+  string precancelacion_id = 4;
+  string pago_id = 5;
+  string transaccion_id = 6;
+  string comprobante = 7;
+  string asiento_id = 8;
+  string numero_asiento = 9;
+  string credito_id = 10;
+  string numero_operacion = 11;
+  string socio_id = 12;
+  bool total = 13;
+  string recalculo = 14;
+  string turno_id = 15;
+  string fecha_contable = 16;
+  sicafin.comun.v1.Dinero capital_abonado = 17;
+  sicafin.comun.v1.Dinero interes_devengado_pagado = 18;
+  sicafin.comun.v1.Dinero mora_pagada = 19;
+  sicafin.comun.v1.Dinero penalidad = 20;
+  sicafin.comun.v1.Dinero total_pagado = 21;
+  sicafin.comun.v1.Dinero saldo_capital_anterior = 22;
+  sicafin.comun.v1.Dinero saldo_capital_resultante = 23;
+  string estado_credito_resultante = 24;
+  int32 garantias_reales_liberadas = 25;
+  int32 bloqueos_ahorro_liberados = 26;
+  sicafin.comun.v1.Dinero monto_bloqueos_liberados = 27;
+  string formulario_licitud_id = 28;
+}
+
+// Respuesta de precancelación de crédito.
+message PrecancelarCreditoRespuesta {
+  bool exito = 1;
+  PrecancelacionCreditoContrato precancelacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Servicio gRPC del módulo D6 Cartera, cobranza y garantías (SCRUM-71, SCRUM-94, SCRUM-95).
+service ServicioCobranzaYGarantias {
+  rpc RegistrarGarantiaReal (RegistrarGarantiaRealSolicitud) returns (RegistrarGarantiaRealRespuesta);
+  rpc RegistrarGaranteCredito (RegistrarGaranteCreditoSolicitud) returns (RegistrarGaranteCreditoRespuesta);
+  rpc RevaluarGarantiaReal (RevaluarGarantiaRealSolicitud) returns (RevaluarGarantiaRealRespuesta);
+  rpc LiberarGarantiasCredito (LiberarGarantiasCreditoSolicitud) returns (LiberarGarantiasCreditoRespuesta);
+  rpc ConsultarMora (ConsultarMoraSolicitud) returns (ConsultarMoraRespuesta);
+  rpc RegistrarGestionCobranza (RegistrarGestionCobranzaSolicitud) returns (RegistrarGestionCobranzaRespuesta);
+  rpc DiferirCredito (DiferirCreditoSolicitud) returns (DiferirCreditoRespuesta);
+  rpc SimularPrecancelacion (SimularPrecancelacionSolicitud) returns (SimularPrecancelacionRespuesta);
+  rpc PrecancelarCredito (PrecancelarCreditoSolicitud) returns (PrecancelarCreditoRespuesta);
+}

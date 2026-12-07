@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package sicafin.comun.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.Comun";
+
+import "Comun/comun.proto";
+
+// Tipos de reportes contables básicos y operativos soportados por SD-C4 (U-01 CA-3, SCRUM-147).
+enum TipoReporteContableProto {
+  TIPO_REPORTE_CONTABLE_NO_ESPECIFICADO = 0;
+  BALANCE_GENERAL = 1;
+  ESTADO_RESULTADOS = 2;
+  BALANCE_COMPROBACION = 3;
+  MAYOR_GENERAL = 4;
+  DIARIO_GENERAL = 5;
+  FLUJO_EFECTIVO = 6;
+  PLAN_DE_CUENTAS = 7;
+}
+
+// Formatos de exportación documental en servidor (ADR-033).
+enum FormatoSalidaProto {
+  FORMATO_SALIDA_NO_ESPECIFICADO = 0;
+  PDF = 1;
+  EXCEL = 2;
+}
+
+// Solicitud de proyección tabular al corte para vista previa o exportación.
+message ConsultaReporteContableSolicitud {
+  TipoReporteContableProto tipo = 1;
+  string fecha_corte = 2;
+  string fecha_desde = 3;
+  optional int32 nivel = 4;
+  string cuenta_contable_id = 5;
+}
+
+// Definición de columna proyectada en la vista previa del reporte.
+message ColumnaReporteProto {
+  string nombre = 1;
+  string etiqueta = 2;
+}
+
+// Celda textual proyectada dentro de una fila del reporte.
+message CeldaReporteProto {
+  string columna = 1;
+  string valor = 2;
+}
+
+// Fila tabular del reporte proyectado.
+message FilaReporteProto {
+  repeated CeldaReporteProto celdas = 1;
+}
+
+// Respuesta de vista previa tabular estructurada (SCRUM-147 CA-1).
+message ConsultaReporteContableRespuesta {
+  string titulo = 1;
+  string fecha_corte = 2;
+  bool es_preliminar = 3;
+  repeated ColumnaReporteProto columnas = 4;
+  repeated FilaReporteProto filas = 5;
+  Error error = 6;
+}
+
+// Solicitud de exportación documental en servidor (PDF o Excel).
+message ExportarReporteSolicitud {
+  ConsultaReporteContableSolicitud consulta = 1;
+  FormatoSalidaProto formato = 2;
+}
+
+// Fragmento de archivo emitido por server-streaming en bloques de 64 KB (65536 bytes).
+message FragmentoArchivoReporte {
+  string nombre_archivo = 1;
+  string tipo_contenido = 2;
+  string huella_sha256 = 3;
+  int32 indice = 4;
+  bool es_ultimo = 5;
+  bytes datos = 6;
+  Error error = 7;
+}
+
+// Contrato común de presentación y exportación de reportes contables (SCRUM-147).
+service ServicioReportes {
+  rpc ConsultarReporteContable (ConsultaReporteContableSolicitud) returns (ConsultaReporteContableRespuesta);
+  rpc ExportarReporte (ExportarReporteSolicitud) returns (stream FragmentoArchivoReporte);
+}

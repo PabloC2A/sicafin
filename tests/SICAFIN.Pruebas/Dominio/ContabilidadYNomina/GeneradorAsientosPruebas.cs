@@ -137,4 +137,90 @@ public sealed class GeneradorAsientosPruebas
         Assert.True(descuadre.EsFallo);
         Assert.Equal(CodigosError.Con005, descuadre.Error.Codigo);
     }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-55")]
+    [Trait("Criterio", "SCRUM-55/CA-2")]
+    public void VerificarIntegridad_ConTransaccionesSinAsiento_MarcaNoIntegraYDetieneCuadre()
+    {
+        var generador = new GeneradorAsientos();
+        var txB = new TransaccionSinAsiento(
+            Guid.CreateVersion7(),
+            "CMP-002",
+            FechaOperativa,
+            Dinero.DeCentavos(2_500),
+            Guid.CreateVersion7(),
+            "BORRADOR",
+            Dinero.DeCentavos(2_500));
+        var txA = new TransaccionSinAsiento(
+            Guid.CreateVersion7(),
+            "CMP-001",
+            FechaOperativa.AddDays(-1),
+            Dinero.DeCentavos(1_000),
+            null,
+            null,
+            null);
+
+        var integridad = generador.VerificarIntegridad([txB, txA]);
+
+        Assert.False(integridad.Integra);
+        Assert.Equal(2, integridad.TransaccionesSinAsiento.Count);
+        Assert.Equal("CMP-001", integridad.TransaccionesSinAsiento[0].Comprobante);
+        Assert.Equal("CMP-002", integridad.TransaccionesSinAsiento[1].Comprobante);
+
+        var cuadre = EvaluadorCuadreAuxiliares.Evaluar(
+            FechaOperativa,
+            Guid.CreateVersion7(),
+            integridad,
+            [],
+            [new PartidaAuxiliarContable("CAJA", "1101", "Caja", Dinero.DeCentavos(100), Dinero.DeCentavos(100), "v_con_saldo_cuenta_corte")]);
+
+        Assert.False(cuadre.IntegridadAprobada);
+        Assert.False(cuadre.AuxiliaresCuadrados);
+        Assert.Equal(2, cuadre.TransaccionesSinAsiento.Count);
+        Assert.Empty(cuadre.Partidas);
+        Assert.Empty(cuadre.Diferencias);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-55")]
+    [Trait("Criterio", "SCRUM-55/CA-1")]
+    public void EvaluadorCuadreAuxiliares_DetectaCuadreExactoYDescuadreEnCentavos()
+    {
+        var integridad = new GeneradorAsientos().VerificarIntegridad([]);
+        Assert.True(integridad.Integra);
+
+        var periodoId = Guid.CreateVersion7();
+        var cuadrado = EvaluadorCuadreAuxiliares.Evaluar(
+            FechaOperativa,
+            periodoId,
+            integridad,
+            [],
+            [
+                new PartidaAuxiliarContable("AHORROS", "2101", "Ahorros", Dinero.DeCentavos(50_000), Dinero.DeCentavos(50_000), "con_saldo_contable"),
+                new PartidaAuxiliarContable("CARTERA", "14", "Cartera", Dinero.DeCentavos(30_000), Dinero.DeCentavos(30_000), "con_saldo_contable"),
+            ]);
+
+        Assert.True(cuadrado.IntegridadAprobada);
+        Assert.True(cuadrado.AuxiliaresCuadrados);
+        Assert.Empty(cuadrado.Diferencias);
+        Assert.All(cuadrado.Partidas, static p => Assert.True(p.Cuadra));
+
+        var descuadrado = EvaluadorCuadreAuxiliares.Evaluar(
+            FechaOperativa,
+            periodoId,
+            integridad,
+            [],
+            [
+                new PartidaAuxiliarContable("AHORROS", "2101", "Ahorros", Dinero.DeCentavos(50_000), Dinero.DeCentavos(49_500), "v_con_saldo_cuenta_corte"),
+                new PartidaAuxiliarContable("CAJA", "1101", "Caja", Dinero.DeCentavos(10_000), Dinero.DeCentavos(10_000), "v_con_saldo_cuenta_corte"),
+            ]);
+
+        Assert.True(descuadrado.IntegridadAprobada);
+        Assert.False(descuadrado.AuxiliaresCuadrados);
+        var dif = Assert.Single(descuadrado.Diferencias);
+        Assert.Equal("AHORROS", dif.Auxiliar);
+        Assert.Equal(500L, dif.Diferencia.Centavos);
+        Assert.False(dif.Cuadra);
+    }
 }

@@ -539,6 +539,161 @@ public sealed class Sesion
             votoDirimentePresidente);
     }
 
+    /// <summary>
+    /// Registra una resolución formal de materia <see cref="MateriaResolucion.Credito"/> adoptada en
+    /// sesión con quórum (ya sea aprobatoria o denegatoria de una solicitud; <c>SCRUM-70 / CU-D5.4</c>).
+    /// </summary>
+    public Resultado<ResolucionOrgano> AdoptarResolucionCredito(
+        Guid resolucionId,
+        string numero,
+        string texto,
+        int votosFavor,
+        int votosContra,
+        int abstenciones,
+        bool votoSecreto = false,
+        Guid? archivoActaId = null)
+    {
+        if (Clase == ClaseSesion.Informativa)
+        {
+            return Error.Funcional(
+                "E-GOB-SESION-INFORMATIVA",
+                "Una sesión informativa no puede emitir resoluciones de crédito.");
+        }
+
+        if (!Quorum)
+        {
+            return Error.Funcional(
+                "E-GOB-SIN-QUORUM",
+                "No se pueden adoptar resoluciones de crédito en una sesión sin quórum reglamentario.");
+        }
+
+        if (resolucionId == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-RESOLUCION-ID", "El identificador de la resolución es obligatorio.");
+        }
+
+        var numeroLimpio = numero?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(numeroLimpio) || numeroLimpio.Length > ResolucionOrgano.LongitudMaximaNumero)
+        {
+            return Error.Funcional(
+                "E-GOB-NUMERO-RESOLUCION",
+                "El número de resolución es obligatorio y no debe superar 200 caracteres.");
+        }
+
+        var textoLimpio = texto?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(textoLimpio) || textoLimpio.Length > ResolucionOrgano.LongitudMaximaTexto)
+        {
+            return Error.Funcional(
+                "E-GOB-TEXTO-RESOLUCION",
+                "El texto resolutivo es obligatorio y no debe superar 2000 caracteres.");
+        }
+
+        if (votosFavor < 0 || votosContra < 0 || abstenciones < 0)
+        {
+            return Error.Funcional("E-GOB-VOTOS-NEGATIVOS", "El conteo de votos y abstenciones no puede ser negativo.");
+        }
+
+        if ((long)votosFavor + votosContra + abstenciones > Presentes)
+        {
+            return Error.Funcional(
+                "E-GOB-VOTOS-EXCEDEN-PRESENTES",
+                "La suma de votos a favor, en contra y abstenciones no puede superar los presentes.");
+        }
+
+        if (archivoActaId is { } idArchivo && idArchivo == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-ACTA-REQUERIDA", "El identificador del acta digital no es válido.");
+        }
+
+        return ResolucionOrgano.CrearInterna(
+            resolucionId,
+            SesionId,
+            numeroLimpio,
+            MateriaResolucion.Credito,
+            textoLimpio,
+            votosFavor,
+            votosContra,
+            abstenciones,
+            votoSecreto,
+            archivoActaId ?? Guid.Empty,
+            votoDirimentePresidente: false);
+    }
+
+    /// <summary>
+    /// Crea un cargo pendiente por multa estatutaria sobre un socio activo a partir de esta sesión
+    /// y de un concepto de cargo vigente aprobado por resolución (<c>ES-20</c>, <c>SCRUM-108 / CU-D4.4</c>).
+    /// </summary>
+    public Resultado<CargoSocio> Multar(
+        Socio socio,
+        ConceptoCargo concepto,
+        DateOnly fechaOperativa,
+        CausalMultaSocio causal = CausalMultaSocio.Inasistencia,
+        Dinero? montoBase = null,
+        Guid? cargoSocioId = null)
+    {
+        if (SesionId == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-SESION-ID", "El identificador de la sesión es obligatorio.");
+        }
+
+        if (socio is null || socio.SocioId == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-SOCIO-REQUERIDO", "El socio a multar es obligatorio.");
+        }
+
+        if (socio.Estado != EstadoSocio.Activo)
+        {
+            return Error.Funcional(
+                "E-GOB-SOCIO-INACTIVO",
+                "Solo se puede aplicar una multa a un socio en estado ACTIVO.");
+        }
+
+        if (concepto is null || concepto.ConceptoId == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-CONCEPTO-ID", "El concepto de multa es obligatorio.");
+        }
+
+        if (concepto.ResolucionId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-GOB-CONCEPTO-SIN-RESOLUCION",
+                "El concepto de multa debe estar aprobado mediante una resolución de órgano.");
+        }
+
+        if (!Enum.IsDefined(causal))
+        {
+            return Error.Funcional(
+                "E-GOB-CAUSAL-MULTA",
+                "La causal de la multa debe ser INASISTENCIA u OTRA_FALTA_ESTATUTO.");
+        }
+
+        if (fechaOperativa == default)
+        {
+            return Error.Funcional("E-OP-FECHA-NO-ABIERTA", "La fecha operativa es obligatoria para generar la multa.");
+        }
+
+        if (!concepto.EstaVigenteEn(fechaOperativa))
+        {
+            return Error.Funcional(
+                "E-GOB-CONCEPTO-NO-VIGENTE",
+                "El concepto de multa indicado no se encuentra vigente en la fecha operativa actual.");
+        }
+
+        var monto = concepto.CalcularMonto(montoBase);
+        if (monto.EsFallo)
+        {
+            return monto.Error;
+        }
+
+        return CargoSocio.CrearParaMulta(
+            cargoSocioId ?? Guid.CreateVersion7(),
+            socio.SocioId,
+            concepto.ConceptoId,
+            SesionId,
+            fechaOperativa,
+            monto.Valor);
+    }
+
     /// <summary>Convierte un literal persistido hacia <see cref="ClaseSesion"/>.</summary>
     public static Resultado<ClaseSesion> ParsearClase(string? valor) =>
         (valor?.Trim().ToUpperInvariant()) switch

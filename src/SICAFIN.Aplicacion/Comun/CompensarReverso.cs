@@ -1,0 +1,383 @@
+﻿using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.Supervision;
+using SICAFIN.Dominio.Comun;
+
+namespace SICAFIN.Aplicacion.Comun;
+
+/// <summary>Solicitud interna para compensar los efectos operativos de una transacción revertida (<c>SCRUM-153 / SD-C5</c>).</summary>
+public sealed record SolicitudCompensacionReverso(
+    Guid TransaccionOriginalId,
+    Guid TransaccionReversoId,
+    DateOnly FechaOperativa,
+    Guid? CargoSocioId = null);
+
+/// <summary>Resumen verificable de las compensaciones aplicadas al revertir una transacción (<c>SCRUM-153 / SD-C5</c>).</summary>
+public sealed record ResultadoCompensacionReverso(
+    Guid TransaccionOriginalId,
+    Guid TransaccionReversoId,
+    string TipoCompensacion,
+    int MovimientosAhorroCompensados,
+    IReadOnlyList<Guid> MovimientosCompensacionIds,
+    int CuotasRestauradas,
+    Guid? CreditoRestauradoId,
+    string? EstadoCreditoResultante,
+    Guid? CargoRestauradoId,
+    long? SaldoCargoResultanteCentavos);
+
+/// <summary>
+/// Secuencia común <c>SD-C5 Compensar los efectos de una transacción revertida</c> (<c>SCRUM-153</c>):
+/// deshace sin borrado físico los movimientos de ahorro, la imputación de pagos de crédito o el cobro
+/// de cargos al socio dentro de la unidad de trabajo del reverso (<c>CU-D2.2</c>).
+/// </summary>
+public sealed class CompensarReverso
+{
+    /// <summary>Código funcional cuando se intenta revertir un desembolso por el flujo de reverso.</summary>
+    public const string CodigoDesembolsoRequiereAnulacion = "E-TES-REVERSO-DESEMBOLSO";
+
+    private const string CodigoTipoDesembolso = "DESEMB";
+    private const string CodigoTipoAnulacion = "ANULACION";
+    private const string CodigoTipoPagoCredito = "PAGO_CRE";
+    private const string CodigoTipoCuotaSocio = "CUOTA_SOCIO";
+    private const string CodigoTipoMulta = "MULTA";
+
+    private readonly IReversoOperacionRepositorio _repositorio;
+    private readonly ITraductorErrores _traductor;
+
+    /// <summary>Inicializa la secuencia común de compensación de reversos (<c>SD-C5</c>).</summary>
+    public CompensarReverso(
+        IReversoOperacionRepositorio repositorio,
+        ITraductorErrores traductor)
+    {
+        ArgumentNullException.ThrowIfNull(repositorio);
+        ArgumentNullException.ThrowIfNull(traductor);
+
+        _repositorio = repositorio;
+        _traductor = traductor;
+    }
+
+    /// <summary>
+    /// Compensa los efectos operativos de <paramref name="solicitud"/> dentro de la transacción
+    /// <c>BEGIN IMMEDIATE</c> abierta por el llamador, sin confirmar ni revertir la transacción.
+    /// </summary>
+    public async Task<Resultado<ResultadoCompensacionReverso>> EjecutarEnTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        SolicitudCompensacionReverso solicitud,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+        ArgumentNullException.ThrowIfNull(solicitud);
+
+        if (solicitud.TransaccionOriginalId == Guid.Empty || solicitud.TransaccionReversoId == Guid.Empty)
+        {
+            return Error.Funcional(
+                CodigosError.PersistenciaValidacion,
+                "Indique los identificadores válidos de la transacción original y de su reverso.");
+        }
+
+        try
+        {
+            var original = await _repositorio
+                .ObtenerTransaccionParaReverso(tx, solicitud.TransaccionOriginalId, ct)
+                .ConfigureAwait(false);
+            if (original is null)
+            {
+                return Error.Funcional(
+                    CodigosError.PersistenciaReferencia,
+                    "La transacción original indicada no existe.");
+            }
+
+            if (string.Equals(original.CodigoTipo, CodigoTipoDesembolso, StringComparison.OrdinalIgnoreCase))
+            {
+                return Error.Funcional(
+                    CodigoDesembolsoRequiereAnulacion,
+                    "Un desembolso no se revierte por este camino; corríjalo mediante la anulación de desembolso (CU-D2.4).");
+            }
+
+            if (string.Equals(original.CodigoTipo, CodigoTipoAnulacion, StringComparison.OrdinalIgnoreCase))
+            {
+                return Error.Funcional(
+                    CodigoDesembolsoRequiereAnulacion,
+                    "Una anulación de desembolso no admite reverso operativo.");
+            }
+
+            var movimientosAhorro = await _repositorio
+                .ListarMovimientosAhorroDeTransaccion(tx, original.TransaccionId, ct)
+                .ConfigureAwait(false);
+            if (movimientosAhorro.Count > 0)
+            {
+                return await CompensarAhorroAsync(tx, original, solicitud, movimientosAhorro, ct)
+                    .ConfigureAwait(false);
+            }
+
+            var pagoCredito = await _repositorio
+                .ObtenerPagoCreditoPorTransaccion(tx, original.TransaccionId, ct)
+                .ConfigureAwait(false);
+            if (pagoCredito is not null ||
+                string.Equals(original.CodigoTipo, CodigoTipoPagoCredito, StringComparison.OrdinalIgnoreCase))
+            {
+                if (pagoCredito is null)
+                {
+                    return Error.Funcional(
+                        "E-CRE-PAGO-NO-ENCONTRADO",
+                        "No se encontró el registro de pago de crédito asociado a la transacción a revertir.");
+                }
+
+                return await CompensarPagoCreditoAsync(tx, original, solicitud, pagoCredito, ct)
+                    .ConfigureAwait(false);
+            }
+
+            if (string.Equals(original.CodigoTipo, CodigoTipoCuotaSocio, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(original.CodigoTipo, CodigoTipoMulta, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(original.ModuloTipo, "PER", StringComparison.OrdinalIgnoreCase))
+            {
+                return await CompensarCobroCargoAsync(tx, original, solicitud, ct)
+                    .ConfigureAwait(false);
+            }
+
+            return new ResultadoCompensacionReverso(
+                original.TransaccionId,
+                solicitud.TransaccionReversoId,
+                "SIN_EFECTO_AUXILIAR",
+                MovimientosAhorroCompensados: 0,
+                MovimientosCompensacionIds: [],
+                CuotasRestauradas: 0,
+                CreditoRestauradoId: null,
+                EstadoCreditoResultante: null,
+                CargoRestauradoId: null,
+                SaldoCargoResultanteCentavos: null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return _traductor.Traducir(ex);
+        }
+    }
+
+    private async Task<Resultado<ResultadoCompensacionReverso>> CompensarAhorroAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        TransaccionParaReversoDatos original,
+        SolicitudCompensacionReverso solicitud,
+        IReadOnlyList<MovimientoAhorroOriginalDatos> movimientos,
+        CancellationToken ct)
+    {
+        var idsCompensacion = new List<Guid>(movimientos.Count);
+
+        foreach (var mov in movimientos)
+        {
+            if (string.Equals(mov.EstadoCuenta, "CANCELADA", StringComparison.Ordinal))
+            {
+                return Error.Funcional(
+                    CodigosError.Aho007,
+                    "No se puede compensar el movimiento porque la cuenta de ahorro está cancelada.");
+            }
+
+            var naturalezaContraria = string.Equals(mov.Naturaleza, "C", StringComparison.Ordinal) ? "D" : "C";
+            var delta = string.Equals(naturalezaContraria, "C", StringComparison.Ordinal)
+                ? mov.ValorCentavos
+                : -mov.ValorCentavos;
+
+            var saldoActualComponente = await _repositorio
+                .ObtenerSaldoActualComponente(tx, mov.CuentaAhorroId, mov.ComponenteId, ct)
+                .ConfigureAwait(false);
+            var nuevoSaldoComponente = checked(saldoActualComponente + delta);
+
+            if (nuevoSaldoComponente < 0)
+            {
+                return Error.Funcional(
+                    CodigosError.Aho004,
+                    "El saldo del componente de ahorro es insuficiente para compensar el movimiento original.");
+            }
+
+            var secuencia = await _repositorio
+                .ObtenerSiguienteSecuenciaMovimiento(tx, mov.CuentaAhorroId, ct)
+                .ConfigureAwait(false);
+            var nuevoMovimientoId = Guid.CreateVersion7();
+
+            await _repositorio
+                .RegistrarMovimientoAhorroYActualizarSaldos(
+                    tx,
+                    nuevoMovimientoId,
+                    solicitud.TransaccionReversoId,
+                    mov.CuentaAhorroId,
+                    mov.ComponenteId,
+                    naturalezaContraria,
+                    mov.ValorCentavos,
+                    nuevoSaldoComponente,
+                    delta,
+                    solicitud.FechaOperativa,
+                    secuencia,
+                    revierteMovimientoId: mov.MovimientoId,
+                    ct)
+                .ConfigureAwait(false);
+
+            idsCompensacion.Add(nuevoMovimientoId);
+        }
+
+        return new ResultadoCompensacionReverso(
+            original.TransaccionId,
+            solicitud.TransaccionReversoId,
+            "AHORRO",
+            MovimientosAhorroCompensados: idsCompensacion.Count,
+            MovimientosCompensacionIds: idsCompensacion,
+            CuotasRestauradas: 0,
+            CreditoRestauradoId: null,
+            EstadoCreditoResultante: null,
+            CargoRestauradoId: null,
+            SaldoCargoResultanteCentavos: null);
+    }
+
+    private async Task<Resultado<ResultadoCompensacionReverso>> CompensarPagoCreditoAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        TransaccionParaReversoDatos original,
+        SolicitudCompensacionReverso solicitud,
+        PagoCreditoOriginalDatos pago,
+        CancellationToken ct)
+    {
+        var detalles = await _repositorio
+            .ListarDetallesPagoCredito(tx, pago.PagoId, ct)
+            .ConfigureAwait(false);
+        if (detalles.Count == 0)
+        {
+            return Error.Funcional(
+                "E-CRE-PAGO-SIN-DETALLE",
+                "El pago de crédito no tiene imputaciones registradas para compensar.");
+        }
+
+        long totalCapitalRevertido = 0;
+        var cuotasRestauradas = 0;
+
+        foreach (var grupoCuota in detalles.GroupBy(static d => d.CuotaId))
+        {
+            var cuota = await _repositorio
+                .ObtenerCuotaCredito(tx, grupoCuota.Key, ct)
+                .ConfigureAwait(false);
+            if (cuota is null)
+            {
+                return Error.Funcional(
+                    CodigosError.PersistenciaReferencia,
+                    "No se encontró la cuota de crédito asociada a la imputación del pago.");
+            }
+
+            long capitalRevertir = 0;
+            long interesRevertir = 0;
+            foreach (var detalle in grupoCuota)
+            {
+                if (string.Equals(detalle.Componente, "CAPITAL", StringComparison.Ordinal))
+                {
+                    capitalRevertir = checked(capitalRevertir + detalle.ValorCentavos);
+                }
+                else if (string.Equals(detalle.Componente, "INTERES", StringComparison.Ordinal))
+                {
+                    interesRevertir = checked(interesRevertir + detalle.ValorCentavos);
+                }
+            }
+
+            var nuevoCapitalPagado = checked(cuota.CapitalPagadoCentavos - capitalRevertir);
+            var nuevoInteresPagado = checked(cuota.InteresPagadoCentavos - interesRevertir);
+            if (nuevoCapitalPagado < 0 || nuevoInteresPagado < 0)
+            {
+                return Error.Funcional(
+                    "E-CRE-CUOTA-SALDO-INVALIDO",
+                    "Los valores pagados de la cuota no permiten deshacer la imputación del pago.");
+            }
+
+            string estadoCuota;
+            if (nuevoCapitalPagado == 0 && nuevoInteresPagado == 0)
+            {
+                estadoCuota = cuota.Vencimiento < solicitud.FechaOperativa ? "VENCIDA" : "PENDIENTE";
+            }
+            else if (nuevoCapitalPagado >= cuota.CapitalCentavos && nuevoInteresPagado >= cuota.InteresCentavos)
+            {
+                estadoCuota = "PAGADA";
+            }
+            else
+            {
+                estadoCuota = "PARCIAL";
+            }
+
+            await _repositorio
+                .ActualizarCuotaCredito(tx, cuota.CuotaId, nuevoCapitalPagado, nuevoInteresPagado, estadoCuota, ct)
+                .ConfigureAwait(false);
+
+            totalCapitalRevertido = checked(totalCapitalRevertido + capitalRevertir);
+            cuotasRestauradas++;
+        }
+
+        var nuevoSaldoCapital = checked(pago.SaldoCapitalCreditoCentavos + totalCapitalRevertido);
+        var nuevoEstadoCredito = string.Equals(pago.EstadoCredito, "CANCELADO", StringComparison.Ordinal)
+            ? "VIGENTE"
+            : pago.EstadoCredito;
+
+        await _repositorio
+            .ActualizarCreditoTrasReversoPago(tx, pago.CreditoId, nuevoSaldoCapital, nuevoEstadoCredito, ct)
+            .ConfigureAwait(false);
+
+        return new ResultadoCompensacionReverso(
+            original.TransaccionId,
+            solicitud.TransaccionReversoId,
+            "PAGO_CREDITO",
+            MovimientosAhorroCompensados: 0,
+            MovimientosCompensacionIds: [],
+            CuotasRestauradas: cuotasRestauradas,
+            CreditoRestauradoId: pago.CreditoId,
+            EstadoCreditoResultante: nuevoEstadoCredito,
+            CargoRestauradoId: null,
+            SaldoCargoResultanteCentavos: null);
+    }
+
+    private async Task<Resultado<ResultadoCompensacionReverso>> CompensarCobroCargoAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        TransaccionParaReversoDatos original,
+        SolicitudCompensacionReverso solicitud,
+        CancellationToken ct)
+    {
+        var cargo = await _repositorio
+            .ResolverCargoSocioParaReverso(
+                tx,
+                solicitud.CargoSocioId,
+                original.AsientoId,
+                original.SocioId,
+                original.DocumentoSoporte,
+                original.ValorCentavos,
+                ct)
+            .ConfigureAwait(false);
+
+        if (cargo is null)
+        {
+            return Error.Funcional(
+                "E-PER-CARGO-NO-ENCONTRADO",
+                "No se encontró el cargo al socio asociado a la transacción a revertir.");
+        }
+
+        if (string.Equals(cargo.Estado, "CONDONADO", StringComparison.Ordinal))
+        {
+            return Error.Funcional(
+                "E-PER-CARGO-CONDONADO",
+                "No se puede revertir el cobro de un cargo que se encuentra condonado.");
+        }
+
+        var nuevoPagado = checked(cargo.PagadoCentavos - original.ValorCentavos);
+        if (nuevoPagado < 0)
+        {
+            return Error.Funcional(
+                "E-PER-CARGO-SALDO-INVALIDO",
+                "El monto pagado del cargo al socio es menor que el valor de la transacción a revertir.");
+        }
+
+        await _repositorio
+            .RestaurarCargoSocio(tx, cargo.CargoSocioId, nuevoPagado, ct)
+            .ConfigureAwait(false);
+
+        var saldoPendiente = checked(cargo.ValorCentavos - nuevoPagado);
+        return new ResultadoCompensacionReverso(
+            original.TransaccionId,
+            solicitud.TransaccionReversoId,
+            "CARGO_SOCIO",
+            MovimientosAhorroCompensados: 0,
+            MovimientosCompensacionIds: [],
+            CuotasRestauradas: 0,
+            CreditoRestauradoId: null,
+            EstadoCreditoResultante: null,
+            CargoRestauradoId: cargo.CargoSocioId,
+            SaldoCargoResultanteCentavos: saldoPendiente);
+    }
+}

@@ -8,9 +8,9 @@
     "vistas": 27,
     "disparadores": 972,
     "indices_explicitos": 368,
-    "bitacora_inicial": 554,
-    "filas_maestras": 555,
-    "filas_totales": 1109
+    "bitacora_inicial": 629,
+    "filas_maestras": 630,
+    "filas_totales": 1259
   },
   "sha256": {
     "00_pragmas.sql": "99e772d158a9b9643991b4a4ae8ec5ff06e08e7a7235ef61e51f505503f28f44",
@@ -18,7 +18,7 @@
     "02_indices.sql": "8a28e22b5ac319559ae5d83554f5aa158a4fe93cc53ce37febb9f8682242f949",
     "03_disparadores.sql": "0c196892957ef82c81e67fec7db4211fe53ab7fb3f58f446a2097aa71ff6093d",
     "04_vistas.sql": "9f45ec60b4e8e1619dd675edbfe7a0e16b71ffbeb64c67b15857f7d6132224e4",
-    "05_semilla.sql": "0d4c362e8b196db4715c9c57b70e0fb5f700e6d7d98fe6cc4c1d77401bf4a875",
+    "05_semilla.sql": "89345f5bd33483408b122616a22e393accba0e57420706c8c9a35ebc806dd78a",
     "schema_completo.sql": "054f0fb9d43fb7f6b2ee336bce78d5d4db1b035fc43368d9aebad3b289442af2"
   }
 }

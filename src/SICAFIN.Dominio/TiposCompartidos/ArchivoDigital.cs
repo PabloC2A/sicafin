@@ -268,13 +268,101 @@ public sealed class ArchivoDigital
         Guid politicaRetencionId,
         DateOnly? conservarHasta = null,
         string? huellaEsperada = null,
-        long? tamanoDeclarado = null)
+        long? tamanoDeclarado = null) =>
+        RegistrarDocumentoConContenido(
+            archivoId,
+            nombre,
+            TipoDocumental.Acta,
+            clasificacion,
+            contenido,
+            registradoEnUtc,
+            registradoPor,
+            politicaRetencionId,
+            conservarHasta,
+            huellaEsperada,
+            tamanoDeclarado,
+            "acta");
+
+    /// <summary>
+    /// Valida y archiva una evidencia documental de respaldo calculando su huella SHA-256 en el
+    /// servidor, bloqueando rutas inválidas o clasificaciones reservadas PLA y acotando el tamaño a
+    /// <see cref="TamanoMaximoActaBytes"/> (<c>SCRUM-107</c>, OWASP ASVS V5).
+    /// </summary>
+    public static Resultado<ArchivoDigital> RegistrarEvidencia(
+        Guid archivoId,
+        string nombre,
+        ClasificacionArchivo clasificacion,
+        ReadOnlySpan<byte> contenido,
+        DateTimeOffset registradoEnUtc,
+        Guid registradoPor,
+        Guid politicaRetencionId,
+        DateOnly? conservarHasta = null,
+        string? huellaEsperada = null,
+        long? tamanoDeclarado = null) =>
+        RegistrarDocumentoConContenido(
+            archivoId,
+            nombre,
+            TipoDocumental.Evidencia,
+            clasificacion,
+            contenido,
+            registradoEnUtc,
+            registradoPor,
+            politicaRetencionId,
+            conservarHasta,
+            huellaEsperada,
+            tamanoDeclarado,
+            "respaldo");
+
+    /// <summary>
+    /// Valida y archiva un documento habilitante calculando su huella SHA-256 en el servidor,
+    /// bloqueando rutas inválidas o clasificaciones reservadas PLA y acotando el tamaño a
+    /// <see cref="TamanoMaximoActaBytes"/> (<c>SCRUM-68</c>, OWASP ASVS V5).
+    /// </summary>
+    public static Resultado<ArchivoDigital> RegistrarDocumento(
+        Guid archivoId,
+        string nombre,
+        TipoDocumental tipoDocumental,
+        ClasificacionArchivo clasificacion,
+        ReadOnlySpan<byte> contenido,
+        DateTimeOffset registradoEnUtc,
+        Guid registradoPor,
+        Guid politicaRetencionId,
+        DateOnly? conservarHasta = null,
+        string? huellaEsperada = null,
+        long? tamanoDeclarado = null) =>
+        RegistrarDocumentoConContenido(
+            archivoId,
+            nombre,
+            tipoDocumental,
+            clasificacion,
+            contenido,
+            registradoEnUtc,
+            registradoPor,
+            politicaRetencionId,
+            conservarHasta,
+            huellaEsperada,
+            tamanoDeclarado,
+            "documento");
+
+    private static Resultado<ArchivoDigital> RegistrarDocumentoConContenido(
+        Guid archivoId,
+        string nombre,
+        TipoDocumental tipoDocumental,
+        ClasificacionArchivo clasificacion,
+        ReadOnlySpan<byte> contenido,
+        DateTimeOffset registradoEnUtc,
+        Guid registradoPor,
+        Guid politicaRetencionId,
+        DateOnly? conservarHasta,
+        string? huellaEsperada,
+        long? tamanoDeclarado,
+        string etiquetaDocumento)
     {
         if (clasificacion is not (ClasificacionArchivo.Publica or ClasificacionArchivo.Interna or ClasificacionArchivo.Confidencial))
         {
             return Error.Funcional(
                 "E-CMP-CLASIFICACION",
-                "La clasificación indicada no es válida para un acta de órgano de gobierno.");
+                $"La clasificación indicada no es válida para el {etiquetaDocumento}.");
         }
 
         var nombreLimpio = nombre?.Trim() ?? string.Empty;
@@ -284,28 +372,28 @@ public sealed class ArchivoDigital
         {
             return Error.Funcional(
                 "E-CMP-NOMBRE-ARCHIVO",
-                "El nombre del acta debe tener entre 1 y 200 caracteres y no incluir rutas ni separadores.");
+                $"El nombre del {etiquetaDocumento} debe tener entre 1 y 200 caracteres y no incluir rutas ni separadores.");
         }
 
         if (contenido.IsEmpty)
         {
             return Error.Funcional(
                 "E-CMP-CONTENIDO-VACIO",
-                "El acta firmada no puede estar vacía.");
+                $"El {etiquetaDocumento} no puede estar vacío.");
         }
 
         if (contenido.Length > TamanoMaximoActaBytes)
         {
             return Error.Funcional(
                 "E-CMP-TAMANO-EXCEDIDO",
-                "El acta firmada excede el límite máximo permitido de 20 MiB.");
+                $"El {etiquetaDocumento} excede el límite máximo permitido de 20 MiB.");
         }
 
         if (tamanoDeclarado.HasValue && tamanoDeclarado.Value != contenido.Length)
         {
             return Error.Funcional(
                 "E-CMP-TAMANO-INCONSISTENTE",
-                "El tamaño declarado no coincide con los bytes recibidos para el acta.");
+                $"El tamaño declarado no coincide con los bytes recibidos para el {etiquetaDocumento}.");
         }
 
         var huellaServidor = Convert.ToHexStringLower(SHA256.HashData(contenido));
@@ -319,14 +407,14 @@ public sealed class ArchivoDigital
             {
                 return Error.Funcional(
                     "E-CMP-HUELLA-INCONSISTENTE",
-                    "La huella SHA-256 informada no coincide con el contenido del acta firmada.");
+                    $"La huella SHA-256 informada no coincide con el contenido del {etiquetaDocumento}.");
             }
         }
 
         return Crear(
             archivoId,
             nombreLimpio,
-            TipoDocumental.Acta,
+            tipoDocumental,
             clasificacion,
             huellaServidor,
             contenido.Length,
@@ -365,6 +453,23 @@ public sealed class ArchivoDigital
             registradoPor,
             politicaRetencionId,
             conservarHasta);
+
+    /// <summary>
+    /// Recalcula la huella SHA-256 del contenido binario y la compara en tiempo constante contra
+    /// la huella registrada (<c>SCRUM-118 / CU-D14.4</c>).
+    /// </summary>
+    public bool VerificarIntegridad(ReadOnlySpan<byte> contenido)
+    {
+        if (contenido.Length != TamanoBytes)
+        {
+            return false;
+        }
+
+        var huellaCalculada = Convert.ToHexStringLower(SHA256.HashData(contenido));
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.ASCII.GetBytes(huellaCalculada),
+            Encoding.ASCII.GetBytes(Huella));
+    }
 
     /// <summary>Convierte un texto hacia <see cref="TipoDocumental"/> sin lanzar excepciones de flujo.</summary>
     public static Resultado<TipoDocumental> ParsearTipoDocumental(string? valor) =>

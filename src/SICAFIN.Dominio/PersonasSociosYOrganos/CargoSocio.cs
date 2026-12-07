@@ -15,6 +15,16 @@ public enum EstadoCargoSocio
     Condonado,
 }
 
+/// <summary>Causales estatutarias válidas para imponer una multa a un socio (<c>CU-D4.4</c>).</summary>
+public enum CausalMultaSocio
+{
+    /// <summary>Inasistencia injustificada a sesión convocada del órgano.</summary>
+    Inasistencia,
+
+    /// <summary>Otra falta tipificada en el estatuto de la caja.</summary>
+    OtraFaltaEstatuto,
+}
+
 /// <summary>
 /// Cargo asignado a un socio (<c>per_cargo_socio</c>; <c>ES-20</c>, <c>SCRUM-43 / CU-D4.3 CA-5</c>, <c>DEC-101</c>).
 /// </summary>
@@ -68,6 +78,62 @@ public sealed class CargoSocio
 
     /// <summary>Resolución del órgano que condonó el cargo (<c>per_cargo_socio.resolucion_condonacion_id</c>, <c>DEC-101</c>).</summary>
     public Guid? ResolucionCondonacionId { get; }
+
+    /// <summary>Saldo pendiente por recaudar en centavos (<c>Valor - Pagado</c>).</summary>
+    public Dinero SaldoPendiente => Dinero.DeCentavos(Math.Max(0L, Valor - Pagado));
+
+    /// <summary>Crea un cargo pendiente por multa estatutaria asignado a un socio (<c>ES-20</c>, <c>CU-D4.4</c>).</summary>
+    public static Resultado<CargoSocio> CrearParaMulta(
+        Guid cargoSocioId,
+        Guid socioId,
+        Guid conceptoId,
+        Guid sesionId,
+        DateOnly fecha,
+        Dinero valor)
+    {
+        if (cargoSocioId == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-CARGO-ID", "El identificador del cargo al socio es obligatorio.");
+        }
+
+        if (socioId == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-SOCIO-REQUERIDO", "El identificador del socio es obligatorio.");
+        }
+
+        if (conceptoId == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-CONCEPTO-ID", "El identificador del concepto de cargo es obligatorio.");
+        }
+
+        if (sesionId == Guid.Empty)
+        {
+            return Error.Funcional("E-GOB-SESION-ID", "El identificador de la sesión es obligatorio.");
+        }
+
+        if (fecha == default)
+        {
+            return Error.Funcional("E-OP-FECHA-NO-ABIERTA", "La fecha operativa del cargo es obligatoria.");
+        }
+
+        if (valor.Centavos <= 0 || valor.Centavos > ConceptoCargo.ValorMaximoCentavos)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-MONTO-INVALIDO",
+                "El valor de la multa debe ser mayor a cero centavos y estar dentro del rango permitido.");
+        }
+
+        return new CargoSocio(
+            cargoSocioId,
+            socioId,
+            conceptoId,
+            sesionId,
+            fecha,
+            valor.Centavos,
+            pagado: 0L,
+            EstadoCargoSocio.Pendiente,
+            resolucionCondonacionId: null);
+    }
 
     /// <summary>Reconstruye un cargo existente validando invariantes básicas de estado.</summary>
     public static Resultado<CargoSocio> Reconstruir(
@@ -173,6 +239,77 @@ public sealed class CargoSocio
             resolucion.ResolucionId);
     }
 
+    /// <summary>
+    /// Aplica un cobro total o parcial en centavos al cargo del socio conforme a <c>ES-20</c>
+    /// (<c>CU-D1.5</c>): cuando el valor recaudado acumulado cubre <see cref="Valor"/>, el cargo
+    /// transiciona a <see cref="EstadoCargoSocio.Pagado"/>; si es parcial, permanece
+    /// <see cref="EstadoCargoSocio.Pendiente"/> por la diferencia (<see cref="SaldoPendiente"/>).
+    /// </summary>
+    public Resultado<CargoSocio> Cobrar(Dinero monto)
+    {
+        if (Estado == EstadoCargoSocio.Condonado)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-YA-CONDONADO",
+                "El cargo al socio fue condonado y no admite cobros.");
+        }
+
+        if (Estado == EstadoCargoSocio.Pagado)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-YA-PAGADO",
+                "El cargo al socio ya se encuentra pagado en su totalidad.");
+        }
+
+        if (monto.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-MONTO-INVALIDO",
+                "El monto a cobrar del cargo debe ser mayor que cero centavos.");
+        }
+
+        if (SaldoPendiente.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-SALDADO",
+                "El cargo al socio no tiene saldo pendiente por cobrar.");
+        }
+
+        if (monto.Centavos > SaldoPendiente.Centavos)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-PAGO-EXCEDE-SALDO",
+                "El monto a cobrar supera el saldo pendiente del cargo.");
+        }
+
+        long nuevoPagado;
+        try
+        {
+            nuevoPagado = checked(Pagado + monto.Centavos);
+        }
+        catch (OverflowException)
+        {
+            return Error.Funcional(
+                "E-GOB-CARGO-MONTO-INVALIDO",
+                "El monto acumulado pagado del cargo supera el máximo permitido.");
+        }
+
+        var nuevoEstado = nuevoPagado >= Valor
+            ? EstadoCargoSocio.Pagado
+            : EstadoCargoSocio.Pendiente;
+
+        return new CargoSocio(
+            CargoSocioId,
+            SocioId,
+            ConceptoId,
+            SesionId,
+            Fecha,
+            Valor,
+            nuevoPagado,
+            nuevoEstado,
+            ResolucionCondonacionId);
+    }
+
     /// <summary>Convierte un literal persistido hacia <see cref="EstadoCargoSocio"/>.</summary>
     public static Resultado<EstadoCargoSocio> ParsearEstado(string? valor) =>
         (valor?.Trim().ToUpperInvariant()) switch
@@ -190,5 +327,24 @@ public sealed class CargoSocio
         EstadoCargoSocio.Pagado => "PAGADO",
         EstadoCargoSocio.Condonado => "CONDONADO",
         _ => throw new InvalidOperationException("Estado de cargo al socio no soportado."),
+    };
+
+    /// <summary>Convierte un literal textual hacia <see cref="CausalMultaSocio"/>.</summary>
+    public static Resultado<CausalMultaSocio> ParsearCausalMulta(string? valor) =>
+        (valor?.Trim().ToUpperInvariant()) switch
+        {
+            "INASISTENCIA" => CausalMultaSocio.Inasistencia,
+            "OTRA_FALTA_ESTATUTO" => CausalMultaSocio.OtraFaltaEstatuto,
+            _ => Error.Funcional(
+                "E-GOB-CAUSAL-MULTA",
+                "La causal de la multa debe ser INASISTENCIA u OTRA_FALTA_ESTATUTO."),
+        };
+
+    /// <summary>Devuelve el literal canónico de una causal de multa estatutaria.</summary>
+    public static string CausalComoTexto(CausalMultaSocio causal) => causal switch
+    {
+        CausalMultaSocio.Inasistencia => "INASISTENCIA",
+        CausalMultaSocio.OtraFaltaEstatuto => "OTRA_FALTA_ESTATUTO",
+        _ => throw new InvalidOperationException("Causal de multa no soportada."),
     };
 }

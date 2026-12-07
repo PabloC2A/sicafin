@@ -1,4 +1,5 @@
 ﻿using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
 
 namespace SICAFIN.Dominio.CajaYTesoreria;
 
@@ -92,6 +93,65 @@ public sealed class Caja
         Tipo = tipo;
         LimiteEfectivo = limiteEfectivo;
         return Resultado.Exito();
+    }
+
+    /// <summary>Abre un turno en esta caja en la fecha operativa resuelta por la aplicación.</summary>
+    public Resultado<TurnoCaja> AbrirTurno(Usuario cajero, Dinero saldoInicial, DateOnly fechaOperativa)
+    {
+        if (Tipo != TipoCaja.Ventanilla)
+        {
+            return Error.Funcional(
+                "E-TES-TURNO-CAJA-NO-VENTANILLA",
+                "Solo se abre un turno en una caja de tipo ventanilla.");
+        }
+
+        if (saldoInicial.Centavos < 0 || saldoInicial.Centavos > LimiteEfectivo.Centavos)
+        {
+            return Error.Funcional(
+                "E-TES-TURNO-SALDO-INVALIDO",
+                "El saldo inicial no puede ser negativo ni superar el límite de efectivo de la caja.");
+        }
+
+        return new TurnoCaja(Guid.CreateVersion7(), CajaId, cajero.UsuarioId, fechaOperativa, saldoInicial);
+    }
+
+    /// <summary>
+    /// Valida que una dotación de efectivo desde la bóveda no deje la caja por encima de su
+    /// <see cref="LimiteEfectivo"/> autorizado (<c>CU-D1.6</c> flujo 2a).
+    /// </summary>
+    public Resultado ValidarDotacion(Dinero saldoActualTurno, Dinero montoDotacion)
+    {
+        if (Tipo != TipoCaja.Ventanilla)
+        {
+            return Error.Funcional(
+                "E-TES-TURNO-CAJA-NO-VENTANILLA",
+                "Solo una caja de tipo ventanilla admite dotación de efectivo desde la bóveda.");
+        }
+
+        if (montoDotacion.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-TES-BOVEDA-MONTO-INVALIDO",
+                "El monto de la dotación desde la bóveda debe ser mayor que cero.");
+        }
+
+        long saldoProyectado;
+        try
+        {
+            saldoProyectado = checked(saldoActualTurno.Centavos + montoDotacion.Centavos);
+        }
+        catch (OverflowException)
+        {
+            return Error.Funcional(
+                "E-TES-CAJA-LIMITE-SUPERADO",
+                "La dotación supera el límite de efectivo permitido para la caja.");
+        }
+
+        return saldoProyectado > LimiteEfectivo.Centavos
+            ? Error.Funcional(
+                "E-TES-CAJA-LIMITE-SUPERADO",
+                $"La dotación de USD {montoDotacion} deja la caja sobre su límite de efectivo autorizado (USD {LimiteEfectivo}).")
+            : Resultado.Exito();
     }
 
     /// <summary>Convierte el literal SQLite (<c>VENTANILLA</c> o <c>FONDO</c>) hacia <see cref="TipoCaja"/>.</summary>

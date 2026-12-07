@@ -1,0 +1,293 @@
+﻿using SICAFIN.Dominio.CajaYTesoreria;
+
+namespace SICAFIN.Aplicacion.Puertos.Supervision;
+
+/// <summary>Datos completos de una transacción cargada para reverso o compensación (<c>SCRUM-51</c>, <c>SCRUM-153</c>).</summary>
+public sealed record TransaccionParaReversoDatos(
+    Guid TransaccionId,
+    string Comprobante,
+    Guid? TurnoId,
+    Guid TipoId,
+    string CodigoTipo,
+    string ModuloTipo,
+    string NaturalezaTipo,
+    bool AfectaEfectivo,
+    bool PermitidaNorma,
+    bool RequiereDobleFirma,
+    long MontoDobleFirmaCentavos,
+    Guid? SocioId,
+    Guid? ProveedorId,
+    string? DocumentoSoporte,
+    DateOnly FechaContable,
+    long ValorCentavos,
+    string Estado,
+    Guid? ReversaDeId,
+    Guid AsientoId,
+    bool TieneReversoRegistrado);
+
+/// <summary>Datos de un movimiento de ahorro original sujeto a compensación por reverso (<c>SCRUM-153</c>).</summary>
+public sealed record MovimientoAhorroOriginalDatos(
+    Guid MovimientoId,
+    Guid TransaccionId,
+    Guid CuentaAhorroId,
+    string EstadoCuenta,
+    long SaldoContableCuentaCentavos,
+    long SaldoBloqueadoCuentaCentavos,
+    Guid ComponenteId,
+    string Naturaleza,
+    long ValorCentavos,
+    long SaldoResultanteOriginalCentavos,
+    DateOnly FechaValor,
+    long SecuenciaMovimiento);
+
+/// <summary>Datos de un pago de crédito original y su estado actual (<c>SCRUM-153</c>).</summary>
+public sealed record PagoCreditoOriginalDatos(
+    Guid PagoId,
+    Guid TransaccionId,
+    Guid CreditoId,
+    string EstadoCredito,
+    long SaldoCapitalCreditoCentavos,
+    long ValorPagoCentavos);
+
+/// <summary>Detalle de imputación por cuota de un pago de crédito (<c>cre_pago_detalle</c>).</summary>
+public sealed record DetallePagoCreditoDatos(
+    Guid PagoDetalleId,
+    Guid CuotaId,
+    Guid? CargoId,
+    string Componente,
+    long ValorCentavos);
+
+/// <summary>Estado actual de una cuota de crédito para restaurarla tras revertir un pago (<c>cre_cuota_credito</c>).</summary>
+public sealed record CuotaCreditoEstadoDatos(
+    Guid CuotaId,
+    Guid CreditoId,
+    long Numero,
+    DateOnly Vencimiento,
+    long CapitalCentavos,
+    long InteresCentavos,
+    long CapitalPagadoCentavos,
+    long InteresPagadoCentavos,
+    string Estado);
+
+/// <summary>Estado actual de un cargo al socio para restaurarlo tras revertir su cobro (<c>per_cargo_socio</c>).</summary>
+public sealed record CargoSocioEstadoDatos(
+    Guid CargoSocioId,
+    Guid? SocioId,
+    long ValorCentavos,
+    long PagadoCentavos,
+    string Estado);
+
+/// <summary>Contexto de desembolso y crédito vigente para su anulación (<c>SCRUM-152 / CU-D2.4</c>).</summary>
+public sealed record DesembolsoParaAnulacionDatos(
+    Guid DesembolsoId,
+    Guid CreditoId,
+    string NumeroOperacion,
+    Guid SocioId,
+    Guid ProductoId,
+    Guid SegmentoId,
+    string EstadoCredito,
+    string EstadoCartera,
+    long SaldoCapitalCentavos,
+    Guid TransaccionDesembolsoId,
+    Guid CuentaAhorroId,
+    string EstadoCuentaAhorro,
+    long SaldoContableCuentaCentavos,
+    long SaldoBloqueadoCuentaCentavos,
+    long ValorBrutoCentavos,
+    long ValorNetoCentavos,
+    DateOnly FechaDesembolso);
+
+/// <summary>Bloqueo vigente de ahorro vinculado a un crédito como encaje o garantía (<c>aho_bloqueo_ahorro</c>).</summary>
+public sealed record BloqueoGarantiaCreditoDatos(
+    Guid BloqueoId,
+    Guid CuentaAhorroId,
+    string Tipo,
+    long ValorCentavos,
+    DateOnly Desde);
+
+/// <summary>
+/// Puerto de persistencia transaccional para compensación de reversos (<c>SCRUM-153</c>),
+/// reverso de transacciones (<c>SCRUM-51</c>) y anulación de desembolso (<c>SCRUM-152</c>).
+/// </summary>
+public interface IReversoOperacionRepositorio
+{
+    /// <summary>Obtiene una transacción con los metadatos de su tipo y si ya tiene reverso registrado.</summary>
+    Task<TransaccionParaReversoDatos?> ObtenerTransaccionParaReverso(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionId,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene un tipo de transacción por su código exacto (por ejemplo <c>ANULACION</c>).</summary>
+    Task<TipoTransaccionDatos?> ObtenerTipoTransaccionPorCodigo(
+        ITransaccionUnidadDeTrabajo tx,
+        string codigo,
+        CancellationToken ct = default);
+
+    /// <summary>Inserta la transacción de reverso vinculada a <paramref name="reversaDeId"/> y su asiento espejo.</summary>
+    Task InsertarTransaccionReverso(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionId,
+        string comprobante,
+        Guid? turnoId,
+        Guid tipoId,
+        Guid? socioId,
+        Guid? proveedorId,
+        string? documentoSoporte,
+        DateOnly fechaContable,
+        DateTimeOffset fechaHoraRealUtc,
+        long valorCentavos,
+        Guid reversaDeId,
+        string motivoReverso,
+        Guid registradoPor,
+        Guid? aprobadoPor,
+        Guid asientoId,
+        string hashRegistro,
+        Guid? solicitudAprobacionId,
+        CancellationToken ct = default);
+
+    /// <summary>Marca una transacción original vigente como revertida (<c>estado = 'R'</c>).</summary>
+    Task<bool> MarcarTransaccionOriginalRevertida(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default);
+
+    /// <summary>Ajusta el <c>saldo_sistema</c> de un turno abierto por efecto de efectivo (positivo o negativo).</summary>
+    Task<bool> AjustarSaldoSistemaTurno(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid turnoId,
+        long deltaCentavos,
+        CancellationToken ct = default);
+
+    /// <summary>Lista los movimientos de ahorro registrados por la transacción original.</summary>
+    Task<IReadOnlyList<MovimientoAhorroOriginalDatos>> ListarMovimientosAhorroDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene el saldo vigente del último movimiento de un componente de ahorro.</summary>
+    Task<long> ObtenerSaldoActualComponente(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cuentaAhorroId,
+        Guid componenteId,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene la siguiente secuencia de movimiento para una cuenta de ahorro.</summary>
+    Task<long> ObtenerSiguienteSecuenciaMovimiento(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cuentaAhorroId,
+        CancellationToken ct = default);
+
+    /// <summary>Inserta un movimiento de ahorro (compensatorio o débito de anulación) y actualiza saldos.</summary>
+    Task RegistrarMovimientoAhorroYActualizarSaldos(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid movimientoId,
+        Guid transaccionId,
+        Guid cuentaAhorroId,
+        Guid componenteId,
+        string naturaleza,
+        long valorCentavos,
+        long saldoResultanteComponenteCentavos,
+        long deltaSaldoContableCentavos,
+        DateOnly fechaValor,
+        long secuenciaMovimiento,
+        Guid? revierteMovimientoId,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene el pago de crédito asociado a la transacción original, si existe.</summary>
+    Task<PagoCreditoOriginalDatos?> ObtenerPagoCreditoPorTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default);
+
+    /// <summary>Lista las imputaciones por cuota de un pago de crédito.</summary>
+    Task<IReadOnlyList<DetallePagoCreditoDatos>> ListarDetallesPagoCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid pagoId,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene el estado actual de una cuota de crédito.</summary>
+    Task<CuotaCreditoEstadoDatos?> ObtenerCuotaCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cuotaId,
+        CancellationToken ct = default);
+
+    /// <summary>Actualiza capital pagado, interés pagado y estado de una cuota de crédito restaurada.</summary>
+    Task ActualizarCuotaCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cuotaId,
+        long capitalPagadoCentavos,
+        long interesPagadoCentavos,
+        string estado,
+        CancellationToken ct = default);
+
+    /// <summary>Actualiza el saldo capital y el estado del crédito tras revertir un pago.</summary>
+    Task ActualizarCreditoTrasReversoPago(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        long saldoCapitalCentavos,
+        string estado,
+        CancellationToken ct = default);
+
+    /// <summary>Resuelve el cargo al socio pagado por una transacción de cobro de cargo.</summary>
+    Task<CargoSocioEstadoDatos?> ResolverCargoSocioParaReverso(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid? cargoSocioIdOpcional,
+        Guid asientoOriginalId,
+        Guid? socioId,
+        string? documentoSoporte,
+        long valorCentavos,
+        CancellationToken ct = default);
+
+    /// <summary>Restaura el monto pagado y deja el cargo al socio en estado <c>PENDIENTE</c>.</summary>
+    Task RestaurarCargoSocio(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cargoSocioId,
+        long nuevoPagadoCentavos,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene el desembolso y el crédito para su anulación (<c>SCRUM-152</c>).</summary>
+    Task<DesembolsoParaAnulacionDatos?> ObtenerDesembolsoParaAnulacion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        CancellationToken ct = default);
+
+    /// <summary>Cuenta los pagos vigentes registrados sobre un crédito.</summary>
+    Task<int> ContarPagosVigentesCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene la suma total de bloqueos vigentes en <c>aho_bloqueo_ahorro</c> para una cuenta.</summary>
+    Task<long> ObtenerTotalBloqueadoVigenteCuenta(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cuentaAhorroId,
+        CancellationToken ct = default);
+
+    /// <summary>Resuelve el componente de ahorro donde se acreditó el desembolso o el primero con saldo suficiente.</summary>
+    Task<Guid?> ResolverComponenteParaDebitoAnulacion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionDesembolsoId,
+        Guid cuentaAhorroId,
+        long valorNetoCentavos,
+        CancellationToken ct = default);
+
+    /// <summary>Lista los bloqueos de ahorro vigentes vinculados al crédito (<c>ENCAJE_CREDITO</c> o <c>GARANTE</c>).</summary>
+    Task<IReadOnlyList<BloqueoGarantiaCreditoDatos>> ListarBloqueosGarantiaVigentesPorCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        CancellationToken ct = default);
+
+    /// <summary>Libera los bloqueos de ahorro del crédito, recalcula <c>saldo_bloqueado</c> y cierra garantías reales vigentes.</summary>
+    Task LiberarGarantiasYBloqueosDeCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        IReadOnlyList<BloqueoGarantiaCreditoDatos> bloqueos,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default);
+
+    /// <summary>Deja el crédito en estado <c>CANCELADO</c> con saldo capital en cero por anulación del desembolso.</summary>
+    Task CancelarCreditoPorAnulacionDesembolso(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        CancellationToken ct = default);
+}

@@ -53,7 +53,8 @@ public sealed class AvisosTercerosHumoPruebas
         Assert.Contains("Dapper", texto, StringComparison.Ordinal);
         Assert.Contains("SQLite3 Multiple Ciphers", texto, StringComparison.Ordinal);
         Assert.Contains("Creative Commons Legal Code", texto, StringComparison.Ordinal); // CC0 de los componentes nativos
-        Assert.DoesNotContain("QuestPDF", texto, StringComparison.Ordinal);              // entra con SCRUM-147
+        Assert.Contains("QuestPDF", texto, StringComparison.Ordinal);
+        Assert.Contains("ClosedXML", texto, StringComparison.Ordinal);
     }
 
     private static string Salida(string proyecto)

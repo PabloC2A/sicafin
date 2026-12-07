@@ -44,6 +44,7 @@ Devolver cambios por capa confirmando `long`, `BEGIN IMMEDIATE`, `Pooling=False`
 ## References
 
 - `references/gotchas.md`
+- `.agents/skills/sicafin-csharp14/SKILL.md` (guía de las 9 características oficiales de C# 14 / .NET 10)
 - `src/SICAFIN.Dominio/Comun/Dinero.cs`
 - `src/SICAFIN.Infraestructura.Datos/UnidadDeTrabajo.cs`
 - `src/SICAFIN.Servicio/Modulos/Comun/ModuloComun.cs`

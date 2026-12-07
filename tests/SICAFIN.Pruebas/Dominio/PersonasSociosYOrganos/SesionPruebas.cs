@@ -1,4 +1,5 @@
-﻿using SICAFIN.Dominio.PersonasSociosYOrganos;
+﻿using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.PersonasSociosYOrganos;
 using SICAFIN.Dominio.TiposCompartidos;
 
 namespace SICAFIN.Pruebas.Dominio.PersonasSociosYOrganos;
@@ -402,6 +403,108 @@ public sealed class SesionPruebas
             0,
             false,
             formulario).Error.Codigo);
+    }
+
+    [Fact]
+    [Trait("Historia", "SCRUM-108")]
+    [Trait("Criterio", "SCRUM-108/CA-1")]
+    public void Multar_CreaCargoPendienteFijoYPorcentualYRechazaInvariantesRotas()
+    {
+        var fechaOperativa = new DateOnly(2026, 11, 26);
+        var sesion = Sesion.Crear(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            organoEsUnipersonal: false,
+            ClaseSesion.Ordinaria,
+            ModalidadSesion.Presencial,
+            Inicio,
+            finUtc: null,
+            sociosHabilitados: 10,
+            presentes: 7,
+            convocatoriaNumero: 1).Valor;
+
+        var socioActivo = Socio.Reconstruir(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            "SOC-000001",
+            new DateOnly(2026, 1, 1),
+            fechaSalida: null,
+            motivoSalida: null,
+            EstadoSocio.Activo,
+            esFundador: true);
+
+        var socioRetirado = Socio.Reconstruir(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            "SOC-000002",
+            new DateOnly(2026, 1, 1),
+            fechaSalida: new DateOnly(2026, 6, 1),
+            motivoSalida: "Retiro voluntario",
+            EstadoSocio.Retirado,
+            esFundador: false);
+
+        var conceptoFijo = ConceptoCargo.Crear(
+            Guid.CreateVersion7(),
+            "MULTA_INASIST",
+            TipoValorCargo.Fijo,
+            valor: 500,
+            vigenteDesde: fechaOperativa,
+            vigenteHasta: fechaOperativa.AddYears(1),
+            fechaOperativa: fechaOperativa,
+            resolucionId: Guid.CreateVersion7()).Valor;
+
+        var cargoFijo = sesion.Multar(socioActivo, conceptoFijo, fechaOperativa, CausalMultaSocio.Inasistencia);
+        Assert.True(cargoFijo.EsExito);
+        Assert.Equal(EstadoCargoSocio.Pendiente, cargoFijo.Valor.Estado);
+        Assert.Equal(500L, cargoFijo.Valor.Valor);
+        Assert.Equal(0L, cargoFijo.Valor.Pagado);
+        Assert.Equal(socioActivo.SocioId, cargoFijo.Valor.SocioId);
+        Assert.Equal(sesion.SesionId, cargoFijo.Valor.SesionId);
+        Assert.Equal(conceptoFijo.ConceptoId, cargoFijo.Valor.ConceptoId);
+
+        var conceptoPct = ConceptoCargo.Crear(
+            Guid.CreateVersion7(),
+            "MULTA_PCT",
+            TipoValorCargo.Porcentaje,
+            valor: 25_000, // 2.5 %
+            vigenteDesde: fechaOperativa,
+            vigenteHasta: null,
+            fechaOperativa: fechaOperativa,
+            resolucionId: Guid.CreateVersion7()).Valor;
+
+        var cargoPct = sesion.Multar(
+            socioActivo,
+            conceptoPct,
+            fechaOperativa,
+            CausalMultaSocio.OtraFaltaEstatuto,
+            Dinero.DeCentavos(10_000));
+        Assert.True(cargoPct.EsExito);
+        Assert.Equal(250L, cargoPct.Valor.Valor);
+
+        Assert.Equal("E-GOB-SOCIO-INACTIVO", sesion.Multar(socioRetirado, conceptoFijo, fechaOperativa).Error.Codigo);
+
+        var conceptoSinResolucion = ConceptoCargo.Reconstruir(
+            Guid.CreateVersion7(),
+            "SIN_RES",
+            TipoValorCargo.Fijo,
+            500,
+            fechaOperativa,
+            null,
+            Guid.Empty);
+        Assert.Equal("E-GOB-CONCEPTO-SIN-RESOLUCION", sesion.Multar(socioActivo, conceptoSinResolucion, fechaOperativa).Error.Codigo);
+
+        var conceptoExpirado = ConceptoCargo.Reconstruir(
+            Guid.CreateVersion7(),
+            "EXPIRADO",
+            TipoValorCargo.Fijo,
+            500,
+            fechaOperativa.AddMonths(-2),
+            fechaOperativa.AddDays(-1),
+            Guid.CreateVersion7());
+        Assert.Equal("E-GOB-CONCEPTO-NO-VIGENTE", sesion.Multar(socioActivo, conceptoExpirado, fechaOperativa).Error.Codigo);
+
+        Assert.Equal("E-GOB-MONTO-BASE-NO-APLICA", sesion.Multar(socioActivo, conceptoFijo, fechaOperativa, montoBase: Dinero.DeCentavos(1000)).Error.Codigo);
+        Assert.Equal("E-GOB-MONTO-BASE-REQUERIDO", sesion.Multar(socioActivo, conceptoPct, fechaOperativa).Error.Codigo);
     }
 
     private static ArchivoDigital CrearArchivoDePrueba(TipoDocumental tipoDocumental) =>
