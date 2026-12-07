@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaOperacionTecnica"
+             x:DataType="pan:PantallaOperacionTecnicaViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Operación técnica y procesos"
+                             RutaNavegacion="Inicio › Administración › Sistema › Operación técnica y procesos"
+                             Subtitulo="Herramientas administrativas de sellado de bitácora, cierres por lote, evaluación normativa y migración de esquema.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo" Margin="0,0,0,8">
+        <TextBlock Text="Área técnica exclusiva para administración. Cada proceso modifica saldos, bitácora o esquema y solicita confirmación previa."
+                   TextWrapping="Wrap" />
+      </Border>
+      <Border Classes="resumen-operacion" Margin="0,0,0,12"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+    <TabControl Margin="24,0,24,24" IsEnabled="{Binding PuedeEscribir}">
+      <TabItem Header="Sellado de bitácora" IsEnabled="{Binding PuedeSellarBitacora}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Sellos registrados en bitácora" Classes="encabezado-tarjeta" />
+                <form:CampoBusqueda TextoBusqueda="{Binding FiltroFechaSellos, Mode=TwoWay}" LongitudMaxima="10"
+                                    MarcadorPosicion="Fecha AAAA-MM-DD (vacío = todos)"
+                                    MostrarBotonLimpiar="False"
+                                    ComandoBuscar="{Binding ConsultarSellosCommand}" />
+                <tablas:TablaTexto DataContext="{Binding TablaSellos}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Emitir sello criptográfico (D15.7)" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Fecha (AAAA-MM-DD, opcional)" Texto="{Binding SelloFecha}" LongitudMaxima="10" />
+                  <form:CampoTexto Etiqueta="Evento desde (opcional)" Texto="{Binding SelloEventoDesdeTexto}" />
+                  <form:CampoTexto Etiqueta="Evento hasta (opcional)" Texto="{Binding SelloEventoHastaTexto}" />
+                  <form:CampoTexto Etiqueta="UUID política retención (opcional)" Texto="{Binding SelloPoliticaId}" LongitudMaxima="36" />
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Sellar bitácora"
+                        Command="{Binding SolicitarSelladoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenSello}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenSello, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Procesos financieros">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16">
+            <SelectableTextBlock Text="{Binding ResumenFinanciero}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenFinanciero, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <Border Classes="tarjeta" IsEnabled="{Binding PuedeDevengarInteres}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Devengar interés diario de ahorro (D15.1)" Classes="encabezado-tarjeta" />
+                <form:CampoTexto Etiqueta="Fecha de devengo (AAAA-MM-DD) *" Texto="{Binding DevengoFecha}" LongitudMaxima="10" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Ejecutar devengo diario"
+                        Command="{Binding SolicitarDevengoCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta" IsEnabled="{Binding PuedeCapitalizarIntereses}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Capitalizar intereses de ahorro (D15.2)" Classes="encabezado-tarjeta" />
+                <form:CampoTexto Etiqueta="Fecha de cierre de mes (AAAA-MM-DD) *" Texto="{Binding CapitalizacionFecha}" LongitudMaxima="10" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Ejecutar capitalización"
+                        Command="{Binding SolicitarCapitalizacionCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta" IsEnabled="{Binding PuedeGenerarMora}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Generar mora y debitar cuotas vencidas (D15.3)" Classes="encabezado-tarjeta" />
+                <form:CampoTexto Etiqueta="Fecha de corte (AAAA-MM-DD) *" Texto="{Binding MoraFechaCorte}" LongitudMaxima="10" />
+                <form:CampoTexto Etiqueta="UUID de créditos con débito autorizado (opcional)" Texto="{Binding CreditosDebitoAutorizadoTexto}" Multilinea="True"
+                                 Ayuda="Separe varios UUID por coma o salto de línea." />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Ejecutar mora y débitos"
+                        Command="{Binding SolicitarMoraYDebitoCommand}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Cuentas, grupo y cumplimiento">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16">
+            <SelectableTextBlock Text="{Binding ResumenCumplimiento}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenCumplimiento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <Border Classes="tarjeta" IsEnabled="{Binding PuedeMarcarInactivas}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Marcar cuentas de ahorro inactivas (D15.8)" Classes="encabezado-tarjeta" />
+                <form:CampoTexto Etiqueta="Fecha de corte (AAAA-MM-DD) *" Texto="{Binding InactivasFechaCorte}" LongitudMaxima="10" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Marcar cuentas inactivas"
+                        Command="{Binding SolicitarCuentasInactivasCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta" IsEnabled="{Binding PuedeReclasificarGrupo}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Reclasificar grupo normativo de la caja (D15.5)" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Fecha de corte (AAAA-MM-DD) *" Texto="{Binding GrupoFechaCorte}" LongitudMaxima="10" />
+                  <form:CampoTexto Etiqueta="Activos totales (USD, opcional)" Texto="{Binding ActivosTotalesTexto}" />
+                  <form:CampoTexto Etiqueta="UUID asiento cierre (opcional)" Texto="{Binding AsientoCierreId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Segmento SFPS (opcional)" Texto="{Binding SegmentoSfps}" />
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Reclasificar grupo"
+                        Command="{Binding SolicitarReclasificacionGrupoCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEvaluarReglas}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Evaluar reglas de cumplimiento (D15.6)" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Fecha de corte (AAAA-MM-DD) *" Texto="{Binding ReglasFechaCorte}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Momento *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding MomentosCumplimiento}" SelectedItem="{Binding ReglasMomento}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="UUID responsable alerta (opcional)" Texto="{Binding ResponsableAlertaId}" LongitudMaxima="36" />
+                </diseno:GrillaCamposAdaptativa>
+                <form:CampoTexto Etiqueta="Valores medidos (opcional)" Texto="{Binding ValoresMedidosTexto}" Multilinea="True"
+                                 Ayuda="Una línea por indicador: CODIGO_REGLA=12345" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Evaluar reglas"
+                        Command="{Binding SolicitarEvaluacionReglasCommand}" />
+                <tablas:TablaTexto DataContext="{Binding TablaEvaluaciones}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Migración de base (D16)" IsEnabled="{Binding PuedeMigrarBase}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="16">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Actualizar versión y migrar base de datos (D16.2)" Classes="encabezado-tarjeta" />
+                <Border Classes="banner-informativo">
+                  <TextBlock Text="Genere un respaldo cifrado antes de ejecutar cualquier migración de esquema SQLite."
+                             TextWrapping="Wrap" />
+                </Border>
+                <form:CampoTexto Etiqueta="Versión objetivo de esquema *" Texto="{Binding VersionObjetivoTexto}" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Actualizar versión y migrar"
+                        Command="{Binding SolicitarMigracionCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenMigracion}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenMigracion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

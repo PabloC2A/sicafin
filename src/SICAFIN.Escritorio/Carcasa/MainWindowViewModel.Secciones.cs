@@ -81,7 +81,8 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
         PantallaDerechosTitularViewModel or PantallaIncidentesSeguridadViewModel => MaterialIconKind.ShieldLockOutline,
         PantallaAuditoriasYHallazgosViewModel or PantallaPlanesAccionAuditoriaViewModel
             or PantallaIntegridadAuditoriaViewModel or PantallaRevisionCarteraAuditoriaViewModel => MaterialIconKind.ScaleBalance,
-        PantallaParametrosYFeriadosViewModel or PantallaDivisionTerritorialViewModel => MaterialIconKind.CogOutline,
+        PantallaParametrosYFeriadosViewModel or PantallaDivisionTerritorialViewModel
+            or PantallaOperacionTecnicaViewModel => MaterialIconKind.CogOutline,
         _ => MaterialIconKind.FileDocumentOutline,
     };
 }
@@ -207,7 +208,8 @@ public sealed partial class MainWindowViewModel
             "Organización" => PantallasAdminOrganizacion,
             "Sistema" => PantallasAdminSistema.Where(p => p is PantallaTiposTransaccionViewModel
                 or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
-                or PantallaParametrosYFeriadosViewModel or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel),
+                or PantallaParametrosYFeriadosViewModel or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel
+                or PantallaOperacionTecnicaViewModel),
             "Catálogos" => PantallasAdminSistema.Where(p => p is PantallaCatalogosExternosViewModel
                 or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel),
             "Productos" => PantallasAdminProductos,

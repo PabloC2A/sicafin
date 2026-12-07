@@ -147,7 +147,8 @@ public sealed partial class MainWindowViewModel
         [.. Pantallas.Where(p => p is PantallaTiposTransaccionViewModel
                 or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
                 or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel
-                or PantallaParametrosYFeriadosViewModel or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel)
+                or PantallaParametrosYFeriadosViewModel or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel
+                or PantallaOperacionTecnicaViewModel)
             .OrderBy(p => p switch
             {
                 PantallaTiposTransaccionViewModel => 1,
@@ -159,6 +160,7 @@ public sealed partial class MainWindowViewModel
                 PantallaParametrosYFeriadosViewModel => 8,
                 PantallaPoliticasRiesgoViewModel => 9,
                 PantallaNormasYAlertasViewModel => 10,
+                PantallaOperacionTecnicaViewModel => 11,
                 _ => 4,
             })];
 
@@ -217,7 +219,7 @@ public sealed partial class MainWindowViewModel
             or PantallaIntegridadAuditoriaViewModel or PantallaRevisionCarteraAuditoriaViewModel
             or PantallaProductosCreditoViewModel or PantallaCanalesPagoViewModel or PantallaManualCreditoViewModel
             or PantallaParametrosYFeriadosViewModel or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel
-            or PantallaDivisionTerritorialViewModel);
+            or PantallaDivisionTerritorialViewModel or PantallaOperacionTecnicaViewModel);
 
     /// <summary>Indica si la barra lateral está contraída a modo compacto.</summary>
     [ObservableProperty]

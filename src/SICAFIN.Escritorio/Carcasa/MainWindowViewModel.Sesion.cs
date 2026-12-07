@@ -250,6 +250,8 @@ public sealed partial class MainWindowViewModel
                     !esAuditor && esRepresentante && p.Permisos.Any(permisosUsuario.Contains),
                 PantallaCanalesPagoViewModel or PantallaParametrosYFeriadosViewModel =>
                     ((!esAuditor && esRepresentante) || esAuditor) && p.Permisos.Any(permisosUsuario.Contains),
+                PantallaOperacionTecnicaViewModel =>
+                    !esAuditor && esAdministrador && p.Permisos.Any(permisosUsuario.Contains),
                 _ => (p is not PantallaEscrituraViewModel { RolRequerido: { } rol }
                       || sesion.Roles.Contains(rol, StringComparer.Ordinal))
                     && (p.Permisos.Count == 0 || p.Permisos.Any(permisosUsuario.Contains)),
@@ -320,6 +322,17 @@ public sealed partial class MainWindowViewModel
                         or PantallaOficialYPlanPrevencionViewModel or PantallaIncidentesSeguridadViewModel
                         or PantallaCanalesPagoViewModel or PantallaParametrosYFeriadosViewModel:
                         ((PantallaOperativaViewModel)pantalla).EstablecerModoLectura(esAuditor);
+                        break;
+                    case PantallaOperacionTecnicaViewModel tecnica:
+                        tecnica.EstablecerAutorizacion(
+                            !esAuditor && esAdministrador && permisosUsuario.Contains("d15.sellar_bitacora"),
+                            !esAuditor && esAdministrador && permisosUsuario.Contains("d15.marcar_cuentas_inactivas"),
+                            !esAuditor && esAdministrador && permisosUsuario.Contains("d15.reclasificar_grupo_de_la_caja"),
+                            !esAuditor && esAdministrador && permisosUsuario.Contains("d15.evaluar_reglas_de_cumplimiento"),
+                            !esAuditor && esAdministrador && permisosUsuario.Contains("d15.devengar_interes_diario"),
+                            !esAuditor && esAdministrador && permisosUsuario.Contains("d15.capitalizar_intereses"),
+                            !esAuditor && esAdministrador && permisosUsuario.Contains("d15.generar_mora_y_debitar_cuotas_vencidas"),
+                            !esAuditor && esAdministrador && permisosUsuario.Contains("d16.actualizar_version_y_migrar_la_base"));
                         break;
                 }
             }
