@@ -69,11 +69,19 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             Assert.False(pantalla.Ocupado);
         });
 
-    [Fact]
-    public Task Consultar_ConservaElFiltroAlCrearYLasFilasSiFallaLaConexion() =>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public Task CrearUsuario_ReconsultaElFiltroSinPerderConfirmacionNiFilas(bool coincidePorPersona, bool fallaRefresco) =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
-            using var transporte = new TransporteUsuarios { FallaSegundaConsulta = true };
+            using var transporte = new TransporteUsuarios
+            {
+                AdmiteAlta = true,
+                CoincidePorPersona = coincidePorPersona,
+                FallaSegundaConsulta = fallaRefresco,
+            };
             using var canal = new CanalServicio(transporte);
             canal.EstablecerSesion("sesion-de-prueba");
             using var pantalla = new PantallaUsuariosViewModel(canal);
@@ -88,20 +96,25 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             pantalla.FechaAlta = "2026-12-07";
             pantalla.RolesInicialesTexto = $"{Guid.CreateVersion7():D};2026-12-07;";
             await pantalla.CrearUsuarioCommand.ExecuteAsync(null);
-            Assert.Equal(transporte.IdCuentaCreada, pantalla.UsuarioId);
-            Assert.Equal(primeraFila, pantalla.PaginadorUsuarios.Elementos[0]);
-            Assert.DoesNotContain(pantalla.PaginadorUsuarios.Elementos, fila => fila.Codigo == "beatriz");
 
-            await pantalla.AplicarFiltroCommand.ExecuteAsync(null);
             Assert.Equal(2, transporte.Solicitudes.Count);
-            Assert.Equal(primeraFila, pantalla.PaginadorUsuarios.Elementos[0]);
-            Assert.NotNull(pantalla.Mensaje);
+            Assert.All(transporte.Solicitudes, solicitud => Assert.Equal("ana", solicitud.FiltroTexto));
+            Assert.Equal(transporte.IdCuentaCreada, pantalla.UsuarioId);
+            Assert.Contains("Usuario creado", pantalla.Mensaje);
+            Assert.Equal(coincidePorPersona, pantalla.PaginadorUsuarios.Elementos.Any(fila => fila.Codigo == "beatriz"));
+            if (fallaRefresco)
+            {
+                Assert.Equal(primeraFila, pantalla.PaginadorUsuarios.Elementos[0]);
+                Assert.Contains("Se conservan los resultados anteriores", pantalla.Mensaje);
+            }
         });
 
     private sealed class TransporteUsuarios : HttpMessageHandler
     {
         public List<ConsultarUsuariosSolicitud> Solicitudes { get; } = [];
         public bool EsperarRespuesta { get; init; }
+        public bool AdmiteAlta { get; init; }
+        public bool CoincidePorPersona { get; init; }
         public bool FallaSegundaConsulta { get; init; }
         public string IdCuentaCreada { get; } = Guid.CreateVersion7().ToString("D");
         public TaskCompletionSource SolicitudRecibida { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -112,7 +125,7 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             var ruta = request.RequestUri!.AbsolutePath;
             if (ruta.EndsWith("/CrearUsuario", StringComparison.Ordinal))
             {
-                Assert.True(FallaSegundaConsulta);
+                Assert.True(AdmiteAlta);
                 return Enmarcar(new CrearUsuarioRespuesta
                 {
                     Exito = true, UsuarioId = IdCuentaCreada, NombreUsuario = "beatriz", Estado = "ACTIVO",
@@ -146,6 +159,17 @@ public sealed class ConsultarUsuariosEscritorioPruebas
                 };
                 usuario.Roles.Add(new AsignacionRolUsuarioResumenContrato { NombreRol = "Contador" });
                 respuesta.Usuarios.Add(usuario);
+            }
+
+            if (CoincidePorPersona && Solicitudes.Count == 2)
+            {
+                respuesta.Usuarios.Insert(0, new UsuarioResumenContrato
+                {
+                    UsuarioId = IdCuentaCreada,
+                    NombreUsuario = "beatriz",
+                    NombrePersona = "Ana Beatriz",
+                    Estado = "ACTIVO",
+                });
             }
 
             return Enmarcar(respuesta);

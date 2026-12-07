@@ -31,7 +31,7 @@ public sealed partial class PantallaUsuariosViewModel
     private bool PuedeConsultarUsuarios() =>
         UsuarioActualId is not null && PuedeEditar && !MostrarModalNuevoUsuario && !MostrarPanelRoles;
 
-    private async Task ConsultarUsuariosAsync(string filtro, CancellationToken ct)
+    private async Task ConsultarUsuariosAsync(string filtro, CancellationToken ct, string? usuarioCreado = null)
     {
         if (!PuedeConsultarUsuarios())
         {
@@ -41,7 +41,8 @@ public sealed partial class PantallaUsuariosViewModel
         var generacion = _generacionConsultaUsuarios;
         _consultandoUsuarios = true;
         Ocupado = true;
-        Mensaje = null;
+        var confirmacionAlta = usuarioCreado is null ? null : Mensaje;
+        Mensaje = confirmacionAlta;
         try
         {
             using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
@@ -55,7 +56,7 @@ public sealed partial class PantallaUsuariosViewModel
 
             if (!respuesta.Exito || respuesta.Error is not null)
             {
-                InformarErrorConsultaUsuarios(respuesta.Error?.Codigo, respuesta.Error?.Mensaje);
+                InformarErrorConsultaUsuarios(respuesta.Error?.Codigo, respuesta.Error?.Mensaje, confirmacionAlta);
                 return;
             }
 
@@ -63,6 +64,11 @@ public sealed partial class PantallaUsuariosViewModel
             _filtroUsuariosAplicado = filtro;
             _usuariosEnTabla.AddRange(respuesta.Usuarios.Select(MapearUsuario));
             PaginadorUsuarios.RefrescarFuente(_usuariosEnTabla);
+            if (usuarioCreado is not null)
+            {
+                UsuarioSeleccionado = PaginadorUsuarios.Elementos.FirstOrDefault(fila => fila.UsuarioId == usuarioCreado);
+                UsuarioId = usuarioCreado;
+            }
         }
         catch (RpcException error)
         {
@@ -74,7 +80,7 @@ public sealed partial class PantallaUsuariosViewModel
                     PaginadorUsuarios.RefrescarFuente(_usuariosEnTabla);
                 }
 
-                InformarErrorConsultaUsuarios(error.Trailers.GetValue("codigo-error"), null);
+                InformarErrorConsultaUsuarios(error.Trailers.GetValue("codigo-error"), null, confirmacionAlta);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -91,7 +97,7 @@ public sealed partial class PantallaUsuariosViewModel
         }
     }
 
-    private void InformarErrorConsultaUsuarios(string? codigo, string? mensaje)
+    private void InformarErrorConsultaUsuarios(string? codigo, string? mensaje, string? confirmacionAlta)
     {
         if (codigo is "E-SEG-PERMISO-DENEGADO" or "E-SEG-SESION")
         {
@@ -103,6 +109,11 @@ public sealed partial class PantallaUsuariosViewModel
         if (_usuariosEnTabla.Count > 0)
         {
             detalle += " Se conservan los resultados anteriores.";
+        }
+
+        if (!string.IsNullOrWhiteSpace(confirmacionAlta))
+        {
+            detalle = $"{confirmacionAlta} {detalle}";
         }
 
         PublicarAviso(TipoNotificacion.Error, detalle, codigo);

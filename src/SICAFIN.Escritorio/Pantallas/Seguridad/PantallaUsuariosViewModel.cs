@@ -228,6 +228,8 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         }
 
         solicitud.ContraseniaInicial = ContraseniaInicial;
+        var generacion = _generacionConsultaUsuarios;
+        string? usuarioParaReconsulta = null;
         try
         {
             await EjecutarEscrituraAsync(
@@ -242,7 +244,14 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
                 r => r.Exito ? null : r.Error ?? new Error { Mensaje = "El servidor no confirmó la operación." },
                 r =>
                 {
-                    RegistrarUsuarioEnTabla(r);
+                    if (_filtroUsuariosAplicado.Length == 0)
+                    {
+                        RegistrarUsuarioEnTabla(r);
+                    }
+                    else
+                    {
+                        usuarioParaReconsulta = r.UsuarioId;
+                    }
                     LimpiarFormulario();
                     UsuarioId = r.UsuarioId;
                     MostrarModalNuevoUsuario = false;
@@ -250,6 +259,10 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
                 },
                 ct,
                 () => ContraseniaInicial = string.Empty);
+            if (usuarioParaReconsulta is not null && generacion == _generacionConsultaUsuarios && !ct.IsCancellationRequested)
+            {
+                await ConsultarUsuariosAsync(_filtroUsuariosAplicado, ct, usuarioParaReconsulta);
+            }
         }
         finally
         {
@@ -432,12 +445,6 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
 
     private void RegistrarUsuarioEnTabla(CrearUsuarioRespuesta respuesta)
     {
-        if (_filtroUsuariosAplicado.Length > 0
-            && !respuesta.NombreUsuario.Contains(_filtroUsuariosAplicado, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
         var fila = new FilaUsuarioTabla(
             respuesta.UsuarioId,
             respuesta.NombreUsuario,
