@@ -1,0 +1,495 @@
+﻿using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.D3;
+using SICAFIN.Escritorio.Navegacion;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+public sealed partial class PantallaSociosViewModel
+{
+    private const long LimiteArchivoD3Bytes = 10 * 1024 * 1024;
+    private Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task>? _seleccionarSolicitudAdmision;
+    private Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task>? _seleccionarEvidenciaAdmision;
+    private Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task>? _seleccionarRespaldoBaja;
+    private ArchivoDigitalCargado? _archivoSolicitudAdmision;
+    private ArchivoDigitalCargado? _archivoEvidenciaAdmision;
+    private ArchivoDigitalCargado? _archivoRespaldoBaja;
+
+    public IReadOnlyList<Opcion> CausasBaja { get; } =
+    [
+        new("RETIRO_VOLUNTARIO", "Retiro voluntario"),
+        new("EXCLUSION", "Exclusión por resolución"),
+        new("FALLECIMIENTO", "Fallecimiento"),
+    ];
+
+    public IReadOnlyList<Opcion> MediosPagoLiquidacion { get; } =
+    [
+        new("EFECTIVO", "Efectivo en caja"),
+        new("TRANSFERENCIA", "Transferencia"),
+    ];
+
+    [ObservableProperty] public partial int IndicePestana { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarBotonNuevaPersona))]
+    public partial bool PuedeGestionarPersona { get; private set; } = true;
+
+    [ObservableProperty] public partial bool PuedeAdmitirSocio { get; private set; } = true;
+    [ObservableProperty] public partial bool PuedeDarDeBajaSocio { get; private set; } = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeVerLiquidacion))]
+    public partial bool PuedeLiquidarHaberes { get; private set; } = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeVerLiquidacion))]
+    public partial bool PuedePagarLiquidacion { get; private set; } = true;
+
+    public bool MostrarBotonNuevaPersona => PuedeGestionarPersona && !MostrarAltaPersona;
+    public bool PuedeVerLiquidacion => PuedeLiquidarHaberes || PuedePagarLiquidacion;
+
+    // --- Admisión ---
+    [ObservableProperty] public partial string AdmisionPersonaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string AdmisionFechaSolicitud { get; set; } = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string AdmisionVinculoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool AdmisionEsFundador { get; set; }
+    [ObservableProperty] public partial string AdmisionResolucionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string AdmisionDignatarioId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string AdmisionDescripcionEvidencia { get; set; } = string.Empty;
+    [ObservableProperty] public partial string AdmisionPoliticaRetencionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NombreArchivoSolicitudAdmision { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string NombreArchivoEvidenciaAdmision { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenSocioAdmitido { get; private set; } = string.Empty;
+
+    // --- Baja ---
+    [ObservableProperty] public partial string BajaSocioId { get; set; } = string.Empty;
+    [ObservableProperty] public partial Opcion? BajaCausa { get; set; }
+    [ObservableProperty] public partial string BajaFechaSolicitud { get; set; } = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string BajaMotivoSalida { get; set; } = string.Empty;
+    [ObservableProperty] public partial string BajaResolucionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string BajaPoliticaRetencionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NombreArchivoRespaldoBaja { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenBajaSocio { get; private set; } = string.Empty;
+
+    // --- Liquidación y pago ---
+    [ObservableProperty] public partial string LiquidacionSocioId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PlazoDiasEstatutoTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenLiquidacion { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string PagoLiquidacionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial Opcion? PagoMedio { get; set; }
+    [ObservableProperty] public partial string PagoTurnoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PagoDocumentoSoporte { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PagoSolicitudAprobacionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PagoAprobadoPor { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PagoBeneficiarioFinal { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PagoOrigenFondos { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PagoDestinoFondos { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PagoFormaLicitud { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PagoArchivoLicitudId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenPagoLiquidacion { get; private set; } = string.Empty;
+
+    internal void EstablecerAutorizacion(
+        bool puedePersona,
+        bool puedeAdmitir,
+        bool puedeDarBaja,
+        bool puedeLiquidar,
+        bool puedePagarLiquidacion)
+    {
+        PuedeGestionarPersona = puedePersona;
+        PuedeAdmitirSocio = puedeAdmitir;
+        PuedeDarDeBajaSocio = puedeDarBaja;
+        PuedeLiquidarHaberes = puedeLiquidar;
+        PuedePagarLiquidacion = puedePagarLiquidacion;
+        IndicePestana = puedePersona ? 0 : puedeAdmitir ? 1 : puedeDarBaja ? 2 : 3;
+    }
+
+    internal void ConectarSelectoresCicloSocio(
+        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> solicitudAdmision,
+        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> evidenciaAdmision,
+        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> respaldoBaja)
+    {
+        _seleccionarSolicitudAdmision = solicitudAdmision;
+        _seleccionarEvidenciaAdmision = evidenciaAdmision;
+        _seleccionarRespaldoBaja = respaldoBaja;
+    }
+
+    partial void OnPersonaChanged(PersonaResumen? value)
+    {
+        if (value is { PersonaId.Length: > 0 })
+        {
+            AdmisionPersonaId = value.PersonaId;
+        }
+    }
+
+    [RelayCommand]
+    private Task ElegirSolicitudAdmisionAsync(CancellationToken ct) =>
+        SeleccionarArchivoSocioAsync(_seleccionarSolicitudAdmision, cargar: CargarSolicitudAdmisionAsync, ct);
+
+    [RelayCommand]
+    private Task ElegirEvidenciaAdmisionAsync(CancellationToken ct) =>
+        SeleccionarArchivoSocioAsync(_seleccionarEvidenciaAdmision, cargar: CargarEvidenciaAdmisionAsync, ct);
+
+    [RelayCommand]
+    private Task ElegirRespaldoBajaAsync(CancellationToken ct) =>
+        SeleccionarArchivoSocioAsync(_seleccionarRespaldoBaja, cargar: CargarRespaldoBajaAsync, ct);
+
+    internal async Task CargarSolicitudAdmisionAsync(string nombre, Stream flujo, CancellationToken ct)
+    {
+        var lectura = await FormatosOperativos.LeerArchivoDigitalAsync(nombre, flujo, LimiteArchivoD3Bytes, ct);
+        if (lectura.ErrorMensaje is { } err)
+        {
+            PublicarAviso(TipoNotificacion.Error, err);
+            return;
+        }
+
+        if (lectura.Archivo is { } archivo)
+        {
+            _archivoSolicitudAdmision = archivo;
+            NombreArchivoSolicitudAdmision = archivo.Nombre;
+        }
+    }
+
+    internal async Task CargarEvidenciaAdmisionAsync(string nombre, Stream flujo, CancellationToken ct)
+    {
+        var lectura = await FormatosOperativos.LeerArchivoDigitalAsync(nombre, flujo, LimiteArchivoD3Bytes, ct);
+        if (lectura.ErrorMensaje is { } err)
+        {
+            PublicarAviso(TipoNotificacion.Error, err);
+            return;
+        }
+
+        if (lectura.Archivo is { } archivo)
+        {
+            _archivoEvidenciaAdmision = archivo;
+            NombreArchivoEvidenciaAdmision = archivo.Nombre;
+        }
+    }
+
+    internal async Task CargarRespaldoBajaAsync(string nombre, Stream flujo, CancellationToken ct)
+    {
+        var lectura = await FormatosOperativos.LeerArchivoDigitalAsync(nombre, flujo, LimiteArchivoD3Bytes, ct);
+        if (lectura.ErrorMensaje is { } err)
+        {
+            PublicarAviso(TipoNotificacion.Error, err);
+            return;
+        }
+
+        if (lectura.Archivo is { } archivo)
+        {
+            _archivoRespaldoBaja = archivo;
+            NombreArchivoRespaldoBaja = archivo.Nombre;
+        }
+    }
+
+    [RelayCommand]
+    private Task AdmitirSocioAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || !PuedeAdmitirSocio)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (!FormatosOperativos.TryParseUuid(AdmisionPersonaId, out var personaId)
+            || !FormatosOperativos.TryParseUuid(AdmisionVinculoId, out var vinculoId)
+            || !FormatosOperativos.TryParseUuid(AdmisionPoliticaRetencionId, out var politicaId)
+            || !FormatosOperativos.TryParseUuidOpcional(AdmisionResolucionId, out var resolucionId)
+            || !FormatosOperativos.TryParseUuidOpcional(AdmisionDignatarioId, out var dignatarioId)
+            || !DateOnly.TryParseExact(AdmisionFechaSolicitud.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaSol))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Verifique los UUID de persona, vínculo, política y la fecha YYYY-MM-DD de solicitud.");
+            return Task.CompletedTask;
+        }
+
+        if (_archivoSolicitudAdmision is not { } archivoSol)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Adjunte la solicitud firmada de admisión antes de registrar.");
+            return Task.CompletedTask;
+        }
+
+        var solicitud = new AdmitirSocioSolicitud
+        {
+            PersonaId = personaId.ToString("D"),
+            VinculoId = vinculoId.ToString("D"),
+            ResolucionId = resolucionId,
+            CertificadoPorDignatarioId = dignatarioId,
+            DescripcionEvidencia = AdmisionDescripcionEvidencia.Trim(),
+            FechaSolicitud = fechaSol.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            EsFundador = AdmisionEsFundador,
+            Solicitud = FormatosOperativos.CrearArchivoRespaldoD3(
+                archivoSol, "SOLICITUD_ADMISION", "INTERNA", politicaId.ToString("D")),
+        };
+        if (_archivoEvidenciaAdmision is { } archivoEv)
+        {
+            solicitud.Evidencia = FormatosOperativos.CrearArchivoRespaldoD3(
+                archivoEv, "EVIDENCIA_VINCULO", "INTERNA", politicaId.ToString("D"));
+        }
+
+        return EjecutarEscrituraAsync(
+            "D3.AdmitirSocio",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>()
+                    .AdmitirSocioAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito && r.Socio is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo admitir al socio." },
+            r =>
+            {
+                var socio = r.Socio!;
+                Canal.Operativo.UltimoSocioId = socio.SocioId;
+                BajaSocioId = socio.SocioId;
+                LiquidacionSocioId = socio.SocioId;
+                var avisoCumplimiento = string.IsNullOrWhiteSpace(r.AvisoOficialCumplimiento)
+                    ? string.Empty
+                    : $" · {r.AvisoOficialCumplimiento}";
+                ResumenSocioAdmitido = $"Socio {socio.NumeroSocio} ({socio.Estado}) · ID {socio.SocioId}{avisoCumplimiento}";
+                PublicarAviso(TipoNotificacion.Exito, $"Socio admitido: {socio.NumeroSocio} ({socio.Estado}).");
+            },
+            ct);
+    }
+
+    [RelayCommand]
+    private Task DarDeBajaSocioAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || !PuedeDarDeBajaSocio)
+        {
+            return Task.CompletedTask;
+        }
+
+        var socioTexto = string.IsNullOrWhiteSpace(BajaSocioId) ? Canal.Operativo.UltimoSocioId : BajaSocioId;
+        if (!FormatosOperativos.TryParseUuid(socioTexto, out var socioId)
+            || BajaCausa is not { } causa
+            || !DateOnly.TryParseExact(BajaFechaSolicitud.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaSol)
+            || string.IsNullOrWhiteSpace(BajaMotivoSalida)
+            || !FormatosOperativos.TryParseUuidOpcional(BajaResolucionId, out var resolucionId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID del socio, causa, fecha YYYY-MM-DD y motivo de salida.");
+            return Task.CompletedTask;
+        }
+
+        var solicitud = new DarDeBajaSocioSolicitud
+        {
+            SocioId = socioId.ToString("D"),
+            Causa = causa.Codigo,
+            FechaSolicitud = fechaSol.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            MotivoSalida = BajaMotivoSalida.Trim(),
+            ResolucionId = resolucionId,
+        };
+
+        if (_archivoRespaldoBaja is { } archivoRespaldo)
+        {
+            if (!FormatosOperativos.TryParseUuid(BajaPoliticaRetencionId, out var politicaBajaId))
+            {
+                PublicarAviso(TipoNotificacion.Error, "Indique el UUID de la política de retención del respaldo.");
+                return Task.CompletedTask;
+            }
+
+            solicitud.DocumentoRespaldo = FormatosOperativos.CrearArchivoRespaldoD3(
+                archivoRespaldo, "RESPALDO_BAJA_SOCIO", "CONFIDENCIAL", politicaBajaId.ToString("D"));
+        }
+
+        return EjecutarEscrituraAsync(
+            "D3.DarDeBajaSocio",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>()
+                    .DarDeBajaSocioAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito && r.Baja is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo dar de baja al socio." },
+            r =>
+            {
+                var b = r.Baja!;
+                Canal.Operativo.UltimoSocioId = b.SocioId;
+                LiquidacionSocioId = b.SocioId;
+                var alertas = string.Join(" · ",
+                    new[] { b.AvisoGarante, b.MensajeAlertaMinimoSocios }.Where(static s => !string.IsNullOrWhiteSpace(s)));
+                ResumenBajaSocio = $"Estado: {b.EstadoAnterior} -> {b.EstadoNuevo} · Liquidación pendiente: {(b.LiquidacionPendiente ? "Sí" : "No")}"
+                    + (alertas.Length > 0 ? $" · {alertas}" : string.Empty);
+                PublicarAviso(TipoNotificacion.Exito, $"Baja registrada ({b.EstadoNuevo}) para socio {b.NumeroSocio}.");
+            },
+            ct);
+    }
+
+    [RelayCommand]
+    private Task LiquidarHaberesAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || !PuedeLiquidarHaberes)
+        {
+            return Task.CompletedTask;
+        }
+
+        var socioTexto = string.IsNullOrWhiteSpace(LiquidacionSocioId) ? Canal.Operativo.UltimoSocioId : LiquidacionSocioId;
+        if (!FormatosOperativos.TryParseUuid(socioTexto, out var socioId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del socio para liquidar haberes.");
+            return Task.CompletedTask;
+        }
+
+        var solicitud = new LiquidarHaberesSolicitud { SocioId = socioId.ToString("D") };
+        if (!string.IsNullOrWhiteSpace(PlazoDiasEstatutoTexto))
+        {
+            if (!int.TryParse(PlazoDiasEstatutoTexto.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var plazo) || plazo <= 0)
+            {
+                PublicarAviso(TipoNotificacion.Error, "El plazo estatutario en días debe ser un entero positivo.");
+                return Task.CompletedTask;
+            }
+
+            solicitud.PlazoDiasEstatuto = plazo;
+        }
+
+        return EjecutarEscrituraAsync(
+            "D3.LiquidarHaberes",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>()
+                    .LiquidarHaberesAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito && r.Liquidacion is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo calcular la liquidación de haberes." },
+            r =>
+            {
+                var l = r.Liquidacion!;
+                Canal.Operativo.UltimaLiquidacionId = l.LiquidacionId;
+                PagoLiquidacionId = l.LiquidacionId;
+                ResumenLiquidacion = $"Liquidación {l.LiquidacionId} ({l.Estado}) · Bruto {FormatosOperativos.FormatearDolares(l.HaberesBrutosCentavos)} · "
+                    + $"Compensado {FormatosOperativos.FormatearDolares(l.DeudasCompensadasCentavos)} · "
+                    + $"Neto {FormatosOperativos.FormatearDolares(l.ValorNetoCentavos)} · Vence {l.FechaLimite}";
+                PublicarAviso(TipoNotificacion.Exito, $"Liquidación calculada: neto {FormatosOperativos.FormatearDolares(l.ValorNetoCentavos)}.");
+            },
+            ct);
+    }
+
+    [RelayCommand]
+    private Task PagarLiquidacionAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || !PuedePagarLiquidacion)
+        {
+            return Task.CompletedTask;
+        }
+
+        var liqTexto = string.IsNullOrWhiteSpace(PagoLiquidacionId) ? Canal.Operativo.UltimaLiquidacionId : PagoLiquidacionId;
+        var turnoTexto = string.IsNullOrWhiteSpace(PagoTurnoId) ? Canal.Operativo.TurnoActivoId : PagoTurnoId;
+        if (!FormatosOperativos.TryParseUuid(liqTexto, out var liquidacionId)
+            || PagoMedio is not { } medio
+            || !FormatosOperativos.TryParseUuidOpcional(turnoTexto, out var turnoId)
+            || !FormatosOperativos.TryParseUuidOpcional(PagoSolicitudAprobacionId, out var solicitudAprobacionId)
+            || !FormatosOperativos.TryParseUuidOpcional(PagoAprobadoPor, out var aprobadoPor))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Verifique el UUID de liquidación, medio de pago y UUIDs opcionales.");
+            return Task.CompletedTask;
+        }
+
+        var solicitud = new PagarLiquidacionHaberesSolicitud
+        {
+            LiquidacionId = liquidacionId.ToString("D"),
+            MedioPago = medio.Codigo,
+            TurnoId = turnoId,
+            DocumentoSoporte = PagoDocumentoSoporte.Trim(),
+            SolicitudAprobacionId = solicitudAprobacionId,
+            AprobadoPor = aprobadoPor,
+        };
+        if (!string.IsNullOrWhiteSpace(PagoBeneficiarioFinal) || !string.IsNullOrWhiteSpace(PagoOrigenFondos))
+        {
+            if (!FormatosOperativos.TryParseUuidOpcional(PagoArchivoLicitudId, out var archivoLicitudId))
+            {
+                PublicarAviso(TipoNotificacion.Error, "El identificador del archivo de licitud debe ser un UUID válido.");
+                return Task.CompletedTask;
+            }
+
+            solicitud.FormularioLicitud = new FormularioLicitudLiquidacionEntrada
+            {
+                BeneficiarioFinal = PagoBeneficiarioFinal.Trim(),
+                OrigenFondos = PagoOrigenFondos.Trim(),
+                DestinoFondos = PagoDestinoFondos.Trim(),
+                Forma = PagoFormaLicitud.Trim(),
+                ArchivoId = archivoLicitudId,
+            };
+        }
+
+        return EjecutarEscrituraAsync(
+            "D3.PagarLiquidacionHaberes",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>()
+                    .PagarLiquidacionHaberesAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito && r.Pago is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo pagar la liquidación." },
+            r =>
+            {
+                var p = r.Pago!;
+                if (p.PendienteDobleFirma)
+                {
+                    Canal.Operativo.UltimaSolicitudAprobacionId = p.SolicitudAprobacionId;
+                    PagoSolicitudAprobacionId = p.SolicitudAprobacionId;
+                    ResumenPagoLiquidacion = $"Pendiente de doble firma · Solicitud {p.SolicitudAprobacionId}";
+                    PublicarAviso(TipoNotificacion.Advertencia, $"Pago requiere autorización de supervisor (solicitud {p.SolicitudAprobacionId}).");
+                    return;
+                }
+
+                ResumenPagoLiquidacion = $"Comprobante {p.Comprobante} · Asiento {p.NumeroAsiento} · Neto {FormatosOperativos.FormatearDolares(p.ValorNetoPagadoCentavos)} · Cuenta {p.EstadoCuenta}";
+                PublicarAviso(TipoNotificacion.Exito, $"Liquidación pagada · Comprobante {p.Comprobante}.");
+            },
+            ct);
+    }
+
+    private async Task SeleccionarArchivoSocioAsync(
+        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task>? selector,
+        Func<string, Stream, CancellationToken, Task> cargar,
+        CancellationToken ct)
+    {
+        if (!PuedeEditar || selector is null)
+        {
+            return;
+        }
+
+        Ocupado = true;
+        try
+        {
+            await selector(cargar, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+        {
+            if (!ct.IsCancellationRequested)
+            {
+                PublicarAviso(TipoNotificacion.Error, "No se pudo leer el archivo seleccionado.");
+            }
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
+    private void LimpiarCicloSocio()
+    {
+        _archivoSolicitudAdmision = null;
+        _archivoEvidenciaAdmision = null;
+        _archivoRespaldoBaja = null;
+        NombreArchivoSolicitudAdmision = NombreArchivoEvidenciaAdmision = NombreArchivoRespaldoBaja = string.Empty;
+        AdmisionPersonaId = AdmisionVinculoId = AdmisionResolucionId = AdmisionDignatarioId =
+            AdmisionDescripcionEvidencia = AdmisionPoliticaRetencionId = ResumenSocioAdmitido = string.Empty;
+        AdmisionEsFundador = false;
+        AdmisionFechaSolicitud = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        BajaSocioId = BajaMotivoSalida = BajaResolucionId = BajaPoliticaRetencionId = ResumenBajaSocio = string.Empty;
+        BajaCausa = null;
+        BajaFechaSolicitud = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        LiquidacionSocioId = PlazoDiasEstatutoTexto = ResumenLiquidacion = string.Empty;
+        PagoLiquidacionId = PagoTurnoId = PagoDocumentoSoporte = PagoSolicitudAprobacionId = PagoAprobadoPor =
+            PagoBeneficiarioFinal = PagoOrigenFondos = PagoDestinoFondos = PagoFormaLicitud = PagoArchivoLicitudId =
+            ResumenPagoLiquidacion = string.Empty;
+        PagoMedio = null;
+    }
+}

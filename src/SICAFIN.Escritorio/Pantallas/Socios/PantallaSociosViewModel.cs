@@ -22,9 +22,15 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
     public string Modulo => "Socios";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d3.registrar_persona"];
+    public IReadOnlyList<string> Permisos { get; } =
+    [
+        "d3.registrar_persona",
+        "d3.admitir_socio",
+        "d3.dar_de_baja_socio",
+        "d3.liquidar_haberes",
+    ];
 
-    internal override string RolRequerido => "SECRETARIO";
+    internal override string? RolRequerido => null;
 
     public IReadOnlyList<Opcion> TiposIdentificacion { get; } =
         [new("C", "Cédula"), new("R", "RUC"), new("P", "Pasaporte"), new("F", "Refugiado")];
@@ -181,7 +187,13 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
         }
     }
 
-    protected override void AlLiberar() => _generacion++;
+    protected override void AlLiberar()
+    {
+        _generacion++;
+        _seleccionarSolicitudAdmision = null;
+        _seleccionarEvidenciaAdmision = null;
+        _seleccionarRespaldoBaja = null;
+    }
 
     protected override void LimpiarFormulario()
     {
@@ -189,6 +201,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
         TipoIdentificacion = null;
         Identificacion = string.Empty;
         LimpiarResultado();
+        LimpiarCicloSocio();
     }
 
     private void LimpiarResultado()

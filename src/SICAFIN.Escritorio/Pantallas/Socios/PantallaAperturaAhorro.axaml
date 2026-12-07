@@ -1,0 +1,102 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaAperturaAhorro"
+             x:DataType="pan:PantallaAperturaAhorroViewModel">
+  <DockPanel>
+    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
+                             Titulo="Apertura de cuenta de ahorro"
+                             RutaNavegacion="Inicio › Institución › Socios › Apertura de cuenta de ahorro"
+                             Subtitulo="Abre cuentas de ahorro a la vista para socios activos y registra depósito inicial opcional.">
+      <diseno:EncabezadoPagina.AccionesAdicionales>
+        <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+      </diseno:EncabezadoPagina.AccionesAdicionales>
+    </diseno:EncabezadoPagina>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo" Margin="0,0,0,12"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+    </StackPanel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="24,0,24,32" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="banner-informativo">
+          <TextBlock Text="Dependencia de consulta: el servicio D3 aún no expone un listado general de cuentas de ahorro; abajo se muestran las cuentas abiertas en esta sesión."
+                     TextWrapping="Wrap" />
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Datos de apertura" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="UUID del socio activo" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding SocioId}" PlaceholderText="00000000-0000-7000-8000-000000000000" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Depósito inicial en USD (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding DepositoInicialTexto}" PlaceholderText="0.00" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="UUID de turno de caja (si hay depósito inicial)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding TurnoId}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding DocumentoSoporte}" MaxLength="120" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Abrir cuenta de ahorro"
+                    Command="{Binding AbrirCuentaCommand}" />
+            <SelectableTextBlock Text="{Binding ResumenApertura}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenApertura, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Cuentas abiertas en esta sesión" Classes="encabezado-tarjeta" />
+            <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuentas.Vacio}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="150,240,120,120,*" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="NÚMERO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="CUENTA ID" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="DISPONIBLE" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="4" Text="APERTURA" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorCuentas.Elementos}"
+                         SelectedItem="{Binding CuentaSeleccionada, Mode=TwoWay}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaCuentaAhorroAbierta">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="150,240,120,120,*" ColumnSpacing="12">
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding NumeroCuenta}" />
+                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding CuentaAhorroId}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="2" Text="{Binding SaldoDisponible}" />
+                          <TextBlock Grid.Column="3" Text="{Binding Estado}" />
+                          <TextBlock Grid.Column="4" Text="{Binding FechaApertura}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding PaginadorCuentas}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Icono="Ahorros" Titulo="Sin cuentas abiertas en la sesión"
+                              Mensaje="Abra una cuenta para verla listada aquí y precargarla en ventanilla o bloqueos."
+                              MostrarAccion="False" IsVisible="{Binding PaginadorCuentas.Vacio}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>
