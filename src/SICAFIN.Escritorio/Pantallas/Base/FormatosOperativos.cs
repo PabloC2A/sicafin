@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using Google.Protobuf;
 using SICAFIN.Contratos.D3;
+using SICAFIN.Contratos.D5;
 using SICAFIN.Escritorio.Presentacion.Formatos;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -29,6 +30,34 @@ internal static class FormatosOperativos
 
     public static string FormatearDolares(long centavos) =>
         $"$ {(centavos / 100m).ToString("N2", CultureInfo.InvariantCulture)}";
+
+    public static bool TryParsePorcentajeMillonesimas(string? texto, out long millonesimas, bool permitirCero = false)
+    {
+        millonesimas = 0;
+        if (!ParseadorMontos.IntentarConvertirExacto(
+            texto, 10_000, out millonesimas, maximoUnidades: 1_000_000, maximoDecimales: 4))
+        {
+            return false;
+        }
+
+        return permitirCero ? millonesimas >= 0 : millonesimas > 0;
+    }
+
+    public static string FormatearPorcentaje(long millonesimas) =>
+        $"{(millonesimas / 10_000m).ToString("0.00", CultureInfo.InvariantCulture)} %";
+
+    public static bool TryParseEntero(string? texto, int minimo, int maximo, out int valor)
+    {
+        valor = 0;
+        var limpio = texto?.Trim();
+        if (limpio is not { Length: > 0 }
+            || !int.TryParse(limpio, NumberStyles.Integer, CultureInfo.InvariantCulture, out valor))
+        {
+            return false;
+        }
+
+        return valor >= minimo && valor <= maximo;
+    }
 
     public static bool TryParseUuid(string? texto, out Guid valor)
     {
@@ -132,5 +161,21 @@ internal static class FormatosOperativos
             PoliticaRetencionId = politicaRetencionId,
             ConservarHasta = conservarHasta ?? string.Empty,
             Contenido = archivo.Contenido,
+        };
+
+    public static ArchivoDocumentoCreditoContrato CrearArchivoDocumentoD5(
+        ArchivoDigitalCargado archivo,
+        ClasificacionDocumentoCreditoContrato clasificacion,
+        string politicaRetencionId,
+        string? conservarHasta = null) =>
+        new()
+        {
+            NombreArchivo = archivo.Nombre,
+            Clasificacion = clasificacion,
+            Contenido = archivo.Contenido,
+            PoliticaRetencionId = politicaRetencionId,
+            HuellaSha256Esperada = archivo.HuellaSha256,
+            TamanoBytesDeclarado = archivo.TamanoBytes,
+            ConservarHasta = conservarHasta ?? string.Empty,
         };
 }

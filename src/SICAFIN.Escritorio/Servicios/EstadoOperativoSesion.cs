@@ -13,6 +13,10 @@ internal sealed class EstadoOperativoSesion
     public string? UltimoNumeroCuenta { get; set; }
     public string? UltimaLiquidacionId { get; set; }
     public string? UltimaSolicitudAprobacionId { get; set; }
+    public string? UltimaSolicitudCreditoId { get; set; }
+    public string? UltimoCreditoId { get; set; }
+    public string? UltimoNumeroOperacionCredito { get; set; }
+    public string? UltimaGarantiaId { get; set; }
 
     public void Limpiar()
     {
@@ -23,5 +27,9 @@ internal sealed class EstadoOperativoSesion
         UltimoNumeroCuenta = null;
         UltimaLiquidacionId = null;
         UltimaSolicitudAprobacionId = null;
+        UltimaSolicitudCreditoId = null;
+        UltimoCreditoId = null;
+        UltimoNumeroOperacionCredito = null;
+        UltimaGarantiaId = null;
     }
 }
