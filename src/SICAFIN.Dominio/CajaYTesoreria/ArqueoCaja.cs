@@ -460,6 +460,13 @@ public sealed class ArqueoCaja
                 "El asiento que regulariza la diferencia del arqueo debe estar aprobado.");
         }
 
+        if (!asiento.Cuadra || asiento.TotalDebe != Diferencia.Abs())
+        {
+            return Error.Funcional(
+                "E-TES-ARQUEO-ASIENTO-MONTO",
+                "El asiento de regularización debe estar cuadrado y coincidir exactamente con el valor absoluto de la diferencia del arqueo.");
+        }
+
         AsientoId = asiento.AsientoId;
         return Comun.Resultado.Exito();
     }

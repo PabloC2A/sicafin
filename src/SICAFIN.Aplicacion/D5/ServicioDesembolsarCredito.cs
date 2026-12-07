@@ -700,9 +700,13 @@ public sealed class ServicioDesembolsarCredito(
             documentoSoporte = documentoSoporte[..200];
         }
 
+        var montoContable = canalEfectivo == CanalDesembolsoCredito.CuentaAhorro
+            ? credito.Monto
+            : neto;
+
         var solicitudContab = new SolicitudContabilizacion(
             tipoDesembolsoId.Value,
-            neto,
+            montoContable,
             $"Desembolso de crédito {credito.NumeroOperacion}",
             TurnoId: turno?.TurnoId,
             SocioId: credito.SocioId,
@@ -713,7 +717,7 @@ public sealed class ServicioDesembolsarCredito(
             Partidas:
             [
                 new PartidaAContabilizar(
-                    neto,
+                    montoContable,
                     Componente: ComponenteContableCapital,
                     ProductoId: credito.ProductoId,
                     SegmentoId: segmento.SegmentoId,
@@ -771,7 +775,7 @@ public sealed class ServicioDesembolsarCredito(
                 Guid.CreateVersion7(),
                 contab.TransaccionId,
                 componenteAhorroId,
-                desembolso.ValorNeto,
+                credito.Monto,
                 fecha);
             if (movRes.EsFallo)
             {
@@ -780,6 +784,29 @@ public sealed class ServicioDesembolsarCredito(
 
             await _cuentas.RegistrarDeposito(tx, cuentaAhorro, movRes.Valor, ct).ConfigureAwait(false);
             movimientoAhorroId = movRes.Valor.MovimientoId;
+
+            if (desembolso.ValorRetenidoReserva.Centavos > 0)
+            {
+                var bloqueoEncajeRes = BloqueoAhorro.CrearBloqueoCredito(
+                    Guid.CreateVersion7(),
+                    cuentaAhorro.CuentaAhorroId,
+                    TipoBloqueoAhorro.EncajeCredito,
+                    credito.CreditoId,
+                    desembolso.ValorRetenidoReserva,
+                    fecha);
+                if (bloqueoEncajeRes.EsFallo)
+                {
+                    return bloqueoEncajeRes.Error;
+                }
+
+                var ajusteBloqueoRes = cuentaAhorro.AjustarSaldoBloqueado(Dinero.Cero, desembolso.ValorRetenidoReserva);
+                if (ajusteBloqueoRes.EsFallo)
+                {
+                    return ajusteBloqueoRes.Error;
+                }
+
+                await _desembolsos.RegistrarBloqueoEncaje(tx, bloqueoEncajeRes.Valor, cuentaAhorro, ct).ConfigureAwait(false);
+            }
         }
         else if (canalEfectivo == CanalDesembolsoCredito.OrdenPagoNoEfectivo)
         {

@@ -526,8 +526,9 @@ public sealed class CuentaAhorro
     }
 
     /// <summary>
-    /// Capitaliza intereses devengados en la cuenta antes de liquidar haberes (<c>CA-5 / UR-27 / RF-08</c>),
-    /// acreditando el saldo contable y del componente y dejando <see cref="InteresAcumulado"/> en cero.
+    /// Capitaliza intereses devengados en la cuenta acreditando el saldo contable y del componente
+    /// y dejando <see cref="InteresAcumulado"/> en cero. No reactiva cuentas en estado <c>INACTIVA</c>
+    /// ni altera la fecha del último movimiento del socio cuando la cuenta está inactiva.
     /// </summary>
     public Resultado<MovimientoAhorro> CapitalizarInteres(
         Guid movimientoId,
@@ -536,14 +537,100 @@ public sealed class CuentaAhorro
         Dinero interesCapitalizado,
         DateOnly fechaValor)
     {
+        var estadoPrevio = Estado;
+        var fechaUltimoMovimientoPrevia = FechaUltimoMovimiento;
         var movRes = Depositar(movimientoId, transaccionId, componenteId, interesCapitalizado, fechaValor);
         if (movRes.EsFallo)
         {
             return movRes.Error;
         }
 
+        if (estadoPrevio == EstadoCuentaAhorro.Inactiva)
+        {
+            Estado = EstadoCuentaAhorro.Inactiva;
+            FechaUltimoMovimiento = fechaUltimoMovimientoPrevia;
+        }
+
         InteresAcumulado = Dinero.Cero;
         return movRes.Valor;
+    }
+
+    /// <summary>
+    /// Descuenta del saldo contable y del componente el valor aplicado a compensar deudas del socio
+    /// durante una liquidación de haberes, sin permitir afectar fondos bloqueados.
+    /// </summary>
+    public Resultado AplicarCompensacionLiquidacion(
+        Guid componenteId,
+        Dinero montoCompensado,
+        DateOnly fechaValor)
+    {
+        if (componenteId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-AHO-IDENTIFICADOR",
+                "La compensación por liquidación requiere un identificador de componente válido.");
+        }
+
+        if (montoCompensado.Centavos <= 0 || montoCompensado.Centavos > MontoMaximoCentavos)
+        {
+            return Error.Funcional(
+                "E-AHO-MONTO-INVALIDO",
+                "El monto a compensar por liquidación debe ser mayor que cero.");
+        }
+
+        if (fechaValor == default)
+        {
+            return Error.Funcional("E-AHO-FECHA-INVALIDA", "La fecha valor de la compensación es obligatoria.");
+        }
+
+        if (Estado == EstadoCuentaAhorro.Cancelada)
+        {
+            return Error.Funcional(CodigosError.Aho007, "La cuenta está cancelada y no admite movimientos.");
+        }
+
+        if (Estado == EstadoCuentaAhorro.Bloqueada)
+        {
+            return Error.Funcional(
+                "E-AHO-CUENTA-BLOQUEADA-JUDICIAL",
+                "Una cuenta BLOQUEADA por orden judicial no se cancela hasta que se levante la orden.");
+        }
+
+        if (montoCompensado.Centavos > SaldoContable.Centavos)
+        {
+            return Error.Funcional(
+                "E-AHO-SALDO-INSUFICIENTE",
+                $"El monto a compensar (USD {montoCompensado}) supera el saldo contable de la cuenta (USD {SaldoContable}).");
+        }
+
+        if (SaldoContable.Centavos - montoCompensado.Centavos < SaldoBloqueado.Centavos)
+        {
+            return Error.Funcional(
+                "E-AHO-SALDO-BLOQUEADO",
+                $"La compensación por liquidación (USD {montoCompensado}) afecta fondos bloqueados vigentes (USD {SaldoBloqueado}).");
+        }
+
+        var indiceSaldo = _saldosComponentes.FindIndex(s => s.ComponenteId == componenteId);
+        var saldoComponenteAnterior = indiceSaldo >= 0 ? _saldosComponentes[indiceSaldo].Saldo : SaldoContable;
+        if (montoCompensado.Centavos > saldoComponenteAnterior.Centavos)
+        {
+            return Error.Funcional(
+                "E-AHO-SALDO-INSUFICIENTE",
+                $"El monto a compensar (USD {montoCompensado}) supera el saldo disponible del componente (USD {saldoComponenteAnterior}).");
+        }
+
+        var nuevoSaldoComponente = Dinero.DeCentavos(saldoComponenteAnterior.Centavos - montoCompensado.Centavos);
+        if (indiceSaldo >= 0)
+        {
+            _saldosComponentes[indiceSaldo] = _saldosComponentes[indiceSaldo] with { Saldo = nuevoSaldoComponente };
+        }
+        else
+        {
+            _saldosComponentes.Add(new SaldoComponenteAhorro(CuentaAhorroId, componenteId, nuevoSaldoComponente));
+        }
+
+        SaldoContable = Dinero.DeCentavos(SaldoContable.Centavos - montoCompensado.Centavos);
+        FechaUltimoMovimiento = fechaValor;
+        return Resultado.Exito();
     }
 
     /// <summary>
@@ -597,10 +684,31 @@ public sealed class CuentaAhorro
                 $"El monto a debitar (USD {monto}) supera el saldo contable de la cuenta (USD {SaldoContable}).");
         }
 
+        if (SaldoContable.Centavos - monto.Centavos < SaldoBloqueado.Centavos)
+        {
+            return Error.Funcional(
+                "E-AHO-SALDO-BLOQUEADO",
+                $"El débito por liquidación (USD {monto}) afecta fondos bloqueados vigentes (USD {SaldoBloqueado}).");
+        }
+
         var indiceSaldo = _saldosComponentes.FindIndex(s => s.ComponenteId == componenteId);
         var saldoComponenteAnterior = indiceSaldo >= 0 ? _saldosComponentes[indiceSaldo].Saldo : SaldoContable;
-        var nuevoSaldoComponenteCentavos = Math.Max(0L, saldoComponenteAnterior.Centavos - monto.Centavos);
-        var nuevoSaldoComponente = Dinero.DeCentavos(nuevoSaldoComponenteCentavos);
+        if (monto.Centavos > saldoComponenteAnterior.Centavos)
+        {
+            return Error.Funcional(
+                "E-AHO-SALDO-INSUFICIENTE",
+                $"El monto a debitar (USD {monto}) supera el saldo disponible del componente (USD {saldoComponenteAnterior}).");
+        }
+
+        if (UltimaSecuenciaMovimiento == int.MaxValue)
+        {
+            return Error.Funcional(
+                "E-AHO-SECUENCIA-LIMITE",
+                "La cuenta alcanzó el número máximo de movimientos secuenciales.");
+        }
+
+        var secuencia = UltimaSecuenciaMovimiento + 1;
+        var nuevoSaldoComponente = Dinero.DeCentavos(saldoComponenteAnterior.Centavos - monto.Centavos);
 
         if (indiceSaldo >= 0)
         {
@@ -611,7 +719,6 @@ public sealed class CuentaAhorro
             _saldosComponentes.Add(new SaldoComponenteAhorro(CuentaAhorroId, componenteId, nuevoSaldoComponente));
         }
 
-        var secuencia = checked(UltimaSecuenciaMovimiento + 1);
         var movimiento = new MovimientoAhorro(
             movimientoId,
             transaccionId,
@@ -631,16 +738,17 @@ public sealed class CuentaAhorro
     }
 
     /// <summary>
-    /// Cierra definitivamente la cuenta de ahorro pasándola a estado <c>CANCELADA</c> con la causal
-    /// de salida (<c>CuentaAhorro.cerrar</c>; <c>ES-02</c>, <c>CU-D3.6 / SCRUM-77</c>).
-    /// Impide cancelar cuentas bloqueadas por orden judicial vigente.
-    /// </summary>
-    /// <summary>
-    /// Marca la cuenta como <c>INACTIVA</c> cuando está <c>ACTIVA</c> y supera el plazo vigente sin movimientos
-    /// (<c>CU-D15.8</c>, <c>SCRUM-143</c>, <c>ES-02</c>).
+    /// Marca la cuenta como <c>INACTIVA</c> cuando está <c>ACTIVA</c> y supera el plazo vigente sin movimientos.
     /// </summary>
     public Resultado Inactivar(DateOnly fechaCorte, int mesesInactividad)
     {
+        if (fechaCorte == default || fechaCorte < FechaApertura)
+        {
+            return Error.Funcional(
+                "E-AHO-FECHA-INVALIDA",
+                "La fecha de corte para evaluar inactividad es obligatoria y no puede preceder a la apertura.");
+        }
+
         if (mesesInactividad <= 0)
         {
             return Error.Funcional(
@@ -668,6 +776,10 @@ public sealed class CuentaAhorro
         return Resultado.Exito();
     }
 
+    /// <summary>
+    /// Cierra definitivamente la cuenta de ahorro pasándola a estado <c>CANCELADA</c> con la causal
+    /// de salida. Exige saldo contable, saldo bloqueado e interés acumulado en cero.
+    /// </summary>
     public Resultado Cerrar(DateOnly fechaCierre, string causalCierre, bool tieneBloqueoJudicialVigente = false)
     {
         if (Estado == EstadoCuentaAhorro.Cancelada)
@@ -682,6 +794,13 @@ public sealed class CuentaAhorro
             return Error.Funcional(
                 "E-AHO-CUENTA-BLOQUEADA-JUDICIAL",
                 "Una cuenta BLOQUEADA por orden judicial no se cancela hasta que se levante la orden.");
+        }
+
+        if (SaldoContable.Centavos != 0 || SaldoBloqueado.Centavos != 0 || InteresAcumulado.Centavos != 0)
+        {
+            return Error.Funcional(
+                "E-AHO-CIERRE-CON-SALDO",
+                "No se puede cancelar una cuenta de ahorro que mantenga saldo contable, saldo bloqueado o interés acumulado pendiente.");
         }
 
         if (fechaCierre == default || fechaCierre < FechaApertura)

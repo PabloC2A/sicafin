@@ -274,10 +274,10 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                    q.interes_pagado AS InteresPagadoCentavos,
                    q.estado AS EstadoCuota,
                    c.tasa_nominal_anual AS TasaNominalAnualMillonesimas,
-                   COALESCE((SELECT cg.valor FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA' LIMIT 1), 0) AS MoraYaRegistradaCentavos,
-                   COALESCE((SELECT cg.pagado FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA' LIMIT 1), 0) AS MoraPagadaCentavos,
-                   COALESCE((SELECT cg.condonado FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA' LIMIT 1), 0) AS MoraCondonadaCentavos,
-                   (SELECT cg.cargo_id FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA' LIMIT 1) AS CargoMoraExistenteId
+                   COALESCE((SELECT SUM(cg.valor) FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA'), 0) AS MoraYaRegistradaCentavos,
+                   COALESCE((SELECT SUM(cg.pagado) FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA'), 0) AS MoraPagadaCentavos,
+                   COALESCE((SELECT SUM(cg.condonado) FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA'), 0) AS MoraCondonadaCentavos,
+                   (SELECT cg.cargo_id FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA' ORDER BY cg.cargo_id DESC LIMIT 1) AS CargoMoraExistenteId
             FROM cre_cuota_credito q
             JOIN cre_credito c ON c.credito_id = q.credito_id
             WHERE c.estado = 'VIGENTE'
@@ -329,41 +329,38 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
             return;
         }
 
-        if (cargoMoraExistenteId is { } cargoId)
+        // cre_cargo_credito es de solo inserción por trigger regulatorio: se registra el delta incremental diario.
+        var moraYaRegistrada = await tx.Conexion.ExecuteScalarAsync<long>(
+            new CommandDefinition(
+                "SELECT COALESCE(SUM(valor), 0) FROM cre_cargo_credito WHERE cuota_id = @cuotaId AND tipo = 'MORA';",
+                new { cuotaId },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+
+        var deltaMora = moraAcumuladaCentavos - moraYaRegistrada;
+        if (deltaMora <= 0)
         {
-            await tx.Conexion.ExecuteAsync(
-                new CommandDefinition(
-                    """
-                    UPDATE cre_cargo_credito
-                    SET base_capital_vencido = @baseCapitalVencidoCentavos,
-                        valor = @moraAcumuladaCentavos
-                    WHERE cargo_id = @cargoId;
-                    """,
-                    new { cargoId, baseCapitalVencidoCentavos, moraAcumuladaCentavos },
-                    tx.Transaccion,
-                    cancellationToken: ct)).ConfigureAwait(false);
+            return;
         }
-        else
-        {
-            await tx.Conexion.ExecuteAsync(
-                new CommandDefinition(
-                    """
-                    INSERT INTO cre_cargo_credito (
-                        cargo_id, cuota_id, tipo, base_capital_vencido, valor, pagado, condonado
-                    ) VALUES (
-                        @cargoId, @cuotaId, 'MORA', @baseCapitalVencidoCentavos, @moraAcumuladaCentavos, 0, 0
-                    );
-                    """,
-                    new
-                    {
-                        cargoId = Guid.CreateVersion7(),
-                        cuotaId,
-                        baseCapitalVencidoCentavos,
-                        moraAcumuladaCentavos,
-                    },
-                    tx.Transaccion,
-                    cancellationToken: ct)).ConfigureAwait(false);
-        }
+
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                """
+                INSERT INTO cre_cargo_credito (
+                    cargo_id, cuota_id, tipo, base_capital_vencido, valor, pagado, condonado
+                ) VALUES (
+                    @cargoId, @cuotaId, 'MORA', @baseCapitalVencidoCentavos, @deltaMora, 0, 0
+                );
+                """,
+                new
+                {
+                    cargoId = Guid.CreateVersion7(),
+                    cuotaId,
+                    baseCapitalVencidoCentavos,
+                    deltaMora,
+                },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

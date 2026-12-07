@@ -890,14 +890,18 @@ public sealed class Credito
         totales.AddRange(cargosExistentes);
         var nuevos = new List<CargoCredito>();
 
-        var cuotasConCargo = new HashSet<Guid>(cargosExistentes.Select(static c => c.CuotaId));
+        var recargosMotor = new RecargosMoraVigentes(
+            recargos.Recargo1A15Dias.Millonesimas / 100L,
+            recargos.Recargo16A30Dias.Millonesimas / 100L,
+            recargos.Recargo31A60Dias.Millonesimas / 100L,
+            recargos.RecargoMasDe60Dias.Millonesimas / 100L);
+
+        var moraRegistradaPorCuota = cargosExistentes
+            .GroupBy(static c => c.CuotaId)
+            .ToDictionary(static g => g.Key, static g => g.Sum(static c => c.Valor.Centavos));
+
         foreach (var cuota in _cuotas.OrderBy(static c => c.Numero))
         {
-            if (cuotasConCargo.Contains(cuota.CuotaId))
-            {
-                continue;
-            }
-
             var diasRetraso = fechaCorte.DayNumber - cuota.Vencimiento.DayNumber;
             var capitalPendiente = cuota.CapitalPendiente;
             if (diasRetraso <= 0 || capitalPendiente.Centavos <= 0)
@@ -905,14 +909,20 @@ public sealed class Credito
                 continue;
             }
 
-            var recargo = recargos.RecargoParaDias(diasRetraso);
-            var tasaMora = TasaNominalAnual.AProporcion() * (1m + recargo.AProporcion());
-            var moraCentavos = checked((long)Math.Round(
-                capitalPendiente.Centavos * tasaMora * diasRetraso / baseDiasAnio,
-                0,
-                MidpointRounding.AwayFromZero));
+            var calculoRes = MotorMora.CalcularMoraAcumulada(
+                capitalPendiente,
+                TasaNominalAnual,
+                diasRetraso,
+                baseDiasAnio,
+                recargosMotor);
+            if (calculoRes.EsFallo)
+            {
+                return calculoRes.Error;
+            }
 
-            if (moraCentavos <= 0)
+            var yaRegistrado = moraRegistradaPorCuota.GetValueOrDefault(cuota.CuotaId, 0L);
+            var deltaMora = calculoRes.Valor.MoraAcumulada.Centavos - yaRegistrado;
+            if (deltaMora <= 0)
             {
                 continue;
             }
@@ -922,7 +932,7 @@ public sealed class Credito
                 cuota.CuotaId,
                 capitalPendiente,
                 capitalPendiente,
-                Dinero.DeCentavos(moraCentavos));
+                Dinero.DeCentavos(deltaMora));
             if (cargoRes.EsFallo)
             {
                 return cargoRes.Error;
