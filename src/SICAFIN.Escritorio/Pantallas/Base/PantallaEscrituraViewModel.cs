@@ -1,16 +1,18 @@
 ﻿using System.Globalization;
+using System.Windows.Input;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Coordina la captura y la verificación de las operaciones de escritura del escritorio.</summary>
-public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDisposable
+public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPantallaConFormularioFlotante, IDisposable
 {
     private Operacion? _operacion;
     private string? _mensaje;
@@ -88,6 +90,24 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     [NotifyPropertyChangedFor(nameof(MensajeSinFilasConsulta))]
     private partial bool ConsultaRealizada { get; set; }
 
+    /// <inheritdoc />
+    [ObservableProperty]
+    public partial bool MostrarFormularioFlotante { get; private set; }
+
+    /// <inheritdoc />
+    [ObservableProperty]
+    public partial bool FormularioFlotanteEsLateral { get; private set; }
+
+    /// <inheritdoc />
+    [ObservableProperty]
+    public partial double AnchoFormularioFlotante { get; private set; } = 620;
+
+    /// <inheritdoc />
+    [ObservableProperty]
+    public partial object? ModeloFormularioFlotante { get; private set; }
+
+    ICommand IPantallaConFormularioFlotante.CerrarFormularioFlotanteCommand => CerrarFormularioFlotanteCommand;
+
     /// <summary>El mensaje de lista vacía no se muestra durante una consulta ni sobre su error.</summary>
     public bool PuedeMostrarEstadoVacioConsulta => !Ocupado && !ConsultaFallida;
 
@@ -110,12 +130,51 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     internal void CambiarUsuario(Guid? usuarioId)
     {
         CancelarCargaArchivoActiva();
+        MostrarFormularioFlotante = false;
+        ModeloFormularioFlotante = null;
         AlCambiarUsuario();
         _usuarioId = usuarioId;
         _versionSesion++;
         Mensaje = null;
         LimpiarFormulario();
         ActualizarEstado();
+    }
+
+    /// <summary>Abre un diálogo modal centrado en la carcasa para formularios breves.</summary>
+    protected void AbrirModalFlotante(object modelo, double anchoPreferido = 620)
+    {
+        ArgumentNullException.ThrowIfNull(modelo);
+        Mensaje = null;
+        FormularioFlotanteEsLateral = false;
+        AnchoFormularioFlotante = anchoPreferido;
+        ModeloFormularioFlotante = modelo;
+        MostrarFormularioFlotante = true;
+    }
+
+    /// <summary>Abre un panel lateral derecho en la carcasa para formularios extensos.</summary>
+    protected void AbrirDrawerFlotante(object modelo)
+    {
+        ArgumentNullException.ThrowIfNull(modelo);
+        Mensaje = null;
+        FormularioFlotanteEsLateral = true;
+        ModeloFormularioFlotante = modelo;
+        MostrarFormularioFlotante = true;
+    }
+
+    /// <summary>Cierra el formulario flotante tras confirmar una operación exitosa (habilita la notificación flotante).</summary>
+    protected void CerrarFormularioFlotanteAlExito()
+    {
+        MostrarFormularioFlotante = false;
+        ModeloFormularioFlotante = null;
+    }
+
+    [RelayCommand]
+    private void CerrarFormularioFlotante()
+    {
+        if (!Ocupado)
+        {
+            CerrarFormularioFlotanteAlExito();
+        }
     }
 
     /// <summary>Descarta autorizaciones asociadas a la sesión anterior.</summary>

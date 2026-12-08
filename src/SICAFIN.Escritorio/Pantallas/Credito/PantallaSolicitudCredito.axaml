@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
@@ -27,30 +28,97 @@
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Recibir solicitud" IsVisible="{Binding PuedeRecibirSolicitud}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="banner-informativo">
-              <TextBlock Text="Dependencia de consulta: D5 aún no expone una bandeja de solicitudes; al ingresar una solicitud su UUID se conserva en la sesión."
-                         TextWrapping="Wrap" />
-            </Border>
             <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Presentar solicitud de crédito" Classes="encabezado-tarjeta" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="14">
+                <TextBlock Text="1. Socio solicitante *" Classes="encabezado-tarjeta" />
+                <Grid ColumnDefinitions="140,*,Auto" ColumnSpacing="10">
+                  <ComboBox ItemsSource="{Binding TiposIdentificacionBusqueda}"
+                            SelectedItem="{Binding TipoIdentificacionBusqueda}"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Tipo de identificación" />
+                  <TextBox Grid.Column="1" Text="{Binding IdentificacionBusqueda}"
+                           PlaceholderText="Cédula, RUC o pasaporte para buscar al socio"
+                           AutomationProperties.Name="Identificación del socio">
+                    <TextBox.KeyBindings>
+                      <KeyBinding Gesture="Enter" Command="{Binding BuscarSocioCommand}" />
+                    </TextBox.KeyBindings>
+                  </TextBox>
+                  <Button Grid.Column="2" Classes="boton-secundario" Content="Buscar socio"
+                          Command="{Binding BuscarSocioCommand}" />
+                </Grid>
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding SocioEncontrado, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource ColorPrimario}" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding SocioEncontrado.Iniciales, FallbackValue=''}"
+                                 Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding SocioEncontrado.NombreCompleto, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding SocioEncontrado.Identificacion, FallbackValue=''}" Classes="texto-secundario" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+                <TextBlock Text="{Binding AvisoBusquedaSocio}" Classes="texto-secundario" TextWrapping="Wrap"
+                           IsVisible="{Binding AvisoBusquedaSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <StackPanel Spacing="4">
+                  <TextBlock Text="UUID del socio solicitante *" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding SocioId}" PlaceholderText="00000000-0000-7000-8000-000000000000" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Text="2. Línea de crédito, monto y plazo *" Classes="encabezado-tarjeta" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="boton-secundario" Content="Cargar productos vigentes"
+                          Command="{Binding CargarProductosCatalogoCommand}" />
+                </Grid>
+                <StackPanel Spacing="6" IsVisible="{Binding ProductosDisponibles.Count}">
+                  <TextBlock Text="Línea de crédito (catálogo activo)" Classes="etiqueta-campo" />
+                  <ComboBox ItemsSource="{Binding ProductosDisponibles}"
+                            SelectedItem="{Binding ProductoSeleccionadoCatalogo}"
+                            HorizontalAlignment="Stretch"
+                            PlaceholderText="Seleccione un producto para llenar condiciones">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="serv:OpcionProductoCreditoCatalogo">
+                        <TextBlock Text="{Binding Etiqueta}" TextWrapping="Wrap" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+                <Border Classes="banner-informativo"
+                        IsVisible="{Binding CondicionesProductoTexto, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del socio solicitante" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SocioId}" PlaceholderText="00000000-0000-7000-8000-000000000000" />
+                    <TextBlock Text="{Binding CondicionesProductoTexto}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding CuotaEstimadaReferencialTexto}" FontWeight="SemiBold" TextWrapping="Wrap"
+                               IsVisible="{Binding CuotaEstimadaReferencialTexto, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
+                </Border>
+                <TextBlock Text="{Binding AvisoCatalogoProductos}" Classes="texto-secundario" TextWrapping="Wrap"
+                           IsVisible="{Binding AvisoCatalogoProductos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del producto de crédito" Classes="etiqueta-campo" />
+                    <TextBlock Text="UUID del producto de crédito *" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding ProductoId}" PlaceholderText="00000000-0000-7000-8000-000000000000" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Monto solicitado (USD)" Classes="etiqueta-campo" />
+                    <TextBlock Text="Monto solicitado (USD) *" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Plazo (meses)" Classes="etiqueta-campo" />
+                    <TextBlock Text="Plazo (meses) *" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding PlazoMesesTexto}" PlaceholderText="12" />
                   </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="14">
+                <TextBlock Text="3. Capacidad de pago, destino y respaldo *" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Capacidad de pago declarada (USD)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding CapacidadPagoTexto}" PlaceholderText="0.00" />
@@ -59,24 +127,33 @@
                     <TextBlock Text="Cantidad de garantes propuestos" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding CantidadGarantesTexto}" PlaceholderText="0" />
                   </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Ubicación física del expediente (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding UbicacionFisica}" MaxLength="120" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Antigüedad mínima exigida en meses (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AntiguedadMinimaMesesTexto}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Máximo créditos simultáneos (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MaxCreditosSimultaneosTexto}" />
-                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding Destino}" MaxLength="300" PlaceholderText="Destino del crédito" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Presentar solicitud"
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Destino del crédito *" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding Destino}" MaxLength="300" PlaceholderText="Capital de trabajo, vivienda, consumo..." />
+                </StackPanel>
+                <Expander Header="Condiciones opcionales del expediente" HorizontalAlignment="Stretch">
+                  <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12" Margin="0,8,0,0">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Ubicación física del expediente (opcional)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding UbicacionFisica}" MaxLength="120" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Antigüedad mínima exigida en meses (opcional)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding AntiguedadMinimaMesesTexto}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Máximo créditos simultáneos (opcional)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding MaxCreditosSimultaneosTexto}" />
+                    </StackPanel>
+                  </diseno:GrillaCamposAdaptativa>
+                </Expander>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Presentar solicitud"
                         Command="{Binding PresentarSolicitudCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenSolicitudRecibida}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenSolicitudRecibida, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenSolicitudRecibida, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenSolicitudRecibida}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -202,7 +279,7 @@
                   <Button Classes="boton-secundario" Content="Elegir documento" Command="{Binding ElegirDocumentoExpedienteCommand}" />
                   <TextBlock Text="{Binding NombreArchivoAdjunto}" VerticalAlignment="Center" Classes="texto-secundario" />
                 </StackPanel>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Adjuntar al expediente"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Adjuntar al expediente"
                         Command="{Binding AdjuntarDocumentoCommand}" />
               </StackPanel>
             </Border>
@@ -286,10 +363,12 @@
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
 
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar análisis 5C"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar análisis 5C"
                         Command="{Binding AnalizarCapacidadCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenAnalisis}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenAnalisis, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenAnalisis, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenAnalisis}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
             </Border>
 
@@ -297,7 +376,7 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Desistir solicitud de crédito" Classes="encabezado-tarjeta" />
                 <TextBox Text="{Binding MotivoDesistimiento}" MaxLength="400" PlaceholderText="Motivo del desistimiento del socio" />
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Registrar desistimiento"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Registrar desistimiento"
                         Command="{Binding DesistirSolicitudCommand}" />
               </StackPanel>
             </Border>

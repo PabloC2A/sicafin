@@ -116,6 +116,24 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
     }
 
     [RelayCommand]
+    private void FijarMontoDeposito(string? monto)
+    {
+        if (!string.IsNullOrWhiteSpace(monto))
+        {
+            MontoDepositoTexto = monto;
+        }
+    }
+
+    [RelayCommand]
+    private void FijarMontoRetiro(string? monto)
+    {
+        if (!string.IsNullOrWhiteSpace(monto))
+        {
+            MontoRetiroTexto = monto;
+        }
+    }
+
+    [RelayCommand]
     private void PrecargarDesdeSesion()
     {
         var turno = Canal.Operativo.TurnoActivoId ?? string.Empty;

@@ -6,6 +6,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para definir un producto de crédito.</summary>
+public sealed record FormularioDefinirProductoCredito(PantallaProductosCreditoViewModel Pantalla);
+
 /// <summary>Definición y ciclo de vida de productos de crédito y segmentos (D12 / CU-D12.1).</summary>
 public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -158,6 +161,15 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
     }
 
     [RelayCommand]
+    private void AbrirDefinirProducto()
+    {
+        if (PuedeEditar)
+        {
+            AbrirDrawerFlotante(new FormularioDefinirProductoCredito(this));
+        }
+    }
+
+    [RelayCommand]
     private async Task DefinirProductoAsync(CancellationToken ct)
     {
         if (!PuedeEditar)
@@ -267,7 +279,11 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
                 return Cliente.DefinirProductoCreditoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
             },
             static r => r.Exito && r.Producto is not null ? null : ErrorPorDefecto(r.Error, "No se pudo definir el producto de crédito."),
-            r => GuardarProducto(r.Producto, "Producto de crédito definido."),
+            r =>
+            {
+                CerrarFormularioFlotanteAlExito();
+                GuardarProducto(r.Producto, "Producto de crédito definido.");
+            },
             ct);
     }
 

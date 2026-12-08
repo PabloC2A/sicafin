@@ -16,7 +16,7 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
         {
             "Institución" or "Organización" or "Gobierno" => MaterialIconKind.OfficeBuildingOutline,
             "Caja y ventanilla" => MaterialIconKind.CashRegister,
-            "Créditos" => MaterialIconKind.FileDocumentOutline,
+            "Créditos" => MaterialIconKind.CreditCardOutline,
             "Contabilidad" or "Registro y cierre" => MaterialIconKind.BookSearchOutline,
             "Tesorería" => MaterialIconKind.BankOutline,
             "Riesgo de cartera" or "Cumplimiento" or "Privacidad y seguridad" => MaterialIconKind.ShieldCheckOutline,
@@ -117,9 +117,9 @@ public sealed partial class MainWindowViewModel
     {
         ["Institución"] = "Inicio",
         ["Socios"] = "Institución",
+        ["Créditos"] = "Institución",
         ["Ahorros"] = "Institución",
         ["Caja y ventanilla"] = "Institución",
-        ["Créditos"] = "Institución",
         ["Gobierno"] = "Institución",
         ["Cumplimiento"] = "Institución",
         ["Privacidad y seguridad"] = "Institución",

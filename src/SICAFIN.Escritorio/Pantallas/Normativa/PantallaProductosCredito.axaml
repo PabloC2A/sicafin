@@ -14,8 +14,12 @@
                                RutaNavegacion="Inicio › Administración › Productos › Productos de crédito"
                                Subtitulo="Define, activa, suspende o retira productos de crédito con su segmento y evaluación de riesgo.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Definir producto"
+                    Command="{Binding AbrirDefinirProductoCommand}" IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
@@ -34,56 +38,6 @@
                   <Button Classes="boton-secundario" Content="Consultar productos" Command="{Binding ConsultarProductosCommand}" />
                 </WrapPanel>
                 <tablas:TablaTexto DataContext="{Binding TablaProductos}" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </TabItem>
-
-        <TabItem Header="Definir producto">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Condiciones financieras del producto" Classes="encabezado-tarjeta" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Código *" Texto="{Binding Codigo}" />
-                  <form:CampoTexto Etiqueta="Nombre *" Texto="{Binding Nombre}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Método de amortización *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding MetodosAmortizacion}" SelectedItem="{Binding Metodo}" HorizontalAlignment="Stretch" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Tasa nominal anual (%) *" Texto="{Binding TasaNominalTexto}" Marcador="14.50" />
-                  <form:CampoTexto Etiqueta="Monto mínimo (USD) *" Texto="{Binding MontoMinimoTexto}" Marcador="100.00" />
-                  <form:CampoTexto Etiqueta="Monto máximo (USD) *" Texto="{Binding MontoMaximoTexto}" Marcador="5000.00" />
-                  <form:CampoTexto Etiqueta="Plazo máximo (meses) *" Texto="{Binding PlazoMaxMesesTexto}" />
-                  <form:CampoTexto Etiqueta="% encaje requerido" Texto="{Binding PctEncajeTexto}" />
-                  <form:CampoTexto Etiqueta="Garantes requeridos" Texto="{Binding GarantesRequeridosTexto}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="UUID de resolución *" Texto="{Binding ResolucionId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID segmento existente" Texto="{Binding SegmentoId}" LongitudMaxima="36" />
-                </diseno:GrillaCamposAdaptativa>
-                <CheckBox Content="Crear segmento nuevo en este mismo paso" IsChecked="{Binding UsarNuevoSegmento}" />
-                <Border Classes="tarjeta" IsVisible="{Binding UsarNuevoSegmento}">
-                  <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                    <form:CampoTexto Etiqueta="Código segmento *" Texto="{Binding NuevoSegmentoCodigo}" />
-                    <form:CampoTexto Etiqueta="Nombre segmento *" Texto="{Binding NuevoSegmentoNombre}" />
-                    <form:CampoTexto Etiqueta="Tasa efectiva máxima (%)" Texto="{Binding NuevoSegmentoTasaMaxTexto}" />
-                    <form:CampoTexto Etiqueta="UUID norma respaldo *" Texto="{Binding NuevoSegmentoNormaId}" LongitudMaxima="36" />
-                    <StackPanel Spacing="4">
-                      <TextBlock Text="Segmento vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                      <form:CampoFecha SelectedDate="{Binding NuevoSegmentoDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Segmento vigente desde" />
-                    </StackPanel>
-                  </diseno:GrillaCamposAdaptativa>
-                </Border>
-                <form:CampoTexto Etiqueta="Perfiles de sujeto (opcional)" Texto="{Binding PerfilesTexto}" Multilinea="True"
-                                 Ayuda="edad_min|edad_max|actividades|genero|ingreso_min_usd" />
-                <form:CampoTexto Etiqueta="Requisitos documentales (opcional)" Texto="{Binding RequisitosDocTexto}" Multilinea="True"
-                                 Ayuda="documento|SI/NO|aplica_garante_SI_NO" />
-                <CheckBox Content="Activar inmediatamente al definir" IsChecked="{Binding ActivarAlDefinir}" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Definir producto de crédito"
-                        Command="{Binding DefinirProductoCommand}" />
               </StackPanel>
             </Border>
           </StackPanel>

@@ -7,6 +7,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para mantener la división territorial INEC o tipos de relación.</summary>
+public sealed record FormularioDivisionTerritorial(PantallaDivisionTerritorialViewModel Pantalla);
+
 /// <summary>Mantenimiento de división territorial INEC y tipos de relación entre personas (D13 / CU-D13.6).</summary>
 public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -92,6 +95,15 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     public bool EsCanton => TipoElemento == "CANTON";
     public bool EsParroquia => TipoElemento == "PARROQUIA";
     public bool EsTipoRelacion => TipoElemento == "TIPO_RELACION";
+
+    [RelayCommand]
+    private void AbrirFormularioElemento()
+    {
+        if (PuedeEditar)
+        {
+            AbrirDrawerFlotante(new FormularioDivisionTerritorial(this));
+        }
+    }
 
     [RelayCommand]
     private Task ListarCatalogosAsync(CancellationToken ct) =>
@@ -210,6 +222,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             r =>
             {
                 ResumenElemento = $"Actualizado {r.Tabla} · Registro {r.RegistroId}.";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Registro territorial o de relación guardado.");
             },
             ct);

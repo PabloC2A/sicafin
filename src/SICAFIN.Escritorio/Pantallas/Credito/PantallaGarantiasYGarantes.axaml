@@ -15,8 +15,12 @@
                                RutaNavegacion="Inicio › Institución › Créditos › Garantías y garantes"
                                Subtitulo="Registra y revalúa garantías reales, vincula garantes solidarios con bloqueo de ahorro y libera garantías al cancelar.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Registrar garantía real"
+                    Command="{Binding AbrirRegistrarGarantiaRealCommand}" IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
@@ -24,67 +28,16 @@
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding ResumenGarantia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding ResumenGarantia}" TextWrapping="Wrap" />
+      </Border>
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Garantías reales">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
               <TextBlock Text="Dependencia de consulta: D6 aún no expone un listado de garantías por crédito; aquí se registran y revalúan garantías reales conservando el historial de esta sesión."
                          TextWrapping="Wrap" />
-            </Border>
-
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar garantía real" Classes="encabezado-tarjeta" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del crédito" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CreditoGarantiaId}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de garantía" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposGarantiaReal}" SelectedItem="{Binding TipoGarantiaActual}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaGarantiasYGarantesViewModel+OpcionTipoGarantia}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Número de registro" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NumeroRegistro}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de persona propietaria" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PersonaPropietariaId}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Valor de avalúo (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ValorAvaluoTexto}" PlaceholderText="0.00" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Valor de realización (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ValorRealizacionTexto}" PlaceholderText="0.00" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Valor cubierto (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ValorCubiertoTexto}" PlaceholderText="0.00" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha de avalúo (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaAvaluo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de avalúo" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Perito valuador" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding Perito}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="UUID garantía existente (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding GarantiaExistenteId}" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding DescripcionGarantia}" MaxLength="400" PlaceholderText="Descripción detallada del bien en garantía" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar garantía real"
-                        Command="{Binding RegistrarGarantiaRealCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenGarantia}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenGarantia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              </StackPanel>
             </Border>
 
             <Border Classes="tarjeta">
@@ -126,7 +79,10 @@
                 </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Creditos" Titulo="Sin garantías en esta sesión"
                                   Mensaje="Registre una garantía real para conservar su identificador y revaluarla desde esta vista."
-                                  MostrarAccion="False" IsVisible="{Binding PaginadorGarantias.Vacio}" />
+                                  TextoAccion="Registrar garantía real"
+                                  ComandoAccion="{Binding AbrirRegistrarGarantiaRealCommand}"
+                                  MostrarAccion="True"
+                                  IsVisible="{Binding PaginadorGarantias.Vacio}" />
               </StackPanel>
             </Border>
 
@@ -155,7 +111,7 @@
                     <TextBox Text="{Binding NuevoPerito}" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Revaluar garantía"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Revaluar garantía"
                         Command="{Binding RevaluarGarantiaRealCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenRevaluo}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenRevaluo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -188,7 +144,7 @@
                     <TextBox Text="{Binding PctBloqueoTexto}" PlaceholderText="10.00" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar garante y bloquear ahorro"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar garante y bloquear ahorro"
                         Command="{Binding RegistrarGaranteCreditoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenGarante}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenGarante, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -242,7 +198,7 @@
                   <TextBlock Text="UUID del crédito cancelado" Classes="etiqueta-campo" />
                   <TextBox Text="{Binding CreditoLiberacionId}" />
                 </StackPanel>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Liberar garantías del crédito"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Liberar garantías del crédito"
                         Command="{Binding LiberarGarantiasCreditoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenLiberacion}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenLiberacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

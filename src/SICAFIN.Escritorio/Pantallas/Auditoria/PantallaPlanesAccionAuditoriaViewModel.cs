@@ -7,6 +7,12 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario modal para comprometer un plan de acción sobre un hallazgo.</summary>
+public sealed record FormularioComprometerPlan(PantallaPlanesAccionAuditoriaViewModel Pantalla);
+
+/// <summary>Formulario modal para registrar seguimiento de un plan de acción.</summary>
+public sealed record FormularioSeguimientoPlan(PantallaPlanesAccionAuditoriaViewModel Pantalla);
+
 /// <summary>Compromiso y seguimiento de planes de acción sobre hallazgos de auditoría (D14 / CU-D14.2).</summary>
 public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
@@ -40,6 +46,24 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     [ObservableProperty] public partial string Avance { get; set; } = string.Empty;
     [ObservableProperty] public partial string EvidenciaArchivoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenSeguimiento { get; private set; } = string.Empty;
+
+    [RelayCommand]
+    private void AbrirComprometerPlan()
+    {
+        if (PuedeEditar)
+        {
+            AbrirModalFlotante(new FormularioComprometerPlan(this));
+        }
+    }
+
+    [RelayCommand]
+    private void AbrirRegistrarSeguimiento()
+    {
+        if (PuedeEditar)
+        {
+            AbrirModalFlotante(new FormularioSeguimientoPlan(this));
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -123,6 +147,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
                 Canal.Operativo.UltimoPlanAccionAuditoriaId = r.Plan.PlanAccionId;
                 ConsultaPlanId = SeguimientoPlanId = r.Plan.PlanAccionId;
                 ResumenPlan = $"Plan {r.Plan.PlanAccionId} · Estado {r.Plan.Estado} · Compromiso {FechaVisible.Formatear(r.Plan.FechaCompromiso)}.";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Plan de acción comprometido.");
             },
             ct);
@@ -165,6 +190,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
             {
                 Canal.Operativo.UltimoPlanAccionAuditoriaId = r.Seguimiento.PlanAccionId;
                 ResumenSeguimiento = $"Seguimiento {r.Seguimiento.SeguimientoId} · Nuevo estado del plan: {r.Seguimiento.EstadoPlan}.";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Seguimiento registrado.");
             },
             ct);

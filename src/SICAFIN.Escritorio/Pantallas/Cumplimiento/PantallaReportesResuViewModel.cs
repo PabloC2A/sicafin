@@ -8,6 +8,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario modal para generar un reporte RESU local por período contable.</summary>
+public sealed record FormularioGenerarResu(PantallaReportesResuViewModel Pantalla);
+
 /// <summary>Generación local de RESU / NO RESU y constancia manual de envío (D11 / CU-D11.4).</summary>
 public sealed partial class PantallaReportesResuViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -60,6 +63,15 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
 
     /// <summary>Indica si existe un archivo RESU / NO RESU generado disponible para guardar.</summary>
     public bool TieneArchivoLocal => _contenidoArchivo.Length > 0;
+
+    [RelayCommand]
+    private void AbrirGenerarResu()
+    {
+        if (PuedeEscribir)
+        {
+            AbrirModalFlotante(new FormularioGenerarResu(this));
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -141,6 +153,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
                     FormatosOperativos.FormatearDolares(l.Valor?.Centavos ?? 0),
                     FormatosOperativos.FormatearDolares(l.UmbralAplicado?.Centavos ?? 0))));
                 ResumenResu = $"Emisión {r.ReporteEmitidoId} · {(r.EsNoResu ? "NO RESU" : "RESU")} v{r.Version} · {r.Registros} registro(s) · Total {FormatosOperativos.FormatearDolares(r.TotalReportado?.Centavos ?? 0)} · SHA-256 {r.Sha256Archivo}.";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Reporte RESU generado localmente.");
             },
             ct);

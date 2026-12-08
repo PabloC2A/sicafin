@@ -14,8 +14,12 @@
                                RutaNavegacion="Inicio › Administración › Productos › Manual de crédito"
                                Subtitulo="Consulta las versiones vigentes y registra nuevas versiones aprobadas del manual de crédito.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Versionar manual"
+                    Command="{Binding AbrirVersionarManualCommand}" IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
@@ -23,84 +27,37 @@
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-      <TabControl>
-        <TabItem Header="Versión vigente e historial">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Consultar manual de crédito" Classes="encabezado-tarjeta" />
-                <form:CampoBusqueda TextoBusqueda="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" LongitudMaxima="10"
-                                    MarcadorPosicion="Fecha referencia DD/MM/AAAA (opcional)"
-                                    MostrarBotonLimpiar="False"
-                                    ComandoBuscar="{Binding ConsultarManualCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenManual}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenManual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              </StackPanel>
-            </Border>
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Niveles de aprobación" Classes="encabezado-tarjeta" />
-                <tablas:TablaTexto DataContext="{Binding TablaNiveles}" />
-              </StackPanel>
-            </Border>
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Requisitos documentales" Classes="encabezado-tarjeta" />
-                <tablas:TablaTexto DataContext="{Binding TablaRequisitos}" />
-              </StackPanel>
-            </Border>
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Historial de versiones" Classes="encabezado-tarjeta" />
-                <tablas:TablaTexto DataContext="{Binding TablaHistorial}" />
-              </StackPanel>
-            </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Consultar manual de crédito" Classes="encabezado-tarjeta" />
+            <form:CampoBusqueda TextoBusqueda="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" LongitudMaxima="10"
+                                MarcadorPosicion="Fecha referencia DD/MM/AAAA (opcional)"
+                                MostrarBotonLimpiar="False"
+                                ComandoBuscar="{Binding ConsultarManualCommand}" />
+            <SelectableTextBlock Text="{Binding ResumenManual}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenManual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
-        </TabItem>
-
-        <TabItem Header="Versionar manual">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar nueva versión aprobada" Classes="encabezado-tarjeta" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID resolución aprobatoria *" Texto="{Binding ResolucionAprobacionId}" LongitudMaxima="36" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Última revisión (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaUltimaRevision, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Última revisión" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha envío SEPS (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaEnvioSeps, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha envío SEPS" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="UUID archivo existente (si no adjunta)" Texto="{Binding ArchivoId}" LongitudMaxima="36" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Clasificación del archivo adjunto" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding ClasificacionesArchivo}" SelectedItem="{Binding ClasificacionArchivo}" HorizontalAlignment="Stretch" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <WrapPanel>
-                  <Button Classes="boton-secundario" Content="Elegir archivo del manual" Command="{Binding ElegirArchivoManualCommand}" Margin="0,0,8,4" />
-                  <Button Classes="boton-secundario" Content="Quitar archivo" Command="{Binding QuitarArchivoManualCommand}" Margin="0,0,0,4"
-                          IsVisible="{Binding NombreArchivoCargado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                </WrapPanel>
-                <SelectableTextBlock Text="{Binding NombreArchivoCargado}" TextWrapping="Wrap"
-                                     IsVisible="{Binding NombreArchivoCargado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <form:CampoTexto Etiqueta="Niveles de aprobación (opcional)" Texto="{Binding NivelesTexto}" Multilinea="True"
-                                 Ayuda="monto_desde_usd|monto_hasta_usd|BAJO/MEDIO/ALTO|organo_uuid|firmas" />
-                <form:CampoTexto Etiqueta="Requisitos documentales (opcional)" Texto="{Binding RequisitosTexto}" Multilinea="True"
-                                 Ayuda="producto_uuid|documento|SI/NO|aplica_garante_SI_NO" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Versionar manual"
-                        Command="{Binding VersionarManualCommand}" />
-              </StackPanel>
-            </Border>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Niveles de aprobación" Classes="encabezado-tarjeta" />
+            <tablas:TablaTexto DataContext="{Binding TablaNiveles}" />
           </StackPanel>
-        </TabItem>
-      </TabControl>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Requisitos documentales" Classes="encabezado-tarjeta" />
+            <tablas:TablaTexto DataContext="{Binding TablaRequisitos}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Historial de versiones" Classes="encabezado-tarjeta" />
+            <tablas:TablaTexto DataContext="{Binding TablaHistorial}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

@@ -9,6 +9,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para aplicar una orden judicial o retención UAFE sobre una cuenta.</summary>
+public sealed record FormularioAplicarBloqueoCuenta(PantallaBloqueosCuentaViewModel Pantalla);
+
 /// <summary>Fila de bloqueo judicial o retención UAFE consultada sobre una cuenta.</summary>
 public sealed record FilaBloqueoTabla(
     string BloqueoId,
@@ -91,6 +94,15 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
             },
             "No se pudo leer el oficio seleccionado.",
             ct);
+
+    [RelayCommand]
+    private void AbrirAplicarOrden()
+    {
+        if (PuedeEditar)
+        {
+            AbrirDrawerFlotante(new FormularioAplicarBloqueoCuenta(this));
+        }
+    }
 
     [RelayCommand]
     private Task ElegirOficioAsync(CancellationToken ct) =>
@@ -395,6 +407,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
             r =>
             {
                 BloqueoId = r.Bloqueo!.BloqueoId;
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, formatearExito(r.Bloqueo));
             },
             ct);

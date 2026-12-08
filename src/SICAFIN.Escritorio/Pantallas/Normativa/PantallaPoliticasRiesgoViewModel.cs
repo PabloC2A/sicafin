@@ -7,6 +7,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para fijar políticas de riesgo o cumplimiento.</summary>
+public sealed record FormularioFijarPoliticaRiesgo(PantallaPoliticasRiesgoViewModel Pantalla);
+
 /// <summary>Bandas de calificación, políticas de provisión y reglas de cumplimiento normativo (D12 / CU-D12.6).</summary>
 public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -96,6 +99,15 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
     public bool EsBanda => TipoElemento == "BANDA_CALIFICACION";
     public bool EsProvision => TipoElemento == "POLITICA_PROVISION";
     public bool EsRegla => TipoElemento == "REGLA_CUMPLIMIENTO";
+
+    [RelayCommand]
+    private void AbrirFijarPolitica()
+    {
+        if (PuedeEditar)
+        {
+            AbrirDrawerFlotante(new FormularioFijarPoliticaRiesgo(this));
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -300,6 +312,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
                 }
 
                 ResumenPolitica = $"Elemento registrado: {r.Politica.TipoElemento}.";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Política de riesgo o cumplimiento fijada.");
             },
             ct);

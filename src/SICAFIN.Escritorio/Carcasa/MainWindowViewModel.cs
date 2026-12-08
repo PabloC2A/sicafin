@@ -1,5 +1,6 @@
 ﻿using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -69,6 +70,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(CatalogosActiva))]
     [NotifyPropertyChangedFor(nameof(TiposActiva))]
     [NotifyPropertyChangedFor(nameof(ConfirmacionCreditoActiva))]
+    [NotifyPropertyChangedFor(nameof(FormularioFlotanteActivo))]
     public partial IPantalla? PantallaActiva { get; set; }
 
     /// <summary>Pantalla de suplencias cuyo diálogo puede ocupar la ventana completa.</summary>
@@ -87,6 +89,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Pantalla operativa activa que requiere confirmación modal antes de enviar.</summary>
     public IConfirmacionOperacion? ConfirmacionCreditoActiva => PantallaActiva as IConfirmacionOperacion;
+
+    /// <summary>Pantalla activa que expone un modal o panel lateral compartido sobre la carcasa.</summary>
+    public IPantallaConFormularioFlotante? FormularioFlotanteActivo => PantallaActiva as IPantallaConFormularioFlotante;
 
     /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>
     [ObservableProperty]
@@ -113,9 +118,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     partial void OnPantallaActivaChanging(IPantalla? value)
     {
-        if (!ReferenceEquals(PantallaActiva, value) && PantallaActiva is PantallaConConfirmacionViewModel confirmacion)
+        if (!ReferenceEquals(PantallaActiva, value))
         {
-            confirmacion.CancelarConfirmacion();
+            if (PantallaActiva is PantallaConConfirmacionViewModel confirmacion)
+            {
+                confirmacion.CancelarConfirmacion();
+            }
+
+            if (PantallaActiva is IPantallaConFormularioFlotante { MostrarFormularioFlotante: true } flotante
+                && flotante.CerrarFormularioFlotanteCommand.CanExecute(null))
+            {
+                flotante.CerrarFormularioFlotanteCommand.Execute(null);
+            }
         }
     }
 

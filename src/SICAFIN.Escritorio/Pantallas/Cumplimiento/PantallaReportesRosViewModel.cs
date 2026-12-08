@@ -9,6 +9,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para generar un expediente ROS local.</summary>
+public sealed record FormularioGenerarRos(PantallaReportesRosViewModel Pantalla);
+
 /// <summary>Generación local del expediente ROS y registro de constancia manual ante la UAFE (D11 / CU-D11.3).</summary>
 public sealed partial class PantallaReportesRosViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -67,6 +70,15 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
 
     /// <summary>Indica si existe un expediente ROS generado disponible para guardar en disco.</summary>
     public bool TieneArchivoLocal => _contenidoExpediente.Length > 0;
+
+    [RelayCommand]
+    private void AbrirGenerarRos()
+    {
+        if (PuedeEscribir)
+        {
+            AbrirDrawerFlotante(new FormularioGenerarRos(this));
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -163,6 +175,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
                 _nombreSugerido = string.IsNullOrWhiteSpace(r.NombreArchivoSugerido) ? $"ros-{r.RosId}.txt" : r.NombreArchivoSugerido;
                 _contenidoExpediente = r.ContenidoExpediente ?? string.Empty;
                 ResumenRos = $"ROS {r.RosId} generado · Límite de envío {FechaVisible.Formatear(r.FechaLimiteEnvio)} ({r.PlazoRosDiasTermino} días término) · Archivo {_nombreSugerido} · SHA-256 {r.Sha256Archivo}.";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Expediente ROS generado localmente.");
             },
             ct);

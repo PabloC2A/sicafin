@@ -8,6 +8,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para registrar normas y obligaciones normativas.</summary>
+public sealed record FormularioRegistrarNorma(PantallaNormasYAlertasViewModel Pantalla);
+
 /// <summary>Registro de normas, derogación de artículos y gestión de alertas de cumplimiento (D12 / CU-D12.7 y CU-D12.8).</summary>
 public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -101,6 +104,15 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
     [ObservableProperty] public partial string EvidenciaArchivoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string JustificacionCierre { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenNormasAlertas { get; private set; } = string.Empty;
+
+    [RelayCommand]
+    private void AbrirRegistrarNorma()
+    {
+        if (PuedeEditar)
+        {
+            AbrirDrawerFlotante(new FormularioRegistrarNorma(this));
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -240,6 +252,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
                 }
 
                 ResumenNormasAlertas = $"Norma {r.Norma.Numero} ({r.Norma.NormaId}) · {r.Articulos.Count} artículo(s) · {r.Obligaciones.Count} obligación(es).";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Norma y obligaciones registradas.");
             },
             ct);

@@ -7,6 +7,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario modal para registrar una solicitud de derechos LOPDP.</summary>
+public sealed record FormularioDerechoTitular(PantallaDerechosTitularViewModel Pantalla);
+
 /// <summary>Atención de derechos del titular LOPDP y exportación estructurada de portabilidad (D13 / CU-D13.7).</summary>
 public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -96,6 +99,15 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     public bool TieneArchivoExportado => _bytesExportados.Length > 0;
 
     [RelayCommand]
+    private void AbrirRegistrarSolicitud()
+    {
+        if (PuedeEditar)
+        {
+            AbrirModalFlotante(new FormularioDerechoTitular(this));
+        }
+    }
+
+    [RelayCommand]
     private void PrecargarDesdeSesion()
     {
         var op = Canal.Operativo;
@@ -177,6 +189,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
                 var s = r.Solicitud;
                 Canal.Operativo.UltimaSolicitudDerechoId = s.SolicitudDerechoId;
                 SolicitudDerechoId = RespSolicitudDerechoId = ExpSolicitudDerechoId = s.SolicitudDerechoId;
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito($"Solicitud {s.SolicitudDerechoId} registrada. Fecha límite LOPDP: {FechaVisible.Formatear(s.FechaLimite)}.");
             },
             ct);

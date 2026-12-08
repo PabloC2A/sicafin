@@ -14,8 +14,12 @@
                                RutaNavegacion="Inicio › Institución › Cumplimiento › Reportes ROS"
                                Subtitulo="Genera el expediente ROS local y registra la constancia manual de envío ante la UAFE.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+            <Button Classes="boton-primario" Content="Generar ROS"
+                    Command="{Binding AbrirGenerarRosCommand}" IsEnabled="{Binding PuedeEscribir}" />
+          </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
@@ -30,6 +34,16 @@
       <TabControl>
         <TabItem Header="Consultar reportes ROS">
           <StackPanel Margin="0,12,0,0" Spacing="16">
+            <Border Classes="tarjeta"
+                    IsVisible="{Binding ResumenRos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Último expediente ROS generado" Classes="encabezado-tarjeta" />
+                <SelectableTextBlock Text="{Binding ResumenRos}" TextWrapping="Wrap" />
+                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Guardar expediente local"
+                        Command="{Binding GuardarExpedienteCommand}"
+                        IsVisible="{Binding TieneArchivoLocal}" />
+              </StackPanel>
+            </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Reportes ROS registrados" Classes="encabezado-tarjeta" />
@@ -42,37 +56,6 @@
                           Command="{Binding ConsultarRosCommand}" />
                 </diseno:GrillaCamposAdaptativa>
                 <tablas:TablaTexto DataContext="{Binding TablaRos}" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </TabItem>
-
-        <TabItem Header="Generar ROS">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Generar expediente ROS local" Classes="encabezado-tarjeta" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID alerta de lavado (opcional)" Texto="{Binding AlertaLavadoId}" LongitudMaxima="36" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha conocimiento (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaConocimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha conocimiento" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="UUID sesión comité (opcional)" Texto="{Binding SesionComiteId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID reporte emitido (opcional)" Texto="{Binding ReporteEmitidoId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID contraparte (opcional)" Texto="{Binding ContraparteId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID señal de alerta (opcional)" Texto="{Binding SenalId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Monto manual (USD, opcional)" Texto="{Binding MontoManualTexto}" Marcador="0.00" />
-                </diseno:GrillaCamposAdaptativa>
-                <form:CampoTexto Etiqueta="Motivo manual" Texto="{Binding MotivoManual}" />
-                <form:CampoTexto Etiqueta="Análisis manual" Texto="{Binding AnalisisManual}" Multilinea="True" />
-                <WrapPanel>
-                  <Button Classes="boton-primario" Content="Generar ROS local" Command="{Binding ReportarRosCommand}" Margin="0,0,8,4" />
-                  <Button Classes="boton-secundario" Content="Guardar expediente local" Command="{Binding GuardarExpedienteCommand}"
-                          IsVisible="{Binding TieneArchivoLocal}" Margin="0,0,0,4" />
-                </WrapPanel>
-                <SelectableTextBlock Text="{Binding ResumenRos}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenRos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Border>
           </StackPanel>

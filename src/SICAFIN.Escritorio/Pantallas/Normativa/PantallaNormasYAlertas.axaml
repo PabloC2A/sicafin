@@ -14,14 +14,22 @@
                                RutaNavegacion="Inicio › Administración › Sistema › Normas y alertas de cumplimiento"
                                Subtitulo="Registra normas y obligaciones de reporte, deroga artículos y gestiona alertas de cumplimiento.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Registrar norma"
+                    Command="{Binding AbrirRegistrarNormaCommand}" IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
       <Border Classes="resumen-operacion"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding ResumenNormasAlertas, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding ResumenNormasAlertas}" TextWrapping="Wrap" />
       </Border>
       <TabControl>
         <TabItem Header="Normas y artículos">
@@ -72,51 +80,6 @@
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Derogar artículo"
                         Command="{Binding SolicitarDerogacionCommand}" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </TabItem>
-
-        <TabItem Header="Registrar norma">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar norma y obligaciones" Classes="encabezado-tarjeta" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID ente regulador *" Texto="{Binding EnteId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Nivel jerárquico (1-10) *" Texto="{Binding NivelJerarquicoTexto}" />
-                  <form:CampoTexto Etiqueta="Tipo de norma *" Texto="{Binding TipoNorma}" />
-                  <form:CampoTexto Etiqueta="UUID norma superior (opcional)" Texto="{Binding NormaSuperiorId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Ubicación codificación" Texto="{Binding UbicacionCodificacion}" />
-                  <form:CampoTexto Etiqueta="Número *" Texto="{Binding NumeroNorma}" />
-                  <form:CampoTexto Etiqueta="Título *" Texto="{Binding TituloNorma}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Expedición (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaExpedicion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Expedición" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Vigente hasta (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding VigenteHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Registro Oficial" Texto="{Binding RegistroOficial}" />
-                  <form:CampoTexto Etiqueta="URL fuente" Texto="{Binding UrlFuente}" />
-                </diseno:GrillaCamposAdaptativa>
-                <form:CampoTexto Etiqueta="Artículos (opcional)" Texto="{Binding ArticulosTexto}" Multilinea="True"
-                                 Ayuda="numero|texto_resumen|EXPRESO_CAJAS" />
-                <form:CampoTexto Etiqueta="Derogaciones (opcional)" Texto="{Binding DerogacionesTexto}" Multilinea="True"
-                                 Ayuda="articulo_uuid|AAAA-MM-DD" />
-                <form:CampoTexto Etiqueta="Conflictos normativos (opcional)" Texto="{Binding ConflictosTexto}" Multilinea="True"
-                                 Ayuda="norma_a_uuid|norma_b_uuid|materia|JERARQUIA|norma_prevalece_uuid|fundamento|AAAA-MM-DD|analizado_por" />
-                <form:CampoTexto Etiqueta="Obligaciones de reporte (opcional)" Texto="{Binding ObligacionesTexto}" Multilinea="True"
-                                 Ayuda="ente_uuid|estructura_uuid|codigo|MENSUAL|dia_limite|plazo_dias|XML" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar norma"
-                        Command="{Binding RegistrarNormaCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenNormasAlertas}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenNormasAlertas, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Border>
           </StackPanel>

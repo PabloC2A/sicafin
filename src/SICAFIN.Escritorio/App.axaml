@@ -202,5 +202,56 @@
     <DataTemplate DataType="pan:PantallaOperacionTecnicaViewModel">
       <pan:PantallaOperacionTecnica />
     </DataTemplate>
+    <DataTemplate DataType="pan:FormularioDerechoTitular">
+      <pan:DialogoRegistrarDerechoTitular />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioComprometerPlan">
+      <pan:DialogoComprometerPlanAuditoria />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioSeguimientoPlan">
+      <pan:DialogoRegistrarSeguimientoPlan />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioGenerarResu">
+      <pan:DialogoGenerarResu />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioRegistrarIncidente">
+      <pan:PanelRegistrarIncidente />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioDivisionTerritorial">
+      <pan:PanelDivisionTerritorial />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioPosesionarDignatario">
+      <pan:PanelPosesionarDignatario />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioRegistrarNorma">
+      <pan:PanelRegistrarNorma />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioDefinirProductoCredito">
+      <pan:PanelDefinirProductoCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioFijarPoliticaRiesgo">
+      <pan:PanelFijarPoliticaRiesgo />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioVersionarManualCredito">
+      <pan:PanelVersionarManualCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioRegistrarInversion">
+      <pan:PanelRegistrarInversion />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioGenerarRos">
+      <pan:PanelGenerarRos />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioRegistrarGarantiaReal">
+      <pan:PanelRegistrarGarantiaReal />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioRegistrarGestionCobranza">
+      <pan:PanelRegistrarGestionCobranza />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioAbrirCuentaAhorro">
+      <pan:DialogoAbrirCuentaAhorro />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioAplicarBloqueoCuenta">
+      <pan:PanelAplicarBloqueoCuenta />
+    </DataTemplate>
   </Application.DataTemplates>
 </Application>

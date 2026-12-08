@@ -1,6 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
@@ -12,12 +11,17 @@
       <diseno:EncabezadoPagina
                                Titulo="Bloqueos y medidas sobre cuentas"
                                RutaNavegacion="Inicio › Institución › Ahorros › Bloqueos y medidas sobre cuentas"
-                               Subtitulo="Consulta bloqueos judiciales o UAFE por cuenta y aplica, ratifica, levanta o traslada fondos al BCE." />
+                               Subtitulo="Consulta bloqueos judiciales o UAFE por cuenta y aplica, ratifica, levanta o traslada fondos al BCE.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-primario" Content="Aplicar orden"
+                  Command="{Binding AbrirAplicarOrdenCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-    <Border Classes="banner-informativo"
-            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-    </Border>
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaCuenta, Mode=TwoWay}"
                              MarcadorBusqueda="Número de cuenta o UUID de cuenta de ahorro"
@@ -26,8 +30,10 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Bloqueos consultados" Classes="encabezado-tarjeta" />
-            <SelectableTextBlock Text="{Binding ResumenCuenta}" TextWrapping="Wrap"
-                                 IsVisible="{Binding ResumenCuenta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Border Classes="resumen-operacion"
+                    IsVisible="{Binding ResumenCuenta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <SelectableTextBlock Text="{Binding ResumenCuenta}" TextWrapping="Wrap" />
+            </Border>
             <tablas:TablaEstandar AnchoMinimoContenido="860" IsVisible="{Binding !PaginadorBloqueos.Vacio}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="120,130,110,110,110,120,*" ColumnSpacing="10">
@@ -65,44 +71,21 @@
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
             <prim:EstadoVacio Icono="Seguridad" Titulo="Sin bloqueos mostrados"
-                              Mensaje="Consulte una cuenta para inspeccionar retenciones o medidas vigentes."
-                              MostrarAccion="False" IsVisible="{Binding PaginadorBloqueos.Vacio}" />
+                              Mensaje="Consulte una cuenta para inspeccionar retenciones o medidas vigentes, o aplique una nueva orden."
+                              TextoAccion="Aplicar orden"
+                              ComandoAccion="{Binding AbrirAplicarOrdenCommand}"
+                              MostrarAccion="True"
+                              IsVisible="{Binding PaginadorBloqueos.Vacio}" />
           </StackPanel>
         </Border>
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Gestión de órdenes judiciales y UAFE" Classes="encabezado-tarjeta" />
-            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Cuenta destino (número o UUID)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding CuentaDestino}" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Tipo de medida (para aplicar)" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding TiposMedida}" SelectedItem="{Binding TipoMedida}"
-                          HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaBloqueosCuentaViewModel+OpcionBloqueo}" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Monto en USD (si aplica)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Número de orden (para aplicar)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding OrdenNumero}" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Autoridad emisora" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding OrdenAutoridad}" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Fecha y hora de recepción UTC (terminada en Z)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding OrdenRecibidaUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" PlaceholderText="DD/MM/AAAA HH:mm:ssZ" />
-              </StackPanel>
+            <TextBlock Text="Acciones sobre bloqueo seleccionado" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="UUID del bloqueo seleccionado" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding BloqueoId}" />
+                <TextBox Text="{Binding BloqueoId}" MaxLength="36" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Número de oficio (levantar / ratificar / BCE)" Classes="etiqueta-campo" />
@@ -110,7 +93,7 @@
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="UUID de política de retención documental" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding PoliticaRetencionId}" />
+                <TextBox Text="{Binding PoliticaRetencionId}" MaxLength="36" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <StackPanel Orientation="Horizontal" Spacing="12">
@@ -118,10 +101,9 @@
               <TextBlock Text="{Binding NombreOficio}" VerticalAlignment="Center" Classes="texto-secundario" />
             </StackPanel>
             <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
-              <Button Classes="boton-primario" Content="Aplicar orden" Command="{Binding AplicarOrdenCommand}" />
               <Button Classes="boton-secundario" Content="Ratificar UAFE" Command="{Binding RatificarUafeCommand}" />
               <Button Classes="boton-secundario" Content="Levantar orden" Command="{Binding LevantarOrdenCommand}" />
-              <Button Classes="boton-secundario" Content="Trasladar fondos al BCE" Command="{Binding TrasladarFondosBceCommand}" />
+              <Button Classes="boton-primario" Content="Trasladar fondos al BCE" Command="{Binding TrasladarFondosBceCommand}" />
             </WrapPanel>
           </StackPanel>
         </Border>

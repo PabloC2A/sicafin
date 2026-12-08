@@ -10,6 +10,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para registrar una gestión de cobranza sin cargo al socio.</summary>
+public sealed record FormularioRegistrarGestionCobranza(PantallaCobranzaYPrecancelacionViewModel Pantalla);
+
 /// <summary>Fila de cartera vencida retornada por ConsultarMora.</summary>
 public sealed record FilaCreditoMoraTabla(
     string CreditoId,
@@ -188,6 +191,15 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     partial void OnRecalculoActualChanged(string value) => InvalidarSimulacion();
 
     [RelayCommand]
+    private void AbrirRegistrarGestion()
+    {
+        if (PuedeEditar && PuedeGestionarCobranza)
+        {
+            AbrirDrawerFlotante(new FormularioRegistrarGestionCobranza(this));
+        }
+    }
+
+    [RelayCommand]
     private void PrecargarDesdeSesion()
     {
         if (Canal.Operativo.UltimoCreditoId is { Length: > 0 } creditoId)
@@ -346,6 +358,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
                 var g = r.Gestion!;
                 Canal.Operativo.UltimoCreditoId = g.CreditoId;
                 ResumenGestion = $"Gestión {g.GestionId} · Etapa {g.Etapa} · Medio {g.Medio} · Resultado {g.Resultado} · Fecha {FechaVisible.Formatear(g.Fecha)} · Cargo al socio {FormatosOperativos.FormatearDolares(g.CargoCobrado?.Centavos ?? 0)}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, "Gestión de cobranza registrada sin cargo al socio.");
             },
             ct);

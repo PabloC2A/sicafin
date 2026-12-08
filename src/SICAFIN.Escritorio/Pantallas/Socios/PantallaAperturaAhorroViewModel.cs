@@ -8,6 +8,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario modal para abrir una cuenta de ahorro a la vista.</summary>
+public sealed record FormularioAbrirCuentaAhorro(PantallaAperturaAhorroViewModel Pantalla);
+
 /// <summary>Fila de una cuenta de ahorro abierta durante la sesión operativa.</summary>
 public sealed record FilaCuentaAhorroAbierta(
     string CuentaAhorroId,
@@ -27,7 +30,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     public string Titulo => "Apertura de cuenta de ahorro";
 
     /// <inheritdoc />
-    public string Modulo => "Socios";
+    public string Modulo => "Ahorros";
 
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d3.abrir_cuenta_de_ahorro"];
@@ -37,12 +40,43 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     /// <summary>Paginador local de cuentas abiertas en esta sesión (8 filas por hoja).</summary>
     public PaginadorLista<FilaCuentaAhorroAbierta> PaginadorCuentas { get; } = new(8);
 
-    [ObservableProperty] public partial string SocioId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string DepositoInicialTexto { get; set; } = string.Empty;
-    [ObservableProperty] public partial string TurnoId { get; set; } = string.Empty;
+    public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
+    [ObservableProperty] public partial string TipoIdentificacionBusqueda { get; set; } = "Cédula";
+    [ObservableProperty] public partial string IdentificacionBusqueda { get; set; } = string.Empty;
+    [ObservableProperty] public partial SocioRapidoEncontrado? SocioEncontrado { get; private set; }
+    [ObservableProperty] public partial string AvisoBusquedaSocio { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura))]
+    public partial string SocioId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura))]
+    public partial string DepositoInicialTexto { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura))]
+    public partial string TurnoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string DocumentoSoporte { get; set; } = string.Empty;
     [ObservableProperty] public partial FilaCuentaAhorroAbierta? CuentaSeleccionada { get; set; }
     [ObservableProperty] public partial string ResumenApertura { get; private set; } = string.Empty;
+
+    /// <summary>Vista previa legible de la apertura antes de confirmar.</summary>
+    public string ResumenPrevioApertura
+    {
+        get
+        {
+            var titular = SocioEncontrado is { } s
+                ? $"{s.NombreCompleto} ({s.Identificacion})"
+                : string.IsNullOrWhiteSpace(SocioId) ? "Titular sin seleccionar" : SocioId.Trim();
+            var deposito = FormatosOperativos.TryParseCentavos(DepositoInicialTexto, out var centavos, permitirCero: true)
+                ? FormatosOperativos.FormatearDolares(centavos)
+                : "$ 0,00";
+            var caja = string.IsNullOrWhiteSpace(TurnoId) ? "Sin turno indicado" : $"Turno {TurnoId.Trim()}";
+            return $"Titular: {titular} · Depósito inicial: {deposito} · {caja}";
+        }
+    }
 
     partial void OnCuentaSeleccionadaChanged(FilaCuentaAhorroAbierta? value)
     {
@@ -50,6 +84,50 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         {
             Canal.Operativo.UltimaCuentaAhorroId = value.CuentaAhorroId;
             Canal.Operativo.UltimoNumeroCuenta = value.NumeroCuenta;
+        }
+    }
+
+    [RelayCommand]
+    private void AbrirFormularioApertura()
+    {
+        if (PuedeEditar)
+        {
+            PrecargarDesdeSesion();
+            AbrirModalFlotante(new FormularioAbrirCuentaAhorro(this), 640);
+        }
+    }
+
+    [RelayCommand]
+    private async Task BuscarSocioAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal,
+            TipoIdentificacionBusqueda,
+            IdentificacionBusqueda,
+            Plazo(),
+            ct);
+        SocioEncontrado = socio;
+        AvisoBusquedaSocio = aviso ?? string.Empty;
+        if (socio is not null)
+        {
+            SocioId = socio.PersonaId;
+            Canal.Operativo.UltimoSocioId = socio.PersonaId;
+        }
+
+        OnPropertyChanged(nameof(ResumenPrevioApertura));
+    }
+
+    [RelayCommand]
+    private void FijarDepositoInicial(string? monto)
+    {
+        if (!string.IsNullOrWhiteSpace(monto))
+        {
+            DepositoInicialTexto = monto;
         }
     }
 
@@ -135,6 +213,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
                         + (dep.RequiereFormularioLicitud ? " · Requiere formulario de licitud" : string.Empty)
                     : string.Empty;
                 ResumenApertura = $"Cuenta {c.NumeroCuenta} ({c.Estado}) · Saldo {fila.SaldoDisponible}{detalleDeposito}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, r.YaExistia
                     ? $"El socio ya registraba la cuenta {c.NumeroCuenta}."
                     : $"Cuenta de ahorro {c.NumeroCuenta} abierta.");
@@ -146,6 +225,9 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
 
     protected override void LimpiarFormulario()
     {
+        SocioEncontrado = null;
+        AvisoBusquedaSocio = IdentificacionBusqueda = string.Empty;
+        TipoIdentificacionBusqueda = "Cédula";
         SocioId = DepositoInicialTexto = TurnoId = DocumentoSoporte = ResumenApertura = string.Empty;
         CuentaSeleccionada = null;
         _cuentasSesion.Clear();

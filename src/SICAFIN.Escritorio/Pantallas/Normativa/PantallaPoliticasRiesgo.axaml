@@ -14,8 +14,12 @@
                                RutaNavegacion="Inicio › Administración › Sistema › Políticas de riesgo y cumplimiento"
                                Subtitulo="Administra bandas de calificación de cartera, porcentajes de provisión y reglas de control normativo.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Fijar política"
+                    Command="{Binding AbrirFijarPoliticaCommand}" IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
@@ -23,134 +27,51 @@
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-      <TabControl>
-        <TabItem Header="Políticas vigentes">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Filtros de consulta" Classes="encabezado-tarjeta" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de activo" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposActivo}" SelectedItem="{Binding FiltroTipoActivo}" HorizontalAlignment="Stretch" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="UUID segmento (opcional)" Texto="{Binding FiltroSegmentoId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID matriz (opcional)" Texto="{Binding FiltroMatrizId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID grupo caja (opcional)" Texto="{Binding FiltroGrupoId}" LongitudMaxima="36" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha referencia" />
-                  </StackPanel>
-                  <CheckBox VerticalAlignment="Bottom" Content="Solo vigentes" IsChecked="{Binding SoloVigentes}" />
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Consultar políticas"
-                        Command="{Binding ConsultarPoliticasCommand}" />
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding ResumenPolitica, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding ResumenPolitica}" TextWrapping="Wrap" />
+      </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Filtros de consulta" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Tipo de activo" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding TiposActivo}" SelectedItem="{Binding FiltroTipoActivo}" HorizontalAlignment="Stretch" />
               </StackPanel>
-            </Border>
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Bandas de calificación" Classes="encabezado-tarjeta" />
-                <tablas:TablaTexto DataContext="{Binding TablaBandas}" />
+              <form:CampoTexto Etiqueta="UUID segmento (opcional)" Texto="{Binding FiltroSegmentoId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="UUID matriz (opcional)" Texto="{Binding FiltroMatrizId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="UUID grupo caja (opcional)" Texto="{Binding FiltroGrupoId}" LongitudMaxima="36" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Fecha referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha referencia" />
               </StackPanel>
-            </Border>
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Políticas de provisión" Classes="encabezado-tarjeta" />
-                <tablas:TablaTexto DataContext="{Binding TablaProvisiones}" />
-              </StackPanel>
-            </Border>
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Reglas de cumplimiento" Classes="encabezado-tarjeta" />
-                <tablas:TablaTexto DataContext="{Binding TablaReglas}" />
-              </StackPanel>
-            </Border>
+              <CheckBox VerticalAlignment="Bottom" Content="Solo vigentes" IsChecked="{Binding SoloVigentes}" />
+            </diseno:GrillaCamposAdaptativa>
+            <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Consultar políticas"
+                    Command="{Binding ConsultarPoliticasCommand}" />
           </StackPanel>
-        </TabItem>
-
-        <TabItem Header="Fijar política">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar banda, provisión o regla" Classes="encabezado-tarjeta" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de elemento *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposElemento}" SelectedItem="{Binding TipoElemento}" HorizontalAlignment="Stretch" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="UUID de resolución *" Texto="{Binding ResolucionId}" LongitudMaxima="36" />
-                  <CheckBox VerticalAlignment="Bottom" Content="Cerrar versión anterior" IsChecked="{Binding CerrarVersionAnterior}" />
-                </diseno:GrillaCamposAdaptativa>
-
-                <Border Classes="tarjeta" IsVisible="{Binding EsBanda}">
-                  <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                    <form:CampoTexto Etiqueta="UUID artículo normativo *" Texto="{Binding BandaArticuloId}" LongitudMaxima="36" />
-                    <StackPanel Spacing="4">
-                      <TextBlock Text="Tipo activo *" Classes="etiqueta-campo" />
-                      <ComboBox ItemsSource="{Binding TiposActivo}" SelectedItem="{Binding BandaTipoActivo}" HorizontalAlignment="Stretch" />
-                    </StackPanel>
-                    <form:CampoTexto Etiqueta="UUID segmento (CARTERA)" Texto="{Binding BandaSegmentoId}" LongitudMaxima="36" />
-                    <form:CampoTexto Etiqueta="Categoría (A1..E) *" Texto="{Binding BandaCategoria}" />
-                    <StackPanel Spacing="4">
-                      <TextBlock Text="Método *" Classes="etiqueta-campo" />
-                      <ComboBox ItemsSource="{Binding MetodosCalificacion}" SelectedItem="{Binding BandaMetodo}" HorizontalAlignment="Stretch" />
-                    </StackPanel>
-                    <form:CampoTexto Etiqueta="Días desde (opcional)" Texto="{Binding BandaDiasDesdeTexto}" />
-                    <form:CampoTexto Etiqueta="Días hasta (opcional)" Texto="{Binding BandaDiasHastaTexto}" />
-                    <form:CampoTexto Etiqueta="% mínimo *" Texto="{Binding BandaPctMinTexto}" />
-                    <form:CampoTexto Etiqueta="% máximo *" Texto="{Binding BandaPctMaxTexto}" />
-                    <StackPanel Spacing="4">
-                      <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                      <form:CampoFecha SelectedDate="{Binding BandaDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
-                    </StackPanel>
-                  </diseno:GrillaCamposAdaptativa>
-                </Border>
-
-                <Border Classes="tarjeta" IsVisible="{Binding EsProvision}">
-                  <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                    <form:CampoTexto Etiqueta="UUID banda calificación *" Texto="{Binding ProvMatrizId}" LongitudMaxima="36" />
-                    <form:CampoTexto Etiqueta="% provisión *" Texto="{Binding ProvPctTexto}" />
-                    <StackPanel Spacing="4">
-                      <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                      <form:CampoFecha SelectedDate="{Binding ProvDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
-                    </StackPanel>
-                  </diseno:GrillaCamposAdaptativa>
-                </Border>
-
-                <Border Classes="tarjeta" IsVisible="{Binding EsRegla}">
-                  <StackPanel Spacing="12">
-                    <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                      <form:CampoTexto Etiqueta="UUID artículo normativo *" Texto="{Binding ReglaArticuloId}" LongitudMaxima="36" />
-                      <form:CampoTexto Etiqueta="UUID parámetro (opcional)" Texto="{Binding ReglaParametroId}" LongitudMaxima="36" />
-                      <form:CampoTexto Etiqueta="UUID grupo caja (opcional)" Texto="{Binding ReglaGrupoId}" LongitudMaxima="36" />
-                      <form:CampoTexto Etiqueta="Código regla *" Texto="{Binding ReglaCodigo}" />
-                      <StackPanel Spacing="4">
-                        <TextBlock Text="Tipo control *" Classes="etiqueta-campo" />
-                        <ComboBox ItemsSource="{Binding TiposControl}" SelectedItem="{Binding ReglaTipoControl}" HorizontalAlignment="Stretch" />
-                      </StackPanel>
-                      <StackPanel Spacing="4">
-                        <TextBlock Text="Momento *" Classes="etiqueta-campo" />
-                        <ComboBox ItemsSource="{Binding Momentos}" SelectedItem="{Binding ReglaMomento}" HorizontalAlignment="Stretch" />
-                      </StackPanel>
-                      <StackPanel Spacing="4">
-                        <TextBlock Text="Severidad *" Classes="etiqueta-campo" />
-                        <ComboBox ItemsSource="{Binding Severidades}" SelectedItem="{Binding ReglaSeveridad}" HorizontalAlignment="Stretch" />
-                      </StackPanel>
-                    </diseno:GrillaCamposAdaptativa>
-                    <form:CampoTexto Etiqueta="Descripción *" Texto="{Binding ReglaDescripcion}" />
-                    <form:CampoTexto Etiqueta="Expresión" Texto="{Binding ReglaExpresion}" />
-                  </StackPanel>
-                </Border>
-
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Fijar política"
-                        Command="{Binding FijarPoliticaCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenPolitica}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenPolitica, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              </StackPanel>
-            </Border>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Bandas de calificación" Classes="encabezado-tarjeta" />
+            <tablas:TablaTexto DataContext="{Binding TablaBandas}" />
           </StackPanel>
-        </TabItem>
-      </TabControl>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Políticas de provisión" Classes="encabezado-tarjeta" />
+            <tablas:TablaTexto DataContext="{Binding TablaProvisiones}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Reglas de cumplimiento" Classes="encabezado-tarjeta" />
+            <tablas:TablaTexto DataContext="{Binding TablaReglas}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

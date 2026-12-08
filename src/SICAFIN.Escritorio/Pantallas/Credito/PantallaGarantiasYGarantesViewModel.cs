@@ -10,6 +10,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para registrar una garantía real vinculada a un crédito.</summary>
+public sealed record FormularioRegistrarGarantiaReal(PantallaGarantiasYGarantesViewModel Pantalla);
+
 /// <summary>Fila de historial de sesión para garantías reales registradas o revaluadas.</summary>
 public sealed record FilaGarantiaRegistradaTabla(
     string GarantiaId,
@@ -102,6 +105,15 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
             GarantiaRevaluoId = value.GarantiaId;
             CreditoGarantiaId = value.CreditoId;
             CreditoLiberacionId = value.CreditoId;
+        }
+    }
+
+    [RelayCommand]
+    private void AbrirRegistrarGarantiaReal()
+    {
+        if (PuedeEditar)
+        {
+            AbrirDrawerFlotante(new FormularioRegistrarGarantiaReal(this));
         }
     }
 
@@ -223,6 +235,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
                     g.Perito);
                 ActualizarGarantiaEnSesion(fila);
                 ResumenGarantia = $"Garantía {g.GarantiaId} ({g.Tipo}) registrada · Cobertura {FormatosOperativos.FormatearDolares(g.ValorCubierto?.Centavos ?? 0)} · Vigente desde {g.Desde}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Garantía real registrada ({g.Tipo}).");
             },
             ct);

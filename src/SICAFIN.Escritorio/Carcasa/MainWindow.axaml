@@ -136,6 +136,18 @@
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
 
+    <dialogos:CapaDialogo x:Name="PanelFormularioFlotante"
+                          AnchoPreferido="{Binding FormularioFlotanteActivo.AnchoFormularioFlotante, FallbackValue=620}"
+                          Lateral="{Binding FormularioFlotanteActivo.FormularioFlotanteEsLateral, FallbackValue=False}"
+                          IsVisible="{Binding FormularioFlotanteActivo.MostrarFormularioFlotante, FallbackValue=False}"
+                          ComandoCerrar="{Binding FormularioFlotanteActivo.CerrarFormularioFlotanteCommand}">
+      <dialogos:SuperficieModal>
+        <ContentControl Content="{Binding FormularioFlotanteActivo.ModeloFormularioFlotante}"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+
     <!-- Notificación flotante con cierre automático (1:1 con MainShellView). -->
     <Border x:Name="NotificacionFlotante"
             ZIndex="1200"
@@ -200,6 +212,7 @@
           <Binding Path="!#SuperficieAccionAhorro.IsVisible" />
           <Binding Path="!#ModalReferencia.IsVisible" />
           <Binding Path="!#ModalConfigurarTipo.IsVisible" />
+          <Binding Path="!#PanelFormularioFlotante.IsVisible" />
         </MultiBinding>
       </Grid.IsEnabled>
       <navc:BarraLateral x:Name="BarraLateralPrincipal"
@@ -260,11 +273,11 @@
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="vm:PortadaSeccion">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                  <StackPanel Margin="24" Spacing="16">
+                  <StackPanel Margin="24" Spacing="20">
                     <diseno:EncabezadoPagina Titulo="{Binding Titulo}"
                                              RutaNavegacion="{Binding Ruta}"
                                              Subtitulo="Seleccione una opción." />
-                    <Border Classes="tarjeta">
+                    <Border Classes="tarjeta" Padding="16">
                       <ItemsControl ItemsSource="{Binding Accesos}">
                         <ItemsControl.ItemsPanel>
                           <ItemsPanelTemplate>
@@ -274,7 +287,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:AccesoSeccion">
-                            <Border BorderBrush="{DynamicResource ColorBorde}" BorderThickness="0,0,0,1">
+                            <Border BorderBrush="{DynamicResource ColorBorde}" BorderThickness="0,0,0,1" Padding="0,0,0,4">
                               <Button Classes="boton-secundario" Background="Transparent" BorderThickness="0"
                                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,16"
                                       AutomationProperties.Name="{Binding Titulo}"

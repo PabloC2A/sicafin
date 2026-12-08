@@ -7,6 +7,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para registrar un incidente de seguridad LOPDP.</summary>
+public sealed record FormularioRegistrarIncidente(PantallaIncidentesSeguridadViewModel Pantalla);
+
 /// <summary>Gestión de incidentes de seguridad y vulneraciones de datos personales (D13 / CU-D13.8).</summary>
 public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -79,6 +82,15 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
     [ObservableProperty] public partial string MedidasCorrectivasCierre { get; set; } = string.Empty;
     [ObservableProperty] public partial string EvidenciasCierreTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenIncidente { get; private set; } = string.Empty;
+
+    [RelayCommand]
+    private void AbrirRegistrarIncidente()
+    {
+        if (PuedeEscribir)
+        {
+            AbrirDrawerFlotante(new FormularioRegistrarIncidente(this));
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion() =>
@@ -161,7 +173,11 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
                 return Cliente.RegistrarIncidenteSeguridadAsync(solicitud, deadline: Plazo(), cancellationToken: token);
             },
             static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo registrar el incidente."),
-            r => ActualizarResumen(r.Incidente, "Incidente registrado."),
+            r =>
+            {
+                CerrarFormularioFlotanteAlExito();
+                ActualizarResumen(r.Incidente, "Incidente registrado.");
+            },
             ct);
     }
 

@@ -8,6 +8,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para versionar el manual de crédito.</summary>
+public sealed record FormularioVersionarManualCredito(PantallaManualCreditoViewModel Pantalla);
+
 /// <summary>Consulta y versionamiento del manual de crédito institucional (D12 / CU-D12.4).</summary>
 public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
@@ -46,6 +49,15 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     [ObservableProperty] public partial string? NombreArchivoCargado { get; private set; }
     [ObservableProperty] public partial string NivelesTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string RequisitosTexto { get; set; } = string.Empty;
+
+    [RelayCommand]
+    private void AbrirVersionarManual()
+    {
+        if (PuedeEditar)
+        {
+            AbrirDrawerFlotante(new FormularioVersionarManualCredito(this));
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion() =>
@@ -181,6 +193,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
             {
                 QuitarArchivoManual();
                 ResumenManual = $"Nueva versión v{r.VersionManual.Version} ({r.VersionManual.VersionManualId}) vigente desde {FechaVisible.Formatear(r.VersionManual.VigenteDesde)}.";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Nueva versión del manual de crédito registrada.");
             },
             ct);

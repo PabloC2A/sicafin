@@ -81,6 +81,16 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     [ObservableProperty] public partial bool PuedeAnalizarCapacidad { get; private set; } = true;
 
     // --- Tab 0: Solicitud ---
+    public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
+    [ObservableProperty] public partial string TipoIdentificacionBusqueda { get; set; } = "Cédula";
+    [ObservableProperty] public partial string IdentificacionBusqueda { get; set; } = string.Empty;
+    [ObservableProperty] public partial SocioRapidoEncontrado? SocioEncontrado { get; private set; }
+    [ObservableProperty] public partial string AvisoBusquedaSocio { get; private set; } = string.Empty;
+
+    [ObservableProperty] public partial IReadOnlyList<OpcionProductoCreditoCatalogo> ProductosDisponibles { get; private set; } = [];
+    [ObservableProperty] public partial OpcionProductoCreditoCatalogo? ProductoSeleccionadoCatalogo { get; set; }
+    [ObservableProperty] public partial string AvisoCatalogoProductos { get; private set; } = string.Empty;
+
     [ObservableProperty] public partial string SocioId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ProductoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MontoTexto { get; set; } = string.Empty;
@@ -92,6 +102,14 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     [ObservableProperty] public partial string AntiguedadMinimaMesesTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string MaxCreditosSimultaneosTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenSolicitudRecibida { get; private set; } = string.Empty;
+
+    /// <summary>Resumen referencial de la cuota estimada y límites del producto seleccionado (solo orientación visual).</summary>
+    public string CuotaEstimadaReferencialTexto => CalcularCuotaReferencialTexto();
+
+    /// <summary>Detalle de límites y condiciones del producto elegido desde el catálogo.</summary>
+    public string CondicionesProductoTexto => ProductoSeleccionadoCatalogo is { } p
+        ? $"Tasa nominal {FormatosOperativos.FormatearPorcentaje(p.TasaNominalAnualMillonesimas)} · Rango {FormatosOperativos.FormatearDolares(p.MontoMinimoCentavos)} - {FormatosOperativos.FormatearDolares(p.MontoMaximoCentavos)} · Plazo máx. {p.PlazoMaxMeses} meses · Garantes mín. {p.GarantesRequeridos}"
+        : string.Empty;
 
     // --- Tab 1: Expediente ---
     [ObservableProperty] public partial string SolicitudExpedienteId { get; set; } = string.Empty;
@@ -135,6 +153,93 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
 
     internal void ConectarSelectorArchivo(Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> seleccionar) =>
         _seleccionarArchivo = seleccionar;
+
+    partial void OnProductoSeleccionadoCatalogoChanged(OpcionProductoCreditoCatalogo? value)
+    {
+        if (value is not null)
+        {
+            ProductoId = value.ProductoId;
+        }
+
+        OnPropertyChanged(nameof(CondicionesProductoTexto));
+        OnPropertyChanged(nameof(CuotaEstimadaReferencialTexto));
+    }
+
+    partial void OnMontoTextoChanged(string value) => OnPropertyChanged(nameof(CuotaEstimadaReferencialTexto));
+    partial void OnPlazoMesesTextoChanged(string value) => OnPropertyChanged(nameof(CuotaEstimadaReferencialTexto));
+
+    [RelayCommand]
+    private async Task BuscarSocioAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal,
+            TipoIdentificacionBusqueda,
+            IdentificacionBusqueda,
+            Plazo(),
+            ct);
+        SocioEncontrado = socio;
+        AvisoBusquedaSocio = aviso ?? string.Empty;
+        if (socio is not null)
+        {
+            SocioId = socio.PersonaId;
+            Canal.Operativo.UltimoSocioId = socio.PersonaId;
+        }
+    }
+
+    [RelayCommand]
+    private async Task CargarProductosCatalogoAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var (productos, aviso) = await ConsultasRapidasCanal.ListarProductosCreditoActivosAsync(Canal, Plazo(), ct);
+        ProductosDisponibles = productos;
+        AvisoCatalogoProductos = aviso ?? string.Empty;
+        if (productos.Count > 0 && string.IsNullOrWhiteSpace(ProductoId))
+        {
+            ProductoSeleccionadoCatalogo = productos[0];
+        }
+    }
+
+    private string CalcularCuotaReferencialTexto()
+    {
+        if (ProductoSeleccionadoCatalogo is not { } producto
+            || !FormatosOperativos.TryParseCentavos(MontoTexto, out var montoCentavos)
+            || !FormatosOperativos.TryParseEntero(PlazoMesesTexto, 1, 360, out var plazo))
+        {
+            return string.Empty;
+        }
+
+        var monto = montoCentavos / 100m;
+        var tasaAnual = producto.TasaNominalAnualMillonesimas / 1_000_000m;
+        var i = (double)tasaAnual / 12.0;
+        var capital = (double)monto;
+        double cuota;
+        if (i <= 0d)
+        {
+            cuota = capital / plazo;
+        }
+        else if (string.Equals(producto.Metodo, "ALEMAN", StringComparison.OrdinalIgnoreCase))
+        {
+            cuota = (capital / plazo) + (capital * i);
+        }
+        else
+        {
+            var factor = Math.Pow(1 + i, plazo);
+            cuota = capital * (i * factor) / (factor - 1);
+        }
+
+        return double.IsFinite(cuota)
+            ? $"Cuota referencial estimada ({producto.Metodo}): $ {cuota:N2} / mes."
+            : string.Empty;
+    }
 
     partial void OnRequisitoSeleccionadoChanged(FilaRequisitoFaltanteTabla? value)
     {
@@ -564,6 +669,11 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
 
     protected override void LimpiarFormulario()
     {
+        SocioEncontrado = null;
+        AvisoBusquedaSocio = AvisoCatalogoProductos = IdentificacionBusqueda = string.Empty;
+        TipoIdentificacionBusqueda = "Cédula";
+        ProductosDisponibles = [];
+        ProductoSeleccionadoCatalogo = null;
         SocioId = ProductoId = MontoTexto = PlazoMesesTexto = Destino = CapacidadPagoTexto =
             UbicacionFisica = AntiguedadMinimaMesesTexto = MaxCreditosSimultaneosTexto = ResumenSolicitudRecibida = string.Empty;
         CantidadGarantesTexto = "0";

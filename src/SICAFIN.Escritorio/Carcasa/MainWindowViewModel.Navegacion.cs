@@ -243,6 +243,7 @@ public sealed partial class MainWindowViewModel
             (p => p is PantallaTurnosCajaViewModel, "Turnos de caja", MaterialIconKind.CashRegister),
             (p => p is PantallaCobrosVentanillaViewModel, "Cobros de ventanilla", MaterialIconKind.CashCheck),
             (p => p is PantallaSolicitudCreditoViewModel, "Solicitud de crédito", MaterialIconKind.FileDocumentOutline),
+            (p => p is PantallaCobranzaYPrecancelacionViewModel, "Cobranza y mora", MaterialIconKind.CalendarCheckOutline),
             (p => p is PantallaOperacionesAhorroViewModel, "Depósitos y retiros", MaterialIconKind.SwapHorizontal),
             (p => p is PantallaSociosViewModel, "Personas y socios", MaterialIconKind.AccountMultipleOutline),
             (p => p is PantallaAsientosContablesViewModel, "Asientos contables", MaterialIconKind.BookSearchOutline),
@@ -279,8 +280,8 @@ public sealed partial class MainWindowViewModel
         };
 
         AgregarSiTieneAccesos(elementos, "Socios", MaterialIconKind.AccountMultipleOutline);
-        AgregarSiTieneAccesos(elementos, "Ahorros", MaterialIconKind.PiggyBankOutline);
         AgregarSiTieneAccesos(elementos, "Créditos", MaterialIconKind.CreditCardOutline);
+        AgregarSiTieneAccesos(elementos, "Ahorros", MaterialIconKind.PiggyBankOutline);
         AgregarSiTieneAccesos(elementos, "Ventanilla", MaterialIconKind.CashRegister, "Caja y ventanilla");
 
         var cobros = Pantallas.OfType<PantallaCobrosVentanillaViewModel>().FirstOrDefault();

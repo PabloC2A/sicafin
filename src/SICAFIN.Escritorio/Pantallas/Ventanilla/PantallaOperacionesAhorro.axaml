@@ -25,18 +25,26 @@
         <TabItem Header="Depósito" IsVisible="{Binding PuedeDepositar}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
+              <StackPanel Spacing="14">
                 <TextBlock Text="Depósito de ahorro en efectivo" Classes="encabezado-tarjeta" />
                 <form:CampoBusqueda x:Name="BusquedaCuentaDeposito" TextoBusqueda="{Binding CuentaDeposito}"
                                     MarcadorPosicion="Número de cuenta o UUID"
                                     AutomationProperties.Name="Número de cuenta o UUID"
                                     ComandoBuscar="{Binding ConsultarCuentaDepositoCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenCuentaDeposito}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenCuentaDeposito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenCuentaDeposito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenCuentaDeposito}" TextWrapping="Wrap" />
+                </Border>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
+                  <StackPanel Spacing="6">
                     <TextBlock Text="Monto a depositar (USD)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding MontoDepositoTexto}" PlaceholderText="0.00" />
+                    <WrapPanel ItemSpacing="6" LineSpacing="6">
+                      <Button Classes="boton-secundario" Content="$ 10" Command="{Binding FijarMontoDepositoCommand}" CommandParameter="10" />
+                      <Button Classes="boton-secundario" Content="$ 20" Command="{Binding FijarMontoDepositoCommand}" CommandParameter="20" />
+                      <Button Classes="boton-secundario" Content="$ 50" Command="{Binding FijarMontoDepositoCommand}" CommandParameter="50" />
+                      <Button Classes="boton-secundario" Content="$ 100" Command="{Binding FijarMontoDepositoCommand}" CommandParameter="100" />
+                    </WrapPanel>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="UUID del turno abierto" Classes="etiqueta-campo" />
@@ -46,23 +54,29 @@
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding DocumentoDeposito}" />
                   </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BeneficiarioDeposito}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Origen de fondos (licitud)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding OrigenFondosDeposito}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Destino de fondos (licitud)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DestinoFondosDeposito}" />
-                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar depósito"
+                <Expander Header="Licitud de fondos UAFE (si aplica)" HorizontalAlignment="Stretch">
+                  <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12" Margin="0,8,0,0">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding BeneficiarioDeposito}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Origen de fondos (licitud)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding OrigenFondosDeposito}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Destino de fondos (licitud)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding DestinoFondosDeposito}" />
+                    </StackPanel>
+                  </diseno:GrillaCamposAdaptativa>
+                </Expander>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar depósito"
                         Command="{Binding DepositarCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenResultadoDeposito}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenResultadoDeposito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenResultadoDeposito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenResultadoDeposito}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -71,18 +85,26 @@
         <TabItem Header="Retiro" IsVisible="{Binding PuedeRetirar}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
+              <StackPanel Spacing="14">
                 <TextBlock Text="Retiro de ahorro en efectivo" Classes="encabezado-tarjeta" />
                 <form:CampoBusqueda x:Name="BusquedaCuentaRetiro" TextoBusqueda="{Binding CuentaRetiro}"
                                     MarcadorPosicion="Número de cuenta o UUID"
                                     AutomationProperties.Name="Número de cuenta o UUID"
                                     ComandoBuscar="{Binding ConsultarCuentaRetiroCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenCuentaRetiro}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenCuentaRetiro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenCuentaRetiro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenCuentaRetiro}" TextWrapping="Wrap" />
+                </Border>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
+                  <StackPanel Spacing="6">
                     <TextBlock Text="Monto a retirar (USD)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding MontoRetiroTexto}" PlaceholderText="0.00" />
+                    <WrapPanel ItemSpacing="6" LineSpacing="6">
+                      <Button Classes="boton-secundario" Content="$ 10" Command="{Binding FijarMontoRetiroCommand}" CommandParameter="10" />
+                      <Button Classes="boton-secundario" Content="$ 20" Command="{Binding FijarMontoRetiroCommand}" CommandParameter="20" />
+                      <Button Classes="boton-secundario" Content="$ 50" Command="{Binding FijarMontoRetiroCommand}" CommandParameter="50" />
+                      <Button Classes="boton-secundario" Content="$ 100" Command="{Binding FijarMontoRetiroCommand}" CommandParameter="100" />
+                    </WrapPanel>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="UUID del turno abierto" Classes="etiqueta-campo" />
@@ -92,35 +114,41 @@
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding DocumentoRetiro}" />
                   </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BeneficiarioRetiro}" AutomationProperties.Name="Beneficiario final del retiro" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Origen de fondos (licitud)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding OrigenFondosRetiro}" AutomationProperties.Name="Origen de fondos del retiro" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Destino de fondos (licitud)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DestinoFondosRetiro}" AutomationProperties.Name="Destino de fondos del retiro" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del respaldo de licitud (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ArchivoLicitudRetiroId}" AutomationProperties.Name="UUID del respaldo de licitud del retiro" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAprobacionRetiroId}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="UUID supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AprobadoPorRetiro}" />
-                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar retiro"
+                <Expander Header="Licitud de fondos y doble firma (si aplica)" HorizontalAlignment="Stretch">
+                  <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12" Margin="0,8,0,0">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding BeneficiarioRetiro}" AutomationProperties.Name="Beneficiario final del retiro" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Origen de fondos (licitud)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding OrigenFondosRetiro}" AutomationProperties.Name="Origen de fondos del retiro" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Destino de fondos (licitud)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding DestinoFondosRetiro}" AutomationProperties.Name="Destino de fondos del retiro" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="UUID del respaldo de licitud (opcional)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding ArchivoLicitudRetiroId}" AutomationProperties.Name="UUID del respaldo de licitud del retiro" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding SolicitudAprobacionRetiroId}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="UUID supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding AprobadoPorRetiro}" />
+                    </StackPanel>
+                  </diseno:GrillaCamposAdaptativa>
+                </Expander>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar retiro"
                         Command="{Binding RetirarCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenResultadoRetiro}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenResultadoRetiro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenResultadoRetiro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenResultadoRetiro}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -129,20 +157,24 @@
         <TabItem Header="Transferencia" IsVisible="{Binding PuedeTransferir}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
+              <StackPanel Spacing="14">
                 <TextBlock Text="Transferencia entre cuentas de ahorro" Classes="encabezado-tarjeta" />
                 <form:CampoBusqueda x:Name="BusquedaCuentaOrigen" TextoBusqueda="{Binding CuentaOrigen}"
                                     MarcadorPosicion="Cuenta origen (número o UUID)"
                                     AutomationProperties.Name="Cuenta origen (número o UUID)"
                                     ComandoBuscar="{Binding ConsultarOrigenTransferenciaCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenCuentaOrigen}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenCuentaOrigen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenCuentaOrigen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenCuentaOrigen}" TextWrapping="Wrap" />
+                </Border>
                 <form:CampoBusqueda x:Name="BusquedaCuentaDestino" TextoBusqueda="{Binding CuentaDestino}"
                                     MarcadorPosicion="Cuenta destino (número o UUID)"
                                     AutomationProperties.Name="Cuenta destino (número o UUID)"
                                     ComandoBuscar="{Binding ConsultarDestinoTransferenciaCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenCuentaDestino}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenCuentaDestino, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenCuentaDestino, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenCuentaDestino}" TextWrapping="Wrap" />
+                </Border>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Monto a transferir (USD)" Classes="etiqueta-campo" />
@@ -152,19 +184,25 @@
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding DocumentoTransferencia}" />
                   </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAprobacionTransferenciaId}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="UUID supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AprobadoPorTransferencia}" />
-                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Transferir entre cuentas"
+                <Expander Header="Doble firma (si aplica)" HorizontalAlignment="Stretch">
+                  <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12" Margin="0,8,0,0">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding SolicitudAprobacionTransferenciaId}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="UUID supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding AprobadoPorTransferencia}" />
+                    </StackPanel>
+                  </diseno:GrillaCamposAdaptativa>
+                </Expander>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Transferir entre cuentas"
                         Command="{Binding TransferirCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenResultadoTransferencia}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenResultadoTransferencia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenResultadoTransferencia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenResultadoTransferencia}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
             </Border>
           </StackPanel>

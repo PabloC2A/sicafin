@@ -8,6 +8,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para posesionar un dignatario u oficial de cumplimiento.</summary>
+public sealed record FormularioPosesionarDignatario(PantallaDignatariosYRequisitosViewModel Pantalla);
+
 /// <summary>Posesión, cese y verificación de requisitos de dignatarios (D4 / CU-D4.1 y CU-D4.2).</summary>
 public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -146,6 +149,15 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
     /// <summary>Indica si se deben capturar los datos regulatorios del oficial de cumplimiento.</summary>
     public bool EsOficialCumplimiento =>
         Cargo?.Valor == (int)CargoDignatarioContrato.CargoDignatarioOficialCumplimiento;
+
+    [RelayCommand]
+    private void AbrirPosesionarDignatario()
+    {
+        if (PuedeEditar)
+        {
+            AbrirDrawerFlotante(new FormularioPosesionarDignatario(this));
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -342,6 +354,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
                 DignatarioConsultaId = VerifDignatarioId = CeseDignatarioId = d.DignatarioId;
                 ResumenPosesion = $"Dignatario {d.DignatarioId} posesionado el {FechaVisible.Formatear(d.FechaPosesion)}. Límite de registro en la SEPS: {FechaVisible.Formatear(d.FechaLimiteRegistroSeps)}." +
                     (d.ActaPosesion is { } acta ? $" Acta {acta.NumeroActa}: {acta.TextoActa}" : string.Empty);
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Posesión registrada.");
             },
             ct);

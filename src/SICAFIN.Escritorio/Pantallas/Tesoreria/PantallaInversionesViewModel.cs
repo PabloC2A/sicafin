@@ -8,6 +8,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para registrar una inversión financiera.</summary>
+public sealed record FormularioRegistrarInversion(PantallaInversionesViewModel Pantalla);
+
 /// <summary>Cuota proyectada de rendimientos del cronograma de inversión.</summary>
 public sealed record FilaCuotaInversionTabla(
     int NumeroCuota,
@@ -60,6 +63,15 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     // --- Tab 1: Consultar + cronograma compartido ---
     [ObservableProperty] public partial string InversionConsultaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenInversion { get; private set; } = string.Empty;
+
+    [RelayCommand]
+    private void AbrirRegistrarInversion()
+    {
+        if (PuedeEditar)
+        {
+            AbrirDrawerFlotante(new FormularioRegistrarInversion(this));
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -138,7 +150,11 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
                 return await llamada.ResponseAsync.ConfigureAwait(false);
             },
             static r => r.Exito && r.Inversion is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo registrar la inversión." },
-            r => CargarInversion(r.Inversion!, $"Inversión {r.Inversion!.Tipo} registrada ({r.Inversion.Comprobante})."),
+            r =>
+            {
+                CerrarFormularioFlotanteAlExito();
+                CargarInversion(r.Inversion!, $"Inversión {r.Inversion.Tipo} registrada ({r.Inversion.Comprobante}).");
+            },
             ct);
     }
 

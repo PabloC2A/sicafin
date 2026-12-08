@@ -15,14 +15,24 @@
                                RutaNavegacion="Inicio › Institución › Créditos › Cobranza, diferimiento y precancelación"
                                Subtitulo="Consulta la cartera en mora, registra gestiones de cobranza sin cargo al socio, aplica diferimientos extraordinarios y simula o ejecuta precancelaciones.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Registrar gestión"
+                    Command="{Binding AbrirRegistrarGestionCommand}"
+                    IsVisible="{Binding PuedeGestionarCobranza}"
+                    IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
       <Border Classes="banner-informativo"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding ResumenGestion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding ResumenGestion}" TextWrapping="Wrap" />
       </Border>
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Mora y cobranza" IsVisible="{Binding PuedeVerCobranza}">
@@ -82,51 +92,6 @@
                 </Border>
               </StackPanel>
             </Border>
-
-            <Border Classes="tarjeta" IsVisible="{Binding PuedeGestionarCobranza}">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar gestión de cobranza (sin cargo al socio)" Classes="encabezado-tarjeta" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del crédito" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CreditoGestionId}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Etapa de cobranza" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding EtapasCobranza}" SelectedItem="{Binding EtapaCobranza}" HorizontalAlignment="Stretch" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Medio utilizado" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding MediosCobranza}" SelectedItem="{Binding MedioCobranza}" HorizontalAlignment="Stretch" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Resultado" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding ResultadosCobranza}" SelectedItem="{Binding ResultadoCobranza}" HorizontalAlignment="Stretch" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha compromiso de pago (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding CompromisoPago, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de compromiso de pago" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Número de juicio (etapa judicial)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NumeroJuicio}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Abogado patrocinador (etapa judicial)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AbogadoPatrocinador}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="UUID archivo de respaldo (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ArchivoRespaldoGestionId}" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <CheckBox Content="Corresponde a prórroga o justificación documentada" IsChecked="{Binding EsProrrogaOJustificacion}" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar gestión de cobranza"
-                        Command="{Binding RegistrarGestionCobranzaCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenGestion}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenGestion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              </StackPanel>
-            </Border>
           </StackPanel>
         </TabItem>
 
@@ -164,7 +129,7 @@
                 <CheckBox Content="Evaluación de afectación financiera realizada" IsChecked="{Binding EvaluacionAfectacionRealizada}" />
                 <CheckBox Content="Tabla de amortización informada al deudor" IsChecked="{Binding TablaInformadaAlDeudor}" />
                 <CheckBox Content="Aceptación escrita del deudor registrada" IsChecked="{Binding AceptacionEscritaDeudor}" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Aplicar diferimiento"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Aplicar diferimiento"
                         Command="{Binding DiferirCreditoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenDiferimiento}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenDiferimiento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -199,10 +164,12 @@
                   </StackPanel>
                   <CheckBox VerticalAlignment="Bottom" Content="Precancelación total del saldo pendiente" IsChecked="{Binding PrecancelacionTotal}" />
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Simular precancelación"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Simular precancelación"
                         Command="{Binding SimularPrecancelacionCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenSimulacion}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenSimulacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenSimulacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenSimulacion}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
             </Border>
 
@@ -226,30 +193,36 @@
                     <TextBlock Text="UUID aprobador (opcional)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding AprobadoPorPrecancelacion}" />
                   </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BeneficiarioFinalLicitud}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Forma y archivo licitud (UUID opcional)" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="150,*" ColumnSpacing="8">
-                      <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch" />
-                      <TextBox Grid.Column="1" Text="{Binding ArchivoLicitudId}" PlaceholderText="UUID archivo licitud" />
-                    </Grid>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Origen de fondos (licitud)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding OrigenFondosLicitud}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Destino de fondos (licitud)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DestinoFondosLicitud}" />
-                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Ejecutar precancelación"
+                <Expander Header="Licitud de fondos UAFE (si aplica)" HorizontalAlignment="Stretch">
+                  <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12" Margin="0,8,0,0">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Beneficiario final (licitud)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding BeneficiarioFinalLicitud}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Forma y archivo licitud (UUID opcional)" Classes="etiqueta-campo" />
+                      <Grid ColumnDefinitions="150,*" ColumnSpacing="8">
+                        <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch" />
+                        <TextBox Grid.Column="1" Text="{Binding ArchivoLicitudId}" PlaceholderText="UUID archivo licitud" />
+                      </Grid>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Origen de fondos (licitud)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding OrigenFondosLicitud}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Destino de fondos (licitud)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding DestinoFondosLicitud}" />
+                    </StackPanel>
+                  </diseno:GrillaCamposAdaptativa>
+                </Expander>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Ejecutar precancelación"
                         Command="{Binding PrecancelarCreditoCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenPrecancelacion}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenPrecancelacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenPrecancelacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenPrecancelacion}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
             </Border>
           </StackPanel>
