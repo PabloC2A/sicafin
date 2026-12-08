@@ -6,31 +6,29 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCajas"
              x:DataType="pan:PantallaCajasViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Cajas y fondos" RutaNavegacion="Inicio › Administración › Organización › Cajas y fondos"
-                             Subtitulo="Consulte las cajas registradas y configure el límite de efectivo al dar de alta una caja o fondo.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <WrapPanel IsVisible="{Binding !MostrarFormulario}" IsEnabled="{Binding PuedeEditar}">
-          <Button x:Name="ConsultarCajas" Classes="boton-secundario" Content="Consultar cajas"
-                  Command="{Binding ConsultarCommand}" Margin="0,0,10,8" />
-          <Button x:Name="NuevaCaja" Classes="boton-primario" Command="{Binding NuevaCajaCommand}"
-                  AutomationProperties.Name="Nueva caja" Margin="0,0,0,8"
-                  IsEnabled="{Binding Oficina, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <prim:EtiquetaIcono Icono="Plus" Texto="Nueva caja" TamanoIcono="16" />
-          </Button>
-        </WrapPanel>
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Margin="24,0" Spacing="8">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Cajas y fondos" RutaNavegacion="Inicio › Administración › Organización › Cajas y fondos"
+                               Subtitulo="Consulte las cajas registradas y configure el límite de efectivo al dar de alta una caja o fondo.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <WrapPanel IsVisible="{Binding !MostrarFormulario}" IsEnabled="{Binding PuedeEditar}">
+            <Button x:Name="ConsultarCajas" Classes="boton-secundario" Content="Consultar cajas"
+                    Command="{Binding ConsultarCommand}" />
+            <Button x:Name="NuevaCaja" Classes="boton-primario" Command="{Binding NuevaCajaCommand}"
+                    AutomationProperties.Name="Nueva caja" Margin="0,0,0,8"
+                    IsEnabled="{Binding Oficina, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <prim:EtiquetaIcono Icono="Plus" Texto="Nueva caja" TamanoIcono="16" />
+            </Button>
+          </WrapPanel>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
-      <Border Classes="banner-informativo" Margin="0,0,0,12"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-    </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,32" Spacing="16">
+    <Border Classes="banner-informativo"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16">
         <Border Classes="tarjeta" IsVisible="{Binding Oficina, Converter={x:Static ObjectConverters.IsNotNull}}">
           <StackPanel Spacing="6">
             <TextBlock Text="Oficina institucional" Classes="encabezado-tarjeta" />
@@ -107,6 +105,6 @@
           </Border>
         </StackPanel>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

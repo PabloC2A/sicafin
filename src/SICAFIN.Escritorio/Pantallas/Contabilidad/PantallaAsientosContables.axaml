@@ -1,0 +1,205 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaAsientosContables"
+             x:DataType="pan:PantallaAsientosContablesViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Registro contable y revisión de asientos"
+                               RutaNavegacion="Inicio › Contabilidad › Registro y cierre › Registro contable y revisión de asientos"
+                               Subtitulo="Registra asientos manuales cuadrados, aprueba o rechaza comprobantes y ejecuta reversos contables.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <TabControl SelectedIndex="{Binding IndicePestana}">
+        <TabItem Header="Asiento manual" IsVisible="{Binding PuedeAsientoManual}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="banner-informativo">
+              <TextBlock Text="Dependencia de consulta: D8 aún no expone una bandeja de asientos manuales; los comprobantes registrados en esta sesión se muestran abajo y su UUID se conserva en la sesión."
+                         TextWrapping="Wrap" />
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Cabecera del asiento manual" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del período contable" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PeriodoAsientoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha contable (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha x:Name="FechaAsientoCampo" SelectedDate="{Binding FechaAsiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha contable" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de asiento" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposAsiento}" SelectedItem="{Binding TipoAsiento}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBox Text="{Binding GlosaAsiento}" MaxLength="400" PlaceholderText="Glosa descriptiva del comprobante" />
+
+                <TextBlock Text="Agregar línea contable" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
+                  <TextBox Text="{Binding CuentaLineaId}" PlaceholderText="UUID de cuenta contable" />
+                  <TextBox Text="{Binding DebeLineaTexto}" PlaceholderText="Debe (USD)" />
+                  <TextBox Text="{Binding HaberLineaTexto}" PlaceholderText="Haber (USD)" />
+                  <TextBox Text="{Binding SocioLineaId}" PlaceholderText="UUID socio (opcional)" />
+                  <TextBox Text="{Binding ReferenciaLinea}" PlaceholderText="Referencia (opcional)" />
+                </diseno:GrillaCamposAdaptativa>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="boton-secundario" Content="Agregar línea" Command="{Binding AgregarLineaAsientoCommand}" />
+                  <Button Classes="boton-secundario" Content="Quitar línea" Command="{Binding QuitarLineaAsientoCommand}" />
+                </StackPanel>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding LineasEntrada}"
+                         SelectedItem="{Binding LineaSeleccionada, Mode=TwoWay}"
+                         IsVisible="{Binding LineasEntrada.Count}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaLineaAsientoEntrada">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="240,110,110,*" ColumnSpacing="8">
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding CuentaContableId}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Text="{Binding DebeTexto}" />
+                          <TextBlock Grid.Column="2" Text="{Binding HaberTexto}" />
+                          <TextBlock Grid.Column="3" Text="{Binding Referencia}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock TextWrapping="Wrap">
+                  <Run Text="Debe: " /><Run Text="{Binding TotalDebeTexto}" />
+                  <Run Text=" · Haber: " /><Run Text="{Binding TotalHaberTexto}" />
+                  <Run Text=" · " /><Run Text="{Binding EstadoCuadreTexto}" />
+                </TextBlock>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar asiento manual"
+                        Command="{Binding RegistrarAsientoManualCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenAsiento}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenAsiento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Asientos trabajados en esta sesión" Classes="encabezado-tarjeta" />
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorAsientos.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="120,100,90,110,110,*" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="NÚMERO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="FECHA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="DEBE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="HABER" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorAsientos.Elementos}"
+                             SelectedItem="{Binding AsientoSeleccionado, Mode=TwoWay}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaAsientoSesionTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="120,100,90,110,110,*" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Numero}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Fecha, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
+                              <TextBlock Grid.Column="2" Text="{Binding Tipo}" />
+                              <TextBlock Grid.Column="3" Text="{Binding Estado}" />
+                              <TextBlock Grid.Column="4" Text="{Binding TotalDebe}" />
+                              <TextBlock Grid.Column="5" Text="{Binding TotalHaber}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorAsientos}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin asientos en esta sesión"
+                                  Mensaje="Registre un asiento manual para visualizar su número y seleccionarlo para revisión o reverso."
+                                  MostrarAccion="False" IsVisible="{Binding PaginadorAsientos.Vacio}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Aprobar / rechazar" IsVisible="{Binding PuedeAsientoManual}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Revisión de asiento manual" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del asiento" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AsientoRevisionId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID de arqueo (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ArqueoRevisionId}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBox Text="{Binding JustificacionExcepcion}" PlaceholderText="Justificación de excepción si no hay segunda persona" />
+                <TextBox Text="{Binding MotivoRechazo}" PlaceholderText="Motivo de rechazo (obligatorio solo al rechazar)" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="boton-primario" Content="Aprobar asiento" Command="{Binding AprobarAsientoManualCommand}" />
+                  <Button Classes="boton-secundario" Content="Rechazar asiento" Command="{Binding RechazarAsientoManualCommand}" />
+                </StackPanel>
+                <SelectableTextBlock Text="{Binding ResumenRevision}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenRevision, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Reversos y correcciones" IsVisible="{Binding PuedeCorregirAsiento}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Corregir o revertir asiento contabilizado" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del asiento" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AsientoReversoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha de reverso (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaReverso, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de reverso" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID período del reverso (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PeriodoReversoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Glosa del reverso (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding GlosaReverso}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBox Text="{Binding MotivoReverso}" PlaceholderText="Motivo de corrección o reverso" />
+                <TextBox Text="{Binding JustificacionExcepcionReverso}" PlaceholderText="Justificación de excepción al aprobar reverso (si aplica)" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="boton-primario" Content="Emitir corrección / reverso" Command="{Binding CorregirAsientoCommand}" />
+                  <Button Classes="boton-secundario" Content="Aprobar reverso pendiente" Command="{Binding AprobarReversoAsientoCommand}" />
+                </StackPanel>
+                <SelectableTextBlock Text="{Binding ResumenCorreccion}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenCorreccion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -2,13 +2,66 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaFactoresRiesgo"
              x:DataType="pan:PantallaFactoresRiesgoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24,24,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Factores de riesgo"
                                RutaNavegacion="Inicio › Administración › Sistema › Factores de riesgo"
-                               Subtitulo="Registre un factor de la metodología de prevención de lavado." />
+                               Subtitulo="Consulte los factores vigentes o registre un nuevo factor de prevención." />
+      <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+                           TextoBusqueda="{Binding BusquedaElementos, Mode=TwoWay}"
+                           MarcadorBusqueda="Buscar factores por descripción…"
+                           ComandoBuscar="{Binding BuscarElementosCommand}"
+                           ComandoLimpiar="{Binding LimpiarBusquedaElementosCommand}" />
+      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Factores de riesgo registrados" Classes="encabezado-tarjeta" />
+          <tablas:TablaEstandar x:Name="TablaFactoresRiesgo" AnchoMinimoContenido="860"
+                                IsVisible="{Binding !PaginadorFactores.Vacio}">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="150,*,150,90" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="DIMENSIÓN" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="PESO (MILLONÉSIMAS)" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="VERSIÓN" Classes="encabezado-lista-entidad" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorFactores.Elementos}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:FilaFactorRiesgoTabla">
+                    <Border Classes="fila-datos">
+                      <Grid ColumnDefinitions="150,*,150,90" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Text="{Binding Dimension}" FontWeight="SemiBold" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Descripcion}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding PesoMillonesimas}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding Version}" VerticalAlignment="Center" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie>
+              <tablas:PaginacionControl DataContext="{Binding PaginadorFactores}" />
+            </tablas:TablaEstandar.Pie>
+          </tablas:TablaEstandar>
+          <prim:EstadoVacio Icono="BandejaVacia"
+                            Titulo="Sin factores consultados"
+                            Mensaje="Consulte para listar los factores de riesgo registrados en el servidor."
+                            MostrarAccion="False">
+            <prim:EstadoVacio.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="PaginadorFactores.Vacio" />
+                <Binding Path="PuedeMostrarEstadoVacioConsulta" />
+              </MultiBinding>
+            </prim:EstadoVacio.IsVisible>
+          </prim:EstadoVacio>
+        </StackPanel>
+      </Border>
       <Border Classes="tarjeta">
         <StackPanel Spacing="16">
           <TextBlock Text="Datos del factor" Classes="encabezado-tarjeta" />

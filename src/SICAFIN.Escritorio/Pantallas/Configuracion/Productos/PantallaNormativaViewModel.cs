@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.D12;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -150,8 +151,8 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
     {
         var porcentaje = (tasa.TasaNominalAnualMillonesimas / 10_000m).ToString("0.####", Cultura);
         var vigencia = string.IsNullOrEmpty(tasa.VigenteHasta)
-            ? $"desde {tasa.VigenteDesde}"
-            : $"{tasa.VigenteDesde} a {tasa.VigenteHasta}";
+            ? $"desde {FechaVisible.Formatear(tasa.VigenteDesde)}"
+            : $"{FechaVisible.Formatear(tasa.VigenteDesde)} a {FechaVisible.Formatear(tasa.VigenteHasta)}";
         return $"{porcentaje} % · {vigencia}";
     }
 }

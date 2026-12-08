@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaCanalesPago"
+             x:DataType="pan:PantallaCanalesPagoViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Canales de pago"
+                               RutaNavegacion="Inicio › Administración › Productos › Canales de pago"
+                               Subtitulo="Configura canales de pago, orden de imputación y valida descuentos por rol de pagos.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+    <Border Classes="resumen-operacion"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Canales configurados" Classes="encabezado-tarjeta" />
+            <form:CampoBusqueda TextoBusqueda="{Binding FiltroProductoId, Mode=TwoWay}" LongitudMaxima="36"
+                                MarcadorPosicion="UUID de producto (vacío = todos)"
+                                MostrarBotonLimpiar="False"
+                                ComandoBuscar="{Binding ConsultarCanalesCommand}" />
+            <tablas:TablaTexto DataContext="{Binding TablaCanales}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Configurar canal y orden de imputación" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+              <form:CampoTexto Etiqueta="Código de canal *" Texto="{Binding CodigoCanal}" />
+              <form:CampoTexto Etiqueta="UUID de producto *" Texto="{Binding ProductoId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="UUID de resolución *" Texto="{Binding ResolucionId}" LongitudMaxima="36" />
+            </diseno:GrillaCamposAdaptativa>
+            <form:CampoTexto Etiqueta="Orden de imputación *" Texto="{Binding OrdenImputacionTexto}"
+                             Ayuda="Separe en orden con coma: MORA, INTERES, CAPITAL" />
+            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar configuración"
+                    Command="{Binding ConfigurarCanalCommand}" />
+            <SelectableTextBlock Text="{Binding ResumenCanal}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenCanal, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Validar descuento por rol de pagos" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <form:CampoTexto Etiqueta="UUID de socio *" Texto="{Binding SocioId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="UUID archivo autorización escrita *" Texto="{Binding AutorizacionArchivoId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Remuneración informada (USD) *" Texto="{Binding RemuneracionTexto}" Marcador="0.00" />
+              <form:CampoTexto Etiqueta="Descuento solicitado (USD) *" Texto="{Binding DescuentoSolicitadoTexto}" Marcador="0.00" />
+            </diseno:GrillaCamposAdaptativa>
+            <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Validar descuento"
+                    Command="{Binding ValidarRolPagosCommand}" />
+            <SelectableTextBlock Text="{Binding ResumenValidacionRol}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenValidacionRol, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -3,29 +3,107 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaRegistroSesion"
              x:DataType="pan:PantallaRegistroSesionViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Registrar sesión" RutaNavegacion="Inicio › Institución › Gobierno › Registrar sesión"
-                             Subtitulo="Registre una sesión de un órgano institucional. El servidor confirma el quórum." />
-    <StackPanel DockPanel.Dock="Top" Margin="24,0" Spacing="8">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Registrar sesión" RutaNavegacion="Inicio › Institución › Gobierno › Registrar sesión"
+                               Subtitulo="Registre una sesión de un órgano institucional. El servidor confirma el quórum." />
       <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
-      <Border Classes="resumen-operacion" Margin="0,0,0,12"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-    </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,32" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+    <Border Classes="resumen-operacion"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+                             TextoBusqueda="{Binding BusquedaSesiones, Mode=TwoWay}"
+                             MarcadorBusqueda="Buscar sesiones por clase o modalidad…"
+                             ComandoBuscar="{Binding BuscarSesionesCommand}"
+                             ComandoLimpiar="{Binding LimpiarSesionesCommand}">
+          <diseno:BarraFiltros.Filtros>
+            <CheckBox Content="Solo con quórum" IsChecked="{Binding SoloConQuorum, Mode=TwoWay}" VerticalAlignment="Center" />
+          </diseno:BarraFiltros.Filtros>
+        </diseno:BarraFiltros>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Órgano y convocatoria" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Sesiones registradas" Classes="encabezado-tarjeta" />
+            <tablas:TablaEstandar x:Name="TablaSesiones" AnchoMinimoContenido="960"
+                                  IsVisible="{Binding !PaginadorSesiones.Vacio}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="230,140,120,110,180,100,110" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="ÓRGANO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="CLASE" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="4" Text="INICIO (UTC)" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="5" Text="ASISTENCIA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="6" Text="QUÓRUM" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada"
+                         ItemsSource="{Binding PaginadorSesiones.Elementos}"
+                         SelectedItem="{Binding SesionSeleccionada, Mode=TwoWay}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaSesionTabla">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="230,140,120,110,180,100,110" ColumnSpacing="12">
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding SesionId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding Organo}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding Clase}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Text="{Binding Modalidad}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="4" Classes="entidad-mono" Text="{Binding InicioUtc}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="5" Text="{Binding Asistencia}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="6" Text="{Binding Quorum}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding PaginadorSesiones}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <StackPanel Spacing="4" IsVisible="{Binding SesionSeleccionada, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="Identificador de la sesión seleccionada" Classes="etiqueta-campo" />
+              <SelectableTextBlock x:Name="IdentificadorSesionSeleccionada" Text="{Binding SesionSeleccionada.SesionId}" Classes="entidad-mono" TextWrapping="Wrap" />
+            </StackPanel>
+            <prim:EstadoVacio Icono="Calendario"
+                              Titulo="Sin sesiones consultadas"
+                              Mensaje="Consulte para ver las sesiones registradas."
+                              MostrarAccion="False">
+              <prim:EstadoVacio.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="PaginadorSesiones.Vacio" />
+                  <Binding Path="PuedeMostrarEstadoVacioConsulta" />
+                </MultiBinding>
+              </prim:EstadoVacio.IsVisible>
+            </prim:EstadoVacio>
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <DockPanel LastChildFill="True">
+              <Button DockPanel.Dock="Right" Classes="boton-secundario" Content="Cargar órganos"
+                      Command="{Binding CargarOrganosCommand}" />
+              <TextBlock Text="Órgano y convocatoria" Classes="encabezado-tarjeta" VerticalAlignment="Center" />
+            </DockPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Órgano registrado (lista)" Classes="etiqueta-campo" />
+              <ComboBox x:Name="SelectorOrganosRegistrados" ItemsSource="{Binding OrganosDisponibles}"
+                        SelectedItem="{Binding OrganoSeleccionado, Mode=TwoWay}"
+                        PlaceholderText="Cargue y seleccione un órgano…" HorizontalAlignment="Stretch"
+                        DisplayMemberBinding="{Binding Descripcion, x:DataType=pan:OpcionOrganoConsultado}" />
+            </StackPanel>
             <StackPanel Spacing="4">
               <TextBlock Text="Identificador del órgano registrado *" Classes="etiqueta-campo" />
               <TextBox x:Name="OrganoSesion" Text="{Binding OrganoId, Mode=TwoWay}" MaxLength="36"
                        AutomationProperties.Name="Identificador del órgano registrado" />
-              <TextBlock Text="Copie el UUID que recibió al registrar el órgano." Classes="ayuda-campo" TextWrapping="Wrap" />
+              <TextBlock Text="Seleccione un órgano de la lista o ingrese su UUID manualmente." Classes="ayuda-campo" TextWrapping="Wrap" />
             </StackPanel>
             <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
@@ -110,6 +188,6 @@
           </StackPanel>
         </Border>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

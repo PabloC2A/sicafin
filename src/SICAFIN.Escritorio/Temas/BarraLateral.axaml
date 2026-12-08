@@ -52,4 +52,93 @@
     <Setter Property="Padding" Value="8,10" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
+
+  <Style Selector="Button.barra-lateral-marca">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+    <Setter Property="Margin" Value="8,14,8,10" />
+    <Setter Property="Padding" Value="8" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.barra-lateral-marca:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorHoverBarraLateral}" />
+  </Style>
+  <Style Selector="Button.barra-lateral-marca.colapsada">
+    <Setter Property="Margin" Value="8" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.barra-lateral-acceso-rapido">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="42" />
+    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="MinWidth" Value="44" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorSeparadorBarraLateral}" />
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.barra-lateral-acceso-rapido:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorHoverBarraLateral}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+  </Style>
+  <Style Selector="Button.barra-lateral-acceso-rapido.seleccionado">
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAcentoBarraLateral}" />
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSeleccion}" />
+  </Style>
+  <Style Selector="Button.barra-lateral-acceso-rapido.seleccionado /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSeleccion}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+  </Style>
+
+  <Style Selector="Button.barra-lateral-elemento">
+    <Setter Property="Margin" Value="8,2" />
+    <Setter Property="Padding" Value="12,10" />
+    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.barra-lateral-elemento:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorHoverBarraLateral}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+  </Style>
+  <Style Selector="Button.barra-lateral-elemento.colapsada">
+    <Setter Property="Margin" Value="8,2" />
+    <Setter Property="Padding" Value="8,10" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.barra-lateral-elemento.seleccionado /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.barra-lateral-elemento.seleccionado:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSeleccion}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+  </Style>
+
+  <Style Selector="Button.barra-lateral-cerrar-sesion">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieError}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorError}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+    <Setter Property="Padding" Value="8,10" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.barra-lateral-cerrar-sesion:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAlertaError}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoError}" />
+  </Style>
 </Styles>

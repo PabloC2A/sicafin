@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaAlertasLavado"
+             x:DataType="pan:PantallaAlertasLavadoViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Alertas de lavado"
+                               RutaNavegacion="Inicio › Institución › Cumplimiento › Alertas de lavado"
+                               Subtitulo="Consulta, revisa y documenta la decisión del oficial de cumplimiento sobre alertas de lavado.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+    <Border Classes="resumen-operacion"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Alertas registradas" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Estado" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding FiltroEstado}" HorizontalAlignment="Stretch" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Decisión" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding Decisiones}" SelectedItem="{Binding FiltroDecision}" HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+              </StackPanel>
+              <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar alertas"
+                      Command="{Binding ConsultarAlertasCommand}" />
+            </diseno:GrillaCamposAdaptativa>
+            <tablas:TablaTexto DataContext="{Binding TablaAlertas}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Revisión y cierre" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <form:CampoTexto Etiqueta="UUID de alerta *" Texto="{Binding AlertaLavadoId}" LongitudMaxima="36" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Decisión para cierre" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding Decisiones}" SelectedItem="{Binding DecisionCierre}" HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <form:CampoTexto Etiqueta="Análisis *" Texto="{Binding Analisis}" Multilinea="True" />
+            <WrapPanel>
+              <Button Classes="boton-secundario" Content="Registrar revisión" Command="{Binding RevisarAlertaCommand}" Margin="0,0,8,4" />
+              <Button Classes="boton-primario" Content="Cerrar alerta" Command="{Binding SolicitarCierreCommand}" Margin="0,0,0,4" />
+            </WrapPanel>
+            <SelectableTextBlock Text="{Binding ResumenAlerta}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenAlerta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

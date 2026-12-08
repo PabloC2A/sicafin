@@ -4,18 +4,27 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D11;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Registra un factor de riesgo de cumplimiento (SCRUM-89).</summary>
+/// <summary>Fila de factor de riesgo consultado desde el servidor.</summary>
+public sealed record FilaFactorRiesgoTabla(string FactorId, string Dimension, string Descripcion, long PesoMillonesimas, int Version);
+
+/// <summary>Registra y consulta factores de riesgo de cumplimiento (SCRUM-89).</summary>
 public sealed partial class PantallaFactoresRiesgoViewModel(CanalServicio canal) : PantallaRegistroD11ViewModel(canal), IPantalla
 {
+    private readonly List<FilaFactorRiesgoTabla> _factoresEnTabla = [];
+
     public string Titulo => "Factores de riesgo";
     public string Modulo => "Prevención de lavado";
     protected override string Tabla => "pla_factor_riesgo";
     protected override string Entidad => "el factor";
     protected override string MensajeConfirmado(Guid id) => $"Factor registrado. Identificador: {id:D}.";
+
+    /// <summary>Paginador de factores de riesgo consultados (8 filas por hoja).</summary>
+    public PaginadorLista<FilaFactorRiesgoTabla> PaginadorFactores { get; } = new(8);
 
     public IReadOnlyList<DimensionD11> Dimensiones { get; } =
     [
@@ -60,14 +69,50 @@ public sealed partial class PantallaFactoresRiesgoViewModel(CanalServicio canal)
         }, ct);
     }
 
+    protected override Task EjecutarBusquedaD11Async(string filtro, string? mensajeConfirmacionPrevio, CancellationToken ct) =>
+        ConsultarElementosD11Async(
+            filtro,
+            Dimension?.Valor ?? DimensionFactorRiesgoContrato.DimensionFactorRiesgoNoEspecificada,
+            respuesta =>
+            {
+                _factoresEnTabla.Clear();
+                _factoresEnTabla.AddRange(respuesta.FactoresRiesgo.Select(f =>
+                    new FilaFactorRiesgoTabla(
+                        f.FactorId,
+                        Dimensiones.FirstOrDefault(d => d.Valor == f.Dimension)?.Etiqueta ?? "No especificada",
+                        f.Descripcion,
+                        f.Peso?.Millonesimas ?? 0,
+                        f.MetodologiaVersion)));
+                PaginadorFactores.RefrescarFuente(_factoresEnTabla);
+            },
+            () => _factoresEnTabla.Count > 0,
+            "No se pudieron consultar los factores de riesgo.",
+            mensajeConfirmacionPrevio,
+            ct);
+
+    protected override void LimpiarElementosConsultados()
+    {
+        _factoresEnTabla.Clear();
+        PaginadorFactores.RefrescarFuente(_factoresEnTabla);
+    }
+
     protected override void LimpiarFormulario()
     {
         Dimension = null;
         Descripcion = Peso = VersionMetodologia = null;
     }
 
-    protected override void AlCambiarUsuario() => CancelarRegistro();
-    protected override void AlLiberar() => CancelarRegistro();
+    protected override void AlCambiarUsuario()
+    {
+        CancelarRegistro();
+        base.AlCambiarUsuario();
+    }
+
+    protected override void AlLiberar()
+    {
+        CancelarRegistro();
+        base.AlLiberar();
+    }
 
     private void CancelarRegistro()
     {

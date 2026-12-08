@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaIntegridadAuditoria"
+             x:DataType="pan:PantallaIntegridadAuditoriaViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Verificación de bitácora y documentos"
+                               RutaNavegacion="Inicio › Institución › Auditoría interna › Verificación de bitácora y documentos"
+                               Subtitulo="Comprueba la cadena SHA-256 de bitácora, sellos criptográficos y respaldos digitales en disco." />
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+    <Border Classes="banner-informativo">
+      <TextBlock Text="Consulta de solo lectura para auditoría; filtre por rango de eventos o muestra documental."
+                 TextWrapping="Wrap" />
+    </Border>
+    <Border Classes="resumen-operacion"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Parámetros de verificación" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+              <form:CampoTexto Etiqueta="Evento desde (opcional)" Texto="{Binding EventoDesdeTexto}" />
+              <form:CampoTexto Etiqueta="Evento hasta (opcional)" Texto="{Binding EventoHastaTexto}" />
+              <form:CampoTexto Etiqueta="Tamaño muestra documentos (opcional)" Texto="{Binding TamanoMuestraTexto}" />
+            </diseno:GrillaCamposAdaptativa>
+            <form:CampoTexto Etiqueta="UUID de archivos específicos (opcional)" Texto="{Binding ArchivoIdsTexto}"
+                             Ayuda="Separe varios UUID por coma o salto de línea." />
+            <CheckBox Content="Verificar sellos criptográficos" IsChecked="{Binding VerificarSellos}" />
+            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Ejecutar verificación"
+                    Command="{Binding VerificarIntegridadCommand}" />
+            <SelectableTextBlock Text="{Binding ResumenDictamen}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenDictamen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Sellos verificados" Classes="encabezado-tarjeta" />
+            <tablas:TablaTexto DataContext="{Binding TablaSellos}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Documentos verificados" Classes="encabezado-tarjeta" />
+            <tablas:TablaTexto DataContext="{Binding TablaDocumentos}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Inconsistencias de cadena" Classes="encabezado-tarjeta" />
+            <tablas:TablaTexto DataContext="{Binding TablaInconsistencias}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

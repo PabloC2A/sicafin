@@ -10,7 +10,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Resumen de un rol confirmado durante la sesión.</summary>
+/// <summary>Resumen de un rol confirmado o consultado en el servidor.</summary>
 /// <param name="RolId">Identificador UUID del rol.</param>
 /// <param name="Nombre">Nombre del perfil.</param>
 /// <param name="CantidadPermisos">Cantidad de permisos configurados.</param>
@@ -19,12 +19,16 @@ public sealed record FilaRolTabla(
     string RolId,
     string Nombre,
     int CantidadPermisos,
-    IReadOnlyList<string> Permisos);
+    IReadOnlyList<string> Permisos)
+{
+    /// <summary>Identificadores de los roles incompatibles confirmados por el servidor.</summary>
+    public string Incompatibilidades { get; init; } = string.Empty;
+}
 
 /// <summary>Consulta de perfiles y captura de un rol institucional con sus permisos.</summary>
 public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
-    private readonly List<FilaRolTabla> _rolesSesion = [];
+    private readonly List<FilaRolTabla> _rolesEnTabla = [];
 
     /// <inheritdoc />
     public string Titulo => "Roles y permisos";
@@ -74,8 +78,6 @@ public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : Pan
     /// <summary>Identificadores de roles incompatibles, uno por línea.</summary>
     [ObservableProperty]
     public partial string IncompatiblesTexto { get; set; } = string.Empty;
-
-    partial void OnBusquedaRolesChanged(string value) => ActualizarListaRoles();
 
     [RelayCommand]
     private void AlternarFormulario()
@@ -162,10 +164,12 @@ public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : Pan
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
+        CancelarConsultaRoles();
+        _filtroRolesAplicado = string.Empty;
         MostrarFormulario = false;
         BusquedaRoles = string.Empty;
         RolSeleccionado = null;
-        _rolesSesion.Clear();
+        _rolesEnTabla.Clear();
         ActualizarListaRoles();
     }
 
@@ -174,25 +178,24 @@ public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : Pan
 
     private void RegistrarRolEnLista(CrearRolRespuesta respuesta)
     {
-        var permisos = respuesta.Permisos.Select(permiso => permiso.MontoLimite is { } tope
-            ? $"{permiso.Permiso} ({tope.Centavos} ct)"
-            : $"{permiso.Permiso} (tope no informado)").ToArray();
+        if (_filtroRolesAplicado.Length > 0
+            && !respuesta.Nombre.Contains(_filtroRolesAplicado, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var permisos = respuesta.Permisos.Select(FormatearPermisoRol).ToArray();
         var fila = new FilaRolTabla(respuesta.RolId, respuesta.Nombre, permisos.Length, permisos);
-        _rolesSesion.RemoveAll(r => string.Equals(r.RolId, respuesta.RolId, StringComparison.OrdinalIgnoreCase));
-        _rolesSesion.Insert(0, fila);
+        _rolesEnTabla.RemoveAll(r => string.Equals(r.RolId, respuesta.RolId, StringComparison.OrdinalIgnoreCase));
+        _rolesEnTabla.Insert(0, fila);
         ActualizarListaRoles();
         RolSeleccionado = fila;
     }
 
     private void ActualizarListaRoles()
     {
-        var filtro = BusquedaRoles.Trim();
-        var filtrados = string.IsNullOrEmpty(filtro)
-            ? _rolesSesion
-            : _rolesSesion.Where(r => r.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase)).ToList();
-
         RolesVisibles.Clear();
-        foreach (var fila in filtrados)
+        foreach (var fila in _rolesEnTabla)
         {
             RolesVisibles.Add(fila);
         }

@@ -1,0 +1,245 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.D9;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Formulario lateral para registrar una inversión financiera.</summary>
+public sealed record FormularioRegistrarInversion(PantallaInversionesViewModel Pantalla);
+
+/// <summary>Cuota proyectada de rendimientos del cronograma de inversión.</summary>
+public sealed record FilaCuotaInversionTabla(
+    int NumeroCuota,
+    string FechaPago,
+    int DiasPeriodo,
+    string RendimientoEstimado);
+
+/// <summary>Registro y consulta de inversiones financieras institucionales (D9 / CU-D9.2).</summary>
+public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
+    : PantallaEscrituraViewModel(canal), IPantalla
+{
+    private readonly List<FilaCuotaInversionTabla> _cuotas = [];
+
+    /// <inheritdoc />
+    public string Titulo => "Inversiones";
+
+    /// <inheritdoc />
+    public string Modulo => "Tesorería";
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Permisos { get; } = ["d9.registrar_inversion"];
+
+    internal override string RolRequerido => "CONTADOR";
+
+    public IReadOnlyList<string> TiposInversion { get; } = ["CDP", "POLIZA", "BONO", "FONDO"];
+    public IReadOnlyList<string> BasesDias { get; } = ["360", "365"];
+    public IReadOnlyList<string> PeriodicidadesPago { get; } = ["MENSUAL", "TRIMESTRAL", "SEMESTRAL", "AL_VENCIMIENTO"];
+
+    public PaginadorLista<FilaCuotaInversionTabla> PaginadorCronograma { get; } = new(10);
+
+    [ObservableProperty] public partial int IndicePestana { get; set; }
+
+    // --- Tab 0: Registrar ---
+    [ObservableProperty] public partial string EntidadSfnId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string TipoInversion { get; set; } = "CDP";
+    [ObservableProperty] public partial string MontoTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string TasaTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FechaApertura { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PlazoDiasTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FechaVencimiento { get; set; } = string.Empty;
+    [ObservableProperty] public partial string BaseDiasTexto { get; set; } = "360";
+    [ObservableProperty] public partial string PeriodicidadPago { get; set; } = "AL_VENCIMIENTO";
+    [ObservableProperty] public partial string CuentaContableId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResolucionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string SolicitudAprobacionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string TipoTransaccionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Glosa { get; set; } = string.Empty;
+    [ObservableProperty] public partial string DocumentoSoporte { get; set; } = string.Empty;
+
+    // --- Tab 1: Consultar + cronograma compartido ---
+    [ObservableProperty] public partial string InversionConsultaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenInversion { get; private set; } = string.Empty;
+
+    [RelayCommand]
+    private void AbrirRegistrarInversion()
+    {
+        if (PuedeEditar)
+        {
+            AbrirDrawerFlotante(new FormularioRegistrarInversion(this));
+        }
+    }
+
+    [RelayCommand]
+    private void PrecargarDesdeSesion()
+    {
+        if (Canal.Operativo.UltimaEntidadSfnId is { Length: > 0 } entidadId)
+        {
+            EntidadSfnId = entidadId;
+        }
+
+        if (Canal.Operativo.UltimaInversionId is { Length: > 0 } invId)
+        {
+            InversionConsultaId = invId;
+        }
+
+        if (Canal.Operativo.UltimaSolicitudAprobacionId is { Length: > 0 } solId)
+        {
+            SolicitudAprobacionId = solId;
+        }
+    }
+
+    [RelayCommand]
+    private async Task RegistrarInversionAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        var entTexto = string.IsNullOrWhiteSpace(EntidadSfnId) ? Canal.Operativo.UltimaEntidadSfnId : EntidadSfnId;
+        var solAprobTexto = string.IsNullOrWhiteSpace(SolicitudAprobacionId)
+            ? Canal.Operativo.UltimaSolicitudAprobacionId
+            : SolicitudAprobacionId;
+        if (!FormatosOperativos.TryParseUuid(entTexto, out var entidadId)
+            || !FormatosOperativos.TryParseUuid(CuentaContableId, out var cuentaId)
+            || !FormatosOperativos.TryParseCentavos(MontoTexto, out var montoCentavos)
+            || !FormatosOperativos.TryParsePorcentajeMillonesimas(TasaTexto, out var tasaMillonesimas)
+            || tasaMillonesimas > 1_000_000
+            || !FormatosOperativos.TryParseFechaIso(FechaApertura, out var apertura)
+            || !FormatosOperativos.TryParseEntero(PlazoDiasTexto, 1, 3650, out var plazoDias)
+            || !FormatosOperativos.TryParseFechaIsoOpcional(FechaVencimiento, out var vencimiento)
+            || !FormatosOperativos.TryParseEntero(BaseDiasTexto, 360, 365, out var baseDias)
+            || !FormatosOperativos.TryParseUuidOpcional(ResolucionId, out var resolucionId)
+            || !FormatosOperativos.TryParseUuidOpcional(solAprobTexto, out var solAprobId)
+            || !FormatosOperativos.TryParseUuidOpcional(TipoTransaccionId, out var tipoTxId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Verifique entidad SFN, cuenta contable, monto, tasa (%), fecha de apertura y plazo.");
+            return;
+        }
+
+        var solicitud = new RegistrarInversionSolicitud
+        {
+            EntidadSfnId = entidadId.ToString("D"),
+            Tipo = string.IsNullOrWhiteSpace(TipoInversion) ? "CDP" : TipoInversion,
+            Monto = new Dinero { Centavos = montoCentavos },
+            Tasa = new Tasa { Millonesimas = tasaMillonesimas },
+            Apertura = apertura,
+            PlazoDias = plazoDias,
+            Vencimiento = vencimiento,
+            BaseDias = baseDias,
+            PeriodicidadPagoInteres = string.IsNullOrWhiteSpace(PeriodicidadPago) ? "AL_VENCIMIENTO" : PeriodicidadPago,
+            CuentaContableId = cuentaId.ToString("D"),
+            ResolucionId = resolucionId,
+            SolicitudAprobacionId = solAprobId,
+            TipoTransaccionId = tipoTxId,
+            Glosa = Glosa.Trim(),
+            DocumentoSoporte = DocumentoSoporte.Trim(),
+        };
+
+        await EjecutarEscrituraAsync(
+            "D9.RegistrarInversion",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioTesoreriaEInversiones.ServicioTesoreriaEInversionesClient>()
+                    .RegistrarInversionAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito && r.Inversion is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo registrar la inversión." },
+            r =>
+            {
+                CerrarFormularioFlotanteAlExito();
+                CargarInversion(r.Inversion!, $"Inversión {r.Inversion.Tipo} registrada ({r.Inversion.Comprobante}).");
+            },
+            ct);
+    }
+
+    [RelayCommand]
+    private async Task ConsultarInversionAsync(CancellationToken ct)
+    {
+        var invTexto = string.IsNullOrWhiteSpace(InversionConsultaId)
+            ? Canal.Operativo.UltimaInversionId
+            : InversionConsultaId;
+        if (!FormatosOperativos.TryParseUuid(invTexto, out var inversionId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido de la inversión.");
+            return;
+        }
+
+        await EjecutarConsultaAsync(
+            () => UsuarioActualId is not null && !Ocupado,
+            async token =>
+            {
+                using var llamada = Canal.Cliente<ServicioTesoreriaEInversiones.ServicioTesoreriaEInversionesClient>()
+                    .ConsultarInversionAsync(
+                        new ConsultarInversionSolicitud { InversionId = inversionId.ToString("D") },
+                        deadline: Plazo(),
+                        cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito && r.Inversion is not null,
+            static r => r.Error,
+            r => CargarInversion(r.Inversion!, $"Inversión {r.Inversion!.InversionId} consultada."),
+            LimpiarConsulta,
+            () => _cuotas.Count > 0,
+            "No se pudo consultar la inversión financiera.",
+            ct);
+    }
+
+    private void CargarInversion(InversionContrato inv, string aviso)
+    {
+        Canal.Operativo.UltimaInversionId = inv.InversionId;
+        Canal.Operativo.UltimaEntidadSfnId = inv.EntidadSfnId;
+        InversionConsultaId = inv.InversionId;
+        _cuotas.Clear();
+        foreach (var c in inv.Cronograma)
+        {
+            _cuotas.Add(new FilaCuotaInversionTabla(
+                c.NumeroCuota,
+                c.FechaPago,
+                c.DiasPeriodo,
+                FormatosOperativos.FormatearDolares(c.RendimientoEstimado?.Centavos ?? 0)));
+        }
+
+        PaginadorCronograma.RefrescarFuente(_cuotas);
+        ResumenInversion =
+            $"Inversión {inv.InversionId} ({inv.Tipo} · {inv.Estado}) · Entidad {inv.CodigoEntidad} · " +
+            $"Monto {FormatosOperativos.FormatearDolares(inv.Monto?.Centavos ?? 0)} · Tasa {FormatosOperativos.FormatearPorcentaje(inv.Tasa?.Millonesimas ?? 0)} · " +
+            $"Rendimiento proyectado {FormatosOperativos.FormatearDolares(inv.RendimientoProyectado?.Centavos ?? 0)} · Comprobante {inv.Comprobante}";
+        PublicarAviso(TipoNotificacion.Exito, aviso);
+    }
+
+    private void LimpiarConsulta()
+    {
+        _cuotas.Clear();
+        ResumenInversion = string.Empty;
+        PaginadorCronograma.RefrescarFuente(_cuotas);
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        CancelarConsultaActiva(ConsultarInversionCommand);
+    }
+
+    protected override void AlLiberar()
+    {
+        CancelarConsultaActiva(ConsultarInversionCommand);
+        base.AlLiberar();
+    }
+
+    protected override void LimpiarFormulario()
+    {
+        EntidadSfnId = MontoTexto = TasaTexto = FechaApertura = PlazoDiasTexto = FechaVencimiento =
+            CuentaContableId = ResolucionId = SolicitudAprobacionId = TipoTransaccionId =
+            Glosa = DocumentoSoporte = InversionConsultaId = string.Empty;
+        TipoInversion = "CDP";
+        BaseDiasTexto = "360";
+        PeriodicidadPago = "AL_VENCIMIENTO";
+        LimpiarConsulta();
+    }
+}

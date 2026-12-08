@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelPosesionarDignatario"
+             x:DataType="pan:FormularioPosesionarDignatario">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="Posesionar dignatario"
+                              Subtitulo="Complete los datos de posesión o designación y los requisitos regulatorios cuando aplique."
+                              TextoAceptar="Posesionar dignatario"
+                              ComandoAceptar="{Binding Pantalla.PosesionarCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <form:CampoTexto Etiqueta="UUID del órgano *" Texto="{Binding Pantalla.OrganoId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="UUID del socio *" Texto="{Binding Pantalla.SocioId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Cargo *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.Cargos}" SelectedItem="{Binding Pantalla.Cargo}" HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Calidad *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.Calidades}" SelectedItem="{Binding Pantalla.Calidad}" HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Fecha de posesión (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaPosesion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Fecha de posesión" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Fecha de elección (DD/MM/AAAA)" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaEleccion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Fecha de elección" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Caución (USD, opcional)" Texto="{Binding Pantalla.CaucionTexto}" Marcador="0.00" />
+          <form:CampoTexto Etiqueta="UUID resolución elección (opcional)" Texto="{Binding Pantalla.ResolucionEleccionId}" LongitudMaxima="36" />
+        </diseno:GrillaCamposAdaptativa>
+
+        <Border Classes="tarjeta" IsVisible="{Binding Pantalla.EsOficialCumplimiento}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Designación de oficial de cumplimiento" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Modalidad *" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding Pantalla.ModalidadesOficial}" SelectedItem="{Binding Pantalla.ModalidadOficial}" HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Calidad *" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding Pantalla.CalidadesOficial}" SelectedItem="{Binding Pantalla.CalidadOficial}" HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+              </StackPanel>
+              <form:CampoTexto Etiqueta="UUID resolución designación *" Texto="{Binding Pantalla.ResolucionDesignacionId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Número calificación SEPS" Texto="{Binding Pantalla.NumeroCalificacionSeps}" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Fecha calificación SEPS (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding Pantalla.FechaCalificacionSeps, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                 AutomationProperties.Name="Fecha calificación SEPS" />
+              </StackPanel>
+              <form:CampoTexto Etiqueta="Código UAFE" Texto="{Binding Pantalla.CodigoUafe}" />
+              <form:CampoTexto Etiqueta="UUID contraparte (opcional)" Texto="{Binding Pantalla.ContraparteId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="UUID persona (opcional)" Texto="{Binding Pantalla.PersonaId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Horas capacitación PLA *" Texto="{Binding Pantalla.HorasCapacitacionTexto}" Marcador="20" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Verificación impedimentos (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding Pantalla.FechaVerificacionImpedimentos, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                 AutomationProperties.Name="Verificación impedimentos" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Separación anterior (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding Pantalla.FechaSeparacionAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                 AutomationProperties.Name="Separación anterior" />
+              </StackPanel>
+              <form:CampoTexto Etiqueta="UUID archivo informe fin anterior" Texto="{Binding Pantalla.ArchivoInformeFinAnteriorId}" LongitudMaxima="36" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Aviso salida SEPS anterior (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding Pantalla.FechaAvisoSalidaSepsAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                 AutomationProperties.Name="Aviso salida SEPS anterior" />
+              </StackPanel>
+              <form:CampoTexto Etiqueta="UUID aviso salida SEPS anterior" Texto="{Binding Pantalla.ArchivoAvisoSalidaSepsAnteriorId}" LongitudMaxima="36" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Aviso salida UAFE anterior (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding Pantalla.FechaAvisoSalidaUafeAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                 AutomationProperties.Name="Aviso salida UAFE anterior" />
+              </StackPanel>
+              <form:CampoTexto Etiqueta="UUID aviso salida UAFE anterior" Texto="{Binding Pantalla.ArchivoAvisoSalidaUafeAnteriorId}" LongitudMaxima="36" />
+            </diseno:GrillaCamposAdaptativa>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

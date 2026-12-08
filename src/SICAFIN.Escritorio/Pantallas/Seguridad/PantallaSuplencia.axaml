@@ -25,6 +25,18 @@
                              TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
 
+      <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+                           TextoBusqueda="{Binding BusquedaSuplencias, Mode=TwoWay}"
+                           MarcadorBusqueda="Buscar por usuario suplente, motivo o resolución…"
+                           ComandoBuscar="{Binding BuscarSuplenciasCommand}"
+                           ComandoLimpiar="{Binding LimpiarBusquedaSuplenciasCommand}">
+        <diseno:BarraFiltros.Filtros>
+          <CheckBox Content="Solo vigentes"
+                    IsChecked="{Binding SoloVigentes, Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+        </diseno:BarraFiltros.Filtros>
+      </diseno:BarraFiltros>
+
       <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
         <StackPanel Spacing="12">
           <DockPanel LastChildFill="True">
@@ -36,13 +48,13 @@
                     AutomationProperties.Name="Cerrar suplencia">
               <prim:EtiquetaIcono Icono="CalendarRemoveOutline" Texto="Cerrar suplencia" TamanoIcono="16" />
             </Button>
-            <TextBlock Text="Suplencias registradas en esta sesión"
+            <TextBlock Text="Suplencias registradas"
                        Classes="encabezado-tarjeta"
                        VerticalAlignment="Center"
                        TextWrapping="Wrap"
                        Margin="0,0,12,0" />
           </DockPanel>
-          <TextBlock Text="No consulta suplencias anteriores ni cambios realizados desde otras sesiones."
+          <TextBlock Text="Consulte hasta 500 registros en el servidor y seleccione una fila para cerrarla o revocarla."
                      Classes="texto-secundario"
                      TextWrapping="Wrap" />
 
@@ -101,13 +113,13 @@
 
           <prim:EstadoVacio x:Name="EstadoVacioSuplencias"
                             Icono="Calendario"
-                            Titulo="Sin suplencias de esta sesión"
-                            Mensaje="Aún no se registran suplencias en la sesión actual."
+                            Titulo="Sin suplencias visibles"
+                            Mensaje="Use la barra de búsqueda para consultar suplencias o registre una nueva cuando corresponda."
                             MostrarAccion="False">
             <prim:EstadoVacio.IsVisible>
               <MultiBinding Converter="{x:Static BoolConverters.And}">
                 <Binding Path="PaginadorSuplencias.Vacio" />
-                <Binding Path="!Ocupado" />
+                <Binding Path="PuedeMostrarEstadoVacioConsulta" />
               </MultiBinding>
             </prim:EstadoVacio.IsVisible>
           </prim:EstadoVacio>

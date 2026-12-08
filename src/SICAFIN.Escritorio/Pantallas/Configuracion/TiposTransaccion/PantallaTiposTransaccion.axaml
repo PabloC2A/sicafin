@@ -7,24 +7,22 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaTiposTransaccion"
              x:DataType="pan:PantallaTiposTransaccionViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Tipos de transacción" RutaNavegacion="Inicio › Administración › Sistema › Tipos de transacción"
-                             Subtitulo="Consulte el catálogo de operaciones y la configuración de doble firma registrada en el sistema.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button x:Name="ConsultarTiposTransaccion" Classes="boton-primario" Content="Consultar catálogo"
-                Command="{Binding ConsultarCommand}" IsEnabled="{Binding PuedeEditar}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Margin="24,0" Spacing="8">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Tipos de transacción" RutaNavegacion="Inicio › Administración › Sistema › Tipos de transacción"
+                               Subtitulo="Consulte el catálogo de operaciones y la configuración de doble firma registrada en el sistema.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button x:Name="ConsultarTiposTransaccion" Classes="boton-primario" Content="Consultar catálogo"
+                  Command="{Binding ConsultarCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
-      <Border Classes="banner-informativo" Margin="0,0,0,12"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-    </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,32" Spacing="16">
+    <Border Classes="banner-informativo"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Filtrar catálogo" Classes="encabezado-tarjeta" />
@@ -92,6 +90,6 @@
           </StackPanel>
         </Border>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

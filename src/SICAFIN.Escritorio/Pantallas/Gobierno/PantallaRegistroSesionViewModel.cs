@@ -69,7 +69,13 @@ public sealed partial class PantallaRegistroSesionViewModel(CanalServicio canal)
             return Task.CompletedTask;
         }
 
-        return EjecutarEscrituraPersonalizadaAsync(
+        return RegistrarSesionYReconsultarAsync(captura, ct);
+    }
+
+    private async Task RegistrarSesionYReconsultarAsync(CapturaSesion captura, CancellationToken ct)
+    {
+        var generacion = GeneracionConsultaActual;
+        await EjecutarEscrituraPersonalizadaAsync(
             Operacion,
             (id, token) => EnviarAltaAsync(captura, id, token),
             (id, _, token) => RecuperarAltaAsync(captura, id, token),
@@ -79,6 +85,18 @@ public sealed partial class PantallaRegistroSesionViewModel(CanalServicio canal)
                 return Task.CompletedTask;
             },
             ct);
+
+        if (_sesionesConsultadas && TipoMensaje == TipoNotificacion.Exito
+            && generacion == GeneracionConsultaActual && !ct.IsCancellationRequested)
+        {
+            await ConsultarSesionesAsync(_filtroSesionesAplicado, _soloConQuorumAplicado, ct, Mensaje);
+        }
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        ReiniciarConsultasSesiones();
     }
 
     private CapturaSesion? PrepararCaptura()

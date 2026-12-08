@@ -2,18 +2,27 @@
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D11;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Registra una definición de señal de alerta de cumplimiento.</summary>
+/// <summary>Fila de señal de alerta consultada desde el servidor.</summary>
+public sealed record FilaSenalAlertaTabla(string SenalId, string Codigo, string Descripcion, string Tipologia);
+
+/// <summary>Registra y consulta definiciones de señales de alerta de cumplimiento.</summary>
 public sealed partial class PantallaSenalesAlertaViewModel(CanalServicio canal) : PantallaRegistroD11ViewModel(canal), IPantalla
 {
+    private readonly List<FilaSenalAlertaTabla> _senalesEnTabla = [];
+
     public string Titulo => "Señales de alerta";
     public string Modulo => "Prevención de lavado";
     protected override string Tabla => "pla_senal_alerta";
     protected override string Entidad => "el registro de la señal";
     protected override string MensajeConfirmado(Guid id) => $"Señal registrada. Identificador: {id:D}.";
+
+    /// <summary>Paginador de señales de alerta consultadas (8 filas por hoja).</summary>
+    public PaginadorLista<FilaSenalAlertaTabla> PaginadorSenales { get; } = new(8);
 
     [ObservableProperty] public partial string? Codigo { get; set; }
     [ObservableProperty] public partial string? Descripcion { get; set; }
@@ -41,9 +50,41 @@ public sealed partial class PantallaSenalesAlertaViewModel(CanalServicio canal) 
         }, ct);
     }
 
+    protected override Task EjecutarBusquedaD11Async(string filtro, string? mensajeConfirmacionPrevio, CancellationToken ct) =>
+        ConsultarElementosD11Async(
+            filtro,
+            DimensionFactorRiesgoContrato.DimensionFactorRiesgoNoEspecificada,
+            respuesta =>
+            {
+                _senalesEnTabla.Clear();
+                _senalesEnTabla.AddRange(respuesta.SenalesAlerta.Select(static s =>
+                    new FilaSenalAlertaTabla(s.SenalId, s.Codigo, s.Descripcion, s.Tipologia)));
+                PaginadorSenales.RefrescarFuente(_senalesEnTabla);
+            },
+            () => _senalesEnTabla.Count > 0,
+            "No se pudieron consultar las señales de alerta.",
+            mensajeConfirmacionPrevio,
+            ct);
+
+    protected override void LimpiarElementosConsultados()
+    {
+        _senalesEnTabla.Clear();
+        PaginadorSenales.RefrescarFuente(_senalesEnTabla);
+    }
+
     protected override void LimpiarFormulario() => Codigo = Descripcion = Tipologia = null;
-    protected override void AlCambiarUsuario() => CancelarRegistro();
-    protected override void AlLiberar() => CancelarRegistro();
+
+    protected override void AlCambiarUsuario()
+    {
+        CancelarRegistro();
+        base.AlCambiarUsuario();
+    }
+
+    protected override void AlLiberar()
+    {
+        CancelarRegistro();
+        base.AlLiberar();
+    }
 
     private void CancelarRegistro()
     {

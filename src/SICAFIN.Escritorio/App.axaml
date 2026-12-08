@@ -58,5 +58,200 @@
     <DataTemplate DataType="pan:PantallaNormativaViewModel">
       <pan:PantallaNormativa />
     </DataTemplate>
+    <DataTemplate DataType="pan:PantallaAperturaAhorroViewModel">
+      <pan:PantallaAperturaAhorro />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaBloqueosCuentaViewModel">
+      <pan:PantallaBloqueosCuenta />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaEmpleadosProveedoresViewModel">
+      <pan:PantallaEmpleadosProveedores />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaTurnosCajaViewModel">
+      <pan:PantallaTurnosCaja />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaOperacionesAhorroViewModel">
+      <pan:PantallaOperacionesAhorro />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCobrosVentanillaViewModel">
+      <pan:PantallaCobrosVentanilla />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaMovimientosBovedaViewModel">
+      <pan:PantallaMovimientosBoveda />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaSupervisionCajaViewModel">
+      <pan:PantallaSupervisionCaja />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaSolicitudCreditoViewModel">
+      <pan:PantallaSolicitudCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaComiteYDesembolsoViewModel">
+      <pan:PantallaComiteYDesembolso />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaGarantiasYGarantesViewModel">
+      <pan:PantallaGarantiasYGarantes />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCobranzaYPrecancelacionViewModel">
+      <pan:PantallaCobranzaYPrecancelacion />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaAsientosContablesViewModel">
+      <pan:PantallaAsientosContables />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCuadreAuxiliaresViewModel">
+      <pan:PantallaCuadreAuxiliares />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCierresContablesViewModel">
+      <pan:PantallaCierresContables />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaNominaViewModel">
+      <pan:PantallaNomina />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaPresupuestoViewModel">
+      <pan:PantallaPresupuesto />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaNotasDebitoCreditoViewModel">
+      <pan:PantallaNotasDebitoCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaEntidadesYCuentasViewModel">
+      <pan:PantallaEntidadesYCuentas />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaConciliacionBancariaViewModel">
+      <pan:PantallaConciliacionBancaria />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaInversionesViewModel">
+      <pan:PantallaInversiones />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaOrdenesTesoreriaViewModel">
+      <pan:PantallaOrdenesTesoreria />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCalificacionYProvisionesViewModel">
+      <pan:PantallaCalificacionYProvisiones />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCastigoCreditoViewModel">
+      <pan:PantallaCastigoCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaReportesContablesViewModel">
+      <pan:PantallaReportesContables />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaEstadosFinancierosViewModel">
+      <pan:PantallaEstadosFinancieros />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaEstructurasReporteViewModel">
+      <pan:PantallaEstructurasReporte />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaDignatariosYRequisitosViewModel">
+      <pan:PantallaDignatariosYRequisitos />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaMultasSociosViewModel">
+      <pan:PantallaMultasSocios />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaDebidaDiligenciaYLicitudViewModel">
+      <pan:PantallaDebidaDiligenciaYLicitud />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaAlertasLavadoViewModel">
+      <pan:PantallaAlertasLavado />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaReportesRosViewModel">
+      <pan:PantallaReportesRos />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaReportesResuViewModel">
+      <pan:PantallaReportesResu />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaOficialYPlanPrevencionViewModel">
+      <pan:PantallaOficialYPlanPrevencion />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaDerechosTitularViewModel">
+      <pan:PantallaDerechosTitular />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaIncidentesSeguridadViewModel">
+      <pan:PantallaIncidentesSeguridad />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaAuditoriasYHallazgosViewModel">
+      <pan:PantallaAuditoriasYHallazgos />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaPlanesAccionAuditoriaViewModel">
+      <pan:PantallaPlanesAccionAuditoria />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaIntegridadAuditoriaViewModel">
+      <pan:PantallaIntegridadAuditoria />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaRevisionCarteraAuditoriaViewModel">
+      <pan:PantallaRevisionCarteraAuditoria />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaProductosCreditoViewModel">
+      <pan:PantallaProductosCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaCanalesPagoViewModel">
+      <pan:PantallaCanalesPago />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaManualCreditoViewModel">
+      <pan:PantallaManualCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaParametrosYFeriadosViewModel">
+      <pan:PantallaParametrosYFeriados />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaPoliticasRiesgoViewModel">
+      <pan:PantallaPoliticasRiesgo />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaNormasYAlertasViewModel">
+      <pan:PantallaNormasYAlertas />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaDivisionTerritorialViewModel">
+      <pan:PantallaDivisionTerritorial />
+    </DataTemplate>
+    <DataTemplate DataType="pan:PantallaOperacionTecnicaViewModel">
+      <pan:PantallaOperacionTecnica />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioDerechoTitular">
+      <pan:DialogoRegistrarDerechoTitular />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioComprometerPlan">
+      <pan:DialogoComprometerPlanAuditoria />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioSeguimientoPlan">
+      <pan:DialogoRegistrarSeguimientoPlan />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioGenerarResu">
+      <pan:DialogoGenerarResu />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioRegistrarIncidente">
+      <pan:PanelRegistrarIncidente />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioDivisionTerritorial">
+      <pan:PanelDivisionTerritorial />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioPosesionarDignatario">
+      <pan:PanelPosesionarDignatario />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioRegistrarNorma">
+      <pan:PanelRegistrarNorma />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioDefinirProductoCredito">
+      <pan:PanelDefinirProductoCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioFijarPoliticaRiesgo">
+      <pan:PanelFijarPoliticaRiesgo />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioVersionarManualCredito">
+      <pan:PanelVersionarManualCredito />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioRegistrarInversion">
+      <pan:PanelRegistrarInversion />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioGenerarRos">
+      <pan:PanelGenerarRos />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioRegistrarGarantiaReal">
+      <pan:PanelRegistrarGarantiaReal />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioRegistrarGestionCobranza">
+      <pan:PanelRegistrarGestionCobranza />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioAbrirCuentaAhorro">
+      <pan:DialogoAbrirCuentaAhorro />
+    </DataTemplate>
+    <DataTemplate DataType="pan:FormularioAplicarBloqueoCuenta">
+      <pan:PanelAplicarBloqueoCuenta />
+    </DataTemplate>
   </Application.DataTemplates>
 </Application>
