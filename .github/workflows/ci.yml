@@ -74,6 +74,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ runner.environment != 'self-hosted' }}
         with:
           python-version: '3.13'
       - name: Verificar regeneración reproducible del esquema SQLite (U-02 CA-1)
@@ -90,9 +91,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        if: ${{ runner.environment != 'self-hosted' }}
         with:
           global-json-file: global.json
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ runner.environment != 'self-hosted' }}
         with:
           python-version: '3.13'
       - name: Verificar esquema SQLite y pruebas de disparadores
@@ -228,7 +231,31 @@ jobs:
         with:
           fetch-depth: 0
       - name: Detectar secretos con Gitleaks (DEC-88 gratuito)
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_ENABLE_COMMENTS: "false"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '8.24.3'
+          $shaEsperado = '3f1a35578631dbfe633cc5b49e6c906e55ff14a4bfd7336a10fb27fe33b6dcd2'
+          $dirTool = Join-Path $env:RUNNER_TOOL_CACHE "gitleaks\$version\x64"
+          $exe = Join-Path $dirTool 'gitleaks.exe'
+          if (-not (Test-Path -LiteralPath $exe)) {
+            New-Item -ItemType Directory -Force -Path $dirTool | Out-Null
+            $zip = Join-Path $env:RUNNER_TEMP "gitleaks_${version}_windows_x64.zip"
+            & curl.exe -4 -fsSL -o $zip "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_windows_x64.zip"
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo descargar gitleaks $version." }
+            $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($hash -ne $shaEsperado) { throw "SHA-256 inesperado de gitleaks: $hash" }
+            Expand-Archive -LiteralPath $zip -DestinationPath $dirTool -Force
+            Remove-Item -LiteralPath $zip -Force
+          }
+
+          if ("${{ github.event_name }}" -eq "pull_request") {
+            $rango = "origin/${{ github.base_ref }}..HEAD"
+          } elseif ("${{ github.event_name }}" -eq "push" -and "${{ github.event.before }}" -notmatch '^0*$') {
+            $rango = "${{ github.event.before }}..${{ github.sha }}"
+          } else {
+            $rango = 'HEAD~1..HEAD'
+          }
+
+          & $exe git --no-banner --redact --log-opts="$rango"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
