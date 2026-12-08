@@ -150,6 +150,22 @@
                                   Negrita="False" />
             </Button>
 
+            <Button x:Name="MenuReportes"
+                    Classes="barra-herramientas-enlace"
+                    Classes.activo="{Binding EsModuloReportes}"
+                    IsVisible="{Binding TieneMenuReportes}"
+                    AutomationProperties.Name="Reportes"
+                    ToolTip.Tip="Reportes">
+              <Button.Flyout>
+                <MenuFlyout Placement="Bottom" FlyoutPresenterClasses="menu-modulo" />
+              </Button.Flyout>
+              <prim:EtiquetaIcono Icono="FileChartOutline"
+                                  Texto="Reportes"
+                                  TamanoIcono="20"
+                                  Separacion="8"
+                                  Negrita="False" />
+            </Button>
+
             <Button x:Name="MenuAdministracion"
                     Classes="barra-herramientas-enlace"
                     Classes.activo="{Binding EsModuloAdministracion}"
@@ -181,17 +197,36 @@
                 Background="{DynamicResource ColorSobrePrimarioSeleccionado}"
                 Margin="4,0" />
 
-        <Border Width="38" Height="38"
-                CornerRadius="19"
-                Background="{DynamicResource ColorAcentoBarraLateral}"
+        <Button x:Name="MenuMiCuenta"
+                Classes="barra-herramientas-icono"
+                Padding="2"
+                AutomationProperties.Name="Mi cuenta"
                 ToolTip.Tip="{Binding EtiquetaUsuario}">
-          <TextBlock Text="{Binding InicialUsuario}"
-                     FontSize="{DynamicResource TamanoTituloTarjeta}"
-                     FontWeight="Bold"
-                     Foreground="{DynamicResource ColorTextoSobreSecundario}"
-                     HorizontalAlignment="Center"
-                     VerticalAlignment="Center" />
-        </Border>
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu-modulo">
+              <MenuItem Foreground="{DynamicResource ColorTextoPrimario}"
+                        Command="{Binding CerrarSesionCommand}">
+                <MenuItem.Header>
+                  <prim:EtiquetaIcono Icono="Logout"
+                                      Texto="Cerrar sesión"
+                                      TamanoIcono="18"
+                                      Separacion="10"
+                                      Negrita="False" />
+                </MenuItem.Header>
+              </MenuItem>
+            </MenuFlyout>
+          </Button.Flyout>
+          <Border Width="38" Height="38"
+                  CornerRadius="19"
+                  Background="{DynamicResource ColorAcentoBarraLateral}">
+            <TextBlock Text="{Binding InicialUsuario}"
+                       FontSize="{DynamicResource TamanoTituloTarjeta}"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource ColorTextoSobreSecundario}"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+          </Border>
+        </Button>
       </StackPanel>
     </Grid>
   </Border>

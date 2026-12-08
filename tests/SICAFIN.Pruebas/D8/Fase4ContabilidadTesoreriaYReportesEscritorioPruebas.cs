@@ -1,4 +1,5 @@
-﻿using System.Net.Http;
+﻿using System.Globalization;
+using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using Avalonia.Controls;
@@ -9,8 +10,10 @@ using Google.Protobuf;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Diseno;
+using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Presentacion.Convertidores;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
@@ -508,6 +511,92 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
         });
 
     [Fact]
+    public Task CapturaFechasDeAsientosYReportes_PresentaDiaMesAnioYConservaIso() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var transporte = new TransporteFase4Completo();
+            using var canal = new CanalServicio(transporte);
+            using var asientos = new PantallaAsientosContablesViewModel(canal) { FechaAsiento = "2026-03-07" };
+            var vistaAsientos = new PantallaAsientosContables { DataContext = asientos };
+            var ventanaAsientos = new Window { Content = vistaAsientos, Width = 1000, Height = 750 };
+            ventanaAsientos.Show();
+            try
+            {
+                Dispatcher.UIThread.RunJobs();
+                var fechaContable = Assert.IsType<CampoFecha>(vistaAsientos.FindControl<Control>("FechaAsientoCampo"));
+                Assert.Equal("07/03/2026", fechaContable.Text);
+                fechaContable.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, new DateTime(2024, 2, 29));
+                Assert.Equal("2024-02-29", asientos.FechaAsiento);
+            }
+            finally
+            {
+                ventanaAsientos.Close();
+            }
+
+            using var reportes = new PantallaReportesContablesViewModel(canal);
+            var vistaReportes = new PantallaReportesContables { DataContext = reportes };
+            var ventanaReportes = new Window { Content = vistaReportes, Width = 1000, Height = 750 };
+            ventanaReportes.Show();
+            try
+            {
+                Dispatcher.UIThread.RunJobs();
+                var fechaDesde = Assert.IsType<CampoFecha>(vistaReportes.FindControl<Control>("FechaDesdeBasicoCampo"));
+                reportes.FechaDesdeBasico = "2026-04-08";
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(new DateTime(2026, 4, 8), fechaDesde.SelectedDate);
+                var entrada = Assert.Single(fechaDesde.GetVisualDescendants().OfType<TextBox>(), c => c.Name == "PART_TextBox");
+                Assert.Equal("08/04/2026", entrada.Text);
+                fechaDesde.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, null);
+                Assert.Empty(reportes.FechaDesdeBasico);
+                return true;
+            }
+            finally
+            {
+                ventanaReportes.Close();
+            }
+        });
+
+    [Fact]
+    public Task HistorialFechasDeAsientos_MuestraFechaLocalSinCambiarElDatoIso() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var transporte = new TransporteFase4Completo();
+            using var canal = new CanalServicio(transporte);
+            using var asientos = new PantallaAsientosContablesViewModel(canal);
+            asientos.PaginadorAsientos.RefrescarFuente(
+                [new FilaAsientoSesionTabla(transporte.AsientoId, "AS-01", "2024-02-29", "Manual", "Borrador", "10.00", "10.00")]);
+            var vista = new PantallaAsientosContables { DataContext = asientos };
+            var ventana = new Window { Content = vista, Width = 1000, Height = 900 };
+            ventana.Show();
+            try
+            {
+                Dispatcher.UIThread.RunJobs();
+                var textos = vista.GetVisualDescendants().OfType<TextBlock>().Select(control => control.Text);
+                Assert.Contains("AS-01", textos);
+                Assert.Contains("29/02/2024", textos);
+                Assert.Equal("2024-02-29", Assert.Single(asientos.PaginadorAsientos.Elementos).Fecha);
+                return true;
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
+    public void TextoFechaCivil_NormalizaElFiltroYPreservaLaHoraUtc()
+    {
+        var formato = FechaVisibleConverter.Instancia;
+        var cultura = CultureInfo.InvariantCulture;
+
+        Assert.Equal("2024-02-29", formato.ConvertBack("29/02/2024", typeof(string), null, cultura));
+        Assert.Equal("2024-02-29", formato.ConvertBack("2024-02-29", typeof(string), null, cultura));
+        Assert.Equal("31/02/2024", formato.ConvertBack("31/02/2024", typeof(string), null, cultura));
+        Assert.Equal("29/02/2024 23:15:01Z", formato.Convert("2024-02-29T23:15:01Z", typeof(string), null, cultura));
+        Assert.Equal("2024-02-29T23:15:01Z", formato.ConvertBack("29/02/2024 23:15:01Z", typeof(string), "InstanteUtc", cultura));
+    }
+
+    [Fact]
     public Task MenuContabilidadYModalConfirmacionFase4_FuncionanEnVentanaPrincipal() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
@@ -528,9 +617,20 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
 
                 var barraSuperior = Assert.Single(ventana.GetLogicalDescendants().OfType<BarraSuperior>());
                 var menuContable = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuContabilidad"));
+                var menuReportes = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuReportes"));
                 var submenus = Assert.IsType<MenuFlyout>(menuContable.Flyout).Items.OfType<MenuItem>().ToArray();
-                Assert.Equal(["Registro y cierre", "Tesorería", "Riesgo de cartera", "Reportes"],
+                Assert.Equal(["Registro y cierre", "Tesorería", "Riesgo de cartera"],
                     submenus.Select(m => Assert.IsType<EtiquetaIcono>(m.Header).Texto));
+
+                var opcionesReportes = Assert.IsType<MenuFlyout>(menuReportes.Flyout).Items.OfType<MenuItem>().ToArray();
+                Assert.Equal(["Ver Reportes", "Reportes contables y exportación", "Estados financieros y firmas", "Estructuras de reporte y envíos"],
+                    opcionesReportes.Select(m => Assert.IsType<EtiquetaIcono>(m.Header).Texto));
+                Assert.DoesNotContain(opcionesReportes, m => m.Header is EtiquetaIcono { Texto: "Créditos atrasados" });
+                opcionesReportes[0].Command!.Execute(opcionesReportes[0].CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("Inicio › Reportes", comp.ModeloPrincipal.SeccionAbierta?.Ruta);
+                Assert.True(comp.ModeloPrincipal.EsModuloReportes);
+                Assert.Contains("activo", menuReportes.Classes);
 
                 var verRiesgo = Assert.Single(submenus[2].Items.OfType<MenuItem>(),
                     item => item.Header is EtiquetaIcono { Texto: "Ver Riesgo de cartera" });
@@ -559,6 +659,69 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                 Assert.False(modal.IsVisible);
                 Assert.True(barraSuperior.IsEffectivelyEnabled);
                 Assert.True(barraLateral.IsEffectivelyEnabled);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
+    public Task BarraLateralYMiCuenta_NaveganColapsanYCierraSesion() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var comp = new Composicion(new TransporteAcceso(
+                "CONTADOR",
+                "d8.mantener_plan_de_cuentas_y_matriz_contable",
+                "d8.registrar_asiento_manual",
+                "d10.consultar_reportes_contables_basicos",
+                "d10.emitir_estados_financieros"));
+            await AutenticarAsync(comp);
+
+            var ventana = comp.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var modelo = comp.ModeloPrincipal;
+                Assert.True(modelo.TieneAccesosRapidosBarraLateral);
+                Assert.True(modelo.TieneElementosMenuLateral);
+                Assert.Contains(modelo.ElementosMenuLateral, e => e.Titulo == "Inicio");
+                Assert.Contains(modelo.ElementosMenuLateral, e => e.Titulo == "Contabilidad");
+                Assert.Contains(modelo.ElementosMenuLateral, e => e.Titulo == "Reportes");
+                Assert.Equal(240, modelo.AnchoBarraLateral);
+
+                var btnInicio = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(),
+                    b => b.Name == "BotonInicioBarraLateral");
+                btnInicio.Command!.Execute(btnInicio.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("Inicio", modelo.SeccionAbierta?.Ruta);
+                Assert.Equal(["Contabilidad", "Reportes"],
+                    modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
+
+                modelo.AlternarBarraLateralCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(modelo.BarraLateralColapsada);
+                Assert.Equal(64, modelo.AnchoBarraLateral);
+
+                var barraSuperior = Assert.Single(ventana.GetLogicalDescendants().OfType<BarraSuperior>());
+                var menuMiCuenta = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuMiCuenta"));
+                var flyoutCuenta = Assert.IsType<MenuFlyout>(menuMiCuenta.Flyout);
+                Assert.Contains("menu-modulo", flyoutCuenta.FlyoutPresenterClasses);
+
+                var btnCerrarSesion = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(),
+                    b => b.Name == "BotonCerrarSesionBarraLateral");
+                btnCerrarSesion.Command!.Execute(btnCerrarSesion.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(modelo.EstaAutenticado);
+                Assert.Null(modelo.SeccionAbierta);
+                Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
+                Assert.Null(modelo.MensajeEstado);
+                Assert.False(modelo.MostrarBannerEstado);
+                Assert.True(modelo.HayNotificacionAbierta);
+                Assert.Equal(SICAFIN.Escritorio.Navegacion.TipoNotificacion.Exito, modelo.TipoNotificacionActual);
+                Assert.Equal("Sesión cerrada correctamente.", modelo.MensajeNotificacion);
             }
             finally
             {

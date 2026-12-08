@@ -6,6 +6,7 @@ using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D10;
 using SICAFIN.Escritorio.Comun;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -128,7 +129,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaDesdeBasico, out var fechaDesde)
             || !FormatosOperativos.TryParseUuidOpcional(CuentaBasicoId, out var cuentaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique fecha de corte (YYYY-MM-DD), fecha desde opcional y UUID de cuenta.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique fecha de corte (DD/MM/AAAA), fecha desde opcional y UUID de cuenta.");
             return;
         }
 
@@ -175,7 +176,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
                 {
                     _filasBasico.AddRange(FormatearFilasD10(t));
                     var firmas = r.LineasFirmaManual.Count > 0 ? $" · Firmas: {string.Join(" / ", r.LineasFirmaManual)}" : string.Empty;
-                    ResumenBasico = $"{t.Titulo} · Corte {t.FechaCorte} · Cuadra: {(r.Cuadra ? "Sí" : "No")}{(r.EsPreliminar ? " · Preliminar" : string.Empty)}{firmas}";
+                    ResumenBasico = $"{t.Titulo} · Corte {FechaVisible.Formatear(t.FechaCorte)} · Cuadra: {(r.Cuadra ? "Sí" : "No")}{(r.EsPreliminar ? " · Preliminar" : string.Empty)}{firmas}";
                 }
 
                 PaginadorBasico.RefrescarFuente(_filasBasico);
@@ -212,7 +213,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaCorteOtro, out var fechaCorte)
             || !FormatosOperativos.TryParseUuidOpcional(ejTexto, out var ejercicioId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (YYYY-MM-DD) y UUID de ejercicio.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (DD/MM/AAAA) y UUID de ejercicio.");
             return;
         }
 
@@ -247,7 +248,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
                 if (r.Tabla is { } t)
                 {
                     _filasOtro.AddRange(FormatearFilasD10(t));
-                    ResumenOtro = $"{t.Titulo} · Corte {t.FechaCorte}{(t.EsPreliminar ? " · Preliminar" : string.Empty)}";
+                    ResumenOtro = $"{t.Titulo} · Corte {FechaVisible.Formatear(t.FechaCorte)}{(t.EsPreliminar ? " · Preliminar" : string.Empty)}";
                 }
 
                 PaginadorOtro.RefrescarFuente(_filasOtro);
@@ -301,7 +302,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
                 }
 
                 PaginadorStreaming.RefrescarFuente(_filasStreaming);
-                ResumenStreaming = $"{r.Titulo} · Corte {r.FechaCorte}{(r.EsPreliminar ? " · Preliminar" : string.Empty)}";
+                ResumenStreaming = $"{r.Titulo} · Corte {FechaVisible.Formatear(r.FechaCorte)}{(r.EsPreliminar ? " · Preliminar" : string.Empty)}";
                 PublicarAviso(TipoNotificacion.Informacion, $"Vista previa cargada ({_filasStreaming.Count} filas).");
             },
             LimpiarStreaming,
@@ -356,7 +357,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaDesdeStreaming, out var fechaDesde)
             || !FormatosOperativos.TryParseUuidOpcional(CuentaStreamingId, out var cuentaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (YYYY-MM-DD) y UUID de cuenta.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (DD/MM/AAAA) y UUID de cuenta.");
             return false;
         }
 

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D10;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -157,7 +158,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
                     RegistrarEstadoEnSesion(ef);
                 }
 
-                ResumenEmision = $"Juego completo emitido al {r.FechaCorte} · Estados: {r.Estados.Count}";
+                ResumenEmision = $"Juego completo emitido al {FechaVisible.Formatear(r.FechaCorte)} · Estados: {r.Estados.Count}";
                 PublicarAviso(TipoNotificacion.Exito, $"Juego de {r.Estados.Count} estados financieros emitido.");
             },
             ct);

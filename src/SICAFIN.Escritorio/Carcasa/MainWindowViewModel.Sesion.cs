@@ -1,6 +1,7 @@
 ﻿using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 
@@ -12,6 +13,7 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MostrarSesionSinModulos), nameof(InicialUsuario), nameof(EtiquetaUsuario), nameof(SubtituloUsuario))]
     [NotifyPropertyChangedFor(nameof(PantallasBarraLateral), nameof(TienePantallasBarraLateral))]
+    [NotifyPropertyChangedFor(nameof(AccesosRapidosBarraLateral), nameof(TieneAccesosRapidosBarraLateral), nameof(ElementosMenuLateral), nameof(TieneElementosMenuLateral))]
     [NotifyPropertyChangedFor(nameof(PuedeVerificarCaptura), nameof(RequiereCuentaDeCaptura), nameof(MostrarBannerEstado))]
     public partial bool EstaAutenticado { get; set; }
 
@@ -79,7 +81,23 @@ public sealed partial class MainWindowViewModel
         return _pantallasDeCaptura.FirstOrDefault(pantalla => pantalla.PuedeVerificar(pendiente));
     }
 
-    private void VolverAlAcceso(string mensaje)
+    /// <summary>Cierra la sesión vigente en el escritorio y regresa a la pantalla de acceso.</summary>
+    [RelayCommand]
+    private void CerrarSesion()
+    {
+        if (!EstaAutenticado)
+        {
+            return;
+        }
+
+        VolverAlAcceso(
+            null,
+            (TipoNotificacion.Exito, "Sesión cerrada", "Sesión cerrada correctamente."));
+    }
+
+    private void VolverAlAcceso(
+        string? mensaje,
+        (TipoNotificacion Tipo, string Titulo, string Mensaje)? notificacion = null)
     {
         _canal?.EstablecerSesion(null);
         EjecutarEnHiloUi(() =>
@@ -89,12 +107,17 @@ public sealed partial class MainWindowViewModel
                 pantalla.CambiarUsuario(null);
             }
 
+            SeccionAbierta = null;
             EstaAutenticado = false;
             UsuarioAutenticado = null;
             LimpiarNotificacion();
             Pantallas = _pantallaLogin is not null ? [_pantallaLogin] : [];
             PantallaActiva = _pantallaLogin;
             MensajeEstado = mensaje;
+            if (notificacion is { } aviso)
+            {
+                MostrarNotificacion(aviso.Tipo, aviso.Mensaje, aviso.Titulo);
+            }
         });
     }
 

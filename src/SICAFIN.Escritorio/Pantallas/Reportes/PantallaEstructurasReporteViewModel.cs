@@ -184,7 +184,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     {
         if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaReferenciaCatalogo, out var fechaRef))
         {
-            PublicarAviso(TipoNotificacion.Error, "La fecha de referencia debe usar formato YYYY-MM-DD.");
+            PublicarAviso(TipoNotificacion.Error, "La fecha de referencia debe usar formato DD/MM/AAAA.");
             return;
         }
 
@@ -534,7 +534,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
         if (fechaEnvio.Length > 0 && (!fechaEnvio.EndsWith('Z')
             || !DateTimeOffset.TryParse(fechaEnvio, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _)))
         {
-            PublicarAviso(TipoNotificacion.Error, "La fecha de envío UTC debe usar formato ISO terminado en 'Z'.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha y hora de envío UTC en formato DD/MM/AAAA HH:mm:ssZ.");
             return;
         }
 

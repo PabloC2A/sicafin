@@ -10,20 +10,23 @@ namespace SICAFIN.Escritorio;
 public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
 {
     /// <summary>Icono institucional compartido por las portadas y los menús.</summary>
-    public MaterialIconKind Icono => Pantalla is { } pantalla ? IconoPantalla(pantalla) : Titulo switch
-    {
-        "Institución" or "Organización" or "Gobierno" => MaterialIconKind.OfficeBuildingOutline,
-        "Caja y ventanilla" => MaterialIconKind.CashRegister,
-        "Créditos" => MaterialIconKind.FileDocumentOutline,
-        "Contabilidad" or "Registro y cierre" => MaterialIconKind.BookSearchOutline,
-        "Tesorería" => MaterialIconKind.BankOutline,
-        "Riesgo de cartera" or "Cumplimiento" or "Privacidad y seguridad" => MaterialIconKind.ShieldCheckOutline,
-        "Auditoría interna" => MaterialIconKind.ScaleBalance,
-        "Reportes" => MaterialIconKind.FileDocumentOutline,
-        "Usuarios" or "Socios" => MaterialIconKind.AccountGroupOutline,
-        "Productos" or "Ahorros" => MaterialIconKind.PiggyBankOutline,
-        _ => MaterialIconKind.CogOutline,
-    };
+    public MaterialIconKind Icono => Titulo == "Créditos atrasados"
+        ? MaterialIconKind.Finance
+        : Pantalla is { } pantalla ? IconoPantalla(pantalla) : Titulo switch
+        {
+            "Institución" or "Organización" or "Gobierno" => MaterialIconKind.OfficeBuildingOutline,
+            "Caja y ventanilla" => MaterialIconKind.CashRegister,
+            "Créditos" => MaterialIconKind.FileDocumentOutline,
+            "Contabilidad" or "Registro y cierre" => MaterialIconKind.BookSearchOutline,
+            "Tesorería" => MaterialIconKind.BankOutline,
+            "Riesgo de cartera" or "Cumplimiento" or "Privacidad y seguridad" => MaterialIconKind.ShieldCheckOutline,
+            "Auditoría interna" => MaterialIconKind.ScaleBalance,
+            "Reportes" => MaterialIconKind.FileChartOutline,
+            "Créditos atrasados" => MaterialIconKind.Finance,
+            "Usuarios" or "Socios" => MaterialIconKind.AccountGroupOutline,
+            "Productos" or "Ahorros" => MaterialIconKind.PiggyBankOutline,
+            _ => MaterialIconKind.CogOutline,
+        };
 
     private static MaterialIconKind IconoPantalla(IPantalla pantalla) => pantalla switch
     {
@@ -90,11 +93,22 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
 /// <summary>Portada de un nivel de navegación; no posee formularios de captura.</summary>
 public sealed record PortadaSeccion(string Titulo, string Ruta, IReadOnlyList<AccesoSeccion> Accesos);
 
+/// <summary>Entrada de navegación o acceso frecuente mostrado en la barra lateral.</summary>
+public sealed record ElementoMenuLateral(
+    string Clave,
+    string Titulo,
+    MaterialIconKind Icono,
+    string? Seccion = null,
+    IPantalla? Pantalla = null,
+    bool Seleccionado = false);
+
 public sealed partial class MainWindowViewModel
 {
     /// <summary>Portada de navegación abierta en la región de contenido.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MostrarPantallaActiva))]
+    [NotifyPropertyChangedFor(nameof(EsModuloInstitucion), nameof(EsModuloContabilidad), nameof(EsModuloReportes), nameof(EsModuloAdministracion))]
+    [NotifyPropertyChangedFor(nameof(AccesosRapidosBarraLateral), nameof(ElementosMenuLateral))]
     public partial PortadaSeccion? SeccionAbierta { get; private set; }
 
     /// <summary>Indica si se muestra la vista funcional en lugar de la portada.</summary>
@@ -115,7 +129,7 @@ public sealed partial class MainWindowViewModel
         ["Registro y cierre"] = "Contabilidad",
         ["Tesorería"] = "Contabilidad",
         ["Riesgo de cartera"] = "Contabilidad",
-        ["Reportes"] = "Contabilidad",
+        ["Reportes"] = "Inicio",
         ["Administración"] = "Inicio",
         ["Usuarios"] = "Administración",
         ["Organización"] = "Administración",
@@ -202,8 +216,7 @@ public sealed partial class MainWindowViewModel
                 or PantallaOrdenesTesoreriaViewModel),
             "Riesgo de cartera" => PantallasMenuContabilidad.Where(p => p is PantallaCalificacionYProvisionesViewModel
                 or PantallaCastigoCreditoViewModel),
-            "Reportes" => PantallasMenuContabilidad.Where(p => p is PantallaReportesContablesViewModel
-                or PantallaEstadosFinancierosViewModel or PantallaEstructurasReporteViewModel),
+            "Reportes" => PantallasMenuReportes,
             "Usuarios" => PantallasAdminSeguridad,
             "Organización" => PantallasAdminOrganizacion,
             "Sistema" => PantallasAdminSistema.Where(p => p is PantallaTiposTransaccionViewModel
@@ -215,6 +228,17 @@ public sealed partial class MainWindowViewModel
             "Productos" => PantallasAdminProductos,
             _ => [],
         };
+
+        if (string.Equals(seccion, "Reportes", StringComparison.Ordinal))
+        {
+            var reportes = hojas.Select(p => new AccesoSeccion(p.Titulo, p)).ToList();
+            if (AccesoCreditosAtrasadosReportes is { } creditosAtrasados)
+            {
+                reportes.Add(new AccesoSeccion("Créditos atrasados", creditosAtrasados));
+            }
+
+            return reportes;
+        }
 
         return [.. hojas.Select(p => new AccesoSeccion(p.Titulo, p)),
             .. PadresSeccion.Where(par => par.Value == seccion && ObtenerAccesosSeccion(par.Key).Count > 0)

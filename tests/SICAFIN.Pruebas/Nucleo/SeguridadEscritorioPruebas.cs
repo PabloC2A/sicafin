@@ -452,9 +452,21 @@ public sealed class SeguridadEscritorioPruebas
 
 
                 var menuContable = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuContabilidad"));
+                var menuReportes = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuReportes"));
+                Assert.True(menuReportes.IsVisible);
                 var gruposContabilidad = Assert.IsType<MenuFlyout>(menuContable.Flyout).Items.OfType<MenuItem>().ToArray();
-                Assert.Equal(["Registro y cierre", "Tesorería", "Riesgo de cartera", "Reportes"],
+                Assert.Equal(["Registro y cierre", "Tesorería", "Riesgo de cartera"],
                     gruposContabilidad.Select(item => Assert.IsType<EtiquetaIcono>(item.Header).Texto));
+
+                var opcionesReportes = Assert.IsType<MenuFlyout>(menuReportes.Flyout).Items.OfType<MenuItem>().ToArray();
+                Assert.Equal(["Ver Reportes", "Reportes contables y exportación", "Estados financieros y firmas", "Estructuras de reporte y envíos", "Créditos atrasados"],
+                    opcionesReportes.Select(item => Assert.IsType<EtiquetaIcono>(item.Header).Texto));
+                opcionesReportes[0].Command!.Execute(opcionesReportes[0].CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("Inicio › Reportes", modelo.SeccionAbierta?.Ruta);
+                Assert.True(modelo.EsModuloReportes);
+                Assert.False(modelo.EsModuloContabilidad);
+
                 AbrirPortada(gruposContabilidad[0], "Registro y cierre");
                 Assert.Contains(modelo.SeccionAbierta!.Accesos, a => a.Titulo == "Cuentas contables");
                 var contabilidad = Assert.Single(pantallas.OfType<PantallaContabilidadViewModel>());
