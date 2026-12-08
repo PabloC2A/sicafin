@@ -9,7 +9,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Depósitos, retiros y transferencias entre cuentas de ahorro desde ventanilla (CU-D1.2, CU-D1.3 y CU-D1.9).</summary>
 public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio canal)
-    : PantallaEscrituraViewModel(canal), IPantalla
+    : PantallaConConfirmacionViewModel(canal), IPantalla
 {
     private string? _cuentaDepositoConfirmada;
     private string? _cuentaRetiroConfirmada;
@@ -542,7 +542,6 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
 
     protected override void AlCambiarUsuario()
     {
-        CancelarConfirmacion();
         base.AlCambiarUsuario();
         CancelarConsultaActiva(
             ConsultarCuentaDepositoCommand,
@@ -553,7 +552,6 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
 
     protected override void AlLiberar()
     {
-        CancelarConfirmacion();
         CancelarConsultaActiva(
             ConsultarCuentaDepositoCommand,
             ConsultarCuentaRetiroCommand,

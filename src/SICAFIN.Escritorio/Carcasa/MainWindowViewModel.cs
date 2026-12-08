@@ -68,7 +68,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(AccesosRapidosBarraLateral), nameof(TieneAccesosRapidosBarraLateral), nameof(ElementosMenuLateral), nameof(TieneElementosMenuLateral))]
     [NotifyPropertyChangedFor(nameof(CatalogosActiva))]
     [NotifyPropertyChangedFor(nameof(TiposActiva))]
-    [NotifyPropertyChangedFor(nameof(OperacionesAhorroActiva))]
     [NotifyPropertyChangedFor(nameof(ConfirmacionCreditoActiva))]
     public partial IPantalla? PantallaActiva { get; set; }
 
@@ -85,9 +84,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public PantallaTiposTransaccionViewModel? TiposActiva => PantallaActiva as PantallaTiposTransaccionViewModel;
 
     public PantallaCatalogosExternosViewModel? CatalogosActiva => PantallaActiva as PantallaCatalogosExternosViewModel;
-
-    /// <summary>Operaciones de ahorro cuya confirmación ocupa la ventana completa.</summary>
-    public PantallaOperacionesAhorroViewModel? OperacionesAhorroActiva => PantallaActiva as PantallaOperacionesAhorroViewModel;
 
     /// <summary>Pantalla operativa activa que requiere confirmación modal antes de enviar.</summary>
     public IConfirmacionOperacion? ConfirmacionCreditoActiva => PantallaActiva as IConfirmacionOperacion;
@@ -117,11 +113,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     partial void OnPantallaActivaChanging(IPantalla? value)
     {
-        if (!ReferenceEquals(PantallaActiva, value) && PantallaActiva is PantallaOperacionesAhorroViewModel operaciones)
-        {
-            operaciones.CancelarConfirmacion();
-        }
-        else if (!ReferenceEquals(PantallaActiva, value) && PantallaActiva is PantallaConConfirmacionViewModel confirmacion)
+        if (!ReferenceEquals(PantallaActiva, value) && PantallaActiva is PantallaConConfirmacionViewModel confirmacion)
         {
             confirmacion.CancelarConfirmacion();
         }

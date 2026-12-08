@@ -22,7 +22,6 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
             "Riesgo de cartera" or "Cumplimiento" or "Privacidad y seguridad" => MaterialIconKind.ShieldCheckOutline,
             "Auditoría interna" => MaterialIconKind.ScaleBalance,
             "Reportes" => MaterialIconKind.FileChartOutline,
-            "Créditos atrasados" => MaterialIconKind.Finance,
             "Usuarios" or "Socios" => MaterialIconKind.AccountGroupOutline,
             "Productos" or "Ahorros" => MaterialIconKind.PiggyBankOutline,
             _ => MaterialIconKind.CogOutline,

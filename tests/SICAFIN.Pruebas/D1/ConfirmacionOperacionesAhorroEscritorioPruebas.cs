@@ -39,7 +39,7 @@ public sealed class ConfirmacionOperacionesAhorroFase2Pruebas
 
                 await Preparar(operaciones, "Deposito");
                 Dispatcher.UIThread.RunJobs();
-                var modal = Assert.IsType<CapaDialogo>(ventana.FindControl<CapaDialogo>("ModalConfirmarOperacionAhorro"));
+                var modal = Assert.IsType<CapaDialogo>(ventana.FindControl<CapaDialogo>("ModalConfirmarOperacionCredito"));
                 Assert.True(modal.IsVisible);
                 Assert.Equal(ventana.ClientSize, modal.Bounds.Size);
                 Assert.False(ventana.FindControl<Control>("BarraLateralPrincipal")!.IsEffectivelyEnabled);

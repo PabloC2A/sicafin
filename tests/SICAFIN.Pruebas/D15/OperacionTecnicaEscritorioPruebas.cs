@@ -16,52 +16,52 @@ namespace SICAFIN.Pruebas.D15;
 public sealed class OperacionTecnicaEscritorioPruebas
 {
     [Fact]
-    public Task SeparacionRoles_SoloAdministradorNoAuditorConPermisoVeOperacionTecnica() =>
+    public Task AdministradorNoAuditorConPermiso_VeOperacionTecnicaConCapacidadesAsignadas() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
-            using (var compAdmin = new Composicion(new TransporteAcceso(
+            using var compAdmin = new Composicion(new TransporteAcceso(
                 ["ADMINISTRADOR_SISTEMA"],
                 "d15.sellar_bitacora",
-                "d16.actualizar_version_y_migrar_la_base")))
-            {
-                await AutenticarAsync(compAdmin);
-                var op = Assert.Single(compAdmin.ModeloPrincipal.Pantallas.OfType<PantallaOperacionTecnicaViewModel>());
-                Assert.True(op.PuedeSellarBitacora);
-                Assert.True(op.PuedeMigrarBase);
-                Assert.False(op.PuedeMarcarInactivas);
-                Assert.False(op.PuedeReclasificarGrupo);
-                Assert.False(op.PuedeEvaluarReglas);
-                Assert.False(op.PuedeDevengarInteres);
-                Assert.False(op.PuedeCapitalizarIntereses);
-                Assert.False(op.PuedeGenerarMora);
-            }
+                "d16.actualizar_version_y_migrar_la_base"));
 
-            string[][] perfilesExcluidos =
-            [
-                ["AUDITOR"],
-                ["CAJERO"],
-                ["SECRETARIO"],
-                ["CONTADOR"],
-                ["OFICIAL_CUMPLIMIENTO"],
-                ["REPRESENTANTE_LEGAL"],
-                ["ADMINISTRADOR_SISTEMA", "AUDITOR"],
-            ];
+            await AutenticarAsync(compAdmin);
 
-            foreach (var roles in perfilesExcluidos)
-            {
-                using var comp = new Composicion(new TransporteAcceso(
-                    roles,
-                    "d15.sellar_bitacora",
-                    "d15.marcar_cuentas_inactivas",
-                    "d15.reclasificar_grupo_de_la_caja",
-                    "d15.evaluar_reglas_de_cumplimiento",
-                    "d15.devengar_interes_diario",
-                    "d15.capitalizar_intereses",
-                    "d15.generar_mora_y_debitar_cuotas_vencidas",
-                    "d16.actualizar_version_y_migrar_la_base"));
-                await AutenticarAsync(comp);
-                Assert.DoesNotContain(comp.ModeloPrincipal.Pantallas, p => p is PantallaOperacionTecnicaViewModel);
-            }
+            var op = Assert.Single(compAdmin.ModeloPrincipal.Pantallas.OfType<PantallaOperacionTecnicaViewModel>());
+            Assert.True(op.PuedeSellarBitacora);
+            Assert.True(op.PuedeMigrarBase);
+            Assert.False(op.PuedeMarcarInactivas);
+            Assert.False(op.PuedeReclasificarGrupo);
+            Assert.False(op.PuedeEvaluarReglas);
+            Assert.False(op.PuedeDevengarInteres);
+            Assert.False(op.PuedeCapitalizarIntereses);
+            Assert.False(op.PuedeGenerarMora);
+        });
+
+    [Theory]
+    [InlineData("AUDITOR")]
+    [InlineData("CAJERO")]
+    [InlineData("SECRETARIO")]
+    [InlineData("CONTADOR")]
+    [InlineData("OFICIAL_CUMPLIMIENTO")]
+    [InlineData("REPRESENTANTE_LEGAL")]
+    [InlineData("ADMINISTRADOR_SISTEMA", "AUDITOR")]
+    public Task PerfilesExcluidos_NoVenOperacionTecnica(params string[] roles) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var comp = new Composicion(new TransporteAcceso(
+                roles,
+                "d15.sellar_bitacora",
+                "d15.marcar_cuentas_inactivas",
+                "d15.reclasificar_grupo_de_la_caja",
+                "d15.evaluar_reglas_de_cumplimiento",
+                "d15.devengar_interes_diario",
+                "d15.capitalizar_intereses",
+                "d15.generar_mora_y_debitar_cuotas_vencidas",
+                "d16.actualizar_version_y_migrar_la_base"));
+
+            await AutenticarAsync(comp);
+
+            Assert.DoesNotContain(comp.ModeloPrincipal.Pantallas, p => p is PantallaOperacionTecnicaViewModel);
         });
 
     [Fact]
