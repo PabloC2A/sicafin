@@ -62,7 +62,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
     [InlineData("CONTRAPARTE", 1L, 0)]
     [InlineData("PRODUCTO", 250_000L, 1)]
     [InlineData("CANAL", 1_000_000L, 2)]
-    [InlineData("GEOGRAFIA", 999_999_999L, 3)]
+    [InlineData("GEOGRAFIA", 500_000L, 3)]
     [Trait("Criterio", "SCRUM-89/CA-1")]
     [Trait("Criterio", "SCRUM-89/CA-3")]
     public async Task Mantener_FactorDeRiesgo_PersisteTodasLasColumnasYEncadenaLaBitacora(

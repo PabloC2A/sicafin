@@ -166,7 +166,7 @@ public sealed class ArqueoCaja
     public bool PendienteRegularizar => Resultado != ResultadoArqueo.Cuadra && AsientoId is null;
 
     /// <summary>Desglose de denominaciones y cantidades contadas.</summary>
-    public IReadOnlyList<DetalleArqueo> Detalles => _detalles;
+    public IReadOnlyList<DetalleArqueo> Detalles => _detalles.AsReadOnly();
 
     /// <summary>Inicia un nuevo arqueo de cierre diario o sorpresivo sobre un turno abierto.</summary>
     public static Resultado<ArqueoCaja> Crear(
@@ -458,6 +458,13 @@ public sealed class ArqueoCaja
             return Error.Funcional(
                 CodigosError.Con002,
                 "El asiento que regulariza la diferencia del arqueo debe estar aprobado.");
+        }
+
+        if (!asiento.Cuadra || asiento.TotalDebe != Diferencia.Abs())
+        {
+            return Error.Funcional(
+                "E-TES-ARQUEO-ASIENTO-MONTO",
+                "El asiento de regularización debe estar cuadrado y coincidir exactamente con el valor absoluto de la diferencia del arqueo.");
         }
 
         AsientoId = asiento.AsientoId;

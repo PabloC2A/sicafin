@@ -377,10 +377,10 @@ public sealed class Presupuesto
     public bool EjercicioAbierto { get; }
 
     /// <summary>Partidas presupuestarias registradas para el ejercicio.</summary>
-    public IReadOnlyList<PartidaPresupuesto> Partidas => _partidas;
+    public IReadOnlyList<PartidaPresupuesto> Partidas => _partidas.AsReadOnly();
 
     /// <summary>Reformas versionadas aplicadas durante la operación actual.</summary>
-    public IReadOnlyList<ReformaPresupuesto> Reformas => _reformas;
+    public IReadOnlyList<ReformaPresupuesto> Reformas => _reformas.AsReadOnly();
 
     /// <summary>Suma total presupuestada del ejercicio en centavos exactos.</summary>
     public Dinero TotalPresupuestado()

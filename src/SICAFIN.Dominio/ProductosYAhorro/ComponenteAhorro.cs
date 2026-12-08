@@ -178,7 +178,7 @@ public sealed class ComponenteAhorro
     public Dinero? AportePeriodico { get; }
     public string? Periodicidad { get; }
     public Guid? ResolucionId { get; private set; }
-    public IReadOnlyList<TasaAhorro> Tasas => _tasas;
+    public IReadOnlyList<TasaAhorro> Tasas => _tasas.AsReadOnly();
 
     /// <summary>Crea el componente técnico único de ahorro a la vista validando <c>DEC-99</c> y <c>CA-5..CA-6</c>.</summary>
     public static Resultado<ComponenteAhorro> Crear(

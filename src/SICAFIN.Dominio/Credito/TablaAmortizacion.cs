@@ -297,7 +297,7 @@ public sealed class TablaAmortizacion
         TasaEfectivaAnual = tasaEfectivaAnual;
         MontoCapital = montoCapital;
         RetencionesIniciales = retencionesIniciales;
-        Cuotas = cuotas;
+        Cuotas = Array.AsReadOnly([.. cuotas]);
         TotalInteres = Dinero.DeCentavos(cuotas.Sum(static c => c.Interes.Centavos));
         TotalPagar = MontoCapital + TotalInteres;
         FechaVencimientoFinal = cuotas[^1].Vencimiento;

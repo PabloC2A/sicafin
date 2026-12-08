@@ -28,16 +28,45 @@ public sealed record SolicitudAprobacion(
         return Resolver(supervisorId, fecha, "RECHAZADA", motivo.Trim());
     }
 
+    /// <summary>Valida que una solicitud aprobada no haya sido consumida ni haya expirado antes de materializarla.</summary>
+    public Resultado ValidarParaEjecucion(
+        DateTimeOffset ahoraUtc,
+        TimeSpan? vigenciaMaxima = null,
+        bool yaConsumida = false)
+    {
+        if (!string.Equals(Estado?.Trim(), "APROBADA", StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.Funcional("E-AUD-NO-APROBADA", "La solicitud de doble firma no se encuentra aprobada.");
+        }
+
+        if (yaConsumida)
+        {
+            return Error.Funcional("E-AUD-CONSUMIDA", "La solicitud de doble firma ya fue consumida y no puede reutilizarse.");
+        }
+
+        if (ahoraUtc == default || FechaResolucion is not { } resueltaUtc)
+        {
+            return Error.Funcional("E-AUD-FECHA", "La fecha de resolución o ejecución de la solicitud no es válida.");
+        }
+
+        if (vigenciaMaxima is { } ventana && ventana > TimeSpan.Zero && ahoraUtc.ToUniversalTime() - resueltaUtc.ToUniversalTime() > ventana)
+        {
+            return Error.Funcional("E-AUD-EXPIRADA", "La solicitud de doble firma expiró; genere una nueva solicitud.");
+        }
+
+        return Resultado.Exito();
+    }
+
     private Resultado<SolicitudAprobacion> Resolver(Guid supervisorId, DateTimeOffset fecha, string estado, string? motivo)
     {
-        if (Estado != "PENDIENTE")
+        if (!string.Equals(Estado?.Trim(), "PENDIENTE", StringComparison.OrdinalIgnoreCase))
         {
             return Error.Funcional("E-AUD-011", "La solicitud ya tiene una resolución y no se puede modificar.");
         }
 
-        if (supervisorId == Guid.Empty || supervisorId == SolicitanteId)
+        if (supervisorId == Guid.Empty || supervisorId == SolicitanteId || supervisorId == Usuario.UsuarioSistemaId)
         {
-            return Error.Funcional("E-AUD-AUTOAPROBACION", "La solicitud requiere un supervisor distinto del solicitante.");
+            return Error.Funcional("E-AUD-AUTOAPROBACION", "La solicitud requiere un supervisor humano distinto del solicitante.");
         }
 
         if (IntencionFinancieraId is null || IntencionFinancieraId == Guid.Empty)
@@ -45,11 +74,18 @@ public sealed record SolicitudAprobacion(
             return Error.Funcional("E-AUD-INTENCION", "La solicitud no tiene una intención financiera registrada.");
         }
 
-        if (fecha < FechaSolicitud)
+        if (fecha == default || FechaSolicitud == default || fecha.ToUniversalTime() < FechaSolicitud.ToUniversalTime())
         {
-            return Error.Funcional("E-AUD-FECHA", "La resolución no puede ser anterior a la solicitud.");
+            return Error.Funcional("E-AUD-FECHA", "La resolución no puede ser anterior a la solicitud ni tener fecha inválida.");
         }
 
-        return this with { Estado = estado, AprobadorId = supervisorId, FechaResolucion = fecha.ToUniversalTime(), MotivoRechazo = motivo };
+        return this with
+        {
+            Estado = estado,
+            AprobadorId = supervisorId,
+            FechaSolicitud = FechaSolicitud.ToUniversalTime(),
+            FechaResolucion = fecha.ToUniversalTime(),
+            MotivoRechazo = motivo,
+        };
     }
 }

@@ -51,14 +51,18 @@ public sealed class LiquidacionHaberes
         Dinero valorNeto,
         DateOnly fechaLimite,
         DateOnly? fechaPago,
-        Guid? transaccionId)
+        Guid? transaccionId,
+        Dinero? retencionGarantia = null,
+        Dinero? saldoDeudaEnCobranza = null)
     {
         LiquidacionId = liquidacionId;
         SocioId = socioId;
         FechaPerdidaCalidad = fechaPerdidaCalidad;
         SaldoAhorro = saldoAhorro;
         InteresPendiente = interesPendiente;
+        RetencionGarantia = retencionGarantia ?? Dinero.Cero;
         DeudasCompensadas = deudasCompensadas;
+        SaldoDeudaEnCobranza = saldoDeudaEnCobranza ?? Dinero.Cero;
         ValorNeto = valorNeto;
         FechaLimite = fechaLimite;
         FechaPago = fechaPago;
@@ -80,11 +84,20 @@ public sealed class LiquidacionHaberes
     /// <summary>Interés devengado y capitalizado hasta la fecha de liquidación (<c>interes_pendiente</c>).</summary>
     public Dinero InteresPendiente { get; }
 
+    /// <summary>Monto retenido por garantías vigentes que respaldan créditos activos.</summary>
+    public Dinero RetencionGarantia { get; }
+
     /// <summary>Monto de deudas y cargos compensados con los haberes (<c>deudas_compensadas</c>).</summary>
     public Dinero DeudasCompensadas { get; }
 
+    /// <summary>Remanente de deuda no cubierto por haberes que permanece en cobranza.</summary>
+    public Dinero SaldoDeudaEnCobranza { get; }
+
     /// <summary>Valor neto a pagar al socio o beneficiario, nunca negativo (<c>valor_neto</c>).</summary>
     public Dinero ValorNeto { get; }
+
+    /// <summary>Total de haberes brutos (<c>SaldoAhorro + InteresPendiente</c>).</summary>
+    public Dinero HaberesBrutos => SaldoAhorro + InteresPendiente;
 
     /// <summary>Fecha límite de pago según el plazo del estatuto (<c>fecha_limite</c>).</summary>
     public DateOnly FechaLimite { get; }
@@ -221,7 +234,9 @@ public sealed class LiquidacionHaberes
             d.ValorNeto,
             fechaLimite,
             fechaPago: null,
-            transaccionId: null);
+            transaccionId: null,
+            d.RetencionGarantia,
+            d.SaldoDeudaEnCobranza);
     }
 
     /// <summary>
@@ -276,7 +291,9 @@ public sealed class LiquidacionHaberes
         Dinero valorNeto,
         DateOnly fechaLimite,
         DateOnly? fechaPago,
-        Guid? transaccionId) =>
+        Guid? transaccionId,
+        Dinero? retencionGarantia = null,
+        Dinero? saldoDeudaEnCobranza = null) =>
         new(
             liquidacionId,
             socioId,
@@ -287,5 +304,7 @@ public sealed class LiquidacionHaberes
             valorNeto,
             fechaLimite,
             fechaPago,
-            transaccionId);
+            transaccionId,
+            retencionGarantia ?? Dinero.DeCentavos(Math.Max(0L, checked(saldoAhorro.Centavos + interesPendiente.Centavos - deudasCompensadas.Centavos - valorNeto.Centavos))),
+            saldoDeudaEnCobranza);
 }

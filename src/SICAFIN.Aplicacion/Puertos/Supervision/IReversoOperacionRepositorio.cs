@@ -220,12 +220,33 @@ public interface IReversoOperacionRepositorio
         string estado,
         CancellationToken ct = default);
 
-    /// <summary>Actualiza el saldo capital y el estado del crédito tras revertir un pago.</summary>
+    /// <summary>Restaura el monto pagado de un cargo de mora al revertir un pago de crédito.</summary>
+    Task<bool> RestaurarCargoCreditoMora(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid cargoId,
+        long montoRevertirCentavos,
+        CancellationToken ct = default);
+
+    /// <summary>Actualiza el saldo capital, estado, capital vencido, días de mora y estado de cartera del crédito tras revertir un pago.</summary>
     Task ActualizarCreditoTrasReversoPago(
         ITransaccionUnidadDeTrabajo tx,
         Guid creditoId,
         long saldoCapitalCentavos,
         string estado,
+        DateOnly? fechaOperativa = null,
+        CancellationToken ct = default);
+
+    /// <summary>Registra la intención financiera y la solicitud pendiente de doble firma para un reverso.</summary>
+    Task RegistrarIntencionYSolicitudAprobacion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid intencionId,
+        string comandoId,
+        string operacion,
+        string cargaJson,
+        string huella,
+        Guid solicitudAprobacionId,
+        Guid solicitadoPor,
+        DateTimeOffset solicitadoEnUtc,
         CancellationToken ct = default);
 
     /// <summary>Resuelve el cargo al socio pagado por una transacción de cobro de cargo.</summary>

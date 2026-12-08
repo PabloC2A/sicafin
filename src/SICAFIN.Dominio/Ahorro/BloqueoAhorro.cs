@@ -1,5 +1,4 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
 
 namespace SICAFIN.Dominio.Ahorro;
 
@@ -407,8 +406,20 @@ public sealed class BloqueoAhorro
     public static Resultado<DateOnly> CalcularVencimientoTrasladoBce(
         DateOnly fechaOrden,
         int plazoDiasTermino,
-        IReadOnlyCollection<DateOnly>? feriadosVigentes = null) =>
-        VerificadorRequisitosCargo.CalcularFechaLimiteDiasTermino(fechaOrden, plazoDiasTermino, feriadosVigentes);
+        IReadOnlyCollection<DateOnly>? feriadosVigentes = null)
+    {
+        if (plazoDiasTermino <= 0)
+        {
+            return Error.Funcional("E-REG-PARAMETRO-INVALIDO", "El plazo en días término debe ser mayor a cero.");
+        }
+
+        return CalendarioHabil.SumarDiasTermino(
+            fechaOrden,
+            plazoDiasTermino,
+            feriadosVigentes,
+            codigoErrorFecha: "E-GOB-FECHA-INVALIDA",
+            codigoErrorPlazo: "E-REG-PARAMETRO-INVALIDO");
+    }
 
     /// <summary>Reconstruye una entidad <see cref="BloqueoAhorro"/> desde almacenamiento confiable.</summary>
     public static BloqueoAhorro Reconstruir(

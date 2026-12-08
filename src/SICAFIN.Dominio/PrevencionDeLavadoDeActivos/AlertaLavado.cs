@@ -325,7 +325,8 @@ public sealed class AlertaLavado
         int plazoRosDiasTermino,
         Guid? sesionComiteId = null,
         Guid? reporteEmitidoId = null,
-        bool requiereAprobacionComite = false)
+        bool requiereAprobacionComite = false,
+        IReadOnlySet<DateOnly>? feriadosVigentes = null)
     {
         if (Estado != EstadoCerrada || Decision != DecisionReportar)
         {
@@ -349,7 +350,8 @@ public sealed class AlertaLavado
             plazoRosDiasTermino,
             sesionComiteId,
             reporteEmitidoId,
-            requiereAprobacionComite);
+            requiereAprobacionComite,
+            feriadosVigentes);
     }
 
     /// <summary>Reconstituye una alerta persistida desde <c>pla_alerta_lavado</c>.</summary>

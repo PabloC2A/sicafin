@@ -1,9 +1,8 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
 
 namespace SICAFIN.Dominio.TiposCompartidos;
 
-/// <summary>Provincia catalog entry for Ecuador's territorial division.</summary>
+/// <summary>Catálogo de provincia de la división político-administrativa del Ecuador.</summary>
 public sealed class Provincia
 {
     public const int LongitudMaximaIdentificador = 30;

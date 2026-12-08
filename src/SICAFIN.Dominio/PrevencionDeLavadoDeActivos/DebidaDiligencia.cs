@@ -90,25 +90,12 @@ public sealed class DebidaDiligencia
         }
 
         var diasObjetivo = DiasTerminoVerificacionBase + diasProrrogaUafe;
-        var contados = 0;
-        var cursor = fecha;
-        while (contados < diasObjetivo)
-        {
-            cursor = cursor.AddDays(1);
-            if (cursor.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
-            {
-                continue;
-            }
-
-            if (feriadosVigentes is not null && feriadosVigentes.Contains(cursor))
-            {
-                continue;
-            }
-
-            contados++;
-        }
-
-        return cursor;
+        return CalendarioHabil.SumarDiasTermino(
+            fecha,
+            diasObjetivo,
+            feriadosVigentes,
+            codigoErrorFecha: "E-PLA-DILIGENCIA-FECHA",
+            codigoErrorPlazo: "E-PLA-PRORROGA-UAFE");
     }
 
     internal static Resultado<DebidaDiligencia> Crear(

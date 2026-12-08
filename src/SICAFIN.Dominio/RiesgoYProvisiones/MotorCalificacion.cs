@@ -170,6 +170,11 @@ public sealed class MotorCalificacion
             return Error.Funcional("E-CRE-CALIFICACION-SALDO", "Los componentes del saldo del crédito no pueden ser negativos.");
         }
 
+        if (entrada.ProvisionPrevia.Centavos < 0)
+        {
+            return Error.Funcional("E-CRE-CALIFICACION-PROVISION", "La provisión previa constituida no puede ser negativa.");
+        }
+
         var saldoTotal = Dinero.DeCentavos(
             checked(entrada.PorVencer.Centavos + entrada.NoDevenga.Centavos + entrada.Vencido.Centavos));
         var coberturaEfectiva = entrada.CoberturaAutoliquidable.Centavos > saldoTotal.Centavos
@@ -220,6 +225,110 @@ public sealed class MotorCalificacion
             constituida,
             adicional,
             banda.EstaAprobadaPorDirectivo);
+    }
+
+    /// <summary>
+    /// Devuelve la severidad ordinal de una categoría de riesgo de cartera (<c>A1..E</c>).
+    /// Valores mayores representan mayor deterioro crediticio.
+    /// </summary>
+    public static int SeveridadCategoriaCartera(string? categoria) =>
+        (categoria?.Trim().ToUpperInvariant()) switch
+        {
+            "A1" => 1,
+            "A2" => 2,
+            "A3" => 3,
+            "B1" => 4,
+            "B2" => 5,
+            "C1" => 6,
+            "C2" => 7,
+            "D" => 8,
+            "E" => 9,
+            _ => 0,
+        };
+
+    /// <summary>
+    /// Aplica el efecto arrastre (homologación) por socio sobre un conjunto de créditos ya calificados:
+    /// todas las operaciones vigentes del mismo socio adoptan su peor categoría de riesgo, recalculando
+    /// su provisión requerida y ajuste sobre la banda correspondiente de su segmento.
+    /// </summary>
+    [SuppressMessage("Performance", "CA1822:Mark members as static",
+        Justification = "Servicio de dominio inyectable según el contrato de calificación de cartera.")]
+    public Resultado<IReadOnlyList<ResultadoCalificacionCredito>> AplicarArrastrePorSocio(
+        IReadOnlyList<(Guid SocioId, EntradaCalificacionCredito Entrada, ResultadoCalificacionCredito Calificacion)> operaciones,
+        IReadOnlyList<BandaProvisionVigente> bandasVigentes)
+    {
+        ArgumentNullException.ThrowIfNull(operaciones);
+        ArgumentNullException.ThrowIfNull(bandasVigentes);
+
+        if (operaciones.Count == 0)
+        {
+            return Array.Empty<ResultadoCalificacionCredito>();
+        }
+
+        var peorCategoriaPorSocio = new Dictionary<Guid, (string Categoria, int Severidad)>();
+        foreach (var (socioId, _, calificacion) in operaciones)
+        {
+            if (socioId == Guid.Empty)
+            {
+                return Error.Funcional("E-CRE-CALIFICACION-SOCIO", "El identificador del socio es obligatorio para aplicar el efecto arrastre.");
+            }
+
+            var severidad = SeveridadCategoriaCartera(calificacion.Categoria);
+            if (!peorCategoriaPorSocio.TryGetValue(socioId, out var actual) || severidad > actual.Severidad)
+            {
+                peorCategoriaPorSocio[socioId] = (calificacion.Categoria, severidad);
+            }
+        }
+
+        var resultados = new List<ResultadoCalificacionCredito>(operaciones.Count);
+        foreach (var (socioId, entrada, calificacion) in operaciones)
+        {
+            var (peorCategoria, peorSeveridad) = peorCategoriaPorSocio[socioId];
+            var severidadPropia = SeveridadCategoriaCartera(calificacion.Categoria);
+            if (peorSeveridad <= severidadPropia)
+            {
+                resultados.Add(calificacion);
+                continue;
+            }
+
+            var bandaArrastrada = bandasVigentes.FirstOrDefault(b =>
+                string.Equals(b.TipoActivo, TipoActivoCartera, StringComparison.Ordinal) &&
+                b.SegmentoId == entrada.SegmentoId &&
+                b.EstaVigenteEn(entrada.FechaCorte) &&
+                string.Equals(b.Categoria, peorCategoria, StringComparison.OrdinalIgnoreCase));
+
+            if (bandaArrastrada is null)
+            {
+                return Error.Funcional(
+                    CodigosError.Cre006,
+                    $"No existe una banda vigente para homologar el segmento a la categoría arrastrada '{peorCategoria}'.");
+            }
+
+            var requeridaRes = CalculadorProvision.Requerida(calificacion.BaseProvision, bandaArrastrada.PctProvision);
+            if (requeridaRes.EsFallo)
+            {
+                return requeridaRes.Error;
+            }
+
+            var requerida = requeridaRes.Valor;
+            var constituida = bandaArrastrada.EstaAprobadaPorDirectivo
+                ? requerida
+                : Dinero.DeCentavos(Math.Min(entrada.ProvisionPrevia.Centavos, calificacion.SaldoTotal.Centavos));
+            var adicional = CalculadorProvision.AjusteRequerido(requerida, entrada.ProvisionPrevia);
+
+            resultados.Add(calificacion with
+            {
+                Categoria = bandaArrastrada.Categoria,
+                PoliticaProvisionId = bandaArrastrada.PoliticaProvisionId,
+                PctProvision = bandaArrastrada.PctProvision,
+                ProvisionRequerida = requerida,
+                ProvisionConstituida = constituida,
+                ProvisionAdicionalRequerida = adicional,
+                PoliticaAprobadaPorDirectivo = bandaArrastrada.EstaAprobadaPorDirectivo,
+            });
+        }
+
+        return resultados.AsReadOnly();
     }
 
     /// <summary>
@@ -477,7 +586,9 @@ public sealed class MotorCalificacion
                 "Los bienes adjudicados no admiten exención de provisión.");
         }
 
-        var mesesTenencia = entrada.DiasMora / 30;
+        var mesesTenencia = entrada.DiasMora <= 365
+            ? entrada.DiasMora / 30
+            : 12 + ((entrada.DiasMora - 365 + 29) / 30);
         var categoria = mesesTenencia <= 12 ? "A" : "E";
         var banda = bandasVigentes.FirstOrDefault(b =>
             string.Equals(b.TipoActivo, TipoActivoBienAdjudicado, StringComparison.Ordinal) &&
@@ -610,7 +721,7 @@ public sealed class InformeCalificacion
     public Guid? AsientoId { get; private set; }
     public DateOnly? FechaPresentacion { get; private set; }
     public string? Recomendaciones { get; private set; }
-    public IReadOnlyList<LineaInformeCalificacion> Renglones => _renglones;
+    public IReadOnlyList<LineaInformeCalificacion> Renglones => _renglones.AsReadOnly();
 
     /// <summary>Suma de los ajustes requeridos de todos los renglones sin compensar excedentes.</summary>
     public Dinero TotalAjusteRequerido =>

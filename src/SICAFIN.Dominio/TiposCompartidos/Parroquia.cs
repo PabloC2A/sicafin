@@ -1,5 +1,4 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
 
 namespace SICAFIN.Dominio.TiposCompartidos;
 

@@ -34,8 +34,17 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
 {
     private const string RolAdminId = "a07564e0-6d4c-5561-9aa2-8530b9132c29";
     private const string RolAuditorId = "52eb93ee-18da-5c06-bc11-6359f09e6550";
-    private static readonly DateOnly FechaSemilla = new(2026, 12, 4);
-    private static readonly DateTimeOffset InstanteEmision = new(2026, 12, 5, 23, 59, 0, TimeSpan.Zero);
+    private DateOnly? _fechaSemillaCache;
+    private DateOnly FechaSemilla => _fechaSemillaCache ??= ResolverFechaSemilla();
+    private string FechaSemillaTexto => FechaSemilla.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    private DateTimeOffset InstanteEmision => new(FechaSemilla.AddDays(1).ToDateTime(new TimeOnly(23, 59, 0)), TimeSpan.Zero);
+
+    private DateOnly ResolverFechaSemilla()
+    {
+        using var cn = AbrirConexion();
+        var fecha = cn.ExecuteScalar<string>("SELECT substr(MIN(fecha_hora_utc), 1, 10) FROM aud_bitacora_auditoria;");
+        return DateOnly.ParseExact(fecha!, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     [Fact]
     [Trait("Criterio", "SCRUM-61/CA-1")]
@@ -67,7 +76,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         var filaSello = cn.QuerySingle<(string Fecha, long Desde, long Hasta, string HashRaiz, string ArchivoId)>(
             "SELECT fecha, evento_desde, evento_hasta, hash_raiz, archivo_id FROM aud_sello_bitacora WHERE sello_id = @id;",
             new { id = dto.SelloId.ToString("D") });
-        Assert.Equal(("2026-12-04", 1L, 629L, dto.HashRaiz, dto.ComprobanteArchivoId.ToString("D")), filaSello);
+        Assert.Equal((FechaSemillaTexto, 1L, 629L, dto.HashRaiz, dto.ComprobanteArchivoId.ToString("D")), filaSello);
 
         var filaArchivo = cn.QuerySingle<(string Nombre, string Tipo, string Clasificacion, string Huella, long Tamano, string RegistradoPor)>(
             "SELECT nombre, tipo_documental, clasificacion, huella, tamano_bytes, registrado_por FROM cmp_archivo_digital WHERE archivo_id = @id;",
@@ -96,7 +105,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
     public async Task SellarDia_PorRangosDisjuntosYSinFechaExplicita_UsaRelojYSellaExacto()
     {
         var ct = TestContext.Current.CancellationToken;
-        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 23, 59, 0, TimeSpan.Zero));
+        var reloj = new FakeTimeProvider(new DateTimeOffset(FechaSemilla.ToDateTime(new TimeOnly(23, 59, 0)), TimeSpan.Zero));
         var admin = SembrarUsuario(RolAdminId, concederPermiso: true, "1710006101", "admin.d15");
         var servicio = CrearServicio(reloj);
 
@@ -435,14 +444,22 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         var solicitud = CrearContrato(
             "D15.SellarBitacoraSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", cmdId))),
-            ("fecha", "2026-12-04"));
+            ("fecha", FechaSemillaTexto));
+
+        int eventosEsperados;
+        using (var cnConteo = AbrirConexion())
+        {
+            eventosEsperados = cnConteo.ExecuteScalar<int>(
+                "SELECT COUNT(*) FROM aud_bitacora_auditoria WHERE substr(fecha_hora_utc, 1, 10) = @fecha;",
+                new { fecha = FechaSemillaTexto });
+        }
 
         dynamic tareaSellar = metodoSellar.Invoke(grpc, [solicitud, callCtx])!;
         var respSellar = (IMessage)await tareaSellar;
         Assert.True(LeerCampo<bool>(respSellar, "exito"));
         var selloProto = LeerCampo<IMessage>(respSellar, "sello");
-        Assert.Equal("2026-12-04", LeerCampo<string>(selloProto, "fecha"));
-        Assert.Equal(629, LeerCampo<int>(selloProto, "cantidad_eventos"));
+        Assert.Equal(FechaSemillaTexto, LeerCampo<string>(selloProto, "fecha"));
+        Assert.Equal(eventosEsperados, LeerCampo<int>(selloProto, "cantidad_eventos"));
         Assert.Equal(64, LeerCampo<string>(selloProto, "hash_raiz").Length);
 
         // Fecha malformada -> E-AUD-SELLO-FECHA
@@ -456,7 +473,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         Assert.Equal("E-AUD-SELLO-FECHA", LeerCampo<string>(LeerCampo<IMessage>(respMala, "error"), "codigo"));
 
         // Consulta gRPC
-        var solConsulta = CrearContrato("D15.ConsultarSellosBitacoraSolicitud", ("fecha", "2026-12-04"));
+        var solConsulta = CrearContrato("D15.ConsultarSellosBitacoraSolicitud", ("fecha", FechaSemillaTexto));
         dynamic tareaConsulta = metodoConsultar.Invoke(grpc, [solConsulta, callCtx])!;
         var respConsulta = (IMessage)await tareaConsulta;
         Assert.True(LeerCampo<bool>(respConsulta, "exito"));

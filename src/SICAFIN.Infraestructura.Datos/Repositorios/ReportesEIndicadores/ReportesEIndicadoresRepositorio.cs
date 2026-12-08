@@ -1244,10 +1244,28 @@ public sealed class ReportesEIndicadoresRepositorio : IReportesEIndicadoresRepos
             }
         }
 
+        var claseRes = ReporteEmitido.ParsearClase(fila.Clase);
+        if (claseRes.EsFallo)
+        {
+            throw new InvalidOperationException($"Clase de reporte persistida inválida ('{fila.Clase}'): {claseRes.Error.Mensaje}");
+        }
+
+        var tipoRes = ReporteEmitido.ParsearTipo(fila.Tipo);
+        if (tipoRes.EsFallo)
+        {
+            throw new InvalidOperationException($"Tipo de reporte persistido inválido ('{fila.Tipo}'): {tipoRes.Error.Mensaje}");
+        }
+
+        var estadoRes = ReporteEmitido.ParsearEstado(fila.Estado);
+        if (estadoRes.EsFallo)
+        {
+            throw new InvalidOperationException($"Estado de reporte persistido inválido ('{fila.Estado}'): {estadoRes.Error.Mensaje}");
+        }
+
         return ReporteEmitido.Reconstruir(
             Guid.Parse(fila.ReporteEmitidoId),
-            ReporteEmitido.ParsearClase(fila.Clase),
-            ReporteEmitido.ParsearTipo(fila.Tipo),
+            claseRes.Valor,
+            tipoRes.Valor,
             string.IsNullOrWhiteSpace(fila.EstructuraId) ? null : Guid.Parse(fila.EstructuraId),
             tipoEstado,
             string.IsNullOrWhiteSpace(fila.ObligacionId) ? null : Guid.Parse(fila.ObligacionId),
@@ -1263,7 +1281,7 @@ public sealed class ReportesEIndicadoresRepositorio : IReportesEIndicadoresRepos
             string.IsNullOrWhiteSpace(fila.FirmadoContador) ? null : Guid.Parse(fila.FirmadoContador),
             string.IsNullOrWhiteSpace(fila.FirmadoRepresentante) ? null : Guid.Parse(fila.FirmadoRepresentante),
             string.IsNullOrWhiteSpace(fila.SesionId) ? null : Guid.Parse(fila.SesionId),
-            ReporteEmitido.ParsearEstado(fila.Estado),
+            estadoRes.Valor,
             string.IsNullOrWhiteSpace(fila.Enviado)
                 ? null
                 : DateTimeOffset.Parse(fila.Enviado, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal),

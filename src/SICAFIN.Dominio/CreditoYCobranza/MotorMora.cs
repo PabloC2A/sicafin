@@ -82,12 +82,24 @@ public static class MotorMora
 
         // Recargo multiplicativo: tasaMora = tasaNominal * (10000 + recargoCentesimas) / 10000
         var factorMultiplicativo = (Int128)BasePorcentajeCentesimas + recargoCentesimas;
-        var tasaMoraMillonesimas = (long)(((Int128)tasaNominalAnual.Millonesimas * factorMultiplicativo + (BasePorcentajeCentesimas / 2)) / BasePorcentajeCentesimas);
+        var tasaMoraEntera = ((Int128)tasaNominalAnual.Millonesimas * factorMultiplicativo + (BasePorcentajeCentesimas / 2)) / BasePorcentajeCentesimas;
+        if (tasaMoraEntera > long.MaxValue)
+        {
+            return Error.Funcional("E-CRE-MORA-DESBORDE", "La tasa de mora calculada excede el rango permitido.");
+        }
+
+        var tasaMoraMillonesimas = checked((long)tasaMoraEntera);
 
         // mora = capitalVencido * tasaNominal * (10000 + recargo) * diasRetraso / (10000 * 1_000_000 * baseDiasAnio)
         var numerador = (Int128)capitalVencido.Centavos * tasaNominalAnual.Millonesimas * factorMultiplicativo * diasRetraso;
         var denominador = (Int128)BasePorcentajeCentesimas * BaseTasaMillonesimas * baseDiasAnio;
-        var moraCentavos = (long)((numerador + (denominador / 2)) / denominador);
+        var moraEntera = (numerador + (denominador / 2)) / denominador;
+        if (moraEntera > Dinero.MaximoCentavos)
+        {
+            return Error.Funcional("E-CRE-MORA-DESBORDE", "El interés de mora calculado excede el monto máximo permitido.");
+        }
+
+        var moraCentavos = checked((long)moraEntera);
 
         return new CalculoMoraCuota(
             capitalVencido,
