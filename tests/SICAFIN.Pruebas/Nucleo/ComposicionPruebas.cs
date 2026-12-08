@@ -81,7 +81,7 @@ public sealed class ComposicionPruebas : BaseDePrueba
     public async Task ConfiguracionEscritorio_CargaDesdeArchivoValidoYVentanaErrorCierraOrdenadamente()
     {
         using var rsaCa = RSA.Create(2048);
-        var reqCa = new CertificateRequest("CN=SICAFIN CA Interna", rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var reqCa = new CertificateRequest($"CN=SICAFIN CA Prueba {Guid.CreateVersion7():N}", rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         reqCa.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         using var certCa = reqCa.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(60));
 
