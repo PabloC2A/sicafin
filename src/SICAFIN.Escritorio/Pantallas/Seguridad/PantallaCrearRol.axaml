@@ -66,14 +66,15 @@
                   Padding="20"
                   IsVisible="{Binding !MostrarFormulario}">
             <StackPanel Spacing="8">
-              <TextBlock Text="Perfiles creados en esta sesión" Classes="encabezado-tarjeta" />
-              <TextBlock Text="No consulta los perfiles creados antes de esta sesión."
+              <TextBlock Text="Perfiles registrados" Classes="encabezado-tarjeta" />
+              <TextBlock Text="El servidor devuelve hasta 500 perfiles. Use el nombre para acotar la consulta."
                          Classes="texto-secundario"
                          TextWrapping="Wrap" />
-              <TextBox x:Name="CampoBusquedaRoles"
-                       Text="{Binding BusquedaRoles, Mode=TwoWay}"
-                       PlaceholderText="Buscar rol por nombre"
-                       AutomationProperties.Name="Buscar roles" />
+              <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+                                  TextoBusqueda="{Binding BusquedaRoles, Mode=TwoWay}"
+                                  MarcadorBusqueda="Buscar rol por nombre"
+                                  ComandoBuscar="{Binding BuscarRolesCommand}"
+                                  ComandoLimpiar="{Binding LimpiarBusquedaRolesCommand}" />
               <TextBlock Text="Seleccione un perfil para consultar sus permisos."
                          Classes="texto-secundario"
                          TextWrapping="Wrap" />
@@ -85,7 +86,7 @@
                        MinHeight="120">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaRolTabla">
-                    <Grid ColumnDefinitions="*,Auto" Margin="8,6" ColumnSpacing="8">
+                    <Grid Margin="8,6">
                       <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Nombre}"
                                    TextWrapping="Wrap"
@@ -98,9 +99,6 @@
                           <Run Text="{Binding CantidadPermisos}" FontWeight="SemiBold" /><Run Text=" permisos · " /><Run Text="{Binding RolId}" />
                         </TextBlock>
                       </StackPanel>
-                      <Border Grid.Column="1" Classes="insignia" VerticalAlignment="Center">
-                        <TextBlock Classes="insignia-texto" Text="Creado" />
-                      </Border>
                     </Grid>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -111,10 +109,16 @@
 
               <prim:EstadoVacio x:Name="EstadoVacioRoles"
                                 Icono="Configuracion"
-                                Titulo="Sin perfiles de esta sesión para mostrar"
-                                Mensaje="Revise la búsqueda o cree un nuevo rol desde el botón superior."
-                                MostrarAccion="False"
-                                IsVisible="{Binding SinRolesVisibles}" />
+                                Titulo="Sin perfiles para mostrar"
+                                Mensaje="{Binding MensajeSinFilasConsulta}"
+                                MostrarAccion="False">
+                <prim:EstadoVacio.IsVisible>
+                  <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="SinRolesVisibles" />
+                    <Binding Path="PuedeMostrarEstadoVacioConsulta" />
+                  </MultiBinding>
+                </prim:EstadoVacio.IsVisible>
+              </prim:EstadoVacio>
             </StackPanel>
           </Border>
         </StackPanel>
@@ -205,6 +209,10 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <StackPanel Spacing="4" IsVisible="{Binding RolSeleccionado.Incompatibilidades, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Text="Identificadores de roles incompatibles" Classes="leyenda-campo" />
+                  <SelectableTextBlock Text="{Binding RolSeleccionado.Incompatibilidades}" TextWrapping="Wrap" Classes="entidad-mono" />
+                </StackPanel>
               </StackPanel>
             </StackPanel>
           </Border>

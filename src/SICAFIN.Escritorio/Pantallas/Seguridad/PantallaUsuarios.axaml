@@ -28,9 +28,9 @@
                                TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         </Border>
 
-        <diseno:BarraFiltros Modo="Automatico"
+        <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                              TextoBusqueda="{Binding TextoBusqueda, Mode=TwoWay}"
-                             MarcadorBusqueda="Buscar por código o identificador de rol inicial…"
+                             MarcadorBusqueda="Buscar por usuario, nombre o identificación…"
                              ComandoBuscar="{Binding AplicarFiltroCommand}"
                              ComandoLimpiar="{Binding LimpiarFiltrosCommand}" />
 
@@ -39,22 +39,21 @@
             <DockPanel LastChildFill="True">
               <Button DockPanel.Dock="Right" Classes="boton-secundario" Content="Gestionar roles"
                       Command="{Binding AbrirPanelRolesCommand}" IsEnabled="{Binding PuedeEditar}" />
-              <TextBlock Text="Cuentas creadas en esta sesión" Classes="encabezado-tarjeta"
+              <TextBlock Text="Cuentas de usuario" Classes="encabezado-tarjeta"
                          VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
             </DockPanel>
-            <TextBlock Text="Muestra los datos confirmados al crear la cuenta; no consulta cuentas anteriores ni actualiza las asignaciones de la tabla."
+            <TextBlock Text="La consulta devuelve hasta 500 cuentas. Use un filtro para acotar la búsqueda y vuelva a consultar después de cambiar roles."
                        Classes="texto-secundario"
                        TextWrapping="Wrap" />
 
             <tablas:TablaEstandar x:Name="TablaUsuarios" AnchoMinimoContenido="1040"
                                    IsVisible="{Binding !PaginadorUsuarios.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="130,*,170,160,140" ColumnSpacing="12">
+                <Grid ColumnDefinitions="160,*,240,140" ColumnSpacing="12">
                   <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="NOMBRES" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="2" Text="ROL INICIAL" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="3" Text="ÚLTIMO ACCESO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="ROLES REGISTRADOS" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
@@ -64,7 +63,7 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaUsuarioTabla">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="130,*,170,160,140" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="160,*,240,140" ColumnSpacing="12">
                           <TextBlock Grid.Column="0"
                                      Classes="entidad-mono"
                                      Text="{Binding Codigo}"
@@ -82,11 +81,7 @@
                                      VerticalAlignment="Center"
                                      TextTrimming="CharacterEllipsis"
                                      ToolTip.Tip="{Binding Rol}" />
-                          <TextBlock Grid.Column="3"
-                                     Text="{Binding UltimoAcceso, StringFormat={}{0:dd/MM/yyyy HH:mm}, TargetNullValue=—}"
-                                     Classes="texto-secundario"
-                                     VerticalAlignment="Center" />
-                          <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                          <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Classes="insignia" Classes.insignia-activa="{Binding Activo}">
                               <TextBlock Classes="insignia-texto" Text="{Binding Estado}" />
                             </Border>
@@ -110,13 +105,13 @@
 
             <prim:EstadoVacio x:Name="EstadoVacioUsuarios"
                               Icono="Personas"
-                              Titulo="Sin cuentas de esta sesión para mostrar"
-                              Mensaje="No se han creado cuentas en esta sesión o ninguna coincide con la búsqueda."
+                              Titulo="Sin cuentas para mostrar"
+                              Mensaje="{Binding MensajeSinFilasConsulta}"
                               MostrarAccion="False">
               <prim:EstadoVacio.IsVisible>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                   <Binding Path="PaginadorUsuarios.Vacio" />
-                  <Binding Path="!Ocupado" />
+                  <Binding Path="PuedeMostrarEstadoVacioConsulta" />
                 </MultiBinding>
               </prim:EstadoVacio.IsVisible>
             </prim:EstadoVacio>

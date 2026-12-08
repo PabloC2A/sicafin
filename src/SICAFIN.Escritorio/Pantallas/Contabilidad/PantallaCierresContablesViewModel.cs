@@ -1,0 +1,350 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.D8;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
+using SICAFIN.Escritorio.Servicios;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Participación individual por socio en la propuesta o aprobación de cierre anual.</summary>
+public sealed record FilaExcedenteSocioTabla(
+    string SocioId,
+    string BaseSocio,
+    string Valor);
+
+/// <summary>Cierre de período mensual y cierre anual de ejercicio con apertura del siguiente (D8).</summary>
+public sealed partial class PantallaCierresContablesViewModel(CanalServicio canal)
+    : PantallaConConfirmacionViewModel(canal), IPantalla
+{
+    private readonly List<FilaExcedenteSocioTabla> _socios = [];
+    private PropuestaCierreVigente? _propuestaVigente;
+
+    /// <inheritdoc />
+    public string Titulo => "Cierres de período y ejercicio";
+
+    /// <inheritdoc />
+    public string Modulo => "Registro y cierre";
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Permisos { get; } =
+    [
+        "d8.cerrar_periodo_contable",
+        "d8.cerrar_ejercicio_y_abrir_el_siguiente",
+    ];
+
+    internal override string RolRequerido => "CONTADOR";
+
+    public IReadOnlyList<string> BasesReparto { get; } = ["OPERACIONES", "APORTACIONES", "SALDO_AHORRO"];
+
+    public PaginadorLista<FilaExcedenteSocioTabla> PaginadorSocios { get; } = new(8);
+
+    [ObservableProperty] public partial int IndicePestana { get; set; }
+    [ObservableProperty] public partial bool PuedeCerrarPeriodo { get; private set; } = true;
+    [ObservableProperty] public partial bool PuedeCerrarEjercicio { get; private set; } = true;
+
+    // --- Tab 0: Cierre de período ---
+    [ObservableProperty] public partial string PeriodoCierreId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string DirectorioRespaldoPeriodo { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenCierrePeriodo { get; private set; } = string.Empty;
+
+    // --- Tab 1: Cierre de ejercicio ---
+    [ObservableProperty] public partial string EjercicioId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string BaseReparto { get; set; } = "OPERACIONES";
+    [ObservableProperty] public partial string PctReservaTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResolucionAsambleaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string AuditoriaControlId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string DirectorioRespaldoEjercicio { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool TienePropuestaVigente { get; private set; }
+    [ObservableProperty] public partial string ResumenPropuestaEjercicio { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenAprobacionEjercicio { get; private set; } = string.Empty;
+
+    internal void EstablecerAutorizacion(bool puedeCerrarPeriodo, bool puedeCerrarEjercicio)
+    {
+        PuedeCerrarPeriodo = puedeCerrarPeriodo;
+        PuedeCerrarEjercicio = puedeCerrarEjercicio;
+        IndicePestana = puedeCerrarPeriodo ? 0 : 1;
+        if (!puedeCerrarEjercicio)
+        {
+            InvalidarPropuesta();
+        }
+    }
+
+    partial void OnEjercicioIdChanged(string value) => InvalidarPropuesta();
+    partial void OnBaseRepartoChanged(string value) => InvalidarPropuesta();
+    partial void OnPctReservaTextoChanged(string value) => InvalidarPropuesta();
+
+    [RelayCommand]
+    private void PrecargarDesdeSesion()
+    {
+        if (Canal.Operativo.UltimoPeriodoContableId is { Length: > 0 } periodoId)
+        {
+            PeriodoCierreId = periodoId;
+        }
+
+        if (Canal.Operativo.UltimoEjercicioId is { Length: > 0 } ejercicioId)
+        {
+            EjercicioId = ejercicioId;
+        }
+    }
+
+    [RelayCommand]
+    private void CerrarPeriodoContable()
+    {
+        if (!PuedeEditar || !PuedeCerrarPeriodo)
+        {
+            return;
+        }
+
+        var perTexto = string.IsNullOrWhiteSpace(PeriodoCierreId) ? Canal.Operativo.UltimoPeriodoContableId : PeriodoCierreId;
+        if (!FormatosOperativos.TryParseUuid(perTexto, out var periodoId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del período contable a cerrar.");
+            return;
+        }
+
+        var solicitud = new CerrarPeriodoContableSolicitud
+        {
+            PeriodoContableId = periodoId.ToString("D"),
+            DirectorioRespaldo = DirectorioRespaldoPeriodo.Trim(),
+        };
+
+        PrepararConfirmacion(
+            "Confirmar cierre de período contable",
+            "Esta acción congela saldos del período, genera respaldo cifrado y abre el período siguiente.",
+            $"Período ID: {solicitud.PeriodoContableId}\nDirectorio respaldo: {(solicitud.DirectorioRespaldo.Length == 0 ? "(predeterminado)" : solicitud.DirectorioRespaldo)}",
+            "Cerrar período",
+            token => EnviarCierrePeriodoAsync(solicitud, token),
+            () => PuedeCerrarPeriodo);
+    }
+
+    private Task EnviarCierrePeriodoAsync(CerrarPeriodoContableSolicitud solicitud, CancellationToken ct) =>
+        EjecutarEscrituraAsync(
+            "D8.CerrarPeriodoContable",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioContabilidadYCierre.ServicioContabilidadYCierreClient>()
+                    .CerrarPeriodoContableAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito ? null : r.Error ?? new Error { Mensaje = "No se pudo cerrar el período contable." },
+            r =>
+            {
+                Canal.Operativo.UltimoEjercicioId = r.EjercicioId;
+                Canal.Operativo.UltimoPeriodoContableId = string.IsNullOrWhiteSpace(r.SiguientePeriodoContableId)
+                    ? r.PeriodoContableId
+                    : r.SiguientePeriodoContableId;
+                ResumenCierrePeriodo =
+                    $"Período {r.Anio}-{r.Mes:D2} ({r.Estado}) · Corte {FechaVisible.Formatear(r.FechaCorte)} · Saldos congelados: {r.CantidadSaldosCongelados} · " +
+                    $"Siguiente período: {r.SiguientePeriodoContableId} (mes {r.SiguienteMes}) · Huella {r.HuellaRespaldoSha256}";
+                PublicarAviso(TipoNotificacion.Exito, $"Período {r.Anio}-{r.Mes:D2} cerrado.");
+            },
+            ct);
+
+    [RelayCommand]
+    private async Task ConsultarPropuestaCierreAsync(CancellationToken ct)
+    {
+        if (!TryLeerParametrosEjercicio(out var ejercicioId, out var baseReparto, out var pctReserva))
+        {
+            return;
+        }
+
+        await EjecutarConsultaAsync(
+            () => UsuarioActualId is not null && !Ocupado && PuedeCerrarEjercicio,
+            async token =>
+            {
+                var solicitud = new CerrarEjercicioSolicitud
+                {
+                    EjercicioId = ejercicioId,
+                    BaseReparto = baseReparto,
+                };
+                if (pctReserva is { } pct)
+                {
+                    solicitud.PctReservaAprobadoMillonesimas = pct;
+                }
+
+                using var llamada = Canal.Cliente<ServicioContabilidadYCierre.ServicioContabilidadYCierreClient>()
+                    .CerrarEjercicioAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito,
+            static r => r.Error,
+            r =>
+            {
+                Canal.Operativo.UltimoEjercicioId = r.EjercicioId;
+                _propuestaVigente = new PropuestaCierreVigente(r, ejercicioId, baseReparto, pctReserva);
+                TienePropuestaVigente = true;
+                _socios.Clear();
+                foreach (var s in r.Socios)
+                {
+                    _socios.Add(new FilaExcedenteSocioTabla(
+                        s.SocioId,
+                        FormatosOperativos.FormatearDolares(s.BaseSocio?.Centavos ?? 0),
+                        FormatosOperativos.FormatearDolares(s.Valor?.Centavos ?? 0)));
+                }
+
+                PaginadorSocios.RefrescarFuente(_socios);
+                ResumenPropuestaEjercicio =
+                    $"Ejercicio {r.Anio} · {(r.EsExcedente ? "Excedente" : "Pérdida/Resultado")}: {FormatosOperativos.FormatearDolares(r.Resultado?.Centavos ?? 0)} · " +
+                    $"Reserva ({FormatosOperativos.FormatearPorcentaje(r.PctReservaAplicadoMillonesimas)}): {FormatosOperativos.FormatearDolares(r.ValorReservaLegal?.Centavos ?? 0)} · " +
+                    $"Distribuible ({r.BaseReparto}): {FormatosOperativos.FormatearDolares(r.MontoDistribuible?.Centavos ?? 0)}";
+                PublicarAviso(TipoNotificacion.Informacion, $"Propuesta de cierre de ejercicio {r.Anio} calculada.");
+            },
+            InvalidarPropuesta,
+            () => TienePropuestaVigente,
+            "No se pudo calcular la propuesta de cierre de ejercicio.",
+            ct);
+    }
+
+    [RelayCommand]
+    private void AprobarCierreEjercicio()
+    {
+        if (!PuedeEditar || !PuedeCerrarEjercicio)
+        {
+            return;
+        }
+
+        if (!TryLeerParametrosEjercicio(out var ejercicioId, out var baseReparto, out var pctReserva))
+        {
+            return;
+        }
+
+        var propuesta = _propuestaVigente;
+        if (propuesta is null
+            || !string.Equals(propuesta.EjercicioId, ejercicioId, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(propuesta.BaseReparto, baseReparto, StringComparison.Ordinal)
+            || propuesta.PctReserva != pctReserva)
+        {
+            InvalidarPropuesta();
+            PublicarAviso(TipoNotificacion.Error, "Calcule primero la propuesta de cierre con los parámetros actuales antes de aprobar.");
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseUuidOpcional(ResolucionAsambleaId, out var resolucionId)
+            || !FormatosOperativos.TryParseUuidOpcional(AuditoriaControlId, out var auditoriaId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Los UUID opcionales de resolución o auditoría de control son inválidos.");
+            return;
+        }
+
+        var solicitud = new AprobarCierreEjercicioSolicitud
+        {
+            EjercicioId = ejercicioId,
+            ResolucionAsambleaId = resolucionId,
+            AuditoriaControlId = auditoriaId,
+            BaseReparto = baseReparto,
+            DirectorioRespaldo = DirectorioRespaldoEjercicio.Trim(),
+        };
+        if (pctReserva is { } pct)
+        {
+            solicitud.PctReservaAprobadoMillonesimas = pct;
+        }
+
+        var r = propuesta.Respuesta;
+        PrepararConfirmacion(
+            "Confirmar aprobación de cierre de ejercicio",
+            "Esta acción contabiliza el cierre anual, distribuye excedentes si aplica y abre el nuevo ejercicio.",
+            $"Ejercicio {r.Anio} ({r.EjercicioId})\nReserva legal: {FormatosOperativos.FormatearDolares(r.ValorReservaLegal?.Centavos ?? 0)}\nDistribuible: {FormatosOperativos.FormatearDolares(r.MontoDistribuible?.Centavos ?? 0)}",
+            "Aprobar cierre",
+            token => EnviarAprobacionEjercicioAsync(solicitud, token),
+            () => PuedeCerrarEjercicio);
+    }
+
+    private Task EnviarAprobacionEjercicioAsync(AprobarCierreEjercicioSolicitud solicitud, CancellationToken ct) =>
+        EjecutarEscrituraAsync(
+            "D8.AprobarCierreEjercicio",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioContabilidadYCierre.ServicioContabilidadYCierreClient>()
+                    .AprobarCierreEjercicioAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito ? null : r.Error ?? new Error { Mensaje = "No se pudo aprobar el cierre de ejercicio." },
+            r =>
+            {
+                InvalidarPropuesta();
+                if (!string.IsNullOrWhiteSpace(r.SiguienteEjercicioId))
+                {
+                    Canal.Operativo.UltimoEjercicioId = r.SiguienteEjercicioId;
+                }
+
+                if (!string.IsNullOrWhiteSpace(r.SiguientePrimerPeriodoId))
+                {
+                    Canal.Operativo.UltimoPeriodoContableId = r.SiguientePrimerPeriodoId;
+                }
+
+                ResumenAprobacionEjercicio =
+                    $"Cierre {r.CierreId} ({r.EstadoEjercicio}) · Asiento {r.AsientoCierreId} · Siguiente ejercicio {r.SiguienteAnio} ({r.SiguienteEjercicioId}) · Huella {r.HuellaRespaldoSha256}";
+                PublicarAviso(TipoNotificacion.Exito, $"Ejercicio {r.Anio} cerrado y ejercicio {r.SiguienteAnio} abierto.");
+            },
+            ct);
+
+    private bool TryLeerParametrosEjercicio(out string ejercicioId, out string baseReparto, out long? pctReserva)
+    {
+        ejercicioId = string.Empty;
+        baseReparto = string.IsNullOrWhiteSpace(BaseReparto) ? "OPERACIONES" : BaseReparto;
+        pctReserva = null;
+
+        var ejTexto = string.IsNullOrWhiteSpace(EjercicioId) ? Canal.Operativo.UltimoEjercicioId : EjercicioId;
+        if (!FormatosOperativos.TryParseUuid(ejTexto, out var ejUuid))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del ejercicio contable.");
+            return false;
+        }
+
+        ejercicioId = ejUuid.ToString("D");
+        if (!string.IsNullOrWhiteSpace(PctReservaTexto))
+        {
+            if (!FormatosOperativos.TryParsePorcentajeMillonesimas(PctReservaTexto, out var pct, permitirCero: true) || pct > 1_000_000)
+            {
+                PublicarAviso(TipoNotificacion.Error, "El porcentaje de reserva legal debe estar entre 0 y 100 %.");
+                return false;
+            }
+
+            pctReserva = pct;
+        }
+
+        return true;
+    }
+
+    private void InvalidarPropuesta()
+    {
+        _propuestaVigente = null;
+        TienePropuestaVigente = false;
+        ResumenPropuestaEjercicio = string.Empty;
+        _socios.Clear();
+        PaginadorSocios.RefrescarFuente(_socios);
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        CancelarConsultaActiva(ConsultarPropuestaCierreCommand);
+    }
+
+    protected override void AlLiberar()
+    {
+        CancelarConsultaActiva(ConsultarPropuestaCierreCommand);
+        base.AlLiberar();
+    }
+
+    protected override void LimpiarFormulario()
+    {
+        CancelarConfirmacion();
+        PeriodoCierreId = DirectorioRespaldoPeriodo = ResumenCierrePeriodo =
+            EjercicioId = PctReservaTexto = ResolucionAsambleaId = AuditoriaControlId =
+            DirectorioRespaldoEjercicio = ResumenAprobacionEjercicio = string.Empty;
+        BaseReparto = "OPERACIONES";
+        InvalidarPropuesta();
+    }
+
+    private sealed record PropuestaCierreVigente(
+        PropuestaCierreEjercicioRespuesta Respuesta,
+        string EjercicioId,
+        string BaseReparto,
+        long? PctReserva);
+}

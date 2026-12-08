@@ -3,6 +3,8 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaListasControl"
              x:DataType="pan:PantallaListasControlViewModel">
@@ -10,7 +12,56 @@
     <StackPanel Margin="24,24,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Listas de control"
                                RutaNavegacion="Inicio › Administración › Sistema › Listas de control"
-                               Subtitulo="Registre la fuente y la fecha de una versión de lista de control." />
+                               Subtitulo="Consulte versiones registradas o registre la fuente y la fecha de una nueva versión." />
+      <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+                           TextoBusqueda="{Binding BusquedaElementos, Mode=TwoWay}"
+                           MarcadorBusqueda="Buscar listas por fuente…"
+                           ComandoBuscar="{Binding BuscarElementosCommand}"
+                           ComandoLimpiar="{Binding LimpiarBusquedaElementosCommand}" />
+      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Listas de control registradas" Classes="encabezado-tarjeta" />
+          <tablas:TablaEstandar x:Name="TablaListasControl" AnchoMinimoContenido="720"
+                                IsVisible="{Binding !PaginadorListas.Vacio}">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="280,*,140" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="FUENTE" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="VERSIÓN" Classes="encabezado-lista-entidad" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorListas.Elementos}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:FilaListaControlTabla">
+                    <Border Classes="fila-datos">
+                      <Grid ColumnDefinitions="280,*,140" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding ListaId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Fuente}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding FechaVersion, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie>
+              <tablas:PaginacionControl DataContext="{Binding PaginadorListas}" />
+            </tablas:TablaEstandar.Pie>
+          </tablas:TablaEstandar>
+          <prim:EstadoVacio Icono="BandejaVacia"
+                            Titulo="Sin listas consultadas"
+                            Mensaje="Consulte para listar las fuentes y fechas de versión registradas."
+                            MostrarAccion="False">
+            <prim:EstadoVacio.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="PaginadorListas.Vacio" />
+                <Binding Path="PuedeMostrarEstadoVacioConsulta" />
+              </MultiBinding>
+            </prim:EstadoVacio.IsVisible>
+          </prim:EstadoVacio>
+        </StackPanel>
+      </Border>
       <Border Classes="tarjeta">
         <StackPanel Spacing="16">
           <TextBlock Text="Datos de la versión" Classes="encabezado-tarjeta" />

@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaPoliticasRiesgo"
+             x:DataType="pan:PantallaPoliticasRiesgoViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Políticas de riesgo y cumplimiento"
+                               RutaNavegacion="Inicio › Administración › Sistema › Políticas de riesgo y cumplimiento"
+                               Subtitulo="Administra bandas de calificación de cartera, porcentajes de provisión y reglas de control normativo.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Fijar política"
+                    Command="{Binding AbrirFijarPoliticaCommand}" IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding ResumenPolitica, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding ResumenPolitica}" TextWrapping="Wrap" />
+      </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Filtros de consulta" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Tipo de activo" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding TiposActivo}" SelectedItem="{Binding FiltroTipoActivo}" HorizontalAlignment="Stretch" />
+              </StackPanel>
+              <form:CampoTexto Etiqueta="UUID segmento (opcional)" Texto="{Binding FiltroSegmentoId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="UUID matriz (opcional)" Texto="{Binding FiltroMatrizId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="UUID grupo caja (opcional)" Texto="{Binding FiltroGrupoId}" LongitudMaxima="36" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Fecha referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha referencia" />
+              </StackPanel>
+              <CheckBox VerticalAlignment="Bottom" Content="Solo vigentes" IsChecked="{Binding SoloVigentes}" />
+            </diseno:GrillaCamposAdaptativa>
+            <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Consultar políticas"
+                    Command="{Binding ConsultarPoliticasCommand}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Bandas de calificación" Classes="encabezado-tarjeta" />
+            <tablas:TablaTexto DataContext="{Binding TablaBandas}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Políticas de provisión" Classes="encabezado-tarjeta" />
+            <tablas:TablaTexto DataContext="{Binding TablaProvisiones}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Reglas de cumplimiento" Classes="encabezado-tarjeta" />
+            <tablas:TablaTexto DataContext="{Binding TablaReglas}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaMultasSocios"
+             x:DataType="pan:PantallaMultasSociosViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Multas a socios"
+                               RutaNavegacion="Inicio › Institución › Gobierno › Multas a socios"
+                               Subtitulo="Aplica multas estatutarias aprobadas en sesión y genera cargos pendientes en cuenta de socios.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+    <Border Classes="banner-informativo">
+      <TextBlock Text="El servidor todavía no expone un listado general de conceptos de cargo; ingrese el UUID del concepto autorizado en resolución."
+                 TextWrapping="Wrap" />
+    </Border>
+    <Border Classes="resumen-operacion"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Datos de la multa estatutaria" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+              <form:CampoTexto Etiqueta="UUID de la sesión *" Texto="{Binding SesionId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="UUID del concepto de cargo *" Texto="{Binding ConceptoId}" LongitudMaxima="36" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Causal estatutaria *" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding Causales}" SelectedItem="{Binding Causal}" HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+              </StackPanel>
+              <form:CampoTexto Etiqueta="Monto base (USD, opcional)" Texto="{Binding MontoBaseTexto}" Marcador="0.00" />
+            </diseno:GrillaCamposAdaptativa>
+            <form:CampoTexto Etiqueta="UUID de socio(s) *" Texto="{Binding SociosIdsTexto}" Multilinea="True"
+                             Ayuda="Separe varios UUID por coma o salto de línea." />
+            <form:CampoTexto Etiqueta="Observación" Texto="{Binding Observacion}" Multilinea="True" LongitudMaxima="500" />
+            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Aplicar multas"
+                    Command="{Binding SolicitarMultaCommand}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Cargos generados" Classes="encabezado-tarjeta" />
+            <SelectableTextBlock Text="{Binding ResumenMulta}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenMulta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <tablas:TablaTexto DataContext="{Binding TablaCargos}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

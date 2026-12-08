@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaDerechosTitular"
+             x:DataType="pan:PantallaDerechosTitularViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Derechos del titular y portabilidad"
+                               RutaNavegacion="Inicio › Institución › Privacidad y seguridad › Derechos del titular y portabilidad"
+                               Subtitulo="Registra, responde y atiende exportaciones de portabilidad bajo la LOPDP.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Registrar solicitud"
+                    Command="{Binding AbrirRegistrarSolicitudCommand}" IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <TabControl>
+        <TabItem Header="Solicitudes LOPDP">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Consultar solicitudes registradas" Classes="encabezado-tarjeta" />
+                <form:CampoBusqueda TextoBusqueda="{Binding FiltroSocioId, Mode=TwoWay}" LongitudMaxima="36"
+                                    MarcadorPosicion="UUID de socio (vacío = todos)"
+                                    MostrarBotonLimpiar="False"
+                                    ComandoBuscar="{Binding ListarSolicitudesCommand}" />
+                <tablas:TablaTexto DataContext="{Binding TablaSolicitudes}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Responder y portabilidad">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Respuesta motivada" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID de solicitud *" Texto="{Binding RespSolicitudDerechoId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Resultado *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Resultados}" SelectedItem="{Binding Resultado}" HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Fecha/hora respuesta UTC (opcional)" Texto="{Binding RespondidaUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" Marcador="DD/MM/AAAA HH:mm:ssZ" />
+                </diseno:GrillaCamposAdaptativa>
+                <form:CampoTexto Etiqueta="Motivo *" Texto="{Binding Motivo}" Multilinea="True" />
+                <form:CampoTexto Etiqueta="Sustento de conservación legal (si subsiste)" Texto="{Binding SustentoConservacion}" Multilinea="True" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Responder solicitud"
+                        Command="{Binding SolicitarRespuestaCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Exportar datos de portabilidad" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID de solicitud *" Texto="{Binding ExpSolicitudDerechoId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Formato *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding FormatosPortabilidad}" SelectedItem="{Binding FormatoExportacion}" HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <WrapPanel>
+                  <CheckBox Content="Titular acreditado" IsChecked="{Binding TitularAcreditado}" Margin="0,0,16,0" />
+                  <CheckBox Content="Tratamiento automatizado" IsChecked="{Binding TratamientoAutomatizado}" Margin="0,0,16,0" />
+                  <CheckBox Content="Existe excepción legal" IsChecked="{Binding ExisteExcepcionLegal}" />
+                </WrapPanel>
+                <form:CampoTexto Etiqueta="Detalle de excepción legal" Texto="{Binding DetalleExcepcionLegal}" />
+                <WrapPanel>
+                  <Button Classes="boton-primario" Content="Exportar portabilidad" Command="{Binding ExportarPortabilidadCommand}" Margin="0,0,8,4" />
+                  <Button Classes="boton-secundario" Content="Guardar archivo local" Command="{Binding GuardarExportacionCommand}"
+                          IsVisible="{Binding TieneArchivoExportado}" Margin="0,0,0,4" />
+                </WrapPanel>
+                <SelectableTextBlock Text="{Binding ResumenExportacion}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenExportacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaMovimientosBoveda"
+             x:DataType="pan:PantallaMovimientosBovedaViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Movimientos con bóveda"
+                               RutaNavegacion="Inicio › Institución › Caja y ventanilla › Movimientos con bóveda"
+                               Subtitulo="Registra dotaciones desde bóveda hacia caja o devoluciones de efectivo hacia bóveda con control de límite y doble firma.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+    <Border Classes="banner-informativo"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="banner-informativo">
+          <TextBlock Text="Dependencia de consulta: D1 aún no expone un listado de bóvedas; el servidor resuelve la bóveda predeterminada de la oficina o acepta su UUID explícito."
+                     TextWrapping="Wrap" />
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Datos del movimiento" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Sentido del movimiento" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding Sentidos}" SelectedItem="{Binding Sentido}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaMovimientosBovedaViewModel+OpcionSentidoBoveda}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Monto en USD" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="UUID del turno abierto" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding TurnoId}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="UUID de bóveda (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding BovedaId}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Código de tipo de transacción (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding CodigoTipoTransaccion}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding DocumentoSoporte}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding SolicitudAprobacionId}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="UUID supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding AprobadoPor}" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar movimiento con bóveda"
+                    Command="{Binding RegistrarMovimientoCommand}" />
+            <SelectableTextBlock Text="{Binding ResumenMovimiento}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenMovimiento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

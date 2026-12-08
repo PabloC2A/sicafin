@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaNormasYAlertas"
+             x:DataType="pan:PantallaNormasYAlertasViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Normas y alertas de cumplimiento"
+                               RutaNavegacion="Inicio › Administración › Sistema › Normas y alertas de cumplimiento"
+                               Subtitulo="Registra normas y obligaciones de reporte, deroga artículos y gestiona alertas de cumplimiento.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Registrar norma"
+                    Command="{Binding AbrirRegistrarNormaCommand}" IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding ResumenNormasAlertas, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding ResumenNormasAlertas}" TextWrapping="Wrap" />
+      </Border>
+      <TabControl>
+        <TabItem Header="Normas y artículos">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Consultar normas y obligaciones" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID ente regulador (opcional)" Texto="{Binding FiltroEnteId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="UUID norma (carga artículos)" Texto="{Binding FiltroNormaId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaReferenciaNormas, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha referencia" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <WrapPanel>
+                  <CheckBox Content="Solo vigentes" IsChecked="{Binding SoloNormasVigentes}" Margin="0,0,16,0" />
+                  <Button Classes="boton-secundario" Content="Consultar normas" Command="{Binding ConsultarNormasCommand}" />
+                </WrapPanel>
+                <tablas:TablaTexto DataContext="{Binding TablaNormas}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Artículos de la norma seleccionada" Classes="encabezado-tarjeta" />
+                <tablas:TablaTexto DataContext="{Binding TablaArticulos}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Obligaciones de reporte" Classes="encabezado-tarjeta" />
+                <tablas:TablaTexto DataContext="{Binding TablaObligaciones}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Derogar artículo normativo" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID del artículo *" Texto="{Binding DerogarArticuloId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha derogación (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaDerogacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha derogación" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="UUID norma derogatoria (opcional)" Texto="{Binding DerogarNormaId}" LongitudMaxima="36" />
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Derogar artículo"
+                        Command="{Binding SolicitarDerogacionCommand}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Alertas de cumplimiento">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Alertas de cumplimiento normativo" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Estado" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding EstadosAlerta}" SelectedItem="{Binding FiltroEstadoAlerta}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="UUID responsable (opcional)" Texto="{Binding FiltroResponsableAlertaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="UUID regla (opcional)" Texto="{Binding FiltroReglaAlertaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Límite" Texto="{Binding LimiteAlertasTexto}" />
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Consultar alertas"
+                        Command="{Binding ConsultarAlertasCommand}" />
+                <tablas:TablaTexto DataContext="{Binding TablaAlertas}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Gestionar y cerrar alerta" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID alerta cumplimiento *" Texto="{Binding AlertaCumplimientoId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="UUID responsable *" Texto="{Binding ResponsableId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="UUID evidencia (opcional)" Texto="{Binding EvidenciaArchivoId}" LongitudMaxima="36" />
+                </diseno:GrillaCamposAdaptativa>
+                <form:CampoTexto Etiqueta="Acción correctiva" Texto="{Binding AccionCorrectiva}" Multilinea="True" />
+                <form:CampoTexto Etiqueta="Justificación de cierre" Texto="{Binding JustificacionCierre}" Multilinea="True" />
+                <WrapPanel>
+                  <Button Classes="boton-secundario" Content="Registrar gestión" Command="{Binding GestionarAlertaCommand}" Margin="0,0,8,4" />
+                  <Button Classes="boton-primario" Content="Cerrar alerta" Command="{Binding SolicitarCierreAlertaCommand}" Margin="0,0,0,4" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

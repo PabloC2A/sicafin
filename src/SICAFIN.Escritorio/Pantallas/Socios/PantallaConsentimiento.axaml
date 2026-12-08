@@ -1,18 +1,19 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaConsentimiento"
              x:DataType="pan:PantallaConsentimientoViewModel">
-  <DockPanel LastChildFill="True">
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Consentimiento de datos"
-                             RutaNavegacion="Inicio › Institución › Socios › Consentimiento de datos"
-                             Subtitulo="Consulte el historial o registre el consentimiento de una persona por finalidad." />
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,32" Spacing="16" HorizontalAlignment="Stretch">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Consentimiento de datos"
+                               RutaNavegacion="Inicio › Institución › Socios › Consentimiento de datos"
+                               Subtitulo="Consulte el historial o registre el consentimiento de una persona por finalidad." />
+      <StackPanel Spacing="16" HorizontalAlignment="Stretch">
         <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
 
         <Border Classes="banner-informativo"
@@ -78,7 +79,7 @@
                       <TextBlock Text="{Binding Finalidad}" TextWrapping="Wrap" FontWeight="SemiBold" />
                       <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Text="{Binding Estado}" />
-                        <TextBlock Text="{Binding FechaUtc}" Classes="texto-secundario" />
+                        <TextBlock Text="{Binding FechaUtc, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" Classes="texto-secundario" />
                       </StackPanel>
                       <TextBlock Text="{Binding NombreArchivo}" IsVisible="{Binding TieneRespaldo}" TextWrapping="Wrap" />
                     </StackPanel>
@@ -94,6 +95,6 @@
           </Border>
         </diseno:GrillaCamposAdaptativa>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

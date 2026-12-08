@@ -582,7 +582,7 @@ public sealed class PlanCuentasEscritorioPruebas : BaseDePrueba
                     Assert.Empty(vm.Errores);
                     Assert.Single(vm.RegistrosId);
                     Assert.Contains(actaAlta.ToString("D"), vm.EvidenciaAprobacion, StringComparison.OrdinalIgnoreCase);
-                    Assert.Contains("2026-11-27", vm.EvidenciaAprobacion, StringComparison.Ordinal);
+                    Assert.Contains("27/11/2026", vm.EvidenciaAprobacion, StringComparison.Ordinal);
                     Assert.True(transporte.RespuestaDescartada);
                     Assert.Equal(1, transporte.LlamadasMantener);
                     vm.Matriz.TipoId = tipo;
