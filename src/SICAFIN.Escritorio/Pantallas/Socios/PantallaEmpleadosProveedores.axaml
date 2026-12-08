@@ -1,24 +1,23 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaEmpleadosProveedores"
              x:DataType="pan:PantallaEmpleadosProveedoresViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Empleados y proveedores"
-                             RutaNavegacion="Inicio › Institución › Socios › Empleados y proveedores"
-                             Subtitulo="Asigna roles operativos de empleado o proveedor a personas registradas y gestiona su terminación." />
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Empleados y proveedores"
+                               RutaNavegacion="Inicio › Institución › Socios › Empleados y proveedores"
+                               Subtitulo="Asigna roles operativos de empleado o proveedor a personas registradas y gestiona su terminación." />
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,12"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-    </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,32" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+    <Border Classes="banner-informativo"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
           <TextBlock Text="Dependencia de consulta: el backend aún no lista la nómina de empleados/proveedores; puede buscar a la persona por documento y luego ingresar o conservar el UUID del rol asignado."
                      TextWrapping="Wrap" />
@@ -67,8 +66,8 @@
                   <TextBox Text="{Binding SueldoMensualTexto}" PlaceholderText="0.00" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Fecha de ingreso (YYYY-MM-DD)" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding FechaIngreso}" MaxLength="10" />
+                  <TextBlock Text="Fecha de ingreso (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                  <form:CampoFecha SelectedDate="{Binding FechaIngreso, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de ingreso" />
                 </StackPanel>
               </diseno:GrillaCamposAdaptativa>
               <CheckBox Content="Afiliado al IESS" IsChecked="{Binding AfiliadoIess}" />
@@ -101,7 +100,7 @@
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Fecha de salida (si es empleado)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding FechaSalida}" MaxLength="10" />
+                <form:CampoFecha SelectedDate="{Binding FechaSalida, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de salida" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Nuevo estado (si es proveedor)" Classes="etiqueta-campo" />
@@ -115,6 +114,6 @@
           </StackPanel>
         </Border>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

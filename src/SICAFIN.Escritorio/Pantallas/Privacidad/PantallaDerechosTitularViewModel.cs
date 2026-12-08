@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -124,7 +125,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
                     s.SolicitudDerechoId,
                     s.SocioId,
                     s.Derecho.ToString(),
-                    s.FechaLimite,
+                    FechaVisible.Formatear(s.FechaLimite),
                     s.Resultado.ToString(),
                     s.SolicitudDerechoId)));
                 if (r.Solicitudes.FirstOrDefault() is { } primera && string.IsNullOrWhiteSpace(SolicitudDerechoId))
@@ -176,7 +177,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
                 var s = r.Solicitud;
                 Canal.Operativo.UltimaSolicitudDerechoId = s.SolicitudDerechoId;
                 SolicitudDerechoId = RespSolicitudDerechoId = ExpSolicitudDerechoId = s.SolicitudDerechoId;
-                AvisarExito($"Solicitud {s.SolicitudDerechoId} registrada. Fecha límite LOPDP: {s.FechaLimite}.");
+                AvisarExito($"Solicitud {s.SolicitudDerechoId} registrada. Fecha límite LOPDP: {FechaVisible.Formatear(s.FechaLimite)}.");
             },
             ct);
     }

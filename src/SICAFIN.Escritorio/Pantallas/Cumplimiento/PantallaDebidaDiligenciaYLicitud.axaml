@@ -1,35 +1,34 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaDebidaDiligenciaYLicitud"
              x:DataType="pan:PantallaDebidaDiligenciaYLicitudViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Debida diligencia y licitud"
-                             RutaNavegacion="Inicio › Institución › Cumplimiento › Debida diligencia y licitud"
-                             Subtitulo="Aplica debida diligencia, formulario Conozca a su socio y evaluación de control en efectivo.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Debida diligencia y licitud"
+                               RutaNavegacion="Inicio › Institución › Cumplimiento › Debida diligencia y licitud"
+                               Subtitulo="Aplica debida diligencia, formulario Conozca a su socio y evaluación de control en efectivo.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,8">
+      <Border Classes="banner-informativo">
         <TextBlock Text="El servidor todavía no expone listados generales de diligencias, contrapartes ni formularios de licitud; ingrese los UUID o precargue los de esta sesión."
                    TextWrapping="Wrap" />
       </Border>
-      <Border Classes="resumen-operacion" Margin="0,0,0,12"
+      <Border Classes="resumen-operacion"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-    </StackPanel>
-    <TabControl Margin="24,0,24,24">
-      <TabItem Header="Iniciar diligencia">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <TabControl>
+        <TabItem Header="Iniciar diligencia">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Inicio de debida diligencia" Classes="encabezado-tarjeta" />
@@ -63,19 +62,20 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Formulario Conozca y PEP">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TabItem Header="Formulario Conozca y PEP">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Formulario Conozca a su socio y matriz de riesgo" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="UUID de diligencia *" Texto="{Binding DdId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="Ciudad de inicio *" Texto="{Binding CiudadInicio}" />
-                  <form:CampoTexto Etiqueta="Fecha de inicio (AAAA-MM-DD) *" Texto="{Binding FechaInicio}" LongitudMaxima="10" Marcador="2026-01-15" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha de inicio (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaInicio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de inicio" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="Código CIIU" Texto="{Binding CodigoCiiu}" />
                   <form:CampoTexto Etiqueta="Actividad económica" Texto="{Binding ActividadEconomica}" />
                   <form:CampoTexto Etiqueta="Ingreso mensual (USD)" Texto="{Binding IngresoMensualTexto}" Marcador="0.00" />
@@ -109,8 +109,14 @@
                       <form:CampoTexto Etiqueta="Cargo público" Texto="{Binding PepCargo}" />
                       <form:CampoTexto Etiqueta="Institución" Texto="{Binding PepInstitucion}" />
                       <form:CampoTexto Etiqueta="Origen de patrimonio" Texto="{Binding PepOrigenPatrimonio}" />
-                      <form:CampoTexto Etiqueta="Desde (AAAA-MM-DD) *" Texto="{Binding PepDesde}" LongitudMaxima="10" />
-                      <form:CampoTexto Etiqueta="Hasta (AAAA-MM-DD, opcional)" Texto="{Binding PepHasta}" LongitudMaxima="10" />
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="Desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                        <form:CampoFecha SelectedDate="{Binding PepDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Desde" />
+                      </StackPanel>
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="Hasta (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
+                        <form:CampoFecha SelectedDate="{Binding PepHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Hasta" />
+                      </StackPanel>
                       <form:CampoTexto Etiqueta="Relacionados" Texto="{Binding PepRelacionados}" />
                     </diseno:GrillaCamposAdaptativa>
                   </StackPanel>
@@ -124,12 +130,10 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Control de efectivo y licitud">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TabItem Header="Control de efectivo y licitud">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Evaluar control de efectivo" Classes="encabezado-tarjeta" />
@@ -173,8 +177,8 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

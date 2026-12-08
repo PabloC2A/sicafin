@@ -7,23 +7,22 @@
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaInstitucion"
              x:DataType="pan:PantallaInstitucionViewModel">
-  <DockPanel LastChildFill="True">
-    <diseno:EncabezadoPagina DockPanel.Dock="Top"
-                             Margin="16,12,16,12"
-                             Titulo="Institución y oficina"
-                             RutaNavegacion="Inicio › Administración › Organización › Institución y oficina"
-                             Subtitulo="Configuración normativa SEPS, oficina única y vínculo común de la caja.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button x:Name="BotonConsultarEncabezado"
-                Classes="boton-secundario"
-                Content="Consultar al servidor"
-                Command="{Binding ConsultarCommand}"
-                IsVisible="{Binding Consultado}"
-                IsEnabled="{Binding PuedeConsultar}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Institución y oficina"
+                               RutaNavegacion="Inicio › Administración › Organización › Institución y oficina"
+                               Subtitulo="Configuración normativa SEPS, oficina única y vínculo común de la caja.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button x:Name="BotonConsultarEncabezado"
+                  Classes="boton-secundario"
+                  Content="Consultar al servidor"
+                  Command="{Binding ConsultarCommand}"
+                  IsVisible="{Binding Consultado}"
+                  IsEnabled="{Binding PuedeConsultar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
 
-    <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,12" Spacing="6">
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Consultando}" />
       <Border Classes="banner-informativo"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -33,10 +32,8 @@
                              FontSize="{DynamicResource TamanoTextoDenso}"
                              AutomationProperties.LiveSetting="Polite" />
       </Border>
-    </StackPanel>
 
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,32" Spacing="16" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="16" HorizontalAlignment="Stretch">
         <prim:EstadoVacio IsVisible="{Binding !Consultado}"
                           IsEnabled="{Binding PuedeConsultar}"
                           Icono="Institucion"
@@ -281,6 +278,6 @@
           </Border>
         </StackPanel>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

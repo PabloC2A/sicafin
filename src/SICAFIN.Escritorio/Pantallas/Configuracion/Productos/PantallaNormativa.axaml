@@ -6,19 +6,19 @@
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaNormativa"
              x:DataType="pan:PantallaNormativaViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,12"
-                             Titulo="Productos de ahorro" RutaNavegacion="Inicio › Administración › Productos › Productos de ahorro"
-                             Subtitulo="Consulte las condiciones de ahorro y gestione cada producto según su estado.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button x:Name="NuevoProductoAhorro" Classes="boton-primario"
-                Command="{Binding NuevoProductoCommand}" IsEnabled="{Binding PuedeEditar}"
-                AutomationProperties.Name="Nuevo producto de ahorro">
-          <prim:EtiquetaIcono Icono="Plus" Texto="Nuevo producto de ahorro" TamanoIcono="16" />
-        </Button>
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Margin="24,0,24,12" Spacing="8">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Productos de ahorro" RutaNavegacion="Inicio › Administración › Productos › Productos de ahorro"
+                               Subtitulo="Consulte las condiciones de ahorro y gestione cada producto según su estado.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button x:Name="NuevoProductoAhorro" Classes="boton-primario"
+                  Command="{Binding NuevoProductoCommand}" IsEnabled="{Binding PuedeEditar}"
+                  AutomationProperties.Name="Nuevo producto de ahorro">
+            <prim:EtiquetaIcono Icono="Plus" Texto="Nuevo producto de ahorro" TamanoIcono="16" />
+          </Button>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <WrapPanel IsEnabled="{Binding PuedeEditar}" Orientation="Horizontal">
         <CheckBox x:Name="SoloActivos" Content="Solo activos" Margin="0,0,16,0"
                   IsChecked="{Binding SoloActivos, Mode=TwoWay}" />
@@ -28,9 +28,8 @@
       <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap"
                            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                            AutomationProperties.LiveSetting="Polite" />
-    </StackPanel>
-    <tablas:TablaEstandar Margin="24,0,24,16" AnchoMinimoContenido="900"
-                          IsVisible="{Binding PaginadorProductos.HayResultados}">
+      <tablas:TablaEstandar AnchoMinimoContenido="900"
+                            IsVisible="{Binding PaginadorProductos.HayResultados}">
       <tablas:TablaEstandar.Encabezado>
         <Grid ColumnDefinitions="2*,105,115,105,2*,205" ColumnSpacing="12">
           <TextBlock Text="PRODUCTO" Classes="encabezado-lista-entidad" />
@@ -80,6 +79,7 @@
       <tablas:TablaEstandar.Pie>
         <tablas:PaginacionControl DataContext="{Binding PaginadorProductos}" />
       </tablas:TablaEstandar.Pie>
-    </tablas:TablaEstandar>
-  </DockPanel>
+      </tablas:TablaEstandar>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

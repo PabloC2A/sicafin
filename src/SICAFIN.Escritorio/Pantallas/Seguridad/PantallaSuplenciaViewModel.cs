@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -260,7 +261,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
                 Revocar = false;
                 if (respuesta.Estado is EstadoSuplenciaRol.Finalizada or EstadoSuplenciaRol.Revocada)
                 {
-                    PublicarAviso(TipoNotificacion.Exito, $"Suplencia {estado.ToLowerInvariant()}. Fecha de cierre: {respuesta.FechaCierre}");
+                    PublicarAviso(TipoNotificacion.Exito, $"Suplencia {estado.ToLowerInvariant()}. Fecha de cierre: {FechaVisible.Formatear(respuesta.FechaCierre)}");
                 }
                 else
                 {

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D4;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -179,7 +180,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
                     .Concat(r.RequisitosPendientes.Select(x => Fila(x, "Pendiente")));
                 TablaRequisitos.Cargar(filas);
                 var c = r.ComposicionOrgano;
-                ResumenComposicion = $"Cargo {r.CargoDignatario} · Grupo {r.CodigoGrupo} · Fecha operativa {r.FechaOperativa}" +
+                ResumenComposicion = $"Cargo {r.CargoDignatario} · Grupo {r.CodigoGrupo} · Fecha operativa {FechaVisible.Formatear(r.FechaOperativa)}" +
                     (c is { Evaluable: true }
                         ? $" · Composición del órgano: {(c.Cumple ? "cumple" : "no cumple")} ({c.Principales} principales y {c.Suplentes} suplentes de {c.Exigidos} exigidos)"
                         : " · Composición del órgano no evaluable");
@@ -220,7 +221,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
             || !FormatosOperativos.TryParseUuid(RequisitoId, out var requisito)
             || !FormatosOperativos.TryParseFechaIsoOpcional(ConservarHasta, out var conservar))
         {
-            AvisarError("Verifique los UUID del dignatario y del requisito, y la fecha de conservación (AAAA-MM-DD).");
+            AvisarError("Verifique los UUID del dignatario y del requisito, y la fecha de conservación (DD/MM/AAAA).");
             return;
         }
 
@@ -290,7 +291,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaEleccion, out var eleccion)
             || !FormatosOperativos.TryParseUuidOpcional(ResolucionEleccionId, out var resolucion))
         {
-            AvisarError("Verifique órgano, socio, cargo, calidad y las fechas (AAAA-MM-DD).");
+            AvisarError("Verifique órgano, socio, cargo, calidad y las fechas (DD/MM/AAAA).");
             return;
         }
 
@@ -339,7 +340,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
                 Canal.Operativo.UltimoDignatarioId = d.DignatarioId;
                 Canal.Operativo.UltimoOrganoId = d.OrganoId;
                 DignatarioConsultaId = VerifDignatarioId = CeseDignatarioId = d.DignatarioId;
-                ResumenPosesion = $"Dignatario {d.DignatarioId} posesionado el {d.FechaPosesion}. Límite de registro en la SEPS: {d.FechaLimiteRegistroSeps}." +
+                ResumenPosesion = $"Dignatario {d.DignatarioId} posesionado el {FechaVisible.Formatear(d.FechaPosesion)}. Límite de registro en la SEPS: {FechaVisible.Formatear(d.FechaLimiteRegistroSeps)}." +
                     (d.ActaPosesion is { } acta ? $" Acta {acta.NumeroActa}: {acta.TextoActa}" : string.Empty);
                 AvisarExito("Posesión registrada.");
             },
@@ -363,7 +364,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaAvisoSalidaUafeAnterior, out var avisoUafe)
             || !FormatosOperativos.TryParseUuidOpcional(ArchivoAvisoSalidaUafeAnteriorId, out var archivoUafe))
         {
-            AvisarError("Verifique los datos del oficial de cumplimiento: resolución, calificación SEPS, horas de capacitación y fechas (AAAA-MM-DD).");
+            AvisarError("Verifique los datos del oficial de cumplimiento: resolución, calificación SEPS, horas de capacitación y fechas (DD/MM/AAAA).");
             return false;
         }
 
@@ -407,7 +408,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaAvisoUafe, out var avisoUafe)
             || !FormatosOperativos.TryParseUuidOpcional(ArchivoAvisoUafeId, out var archivoUafe))
         {
-            AvisarError("Verifique órgano, dignatario, fecha de cese (AAAA-MM-DD) y motivo.");
+            AvisarError("Verifique órgano, dignatario, fecha de cese (DD/MM/AAAA) y motivo.");
             return;
         }
 
@@ -426,7 +427,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
 
         Confirmar(
             "Cesar dignatario",
-            $"Se registrará el cese del dignatario {solicitud.DignatarioId} el {fecha} por {motivo.Etiqueta.ToLower(CultureInfo.GetCultureInfo("es-EC"))}. Esta acción queda en la bitácora.",
+            $"Se registrará el cese del dignatario {solicitud.DignatarioId} el {FechaVisible.Formatear(fecha)} por {motivo.Etiqueta.ToLower(CultureInfo.GetCultureInfo("es-EC"))}. Esta acción queda en la bitácora.",
             "Registrar cese",
             ct => EscribirAsync(
                 "D4.CesarDignatario",
@@ -439,9 +440,9 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
                 r =>
                 {
                     var d = r.Dignatario;
-                    ResumenCese = $"Cese registrado el {d.FechaCese}." +
-                        (string.IsNullOrEmpty(d.FechaLimiteAvisoSalidaOc) ? string.Empty : $" Aviso de salida del oficial hasta {d.FechaLimiteAvisoSalidaOc}.") +
-                        (string.IsNullOrEmpty(d.FechaLimiteDesignacionReemplazoOc) ? string.Empty : $" Reemplazo hasta {d.FechaLimiteDesignacionReemplazoOc}.");
+                    ResumenCese = $"Cese registrado el {FechaVisible.Formatear(d.FechaCese)}." +
+                        (string.IsNullOrEmpty(d.FechaLimiteAvisoSalidaOc) ? string.Empty : $" Aviso de salida del oficial hasta {FechaVisible.Formatear(d.FechaLimiteAvisoSalidaOc)}.") +
+                        (string.IsNullOrEmpty(d.FechaLimiteDesignacionReemplazoOc) ? string.Empty : $" Reemplazo hasta {FechaVisible.Formatear(d.FechaLimiteDesignacionReemplazoOc)}.");
                     AvisarExito("Cese registrado.");
                 },
                 ct));

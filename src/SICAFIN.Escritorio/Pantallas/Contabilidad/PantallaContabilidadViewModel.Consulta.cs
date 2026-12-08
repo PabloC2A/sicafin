@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D8;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -289,8 +290,8 @@ public sealed partial class PantallaContabilidadViewModel
     private static FilaPlanCuentaTabla MapearPlanCuenta(PlanCuentaResumen cuenta)
     {
         var vigencia = string.IsNullOrWhiteSpace(cuenta.VigenteHasta)
-            ? $"Desde {cuenta.VigenteDesde}"
-            : $"{cuenta.VigenteDesde} a {cuenta.VigenteHasta}";
+            ? $"Desde {FechaVisible.Formatear(cuenta.VigenteDesde)}"
+            : $"{FechaVisible.Formatear(cuenta.VigenteDesde)} a {FechaVisible.Formatear(cuenta.VigenteHasta)}";
         return new FilaPlanCuentaTabla(
             cuenta.CuentaContableId,
             cuenta.Codigo,

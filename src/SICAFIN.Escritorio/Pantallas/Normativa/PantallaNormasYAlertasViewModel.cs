@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D12;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -117,7 +118,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             || !FormatosOperativos.TryParseUuidOpcional(FiltroNormaId, out var norma)
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaReferenciaNormas, out var fecha))
         {
-            AvisarError("Verifique UUID opcionales de ente/norma y la fecha de referencia (AAAA-MM-DD).");
+            AvisarError("Verifique UUID opcionales de ente/norma y la fecha de referencia (DD/MM/AAAA).");
             return Task.CompletedTask;
         }
 
@@ -140,15 +141,15 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
                     n.Numero,
                     n.Titulo,
                     n.TipoNorma,
-                    n.VigenteDesde,
-                    n.VigenteHasta,
+                    FechaVisible.Formatear(n.VigenteDesde),
+                    FechaVisible.Formatear(n.VigenteHasta),
                     n.NormaId)));
                 TablaArticulos.Cargar(r.Articulos.Select(a => new FilaTexto(
                     a.Numero,
                     a.TextoResumen,
                     a.EstadoVigencia,
                     a.Ambito,
-                    a.FechaDerogacion,
+                    FechaVisible.Formatear(a.FechaDerogacion),
                     a.ArticuloId)));
                 TablaObligaciones.Cargar(r.Obligaciones.Select(o => new FilaTexto(
                     o.Codigo,
@@ -196,7 +197,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             || !TryParsearConflictos(ConflictosTexto, out var conflictos)
             || !TryParsearObligaciones(ObligacionesTexto, out var obligaciones))
         {
-            AvisarError("Verifique ente regulador, nivel jerárquico, número, título, fechas (AAAA-MM-DD) y listas opcionales.");
+            AvisarError("Verifique ente regulador, nivel jerárquico, número, título, fechas (DD/MM/AAAA) y listas opcionales.");
             return;
         }
 
@@ -256,7 +257,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             || !FormatosOperativos.TryParseFechaIso(FechaDerogacion, out var fecha)
             || !FormatosOperativos.TryParseUuidOpcional(DerogarNormaId, out var normaDerogatoria))
         {
-            AvisarError("Verifique UUID del artículo, fecha de derogación (AAAA-MM-DD) y norma derogatoria opcional.");
+            AvisarError("Verifique UUID del artículo, fecha de derogación (DD/MM/AAAA) y norma derogatoria opcional.");
             return;
         }
 
@@ -269,7 +270,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
 
         Confirmar(
             "Derogar artículo normativo",
-            $"Se marcará como derogado el artículo {solicitud.ArticuloId} desde {fecha}.",
+            $"Se marcará como derogado el artículo {solicitud.ArticuloId} desde {FechaVisible.Formatear(fecha)}.",
             "Derogar artículo",
             ct => EscribirAsync(
                 "D12.DerogarArticuloNorma",
@@ -315,7 +316,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             {
                 TablaAlertas.Cargar(r.Alertas.Select(a => new FilaTexto(
                     a.CodigoRegla,
-                    a.FechaCorteEvaluacion,
+                    FechaVisible.Formatear(a.FechaCorteEvaluacion),
                     $"{a.ValorMedido} / {a.ValorLimite}",
                     a.Estado,
                     a.ResultadoUltimaEvaluacion,

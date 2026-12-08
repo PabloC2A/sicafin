@@ -6,22 +6,20 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaDivisionTerritorial"
              x:DataType="pan:PantallaDivisionTerritorialViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="División territorial y relaciones"
-                             RutaNavegacion="Inicio › Administración › Organización › División territorial y relaciones"
-                             Subtitulo="Administra provincias, cantones, parroquias INEC y los tipos de relación entre personas." />
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="División territorial y relaciones"
+                               RutaNavegacion="Inicio › Administración › Organización › División territorial y relaciones"
+                               Subtitulo="Administra provincias, cantones, parroquias INEC y los tipos de relación entre personas." />
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="resumen-operacion" Margin="0,0,0,12"
+      <Border Classes="resumen-operacion"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-    </StackPanel>
-    <TabControl Margin="24,0,24,24">
-      <TabItem Header="Catálogos vigentes">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <TabControl>
+        <TabItem Header="Catálogos vigentes">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar división territorial" Classes="encabezado-tarjeta" />
@@ -58,12 +56,10 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Registrar o actualizar">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TabItem Header="Registrar o actualizar">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Mantenimiento de división territorial y relaciones" Classes="encabezado-tarjeta" />
@@ -107,8 +103,8 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

@@ -9,6 +9,7 @@ using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D8;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -439,7 +440,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         Errores = respuesta.ErroresFila.Select(e => new FilaErrorContable(e.Fila, e.Error?.Codigo ?? "", e.Error?.Mensaje ?? "")).ToArray();
         RegistrosId = respuesta.RegistrosId.ToArray();
         EvidenciaAprobacion = string.IsNullOrWhiteSpace(respuesta.ResolucionId) && string.IsNullOrWhiteSpace(respuesta.ActaId) && string.IsNullOrWhiteSpace(respuesta.FechaAprobacion)
-            ? null : $"Resolución: {respuesta.ResolucionId} · Acta: {respuesta.ActaId} · Fecha: {respuesta.FechaAprobacion}";
+            ? null : $"Resolución: {respuesta.ResolucionId} · Acta: {respuesta.ActaId} · Fecha: {FechaVisible.Formatear(respuesta.FechaAprobacion)}";
         if (respuesta.Error is { } error)
         {
             Mostrar(error.Codigo, error.Mensaje);

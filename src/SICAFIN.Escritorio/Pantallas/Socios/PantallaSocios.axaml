@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:d3="using:SICAFIN.Contratos.D3"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -7,31 +8,29 @@
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaSocios"
              x:DataType="pan:PantallaSociosViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Personas y contactos"
-                             RutaNavegacion="Inicio › Institución › Socios › Personas y contactos"
-                             Subtitulo="Gestione personas, contactos, admisión, baja y liquidación de haberes de socios.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button x:Name="BotonNuevaPersona" Classes="boton-primario" Command="{Binding NuevaPersonaCommand}"
-                AutomationProperties.Name="Registrar persona"
-                IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding MostrarBotonNuevaPersona}">
-          <prim:EtiquetaIcono Icono="AccountPlusOutline" Texto="Registrar persona" TamanoIcono="16" />
-        </Button>
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Personas y contactos"
+                               RutaNavegacion="Inicio › Institución › Socios › Personas y contactos"
+                               Subtitulo="Gestione personas, contactos, admisión, baja y liquidación de haberes de socios.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button x:Name="BotonNuevaPersona" Classes="boton-primario" Command="{Binding NuevaPersonaCommand}"
+                  AutomationProperties.Name="Registrar persona"
+                  IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding MostrarBotonNuevaPersona}">
+            <prim:EtiquetaIcono Icono="AccountPlusOutline" Texto="Registrar persona" TamanoIcono="16" />
+          </Button>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,12"
+      <Border Classes="banner-informativo"
                 IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
                                TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-    </StackPanel>
-    <TabControl Margin="24,0,24,24" SelectedIndex="{Binding IndicePestana}">
-      <TabItem Header="Ficha y contactos" IsVisible="{Binding PuedeGestionarPersona}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16">
+      <TabControl SelectedIndex="{Binding IndicePestana}">
+        <TabItem Header="Ficha y contactos" IsVisible="{Binding PuedeGestionarPersona}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <ContentControl Content="{Binding ContenidoAltaPersona}" IsVisible="{Binding MostrarAltaPersona}"
                             IsEnabled="{Binding PuedeEditar}">
               <ContentControl.ContentTemplate>
@@ -112,12 +111,10 @@
               </Border>
             </StackPanel>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Admisión de socio" IsVisible="{Binding PuedeAdmitirSocio}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TabItem Header="Admisión de socio" IsVisible="{Binding PuedeAdmitirSocio}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
               <TextBlock Text="Dependencia de consulta: el servicio aún no expone un padrón de socios; ingrese o precargue desde Ficha el UUID de persona."
                          TextWrapping="Wrap" />
@@ -131,8 +128,8 @@
                     <TextBox Text="{Binding AdmisionPersonaId}" PlaceholderText="00000000-0000-7000-8000-000000000000" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha de solicitud (YYYY-MM-DD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AdmisionFechaSolicitud}" MaxLength="10" />
+                    <TextBlock Text="Fecha de solicitud (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding AdmisionFechaSolicitud, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de solicitud de admisión" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="UUID del tipo de vínculo común" Classes="etiqueta-campo" />
@@ -169,12 +166,10 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Baja de socio" IsVisible="{Binding PuedeDarDeBajaSocio}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TabItem Header="Baja de socio" IsVisible="{Binding PuedeDarDeBajaSocio}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
               <TextBlock Text="Si el socio fue admitido en esta sesión, su UUID queda precargado automáticamente."
                          TextWrapping="Wrap" />
@@ -194,8 +189,8 @@
                               DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha de solicitud (YYYY-MM-DD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BajaFechaSolicitud}" MaxLength="10" />
+                    <TextBlock Text="Fecha de solicitud (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding BajaFechaSolicitud, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de solicitud de baja" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="UUID de resolución (requerido en exclusión)" Classes="etiqueta-campo" />
@@ -219,12 +214,10 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Liquidación y pago" IsVisible="{Binding PuedeVerLiquidacion}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TabItem Header="Liquidación y pago" IsVisible="{Binding PuedeVerLiquidacion}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
               <TextBlock Text="Dependencia de consulta: el backend aún no lista liquidaciones pendientes; use el UUID generado al liquidar."
                          TextWrapping="Wrap" />
@@ -295,8 +288,8 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

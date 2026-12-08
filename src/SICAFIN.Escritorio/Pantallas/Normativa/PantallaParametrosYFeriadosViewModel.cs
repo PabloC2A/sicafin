@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D12;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -107,7 +108,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     {
         if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaConsultaParametros, out var fecha))
         {
-            AvisarError("La fecha de consulta debe usar formato AAAA-MM-DD.");
+            AvisarError("La fecha de consulta debe usar formato DD/MM/AAAA.");
             return Task.CompletedTask;
         }
 
@@ -129,8 +130,8 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
                     p.Codigo,
                     p.Valor.ToString(CultureInfo.InvariantCulture),
                     p.Unidad,
-                    p.VigenteDesde,
-                    p.VigenteHasta,
+                    FechaVisible.Formatear(p.VigenteDesde),
+                    FechaVisible.Formatear(p.VigenteHasta),
                     p.ParametroId)));
                 if (r.Parametros.FirstOrDefault() is { } primero)
                 {
@@ -159,7 +160,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             || !FormatosOperativos.TryParseUuid(ArticuloParametroId, out var articulo)
             || !FormatosOperativos.TryParseUuidOpcional(ParametroSuperiorId, out var superior))
         {
-            AvisarError("Verifique código, valor entero, unidad, fecha vigente (AAAA-MM-DD) y UUID de artículo.");
+            AvisarError("Verifique código, valor entero, unidad, fecha vigente (DD/MM/AAAA) y UUID de artículo.");
             return;
         }
 
@@ -185,7 +186,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             r =>
             {
                 Canal.Operativo.UltimoParametroNormativoId = r.Parametro.ParametroId;
-                ResumenOperacion = $"Parámetro {r.Parametro.Codigo} ({r.Parametro.ParametroId}) = {r.Parametro.Valor} {r.Parametro.Unidad} desde {r.Parametro.VigenteDesde}.";
+                ResumenOperacion = $"Parámetro {r.Parametro.Codigo} ({r.Parametro.ParametroId}) = {r.Parametro.Valor} {r.Parametro.Unidad} desde {FechaVisible.Formatear(r.Parametro.VigenteDesde)}.";
                 AvisarExito("Parámetro normativo versionado.");
             },
             ct);
@@ -205,7 +206,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             || !FormatosOperativos.TryParseUuid(TasaMaxNormaId, out var norma)
             || !FormatosOperativos.TryParseUuidOpcional(TasaMaxArticuloId, out var articulo))
         {
-            AvisarError("Verifique UUID segmento, tasa (%), fecha (AAAA-MM-DD) y UUID norma.");
+            AvisarError("Verifique UUID segmento, tasa (%), fecha (DD/MM/AAAA) y UUID norma.");
             return;
         }
 
@@ -228,7 +229,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             static r => r.Exito && r.TasaMaxima is not null ? null : ErrorPorDefecto(r.Error, "No se pudo fijar la tasa máxima del segmento."),
             r =>
             {
-                ResumenOperacion = $"Tasa máxima {FormatosOperativos.FormatearPorcentaje(r.TasaMaxima.TasaEfectivaMaximaMillonesimas)} para segmento {r.TasaMaxima.CodigoSegmento} desde {r.TasaMaxima.VigenteDesde}.";
+                ResumenOperacion = $"Tasa máxima {FormatosOperativos.FormatearPorcentaje(r.TasaMaxima.TasaEfectivaMaximaMillonesimas)} para segmento {r.TasaMaxima.CodigoSegmento} desde {FechaVisible.Formatear(r.TasaMaxima.VigenteDesde)}.";
                 AvisarExito("Tasa máxima fijada.");
             },
             ct);
@@ -248,7 +249,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             || !FormatosOperativos.TryParseFechaIso(AlivioHasta, out var hasta)
             || !FormatosOperativos.TryParseFechaIso(AlivioReportarHasta, out var reportarHasta))
         {
-            AvisarError("Verifique UUID de norma, código de reporte y fechas de la medida de alivio (AAAA-MM-DD).");
+            AvisarError("Verifique UUID de norma, código de reporte y fechas de la medida de alivio (DD/MM/AAAA).");
             return;
         }
 
@@ -310,7 +311,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             || !FormatosOperativos.TryParseFechaIso(ReqDesde, out var desde)
             || !FormatosOperativos.TryParseUuid(ReqArticuloId, out var articulo))
         {
-            AvisarError("Verifique UUID de grupo, cargo, requisito, fecha (AAAA-MM-DD) y UUID de artículo.");
+            AvisarError("Verifique UUID de grupo, cargo, requisito, fecha (DD/MM/AAAA) y UUID de artículo.");
             return;
         }
 
@@ -333,7 +334,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             static r => r.Exito && r.Requisito is not null ? null : ErrorPorDefecto(r.Error, "No se pudo versionar el requisito de cargo."),
             r =>
             {
-                ResumenOperacion = $"Requisito {r.Requisito.RequisitoId} para {r.Requisito.Cargo} vigente desde {r.Requisito.VigenteDesde}.";
+                ResumenOperacion = $"Requisito {r.Requisito.RequisitoId} para {r.Requisito.Cargo} vigente desde {FechaVisible.Formatear(r.Requisito.VigenteDesde)}.";
                 AvisarExito("Requisito de cargo versionado.");
             },
             ct);
@@ -344,7 +345,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     {
         if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaReferenciaFeriados, out var refFecha))
         {
-            AvisarError("La fecha de referencia debe usar formato AAAA-MM-DD.");
+            AvisarError("La fecha de referencia debe usar formato DD/MM/AAAA.");
             return Task.CompletedTask;
         }
 
@@ -371,11 +372,11 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             r =>
             {
                 TablaFeriados.Cargar(r.Feriados.Select(f => new FilaTexto(
-                    f.Fecha,
+                    FechaVisible.Formatear(f.Fecha),
                     f.Nombre,
                     f.Ambito,
-                    f.VigenteDesde,
-                    f.VigenteHasta,
+                    FechaVisible.Formatear(f.VigenteDesde),
+                    FechaVisible.Formatear(f.VigenteHasta),
                     f.FeriadoId)));
                 AvisoFeriados = r.RequiereAvisoAnioSiguiente ? r.MensajeAvisoAnioSiguiente : string.Empty;
                 AvisarExito($"Se encontraron {r.Feriados.Count} feriado(s).");
@@ -399,7 +400,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             || !FormatosOperativos.TryParseFechaIsoOpcional(FeriadoHasta, out var hasta)
             || !FormatosOperativos.TryParseUuidOpcional(FeriadoNormaId, out var norma))
         {
-            AvisarError("Verifique fecha del feriado, nombre, vigencia (AAAA-MM-DD) y norma opcional.");
+            AvisarError("Verifique fecha del feriado, nombre, vigencia (DD/MM/AAAA) y norma opcional.");
             return;
         }
 
@@ -424,7 +425,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             r =>
             {
                 FeriadoAnteriorId = BajaFeriadoId = r.Feriado.FeriadoId;
-                ResumenOperacion = $"Feriado {r.Feriado.Nombre} ({r.Feriado.Fecha}) registrado con UUID {r.Feriado.FeriadoId}.";
+                ResumenOperacion = $"Feriado {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) registrado con UUID {r.Feriado.FeriadoId}.";
                 AvisarExito("Feriado registrado.");
             },
             ct);
@@ -446,7 +447,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             || !FormatosOperativos.TryParseUuidOpcional(FeriadoNormaId, out var norma)
             || !FormatosOperativos.TryParseFechaIso(FechaCierreAnterior, out var cierre))
         {
-            AvisarError("Verifique UUID del feriado anterior, fecha de cierre anterior y nuevos datos (AAAA-MM-DD).");
+            AvisarError("Verifique UUID del feriado anterior, fecha de cierre anterior y nuevos datos (DD/MM/AAAA).");
             return;
         }
 
@@ -473,7 +474,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             r =>
             {
                 FeriadoAnteriorId = BajaFeriadoId = r.Feriado.FeriadoId;
-                ResumenOperacion = $"Feriado corregido: {r.Feriado.Nombre} ({r.Feriado.Fecha}) · UUID {r.Feriado.FeriadoId}.";
+                ResumenOperacion = $"Feriado corregido: {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) · UUID {r.Feriado.FeriadoId}.";
                 AvisarExito("Feriado corregido.");
             },
             ct);
@@ -490,7 +491,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
         if (!FormatosOperativos.TryParseUuid(BajaFeriadoId, out var feriado)
             || !FormatosOperativos.TryParseFechaIso(BajaFeriadoHasta, out var hasta))
         {
-            AvisarError("Verifique UUID del feriado y fecha de baja (AAAA-MM-DD).");
+            AvisarError("Verifique UUID del feriado y fecha de baja (DD/MM/AAAA).");
             return;
         }
 
@@ -514,7 +515,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
                 static r => r.Exito && r.Feriado is not null ? null : ErrorPorDefecto(r.Error, "No se pudo dar de baja el feriado."),
                 r =>
                 {
-                    ResumenOperacion = $"Feriado {r.Feriado.Nombre} cerrado hasta {r.Feriado.VigenteHasta}.";
+                    ResumenOperacion = $"Feriado {r.Feriado.Nombre} cerrado hasta {FechaVisible.Formatear(r.Feriado.VigenteHasta)}.";
                     AvisarExito("Feriado dado de baja.");
                 },
                 ct));

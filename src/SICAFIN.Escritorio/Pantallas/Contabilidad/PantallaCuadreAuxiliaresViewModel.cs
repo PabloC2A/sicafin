@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D8;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -56,7 +57,7 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
         if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaCorte, out var fecha)
             || !FormatosOperativos.TryParseUuidOpcional(PeriodoContableId, out var periodoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese fecha de corte (YYYY-MM-DD) y UUID opcional de período válidos.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese fecha de corte (DD/MM/AAAA) y UUID opcional de período válidos.");
             return;
         }
 
@@ -102,7 +103,7 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
 
                 PaginadorPartidas.RefrescarFuente(_partidas);
                 ResumenCuadre =
-                    $"Corte {r.FechaCorte} · Integridad aprobada: {(r.IntegridadAprobada ? "Sí" : "No")} · Auxiliares cuadrados: {(r.AuxiliaresCuadrados ? "Sí" : "No")} · " +
+                    $"Corte {FechaVisible.Formatear(r.FechaCorte)} · Integridad aprobada: {(r.IntegridadAprobada ? "Sí" : "No")} · Auxiliares cuadrados: {(r.AuxiliaresCuadrados ? "Sí" : "No")} · " +
                     $"Transacciones sin asiento: {r.TransaccionesSinAsiento.Count} · Discrepancias ahorro: {r.DiscrepanciasAhorro.Count} · Diferencias: {r.Diferencias.Count}";
                 PublicarAviso(
                     r.IntegridadAprobada && r.AuxiliaresCuadrados ? TipoNotificacion.Exito : TipoNotificacion.Advertencia,

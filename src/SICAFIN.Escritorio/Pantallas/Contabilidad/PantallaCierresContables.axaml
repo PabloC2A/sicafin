@@ -6,27 +6,25 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCierresContables"
              x:DataType="pan:PantallaCierresContablesViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Cierres de período y ejercicio"
-                             RutaNavegacion="Inicio › Contabilidad › Registro y cierre › Cierres de período y ejercicio"
-                             Subtitulo="Ejecuta el cierre mensual de período y calcula/aprueba la propuesta de cierre anual del ejercicio.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Cierres de período y ejercicio"
+                               RutaNavegacion="Inicio › Contabilidad › Registro y cierre › Cierres de período y ejercicio"
+                               Subtitulo="Ejecuta el cierre mensual de período y calcula/aprueba la propuesta de cierre anual del ejercicio.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,12"
+      <Border Classes="banner-informativo"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-    </StackPanel>
-    <TabControl Margin="24,0,24,24" SelectedIndex="{Binding IndicePestana}">
-      <TabItem Header="Cierre de período" IsVisible="{Binding PuedeCerrarPeriodo}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <TabControl SelectedIndex="{Binding IndicePestana}">
+        <TabItem Header="Cierre de período" IsVisible="{Binding PuedeCerrarPeriodo}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Cerrar período contable mensual" Classes="encabezado-tarjeta" />
@@ -47,12 +45,10 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Cierre de ejercicio" IsVisible="{Binding PuedeCerrarEjercicio}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TabItem Header="Cierre de ejercicio" IsVisible="{Binding PuedeCerrarEjercicio}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Calcular propuesta de cierre anual" Classes="encabezado-tarjeta" />
@@ -128,8 +124,8 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

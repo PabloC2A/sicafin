@@ -4,25 +4,23 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaMovimientosBoveda"
              x:DataType="pan:PantallaMovimientosBovedaViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Movimientos con bóveda"
-                             RutaNavegacion="Inicio › Institución › Caja y ventanilla › Movimientos con bóveda"
-                             Subtitulo="Registra dotaciones desde bóveda hacia caja o devoluciones de efectivo hacia bóveda con control de límite y doble firma.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Movimientos con bóveda"
+                               RutaNavegacion="Inicio › Institución › Caja y ventanilla › Movimientos con bóveda"
+                               Subtitulo="Registra dotaciones desde bóveda hacia caja o devoluciones de efectivo hacia bóveda con control de límite y doble firma.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,12"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-    </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,32" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+    <Border Classes="banner-informativo"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
           <TextBlock Text="Dependencia de consulta: D1 aún no expone un listado de bóvedas; el servidor resuelve la bóveda predeterminada de la oficina o acepta su UUID explícito."
                      TextWrapping="Wrap" />
@@ -73,6 +71,6 @@
           </StackPanel>
         </Border>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

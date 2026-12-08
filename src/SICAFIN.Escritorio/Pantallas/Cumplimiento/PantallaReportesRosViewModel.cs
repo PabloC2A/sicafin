@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D11;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -89,8 +90,8 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             {
                 TablaRos.Cargar(r.Reportes.Select(x => new FilaTexto(
                     x.RosId,
-                    x.FechaConocimiento,
-                    x.FechaEnvio,
+                    FechaVisible.Formatear(x.FechaConocimiento),
+                    FechaVisible.Formatear(x.FechaEnvio),
                     x.NumeroUafe,
                     x.Enviado ? "Enviado" : "Pendiente",
                     x.RosId)));
@@ -121,7 +122,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             || !FormatosOperativos.TryParseUuidOpcional(ContraparteId, out var contraparte)
             || !FormatosOperativos.TryParseUuidOpcional(SenalId, out var senal))
         {
-            AvisarError("Verifique los UUID opcionales y la fecha de conocimiento (AAAA-MM-DD).");
+            AvisarError("Verifique los UUID opcionales y la fecha de conocimiento (DD/MM/AAAA).");
             return;
         }
 
@@ -161,7 +162,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
                 RosId = r.RosId;
                 _nombreSugerido = string.IsNullOrWhiteSpace(r.NombreArchivoSugerido) ? $"ros-{r.RosId}.txt" : r.NombreArchivoSugerido;
                 _contenidoExpediente = r.ContenidoExpediente ?? string.Empty;
-                ResumenRos = $"ROS {r.RosId} generado · Límite de envío {r.FechaLimiteEnvio} ({r.PlazoRosDiasTermino} días término) · Archivo {_nombreSugerido} · SHA-256 {r.Sha256Archivo}.";
+                ResumenRos = $"ROS {r.RosId} generado · Límite de envío {FechaVisible.Formatear(r.FechaLimiteEnvio)} ({r.PlazoRosDiasTermino} días término) · Archivo {_nombreSugerido} · SHA-256 {r.Sha256Archivo}.";
                 AvisarExito("Expediente ROS generado localmente.");
             },
             ct);
@@ -180,7 +181,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             || string.IsNullOrWhiteSpace(NumeroUafe)
             || !FormatosOperativos.TryParseUuidOpcional(EnvioSesionComiteId, out var sesion))
         {
-            AvisarError("Verifique UUID de ROS, fecha de envío (AAAA-MM-DD) y número UAFE.");
+            AvisarError("Verifique UUID de ROS, fecha de envío (DD/MM/AAAA) y número UAFE.");
             return;
         }
 
@@ -194,7 +195,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
 
         Confirmar(
             "Registrar constancia manual de ROS",
-            $"Se registrará la constancia manual de envío del ROS {solicitud.RosId} con fecha {fechaEnvio} y comprobante UAFE {solicitud.NumeroUafe}. Esta acción no transmite datos a la UAFE.",
+            $"Se registrará la constancia manual de envío del ROS {solicitud.RosId} con fecha {FechaVisible.Formatear(fechaEnvio)} y comprobante UAFE {solicitud.NumeroUafe}. Esta acción no transmite datos a la UAFE.",
             "Registrar envío",
             ct => EscribirAsync(
                 "D11.RegistrarEnvioRos",
@@ -206,7 +207,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
                 static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo registrar el envío del ROS."),
                 r =>
                 {
-                    ResumenRos = $"ROS {r.RosId} · Constancia manual registrada el {r.FechaEnvio} · N.º UAFE {r.NumeroUafe} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
+                    ResumenRos = $"ROS {r.RosId} · Constancia manual registrada el {FechaVisible.Formatear(r.FechaEnvio)} · N.º UAFE {r.NumeroUafe} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
                     AvisarExito("Constancia manual de envío ROS registrada.");
                 },
                 ct));

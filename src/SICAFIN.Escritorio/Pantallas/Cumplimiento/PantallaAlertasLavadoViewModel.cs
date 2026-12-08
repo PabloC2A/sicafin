@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D11;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -75,7 +76,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
             {
                 TablaAlertas.Cargar(r.Alertas.Select(a => new FilaTexto(
                     a.AlertaLavadoId,
-                    a.Fecha,
+                    FechaVisible.Formatear(a.Fecha),
                     FormatosOperativos.FormatearDolares(a.Monto?.Centavos ?? 0),
                     a.Estado,
                     a.Decision,
@@ -123,7 +124,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
             r =>
             {
                 Canal.Operativo.UltimaAlertaLavadoId = r.AlertaLavadoId;
-                ResumenAlerta = $"Alerta {r.AlertaLavadoId} · Estado {r.Estado} · Revisión {r.FechaRevision}.";
+                ResumenAlerta = $"Alerta {r.AlertaLavadoId} · Estado {r.Estado} · Revisión {FechaVisible.Formatear(r.FechaRevision)}.";
                 AvisarExito("Revisión de alerta registrada.");
             },
             ct);

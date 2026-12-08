@@ -189,7 +189,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
             || !FormatosOperativos.TryParseUuidOpcional(PlanControlId, out var plan)
             || !FormatosOperativos.TryParseUuidOpcional(ResolucionId, out var resolucion))
         {
-            AvisarError("Verifique fechas del período (AAAA-MM-DD) y UUID opcionales de auditor, plan o resolución.");
+            AvisarError("Verifique fechas del período (DD/MM/AAAA) y UUID opcionales de auditor, plan o resolución.");
             return;
         }
 
@@ -309,7 +309,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
             || string.IsNullOrWhiteSpace(InformeOpinion)
             || !FormatosOperativos.TryParseUuidOpcional(InformeArchivoId, out var archivo))
         {
-            AvisarError("Verifique UUID de auditoría, opinión final y fecha opcional (AAAA-MM-DD).");
+            AvisarError("Verifique UUID de auditoría, opinión final y fecha opcional (DD/MM/AAAA).");
             return;
         }
 

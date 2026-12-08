@@ -7,19 +7,17 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAdoptarResolucion"
              x:DataType="pan:PantallaAdoptarResolucionViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Adoptar resolución" RutaNavegacion="Inicio › Institución › Gobierno › Adoptar resolución"
-                             Subtitulo="Registre lo resuelto en una sesión y adjunte su acta firmada. Esta pantalla no ejecuta cargos ni condonaciones." />
-    <StackPanel DockPanel.Dock="Top" Margin="24,0" Spacing="8">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Adoptar resolución" RutaNavegacion="Inicio › Institución › Gobierno › Adoptar resolución"
+                               Subtitulo="Registre lo resuelto en una sesión y adjunte su acta firmada. Esta pantalla no ejecuta cargos ni condonaciones." />
       <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
-      <Border Classes="resumen-operacion" Margin="0,0,0,12"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-    </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,32" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+    <Border Classes="resumen-operacion"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                              TextoBusqueda="{Binding BusquedaResoluciones, Mode=TwoWay}"
                              MarcadorBusqueda="Buscar sesiones o resoluciones por número o texto…"
@@ -178,6 +176,6 @@
           </StackPanel>
         </Border>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

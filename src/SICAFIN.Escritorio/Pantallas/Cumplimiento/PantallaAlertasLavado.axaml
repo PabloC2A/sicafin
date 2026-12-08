@@ -6,25 +6,23 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAlertasLavado"
              x:DataType="pan:PantallaAlertasLavadoViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Alertas de lavado"
-                             RutaNavegacion="Inicio › Institución › Cumplimiento › Alertas de lavado"
-                             Subtitulo="Consulta, revisa y documenta la decisión del oficial de cumplimiento sobre alertas de lavado.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Alertas de lavado"
+                               RutaNavegacion="Inicio › Institución › Cumplimiento › Alertas de lavado"
+                               Subtitulo="Consulta, revisa y documenta la decisión del oficial de cumplimiento sobre alertas de lavado.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="resumen-operacion" Margin="0,0,0,12"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-    </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,24" Spacing="16">
+    <Border Classes="resumen-operacion"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Alertas registradas" Classes="encabezado-tarjeta" />
@@ -66,6 +64,6 @@
           </StackPanel>
         </Border>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

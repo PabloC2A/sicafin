@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -312,7 +313,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
     {
         Canal.Operativo.UltimoIncidenteSeguridadId = i.IncidenteId;
         IncidenteId = i.IncidenteId;
-        ResumenIncidente = $"Incidente {i.IncidenteId} · Límite autoridad {i.FechaLimiteAutoridades} (en plazo: {(i.AutoridadEnPlazo ? "Sí" : "No")}) · Límite titulares {i.FechaLimiteTitulares} · Riesgo improbable: {(i.RiesgoImprobable ? "Sí" : "No")}.";
+        ResumenIncidente = $"Incidente {i.IncidenteId} · Límite autoridad {FechaVisible.Formatear(i.FechaLimiteAutoridades)} (en plazo: {(i.AutoridadEnPlazo ? "Sí" : "No")}) · Límite titulares {FechaVisible.Formatear(i.FechaLimiteTitulares)} · Riesgo improbable: {(i.RiesgoImprobable ? "Sí" : "No")}.";
         AvisarExito(aviso);
     }
 

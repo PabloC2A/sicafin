@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -7,27 +8,25 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaComiteYDesembolso"
              x:DataType="pan:PantallaComiteYDesembolsoViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Comité, concesión y desembolso"
-                             RutaNavegacion="Inicio › Institución › Créditos › Comité, concesión y desembolso"
-                             Subtitulo="Presenta y resuelve solicitudes en comité, formaliza el pagaré con tabla de amortización y ejecuta el desembolso o anulación.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Comité, concesión y desembolso"
+                               RutaNavegacion="Inicio › Institución › Créditos › Comité, concesión y desembolso"
+                               Subtitulo="Presenta y resuelve solicitudes en comité, formaliza el pagaré con tabla de amortización y ejecuta el desembolso o anulación.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,12"
+      <Border Classes="banner-informativo"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-    </StackPanel>
-    <TabControl Margin="24,0,24,24" SelectedIndex="{Binding IndicePestana}">
-      <TabItem Header="Comité de crédito" IsVisible="{Binding PuedeComite}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <TabControl SelectedIndex="{Binding IndicePestana}">
+        <TabItem Header="Comité de crédito" IsVisible="{Binding PuedeComite}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Presentar solicitud al comité" Classes="encabezado-tarjeta" />
@@ -110,12 +109,10 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Concesión y tabla" IsVisible="{Binding PuedeConceder}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TabItem Header="Concesión y tabla" IsVisible="{Binding PuedeConceder}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Formalizar y conceder crédito aprobado" Classes="encabezado-tarjeta" />
@@ -155,8 +152,8 @@
                     <TextBox Text="{Binding ArchivoPagareId}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Primer vencimiento (YYYY-MM-DD, opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding FechaPrimerVencimiento}" MaxLength="10" />
+                    <TextBlock Text="Primer vencimiento (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaPrimerVencimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Primer vencimiento" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Cargos iniciales (USD)" Classes="etiqueta-campo" />
@@ -227,7 +224,7 @@
                           <Border Classes="fila-datos">
                             <Grid ColumnDefinitions="60,110,70,110,110,110,120,*" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Text="{Binding Numero}" />
-                              <TextBlock Grid.Column="1" Text="{Binding Vencimiento}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Vencimiento, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
                               <TextBlock Grid.Column="2" Text="{Binding DiasPeriodo}" />
                               <TextBlock Grid.Column="3" Text="{Binding Capital}" />
                               <TextBlock Grid.Column="4" Text="{Binding Interes}" />
@@ -250,12 +247,10 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Desembolso y anulación" IsVisible="{Binding PuedeDesembolsar}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TabItem Header="Desembolso y anulación" IsVisible="{Binding PuedeDesembolsar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Desembolsar crédito concedido" Classes="encabezado-tarjeta" />
@@ -332,8 +327,8 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

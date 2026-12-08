@@ -5,6 +5,7 @@ using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D1;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -157,8 +158,8 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
                 Canal.Operativo.TurnoActivoId = r.TurnoId;
                 Canal.Operativo.CajaActivaId = r.CajaId;
                 TurnoCierreId = r.TurnoId;
-                ResumenTurno = $"Turno abierto {r.TurnoId} · Fecha {r.Fecha} · Saldo sistema {FormatosOperativos.FormatearDolares(r.SaldoSistema?.Centavos ?? 0)} ({r.Estado})";
-                PublicarAviso(TipoNotificacion.Exito, $"Turno abierto en caja ({r.Fecha}).");
+                ResumenTurno = $"Turno abierto {r.TurnoId} · Fecha {FechaVisible.Formatear(r.Fecha)} · Saldo sistema {FormatosOperativos.FormatearDolares(r.SaldoSistema?.Centavos ?? 0)} ({r.Estado})";
+                PublicarAviso(TipoNotificacion.Exito, $"Turno abierto en caja ({FechaVisible.Formatear(r.Fecha)}).");
             },
             ct);
     }

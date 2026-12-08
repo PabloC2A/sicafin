@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D5;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -318,7 +319,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
                 _solicitudExpedienteConsultada = r.SolicitudId;
                 Canal.Operativo.UltimaSolicitudCreditoId = r.SolicitudId;
                 ResumenExpediente = $"Expediente {r.ExpedienteCreditoId} ({r.Estado}) · Faltantes: {r.DocumentosFaltantes.Count}"
-                    + (string.IsNullOrWhiteSpace(r.FechaCierre) ? string.Empty : $" · Cierre {r.FechaCierre}");
+                    + (string.IsNullOrWhiteSpace(r.FechaCierre) ? string.Empty : $" · Cierre {FechaVisible.Formatear(r.FechaCierre)}");
 
                 _adjuntos.Clear();
                 _adjuntos.AddRange(r.DocumentosAdjuntos.Select(static d => new FilaDocumentoAdjuntoTabla(
@@ -380,7 +381,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
         {
             if (!DateOnly.TryParseExact(ConservarHasta.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha))
             {
-                PublicarAviso(TipoNotificacion.Error, "La fecha de conservación debe usar formato YYYY-MM-DD.");
+                PublicarAviso(TipoNotificacion.Error, "La fecha de conservación debe usar formato DD/MM/AAAA.");
                 return;
             }
 
@@ -471,7 +472,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
                 || !FormatosOperativos.TryParseUuidOpcional(BuroConsentimientoId, out var consentimientoId)
                 || !FormatosOperativos.TryParseUuidOpcional(BuroArchivoId, out var archivoBuroId))
             {
-                PublicarAviso(TipoNotificacion.Error, "Complete los datos del buró con fecha ISO UTC terminada en 'Z' y UUIDs opcionales válidos.");
+                PublicarAviso(TipoNotificacion.Error, "Complete los datos del buró con fecha y hora UTC (DD/MM/AAAA HH:mm:ssZ) y UUIDs opcionales válidos.");
                 return Task.CompletedTask;
             }
 

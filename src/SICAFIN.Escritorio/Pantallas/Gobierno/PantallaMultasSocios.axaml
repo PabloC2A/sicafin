@@ -6,29 +6,27 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaMultasSocios"
              x:DataType="pan:PantallaMultasSociosViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Multas a socios"
-                             RutaNavegacion="Inicio › Institución › Gobierno › Multas a socios"
-                             Subtitulo="Aplica multas estatutarias aprobadas en sesión y genera cargos pendientes en cuenta de socios.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Multas a socios"
+                               RutaNavegacion="Inicio › Institución › Gobierno › Multas a socios"
+                               Subtitulo="Aplica multas estatutarias aprobadas en sesión y genera cargos pendientes en cuenta de socios.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,8">
-        <TextBlock Text="El servidor todavía no expone un listado general de conceptos de cargo; ingrese el UUID del concepto autorizado en resolución."
-                   TextWrapping="Wrap" />
-      </Border>
-      <Border Classes="resumen-operacion" Margin="0,0,0,12"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-    </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,24" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+    <Border Classes="banner-informativo">
+      <TextBlock Text="El servidor todavía no expone un listado general de conceptos de cargo; ingrese el UUID del concepto autorizado en resolución."
+                 TextWrapping="Wrap" />
+    </Border>
+    <Border Classes="resumen-operacion"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Datos de la multa estatutaria" Classes="encabezado-tarjeta" />
@@ -58,6 +56,6 @@
           </StackPanel>
         </Border>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

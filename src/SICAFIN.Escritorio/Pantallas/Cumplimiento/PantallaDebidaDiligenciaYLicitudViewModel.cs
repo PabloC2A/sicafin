@@ -210,7 +210,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
             || !FormatosOperativos.TryParseUuidOpcional(ArchivoConozcaId, out var archivoId)
             || !FormatosOperativos.TryParseEntero(MetodologiaVersionTexto, 1, 100, out var metodologia))
         {
-            AvisarError("Verifique UUID de diligencia, fecha (AAAA-MM-DD), montos financieros y versión metodológica.");
+            AvisarError("Verifique UUID de diligencia, fecha (DD/MM/AAAA), montos financieros y versión metodológica.");
             return;
         }
 
@@ -256,7 +256,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
                 || !FormatosOperativos.TryParseFechaIso(PepDesde, out var pepDesde)
                 || !FormatosOperativos.TryParseFechaIsoOpcional(PepHasta, out var pepHasta))
             {
-                AvisarError("Para declaración PEP seleccione categoría y fechas válidas (AAAA-MM-DD).");
+                AvisarError("Para declaración PEP seleccione categoría y fechas válidas (DD/MM/AAAA).");
                 return;
             }
 

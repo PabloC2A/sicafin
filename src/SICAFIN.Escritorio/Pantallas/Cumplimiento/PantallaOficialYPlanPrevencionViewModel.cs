@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D11;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -140,7 +141,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaImpedimentos, out var fechaImp)
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaSeparacionAnterior, out var fechaSep))
         {
-            AvisarError("Verifique resolución de designación, fecha de calificación (AAAA-MM-DD), horas PLA y UUID opcionales.");
+            AvisarError("Verifique resolución de designación, fecha de calificación (DD/MM/AAAA), horas PLA y UUID opcionales.");
             return false;
         }
 
@@ -232,7 +233,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             {
                 Canal.Operativo.UltimoPlanPrevencionId = r.PlanPlaId;
                 CapPlanId = r.PlanPlaId;
-                ResumenPlan = $"Plan {r.PlanPlaId} ({r.Anio}) · Próxima revisión manual: {r.FechaProximaRevisionManual}. {r.RecordatorioNormativo}".Trim();
+                ResumenPlan = $"Plan {r.PlanPlaId} ({r.Anio}) · Próxima revisión manual: {FechaVisible.Formatear(r.FechaProximaRevisionManual)}. {r.RecordatorioNormativo}".Trim();
                 AvisarExito("Plan anual de prevención registrado.");
             },
             ct);
@@ -252,7 +253,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             || !FormatosOperativos.TryParseEntero(HorasCapacitacionTexto, 1, 500, out var horas)
             || !TryParsearAsistentes(AsistentesTexto, out var asistentes))
         {
-            AvisarError("Verifique UUID del plan, tema, fecha (AAAA-MM-DD), horas y asistentes (contraparte_uuid|SI/NO).");
+            AvisarError("Verifique UUID del plan, tema, fecha (DD/MM/AAAA), horas y asistentes (contraparte_uuid|SI/NO).");
             return;
         }
 
@@ -276,7 +277,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             r =>
             {
                 Canal.Operativo.UltimoPlanPrevencionId = r.PlanPlaId;
-                ResumenCapacitacion = $"Capacitación {r.CapacitacionId} · {r.Tema} ({r.Fecha}, {r.Horas} h) · {r.Asistentes.Count} asistente(s).";
+                ResumenCapacitacion = $"Capacitación {r.CapacitacionId} · {r.Tema} ({FechaVisible.Formatear(r.Fecha)}, {r.Horas} h) · {r.Asistentes.Count} asistente(s).";
                 AvisarExito("Capacitación de prevención registrada.");
             },
             ct);

@@ -1,30 +1,29 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAperturaAhorro"
              x:DataType="pan:PantallaAperturaAhorroViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Apertura de cuenta de ahorro"
-                             RutaNavegacion="Inicio › Institución › Ahorros › Apertura de cuenta de ahorro"
-                             Subtitulo="Abre cuentas de ahorro a la vista para socios activos y registra depósito inicial opcional.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Apertura de cuenta de ahorro"
+                               RutaNavegacion="Inicio › Institución › Ahorros › Apertura de cuenta de ahorro"
+                               Subtitulo="Abre cuentas de ahorro a la vista para socios activos y registra depósito inicial opcional.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,12"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-    </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,32" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+    <Border Classes="banner-informativo"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
           <TextBlock Text="Dependencia de consulta: el servicio D3 aún no expone un listado general de cuentas de ahorro; abajo se muestran las cuentas abiertas en esta sesión."
                      TextWrapping="Wrap" />
@@ -80,7 +79,7 @@
                           <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding CuentaAhorroId}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Grid.Column="2" Text="{Binding SaldoDisponible}" />
                           <TextBlock Grid.Column="3" Text="{Binding Estado}" />
-                          <TextBlock Grid.Column="4" Text="{Binding FechaApertura}" />
+                          <TextBlock Grid.Column="4" Text="{Binding FechaApertura, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
                         </Grid>
                       </Border>
                     </DataTemplate>
@@ -97,6 +96,6 @@
           </StackPanel>
         </Border>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

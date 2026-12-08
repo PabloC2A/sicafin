@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D11;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -81,7 +82,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
             {
                 TablaResu.Cargar(r.Reportes.Select(x => new FilaTexto(
                     x.ReporteEmitidoId,
-                    x.FechaCorte,
+                    FechaVisible.Formatear(x.FechaCorte),
                     $"v{x.Version}{(x.EsNoResu ? " (NO RESU)" : string.Empty)}",
                     x.Registros.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     x.Estado,
@@ -158,7 +159,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
             || string.IsNullOrWhiteSpace(AcuseRecibo)
             || !FormatosOperativos.TryParseUuidOpcional(AcuseArchivoId, out var archivoId))
         {
-            AvisarError("Verifique UUID de emisión, fecha de envío (AAAA-MM-DD) y acuse de recibo.");
+            AvisarError("Verifique UUID de emisión, fecha de envío (DD/MM/AAAA) y acuse de recibo.");
             return;
         }
 
@@ -173,7 +174,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
 
         Confirmar(
             "Registrar constancia manual de RESU",
-            $"Se registrará el envío {(Rechazado ? "rechazado" : "recibido")} de la emisión {solicitud.ReporteEmitidoId} el {fechaEnvio}. Esta acción no transmite reportes a la UAFE.",
+            $"Se registrará el envío {(Rechazado ? "rechazado" : "recibido")} de la emisión {solicitud.ReporteEmitidoId} el {FechaVisible.Formatear(fechaEnvio)}. Esta acción no transmite reportes a la UAFE.",
             "Registrar envío",
             ct => EscribirAsync(
                 "D11.RegistrarEnvioResu",

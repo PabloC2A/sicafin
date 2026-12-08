@@ -8,48 +8,18 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaContabilidad"
              x:DataType="pan:PantallaContabilidadViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Cuentas contables"
-                             RutaNavegacion="Inicio › Contabilidad › Cuentas contables"
-                             Subtitulo="Configure las cuentas y sus relaciones según los datos autorizados para la caja." />
-    <StackPanel DockPanel.Dock="Bottom" Margin="24,8,24,12" Spacing="6">
-      <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                           IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      <SelectableTextBlock Text="{Binding EvidenciaAprobacion}" TextWrapping="Wrap"
-                           IsVisible="{Binding EvidenciaAprobacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      <Expander Header="Errores por fila" IsExpanded="True" IsVisible="{Binding TieneErrores}">
-        <ListBox ItemsSource="{Binding Errores}" MaxHeight="136" AutomationProperties.Name="Errores por fila">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="pan:FilaErrorContable">
-              <StackPanel Spacing="2">
-                <TextBlock Text="{Binding Fila, StringFormat='Fila {0}'}" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Codigo}" Opacity="0.75" />
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </Expander>
-      <Expander Header="Identificadores guardados" IsVisible="{Binding TieneRegistros}">
-        <ListBox ItemsSource="{Binding RegistrosId}" MaxHeight="110" AutomationProperties.Name="Identificadores guardados">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="x:String">
-              <SelectableTextBlock Text="{Binding .}" />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </Expander>
-    </StackPanel>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Cuentas contables"
+                               RutaNavegacion="Inicio › Contabilidad › Cuentas contables"
+                               Subtitulo="Configure las cuentas y sus relaciones según los datos autorizados para la caja." />
 
-    <TabControl x:Name="SeccionesCuentasContables" Margin="24,0,24,0"
-                AutomationProperties.Name="Secciones de cuentas contables"
-                IsEnabled="{Binding !Ocupado}"
-                SelectedIndex="{Binding IndiceSeccion, Mode=TwoWay}">
-      <TabItem Header="Plan de cuentas">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Spacing="16" Margin="0,8,0,24">
+      <TabControl x:Name="SeccionesCuentasContables"
+                  AutomationProperties.Name="Secciones de cuentas contables"
+                  IsEnabled="{Binding !Ocupado}"
+                  SelectedIndex="{Binding IndiceSeccion, Mode=TwoWay}">
+        <TabItem Header="Plan de cuentas">
+          <StackPanel Spacing="16" Margin="0,12,0,0">
             <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                                  TextoBusqueda="{Binding BusquedaPlanCuentas, Mode=TwoWay}"
                                  MarcadorBusqueda="Buscar cuenta por código o nombre…"
@@ -178,11 +148,9 @@
             </StackPanel>
           </Border>
           </StackPanel>
-        </ScrollViewer>
       </TabItem>
       <TabItem Header="Matriz contable">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Spacing="16" Margin="0,8,0,24">
+          <StackPanel Spacing="16" Margin="0,12,0,0">
             <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                                  TextoBusqueda="{Binding BusquedaMatrizContable, Mode=TwoWay}"
                                  MarcadorBusqueda="Buscar por tipo, cuenta o componente…"
@@ -229,7 +197,7 @@
                               <TextBlock Grid.Column="2" Text="{Binding Componente}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="3" Text="{Binding CuentaDebe}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaDebe}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="4" Text="{Binding CuentaHaber}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaHaber}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="5" Text="{Binding VigenteDesde}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="5" Text="{Binding VigenteDesde, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -310,11 +278,9 @@
             </StackPanel>
           </Border>
           </StackPanel>
-        </ScrollViewer>
       </TabItem>
       <TabItem Header="Conceptos de nómina">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <Border x:Name="FormularioNomina" Classes="tarjeta" Margin="0,8,0,24" IsEnabled="{Binding PuedeEditar}">
+          <Border x:Name="FormularioNomina" Classes="tarjeta" Margin="0,12,0,0" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="16">
               <TextBlock Text="Configuración del concepto" Classes="encabezado-tarjeta" />
               <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
@@ -374,11 +340,9 @@
               <Button Classes="boton-primario" HorizontalAlignment="Left" Content="Guardar concepto" Command="{Binding GuardarConceptoCommand}" />
             </StackPanel>
           </Border>
-        </ScrollViewer>
       </TabItem>
       <TabItem Header="Importar plan de cuentas">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <Border x:Name="FormularioImportacion" Classes="tarjeta" Margin="0,8,0,24" IsEnabled="{Binding PuedeEditar}">
+          <Border x:Name="FormularioImportacion" Classes="tarjeta" Margin="0,12,0,0" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="16">
               <TextBlock Text="Archivo de importación" Classes="encabezado-tarjeta" />
               <TextBlock Text="Archivo CSV UTF-8 de hasta 2 MiB. Use comas, fechas AAAA-MM-DD e indicadores 0 o 1."
@@ -395,8 +359,38 @@
               <Button Classes="boton-primario" HorizontalAlignment="Left" Content="Importar plan de cuentas" Command="{Binding ImportarCommand}" />
             </StackPanel>
           </Border>
-        </ScrollViewer>
       </TabItem>
-    </TabControl>
-  </DockPanel>
+      </TabControl>
+
+      <StackPanel Spacing="6">
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                             IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <SelectableTextBlock Text="{Binding EvidenciaAprobacion}" TextWrapping="Wrap"
+                             IsVisible="{Binding EvidenciaAprobacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Expander Header="Errores por fila" IsExpanded="True" IsVisible="{Binding TieneErrores}">
+          <ListBox ItemsSource="{Binding Errores}" MaxHeight="136" AutomationProperties.Name="Errores por fila">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="pan:FilaErrorContable">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding Fila, StringFormat='Fila {0}'}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Codigo}" Opacity="0.75" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Expander>
+        <Expander Header="Identificadores guardados" IsVisible="{Binding TieneRegistros}">
+          <ListBox ItemsSource="{Binding RegistrosId}" MaxHeight="110" AutomationProperties.Name="Identificadores guardados">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <SelectableTextBlock Text="{Binding .}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Expander>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

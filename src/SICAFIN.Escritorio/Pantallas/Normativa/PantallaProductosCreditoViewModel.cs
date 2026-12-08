@@ -142,7 +142,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
             || string.IsNullOrWhiteSpace(ControlesRiesgo)
             || !FormatosOperativos.TryParseFechaIso(FechaEvaluacionRiesgo, out var fecha))
         {
-            AvisarError("Verifique riesgos identificados, controles y fecha de evaluación de riesgo (AAAA-MM-DD).");
+            AvisarError("Verifique riesgos identificados, controles y fecha de evaluación de riesgo (DD/MM/AAAA).");
             return false;
         }
 
@@ -176,7 +176,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
             || !FormatosOperativos.TryParseFechaIso(VigenteDesde, out var desde)
             || !FormatosOperativos.TryParseUuid(ResolucionId, out var resolucion))
         {
-            AvisarError("Verifique código, nombre, tasa, montos, plazo, fecha vigente (AAAA-MM-DD) y UUID de resolución.");
+            AvisarError("Verifique código, nombre, tasa, montos, plazo, fecha vigente (DD/MM/AAAA) y UUID de resolución.");
             return;
         }
 
@@ -363,7 +363,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
             || !FormatosOperativos.TryParseUuid(GestionResolucionId, out var res)
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaRetiro, out var hasta))
         {
-            AvisarError("Verifique UUID del producto, resolución y fecha opcional de retiro (AAAA-MM-DD).");
+            AvisarError("Verifique UUID del producto, resolución y fecha opcional de retiro (DD/MM/AAAA).");
             return;
         }
 

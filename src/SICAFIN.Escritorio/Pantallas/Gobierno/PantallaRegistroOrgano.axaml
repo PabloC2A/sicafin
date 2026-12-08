@@ -6,12 +6,12 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaRegistroOrgano"
              x:DataType="pan:PantallaRegistroOrganoViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Registrar órgano" RutaNavegacion="Inicio › Institución › Gobierno › Registrar órgano"
-                             Subtitulo="Registre un órgano institucional antes de su primera sesión." />
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,32" Spacing="16">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Registrar órgano" RutaNavegacion="Inicio › Institución › Gobierno › Registrar órgano"
+                               Subtitulo="Registre un órgano institucional antes de su primera sesión." />
+      <StackPanel Spacing="16">
         <Border Classes="banner-informativo">
           <TextBlock Text="Consulte los órganos registrados antes de dar de alta uno nuevo. Se necesita una fecha operativa abierta."
                      Classes="banner-informativo-texto" TextWrapping="Wrap" />
@@ -107,6 +107,6 @@
           <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         </Border>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

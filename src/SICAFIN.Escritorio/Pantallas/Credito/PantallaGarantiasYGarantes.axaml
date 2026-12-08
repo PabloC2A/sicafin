@@ -1,32 +1,32 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaGarantiasYGarantes"
              x:DataType="pan:PantallaGarantiasYGarantesViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Garantías y garantes"
-                             RutaNavegacion="Inicio › Institución › Créditos › Garantías y garantes"
-                             Subtitulo="Registra y revalúa garantías reales, vincula garantes solidarios con bloqueo de ahorro y libera garantías al cancelar.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Garantías y garantes"
+                               RutaNavegacion="Inicio › Institución › Créditos › Garantías y garantes"
+                               Subtitulo="Registra y revalúa garantías reales, vincula garantes solidarios con bloqueo de ahorro y libera garantías al cancelar.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,12"
+      <Border Classes="banner-informativo"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-    </StackPanel>
-    <TabControl Margin="24,0,24,24" SelectedIndex="{Binding IndicePestana}">
-      <TabItem Header="Garantías reales">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <TabControl SelectedIndex="{Binding IndicePestana}">
+        <TabItem Header="Garantías reales">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
               <TextBlock Text="Dependencia de consulta: D6 aún no expone un listado de garantías por crédito; aquí se registran y revalúan garantías reales conservando el historial de esta sesión."
                          TextWrapping="Wrap" />
@@ -67,8 +67,8 @@
                     <TextBox Text="{Binding ValorCubiertoTexto}" PlaceholderText="0.00" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha de avalúo (YYYY-MM-DD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding FechaAvaluo}" MaxLength="10" />
+                    <TextBlock Text="Fecha de avalúo (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaAvaluo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de avalúo" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Perito valuador" Classes="etiqueta-campo" />
@@ -112,7 +112,7 @@
                               <TextBlock Grid.Column="1" Text="{Binding Tipo}" />
                               <TextBlock Grid.Column="2" Text="{Binding ValorAvaluo}" />
                               <TextBlock Grid.Column="3" Text="{Binding ValorCubierto}" />
-                              <TextBlock Grid.Column="4" Text="{Binding FechaAvaluo}" />
+                              <TextBlock Grid.Column="4" Text="{Binding FechaAvaluo, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
                               <TextBlock Grid.Column="5" Text="{Binding Perito}" TextTrimming="CharacterEllipsis" />
                             </Grid>
                           </Border>
@@ -139,8 +139,8 @@
                     <TextBox Text="{Binding GarantiaRevaluoId}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Nueva fecha de avalúo (YYYY-MM-DD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NuevaFechaAvaluo}" MaxLength="10" />
+                    <TextBlock Text="Nueva fecha de avalúo (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding NuevaFechaAvaluo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Nueva fecha de avalúo" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nuevo valor de avalúo (USD)" Classes="etiqueta-campo" />
@@ -162,12 +162,10 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Garantes y liberación">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TabItem Header="Garantes y liberación">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
               <TextBlock Text="Dependencia de consulta: D6 aún no expone un listado de garantes por crédito; aquí se registran garantes solidarios y se liberan bloqueos al cancelar el crédito."
                          TextWrapping="Wrap" />
@@ -251,8 +249,8 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

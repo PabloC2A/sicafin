@@ -38,7 +38,7 @@
                       <Grid ColumnDefinitions="280,*,140" ColumnSpacing="12">
                         <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding ListaId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding Fuente}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding FechaVersion}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding FechaVersion, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
                       </Grid>
                     </Border>
                   </DataTemplate>

@@ -1,32 +1,31 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCobrosVentanilla"
              x:DataType="pan:PantallaCobrosVentanillaViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Cobros de cuotas y cargos"
-                             RutaNavegacion="Inicio › Institución › Caja y ventanilla › Cobros de cuotas y cargos"
-                             Subtitulo="Consulta cuotas vigentes de crédito o cargos aprobados de socios y registra el cobro en ventanilla.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario" Content="Precargar turno"
-                Command="{Binding PrecargarTurnoCommand}" IsEnabled="{Binding PuedeEditar}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Cobros de cuotas y cargos"
+                               RutaNavegacion="Inicio › Institución › Caja y ventanilla › Cobros de cuotas y cargos"
+                               Subtitulo="Consulta cuotas vigentes de crédito o cargos aprobados de socios y registra el cobro en ventanilla.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar turno"
+                  Command="{Binding PrecargarTurnoCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,12"
+      <Border Classes="banner-informativo"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-    </StackPanel>
-    <TabControl Margin="24,0,24,24" SelectedIndex="{Binding IndicePestana}">
-      <TabItem Header="Cuotas de crédito" IsVisible="{Binding PuedeCobrarCuota}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <TabControl SelectedIndex="{Binding IndicePestana}">
+        <TabItem Header="Cuotas de crédito" IsVisible="{Binding PuedeCobrarCuota}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaCredito, Mode=TwoWay}"
                                  MarcadorBusqueda="Número de operación o UUID del crédito"
                                  ComandoBuscar="{Binding BuscarCreditoCommand}"
@@ -55,7 +54,7 @@
                           <Border Classes="fila-datos">
                             <Grid ColumnDefinitions="70,110,110,110,110,130,*" ColumnSpacing="10">
                               <TextBlock Grid.Column="0" Text="{Binding Numero}" />
-                              <TextBlock Grid.Column="1" Text="{Binding Vencimiento}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Vencimiento, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
                               <TextBlock Grid.Column="2" Text="{Binding Capital}" />
                               <TextBlock Grid.Column="3" Text="{Binding Interes}" />
                               <TextBlock Grid.Column="4" Text="{Binding MoraPendiente}" />
@@ -113,12 +112,10 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Cargos del socio" IsVisible="{Binding PuedeCobrarCargo}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TabItem Header="Cargos del socio" IsVisible="{Binding PuedeCobrarCargo}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaSocioCargos, Mode=TwoWay}"
                                  MarcadorBusqueda="Cédula, código SOC- o UUID del socio"
                                  ComandoBuscar="{Binding BuscarCargosSocioCommand}"
@@ -147,7 +144,7 @@
                           <Border Classes="fila-datos">
                             <Grid ColumnDefinitions="150,110,110,110,120,*" ColumnSpacing="10">
                               <TextBlock Grid.Column="0" Text="{Binding CodigoConcepto}" />
-                              <TextBlock Grid.Column="1" Text="{Binding Fecha}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Fecha, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
                               <TextBlock Grid.Column="2" Text="{Binding Valor}" />
                               <TextBlock Grid.Column="3" Text="{Binding Pagado}" />
                               <TextBlock Grid.Column="4" Text="{Binding SaldoPendiente}" />
@@ -204,8 +201,8 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

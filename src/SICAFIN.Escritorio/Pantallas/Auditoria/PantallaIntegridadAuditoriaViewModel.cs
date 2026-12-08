@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D14;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -93,7 +94,7 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel(CanalServicio c
                 var d = r.Dictamen;
                 TablaSellos.Cargar(d.Sellos.Select(s => new FilaTexto(
                     s.SelloId,
-                    s.Fecha,
+                    FechaVisible.Formatear(s.Fecha),
                     s.CantidadEventos.ToString(CultureInfo.InvariantCulture),
                     s.Integro ? "Sí" : "No",
                     s.Motivo,

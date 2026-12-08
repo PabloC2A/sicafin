@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D6;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -257,7 +258,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
                 }
 
                 PaginadorMora.RefrescarFuente(_creditosMora);
-                ResumenCorteMora = $"Fecha de corte: {r.FechaCorte} · Umbral etapa judicial: {r.DiasMoraJudicialVigente} días · Créditos en mora: {_creditosMora.Count}";
+                ResumenCorteMora = $"Fecha de corte: {FechaVisible.Formatear(r.FechaCorte)} · Umbral etapa judicial: {r.DiasMoraJudicialVigente} días · Créditos en mora: {_creditosMora.Count}";
                 PublicarAviso(TipoNotificacion.Informacion,
                     _creditosMora.Count == 0
                         ? "No se encontraron créditos en mora para el filtro indicado."
@@ -303,7 +304,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
         {
             if (!DateOnly.TryParseExact(CompromisoPago.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaCompromiso))
             {
-                PublicarAviso(TipoNotificacion.Error, "La fecha de compromiso de pago debe usar formato YYYY-MM-DD.");
+                PublicarAviso(TipoNotificacion.Error, "La fecha de compromiso de pago debe usar formato DD/MM/AAAA.");
                 return;
             }
 
@@ -344,7 +345,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
             {
                 var g = r.Gestion!;
                 Canal.Operativo.UltimoCreditoId = g.CreditoId;
-                ResumenGestion = $"Gestión {g.GestionId} · Etapa {g.Etapa} · Medio {g.Medio} · Resultado {g.Resultado} · Fecha {g.Fecha} · Cargo al socio {FormatosOperativos.FormatearDolares(g.CargoCobrado?.Centavos ?? 0)}";
+                ResumenGestion = $"Gestión {g.GestionId} · Etapa {g.Etapa} · Medio {g.Medio} · Resultado {g.Resultado} · Fecha {FechaVisible.Formatear(g.Fecha)} · Cargo al socio {FormatosOperativos.FormatearDolares(g.CargoCobrado?.Centavos ?? 0)}";
                 PublicarAviso(TipoNotificacion.Exito, "Gestión de cobranza registrada sin cargo al socio.");
             },
             ct);
@@ -457,7 +458,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
                 Canal.Operativo.UltimoCreditoId = s.CreditoId;
                 Canal.Operativo.UltimoNumeroOperacionCredito = s.NumeroOperacion;
                 ResumenSimulacion =
-                    $"Operación {s.NumeroOperacion} · Corte {s.FechaCorte} · Modalidad {(s.Total ? "Total" : $"Parcial ({s.Recalculo})")}\n" +
+                    $"Operación {s.NumeroOperacion} · Corte {FechaVisible.Formatear(s.FechaCorte)} · Modalidad {(s.Total ? "Total" : $"Parcial ({s.Recalculo})")}\n" +
                     $"Capital anterior: {FormatosOperativos.FormatearDolares(s.CapitalPendienteAnterior?.Centavos ?? 0)} · Capital abonado: {FormatosOperativos.FormatearDolares(s.CapitalAbonado?.Centavos ?? 0)} · Saldo resultante: {FormatosOperativos.FormatearDolares(s.CapitalPendienteResultante?.Centavos ?? 0)}\n" +
                     $"Interés devengado: {FormatosOperativos.FormatearDolares(s.InteresDevengadoAlCorte?.Centavos ?? 0)} · Mora: {FormatosOperativos.FormatearDolares(s.MoraPendiente?.Centavos ?? 0)} · Penalidad: {FormatosOperativos.FormatearDolares(s.Penalidad?.Centavos ?? 0)}\n" +
                     $"Total a pagar: {FormatosOperativos.FormatearDolares(s.TotalAPagar?.Centavos ?? 0)} · Cuotas: {s.CuotasPendientesAnteriores} → {s.CuotasPendientesResultantes} · Vencimiento: {s.NuevaFechaVencimiento}";

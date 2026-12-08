@@ -6,24 +6,22 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaIntegridadAuditoria"
              x:DataType="pan:PantallaIntegridadAuditoriaViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Verificación de bitácora y documentos"
-                             RutaNavegacion="Inicio › Institución › Auditoría interna › Verificación de bitácora y documentos"
-                             Subtitulo="Comprueba la cadena SHA-256 de bitácora, sellos criptográficos y respaldos digitales en disco." />
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Verificación de bitácora y documentos"
+                               RutaNavegacion="Inicio › Institución › Auditoría interna › Verificación de bitácora y documentos"
+                               Subtitulo="Comprueba la cadena SHA-256 de bitácora, sellos criptográficos y respaldos digitales en disco." />
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,8">
-        <TextBlock Text="Consulta de solo lectura para auditoría; filtre por rango de eventos o muestra documental."
-                   TextWrapping="Wrap" />
-      </Border>
-      <Border Classes="resumen-operacion" Margin="0,0,0,12"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-    </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,24" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+    <Border Classes="banner-informativo">
+      <TextBlock Text="Consulta de solo lectura para auditoría; filtre por rango de eventos o muestra documental."
+                 TextWrapping="Wrap" />
+    </Border>
+    <Border Classes="resumen-operacion"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Parámetros de verificación" Classes="encabezado-tarjeta" />
@@ -63,6 +61,6 @@
           </StackPanel>
         </Border>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

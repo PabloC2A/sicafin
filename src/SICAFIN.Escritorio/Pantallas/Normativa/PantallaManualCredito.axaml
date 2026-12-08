@@ -1,37 +1,36 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaManualCredito"
              x:DataType="pan:PantallaManualCreditoViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Manual de crédito"
-                             RutaNavegacion="Inicio › Administración › Productos › Manual de crédito"
-                             Subtitulo="Consulta las versiones vigentes y registra nuevas versiones aprobadas del manual de crédito.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Manual de crédito"
+                               RutaNavegacion="Inicio › Administración › Productos › Manual de crédito"
+                               Subtitulo="Consulta las versiones vigentes y registra nuevas versiones aprobadas del manual de crédito.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="resumen-operacion" Margin="0,0,0,12"
+      <Border Classes="resumen-operacion"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-    </StackPanel>
-    <TabControl Margin="24,0,24,24">
-      <TabItem Header="Versión vigente e historial">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <TabControl>
+        <TabItem Header="Versión vigente e historial">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar manual de crédito" Classes="encabezado-tarjeta" />
-                <form:CampoBusqueda TextoBusqueda="{Binding FechaReferencia, Mode=TwoWay}" LongitudMaxima="10"
-                                    MarcadorPosicion="Fecha referencia AAAA-MM-DD (opcional)"
+                <form:CampoBusqueda TextoBusqueda="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" LongitudMaxima="10"
+                                    MarcadorPosicion="Fecha referencia DD/MM/AAAA (opcional)"
                                     MostrarBotonLimpiar="False"
                                     ComandoBuscar="{Binding ConsultarManualCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenManual}" TextWrapping="Wrap"
@@ -57,20 +56,27 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Versionar manual">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TabItem Header="Versionar manual">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar nueva versión aprobada" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="UUID resolución aprobatoria *" Texto="{Binding ResolucionAprobacionId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Vigente desde (AAAA-MM-DD) *" Texto="{Binding VigenteDesde}" LongitudMaxima="10" />
-                  <form:CampoTexto Etiqueta="Última revisión (AAAA-MM-DD)" Texto="{Binding FechaUltimaRevision}" LongitudMaxima="10" />
-                  <form:CampoTexto Etiqueta="Fecha envío SEPS (AAAA-MM-DD)" Texto="{Binding FechaEnvioSeps}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Última revisión (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaUltimaRevision, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Última revisión" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha envío SEPS (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaEnvioSeps, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha envío SEPS" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="UUID archivo existente (si no adjunta)" Texto="{Binding ArchivoId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Clasificación del archivo adjunto" Classes="etiqueta-campo" />
@@ -93,8 +99,8 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

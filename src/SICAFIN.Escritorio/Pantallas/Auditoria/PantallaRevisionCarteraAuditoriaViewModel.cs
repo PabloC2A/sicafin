@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D14;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -58,7 +59,7 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
         if (!FormatosOperativos.TryParseFechaIso(MuestraFechaDesde, out var desde)
             || !FormatosOperativos.TryParseFechaIso(MuestraFechaHasta, out var hasta))
         {
-            AvisarError("Verifique las fechas de muestreo (AAAA-MM-DD).");
+            AvisarError("Verifique las fechas de muestreo (DD/MM/AAAA).");
             return Task.CompletedTask;
         }
 
@@ -124,7 +125,7 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
             || string.IsNullOrWhiteSpace(Conclusiones)
             || !TryParsearExpedientes(ExpedientesTexto, out var expedientes))
         {
-            AvisarError("Verifique período (AAAA-MM-DD), conclusiones y expedientes revisados (expediente_uuid|resultado|observaciones).");
+            AvisarError("Verifique período (DD/MM/AAAA), conclusiones y expedientes revisados (expediente_uuid|resultado|observaciones).");
             return;
         }
 
@@ -206,7 +207,7 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
             e.Resultado,
             e.Observaciones)));
         ResumenRevision =
-            $"Revisión {r.RevisionCarteraId} ({r.Periodicidad} · Corte {r.FechaCorte}) · " +
+            $"Revisión {r.RevisionCarteraId} ({r.Periodicidad} · Corte {FechaVisible.Formatear(r.FechaCorte)}) · " +
             $"Morosidad {FormatosOperativos.FormatearPorcentaje(r.MorosidadAmpliada)} · " +
             $"Cobertura {FormatosOperativos.FormatearPorcentaje(r.CoberturaProvisiones)} · {r.Conclusiones}";
         AvisarExito(aviso);

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D15;
 using SICAFIN.Contratos.D16;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -119,7 +120,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
 
         if (!FormatosOperativos.TryParseFechaIsoOpcional(FiltroFechaSellos, out var fecha))
         {
-            AvisarError("La fecha de filtro debe usar formato AAAA-MM-DD.");
+            AvisarError("La fecha de filtro debe usar formato DD/MM/AAAA.");
             return Task.CompletedTask;
         }
 
@@ -134,7 +135,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
             {
                 TablaSellos.Cargar(r.Sellos.Select(s => new FilaTexto(
                     s.SelloId,
-                    s.Fecha,
+                    FechaVisible.Formatear(s.Fecha),
                     $"{s.EventoDesde}..{s.EventoHasta}",
                     s.CantidadEventos.ToString(CultureInfo.InvariantCulture),
                     s.HashRaiz,
@@ -157,7 +158,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         if (!FormatosOperativos.TryParseFechaIsoOpcional(SelloFecha, out var fecha)
             || !FormatosOperativos.TryParseUuidOpcional(SelloPoliticaId, out var politica))
         {
-            AvisarError("Verifique fecha (AAAA-MM-DD) y UUID opcional de política de retención.");
+            AvisarError("Verifique fecha (DD/MM/AAAA) y UUID opcional de política de retención.");
             return;
         }
 
@@ -189,7 +190,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
 
         Confirmar(
             "Sellar bitácora criptográfica",
-            $"Se emitirá un sello criptográfico sobre la bitácora{(string.IsNullOrEmpty(fecha) ? string.Empty : $" para la fecha {fecha}")}.",
+            $"Se emitirá un sello criptográfico sobre la bitácora{(string.IsNullOrEmpty(fecha) ? string.Empty : $" para la fecha {FechaVisible.Formatear(fecha)}")}.",
             "Emitir sello",
             ct => EscribirAsync(
                 "D15.SellarBitacora",
@@ -217,14 +218,14 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
 
         if (!FormatosOperativos.TryParseFechaIso(DevengoFecha, out var fecha))
         {
-            AvisarError("Ingrese la fecha del devengo diario (AAAA-MM-DD).");
+            AvisarError("Ingrese la fecha del devengo diario (DD/MM/AAAA).");
             return;
         }
 
         var solicitud = new DevengarInteresDiarioSolicitud { Fecha = fecha };
         Confirmar(
             "Devengar interés diario de ahorro",
-            $"Se calcularán y registrarán los devengos diarios de ahorro para {fecha}.",
+            $"Se calcularán y registrarán los devengos diarios de ahorro para {FechaVisible.Formatear(fecha)}.",
             "Ejecutar devengo",
             ct => EscribirAsync(
                 "D15.DevengarInteresDiario",
@@ -237,7 +238,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
                 r =>
                 {
                     var d = r.Resultado;
-                    ResumenFinanciero = $"Devengo {d.Fecha}: evaluadas {d.CuentasEvaluadas}, registradas {d.DevengosRegistrados}, omitidas {d.DevengosOmitidosYaExistentes}.";
+                    ResumenFinanciero = $"Devengo {FechaVisible.Formatear(d.Fecha)}: evaluadas {d.CuentasEvaluadas}, registradas {d.DevengosRegistrados}, omitidas {d.DevengosOmitidosYaExistentes}.";
                     AvisarExito("Devengo diario completado.");
                 },
                 ct));
@@ -253,14 +254,14 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
 
         if (!FormatosOperativos.TryParseFechaIso(CapitalizacionFecha, out var fecha))
         {
-            AvisarError("Ingrese la fecha de cierre de mes (AAAA-MM-DD).");
+            AvisarError("Ingrese la fecha de cierre de mes (DD/MM/AAAA).");
             return;
         }
 
         var solicitud = new CapitalizarInteresesSolicitud { FechaCierreMes = fecha };
         Confirmar(
             "Capitalizar intereses de ahorro",
-            $"Se capitalizarán los intereses acumulados hasta el cierre {fecha}.",
+            $"Se capitalizarán los intereses acumulados hasta el cierre {FechaVisible.Formatear(fecha)}.",
             "Capitalizar intereses",
             ct => EscribirAsync(
                 "D15.CapitalizarIntereses",
@@ -273,7 +274,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
                 r =>
                 {
                     var d = r.Resultado;
-                    ResumenFinanciero = $"Capitalización {d.Periodo} ({d.FechaCierreMes}): {d.CuentasCapitalizadas} cuenta(s) · Total {FormatosOperativos.FormatearDolares(d.TotalInteresCapitalizadoCentavos)} · Alertas RESU: {d.AlertasResuGeneradas}.";
+                    ResumenFinanciero = $"Capitalización {d.Periodo} ({FechaVisible.Formatear(d.FechaCierreMes)}): {d.CuentasCapitalizadas} cuenta(s) · Total {FormatosOperativos.FormatearDolares(d.TotalInteresCapitalizadoCentavos)} · Alertas RESU: {d.AlertasResuGeneradas}.";
                     AvisarExito("Capitalización mensual completada.");
                 },
                 ct));
@@ -290,7 +291,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         if (!FormatosOperativos.TryParseFechaIso(MoraFechaCorte, out var fecha)
             || !FormatosOperativos.TryParseUuidLista(CreditosDebitoAutorizadoTexto, opcional: true, out var creditos))
         {
-            AvisarError("Verifique fecha de corte (AAAA-MM-DD) y UUID opcionales de créditos con débito autorizado.");
+            AvisarError("Verifique fecha de corte (DD/MM/AAAA) y UUID opcionales de créditos con débito autorizado.");
             return;
         }
 
@@ -299,7 +300,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
 
         Confirmar(
             "Generar mora y debitar cuotas vencidas",
-            $"Se procesarán las cuotas vencidas al {fecha} ({creditos.Count} crédito(s) con débito autorizado).",
+            $"Se procesarán las cuotas vencidas al {FechaVisible.Formatear(fecha)} ({creditos.Count} crédito(s) con débito autorizado).",
             "Procesar mora",
             ct => EscribirAsync(
                 "D15.GenerarMoraYDebitarCuotasVencidas",
@@ -312,7 +313,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
                 r =>
                 {
                     var d = r.Resultado;
-                    ResumenFinanciero = $"Corte {d.FechaCorte}: {d.CuotasVencidasProcesadas} vencida(s), mora delta {FormatosOperativos.FormatearDolares(d.MoraGeneradaDeltaCentavos)}, {d.CuotasDebitadas} debitada(s) ({FormatosOperativos.FormatearDolares(d.TotalDebitadoCentavos)}).";
+                    ResumenFinanciero = $"Corte {FechaVisible.Formatear(d.FechaCorte)}: {d.CuotasVencidasProcesadas} vencida(s), mora delta {FormatosOperativos.FormatearDolares(d.MoraGeneradaDeltaCentavos)}, {d.CuotasDebitadas} debitada(s) ({FormatosOperativos.FormatearDolares(d.TotalDebitadoCentavos)}).";
                     AvisarExito("Proceso de mora y débito automático ejecutado.");
                 },
                 ct));
@@ -328,14 +329,14 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
 
         if (!FormatosOperativos.TryParseFechaIso(InactivasFechaCorte, out var fecha))
         {
-            AvisarError("Ingrese la fecha de corte (AAAA-MM-DD) para marcar cuentas inactivas.");
+            AvisarError("Ingrese la fecha de corte (DD/MM/AAAA) para marcar cuentas inactivas.");
             return;
         }
 
         var solicitud = new MarcarCuentasInactivasSolicitud { FechaCorte = fecha };
         Confirmar(
             "Marcar cuentas de ahorro inactivas",
-            $"Se evaluarán cuentas de ahorro sin movimiento al corte {fecha}.",
+            $"Se evaluarán cuentas de ahorro sin movimiento al corte {FechaVisible.Formatear(fecha)}.",
             "Marcar inactivas",
             ct => EscribirAsync(
                 "D15.MarcarCuentasInactivas",
@@ -348,7 +349,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
                 r =>
                 {
                     var d = r.Resultado;
-                    ResumenCumplimiento = $"Corte {d.FechaCorte} (umbral {d.MesesInactividadVigentes} meses): {d.CuentasEvaluadas} evaluadas, {d.CuentasInactivadas} inactivadas.";
+                    ResumenCumplimiento = $"Corte {FechaVisible.Formatear(d.FechaCorte)} (umbral {d.MesesInactividadVigentes} meses): {d.CuentasEvaluadas} evaluadas, {d.CuentasInactivadas} inactivadas.";
                     AvisarExito("Evaluación de cuentas inactivas completada.");
                 },
                 ct));
@@ -365,7 +366,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         if (!FormatosOperativos.TryParseFechaIso(GrupoFechaCorte, out var fecha)
             || !FormatosOperativos.TryParseUuidOpcional(AsientoCierreId, out var asiento))
         {
-            AvisarError("Verifique fecha de corte (AAAA-MM-DD) y UUID opcional del asiento de cierre.");
+            AvisarError("Verifique fecha de corte (DD/MM/AAAA) y UUID opcional del asiento de cierre.");
             return;
         }
 
@@ -388,7 +389,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
 
         Confirmar(
             "Reclasificar grupo normativo de la caja",
-            $"Se evaluará la reclasificación del grupo y el tope de activos vigente al {fecha}.",
+            $"Se evaluará la reclasificación del grupo y el tope de activos vigente al {FechaVisible.Formatear(fecha)}.",
             "Reclasificar grupo",
             ct => EscribirAsync(
                 "D15.ReclasificarGrupoDeLaCaja",
@@ -419,7 +420,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
             || !FormatosOperativos.TryParseUuidOpcional(ResponsableAlertaId, out var responsable)
             || !TryParsearValoresMedidos(ValoresMedidosTexto, out var valores))
         {
-            AvisarError("Verifique fecha de corte (AAAA-MM-DD), UUID opcional de responsable y valores medidos (codigo=entero).");
+            AvisarError("Verifique fecha de corte (DD/MM/AAAA), UUID opcional de responsable y valores medidos (codigo=entero).");
             return;
         }
 
@@ -436,7 +437,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
 
         Confirmar(
             "Evaluar reglas de cumplimiento",
-            $"Se evaluarán las reglas activas para momento {ReglasMomento} al corte {fecha}.",
+            $"Se evaluarán las reglas activas para momento {ReglasMomento} al corte {FechaVisible.Formatear(fecha)}.",
             "Evaluar reglas",
             ct => EscribirAsync(
                 "D15.EvaluarReglasDeCumplimiento",

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D8;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -137,7 +138,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
                     ? r.PeriodoContableId
                     : r.SiguientePeriodoContableId;
                 ResumenCierrePeriodo =
-                    $"Período {r.Anio}-{r.Mes:D2} ({r.Estado}) · Corte {r.FechaCorte} · Saldos congelados: {r.CantidadSaldosCongelados} · " +
+                    $"Período {r.Anio}-{r.Mes:D2} ({r.Estado}) · Corte {FechaVisible.Formatear(r.FechaCorte)} · Saldos congelados: {r.CantidadSaldosCongelados} · " +
                     $"Siguiente período: {r.SiguientePeriodoContableId} (mes {r.SiguienteMes}) · Huella {r.HuellaRespaldoSha256}";
                 PublicarAviso(TipoNotificacion.Exito, $"Período {r.Anio}-{r.Mes:D2} cerrado.");
             },

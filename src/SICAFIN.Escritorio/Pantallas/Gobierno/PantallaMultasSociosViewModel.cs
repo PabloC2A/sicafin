@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D4;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -112,11 +113,11 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
                     TablaCargos.Cargar(m.Cargos.Select(c => new FilaTexto(
                         c.CargoSocioId,
                         c.SocioId,
-                        c.Fecha,
+                        FechaVisible.Formatear(c.Fecha),
                         FormatosOperativos.FormatearDolares(c.ValorCentavos),
                         EtiquetaEstado(c.Estado),
                         c.CargoSocioId)));
-                    ResumenMulta = $"Concepto {m.CodigoConcepto} · Fecha {m.Fecha} · Total {FormatosOperativos.FormatearDolares(m.TotalCargosCentavos)} ({m.Cargos.Count} cargo(s)).";
+                    ResumenMulta = $"Concepto {m.CodigoConcepto} · Fecha {FechaVisible.Formatear(m.Fecha)} · Total {FormatosOperativos.FormatearDolares(m.TotalCargosCentavos)} ({m.Cargos.Count} cargo(s)).";
                     AvisarExito("Multas aplicadas y registradas como cargos pendientes.");
                 },
                 ct));

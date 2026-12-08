@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D12;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -70,7 +71,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     {
         if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaReferencia, out var fecha))
         {
-            AvisarError("La fecha de referencia debe usar formato AAAA-MM-DD.");
+            AvisarError("La fecha de referencia debe usar formato DD/MM/AAAA.");
             return Task.CompletedTask;
         }
 
@@ -98,7 +99,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
                         req.Documento,
                         req.Obligatorio ? "Sí" : "No",
                         req.AplicaGarante ? "Sí" : "No")));
-                    ResumenManual = $"Manual {m.Tipo} · Versión vigente v{v.Version} desde {v.VigenteDesde} · Última revisión {v.FechaUltimaRevision}.";
+                    ResumenManual = $"Manual {m.Tipo} · Versión vigente v{v.Version} desde {FechaVisible.Formatear(v.VigenteDesde)} · Última revisión {FechaVisible.Formatear(v.FechaUltimaRevision)}.";
                 }
                 else
                 {
@@ -109,10 +110,10 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
 
                 TablaHistorial.Cargar(m.HistorialVersiones.Select(h => new FilaTexto(
                     $"v{h.Version}",
-                    h.VigenteDesde,
+                    FechaVisible.Formatear(h.VigenteDesde),
                     h.ResolucionAprobacionId,
                     h.ArchivoId,
-                    h.FechaEnvioSeps,
+                    FechaVisible.Formatear(h.FechaEnvioSeps),
                     h.VersionManualId)));
                 AvisarExito("Manual de crédito consultado.");
             },
@@ -137,7 +138,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
             || !TryParsearNiveles(NivelesTexto, out var niveles)
             || !TryParsearRequisitos(RequisitosTexto, out var requisitos))
         {
-            AvisarError("Verifique resolución, fecha vigente (AAAA-MM-DD), archivo o niveles/requisitos.");
+            AvisarError("Verifique resolución, fecha vigente (DD/MM/AAAA), archivo o niveles/requisitos.");
             return;
         }
 
@@ -179,7 +180,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
             r =>
             {
                 QuitarArchivoManual();
-                ResumenManual = $"Nueva versión v{r.VersionManual.Version} ({r.VersionManual.VersionManualId}) vigente desde {r.VersionManual.VigenteDesde}.";
+                ResumenManual = $"Nueva versión v{r.VersionManual.Version} ({r.VersionManual.VersionManualId}) vigente desde {FechaVisible.Formatear(r.VersionManual.VigenteDesde)}.";
                 AvisarExito("Nueva versión del manual de crédito registrada.");
             },
             ct);

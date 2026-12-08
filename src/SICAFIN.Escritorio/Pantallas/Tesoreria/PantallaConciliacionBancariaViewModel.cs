@@ -92,7 +92,7 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
             || !FormatosOperativos.TryParseUuidOpcional(TransaccionMovimientoId, out var txId)
             || string.IsNullOrWhiteSpace(ReferenciaMovimiento))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese fecha (YYYY-MM-DD), monto positivo en USD, referencia y UUID de transacción opcional válido.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese fecha (DD/MM/AAAA), monto positivo en USD, referencia y UUID de transacción opcional válido.");
             return;
         }
 

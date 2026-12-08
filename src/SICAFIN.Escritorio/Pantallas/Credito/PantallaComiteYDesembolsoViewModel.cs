@@ -384,7 +384,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         {
             if (!DateOnly.TryParseExact(FechaPrimerVencimiento.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f))
             {
-                PublicarAviso(TipoNotificacion.Error, "La fecha del primer vencimiento debe usar formato YYYY-MM-DD.");
+                PublicarAviso(TipoNotificacion.Error, "La fecha del primer vencimiento debe usar formato DD/MM/AAAA.");
                 return Task.CompletedTask;
             }
 

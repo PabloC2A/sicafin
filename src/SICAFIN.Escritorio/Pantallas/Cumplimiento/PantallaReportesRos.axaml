@@ -1,36 +1,35 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaReportesRos"
              x:DataType="pan:PantallaReportesRosViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Reportes ROS"
-                             RutaNavegacion="Inicio › Institución › Cumplimiento › Reportes ROS"
-                             Subtitulo="Genera el expediente ROS local y registra la constancia manual de envío ante la UAFE.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Reportes ROS"
+                               RutaNavegacion="Inicio › Institución › Cumplimiento › Reportes ROS"
+                               Subtitulo="Genera el expediente ROS local y registra la constancia manual de envío ante la UAFE.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,8">
+      <Border Classes="banner-informativo">
         <TextBlock Text="Registrar un envío ROS documenta la constancia manual; SICAFIN no transmite reportes a la UAFE."
                    TextWrapping="Wrap" />
       </Border>
-      <Border Classes="resumen-operacion" Margin="0,0,0,12"
+      <Border Classes="resumen-operacion"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-    </StackPanel>
-    <TabControl Margin="24,0,24,24">
-      <TabItem Header="Consultar reportes ROS">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16">
+      <TabControl>
+        <TabItem Header="Consultar reportes ROS">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Reportes ROS registrados" Classes="encabezado-tarjeta" />
@@ -46,18 +45,19 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Generar ROS">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
+        <TabItem Header="Generar ROS">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Generar expediente ROS local" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="UUID alerta de lavado (opcional)" Texto="{Binding AlertaLavadoId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Fecha conocimiento (AAAA-MM-DD)" Texto="{Binding FechaConocimiento}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha conocimiento (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaConocimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha conocimiento" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="UUID sesión comité (opcional)" Texto="{Binding SesionComiteId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="UUID reporte emitido (opcional)" Texto="{Binding ReporteEmitidoId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="UUID contraparte (opcional)" Texto="{Binding ContraparteId}" LongitudMaxima="36" />
@@ -76,18 +76,19 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Constancia de envío">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
+        <TabItem Header="Constancia de envío">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar constancia manual de envío a UAFE" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="UUID del ROS *" Texto="{Binding RosId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Fecha de envío (AAAA-MM-DD) *" Texto="{Binding FechaEnvio}" LongitudMaxima="10" Marcador="2026-01-20" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha de envío (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaEnvio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de envío" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="Número comprobante UAFE *" Texto="{Binding NumeroUafe}" />
                   <form:CampoTexto Etiqueta="UUID sesión comité (opcional)" Texto="{Binding EnvioSesionComiteId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
@@ -96,8 +97,8 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

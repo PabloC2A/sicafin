@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D14;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -71,12 +72,12 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
                 SeguimientoPlanId = p.PlanAccionId;
                 TablaSeguimientos.Cargar(p.Seguimientos.Select(s => new FilaTexto(
                     s.SeguimientoId,
-                    s.Fecha,
+                    FechaVisible.Formatear(s.Fecha),
                     s.Avance,
                     s.VerificadoPor,
                     string.Empty,
                     s.SeguimientoId)));
-                ResumenPlan = $"Plan {p.PlanAccionId} · Estado {p.Estado} · Compromiso {p.FechaCompromiso} · Evidencias {p.Evidencias.Count}.";
+                ResumenPlan = $"Plan {p.PlanAccionId} · Estado {p.Estado} · Compromiso {FechaVisible.Formatear(p.FechaCompromiso)} · Evidencias {p.Evidencias.Count}.";
                 AvisarExito("Plan de acción consultado.");
             },
             "No se pudo consultar el plan de acción.",
@@ -97,7 +98,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
             || !FormatosOperativos.TryParseUuid(ResponsableId, out var responsable)
             || !FormatosOperativos.TryParseFechaIso(FechaCompromiso, out var compromiso))
         {
-            AvisarError("Verifique UUID de hallazgo, acción comprometida, UUID del responsable y fecha compromiso (AAAA-MM-DD).");
+            AvisarError("Verifique UUID de hallazgo, acción comprometida, UUID del responsable y fecha compromiso (DD/MM/AAAA).");
             return;
         }
 
@@ -121,7 +122,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
             {
                 Canal.Operativo.UltimoPlanAccionAuditoriaId = r.Plan.PlanAccionId;
                 ConsultaPlanId = SeguimientoPlanId = r.Plan.PlanAccionId;
-                ResumenPlan = $"Plan {r.Plan.PlanAccionId} · Estado {r.Plan.Estado} · Compromiso {r.Plan.FechaCompromiso}.";
+                ResumenPlan = $"Plan {r.Plan.PlanAccionId} · Estado {r.Plan.Estado} · Compromiso {FechaVisible.Formatear(r.Plan.FechaCompromiso)}.";
                 AvisarExito("Plan de acción comprometido.");
             },
             ct);
@@ -140,7 +141,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
             || string.IsNullOrWhiteSpace(Avance)
             || !FormatosOperativos.TryParseUuidOpcional(EvidenciaArchivoId, out var evidencia))
         {
-            AvisarError("Verifique UUID del plan, fecha (AAAA-MM-DD), avance y evidencia opcional.");
+            AvisarError("Verifique UUID del plan, fecha (DD/MM/AAAA), avance y evidencia opcional.");
             return;
         }
 

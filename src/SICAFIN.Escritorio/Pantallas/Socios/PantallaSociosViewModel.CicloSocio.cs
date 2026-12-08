@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D3;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -216,7 +217,7 @@ public sealed partial class PantallaSociosViewModel
             || !FormatosOperativos.TryParseUuidOpcional(AdmisionDignatarioId, out var dignatarioId)
             || !DateOnly.TryParseExact(AdmisionFechaSolicitud.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaSol))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique los UUID de persona, vínculo, política y la fecha YYYY-MM-DD de solicitud.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique los UUID de persona, vínculo, política y la fecha DD/MM/AAAA de solicitud.");
             return Task.CompletedTask;
         }
 
@@ -284,7 +285,7 @@ public sealed partial class PantallaSociosViewModel
             || string.IsNullOrWhiteSpace(BajaMotivoSalida)
             || !FormatosOperativos.TryParseUuidOpcional(BajaResolucionId, out var resolucionId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID del socio, causa, fecha YYYY-MM-DD y motivo de salida.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID del socio, causa, fecha DD/MM/AAAA y motivo de salida.");
             return Task.CompletedTask;
         }
 
@@ -377,7 +378,7 @@ public sealed partial class PantallaSociosViewModel
                 PagoLiquidacionId = l.LiquidacionId;
                 ResumenLiquidacion = $"Liquidación {l.LiquidacionId} ({l.Estado}) · Bruto {FormatosOperativos.FormatearDolares(l.HaberesBrutosCentavos)} · "
                     + $"Compensado {FormatosOperativos.FormatearDolares(l.DeudasCompensadasCentavos)} · "
-                    + $"Neto {FormatosOperativos.FormatearDolares(l.ValorNetoCentavos)} · Vence {l.FechaLimite}";
+                    + $"Neto {FormatosOperativos.FormatearDolares(l.ValorNetoCentavos)} · Vence {FechaVisible.Formatear(l.FechaLimite)}";
                 PublicarAviso(TipoNotificacion.Exito, $"Liquidación calculada: neto {FormatosOperativos.FormatearDolares(l.ValorNetoCentavos)}.");
             },
             ct);

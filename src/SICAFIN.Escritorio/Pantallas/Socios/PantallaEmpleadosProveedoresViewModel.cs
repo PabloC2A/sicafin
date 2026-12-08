@@ -120,7 +120,7 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
                 || !FormatosOperativos.TryParseCentavos(SueldoMensualTexto, out var sueldoCentavos)
                 || !DateOnly.TryParseExact(FechaIngreso.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var ingreso))
             {
-                PublicarAviso(TipoNotificacion.Error, "Para empleado ingrese cargo, sueldo mensual positivo y fecha de ingreso YYYY-MM-DD.");
+                PublicarAviso(TipoNotificacion.Error, "Para empleado ingrese cargo, sueldo mensual positivo y fecha de ingreso DD/MM/AAAA.");
                 return Task.CompletedTask;
             }
 
@@ -181,7 +181,7 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
         {
             if (!DateOnly.TryParseExact(FechaSalida.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var salida))
             {
-                PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha de salida del empleado en formato YYYY-MM-DD.");
+                PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha de salida del empleado en formato DD/MM/AAAA.");
                 return Task.CompletedTask;
             }
 

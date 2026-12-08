@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D7;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -134,7 +135,7 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
 
         if (!FormatosOperativos.TryParseFechaIso(FechaCorteCartera, out var fecha))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha de corte en formato YYYY-MM-DD.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha de corte en formato DD/MM/AAAA.");
             return;
         }
 
@@ -177,10 +178,10 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
 
                 PaginadorCategorias.RefrescarFuente(_categorias);
                 ResumenCartera =
-                    $"Corte {c.FechaCorte} · Créditos: {c.TotalCreditosCalificados} · Saldo {FormatosOperativos.FormatearDolares(c.SaldoTotal?.Centavos ?? 0)} · " +
+                    $"Corte {FechaVisible.Formatear(c.FechaCorte)} · Créditos: {c.TotalCreditosCalificados} · Saldo {FormatosOperativos.FormatearDolares(c.SaldoTotal?.Centavos ?? 0)} · " +
                     $"Requerida {FormatosOperativos.FormatearDolares(c.ProvisionRequeridaTotal?.Centavos ?? 0)} · " +
                     $"Contabilizada {FormatosOperativos.FormatearDolares(c.ProvisionContabilizada?.Centavos ?? 0)} · Asiento {c.NumeroAsiento}";
-                PublicarAviso(TipoNotificacion.Exito, $"Cartera calificada al {c.FechaCorte}.");
+                PublicarAviso(TipoNotificacion.Exito, $"Cartera calificada al {FechaVisible.Formatear(c.FechaCorte)}.");
             },
             ct);
     }
@@ -258,7 +259,7 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
 
         if (!FormatosOperativos.TryParseFechaIso(FechaCorteInforme, out var fecha))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha de corte del informe en formato YYYY-MM-DD.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha de corte del informe en formato DD/MM/AAAA.");
             return;
         }
 
@@ -370,7 +371,7 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
         if (!FormatosOperativos.TryParseUuid(infTexto, out var informeId)
             || !FormatosOperativos.TryParseFechaIso(FechaPresentacionInforme, out var fechaPresentacion))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID del informe y fecha de presentación (YYYY-MM-DD).");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID del informe y fecha de presentación (DD/MM/AAAA).");
             return;
         }
 
@@ -415,9 +416,9 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
 
         PaginadorRenglones.RefrescarFuente(_renglones);
         ResumenInforme =
-            $"Informe {inf.InformeCalificacionId} ({inf.Estado}) · Corte {inf.FechaCorte} · " +
+            $"Informe {inf.InformeCalificacionId} ({inf.Estado}) · Corte {FechaVisible.Formatear(inf.FechaCorte)} · " +
             $"Total ajuste requerido {FormatosOperativos.FormatearDolares(inf.TotalAjusteRequerido?.Centavos ?? 0)}" +
-            (string.IsNullOrWhiteSpace(inf.FechaPresentacion) ? string.Empty : $" · Presentado {inf.FechaPresentacion}");
+            (string.IsNullOrWhiteSpace(inf.FechaPresentacion) ? string.Empty : $" · Presentado {FechaVisible.Formatear(inf.FechaPresentacion)}");
         PublicarAviso(TipoNotificacion.Exito, aviso);
     }
 

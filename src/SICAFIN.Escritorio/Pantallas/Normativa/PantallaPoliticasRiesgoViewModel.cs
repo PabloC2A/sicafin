@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.D12;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -115,7 +116,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
             || !FormatosOperativos.TryParseUuidOpcional(FiltroGrupoId, out var grp)
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaReferencia, out var fecha))
         {
-            AvisarError("Verifique UUID opcionales de filtro y la fecha de referencia (AAAA-MM-DD).");
+            AvisarError("Verifique UUID opcionales de filtro y la fecha de referencia (DD/MM/AAAA).");
             return Task.CompletedTask;
         }
 
@@ -141,14 +142,14 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
                     b.TipoActivo,
                     b.Metodo,
                     $"{FormatosOperativos.FormatearPorcentaje(b.PctMinimo)} - {FormatosOperativos.FormatearPorcentaje(b.PctMaximo)}",
-                    b.VigenteDesde,
+                    FechaVisible.Formatear(b.VigenteDesde),
                     b.MatrizCalificacionId)));
                 TablaProvisiones.Cargar(r.PoliticasProvision.Select(p => new FilaTexto(
                     p.PoliticaProvisionId,
                     p.MatrizCalificacionId,
                     FormatosOperativos.FormatearPorcentaje(p.PctProvision),
-                    p.VigenteDesde,
-                    p.VigenteHasta,
+                    FechaVisible.Formatear(p.VigenteDesde),
+                    FechaVisible.Formatear(p.VigenteHasta),
                     p.PoliticaProvisionId)));
                 TablaReglas.Cargar(r.ReglasCumplimiento.Select(x => new FilaTexto(
                     x.Codigo,
@@ -199,7 +200,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
                 || !FormatosOperativos.TryParsePorcentajeMillonesimas(BandaPctMaxTexto, out var pctMax, permitirCero: true)
                 || !FormatosOperativos.TryParseFechaIso(BandaDesde, out var desde))
             {
-                AvisarError("Verifique artículo, categoría, porcentajes y vigencia (AAAA-MM-DD) de la banda.");
+                AvisarError("Verifique artículo, categoría, porcentajes y vigencia (DD/MM/AAAA) de la banda.");
                 return;
             }
 
@@ -244,7 +245,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
                 || !FormatosOperativos.TryParsePorcentajeMillonesimas(ProvPctTexto, out var pct)
                 || !FormatosOperativos.TryParseFechaIso(ProvDesde, out var desde))
             {
-                AvisarError("Verifique UUID de banda de calificación, porcentaje de provisión y fecha (AAAA-MM-DD).");
+                AvisarError("Verifique UUID de banda de calificación, porcentaje de provisión y fecha (DD/MM/AAAA).");
                 return;
             }
 

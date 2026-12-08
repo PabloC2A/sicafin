@@ -187,7 +187,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIso(FechaAsiento, out var fecha)
             || string.IsNullOrWhiteSpace(GlosaAsiento))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID del período contable, fecha (YYYY-MM-DD) y glosa del asiento.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID del período contable, fecha (DD/MM/AAAA) y glosa del asiento.");
             return;
         }
 

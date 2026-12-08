@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D2;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -144,7 +145,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
                 var s = r.Solicitud!;
                 Canal.Operativo.UltimaSolicitudAprobacionId = s.SolicitudId;
                 ResumenSolicitud = $"{s.Operacion} · Estado {s.Estado} · Monto {FormatosOperativos.FormatearDolares(s.MontoCentavos)} · "
-                    + $"Solicitante {s.Solicitante} ({s.FechaSolicitudUtc})";
+                    + $"Solicitante {s.Solicitante} ({FechaVisible.Formatear(s.FechaSolicitudUtc)})";
             },
             () => ResumenSolicitud = string.Empty,
             static () => false,
@@ -195,7 +196,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
                 : r.Error ?? new Error { Mensaje = "No se pudo resolver la solicitud." },
             r =>
             {
-                ResumenResolucion = $"Solicitud {r.SolicitudId} · Estado {r.Estado} · Resuelta {r.FechaResolucionUtc}";
+                ResumenResolucion = $"Solicitud {r.SolicitudId} · Estado {r.Estado} · Resuelta {FechaVisible.Formatear(r.FechaResolucionUtc)}";
                 PublicarAviso(TipoNotificacion.Exito, $"Solicitud resuelta: {r.Estado}.");
             },
             ct);

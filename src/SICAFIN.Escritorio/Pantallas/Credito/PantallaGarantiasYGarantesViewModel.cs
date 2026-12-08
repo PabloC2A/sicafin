@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D6;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -160,7 +161,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
 
         if (!DateOnly.TryParseExact(fechaTexto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaAvaluo))
         {
-            PublicarAviso(TipoNotificacion.Error, "La fecha del avalúo debe usar formato YYYY-MM-DD.");
+            PublicarAviso(TipoNotificacion.Error, "La fecha del avalúo debe usar formato DD/MM/AAAA.");
             return;
         }
 
@@ -247,7 +248,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
 
         if (!DateOnly.TryParseExact(fechaTexto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaRevaluo))
         {
-            PublicarAviso(TipoNotificacion.Error, "La nueva fecha del avalúo debe usar formato YYYY-MM-DD.");
+            PublicarAviso(TipoNotificacion.Error, "La nueva fecha del avalúo debe usar formato DD/MM/AAAA.");
             return;
         }
 
@@ -297,7 +298,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
                     g.FechaAvaluo,
                     g.Perito);
                 ActualizarGarantiaEnSesion(fila);
-                ResumenRevaluo = $"Garantía {g.GarantiaId} revaluada ({g.FechaAvaluo}) · Nuevo avalúo {FormatosOperativos.FormatearDolares(g.ValorAvaluo?.Centavos ?? avaluo)}";
+                ResumenRevaluo = $"Garantía {g.GarantiaId} revaluada ({FechaVisible.Formatear(g.FechaAvaluo)}) · Nuevo avalúo {FormatosOperativos.FormatearDolares(g.ValorAvaluo?.Centavos ?? avaluo)}";
                 PublicarAviso(TipoNotificacion.Exito, "Garantía real revaluada.");
             },
             ct);
@@ -406,7 +407,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
             r =>
             {
                 var l = r.Liberacion!;
-                ResumenLiberacion = $"Crédito {l.CreditoId} · Garantías reales liberadas: {l.GarantiasRealesLiberadas} · Bloqueos de garantes liberados: {l.BloqueosGarantesLiberados} ({FormatosOperativos.FormatearDolares(l.MontoBloqueosLiberados?.Centavos ?? 0)}) · Fecha {l.FechaLiberacion}";
+                ResumenLiberacion = $"Crédito {l.CreditoId} · Garantías reales liberadas: {l.GarantiasRealesLiberadas} · Bloqueos de garantes liberados: {l.BloqueosGarantesLiberados} ({FormatosOperativos.FormatearDolares(l.MontoBloqueosLiberados?.Centavos ?? 0)}) · Fecha {FechaVisible.Formatear(l.FechaLiberacion)}";
                 PublicarAviso(TipoNotificacion.Exito, "Garantías y bloqueos liberados correctamente.");
             },
             ct);

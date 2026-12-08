@@ -1,42 +1,44 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaParametrosYFeriados"
              x:DataType="pan:PantallaParametrosYFeriadosViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Parámetros y feriados"
-                             RutaNavegacion="Inicio › Administración › Sistema › Parámetros y feriados"
-                             Subtitulo="Versiona parámetros normativos, tasas máximas, medidas de alivio, requisitos de cargo y calendario hábil.">
-      <diseno:EncabezadoPagina.AccionesAdicionales>
-        <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
-      </diseno:EncabezadoPagina.AccionesAdicionales>
-    </diseno:EncabezadoPagina>
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="24,0">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Parámetros y feriados"
+                               RutaNavegacion="Inicio › Administración › Sistema › Parámetros y feriados"
+                               Subtitulo="Versiona parámetros normativos, tasas máximas, medidas de alivio, requisitos de cargo y calendario hábil.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo" Margin="0,0,0,8">
+      <Border Classes="banner-informativo">
         <TextBlock Text="El servidor todavía no expone listados generales de segmentos, medidas de alivio ni requisitos de cargo; ingrese sus UUID cuando corresponda."
                    TextWrapping="Wrap" />
       </Border>
-      <Border Classes="resumen-operacion" Margin="0,0,0,12"
+      <Border Classes="resumen-operacion"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-    </StackPanel>
-    <TabControl Margin="24,0,24,24">
-      <TabItem Header="Parámetros normativos">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16">
+      <TabControl>
+        <TabItem Header="Parámetros normativos">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar parámetros vigentes" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="Código (opcional)" Texto="{Binding FiltroCodigo}" />
-                  <form:CampoTexto Etiqueta="Fecha consulta (AAAA-MM-DD)" Texto="{Binding FechaConsultaParametros}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha consulta (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaConsultaParametros, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha consulta" />
+                  </StackPanel>
                   <CheckBox VerticalAlignment="Bottom" Content="Solo vigentes" IsChecked="{Binding SoloVigentesParametros}" />
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Consultar parámetros"
@@ -52,7 +54,10 @@
                   <form:CampoTexto Etiqueta="Código *" Texto="{Binding CodigoParametro}" />
                   <form:CampoTexto Etiqueta="Valor entero *" Texto="{Binding ValorParametroTexto}" />
                   <form:CampoTexto Etiqueta="Unidad *" Texto="{Binding UnidadParametro}" />
-                  <form:CampoTexto Etiqueta="Vigente desde (AAAA-MM-DD) *" Texto="{Binding VigenteDesdeParametro}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding VigenteDesdeParametro, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="UUID artículo normativo *" Texto="{Binding ArticuloParametroId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="UUID parámetro superior (opcional)" Texto="{Binding ParametroSuperiorId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
@@ -65,19 +70,20 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Tasas, alivio y requisitos">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
+        <TabItem Header="Tasas, alivio y requisitos">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Fijar tasa efectiva máxima por segmento" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="UUID segmento *" Texto="{Binding SegmentoId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="Tasa máxima (%) *" Texto="{Binding TasaMaxTexto}" />
-                  <form:CampoTexto Etiqueta="Vigente desde (AAAA-MM-DD) *" Texto="{Binding TasaMaxDesde}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding TasaMaxDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="UUID norma *" Texto="{Binding TasaMaxNormaId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="UUID artículo (opcional)" Texto="{Binding TasaMaxArticuloId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
@@ -92,9 +98,18 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="UUID norma *" Texto="{Binding AlivioNormaId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="Código reporte *" Texto="{Binding AlivioCodigoReporte}" />
-                  <form:CampoTexto Etiqueta="Aplicable desde (AAAA-MM-DD) *" Texto="{Binding AlivioDesde}" LongitudMaxima="10" />
-                  <form:CampoTexto Etiqueta="Aplicable hasta (AAAA-MM-DD) *" Texto="{Binding AlivioHasta}" LongitudMaxima="10" />
-                  <form:CampoTexto Etiqueta="Reportar hasta (AAAA-MM-DD) *" Texto="{Binding AlivioReportarHasta}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Aplicable desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding AlivioDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Aplicable desde" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Aplicable hasta (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding AlivioHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Aplicable hasta" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Reportar hasta (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding AlivioReportarHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Reportar hasta" />
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Territorios afectados (opcional)" Texto="{Binding AlivioTerritoriosTexto}" Multilinea="True"
                                  Ayuda="provincia_codigo|canton_codigo|parroquia_codigo" />
@@ -109,7 +124,10 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="UUID grupo caja *" Texto="{Binding ReqGrupoId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="Cargo *" Texto="{Binding ReqCargo}" />
-                  <form:CampoTexto Etiqueta="Vigente desde (AAAA-MM-DD) *" Texto="{Binding ReqDesde}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding ReqDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="UUID artículo *" Texto="{Binding ReqArticuloId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Requisito *" Texto="{Binding ReqTexto}" Multilinea="True" />
@@ -118,18 +136,19 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+        </TabItem>
 
-      <TabItem Header="Calendario de feriados">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,12,0,16" Spacing="16">
+        <TabItem Header="Calendario de feriados">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar calendario de feriados" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="Año (opcional)" Texto="{Binding FiltroAnioFeriados}" LongitudMaxima="4" />
-                  <form:CampoTexto Etiqueta="Fecha referencia (AAAA-MM-DD)" Texto="{Binding FechaReferenciaFeriados}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaReferenciaFeriados, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha referencia" />
+                  </StackPanel>
                   <CheckBox VerticalAlignment="Bottom" Content="Solo vigentes" IsChecked="{Binding SoloVigentesFeriados}" />
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Consultar calendario"
@@ -144,17 +163,29 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar, corregir o dar de baja feriado" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Fecha (AAAA-MM-DD) *" Texto="{Binding FeriadoFecha}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FeriadoFecha, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="Nombre *" Texto="{Binding FeriadoNombre}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Ámbito *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding AmbitosFeriado}" SelectedItem="{Binding FeriadoAmbito}" HorizontalAlignment="Stretch" />
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="Vigente desde (AAAA-MM-DD) *" Texto="{Binding FeriadoDesde}" LongitudMaxima="10" />
-                  <form:CampoTexto Etiqueta="Vigente hasta (AAAA-MM-DD)" Texto="{Binding FeriadoHasta}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FeriadoDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Vigente hasta (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FeriadoHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="UUID norma (opcional)" Texto="{Binding FeriadoNormaId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="UUID feriado anterior (solo corregir)" Texto="{Binding FeriadoAnteriorId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Cierre anterior (solo corregir)" Texto="{Binding FechaCierreAnterior}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Cierre anterior (solo corregir)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaCierreAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de cierre anterior" />
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel>
                   <Button Classes="boton-primario" Content="Registrar feriado" Command="{Binding RegistrarFeriadoCommand}" Margin="0,0,8,4" />
@@ -162,7 +193,10 @@
                 </WrapPanel>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="UUID feriado a dar de baja" Texto="{Binding BajaFeriadoId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Vigente hasta baja (AAAA-MM-DD)" Texto="{Binding BajaFeriadoHasta}" LongitudMaxima="10" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Vigente hasta baja (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding BajaFeriadoHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta baja" />
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Dar de baja feriado"
                         Command="{Binding SolicitarBajaFeriadoCommand}" />
@@ -171,8 +205,8 @@
               </StackPanel>
             </Border>
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>
