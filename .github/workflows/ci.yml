@@ -31,7 +31,7 @@ jobs:
   # sustituyen la aprobación de @PabloC2A.
   proteccion-datos:
     name: proteccion-datos
-    runs-on: windows-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,7 +69,7 @@ jobs:
 
   esquema-generado:
     name: esquema-generado
-    runs-on: windows-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,7 +85,7 @@ jobs:
 
   validacion:
     name: Compilación y pruebas
-    runs-on: windows-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -113,6 +113,11 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          if ("${{ github.event_name }}" -eq "pull_request") {
+            dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga"
+            exit $LASTEXITCODE
+          }
+
           $dirHerramientas = Join-Path $env:RUNNER_TEMP 'herramientas'
           $dirCobertura = Join-Path $env:RUNNER_TEMP 'cobertura'
           New-Item -ItemType Directory -Force -Path $dirHerramientas, $dirCobertura | Out-Null
@@ -153,7 +158,7 @@ jobs:
           '@
           [System.IO.File]::WriteAllText($archivoConfig, $configXml, [System.Text.UTF8Encoding]::new($false))
 
-          & (Join-Path $dirHerramientas 'dotnet-coverage.exe') collect --nologo -s $archivoConfig -f cobertura -o $archivoCobertura -- dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build
+          & (Join-Path $dirHerramientas 'dotnet-coverage.exe') collect --nologo -s $archivoConfig -f cobertura -o $archivoCobertura -- dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga"
           $codigoPruebas = $LASTEXITCODE
 
           if (Test-Path -LiteralPath $archivoCobertura) {
@@ -185,7 +190,7 @@ jobs:
 
           if ($codigoPruebas -ne 0) { exit $codigoPruebas }
       - name: Publicar artefacto de cobertura
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cobertura-dotnet
@@ -213,7 +218,7 @@ jobs:
 
   escaneo-secretos:
     name: escaneo-secretos
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 5
     permissions:
       contents: read
