@@ -117,7 +117,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if ("${{ github.event_name }}" -eq "pull_request") {
-            dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga"
+            dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga" --max-threads 4
             exit $LASTEXITCODE
           }
 
@@ -161,7 +161,7 @@ jobs:
           '@
           [System.IO.File]::WriteAllText($archivoConfig, $configXml, [System.Text.UTF8Encoding]::new($false))
 
-          & (Join-Path $dirHerramientas 'dotnet-coverage.exe') collect --nologo -s $archivoConfig -f cobertura -o $archivoCobertura -- dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga"
+          & (Join-Path $dirHerramientas 'dotnet-coverage.exe') collect --nologo -s $archivoConfig -f cobertura -o $archivoCobertura -- dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga" --max-threads 4
           $codigoPruebas = $LASTEXITCODE
 
           if (Test-Path -LiteralPath $archivoCobertura) {
