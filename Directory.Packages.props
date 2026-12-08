@@ -49,7 +49,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Pruebas (no se distribuyen)">
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="FsCheck" Version="3.6.0" />

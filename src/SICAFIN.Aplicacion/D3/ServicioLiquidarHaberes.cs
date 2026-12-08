@@ -630,9 +630,28 @@ public sealed class ServicioLiquidarHaberes
 
         var causalCierre = ResolverCausalCierre(socio);
 
-        // CA-2: cuando las deudas superan los haberes el valor neto es cero; se cierra la cuenta sin egresar efectivo.
+        // CA-2: cuando las deudas superan los haberes el valor neto es cero; se compensa el saldo y se cierra la cuenta sin egresar efectivo.
         if (liquidacion.ValorNeto.Centavos == 0)
         {
+            if (liquidacion.DeudasCompensadas.Centavos > 0 && cuenta.SaldoContable.Centavos > 0)
+            {
+                var productoCero = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
+                var componenteCeroId = ResolverComponenteCuenta(cuenta, productoCero?.Componente.ComponenteId ?? Guid.Empty);
+                if (componenteCeroId == Guid.Empty)
+                {
+                    return Error.Funcional(
+                        "E-AHO-COMPONENTE-NO-VIGENTE",
+                        "No se encontró un componente de ahorro vigente para compensar la liquidación.");
+                }
+
+                var montoCompensar = Dinero.DeCentavos(Math.Min(cuenta.SaldoContable.Centavos, liquidacion.DeudasCompensadas.Centavos));
+                var compCeroRes = cuenta.AplicarCompensacionLiquidacion(componenteCeroId, montoCompensar, fecha);
+                if (compCeroRes.EsFallo)
+                {
+                    return compCeroRes.Error;
+                }
+            }
+
             var cierreRes = cuenta.Cerrar(fecha, causalCierre, contexto.TieneBloqueoJudicialVigente);
             if (cierreRes.EsFallo)
             {
@@ -926,11 +945,12 @@ public sealed class ServicioLiquidarHaberes
             formularioLicitudId = licitudRes.Valor.LicitudId;
         }
 
+        var montoDebitoTotal = cuenta.SaldoContable.Centavos > 0 ? cuenta.SaldoContable : montoNeto;
         var debitoRes = cuenta.DebitarPorLiquidacion(
             Guid.CreateVersion7(),
             contab.TransaccionId,
             componenteId,
-            montoNeto,
+            montoDebitoTotal,
             fecha);
         if (debitoRes.EsFallo)
         {

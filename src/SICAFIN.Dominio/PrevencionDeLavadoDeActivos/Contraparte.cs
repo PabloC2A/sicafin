@@ -180,13 +180,13 @@ public sealed class Contraparte
         IReadOnlyCollection<(Guid FactorId, long Probabilidad, long Impacto, long Peso)> factores)
     {
         ArgumentNullException.ThrowIfNull(factores);
-        if (ContraparteId == Guid.Empty || metodologiaVersion < 0)
+        if (ContraparteId == Guid.Empty || fecha == default || metodologiaVersion < 0)
         {
-            return Error.Funcional("E-PLA-PERFIL-DATOS", "La contraparte o la metodología del perfil no es válida.");
+            return Error.Funcional("E-PLA-PERFIL-DATOS", "La contraparte, la fecha o la metodología del perfil no son válidas.");
         }
 
         long sumaPesos = 0;
-        long total = 0;
+        Int128 sumaProductos = 0;
         var identificadores = new HashSet<Guid>();
         var detalles = new List<DetallePerfilRiesgo>(factores.Count);
         foreach (var (factorId, probabilidad, impacto, peso) in factores)
@@ -204,11 +204,12 @@ public sealed class Contraparte
             }
 
             Int128 producto = (Int128)probabilidad * impacto * peso;
-            var ponderado = (long)((producto + (Divisor / 2)) / Divisor);
-            total += ponderado;
+            sumaProductos += producto;
+            var ponderado = checked((long)((producto + (Divisor / 2)) / Divisor));
             detalles.Add(new DetallePerfilRiesgo(factorId, probabilidad, impacto, ponderado));
         }
 
+        var total = checked((long)((sumaProductos + (Divisor / 2)) / Divisor));
         if (sumaPesos != Unidad || total > Unidad)
         {
             return Error.Funcional("E-PLA-PERFIL-PESO", "La suma de los pesos debe ser igual a un millón y el puntaje no debe excederlo.");

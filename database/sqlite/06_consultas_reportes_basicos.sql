@@ -51,7 +51,9 @@ ORDER BY pc.codigo;
 
 -- [MAYOR_GENERAL · saldo inicial] Saldo de cada cuenta de movimiento justo antes de :desde.
 SELECT m.cuenta AS codigo, m.nombre_cuenta AS nombre, sum(m.efecto) AS saldo_inicial
-FROM v_con_movimiento_cuenta m WHERE m.fecha < :desde AND (:cuenta IS NULL OR m.cuenta_contable_id = :cuenta)
+FROM v_con_movimiento_cuenta m
+WHERE m.fecha < :desde
+  AND (:cuenta IS NULL OR EXISTS (SELECT 1 FROM v_con_cuenta_ancestro h WHERE h.cuenta_contable_id = m.cuenta_contable_id AND h.ancestro_id = :cuenta))
 GROUP BY m.cuenta_contable_id
 ORDER BY m.cuenta;
 -- [MAYOR_GENERAL · movimientos] Movimientos entre :desde y el corte con saldo corrido que arranca del saldo inicial.
@@ -59,7 +61,8 @@ SELECT m.cuenta AS codigo, m.nombre_cuenta AS nombre, m.fecha, m.numero, m.glosa
        COALESCE((SELECT sum(i.efecto) FROM v_con_movimiento_cuenta i WHERE i.cuenta_contable_id = m.cuenta_contable_id AND i.fecha < :desde), 0)
          + sum(m.efecto) OVER (PARTITION BY m.cuenta_contable_id ORDER BY m.fecha, m.numero, m.detalle_id) AS saldo
 FROM v_con_movimiento_cuenta m
-WHERE m.fecha BETWEEN :desde AND :corte AND (:cuenta IS NULL OR m.cuenta_contable_id = :cuenta)
+WHERE m.fecha BETWEEN :desde AND :corte
+  AND (:cuenta IS NULL OR EXISTS (SELECT 1 FROM v_con_cuenta_ancestro h WHERE h.cuenta_contable_id = m.cuenta_contable_id AND h.ancestro_id = :cuenta))
 ORDER BY m.cuenta, m.fecha, m.numero, m.detalle_id;
 
 -- [FLUJO_EFECTIVO] Variacion monetaria a granularidad de periodo contable completo desde v_con_flujo_efectivo hasta el periodo de :corte por actividad (NIC 7), depurando depreciacion, provision y cierre.

@@ -360,6 +360,57 @@ public sealed class DesembolsoCreditoRepositorio : IDesembolsoCreditoRepositorio
     }
 
     /// <inheritdoc />
+    public async Task RegistrarBloqueoEncaje(
+        ITransaccionUnidadDeTrabajo transaccion,
+        BloqueoAhorro bloqueo,
+        CuentaAhorro cuentaAhorro,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(bloqueo);
+        ArgumentNullException.ThrowIfNull(cuentaAhorro);
+
+        const string sqlInsertarBloqueo = """
+            INSERT INTO aho_bloqueo_ahorro (
+                bloqueo_id, cuenta_ahorro_id, tipo, credito_id, valor, desde, estado
+            ) VALUES (
+                @bloqueoId, @cuentaAhorroId, @tipo, @creditoId, @valor, @desde, @estado
+            );
+            """;
+
+        const string sqlActualizarSaldoBloqueado = """
+            UPDATE aho_cuenta_ahorro
+            SET saldo_bloqueado = @saldoBloqueado
+            WHERE cuenta_ahorro_id = @cuentaAhorroId;
+            """;
+
+        await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+            sqlInsertarBloqueo,
+            new
+            {
+                bloqueoId = bloqueo.BloqueoId,
+                cuentaAhorroId = cuentaAhorro.CuentaAhorroId,
+                tipo = bloqueo.TipoComoTexto(),
+                creditoId = bloqueo.CreditoId,
+                valor = bloqueo.Valor.Centavos,
+                desde = bloqueo.Desde,
+                estado = bloqueo.EstadoComoTexto(),
+            },
+            transaccion.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false);
+
+        await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+            sqlActualizarSaldoBloqueado,
+            new
+            {
+                cuentaAhorroId = cuentaAhorro.CuentaAhorroId,
+                saldoBloqueado = cuentaAhorro.SaldoBloqueado.Centavos,
+            },
+            transaccion.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task<SolicitudAprobacionDesembolsoContexto?> ObtenerSolicitudAprobacion(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid solicitudAprobacionId,

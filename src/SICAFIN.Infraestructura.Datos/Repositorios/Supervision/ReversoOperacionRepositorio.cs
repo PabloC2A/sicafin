@@ -552,26 +552,149 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
     }
 
     /// <inheritdoc />
-    public async Task ActualizarCreditoTrasReversoPago(
+    public async Task<bool> RestaurarCargoCreditoMora(
         ITransaccionUnidadDeTrabajo tx,
-        Guid creditoId,
-        long saldoCapitalCentavos,
-        string estado,
+        Guid cargoId,
+        long montoRevertirCentavos,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(tx);
 
         const string sql = """
+            UPDATE cre_cargo_credito
+            SET pagado = pagado - @montoRevertirCentavos
+            WHERE cargo_id = @cargoId
+              AND pagado >= @montoRevertirCentavos;
+            """;
+
+        var filas = await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sql,
+                new { cargoId, montoRevertirCentavos },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+        return filas == 1;
+    }
+
+    /// <inheritdoc />
+    public async Task ActualizarCreditoTrasReversoPago(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        long saldoCapitalCentavos,
+        string estado,
+        DateOnly? fechaOperativa = null,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        if (fechaOperativa is null)
+        {
+            const string sqlBasico = """
+                UPDATE cre_credito
+                SET saldo_capital = @saldoCapitalCentavos,
+                    estado = @estado
+                WHERE credito_id = @creditoId;
+                """;
+
+            await tx.Conexion.ExecuteAsync(
+                new CommandDefinition(
+                    sqlBasico,
+                    new { creditoId, saldoCapitalCentavos, estado },
+                    tx.Transaccion,
+                    cancellationToken: ct)).ConfigureAwait(false);
+            return;
+        }
+
+        const string sqlConCartera = """
             UPDATE cre_credito
             SET saldo_capital = @saldoCapitalCentavos,
-                estado = @estado
+                estado = @estado,
+                capital_vencido = COALESCE((
+                    SELECT SUM(capital - capital_pagado)
+                    FROM cre_cuota_credito
+                    WHERE credito_id = @creditoId
+                      AND capital > capital_pagado
+                      AND vencimiento < @fechaOperativa
+                ), 0),
+                dias_mora = COALESCE((
+                    SELECT CAST(MAX(julianday(@fechaOperativa) - julianday(vencimiento)) AS INTEGER)
+                    FROM cre_cuota_credito
+                    WHERE credito_id = @creditoId
+                      AND capital > capital_pagado
+                      AND vencimiento < @fechaOperativa
+                ), 0),
+                estado_cartera = CASE
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM cre_cuota_credito
+                        WHERE credito_id = @creditoId
+                          AND capital > capital_pagado
+                          AND vencimiento < @fechaOperativa
+                    ) THEN 'VENCIDA'
+                    ELSE 'POR_VENCER'
+                END
             WHERE credito_id = @creditoId;
             """;
 
         await tx.Conexion.ExecuteAsync(
             new CommandDefinition(
+                sqlConCartera,
+                new
+                {
+                    creditoId,
+                    saldoCapitalCentavos,
+                    estado,
+                    fechaOperativa = fechaOperativa.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task RegistrarIntencionYSolicitudAprobacion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid intencionId,
+        string comandoId,
+        string operacion,
+        string cargaJson,
+        string huella,
+        Guid solicitudAprobacionId,
+        Guid solicitadoPor,
+        DateTimeOffset solicitadoEnUtc,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            INSERT INTO aud_intencion_financiera (
+                intencion_id, comando_id, operacion, carga_json, huella, estado, creado_por, creado_en_utc
+            ) VALUES (
+                @intencionId, @comandoId, @operacion, @cargaJson, @huella, 'PENDIENTE', @solicitadoPor, @solicitadoEnUtc
+            );
+
+            INSERT INTO aud_solicitud_aprobacion (
+                solicitud_aprobacion_id, intencion_id, solicitado_por, aprobado_por, estado,
+                solicitado_en_utc, resuelto_en_utc, comentario
+            ) VALUES (
+                @solicitudAprobacionId, @intencionId, @solicitadoPor, NULL, 'PENDIENTE',
+                @solicitadoEnUtc, NULL, NULL
+            );
+            """;
+
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
                 sql,
-                new { creditoId, saldoCapitalCentavos, estado },
+                new
+                {
+                    intencionId,
+                    comandoId,
+                    operacion,
+                    cargaJson,
+                    huella,
+                    solicitudAprobacionId,
+                    solicitadoPor,
+                    solicitadoEnUtc = solicitadoEnUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+                },
                 tx.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
     }

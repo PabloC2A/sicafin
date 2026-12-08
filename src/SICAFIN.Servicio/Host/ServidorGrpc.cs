@@ -33,7 +33,10 @@ public static partial class ServidorGrpc
     private static readonly byte[] EntropiaCertificado = "SICAFIN.Servicio.CertificadoTls.v1"u8.ToArray();
 
     /// <summary>Configura gRPC, TLS obligatorio con base de datos, limitación de tasa y registro.</summary>
-    public static X509Certificate2? Configurar(WebApplicationBuilder builder)
+    public static X509Certificate2? Configurar(WebApplicationBuilder builder) =>
+        Configurar(builder, out _);
+
+    internal static X509Certificate2? Configurar(WebApplicationBuilder builder, out CertificadosTls? certificados)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
@@ -48,87 +51,96 @@ public static partial class ServidorGrpc
             RemoverVisorEventosWindows(builder.Logging);
         }
 
-        var certificadoTls = ConfigurarCertificadoTls(builder);
-        if (certificadoTls is not null)
+        certificados = ConfigurarCertificadoTls(builder);
+        try
         {
-            builder.Services.AddHostedService(sp => new MonitorVencimientoCertificado(
-                certificadoTls,
-                sp.GetRequiredService<ILogger<MonitorVencimientoCertificado>>(),
-                sp.GetRequiredService<TimeProvider>()));
-        }
-
-        builder.Services.AddGrpc(opciones =>
-        {
-            opciones.MaxReceiveMessageSize = LimiteMensajeBytes;
-            opciones.MaxSendMessageSize = LimiteMensajeBytes;
-            opciones.EnableDetailedErrors = false;
-            opciones.Interceptors.Add<ValidadorSesion>();
-        });
-
-        var limiteGlobal = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:GlobalPorMinuto", 600));
-        var limiteAuth = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:AutenticacionPorMinuto", 10));
-        var limiteCriticos = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:CriticosPorMinuto", 120));
-
-        builder.Services.AddRateLimiter(opciones =>
-        {
-            opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            opciones.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(contexto =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    ObtenerClaveIp(contexto),
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = limiteGlobal,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0,
-                        AutoReplenishment = true,
-                    }));
-
-            opciones.OnRejected = (contexto, _) =>
+            if (certificados is not null)
             {
-                var respuesta = contexto.HttpContext.Response;
-                if (!respuesta.HasStarted)
+                var certificadoTls = certificados.Hoja;
+                builder.Services.AddHostedService(sp => new MonitorVencimientoCertificado(
+                    certificadoTls,
+                    sp.GetRequiredService<ILogger<MonitorVencimientoCertificado>>(),
+                    sp.GetRequiredService<TimeProvider>()));
+            }
+
+            builder.Services.AddGrpc(opciones =>
+            {
+                opciones.MaxReceiveMessageSize = LimiteMensajeBytes;
+                opciones.MaxSendMessageSize = LimiteMensajeBytes;
+                opciones.EnableDetailedErrors = false;
+                opciones.Interceptors.Add<ValidadorSesion>();
+            });
+
+            var limiteGlobal = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:GlobalPorMinuto", 600));
+            var limiteAuth = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:AutenticacionPorMinuto", 10));
+            var limiteCriticos = Math.Max(1, builder.Configuration.GetValue("Seguridad:LimiteTasa:CriticosPorMinuto", 120));
+
+            builder.Services.AddRateLimiter(opciones =>
+            {
+                opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                opciones.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(contexto =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        ObtenerClaveIp(contexto),
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = limiteGlobal,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0,
+                            AutoReplenishment = true,
+                        }));
+
+                opciones.OnRejected = (contexto, _) =>
                 {
-                    if (contexto.HttpContext.Request.ContentType?.StartsWith("application/grpc", StringComparison.OrdinalIgnoreCase) == true)
+                    var respuesta = contexto.HttpContext.Response;
+                    if (!respuesta.HasStarted)
                     {
-                        respuesta.StatusCode = StatusCodes.Status200OK;
-                        respuesta.ContentType = "application/grpc";
-                        respuesta.Headers["grpc-status"] = "8"; // ResourceExhausted: nunca dispara reintento de transporte
-                        respuesta.Headers["grpc-message"] = Uri.EscapeDataString("E-SEG-LIMITE-TASA: Demasiadas solicitudes; intente más tarde.");
-                        respuesta.Headers["codigo-error"] = "E-SEG-LIMITE-TASA";
+                        if (contexto.HttpContext.Request.ContentType?.StartsWith("application/grpc", StringComparison.OrdinalIgnoreCase) == true)
+                        {
+                            respuesta.StatusCode = StatusCodes.Status200OK;
+                            respuesta.ContentType = "application/grpc";
+                            respuesta.Headers["grpc-status"] = "8"; // ResourceExhausted: nunca dispara reintento de transporte
+                            respuesta.Headers["grpc-message"] = Uri.EscapeDataString("E-SEG-LIMITE-TASA: Demasiadas solicitudes; intente más tarde.");
+                            respuesta.Headers["codigo-error"] = "E-SEG-LIMITE-TASA";
+                        }
+                        else
+                        {
+                            respuesta.StatusCode = StatusCodes.Status429TooManyRequests;
+                        }
                     }
-                    else
-                    {
-                        respuesta.StatusCode = StatusCodes.Status429TooManyRequests;
-                    }
-                }
 
-                return ValueTask.CompletedTask;
-            };
+                    return ValueTask.CompletedTask;
+                };
 
-            opciones.AddPolicy(PoliticaTasaAutenticacion, contexto =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    ObtenerClaveIp(contexto),
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = limiteAuth,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0,
-                        AutoReplenishment = true,
-                    }));
+                opciones.AddPolicy(PoliticaTasaAutenticacion, contexto =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        ObtenerClaveIp(contexto),
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = limiteAuth,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0,
+                            AutoReplenishment = true,
+                        }));
 
-            opciones.AddPolicy(PoliticaTasaCriticos, contexto =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    ObtenerClaveIp(contexto),
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = limiteCriticos,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0,
-                        AutoReplenishment = true,
-                    }));
-        });
+                opciones.AddPolicy(PoliticaTasaCriticos, contexto =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        ObtenerClaveIp(contexto),
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = limiteCriticos,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0,
+                            AutoReplenishment = true,
+                        }));
+            });
 
-        return certificadoTls;
+            return certificados?.Hoja;
+        }
+        catch
+        {
+            certificados?.Dispose();
+            throw;
+        }
     }
 
     /// <summary>
@@ -182,15 +194,15 @@ public static partial class ServidorGrpc
         }
     }
 
-    private static X509Certificate2? ConfigurarCertificadoTls(WebApplicationBuilder builder)
+    private static CertificadosTls? ConfigurarCertificadoTls(WebApplicationBuilder builder)
     {
         ValidarSinCertificadosKestrel(builder.Configuration);
 
-        X509Certificate2Collection? adicionales = null;
-        var certificado = CargarCertificadoDesdeAlmacen(builder.Configuration)
-            ?? CargarCertificadoDesdeArchivo(builder.Configuration, out adicionales);
+        var certificados = CargarCertificadoDesdeAlmacen(builder.Configuration) is { } desdeAlmacen
+            ? new CertificadosTls(desdeAlmacen, intermedios: null)
+            : CargarCertificadoDesdeArchivo(builder.Configuration);
 
-        if (certificado is null)
+        if (certificados is null)
         {
             if (!string.IsNullOrWhiteSpace(builder.Configuration["Datos:RutaBase"]))
             {
@@ -201,34 +213,37 @@ public static partial class ServidorGrpc
             return null;
         }
 
-        if (!TieneSanDnsEIpLan(certificado))
+        var certificado = certificados.Hoja;
+        var adicionales = certificados.Intermedios;
+        try
         {
-            certificado.Dispose();
-            if (adicionales is not null)
+            if (!TieneSanDnsEIpLan(certificado))
             {
-                foreach (var extra in adicionales)
-                {
-                    extra.Dispose();
-                }
+                throw new InvalidOperationException(
+                    "El certificado TLS del servicio debe incluir SAN con nombre DNS y dirección IP de la LAN (ADR-032).");
             }
 
-            throw new InvalidOperationException(
-                "El certificado TLS del servicio debe incluir SAN con nombre DNS y dirección IP de la LAN (ADR-032).");
-        }
+            builder.Services.AddSingleton(_ => certificados);
 
-        builder.WebHost.ConfigureKestrel(kestrel =>
-        {
-            kestrel.ConfigureHttpsDefaults(https =>
+            builder.WebHost.ConfigureKestrel(kestrel =>
             {
-                https.ServerCertificate = certificado;
-                if (adicionales is { Count: > 0 })
+                kestrel.ConfigureHttpsDefaults(https =>
                 {
-                    https.ServerCertificateChain = adicionales;
-                }
+                    https.ServerCertificate = certificado;
+                    if (adicionales is { Count: > 0 })
+                    {
+                        https.ServerCertificateChain = adicionales;
+                    }
+                });
             });
-        });
 
-        return certificado;
+            return certificados;
+        }
+        catch
+        {
+            certificados.Dispose();
+            throw;
+        }
     }
 
     private static void ValidarSinCertificadosKestrel(ConfigurationManager configuracion)
@@ -279,11 +294,8 @@ public static partial class ServidorGrpc
             "No se encontró en el almacén de certificados un certificado con clave privada para la huella indicada.");
     }
 
-    private static X509Certificate2? CargarCertificadoDesdeArchivo(
-        ConfigurationManager configuracion,
-        out X509Certificate2Collection? adicionales)
+    private static CertificadosTls? CargarCertificadoDesdeArchivo(ConfigurationManager configuracion)
     {
-        adicionales = null;
         var rutaCertificado = configuracion["Servidor:Certificado:Ruta"];
         if (string.IsNullOrWhiteSpace(rutaCertificado))
         {
@@ -292,25 +304,81 @@ public static partial class ServidorGrpc
 
         var contrasenia = ResolverContraseniaCertificado(configuracion);
         var coleccion = X509CertificateLoader.LoadPkcs12CollectionFromFile(rutaCertificado, contrasenia);
-        var hoja = coleccion.FirstOrDefault(c => c.HasPrivateKey) ?? (coleccion.Count > 0 ? coleccion[0] : null);
-        if (hoja is null)
-        {
-            throw new InvalidOperationException($"El archivo PKCS#12 '{rutaCertificado}' no contiene ningún certificado.");
-        }
+        return ConstruirCertificadosDesdeColeccion(coleccion, rutaCertificado);
+    }
 
-        if (coleccion.Count > 1)
+    internal static CertificadosTls ConstruirCertificadosDesdeColeccion(
+        X509Certificate2Collection coleccion,
+        string rutaCertificado,
+        Func<X509Certificate2, bool>? esRaiz = null)
+    {
+        ArgumentNullException.ThrowIfNull(coleccion);
+        var verificarRaiz = esRaiz ?? EsRaizAutofirmada;
+
+        try
         {
-            adicionales = [];
+            var hoja = coleccion.FirstOrDefault(c => c.HasPrivateKey) ?? (coleccion.Count > 0 ? coleccion[0] : null);
+            if (hoja is null)
+            {
+                throw new InvalidOperationException($"El archivo PKCS#12 '{rutaCertificado}' no contiene ningún certificado.");
+            }
+
+            var adicionales = SepararIntermedios(coleccion, hoja, verificarRaiz);
+            return new CertificadosTls(hoja, adicionales);
+        }
+        catch
+        {
             foreach (var certificado in coleccion)
             {
-                if (!ReferenceEquals(certificado, hoja))
-                {
-                    adicionales.Add(certificado);
-                }
+                certificado.Dispose();
             }
+
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Devuelve solo los certificados intermedios que acompañan a la hoja. Las raíces autofirmadas no se
+    /// envían: la estación confía en su propia copia de la CA interna (ADR-032) y, en Windows, .NET guarda
+    /// de forma permanente en el almacén del equipo las que recibe y no puede encadenar. Los intermedios sí
+    /// se envían porque la estación los necesita, aunque .NET también pueda guardarlos en ese almacén.
+    /// </summary>
+    private static X509Certificate2Collection? SepararIntermedios(
+        X509Certificate2Collection coleccion,
+        X509Certificate2 hoja,
+        Func<X509Certificate2, bool> esRaiz)
+    {
+        var intermedios = new X509Certificate2Collection();
+        foreach (var certificado in coleccion)
+        {
+            if (ReferenceEquals(certificado, hoja))
+            {
+                continue;
+            }
+
+            if (esRaiz(certificado))
+            {
+                certificado.Dispose();
+                continue;
+            }
+
+            intermedios.Add(certificado);
         }
 
-        return hoja;
+        return intermedios.Count > 0 ? intermedios : null;
+    }
+
+    private static bool EsRaizAutofirmada(X509Certificate2 certificado)
+    {
+        if (!certificado.SubjectName.RawData.AsSpan().SequenceEqual(certificado.IssuerName.RawData))
+        {
+            return false;
+        }
+
+        // Un certificado de relevo de clave comparte nombre con su emisor, pero lo firma otra clave.
+        var emisor = certificado.Extensions.OfType<X509AuthorityKeyIdentifierExtension>().FirstOrDefault()?.KeyIdentifier;
+        var propia = certificado.Extensions.OfType<X509SubjectKeyIdentifierExtension>().FirstOrDefault();
+        return emisor is null || propia is null || emisor.Value.Span.SequenceEqual(propia.SubjectKeyIdentifierBytes.Span);
     }
 
     private static string? ResolverContraseniaCertificado(ConfigurationManager configuracion)
@@ -392,6 +460,33 @@ public static partial class ServidorGrpc
 
     [LoggerMessage(EventId = 1002, Level = LogLevel.Warning, Message = "El certificado TLS del servicio vence en {DiasRestantes} días ({FechaVencimientoUtc:O}); renuévelo antes de su expiración (ADR-032).")]
     private static partial void LogCertificadoPorVencer(ILogger logger, int diasRestantes, DateTimeOffset fechaVencimientoUtc);
+}
+
+/// <summary>
+/// Dueño de los certificados cargados para TLS; el contenedor los libera al desechar el host. Cargar un
+/// PKCS#12 crea en Windows un archivo de clave privada que solo se borra al liberar el certificado.
+/// </summary>
+internal sealed class CertificadosTls(X509Certificate2 hoja, X509Certificate2Collection? intermedios) : IDisposable
+{
+    private int _liberado;
+
+    public X509Certificate2 Hoja { get; } = hoja;
+
+    public X509Certificate2Collection? Intermedios { get; } = intermedios;
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _liberado, 1) != 0)
+        {
+            return;
+        }
+
+        Hoja.Dispose();
+        foreach (var intermedio in Intermedios ?? [])
+        {
+            intermedio.Dispose();
+        }
+    }
 }
 
 internal sealed class MonitorVencimientoCertificado(

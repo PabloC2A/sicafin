@@ -3,6 +3,32 @@ using SICAFIN.Dominio.RegulacionYLimites;
 
 namespace SICAFIN.Dominio.PersonasSociosYOrganos;
 
+/// <summary>Datos de identificación y filiación para registrar una persona natural o jurídica.</summary>
+public sealed record DatosIdentidadPersona(
+    Guid PersonaId,
+    string TipoPersona,
+    string TipoIdentificacion,
+    string Identificacion,
+    string Nombres,
+    string? Apellidos,
+    string? RazonSocial,
+    DateOnly FechaNacimiento,
+    string Genero,
+    string EstadoCivil);
+
+/// <summary>Datos demográficos, económicos y de prevención de lavado para registrar una persona.</summary>
+public sealed record DatosPerfilSocioeconomicoPersona(
+    string Nacionalidad,
+    string PaisNacimiento,
+    string NivelInstruccion,
+    string ActividadSujeto,
+    string ActividadEconomica,
+    Dinero IngresoMensual,
+    string? OrigenFondos = null,
+    string? RucPersonaNatural = null,
+    bool EnRegistroEmprendimiento = false,
+    bool? EsPep = null);
+
 /// <summary>Dirección domiciliaria o laboral con vigencia controlada (<c>per_persona_direccion</c>; SCRUM-39).</summary>
 public sealed class DireccionPersona
 {
@@ -305,9 +331,9 @@ public sealed class RelacionPersona
             return Error.Funcional("E-PER-GRADO-INVALIDO", "El grado de vinculación no puede ser negativo.");
         }
 
-        if (porcentajeMillonesimas is { } pct && Math.Abs(pct) > 999_999_999L)
+        if (porcentajeMillonesimas is { } pct && (pct < 0 || pct > Tasa.CienPorCientoMillonesimas))
         {
-            return Error.Funcional("E-PER-PORCENTAJE-INVALIDO", "El porcentaje de vinculación excede el rango permitido.");
+            return Error.Funcional("E-PER-PORCENTAJE-INVALIDO", "El porcentaje de vinculación debe ubicarse entre 0 % y 100 %.");
         }
 
         if (vigenteHasta is { } hasta && hasta < vigenteDesde)
@@ -591,6 +617,41 @@ public sealed class Persona
     }
 
     /// <summary>
+    /// Crea un nuevo registro de persona usando objetos de valor de identidad y perfil socioeconómico.
+    /// </summary>
+    public static Resultado<Persona> Crear(
+        DatosIdentidadPersona identidad,
+        DatosPerfilSocioeconomicoPersona perfil,
+        DateTimeOffset registradoEnUtc)
+    {
+        ArgumentNullException.ThrowIfNull(identidad);
+        ArgumentNullException.ThrowIfNull(perfil);
+
+        return Crear(
+            identidad.PersonaId,
+            identidad.TipoPersona,
+            identidad.TipoIdentificacion,
+            identidad.Identificacion,
+            identidad.Nombres,
+            identidad.Apellidos,
+            identidad.RazonSocial,
+            identidad.FechaNacimiento,
+            identidad.Genero,
+            identidad.EstadoCivil,
+            perfil.Nacionalidad,
+            perfil.PaisNacimiento,
+            perfil.NivelInstruccion,
+            perfil.ActividadSujeto,
+            perfil.ActividadEconomica,
+            perfil.IngresoMensual,
+            perfil.OrigenFondos,
+            perfil.RucPersonaNatural,
+            perfil.EnRegistroEmprendimiento,
+            perfil.EsPep,
+            registradoEnUtc);
+    }
+
+    /// <summary>
     /// Crea un nuevo registro de persona validando identificación, nombres/razón social,
     /// ingreso monetario entero y catálogos obligatorios (<c>CU-D3.1</c>, CA-1, CA-3).
     /// </summary>
@@ -752,7 +813,7 @@ public sealed class Persona
             nombres,
             apellidos,
             razonSocial,
-            new DateOnly(1900, 1, 1),
+            default,
             "N/A",
             "NO_APLICA",
             "ECU",

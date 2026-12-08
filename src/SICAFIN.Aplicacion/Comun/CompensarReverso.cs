@@ -269,6 +269,25 @@ public sealed class CompensarReverso
                 {
                     interesRevertir = checked(interesRevertir + detalle.ValorCentavos);
                 }
+                else if (string.Equals(detalle.Componente, "MORA", StringComparison.Ordinal) && detalle.ValorCentavos > 0)
+                {
+                    if (detalle.CargoId is not { } cargoId || cargoId == Guid.Empty)
+                    {
+                        return Error.Funcional(
+                            CodigosError.PersistenciaReferencia,
+                            "El detalle de mora del pago a revertir no referencia un cargo de mora válido.");
+                    }
+
+                    var restaurado = await _repositorio
+                        .RestaurarCargoCreditoMora(tx, cargoId, detalle.ValorCentavos, ct)
+                        .ConfigureAwait(false);
+                    if (!restaurado)
+                    {
+                        return Error.Funcional(
+                            "E-CRE-CARGO-REVERSO",
+                            "El monto pagado del cargo de mora no permite deshacer la imputación del pago.");
+                    }
+                }
             }
 
             var nuevoCapitalPagado = checked(cuota.CapitalPagadoCentavos - capitalRevertir);
@@ -308,7 +327,7 @@ public sealed class CompensarReverso
             : pago.EstadoCredito;
 
         await _repositorio
-            .ActualizarCreditoTrasReversoPago(tx, pago.CreditoId, nuevoSaldoCapital, nuevoEstadoCredito, ct)
+            .ActualizarCreditoTrasReversoPago(tx, pago.CreditoId, nuevoSaldoCapital, nuevoEstadoCredito, solicitud.FechaOperativa, ct)
             .ConfigureAwait(false);
 
         return new ResultadoCompensacionReverso(

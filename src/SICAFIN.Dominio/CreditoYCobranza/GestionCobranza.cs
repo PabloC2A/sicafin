@@ -618,7 +618,8 @@ public sealed class CancelacionAnticipada
         TipoRecalculoPrecancelacion recalculo,
         Dinero? abonoCapitalSolicitado,
         IReadOnlyList<CargoCredito> cargosMoraVigentes,
-        int baseDiasAnio)
+        int baseDiasAnio,
+        MetodoAmortizacion metodoAmortizacion = MetodoAmortizacion.Frances)
     {
         ArgumentNullException.ThrowIfNull(credito);
         ArgumentNullException.ThrowIfNull(cargosMoraVigentes);
@@ -729,7 +730,7 @@ public sealed class CancelacionAnticipada
 
             var tablaRes = TablaAmortizacion.Generar(
                 credito.CreditoId,
-                MetodoAmortizacion.Frances,
+                metodoAmortizacion,
                 Dinero.DeCentavos(capitalRestanteCentavos),
                 nuevoNumeroCuotas,
                 credito.TasaNominalAnual,

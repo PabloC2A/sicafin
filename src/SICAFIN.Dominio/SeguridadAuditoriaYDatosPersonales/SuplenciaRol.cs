@@ -118,44 +118,8 @@ public sealed class SuplenciaRol
         DateOnly hasta,
         IReadOnlyCollection<DateOnly>? feriadosVigentes = null)
     {
-        if (hasta < desde)
-        {
-            return 0;
-        }
-
-        var diasTotales = hasta.DayNumber - desde.DayNumber + 1;
-        var semanasCompletas = diasTotales / 7;
-        var remanente = diasTotales % 7;
-
-        var diaSemanaInicio = (int)desde.DayOfWeek; // Domingo = 0 .. Sábado = 6
-        var ajusteFinDeSemana = remanente switch
-        {
-            0 => 0,
-            _ when diaSemanaInicio == 0 => 1,
-            _ when diaSemanaInicio == 6 => remanente >= 2 ? 2 : 1,
-            _ when diaSemanaInicio + remanente > 7 => 2,
-            _ when diaSemanaInicio + remanente == 7 => 1,
-            _ => 0,
-        };
-
-        var habilesSinFeriados = semanasCompletas * 5 + remanente - ajusteFinDeSemana;
-        if (feriadosVigentes is null || feriadosVigentes.Count == 0)
-        {
-            return habilesSinFeriados;
-        }
-
-        var feriadosDescontados = new HashSet<DateOnly>();
-        foreach (var feriado in feriadosVigentes)
-        {
-            if (feriado >= desde
-                && feriado <= hasta
-                && feriado.DayOfWeek is >= DayOfWeek.Monday and <= DayOfWeek.Friday)
-            {
-                feriadosDescontados.Add(feriado);
-            }
-        }
-
-        return Math.Max(0, habilesSinFeriados - feriadosDescontados.Count);
+        var conteo = CalendarioHabil.ContarDiasHabiles(desde, hasta, feriadosVigentes);
+        return conteo.EsExito ? conteo.Valor : 0;
     }
 
     /// <summary>

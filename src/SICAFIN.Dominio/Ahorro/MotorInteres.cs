@@ -30,14 +30,14 @@ public static class MotorInteres
         Tasa tasaNominalAnual,
         int baseDiasAnio)
     {
-        if (saldoBase.Centavos < 0)
+        if (saldoBase.Centavos < 0 || saldoBase.Centavos > Dinero.MaximoCentavos)
         {
-            return Error.Funcional("E-AHO-DEVENGO-SALDO", "El saldo base para devengar interés no puede ser negativo.");
+            return Error.Funcional("E-AHO-DEVENGO-SALDO", "El saldo base para devengar interés debe ubicarse dentro del rango permitido y no ser negativo.");
         }
 
-        if (tasaNominalAnual.Millonesimas < 0)
+        if (tasaNominalAnual.Millonesimas < 0 || tasaNominalAnual.Millonesimas > Tasa.MaximoMillonesimas)
         {
-            return Error.Funcional("E-AHO-DEVENGO-TASA", "La tasa anual para devengar interés no puede ser negativa.");
+            return Error.Funcional("E-AHO-DEVENGO-TASA", "La tasa anual para devengar interés debe ubicarse dentro del rango permitido y no ser negativa.");
         }
 
         if (baseDiasAnio <= 0)
@@ -52,7 +52,13 @@ public static class MotorInteres
 
         // saldoCentavos * (tasaMillonesimas / 1_000_000) / baseDiasAnio * 1_000_000 = saldoCentavos * tasaMillonesimas / baseDiasAnio
         var numerador = (Int128)saldoBase.Centavos * tasaNominalAnual.Millonesimas;
-        var interesFraccion = (long)((numerador + (baseDiasAnio / 2)) / baseDiasAnio);
+        var fraccionEntera = (numerador + (baseDiasAnio / 2)) / baseDiasAnio;
+        if (fraccionEntera > long.MaxValue)
+        {
+            return Error.Funcional("E-AHO-DEVENGO-DESBORDE", "El interés diario calculado supera el rango entero admitido.");
+        }
+
+        var interesFraccion = checked((long)fraccionEntera);
         return new DevengoDiarioCalculado(saldoBase, tasaNominalAnual, baseDiasAnio, interesFraccion);
     }
 
@@ -80,7 +86,13 @@ public static class MotorInteres
             return Dinero.Cero;
         }
 
-        var centavos = (long)((acumulado + (EscalaFraccionCentavo / 2)) / EscalaFraccionCentavo);
+        var centavosEntero = (acumulado + (EscalaFraccionCentavo / 2)) / EscalaFraccionCentavo;
+        if (centavosEntero > Dinero.MaximoCentavos)
+        {
+            return Error.Funcional("E-AHO-CAPITALIZACION-DESBORDE", "El interés capitalizado supera el monto máximo permitido.");
+        }
+
+        var centavos = checked((long)centavosEntero);
         return Dinero.DeCentavos(centavos);
     }
 }

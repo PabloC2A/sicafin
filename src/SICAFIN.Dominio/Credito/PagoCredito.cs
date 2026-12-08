@@ -124,6 +124,20 @@ public sealed class CargoCredito
         Pagado += abono;
         return Resultado.Exito();
     }
+
+    /// <summary>Revierte un abono previamente aplicado al cargo de mora.</summary>
+    internal Resultado RevertirAbono(Dinero monto)
+    {
+        if (monto.Centavos <= 0 || monto > Pagado)
+        {
+            return Error.Funcional(
+                "E-CRE-CARGO-REVERSO",
+                "El monto a revertir del cargo de mora debe ser positivo y no superar lo pagado.");
+        }
+
+        Pagado = Dinero.DeCentavos(checked(Pagado.Centavos - monto.Centavos));
+        return Resultado.Exito();
+    }
 }
 
 /// <summary>
@@ -227,7 +241,7 @@ public sealed class PagoCredito
         CreditoId = creditoId;
         CanalId = canalId;
         Valor = valor;
-        Detalles = detalles;
+        Detalles = Array.AsReadOnly([.. detalles]);
     }
 
     public Guid PagoId { get; }
@@ -316,3 +330,13 @@ public sealed record ResultadoPagoCredito(
     IReadOnlyList<CuotaCredito> CuotasModificadas,
     Dinero SaldoCapitalAnterior,
     Dinero SaldoCapitalResultante);
+
+/// <summary>Resultado de revertir un pago sobre un crédito restaurando cuotas, mora y estado de cartera.</summary>
+public sealed record ResultadoReversoPagoCredito(
+    IReadOnlyList<CuotaCredito> CuotasRestauradas,
+    IReadOnlyList<CargoCredito> CargosRestaurados,
+    Dinero SaldoCapitalAnterior,
+    Dinero SaldoCapitalResultante,
+    EstadoCredito EstadoResultante,
+    EstadoCarteraCredito EstadoCarteraResultante,
+    int DiasMoraResultantes);
