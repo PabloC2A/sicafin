@@ -161,13 +161,11 @@ public static class VerificadorIntegridadAuditoria
             {
                 inconsistencias.Add(new ResultadoEventoCadenaRota(actual.EventoId, MotivoEnlaceRoto));
             }
-            else
+
+            var hashCalculado = CalcularHashEvento(actual);
+            if (!string.Equals(hashCalculado, actual.HashActual, StringComparison.Ordinal))
             {
-                var hashCalculado = CalcularHashEvento(actual);
-                if (!string.Equals(hashCalculado, actual.HashActual, StringComparison.Ordinal))
-                {
-                    inconsistencias.Add(new ResultadoEventoCadenaRota(actual.EventoId, MotivoHashInconsistente));
-                }
+                inconsistencias.Add(new ResultadoEventoCadenaRota(actual.EventoId, MotivoHashInconsistente));
             }
 
             hashEsperadoAnterior = actual.HashActual;

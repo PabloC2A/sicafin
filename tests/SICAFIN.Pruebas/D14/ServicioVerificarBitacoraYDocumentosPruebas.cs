@@ -34,8 +34,16 @@ public sealed class ServicioVerificarBitacoraYDocumentosPruebas : BaseDePrueba
     private static readonly Guid IdRolAuditor = Guid.Parse("52eb93ee-18da-5c06-bc11-6359f09e6550");
     private static readonly Guid IdRolCajero = Guid.Parse("3a261ac5-b646-55ae-b064-d7fed20997c5");
     private static readonly Guid PoliticaRetencionBitacora = Guid.Parse("01920000-0000-7000-8000-0000000000b1");
-    private static readonly DateOnly FechaSemilla = new(2026, 12, 4);
-    private static readonly DateTimeOffset InstanteEmision = new(2026, 12, 5, 23, 59, 0, TimeSpan.Zero);
+    private DateOnly? _fechaSemillaCache;
+    private DateOnly FechaSemilla => _fechaSemillaCache ??= ResolverFechaSemilla();
+    private DateTimeOffset InstanteEmision => new(FechaSemilla.AddDays(1).ToDateTime(new TimeOnly(23, 59, 0)), TimeSpan.Zero);
+
+    private DateOnly ResolverFechaSemilla()
+    {
+        using var cn = AbrirConexion();
+        var fecha = cn.ExecuteScalar<string>("SELECT substr(MIN(fecha_hora_utc), 1, 10) FROM aud_bitacora_auditoria;");
+        return DateOnly.ParseExact(fecha!, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     public ServicioVerificarBitacoraYDocumentosPruebas()
     {

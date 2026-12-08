@@ -76,6 +76,11 @@ public sealed class TurnoCaja
             return Error.Funcional("E-TES-TURNO-SALDO-INSUFICIENTE", "El turno no dispone de saldo de efectivo suficiente para el egreso.");
         }
 
+        if (nuevoSaldoCentavos > Dinero.MaximoCentavos)
+        {
+            return Error.Funcional("E-TES-TURNO-SALDO-INVALIDO", "El saldo del turno supera el máximo permitido.");
+        }
+
         SaldoSistema = Dinero.DeCentavos(nuevoSaldoCentavos);
         return Resultado.Exito();
     }
@@ -93,6 +98,20 @@ public sealed class TurnoCaja
         if (arqueo.TurnoId != TurnoId || arqueo.CajaId != CajaId)
         {
             return Error.Funcional("E-TES-ARQUEO-TURNO-INVALIDO", "El arqueo indicado no pertenece a este turno.");
+        }
+
+        if (arqueo.Tipo != TipoArqueo.CierreDiario)
+        {
+            return Error.Funcional(
+                "E-TES-ARQUEO-TIPO-INVALIDO",
+                "El turno solo puede cerrarse con un arqueo de cierre diario.");
+        }
+
+        if (arqueo.TotalSistema != SaldoSistema)
+        {
+            return Error.Funcional(
+                "E-TES-ARQUEO-SALDO-DESACTUALIZADO",
+                "El saldo del sistema del arqueo no coincide con el saldo actual del turno.");
         }
 
         if (arqueo.Estado != EstadoArqueo.Cerrado || arqueo.ArchivoId is null || arqueo.ArchivoId == Guid.Empty)

@@ -213,8 +213,25 @@ public sealed class ReglaCumplimientoRepositorio : IReglaCumplimientoRepositorio
     private static ReglaCumplimiento Mapear(FilaRegla fila)
     {
         var tipoControl = ReglaCumplimiento.ParsearTipoControl(fila.TipoControl);
+        if (tipoControl.EsFallo)
+        {
+            throw new InvalidOperationException(
+                $"Valor corrupto de tipo_control '{fila.TipoControl}' en reg_regla_cumplimiento ({fila.ReglaId}): {tipoControl.Error.Mensaje}");
+        }
+
         var momento = ReglaCumplimiento.ParsearMomento(fila.Momento);
+        if (momento.EsFallo)
+        {
+            throw new InvalidOperationException(
+                $"Valor corrupto de momento '{fila.Momento}' en reg_regla_cumplimiento ({fila.ReglaId}): {momento.Error.Mensaje}");
+        }
+
         var severidad = ReglaCumplimiento.ParsearSeveridad(fila.Severidad);
+        if (severidad.EsFallo)
+        {
+            throw new InvalidOperationException(
+                $"Valor corrupto de severidad '{fila.Severidad}' en reg_regla_cumplimiento ({fila.ReglaId}): {severidad.Error.Mensaje}");
+        }
 
         return ReglaCumplimiento.Rehidratar(
             fila.ReglaId,
@@ -223,10 +240,10 @@ public sealed class ReglaCumplimientoRepositorio : IReglaCumplimientoRepositorio
             fila.GrupoId,
             fila.Codigo,
             fila.Descripcion,
-            tipoControl.EsExito ? tipoControl.Valor : TipoControlCumplimiento.Preventivo,
-            momento.EsExito ? momento.Valor : MomentoControlCumplimiento.Transaccion,
+            tipoControl.Valor,
+            momento.Valor,
             fila.Expresion,
-            severidad.EsExito ? severidad.Valor : SeveridadReglaCumplimiento.Bloqueo);
+            severidad.Valor);
     }
 
     private sealed class FilaRegla

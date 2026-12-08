@@ -209,8 +209,15 @@ public sealed class PlanificadorProcesos(
                 ct).ConfigureAwait(false);
             if (!ejecucion.YaCompletada)
             {
-                await registro.MarcarFechaOperativaEnCierre(txIni, fechaNegocio, ejecucion.EjecucionId, ct)
+                var marcada = await registro.MarcarFechaOperativaEnCierre(txIni, fechaNegocio, ejecucion.EjecucionId, ct)
                     .ConfigureAwait(false);
+                if (!marcada)
+                {
+                    await txIni.Deshacer(ct).ConfigureAwait(false);
+                    return Error.Funcional(
+                        "E-REG-FECHA-NO-ABIERTA",
+                        $"La fecha operativa {fechaNegocio:yyyy-MM-dd} no se encuentra abierta para ejecutar el cierre diario.");
+                }
             }
 
             var conf = await txIni.Confirmar(ct).ConfigureAwait(false);

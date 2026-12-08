@@ -405,30 +405,6 @@ public sealed class SolicitudDerechoDatos
     private static DateOnly SumarDiasTermino(
         DateOnly fechaInicio,
         int diasTermino,
-        IReadOnlyCollection<DateOnly>? feriadosVigentes)
-    {
-        var feriados = feriadosVigentes is { Count: > 0 }
-            ? new HashSet<DateOnly>(feriadosVigentes)
-            : [];
-
-        var actual = fechaInicio;
-        var contados = 0;
-        while (contados < diasTermino)
-        {
-            actual = actual.AddDays(1);
-            if (actual.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
-            {
-                continue;
-            }
-
-            if (feriados.Contains(actual))
-            {
-                continue;
-            }
-
-            contados++;
-        }
-
-        return actual;
-    }
+        IReadOnlyCollection<DateOnly>? feriadosVigentes) =>
+        CalendarioHabil.SumarDiasTermino(fechaInicio, diasTermino, feriadosVigentes).Valor;
 }

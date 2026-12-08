@@ -206,7 +206,7 @@ public sealed class CuentaInstitucional
                 totalLibros += linea.MontoConSigno;
             }
 
-            if (totalLibros.Abs() != mov.Valor)
+            if (totalLibros != mov.ValorConSigno)
             {
                 partidas.Add(new PartidaConciliatoria(
                     mov.MovBancoId,
@@ -214,7 +214,7 @@ public sealed class CuentaInstitucional
                     asientos[0].AsientoId,
                     mov.Tipo,
                     mov.Fecha,
-                    (mov.Valor - totalLibros.Abs()).Abs(),
+                    (mov.ValorConSigno - totalLibros).Abs(),
                     mov.Referencia,
                     PartidaConciliatoria.CategoriaDiferenciaValor,
                     "Diferencia entre el valor del extracto bancario y el asiento contable aprobado."));

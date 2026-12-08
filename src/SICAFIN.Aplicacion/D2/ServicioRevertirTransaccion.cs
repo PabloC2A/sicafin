@@ -23,7 +23,8 @@ public sealed record RevertirTransaccionComando(
     string Motivo,
     Guid? TurnoId = null,
     Guid? SolicitudAprobacionId = null,
-    Guid? CargoSocioId = null);
+    Guid? CargoSocioId = null,
+    bool SolicitarDobleFirma = false);
 
 /// <summary>Comprobante persistido de una transacción revertida (<c>CU-D2.2 / SCRUM-51</c>).</summary>
 public sealed record TransaccionRevertidaDto(
@@ -44,7 +45,8 @@ public sealed record TransaccionRevertidaDto(
     Guid? TurnoId,
     Guid? AprobadoPor,
     Guid? SolicitudAprobacionId,
-    string HuellaIntencion);
+    string HuellaIntencion,
+    bool PendienteAprobacion = false);
 
 /// <summary>
 /// Caso de uso <c>CU-D2.2 Revertir transacción</c> (<c>SD-D2.2</c>, <c>SCRUM-51</c>):
@@ -296,6 +298,54 @@ public sealed class ServicioRevertirTransaccion
         Guid? aprobadorEfectivo = null;
         if (requiereDobleFirma && comando.SolicitudAprobacionId is null)
         {
+            if (comando.SolicitarDobleFirma)
+            {
+                var intencionId = Guid.CreateVersion7();
+                var nuevaSolicitudId = Guid.CreateVersion7();
+                var cargaJson = JsonSerializer.Serialize(new
+                {
+                    comando.TransaccionOriginalId,
+                    Motivo = motivoLimpio,
+                    comando.TurnoId,
+                    comando.CargoSocioId,
+                });
+
+                await _repositorio.RegistrarIntencionYSolicitudAprobacion(
+                    tx,
+                    intencionId,
+                    comando.ComandoId.ToString("D"),
+                    OperacionRevertirTransaccion,
+                    cargaJson,
+                    huella,
+                    nuevaSolicitudId,
+                    actorId,
+                    _reloj.GetUtcNow(),
+                    ct).ConfigureAwait(false);
+
+                var dtoPendiente = new TransaccionRevertidaDto(
+                    TransaccionOriginalId: original.TransaccionId,
+                    TransaccionReversoId: Guid.Empty,
+                    ComprobanteReverso: string.Empty,
+                    AsientoReversoId: Guid.Empty,
+                    NumeroAsientoReverso: string.Empty,
+                    CodigoTipo: original.CodigoTipo,
+                    ValorCentavos: original.ValorCentavos,
+                    FechaContable: fecha,
+                    TipoCompensacion: "PENDIENTE_APROBACION",
+                    MovimientosAhorroCompensados: 0,
+                    CuotasRestauradas: 0,
+                    CreditoRestauradoId: null,
+                    EstadoCreditoResultante: null,
+                    CargoRestauradoId: null,
+                    TurnoId: turnoEfectivoId,
+                    AprobadoPor: null,
+                    SolicitudAprobacionId: nuevaSolicitudId,
+                    HuellaIntencion: huella,
+                    PendienteAprobacion: true);
+
+                return new SalidaComando<TransaccionRevertidaDto>(nuevaSolicitudId.ToString("D"), dtoPendiente);
+            }
+
             return Error.Funcional(
                 CodigosError.Tes013,
                 "La operación exige doble firma mediante una solicitud de aprobación aprobada por otro supervisor (R-03).");
