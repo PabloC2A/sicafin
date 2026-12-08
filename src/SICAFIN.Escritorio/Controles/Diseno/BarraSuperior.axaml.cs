@@ -82,12 +82,14 @@ public sealed partial class BarraSuperior : UserControl
         {
             LimpiarMenu("MenuInstitucion");
             LimpiarMenu("MenuContabilidad");
+            LimpiarMenu("MenuReportes");
             LimpiarMenu("MenuAdministracion");
             return;
         }
 
         PoblarMenuInstitucion(_modelo);
         PoblarMenuContabilidad(_modelo);
+        PoblarMenuReportes(_modelo);
         PoblarMenuAdministracion(_modelo);
     }
 
@@ -118,9 +120,33 @@ public sealed partial class BarraSuperior : UserControl
         }
 
         flyout.Items.Clear();
-        if (modelo.PantallasMenuContabilidad is [var pantalla])
+        PoblarRamas(flyout, "Contabilidad", modelo);
+    }
+
+    private void PoblarMenuReportes(MainWindowViewModel modelo)
+    {
+        if (this.FindControl<Button>("MenuReportes")?.Flyout is not MenuFlyout flyout)
         {
-            flyout.Items.Add(CrearElementoPantalla(pantalla, modelo));
+            return;
+        }
+
+        flyout.Items.Clear();
+        var accesos = modelo.ObtenerAccesosSeccion("Reportes");
+        if (accesos.Count == 0)
+        {
+            return;
+        }
+
+        flyout.Items.Add(new MenuItem
+        {
+            Header = EtiquetaMenu("Ver Reportes", MaterialIconKind.ViewDashboardOutline),
+            Command = modelo.AbrirSeccionCommand,
+            CommandParameter = "Reportes",
+        });
+        flyout.Items.Add(new Separator());
+        foreach (var acceso in accesos)
+        {
+            flyout.Items.Add(CrearRama(acceso, modelo));
         }
     }
 
@@ -171,20 +197,4 @@ public sealed partial class BarraSuperior : UserControl
 
     private static EtiquetaIcono EtiquetaMenu(string titulo, MaterialIconKind icono) =>
         new() { Texto = titulo, Icono = icono, TamanoIcono = 18, Separacion = 10, Negrita = false };
-
-    private static MenuItem CrearElementoPantalla(
-        IPantalla pantalla, MainWindowViewModel modelo, string? titulo = null, MaterialIconKind? icono = null) =>
-        new()
-        {
-            Header = new EtiquetaIcono
-            {
-                Icono = icono ?? new AccesoSeccion(pantalla.Titulo, pantalla).Icono,
-                Texto = titulo ?? pantalla.Titulo,
-                TamanoIcono = 18,
-                Separacion = 10,
-                Negrita = false,
-            },
-            Command = modelo.AbrirPantallaCommand,
-            CommandParameter = pantalla,
-        };
 }

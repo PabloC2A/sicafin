@@ -2,8 +2,21 @@
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Vista de búsqueda de personas y edición de contactos.</summary>
+/// <summary>Vista de búsqueda de personas, contactos y ciclo de vida del socio.</summary>
 public sealed partial class PantallaSocios : UserControl
 {
-    public PantallaSocios() => InitializeComponent();
+    public PantallaSocios()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is PantallaSociosViewModel modelo)
+            {
+                modelo.ConectarSelectoresCicloSocio(
+                    SelectorArchivosAvalonia.CrearPara(this, "Seleccione la solicitud firmada de admisión"),
+                    SelectorArchivosAvalonia.CrearPara(this, "Seleccione la evidencia de vínculo común"),
+                    SelectorArchivosAvalonia.CrearPara(this, "Seleccione el respaldo de baja del socio"));
+            }
+        };
+    }
 }

@@ -57,7 +57,7 @@ public sealed class CarcasaPrincipalPruebas
             using var socios = new PantallaSociosViewModel(canal);
             using var consentimiento = new PantallaConsentimientoViewModel(canal);
 
-            Comprobar(new PantallaSocios { DataContext = socios }, "Personas y contactos", 2);
+            Comprobar(new PantallaSocios { DataContext = socios }, "Personas y contactos", 6);
             Comprobar(new PantallaConsentimiento { DataContext = consentimiento }, "Consentimiento de datos", 3);
             return true;
 

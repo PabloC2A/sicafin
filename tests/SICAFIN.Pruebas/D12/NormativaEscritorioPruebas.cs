@@ -139,7 +139,7 @@ public sealed class NormativaEscritorioPruebas
                 Assert.Contains("Activo", Textos(ventana));
                 Assert.Contains("USD 15,00", Textos(ventana));
                 Assert.Contains("USD 5,01", Textos(ventana));
-                Assert.Contains("4,0123 % · 2026-11-28 a 2026-12-31", Textos(ventana));
+                Assert.Contains("4,0123 % · 28/11/2026 a 31/12/2026", Textos(ventana));
 
                 filtro.IsChecked = true;
                 transporte.Salida = "vacio";

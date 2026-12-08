@@ -9,6 +9,7 @@ using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D8;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -227,6 +228,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         SeccionActiva = SeccionContable.Cuenta;
         _generacion++;
         Cancelar();
+        ReiniciarConsultasContables();
     }
     /// <inheritdoc />
     protected override void LimpiarFormulario()
@@ -349,10 +351,13 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         Errores = [];
         RegistrosId = [];
         EvidenciaAprobacion = null;
-        return EjecutarEscrituraPersonalizadaAsync(operacion,
+        _planModificadoPendienteReconsulta = false;
+        return EjecutarYReconsultarContabilidadAsync(
+            operacion,
+            tabla,
             (id, token) => EnviarAsync(captura = new Captura(id, operacion, tabla, mantener, cargar), token),
             (id, reenviar, token) => ConsultarAsync(captura!, reenviar, token),
-            (resultado, token) => { Procesar(resultado); return Task.CompletedTask; }, ct);
+            ct);
     }
     private async Task<ContabilidadRespuesta> EnviarAsync(Captura c, CancellationToken ct)
     {
@@ -435,7 +440,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         Errores = respuesta.ErroresFila.Select(e => new FilaErrorContable(e.Fila, e.Error?.Codigo ?? "", e.Error?.Mensaje ?? "")).ToArray();
         RegistrosId = respuesta.RegistrosId.ToArray();
         EvidenciaAprobacion = string.IsNullOrWhiteSpace(respuesta.ResolucionId) && string.IsNullOrWhiteSpace(respuesta.ActaId) && string.IsNullOrWhiteSpace(respuesta.FechaAprobacion)
-            ? null : $"Resolución: {respuesta.ResolucionId} · Acta: {respuesta.ActaId} · Fecha: {respuesta.FechaAprobacion}";
+            ? null : $"Resolución: {respuesta.ResolucionId} · Acta: {respuesta.ActaId} · Fecha: {FechaVisible.Formatear(respuesta.FechaAprobacion)}";
         if (respuesta.Error is { } error)
         {
             Mostrar(error.Codigo, error.Mensaje);
@@ -448,6 +453,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         else if (RegistrosId.Count > 0)
         {
             PublicarAviso(TipoNotificacion.Exito, "Operación registrada.");
+            _planModificadoPendienteReconsulta = true;
         }
         else
         {
@@ -560,6 +566,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     {
         _generacion++;
         Cancelar();
+        CancelarConsultasContables();
         _csv = null;
     }
     private sealed record ResultadoConfirmado(Guid[]? RegistrosId, AprobacionConfirmada? Aprobacion);

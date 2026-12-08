@@ -128,7 +128,7 @@ public sealed class SeguridadEscritorioPruebas
                 var encabezadoUsuarios = Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<EncabezadoPagina>());
                 Assert.Equal("Usuarios del sistema", encabezadoUsuarios.Titulo);
                 Assert.Contains(vistaUsuarios.GetLogicalDescendants().OfType<TextBlock>(),
-                    texto => texto.Text == "Cuentas creadas en esta sesión");
+                    texto => texto.Text == "Cuentas de usuario");
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<BarraFiltros>());
                 var tablaUsuarios = Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<TablaEstandar>());
@@ -150,7 +150,7 @@ public sealed class SeguridadEscritorioPruebas
                 var encabezadoRol = Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<EncabezadoPagina>());
                 Assert.Equal("Roles y permisos", encabezadoRol.Titulo);
                 Assert.Contains(vistaCrearRol.GetLogicalDescendants().OfType<TextBlock>(),
-                    texto => texto.Text == "Perfiles creados en esta sesión");
+                    texto => texto.Text == "Perfiles registrados");
                 Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
                 Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<EstadoVacio>());
@@ -167,7 +167,7 @@ public sealed class SeguridadEscritorioPruebas
                 var encabezadoSuplencia = Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<EncabezadoPagina>());
                 Assert.Equal("Suplencia de cumplimiento", encabezadoSuplencia.Titulo);
                 Assert.Contains(vistaSuplencia.GetLogicalDescendants().OfType<TextBlock>(),
-                    texto => texto.Text == "Suplencias registradas en esta sesión");
+                    texto => texto.Text == "Suplencias registradas");
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<TablaEstandar>());
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<EstadoVacio>());
@@ -404,18 +404,34 @@ public sealed class SeguridadEscritorioPruebas
 
                 var menuInstitucion = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuInstitucion"));
                 var gruposInstitucion = Assert.IsType<MenuFlyout>(menuInstitucion.Flyout).Items.OfType<MenuItem>().ToArray();
-                Assert.Equal(["Socios", "Gobierno"],
+                Assert.Equal(
+                    ["Socios", "Créditos", "Ahorros", "Caja y ventanilla", "Gobierno", "Cumplimiento", "Privacidad y seguridad", "Auditoría interna"],
                     gruposInstitucion.Select(item => Assert.IsType<EtiquetaIcono>(item.Header).Texto));
                 void AbrirPortada(MenuItem grupo, string titulo) =>
                     AbrirMenu(grupo.Items.Count == 0 ? grupo : Assert.Single(grupo.Items.OfType<MenuItem>(),
                         item => item.Header is EtiquetaIcono icono && icono.Texto == $"Ver {titulo}"));
 
-                AbrirPortada(gruposInstitucion[1], "Gobierno");
+                AbrirPortada(gruposInstitucion[4], "Gobierno");
                 Assert.Contains(modelo.SeccionAbierta!.Accesos, a => a.Titulo == "Adoptar resolución");
+                AbrirPortada(gruposInstitucion[1], "Créditos");
+                Assert.Equal(
+                    [
+                        "Solicitud y expediente",
+                        "Comité, concesión y desembolso",
+                        "Garantías y garantes",
+                        "Cobranza, diferimiento y precancelación",
+                    ],
+                    modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
+                AbrirPortada(gruposInstitucion[2], "Ahorros");
+                Assert.Equal(["Apertura de cuenta de ahorro", "Bloqueos y medidas sobre cuentas", "Depósitos, retiros y transferencias"],
+                    modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
+                AbrirPortada(gruposInstitucion[3], "Caja y ventanilla");
+                Assert.Equal(["Turnos y arqueo", "Cobros de cuotas y cargos", "Movimientos con bóveda", "Supervisión de caja"],
+                    modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
                 Assert.Contains(gruposInstitucion[0].Items.OfType<MenuItem>(),
                     item => item.Header is EtiquetaIcono { Texto: "Personas y contactos" });
                 AbrirPortada(gruposInstitucion[0], "Socios");
-                Assert.Equal(["Personas y contactos", "Consentimiento de datos"],
+                Assert.Equal(["Personas y contactos", "Consentimiento de datos", "Empleados y proveedores"],
                     modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
                 AbrirTarjeta("Personas y contactos");
                 Assert.IsType<PantallaSociosViewModel>(modelo.PantallaActiva);
@@ -436,11 +452,25 @@ public sealed class SeguridadEscritorioPruebas
 
 
                 var menuContable = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuContabilidad"));
-                var accesoContable = Assert.Single(Assert.IsType<MenuFlyout>(menuContable.Flyout).Items.OfType<MenuItem>());
-                Assert.Equal("Cuentas contables", Assert.IsType<EtiquetaIcono>(accesoContable.Header).Texto);
-                Assert.Empty(accesoContable.Items);
+                var menuReportes = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuReportes"));
+                Assert.True(menuReportes.IsVisible);
+                var gruposContabilidad = Assert.IsType<MenuFlyout>(menuContable.Flyout).Items.OfType<MenuItem>().ToArray();
+                Assert.Equal(["Registro y cierre", "Tesorería", "Riesgo de cartera"],
+                    gruposContabilidad.Select(item => Assert.IsType<EtiquetaIcono>(item.Header).Texto));
+
+                var opcionesReportes = Assert.IsType<MenuFlyout>(menuReportes.Flyout).Items.OfType<MenuItem>().ToArray();
+                Assert.Equal(["Ver Reportes", "Reportes contables y exportación", "Estados financieros y firmas", "Estructuras de reporte y envíos", "Créditos atrasados"],
+                    opcionesReportes.Select(item => Assert.IsType<EtiquetaIcono>(item.Header).Texto));
+                opcionesReportes[0].Command!.Execute(opcionesReportes[0].CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("Inicio › Reportes", modelo.SeccionAbierta?.Ruta);
+                Assert.True(modelo.EsModuloReportes);
+                Assert.False(modelo.EsModuloContabilidad);
+
+                AbrirPortada(gruposContabilidad[0], "Registro y cierre");
+                Assert.Contains(modelo.SeccionAbierta!.Accesos, a => a.Titulo == "Cuentas contables");
                 var contabilidad = Assert.Single(pantallas.OfType<PantallaContabilidadViewModel>());
-                accesoContable.Command!.Execute(accesoContable.CommandParameter);
+                AbrirTarjeta("Cuentas contables");
                 Dispatcher.UIThread.RunJobs();
                 var selectorContable = Assert.Single(ventana.GetVisualDescendants().OfType<TabControl>(),
                     p => p.Name == "SeccionesCuentasContables");
@@ -464,8 +494,9 @@ public sealed class SeguridadEscritorioPruebas
                 }
 
                 modelo.PantallaActiva = usuariosVm;
-                modelo.Pantallas = pantallas.Where(p => !ReferenceEquals(p, contabilidad)).ToArray();
-                accesoContable.Command!.Execute(accesoContable.CommandParameter);
+                var sinContabilidad = pantallas.Where(p => !modelo.PantallasMenuContabilidad.Contains(p)).ToArray();
+                modelo.Pantallas = sinContabilidad;
+                gruposContabilidad[0].Items.OfType<MenuItem>().First().Command!.Execute(gruposContabilidad[0].Items.OfType<MenuItem>().First().CommandParameter);
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(menuContable.IsVisible);
                 Assert.Same(usuariosVm, modelo.PantallaActiva);

@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaOrdenesTesoreria"
+             x:DataType="pan:PantallaOrdenesTesoreriaViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Órdenes de ingreso y pago"
+                               RutaNavegacion="Inicio › Contabilidad › Tesorería › Órdenes de ingreso y pago"
+                               Subtitulo="Registra egresos e ingresos administrativos en ventanilla con doble firma y licitud de fondos cuando corresponda.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <TabControl SelectedIndex="{Binding IndicePestana}">
+        <TabItem Header="Orden de pago" IsVisible="{Binding PuedeOrdenPago}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar orden de pago en ventanilla" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del turno de caja" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoPagoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Monto a pagar (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding MontoPagoTexto}" PlaceholderText="0.00" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID persona beneficiario (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PersonaBeneficiarioId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID proveedor (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ProveedorPagoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Nombre del beneficiario" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding BeneficiarioNombre}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Código cuenta contable (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CodigoCuentaPago}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DocumentoSoportePago}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudAprobacionPagoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID aprobador (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AprobadoPorPago}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBox Text="{Binding ConceptoPago}" PlaceholderText="Concepto del pago" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar orden de pago"
+                        Command="{Binding RegistrarOrdenPagoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenOrdenPago}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenOrdenPago, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Orden de ingreso" IsVisible="{Binding PuedeOrdenIngreso}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar orden de ingreso en ventanilla" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del turno de caja" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoIngresoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Monto recibido (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding MontoIngresoTexto}" PlaceholderText="0.00" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID persona que entrega (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PersonaEntregaId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID socio (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SocioIngresoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Nombre de quien entrega" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding QuienEntregaNombre}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Código cuenta contable (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CodigoCuentaIngreso}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DocumentoSoporteIngreso}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudAprobacionIngresoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID aprobador (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AprobadoPorIngreso}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding BeneficiarioFinalLicitud}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Origen y destino de fondos (licitud)" Classes="etiqueta-campo" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                      <TextBox Text="{Binding OrigenFondosLicitud}" PlaceholderText="Origen" />
+                      <TextBox Grid.Column="1" Text="{Binding DestinoFondosLicitud}" PlaceholderText="Destino" />
+                    </Grid>
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Forma y archivo licitud (UUID opcional)" Classes="etiqueta-campo" />
+                    <Grid ColumnDefinitions="150,*" ColumnSpacing="8">
+                      <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch" />
+                      <TextBox Grid.Column="1" Text="{Binding ArchivoLicitudId}" PlaceholderText="UUID archivo" />
+                    </Grid>
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBox Text="{Binding ConceptoIngreso}" PlaceholderText="Concepto del ingreso" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar orden de ingreso"
+                        Command="{Binding RegistrarOrdenIngresoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenOrdenIngreso}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenOrdenIngreso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

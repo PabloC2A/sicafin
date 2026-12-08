@@ -73,7 +73,7 @@ public sealed partial class PantallaCargarCatalogoViewModel(CanalServicio canal)
         if (solicitud.EnteCodigo.Length == 0 || solicitud.EnteNombre.Length == 0 || solicitud.Numero.Length == 0
             || solicitud.Nombre.Length == 0 || solicitud.VersionFuente.Length == 0 || !EsFecha(solicitud.VigenteDesde))
         {
-            PublicarAviso(TipoNotificacion.Error, "Complete los datos del catálogo. La vigencia usa el formato AAAA-MM-DD.");
+            PublicarAviso(TipoNotificacion.Error, "Complete los datos del catálogo. La vigencia usa el formato DD/MM/AAAA.");
             return Task.CompletedTask;
         }
 
@@ -87,7 +87,7 @@ public sealed partial class PantallaCargarCatalogoViewModel(CanalServicio canal)
                 string.Equals(fila[0], solicitud.ListaVerificacion, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(fila[1], solicitud.ValorVerificacion, StringComparison.OrdinalIgnoreCase)))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique una lista y un código interno incluidos en la carga e indique la fecha del hecho (AAAA-MM-DD).");
+            PublicarAviso(TipoNotificacion.Error, "Verifique una lista y un código interno incluidos en la carga e indique la fecha del hecho (DD/MM/AAAA).");
             return Task.CompletedTask;
         }
 
