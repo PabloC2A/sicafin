@@ -38,8 +38,8 @@
   </ItemGroup>
 
   <ItemGroup Label="Escritorio (solo marco MIT gratuito)">
-    <PackageVersion Include="Avalonia" Version="12.2.0" />
-    <PackageVersion Include="Avalonia.Desktop" Version="12.2.0" />
+    <PackageVersion Include="Avalonia" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.0" />
     <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
     <PackageVersion Include="Material.Icons.Avalonia" Version="3.0.2" />
