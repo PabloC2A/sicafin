@@ -393,15 +393,46 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var grpc = ActivatorUtilities.CreateInstance<SeguridadYAdministracionGrpc>(alcance.ServiceProvider);
         var contexto = CrearContextoGrpc(ct, alcance.ServiceProvider);
 
+        var solicitudUsuarios = Contrato(
+            "D13.ConsultarUsuariosSolicitud",
+            ("filtro_texto", "lucia"),
+            ("estado", "ACTIVO"),
+            ("solo_vigentes", true));
+        using var sesionLectura = SesionActual.Establecer(Guid.Parse(usuarioId), "lucia.mendoza", sesionUsuarioId, []);
+        var denegado = await InvocarGrpcAsync(
+            grpc, nameof(SeguridadYAdministracionGrpc.ConsultarUsuarios), solicitudUsuarios, contexto);
+        Assert.False(Leer<bool>(denegado, "exito"));
+        Assert.Empty(Lista(denegado, "usuarios"));
+        Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(denegado, "error")!, "codigo"));
+
+        var solicitudRoles = Contrato("D13.ConsultarRolesSolicitud", ("filtro_texto", "AUXILIAR_CUMPLIMIENTO"));
+        var rolesDenegados = await InvocarGrpcAsync(
+            grpc, nameof(SeguridadYAdministracionGrpc.ConsultarRoles), solicitudRoles, contexto);
+        Assert.False(Leer<bool>(rolesDenegados, "exito"));
+        Assert.Empty(Lista(rolesDenegados, "roles"));
+        Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(rolesDenegados, "error")!, "codigo"));
+
+        using (SesionActual.Establecer(Guid.CreateVersion7(), "auditor.lectura", Guid.CreateVersion7(), ["AUDITOR"]))
+        {
+            var suplenciasDenegadas = await InvocarGrpcAsync(
+                grpc,
+                nameof(SeguridadYAdministracionGrpc.ConsultarSuplencias),
+                Contrato("D13.ConsultarSuplenciasSolicitud"),
+                contexto);
+            Assert.False(Leer<bool>(suplenciasDenegadas, "exito"));
+            Assert.Empty(Lista(suplenciasDenegadas, "suplencias"));
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(suplenciasDenegadas, "error")!, "codigo"));
+        }
+
+        EstablecerSesionSistema(conexion, () =>
+            conexion.Execute(
+                """
+                INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+                VALUES (@rolRepLegalId, 'd13.administrar_usuarios_y_roles', 0);
+                """,
+                new { rolRepLegalId }));
         var respUsuarios = await InvocarGrpcAsync(
-            grpc,
-            nameof(SeguridadYAdministracionGrpc.ConsultarUsuarios),
-            Contrato(
-                "D13.ConsultarUsuariosSolicitud",
-                ("filtro_texto", "lucia"),
-                ("estado", "ACTIVO"),
-                ("solo_vigentes", true)),
-            contexto);
+            grpc, nameof(SeguridadYAdministracionGrpc.ConsultarUsuarios), solicitudUsuarios, contexto);
 
         Assert.True(Leer<bool>(respUsuarios, "exito"));
         var usuario = Assert.Single(Lista(respUsuarios, "usuarios"));
@@ -416,7 +447,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var respRoles = await InvocarGrpcAsync(
             grpc,
             nameof(SeguridadYAdministracionGrpc.ConsultarRoles),
-            Contrato("D13.ConsultarRolesSolicitud", ("filtro_texto", "AUXILIAR_CUMPLIMIENTO")),
+            solicitudRoles,
             contexto);
 
         Assert.True(Leer<bool>(respRoles, "exito"));

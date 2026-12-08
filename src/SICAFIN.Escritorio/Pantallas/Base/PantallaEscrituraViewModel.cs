@@ -1,15 +1,18 @@
 ﻿using System.Globalization;
+using System.Windows.Input;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Coordina la captura y la verificación de las operaciones de escritura del escritorio.</summary>
-public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDisposable
+public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPantallaConFormularioFlotante, IDisposable
 {
     private Operacion? _operacion;
     private string? _mensaje;
@@ -17,6 +20,10 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     private Guid? _usuarioId;
     private int _versionSesion;
     private int _liberado;
+    private int _generacionConsulta;
+    private bool _consultando;
+    private CancellationTokenSource? _cancelacionArchivo;
+    private int _generacionArchivo;
     private Func<Guid, CancellationToken, Task>? _verificarPersonalizado;
 
     /// <summary>Inicializa el formulario con el canal compartido.</summary>
@@ -33,6 +40,9 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
 
     /// <summary>Identificador del usuario autenticado en el escritorio.</summary>
     protected Guid? UsuarioActualId => _usuarioId;
+
+    /// <summary>Generación vigente de consultas para descartar respuestas de sesiones previas.</summary>
+    protected int GeneracionConsultaActual => _generacionConsulta;
 
     /// <summary>Rol adicional requerido para abrir la pantalla desde el menú.</summary>
     internal virtual string? RolRequerido => null;
@@ -69,8 +79,42 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
 
     /// <summary>Indica que se está enviando o verificando.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PuedeEditar))]
+    [NotifyPropertyChangedFor(nameof(PuedeEditar), nameof(PuedeMostrarEstadoVacioConsulta))]
     public partial bool Ocupado { get; protected set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeMostrarEstadoVacioConsulta))]
+    private partial bool ConsultaFallida { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MensajeSinFilasConsulta))]
+    private partial bool ConsultaRealizada { get; set; }
+
+    /// <inheritdoc />
+    [ObservableProperty]
+    public partial bool MostrarFormularioFlotante { get; private set; }
+
+    /// <inheritdoc />
+    [ObservableProperty]
+    public partial bool FormularioFlotanteEsLateral { get; private set; }
+
+    /// <inheritdoc />
+    [ObservableProperty]
+    public partial double AnchoFormularioFlotante { get; private set; } = 620;
+
+    /// <inheritdoc />
+    [ObservableProperty]
+    public partial object? ModeloFormularioFlotante { get; private set; }
+
+    ICommand IPantallaConFormularioFlotante.CerrarFormularioFlotanteCommand => CerrarFormularioFlotanteCommand;
+
+    /// <summary>El mensaje de lista vacía no se muestra durante una consulta ni sobre su error.</summary>
+    public bool PuedeMostrarEstadoVacioConsulta => !Ocupado && !ConsultaFallida;
+
+    /// <summary>Distingue la primera búsqueda de una consulta sin coincidencias.</summary>
+    public string MensajeSinFilasConsulta => ConsultaRealizada
+        ? "No hay registros que coincidan con la búsqueda."
+        : "Pulse Buscar para consultar los registros.";
 
     /// <summary>Indica si el canal permite nuevas capturas.</summary>
     [ObservableProperty]
@@ -85,12 +129,52 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
 
     internal void CambiarUsuario(Guid? usuarioId)
     {
+        CancelarCargaArchivoActiva();
+        MostrarFormularioFlotante = false;
+        ModeloFormularioFlotante = null;
         AlCambiarUsuario();
         _usuarioId = usuarioId;
         _versionSesion++;
         Mensaje = null;
         LimpiarFormulario();
         ActualizarEstado();
+    }
+
+    /// <summary>Abre un diálogo modal centrado en la carcasa para formularios breves.</summary>
+    protected void AbrirModalFlotante(object modelo, double anchoPreferido = 620)
+    {
+        ArgumentNullException.ThrowIfNull(modelo);
+        Mensaje = null;
+        FormularioFlotanteEsLateral = false;
+        AnchoFormularioFlotante = anchoPreferido;
+        ModeloFormularioFlotante = modelo;
+        MostrarFormularioFlotante = true;
+    }
+
+    /// <summary>Abre un panel lateral derecho en la carcasa para formularios extensos.</summary>
+    protected void AbrirDrawerFlotante(object modelo)
+    {
+        ArgumentNullException.ThrowIfNull(modelo);
+        Mensaje = null;
+        FormularioFlotanteEsLateral = true;
+        ModeloFormularioFlotante = modelo;
+        MostrarFormularioFlotante = true;
+    }
+
+    /// <summary>Cierra el formulario flotante tras confirmar una operación exitosa (habilita la notificación flotante).</summary>
+    protected void CerrarFormularioFlotanteAlExito()
+    {
+        MostrarFormularioFlotante = false;
+        ModeloFormularioFlotante = null;
+    }
+
+    [RelayCommand]
+    private void CerrarFormularioFlotante()
+    {
+        if (!Ocupado)
+        {
+            CerrarFormularioFlotanteAlExito();
+        }
     }
 
     /// <summary>Descarta autorizaciones asociadas a la sesión anterior.</summary>
@@ -224,6 +308,250 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
         }
     }
 
+    /// <summary>Ejecuta una consulta gRPC controlando concurrencia, cancelación y errores de sesión.</summary>
+    protected async Task EjecutarConsultaAsync<TRespuesta>(
+        Func<bool> puedeConsultar,
+        Func<CancellationToken, Task<TRespuesta>> invocar,
+        Func<TRespuesta, bool> esExito,
+        Func<TRespuesta, Error?> obtenerError,
+        Action<TRespuesta> alRecibir,
+        Action limpiarEnAccesoDenegado,
+        Func<bool> tieneResultadosPrevios,
+        string mensajeErrorPorDefecto,
+        CancellationToken ct,
+        string? mensajeConfirmacionPrevio = null)
+        where TRespuesta : class
+    {
+        if (!puedeConsultar() || Volatile.Read(ref _liberado) != 0)
+        {
+            return;
+        }
+
+        var generacion = _generacionConsulta;
+        _consultando = true;
+        Ocupado = true;
+        ConsultaFallida = false;
+        Mensaje = mensajeConfirmacionPrevio;
+        try
+        {
+            var respuesta = await invocar(ct);
+            if (ct.IsCancellationRequested || generacion != _generacionConsulta || Volatile.Read(ref _liberado) != 0)
+            {
+                return;
+            }
+
+            var error = obtenerError(respuesta);
+            if (!esExito(respuesta) || error is not null)
+            {
+                NotificarFalloConsulta(
+                    error?.Codigo,
+                    error?.Mensaje,
+                    accesoDenegado: false,
+                    limpiarEnAccesoDenegado,
+                    tieneResultadosPrevios,
+                    mensajeErrorPorDefecto,
+                    mensajeConfirmacionPrevio);
+                return;
+            }
+
+            alRecibir(respuesta);
+            ConsultaRealizada = true;
+        }
+        catch (RpcException error)
+        {
+            if (!ct.IsCancellationRequested && generacion == _generacionConsulta && Volatile.Read(ref _liberado) == 0)
+            {
+                var accesoDenegado = error.StatusCode is StatusCode.PermissionDenied or StatusCode.Unauthenticated;
+                NotificarFalloConsulta(
+                    error.Trailers.GetValue("codigo-error"),
+                    null,
+                    accesoDenegado,
+                    limpiarEnAccesoDenegado,
+                    tieneResultadosPrevios,
+                    mensajeErrorPorDefecto,
+                    mensajeConfirmacionPrevio);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Se descarta la consulta cancelada por cambio de sesión o liberación de pantalla.
+        }
+        finally
+        {
+            if (generacion == _generacionConsulta && Volatile.Read(ref _liberado) == 0)
+            {
+                _consultando = false;
+                Ocupado = false;
+            }
+        }
+    }
+
+    /// <summary>Invalida y cancela los comandos de consulta activos en la pantalla.</summary>
+    protected void CancelarConsultaActiva(params IAsyncRelayCommand[] comandos)
+    {
+        _generacionConsulta++;
+        ConsultaFallida = false;
+        ConsultaRealizada = false;
+        foreach (var comando in comandos)
+        {
+            comando.Cancel();
+        }
+
+        if (_consultando)
+        {
+            _consultando = false;
+            Ocupado = false;
+        }
+    }
+
+    private void NotificarFalloConsulta(
+        string? codigo,
+        string? mensaje,
+        bool accesoDenegado,
+        Action limpiarEnAccesoDenegado,
+        Func<bool> tieneResultadosPrevios,
+        string mensajeErrorPorDefecto,
+        string? mensajeConfirmacionPrevio)
+    {
+        ConsultaFallida = true;
+        if (accesoDenegado || codigo is "E-SEG-PERMISO-DENEGADO" or "E-SEG-PERMISO" or "E-SEG-SESION")
+        {
+            limpiarEnAccesoDenegado();
+        }
+
+        var detalle = string.IsNullOrWhiteSpace(mensaje) ? mensajeErrorPorDefecto : mensaje;
+        if (tieneResultadosPrevios())
+        {
+            detalle += " Se conservan los resultados anteriores.";
+        }
+
+        if (!string.IsNullOrWhiteSpace(mensajeConfirmacionPrevio))
+        {
+            detalle = $"{mensajeConfirmacionPrevio} {detalle}";
+        }
+
+        PublicarAviso(TipoNotificacion.Error, detalle, codigo);
+        NotificarErrorSesion(codigo);
+    }
+
+    /// <summary>Cancela cualquier lectura digital pendiente para que no aplique sobre la sesión nueva.</summary>
+    protected void CancelarCargaArchivoActiva()
+    {
+        _generacionArchivo++;
+        var cancelacion = _cancelacionArchivo;
+        _cancelacionArchivo = null;
+        if (cancelacion is not null)
+        {
+            cancelacion.Cancel();
+            Ocupado = false;
+        }
+    }
+
+    internal Task CargarArchivoDigitalProtegidoAsync(
+        string nombre,
+        Stream flujo,
+        long limiteBytes,
+        Action<ArchivoDigitalCargado> alCargar,
+        string errorLectura,
+        CancellationToken ct) =>
+        EjecutarCargaArchivoAsync(
+            (generacion, token) => LeerArchivoProtegidoAsync(nombre, flujo, limiteBytes, alCargar, generacion, token),
+            errorLectura,
+            ct);
+
+    internal Task ElegirArchivoDigitalProtegidoAsync(
+        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task>? seleccionar,
+        long limiteBytes,
+        Action<ArchivoDigitalCargado> alCargar,
+        string errorLectura,
+        CancellationToken ct)
+    {
+        if (!PuedeEditar || seleccionar is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return EjecutarCargaArchivoAsync(
+            (generacion, token) => seleccionar(
+                (nombre, flujo, _) => LeerArchivoProtegidoAsync(nombre, flujo, limiteBytes, alCargar, generacion, token),
+                token),
+            errorLectura,
+            ct);
+    }
+
+    private async Task EjecutarCargaArchivoAsync(
+        Func<int, CancellationToken, Task> cargar,
+        string errorLectura,
+        CancellationToken ct)
+    {
+        if (Volatile.Read(ref _liberado) != 0 || ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        CancelarCargaArchivoActiva();
+        var generacion = _generacionArchivo;
+        using var cancelacion = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _cancelacionArchivo = cancelacion;
+        Ocupado = true;
+        try
+        {
+            await cargar(generacion, cancelacion.Token);
+        }
+        catch (OperationCanceledException) when (cancelacion.IsCancellationRequested)
+        {
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+        {
+            if (EsCargaArchivoVigente(generacion, cancelacion.Token))
+            {
+                PublicarAviso(TipoNotificacion.Error, errorLectura);
+            }
+        }
+        finally
+        {
+            if (Volatile.Read(ref _liberado) == 0 && generacion == _generacionArchivo)
+            {
+                _cancelacionArchivo = null;
+                Ocupado = false;
+            }
+        }
+    }
+
+    private async Task LeerArchivoProtegidoAsync(
+        string nombre,
+        Stream flujo,
+        long limiteBytes,
+        Action<ArchivoDigitalCargado> alCargar,
+        int generacion,
+        CancellationToken ct)
+    {
+        if (!EsCargaArchivoVigente(generacion, ct))
+        {
+            return;
+        }
+
+        var lectura = await FormatosOperativos.LeerArchivoDigitalAsync(nombre, flujo, limiteBytes, ct);
+        if (!EsCargaArchivoVigente(generacion, ct))
+        {
+            return;
+        }
+
+        if (lectura.ErrorMensaje is { } err)
+        {
+            PublicarAviso(TipoNotificacion.Error, err);
+            return;
+        }
+
+        if (lectura.Archivo is { } archivo)
+        {
+            alCargar(archivo);
+        }
+    }
+
+    private bool EsCargaArchivoVigente(int generacion, CancellationToken ct) =>
+        Volatile.Read(ref _liberado) == 0 && generacion == _generacionArchivo && !ct.IsCancellationRequested;
+
     /// <summary>Libera recursos propios de la pantalla.</summary>
     protected virtual void AlLiberar()
     {
@@ -344,6 +672,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IDi
     {
         if (Interlocked.Exchange(ref _liberado, 1) == 0)
         {
+            CancelarCargaArchivoActiva();
             AlLiberar();
             _verificarPersonalizado = null;
             Canal.EstadoCambiado -= ActualizarEstado;

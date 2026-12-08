@@ -64,7 +64,7 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
 
         if (!DateOnly.TryParseExact(FechaHecho?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha del hecho en formato AAAA-MM-DD.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha del hecho en formato DD/MM/AAAA.");
             return;
         }
 

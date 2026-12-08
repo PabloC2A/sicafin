@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoRegistrarSeguimientoPlan"
+             x:DataType="pan:FormularioSeguimientoPlan">
+  <dialogos:DialogoFormulario Titulo="Registrar seguimiento de plan"
+                              Subtitulo="Documente el avance observado y la evidencia de soporte."
+                              TextoAceptar="Registrar seguimiento"
+                              ComandoAceptar="{Binding Pantalla.RegistrarSeguimientoCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <form:CampoTexto Etiqueta="UUID del plan *" Texto="{Binding Pantalla.SeguimientoPlanId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Fecha (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaSeguimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Fecha" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="UUID archivo evidencia (opcional)" Texto="{Binding Pantalla.EvidenciaArchivoId}" LongitudMaxima="36" />
+        </diseno:GrillaCamposAdaptativa>
+        <form:CampoTexto Etiqueta="Avance observado *" Texto="{Binding Pantalla.Avance}" Multilinea="True" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaDignatariosYRequisitos"
+             x:DataType="pan:PantallaDignatariosYRequisitosViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Dignatarios y requisitos"
+                               RutaNavegacion="Inicio › Institución › Gobierno › Dignatarios y requisitos"
+                               Subtitulo="Consulta requisitos normativos del dignatario, verifica respaldos, registra posesiones y ceses.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Posesionar dignatario"
+                    Command="{Binding AbrirPosesionarDignatarioCommand}" IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo">
+        <TextBlock Text="El servidor consulta requisitos por UUID de dignatario; todavía no ofrece un listado general de dignatarios."
+                   TextWrapping="Wrap" />
+      </Border>
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding ResumenPosesion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding ResumenPosesion}" TextWrapping="Wrap" />
+      </Border>
+      <TabControl>
+        <TabItem Header="Requisitos del dignatario">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Consultar requisitos por dignatario" Classes="encabezado-tarjeta" />
+                <form:CampoBusqueda TextoBusqueda="{Binding DignatarioConsultaId, Mode=TwoWay}" LongitudMaxima="36"
+                                    MarcadorPosicion="UUID del dignatario"
+                                    MostrarBotonLimpiar="False"
+                                    ComandoBuscar="{Binding ConsultarRequisitosCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenComposicion}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenComposicion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tablas:TablaTexto DataContext="{Binding TablaRequisitos}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Verificar requisito">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Verificación documental de requisito de cargo" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID del dignatario *" Texto="{Binding VerifDignatarioId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="UUID del requisito *" Texto="{Binding RequisitoId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Clasificación del respaldo" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Clasificaciones}" SelectedItem="{Binding Clasificacion}" HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="UUID de política de retención" Texto="{Binding PoliticaRetencionId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Conservar hasta (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding ConservarHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Conservar hasta" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <CheckBox Content="El requisito se cumple" IsChecked="{Binding Cumple}" />
+                <form:CampoTexto Etiqueta="Observación" Texto="{Binding Observacion}" Multilinea="True" LongitudMaxima="1000" />
+                <WrapPanel>
+                  <Button Classes="boton-secundario" Content="Elegir respaldo" Command="{Binding ElegirRespaldoCommand}" Margin="0,0,8,4" />
+                  <Button Classes="boton-secundario" Content="Quitar respaldo" Command="{Binding QuitarRespaldoCommand}" Margin="0,0,0,4"
+                          IsVisible="{Binding NombreRespaldo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </WrapPanel>
+                <SelectableTextBlock Text="{Binding NombreRespaldo}" TextWrapping="Wrap"
+                                     IsVisible="{Binding NombreRespaldo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar verificación"
+                        Command="{Binding VerificarRequisitoCommand}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Cesar dignatario">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Cese de funciones del dignatario" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID del órgano *" Texto="{Binding CeseOrganoId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="UUID del dignatario *" Texto="{Binding CeseDignatarioId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha de cese (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaCese, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de cese" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Motivo del cese *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Motivos}" SelectedItem="{Binding Motivo}" HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="UUID informe de fin (opcional)" Texto="{Binding ArchivoInformeFinId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Aviso salida SEPS (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaAvisoSeps, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Aviso salida SEPS" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="UUID aviso salida SEPS" Texto="{Binding ArchivoAvisoSepsId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Aviso salida UAFE (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaAvisoUafe, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Aviso salida UAFE" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="UUID aviso salida UAFE" Texto="{Binding ArchivoAvisoUafeId}" LongitudMaxima="36" />
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar cese"
+                        Command="{Binding SolicitarCeseCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenCese}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenCese, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

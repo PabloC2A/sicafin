@@ -5,6 +5,7 @@ using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -364,8 +365,8 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         MensajeHistorial = respuesta.HistorialVinculos.Count == 0
             ? "Sin vínculos registrados."
             : string.Join(Environment.NewLine, respuesta.HistorialVinculos.Select(v =>
-                $"{NombreVinculo(v.Tipo)} · {v.EntidadReferencia} · {v.VigenteDesde} a "
-                + (v.VigenteHasta.Length == 0 ? "la actualidad" : v.VigenteHasta)));
+                $"{NombreVinculo(v.Tipo)} · {v.EntidadReferencia} · {FechaVisible.Formatear(v.VigenteDesde)} a "
+                + (v.VigenteHasta.Length == 0 ? "la actualidad" : FechaVisible.Formatear(v.VigenteHasta))));
         Consultado = Configurada = true;
         if (oficina is null || vinculo is null)
         {

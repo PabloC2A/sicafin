@@ -6,29 +6,13 @@
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCargarCatalogo"
              x:DataType="pan:PantallaCargarCatalogoViewModel">
-  <DockPanel>
-    <diseno:EncabezadoPagina DockPanel.Dock="Top" Margin="24,24,24,16"
-                             Titulo="Cargar catálogo externo"
-                             RutaNavegacion="Inicio › Administración › Sistema › Catálogos › Cargar catálogo externo"
-                             Subtitulo="Registre los valores y las homologaciones de una versión del catálogo." />
-    <StackPanel DockPanel.Dock="Bottom" Margin="24,8,24,16" Spacing="8">
-      <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                           IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      <CheckBox x:Name="ConfirmarCarga" IsChecked="{Binding Confirmada, Mode=TwoWay}" IsEnabled="{Binding PuedeEditar}"
-                Content="Revisé los datos y confirmo la carga." />
-      <Button x:Name="EnviarCarga" Classes="boton-primario" HorizontalAlignment="Left"
-              Content="Cargar y verificar" Command="{Binding CargarCommand}">
-        <Button.IsEnabled>
-          <MultiBinding Converter="{x:Static BoolConverters.And}">
-            <Binding Path="Confirmada" />
-            <Binding Path="PuedeEditar" />
-          </MultiBinding>
-        </Button.IsEnabled>
-      </Button>
-    </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,0,24,12" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Cargar catálogo externo"
+                               RutaNavegacion="Inicio › Administración › Sistema › Catálogos › Cargar catálogo externo"
+                               Subtitulo="Registre los valores y las homologaciones de una versión del catálogo." />
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Datos del catálogo" Classes="encabezado-tarjeta" />
@@ -109,6 +93,22 @@
           </StackPanel>
         </Border>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+      <StackPanel Spacing="8">
+        <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                             IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <CheckBox x:Name="ConfirmarCarga" IsChecked="{Binding Confirmada, Mode=TwoWay}" IsEnabled="{Binding PuedeEditar}"
+                  Content="Revisé los datos y confirmo la carga." />
+        <Button x:Name="EnviarCarga" Classes="boton-primario" HorizontalAlignment="Left"
+                Content="Cargar y verificar" Command="{Binding CargarCommand}">
+          <Button.IsEnabled>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="Confirmada" />
+              <Binding Path="PuedeEditar" />
+            </MultiBinding>
+          </Button.IsEnabled>
+        </Button>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

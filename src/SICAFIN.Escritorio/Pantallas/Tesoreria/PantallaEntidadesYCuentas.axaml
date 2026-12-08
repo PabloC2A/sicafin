@@ -1,0 +1,179 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaEntidadesYCuentas"
+             x:DataType="pan:PantallaEntidadesYCuentasViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Entidades financieras y cuentas institucionales"
+                               RutaNavegacion="Inicio › Contabilidad › Tesorería › Entidades financieras y cuentas institucionales"
+                               Subtitulo="Registra entidades del Sistema Financiero Nacional y cuentas bancarias institucionales asociadas al plan de cuentas.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <TabControl SelectedIndex="{Binding IndicePestana}">
+        <TabItem Header="Entidades del SFN">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="banner-informativo">
+              <TextBlock Text="Dependencia de consulta: D9 aún no expone listados de entidades del SFN ni de cuentas institucionales; esta pantalla conserva el historial de la sesión actual."
+                         TextWrapping="Wrap" />
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar o actualizar entidad del SFN" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID de persona jurídica" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PersonaEntidadId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de entidad" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposEntidadSfn}" SelectedItem="{Binding TipoEntidad}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Código de entidad" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CodigoEntidad}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID entidad existente (para actualizar)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding EntidadExistenteId}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar entidad SFN"
+                        Command="{Binding RegistrarOActualizarEntidadSfnCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenEntidad}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenEntidad, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Entidades trabajadas en esta sesión" Classes="encabezado-tarjeta" />
+                <tablas:TablaEstandar AnchoMinimoContenido="680" IsVisible="{Binding !PaginadorEntidades.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="240,120,110,*" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="ENTIDAD ID" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="ACCIÓN" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorEntidades.Elementos}"
+                             SelectedItem="{Binding EntidadSeleccionada, Mode=TwoWay}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaEntidadSfnTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="240,120,110,*" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding EntidadSfnId}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="1" Text="{Binding Tipo}" />
+                              <TextBlock Grid.Column="2" Text="{Binding CodigoEntidad}" />
+                              <TextBlock Grid.Column="3" Text="{Binding Operacion}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorEntidades}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin entidades en esta sesión"
+                                  Mensaje="Registre una entidad del SFN para utilizar su UUID en cuentas o inversiones."
+                                  MostrarAccion="False" IsVisible="{Binding PaginadorEntidades.Vacio}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Cuentas institucionales">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar cuenta bancaria institucional" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID entidad SFN existente" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding EntidadCuentaId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID de cuenta contable vinculada" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CuentaContableId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Número de cuenta" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding NumeroCuenta}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de cuenta" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposCuentaBancaria}" SelectedItem="{Binding TipoCuenta}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBox Text="{Binding FirmasAutorizadas}" PlaceholderText="Firmas autorizadas" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
+                  <TextBox Text="{Binding PersonaNuevaEntidadId}" PlaceholderText="UUID persona nueva entidad (opcional)" />
+                  <ComboBox ItemsSource="{Binding TiposEntidadSfn}" SelectedItem="{Binding TipoNuevaEntidad}" HorizontalAlignment="Stretch" />
+                  <TextBox Text="{Binding CodigoNuevaEntidad}" PlaceholderText="Código nueva entidad (opcional)" />
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar cuenta institucional"
+                        Command="{Binding RegistrarCuentaInstitucionalCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenCuenta}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenCuenta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Cuentas registradas en esta sesión" Classes="encabezado-tarjeta" />
+                <tablas:TablaEstandar AnchoMinimoContenido="700" IsVisible="{Binding !PaginadorCuentas.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="220,140,110,*" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="CUENTA INST. ID" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="NÚMERO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="FIRMAS" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorCuentas.Elementos}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaCuentaInstitucionalTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="220,140,110,*" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding CuentaInstId}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding Numero}" />
+                              <TextBlock Grid.Column="2" Text="{Binding Tipo}" />
+                              <TextBlock Grid.Column="3" Text="{Binding FirmasAutorizadas}" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorCuentas}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin cuentas en esta sesión"
+                                  Mensaje="Registre una cuenta institucional para usar su UUID en movimientos y conciliación bancaria."
+                                  MostrarAccion="False" IsVisible="{Binding PaginadorCuentas.Vacio}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,351 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaComiteYDesembolso"
+             x:DataType="pan:PantallaComiteYDesembolsoViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Comité, concesión y desembolso"
+                               RutaNavegacion="Inicio › Institución › Créditos › Comité, concesión y desembolso"
+                               Subtitulo="Presenta y resuelve solicitudes en comité, formaliza el pagaré con tabla de amortización y ejecuta el desembolso o anulación.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <TabControl SelectedIndex="{Binding IndicePestana}">
+        <TabItem Header="Comité de crédito" IsVisible="{Binding PuedeComite}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Presentar solicitud al comité" Classes="encabezado-tarjeta" />
+                <form:CampoBusqueda TextoBusqueda="{Binding SolicitudComiteId, Mode=TwoWay}" LongitudMaxima="36"
+                                    MarcadorPosicion="UUID de la solicitud analizada"
+                                    MostrarBotonLimpiar="False"
+                                    AutomationProperties.Name="Presentar solicitud al comité"
+                                    ComandoBuscar="{Binding PresentarAComiteCommand}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenPresentacionComite, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenPresentacionComite}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Resolver solicitud en sesión de comité" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID de sesión de órgano" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SesionComiteId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Número de resolución" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding NumeroResolucionComite}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Abstenciones" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AbstencionesComiteTexto}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID archivo de acta (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ArchivoActaComiteId}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBox Text="{Binding TextoResolucionComite}" MaxLength="600" PlaceholderText="Texto de la resolución" />
+                <CheckBox Content="Votación secreta" IsChecked="{Binding VotoSecretoComite}" />
+
+                <Expander Header="Motivo de negación o excepción de sobreendeudamiento (si aplica)" HorizontalAlignment="Stretch">
+                  <StackPanel Spacing="12" Margin="0,8,0,0">
+                    <TextBox Text="{Binding MotivoNegacionComite}" MaxLength="400" PlaceholderText="Motivo de negación (si se niega)" />
+                    <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="Justificación excepción sobreendeudamiento" Classes="etiqueta-campo" />
+                        <TextBox Text="{Binding ExcepcionJustificacion}" />
+                      </StackPanel>
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="Política exceptuada" Classes="etiqueta-campo" />
+                        <TextBox Text="{Binding ExcepcionPolitica}" />
+                      </StackPanel>
+                    </diseno:GrillaCamposAdaptativa>
+                  </StackPanel>
+                </Expander>
+
+                <TextBlock Text="Votos nominales de vocales" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
+                  <TextBox Text="{Binding DignatarioVotoId}" PlaceholderText="UUID del dignatario" />
+                  <ComboBox ItemsSource="{Binding DecisionesVoto}" SelectedItem="{Binding DecisionVotoActual}"
+                            HorizontalAlignment="Stretch"
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaComiteYDesembolsoViewModel+OpcionDecisionVoto}" />
+                  <CheckBox Content="Conflicto de interés" IsChecked="{Binding ConflictoInteresVoto}" />
+                </diseno:GrillaCamposAdaptativa>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="boton-secundario" Content="Agregar voto" Command="{Binding AgregarVotoComiteCommand}" />
+                  <Button Classes="boton-secundario" Content="Quitar seleccionado" Command="{Binding QuitarVotoComiteCommand}" />
+                </StackPanel>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding VotosComite}"
+                         SelectedItem="{Binding VotoSeleccionado, Mode=TwoWay}"
+                         IsVisible="{Binding VotosComite.Count}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaVotoComiteEntrada">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="*,140,140" ColumnSpacing="10">
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding DignatarioId}" />
+                          <TextBlock Grid.Column="1" Text="{Binding DecisionEtiqueta}" />
+                          <TextBlock Grid.Column="2" Text="{Binding ConflictoInteres, StringFormat='Conflicto: {0}'}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Resolver en comité"
+                        Command="{Binding ResolverEnComiteCommand}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenResolucionComite, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenResolucionComite}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Concesión y tabla" IsVisible="{Binding PuedeConceder}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Formalizar y conceder crédito aprobado" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID de solicitud aprobada" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudConcesionId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Método de amortización" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding MetodosAmortizacion}" SelectedItem="{Binding MetodoAmortizacion}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaComiteYDesembolsoViewModel+OpcionMetodoAmortizacion}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Número de pagaré / letra" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding NumeroPagare}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Custodio del pagaré" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CustodioPagare}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID de parroquia destino" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ParroquiaDestinoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Número de operación (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding NumeroOperacion}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de título" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposTitulo}" SelectedItem="{Binding TipoTitulo}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID archivo pagaré (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ArchivoPagareId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Primer vencimiento (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaPrimerVencimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Primer vencimiento" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Cargos iniciales (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CargosInicialesTexto}" PlaceholderText="0.00" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de origen" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposOrigenOperacion}" SelectedItem="{Binding TipoOrigen}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Clase de garantía / MEF" Classes="etiqueta-campo" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                      <ComboBox ItemsSource="{Binding ClasesGarantia}" SelectedItem="{Binding ClaseGarantia}" HorizontalAlignment="Stretch" />
+                      <ComboBox Grid.Column="1" ItemsSource="{Binding CondicionesMujerEmprendedora}" SelectedItem="{Binding CondicionMef}" HorizontalAlignment="Stretch" />
+                    </Grid>
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+
+                <TextBlock Text="Garantes propuestos en concesión (opcional)" Classes="encabezado-tarjeta" />
+                <Grid ColumnDefinitions="*,160,Auto,Auto" ColumnSpacing="10">
+                  <TextBox Text="{Binding SocioGarantePropuestoId}" PlaceholderText="UUID del socio garante" />
+                  <TextBox Grid.Column="1" Text="{Binding PctBloqueoGaranteTexto}" PlaceholderText="% bloqueo (ej. 10.00)" />
+                  <Button Grid.Column="2" Classes="boton-secundario" Content="Agregar" Command="{Binding AgregarGarantePropuestoCommand}" />
+                  <Button Grid.Column="3" Classes="boton-secundario" Content="Quitar" Command="{Binding QuitarGarantePropuestoCommand}" />
+                </Grid>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding GarantesPropuestos}"
+                         SelectedItem="{Binding GaranteSeleccionado, Mode=TwoWay}"
+                         IsVisible="{Binding GarantesPropuestos.Count}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaGarantePropuesto">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="*,140" ColumnSpacing="10">
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding SocioGaranteId}" />
+                          <TextBlock Grid.Column="1" Text="{Binding PorcentajeTexto}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Conceder crédito"
+                        Command="{Binding ConcederCreditoCommand}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenCreditoConcedido, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenCreditoConcedido}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Tabla de amortización generada" Classes="encabezado-tarjeta" />
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorTablaAmortizacion.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="60,110,70,110,110,110,120,*" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="NRO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="VENCE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="DÍAS" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="CAPITAL" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="INTERÉS" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="CUOTA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="6" Text="SALDO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="7" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorTablaAmortizacion.Elementos}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaCuotaAmortizacionTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="60,110,70,110,110,110,120,*" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Text="{Binding Numero}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Vencimiento, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
+                              <TextBlock Grid.Column="2" Text="{Binding DiasPeriodo}" />
+                              <TextBlock Grid.Column="3" Text="{Binding Capital}" />
+                              <TextBlock Grid.Column="4" Text="{Binding Interes}" />
+                              <TextBlock Grid.Column="5" Text="{Binding TotalCuota}" />
+                              <TextBlock Grid.Column="6" Text="{Binding SaldoCapitalDespues}" />
+                              <TextBlock Grid.Column="7" Text="{Binding Estado}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorTablaAmortizacion}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Icono="Creditos" Titulo="Sin tabla generada"
+                                  Mensaje="Conceda un crédito aprobado para visualizar su tabla de amortización."
+                                  MostrarAccion="False" IsVisible="{Binding PaginadorTablaAmortizacion.Vacio}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Desembolso y anulación" IsVisible="{Binding PuedeDesembolsar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Desembolsar crédito concedido" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID del crédito" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CreditoDesembolsoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Canal de desembolso" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding CanalesDesembolso}" SelectedItem="{Binding CanalDesembolso}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaComiteYDesembolsoViewModel+OpcionCanalDesembolso}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID cuenta de ahorro (si acredita a cuenta)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CuentaAhorroDesembolsoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID turno de caja (si es efectivo)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoDesembolsoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="UUID cuenta institucional (si es orden de pago)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CuentaInstitucionalDesembolsoId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Evidencia orden de pago" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding EvidenciaOrdenPago}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <Expander Header="Descuentos, doble firma y licitud de fondos (si aplica)" HorizontalAlignment="Stretch">
+                  <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12" Margin="0,8,0,0">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Otros descuentos (USD)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding OtrosDescuentosTexto}" PlaceholderText="0.00" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Monto adicional novación (USD)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding MontoAdicionalNovacionTexto}" PlaceholderText="0.00" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding SolicitudAprobacionDesembolsoId}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="UUID aprobador (opcional)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding AprobadoPorDesembolso}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding BeneficiarioFinalLicitud}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Origen y destino de fondos (licitud)" Classes="etiqueta-campo" />
+                      <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <TextBox Text="{Binding OrigenFondosLicitud}" PlaceholderText="Origen" />
+                        <TextBox Grid.Column="1" Text="{Binding DestinoFondosLicitud}" PlaceholderText="Destino" />
+                      </Grid>
+                    </StackPanel>
+                  </diseno:GrillaCamposAdaptativa>
+                </Expander>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Desembolsar crédito"
+                        Command="{Binding DesembolsarCreditoCommand}" />
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding ResumenDesembolso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <SelectableTextBlock Text="{Binding ResumenDesembolso}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Anular crédito concedido antes del desembolso" Classes="encabezado-tarjeta" />
+                <TextBox Text="{Binding MotivoAnulacion}" MaxLength="400" PlaceholderText="Motivo de anulación" />
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Anular crédito concedido"
+                        Command="{Binding AnularCreditoConcedidoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenAnulacion}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenAnulacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

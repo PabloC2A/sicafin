@@ -18,6 +18,13 @@ public sealed partial class SeguridadYAdministracionGrpc
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
 
+        var autorizacion = await servicioAdministrarUsuariosYRoles.AutorizarConsultaUsuariosYRoles(context.CancellationToken)
+            .ConfigureAwait(false);
+        if (autorizacion.EsFallo)
+        {
+            return new ConsultarUsuariosRespuesta { Error = MapearErrorAplicacion(autorizacion.Error) };
+        }
+
         var estadoFiltro = string.IsNullOrWhiteSpace(request.Estado)
             ? null
             : request.Estado.Trim().ToUpperInvariant();
@@ -147,6 +154,13 @@ public sealed partial class SeguridadYAdministracionGrpc
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
 
+        var autorizacion = await servicioAdministrarUsuariosYRoles.AutorizarConsultaUsuariosYRoles(context.CancellationToken)
+            .ConfigureAwait(false);
+        if (autorizacion.EsFallo)
+        {
+            return new ConsultarRolesRespuesta { Error = MapearErrorAplicacion(autorizacion.Error) };
+        }
+
         var ejecutor = ConsultasGrpcComun.ResolverConsultas(consultas, context);
         if (ejecutor is null)
         {
@@ -255,6 +269,13 @@ public sealed partial class SeguridadYAdministracionGrpc
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
+
+        var autorizacion = await servicioAdministrarUsuariosYRoles.AutorizarConsultaSuplencias(context.CancellationToken)
+            .ConfigureAwait(false);
+        if (autorizacion.EsFallo)
+        {
+            return new ConsultarSuplenciasRespuesta { Exito = false, Error = MapearErrorAplicacion(autorizacion.Error) };
+        }
 
         if (!TryParsearUuidOpcional(
             request.UsuarioSuplenteId,

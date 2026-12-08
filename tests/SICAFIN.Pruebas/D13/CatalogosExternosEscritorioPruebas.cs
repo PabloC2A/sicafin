@@ -65,7 +65,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Assert.Contains("Destinos de crédito", Textos(ventana));
                 Assert.Contains("Superintendencia de Economía Popular y Solidaria", Textos(ventana));
                 Assert.Contains("2026.11", Textos(ventana));
-                Assert.Contains("2026-11-28", Textos(ventana));
+                Assert.Contains("28/11/2026", Textos(ventana));
                 var tabla = Assert.Single(ventana.GetVisualDescendants().OfType<TablaEstandar>());
                 var filas = Assert.IsType<ItemsControl>(tabla.Filas);
                 var pie = Assert.IsType<PaginacionControl>(tabla.Pie);
@@ -210,7 +210,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 await consultar.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Empty(transporte.FechasTraduccion);
-                Assert.Contains("Ingrese la fecha del hecho en formato AAAA-MM-DD.", Textos(ventana));
+                Assert.Contains("Ingrese la fecha del hecho en formato DD/MM/AAAA.", Textos(ventana));
 
                 FijarFecha(ventana, "FechaHecho", new DateTime(2026, 11, 29));
                 await consultar.ExecuteAsync(null);

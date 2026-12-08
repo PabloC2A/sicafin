@@ -1,4 +1,5 @@
 ﻿using System.Data.Common;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
@@ -1087,6 +1088,52 @@ public sealed class ServicioAdministrarUsuariosYRoles
         }
     }
 
+    /// <summary>Comprueba que la sesión puede consultar usuarios y roles con la política de administración de usuarios y roles.</summary>
+    public Task<RespuestaAplicacion<bool>> AutorizarConsultaUsuariosYRoles(CancellationToken ct) =>
+        AutorizarConsultaAsync(VerificarAutorizacionAdministrativa, ct);
+
+    /// <summary>Comprueba que la sesión puede consultar suplencias (administración o representante legal).</summary>
+    public Task<RespuestaAplicacion<bool>> AutorizarConsultaSuplencias(CancellationToken ct) =>
+        AutorizarConsultaAsync(async (tx, actorId, token) =>
+        {
+            var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, token).ConfigureAwait(false);
+            if (rolesYPermisos.Roles.Contains(Rol.NombreRepresentanteLegal, StringComparer.Ordinal))
+            {
+                return Resultado.Exito();
+            }
+
+            return TieneAutorizacionAdministrativa(rolesYPermisos)
+                ? Resultado.Exito()
+                : Error.Funcional(
+                    "E-SEG-PERMISO-DENEGADO",
+                    "No cuenta con autorización vigente para consultar suplencias de cumplimiento.");
+        }, ct);
+
+    private async Task<RespuestaAplicacion<bool>> AutorizarConsultaAsync(
+        Func<ITransaccionUnidadDeTrabajo, Guid, CancellationToken, Task<Resultado>> verificar,
+        CancellationToken ct)
+    {
+        var sesion = ValidarSesionAdministrativa();
+        if (sesion.EsFallo)
+        {
+            return RespuestaAplicacion.Desde<bool>(sesion.Error);
+        }
+
+        try
+        {
+            await using var tx = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var autorizacion = await verificar(tx, _sesion.UsuarioId!.Value, ct).ConfigureAwait(false);
+            await tx.Deshacer(ct).ConfigureAwait(false);
+            return autorizacion.EsFallo
+                ? RespuestaAplicacion.Desde<bool>(autorizacion.Error)
+                : RespuestaAplicacion.Exito(true);
+        }
+        catch (DbException ex)
+        {
+            return RespuestaAplicacion.Desde<bool>(_traductorErrores.Traducir(ex));
+        }
+    }
+
     private Resultado ValidarComandoYSesion(Guid comandoId)
     {
         if (comandoId == Guid.Empty)
@@ -1094,15 +1141,13 @@ public sealed class ServicioAdministrarUsuariosYRoles
             return Error.Funcional("E-COM-COMANDO-ID", "El identificador del comando es obligatorio.");
         }
 
-        if (!_sesion.Autenticada || _sesion.EsSistema || _sesion.UsuarioId is null)
-        {
-            return Error.Funcional(
-                "E-SEG-SESION",
-                "Debe mantener una sesión humana autenticada y activa para ejecutar esta operación.");
-        }
-
-        return Resultado.Exito();
+        return ValidarSesionAdministrativa();
     }
+
+    private Resultado ValidarSesionAdministrativa() =>
+        !_sesion.Autenticada || _sesion.EsSistema || _sesion.UsuarioId is null
+            ? Error.Funcional("E-SEG-SESION", "Debe mantener una sesión humana autenticada y activa para ejecutar esta operación.")
+            : Resultado.Exito();
 
     private async Task<Resultado> VerificarAutorizacionAdministrativa(
         ITransaccionUnidadDeTrabajo tx,
@@ -1110,19 +1155,20 @@ public sealed class ServicioAdministrarUsuariosYRoles
         CancellationToken ct)
     {
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        return TieneAutorizacionAdministrativa(rolesYPermisos)
+            ? Resultado.Exito()
+            : Error.Funcional(
+                "E-SEG-PERMISO-DENEGADO",
+                "No cuenta con autorización vigente para administrar usuarios o roles.");
+    }
+
+    private static bool TieneAutorizacionAdministrativa(RolesYPermisosUsuario rolesYPermisos)
+    {
         var esAdministrador = rolesYPermisos.Roles.Contains(Rol.NombreAdministradorSistema, StringComparer.Ordinal);
         var tienePermiso = rolesYPermisos.Permisos.Contains(Rol.PermisoAdministrarUsuariosYRoles, StringComparer.Ordinal);
         var esSoloAuditor = !esAdministrador
             && rolesYPermisos.Roles.Contains(Rol.NombreAuditor, StringComparer.Ordinal);
-
-        if (!esAdministrador && (!tienePermiso || esSoloAuditor))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "No cuenta con autorización vigente para administrar usuarios o roles.");
-        }
-
-        return Resultado.Exito();
+        return esAdministrador || (tienePermiso && !esSoloAuditor);
     }
 
     private static Resultado<UsuarioCreadoDto> ResolverIdempotenciaCrearUsuario(

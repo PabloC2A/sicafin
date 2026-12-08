@@ -69,13 +69,25 @@ public sealed partial class PantallaAdoptarResolucionViewModel(CanalServicio can
         }
 
         var esperado = EvidenciaEsperada(solicitud, Materia!.Literal);
-        return EjecutarEscrituraPersonalizadaAsync(Operacion, CrearEnvio(solicitud, esperado), CrearVerificador(esperado),
+        return AdoptarYReconsultarAsync(solicitud, esperado, ct);
+    }
+
+    private async Task AdoptarYReconsultarAsync(AdoptarResolucionSolicitud solicitud, DatosComprobacion esperado, CancellationToken ct)
+    {
+        var generacion = GeneracionConsultaActual;
+        await EjecutarEscrituraPersonalizadaAsync(Operacion, CrearEnvio(solicitud, esperado), CrearVerificador(esperado),
             (resultado, _) =>
             {
                 ProcesarResultado(resultado);
                 return Task.CompletedTask;
             },
             ct);
+
+        if (_resolucionesConsultadas && TipoMensaje == TipoNotificacion.Exito
+            && generacion == GeneracionConsultaActual && !ct.IsCancellationRequested)
+        {
+            await ConsultarResolucionesAsync(_filtroResolucionesAplicado, ct, Mensaje);
+        }
     }
 
     private AdoptarResolucionSolicitud? PrepararCaptura()

@@ -673,7 +673,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                 pantalla.SuplenciaId = suplenciaId;
                 pantalla.FechaCierre = new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero);
                 await pantalla.CerrarCommand.ExecuteAsync(null);
-                Assert.Equal("Suplencia finalizada. Fecha de cierre: 2026-12-03", pantalla.Mensaje);
+                Assert.Equal("Suplencia finalizada. Fecha de cierre: 03/12/2026", pantalla.Mensaje);
                 if (!cierrePorAdministrador)
                 {
                     Assert.Equal("Finalizada", Assert.Single(pantalla.PaginadorSuplencias.Elementos).Estado);

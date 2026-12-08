@@ -325,8 +325,20 @@ public sealed class CanalServicio : IDisposable
     /// <summary>Se dispara cuando cambia el estado de «verificación pendiente» o la disponibilidad de captura.</summary>
     public event Action? EstadoCambiado;
 
+    /// <summary>Contexto operativo volátil de la sesión actual (turno, último socio/cuenta/liquidación).</summary>
+    internal EstadoOperativoSesion Operativo { get; } = new();
+
     /// <summary>Establece o limpia el token opaco <c>sicafin-sesion</c> enviado en cada llamada gRPC.</summary>
-    public void EstablecerSesion(string? token) => _tokenSesion = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
+    public void EstablecerSesion(string? token)
+    {
+        var limpio = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
+        if (!string.Equals(_tokenSesion, limpio, StringComparison.Ordinal))
+        {
+            Operativo.Limpiar();
+        }
+
+        _tokenSesion = limpio;
+    }
 
     internal string DireccionServidor { get; }
 

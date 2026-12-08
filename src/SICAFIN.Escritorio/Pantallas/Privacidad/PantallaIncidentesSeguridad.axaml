@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaIncidentesSeguridad"
+             x:DataType="pan:PantallaIncidentesSeguridadViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Incidentes de seguridad"
+                               RutaNavegacion="Inicio › Institución › Privacidad y seguridad › Incidentes de seguridad"
+                               Subtitulo="Registra, contiene, documenta notificaciones legales y cierra incidentes de seguridad LOPDP.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+            <Button Classes="boton-primario" Content="Registrar incidente"
+                    Command="{Binding AbrirRegistrarIncidenteCommand}" IsEnabled="{Binding PuedeEscribir}" />
+          </WrapPanel>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo">
+        <TextBlock Text="Registrar una notificación documenta la constancia manual en bitácora; SICAFIN no transmite avisos externos a la autoridad, SEPS, CSIRT ni titulares."
+                   TextWrapping="Wrap" />
+      </Border>
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <TabControl>
+        <TabItem Header="Incidentes registrados">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Consultar incidentes" Classes="encabezado-tarjeta" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Alcance" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding FiltrosDatosPersonales}" SelectedItem="{Binding FiltroTipoDatos}" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Listar incidentes"
+                          Command="{Binding ListarIncidentesCommand}" />
+                </diseno:GrillaCamposAdaptativa>
+                <tablas:TablaTexto DataContext="{Binding TablaIncidentes}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Contención, notificaciones y cierre">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Incidente seleccionado y contención" Classes="encabezado-tarjeta" />
+                <SelectableTextBlock Text="{Binding ResumenIncidente}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenIncidente, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="UUID del incidente *" Texto="{Binding IncidenteId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Fecha conocimiento UTC (opcional)" Texto="{Binding FechaConocimientoContencionUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" Marcador="DD/MM/AAAA HH:mm:ssZ" />
+                </diseno:GrillaCamposAdaptativa>
+                <form:CampoTexto Etiqueta="Medidas de contención" Texto="{Binding MedidasContencion}" Multilinea="True" />
+                <form:CampoTexto Etiqueta="UUID archivos evidencia" Texto="{Binding EvidenciasContencionTexto}" />
+                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Actualizar contención"
+                        Command="{Binding RegistrarContencionCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Excepción de riesgo improbable y constancia de notificación" Classes="encabezado-tarjeta" />
+                <form:CampoTexto Etiqueta="Justificación de riesgo improbable" Texto="{Binding JustificacionRiesgo}" Multilinea="True" />
+                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Marcar riesgo improbable"
+                        Command="{Binding MarcarRiesgoImprobableCommand}" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Destinatario de notificación" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Destinatarios}" SelectedItem="{Binding Destinatario}" HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Fecha notificación UTC" Texto="{Binding FechaNotificacionUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" Marcador="DD/MM/AAAA HH:mm:ssZ" />
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Documentar notificación manual"
+                        Command="{Binding NotificarIncidenteCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Cierre definitivo del incidente" Classes="encabezado-tarjeta" />
+                <form:CampoTexto Etiqueta="Medidas correctivas de cierre" Texto="{Binding MedidasCorrectivasCierre}" Multilinea="True" />
+                <form:CampoTexto Etiqueta="UUID evidencias de cierre" Texto="{Binding EvidenciasCierreTexto}" />
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cerrar incidente"
+                        Command="{Binding SolicitarCierreCommand}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

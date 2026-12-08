@@ -1,0 +1,140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaNomina"
+             x:DataType="pan:PantallaNominaViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Nómina"
+                               RutaNavegacion="Inicio › Contabilidad › Registro y cierre › Nómina"
+                               Subtitulo="Liquida el rol de pagos con ajustes manuales opcionales y aprueba su contabilización.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+    <Border Classes="banner-informativo"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="banner-informativo">
+          <TextBlock Text="Dependencia de consulta: D8 aún no expone un listado de roles liquidados ni de empleados activos; ingrese el UUID del período y el UUID del rol al aprobar."
+                     TextWrapping="Wrap" />
+        </Border>
+
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Liquidar rol de pagos" Classes="encabezado-tarjeta" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="UUID del período contable" Classes="etiqueta-campo" />
+              <TextBox Text="{Binding PeriodoNominaId}" />
+            </StackPanel>
+            <TextBlock Text="Ajustes manuales por concepto (opcional)" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
+              <TextBox Text="{Binding EmpleadoAjusteId}" PlaceholderText="UUID empleado" />
+              <TextBox Text="{Binding ConceptoAjusteId}" PlaceholderText="UUID concepto nómina" />
+              <TextBox Text="{Binding ValorAjusteTexto}" PlaceholderText="Valor (USD)" />
+            </diseno:GrillaCamposAdaptativa>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Classes="boton-secundario" Content="Agregar ajuste" Command="{Binding AgregarAjusteNominaCommand}" />
+              <Button Classes="boton-secundario" Content="Quitar ajuste" Command="{Binding QuitarAjusteNominaCommand}" />
+            </StackPanel>
+            <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding AjustesManuales}"
+                     SelectedItem="{Binding AjusteSeleccionado, Mode=TwoWay}"
+                     IsVisible="{Binding AjustesManuales.Count}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="pan:FilaAjusteNominaEntrada">
+                  <Border Classes="fila-datos">
+                    <Grid ColumnDefinitions="*,*,120" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding EmpleadoId}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding ConceptoNominaId}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Text="{Binding ValorTexto}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Liquidar rol de pagos"
+                    Command="{Binding LiquidarRolDePagosCommand}" />
+            <SelectableTextBlock Text="{Binding ResumenLiquidacion}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenLiquidacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Detalle del rol liquidado" Classes="encabezado-tarjeta" />
+            <tablas:TablaEstandar AnchoMinimoContenido="700" IsVisible="{Binding !PaginadorDetalles.Vacio}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="220,130,130,110,*" ColumnSpacing="8">
+                  <TextBlock Grid.Column="0" Text="EMPLEADO ID" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="CONCEPTO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="BASE" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="4" Text="VALOR" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorDetalles.Elementos}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaDetalleRolPagosTabla">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="220,130,130,110,*" ColumnSpacing="8">
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding EmpleadoId}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Text="{Binding CodigoConcepto}" />
+                          <TextBlock Grid.Column="2" Text="{Binding TipoConcepto}" />
+                          <TextBlock Grid.Column="3" Text="{Binding Base}" />
+                          <TextBlock Grid.Column="4" Text="{Binding Valor}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding PaginadorDetalles}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin rol liquidado en esta sesión"
+                              Mensaje="Liquide un rol de pagos para revisar el detalle de rubros por empleado."
+                              MostrarAccion="False" IsVisible="{Binding PaginadorDetalles.Vacio}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Aprobar rol de pagos" Classes="encabezado-tarjeta" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="UUID del rol de pagos" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding RolPagosAprobarId}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="UUID solicitud doble firma (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding SolicitudAprobacionRolId}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="UUID tipo de transacción (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding TipoTransaccionRolId}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Glosa contable (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding GlosaRol}" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Aprobar rol de pagos"
+                    Command="{Binding AprobarRolDePagosCommand}" />
+            <SelectableTextBlock Text="{Binding ResumenAprobacion}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenAprobacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

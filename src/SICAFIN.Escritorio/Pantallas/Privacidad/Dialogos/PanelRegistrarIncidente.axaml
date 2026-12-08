@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelRegistrarIncidente"
+             x:DataType="pan:FormularioRegistrarIncidente">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="Registrar incidente de seguridad"
+                              Subtitulo="Documente detección, tipo, afectación de datos personales y medidas iniciales."
+                              TextoAceptar="Registrar incidente"
+                              ComandoAceptar="{Binding Pantalla.RegistrarIncidenteCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <form:CampoTexto Etiqueta="Detectado UTC *"
+                           Texto="{Binding Pantalla.DetectadoUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}"
+                           Marcador="DD/MM/AAAA HH:mm:ssZ" />
+          <form:CampoTexto Etiqueta="Fecha conocimiento UTC (opcional)"
+                           Texto="{Binding Pantalla.ConocimientoUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}"
+                           Marcador="DD/MM/AAAA HH:mm:ssZ" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.TiposIncidente}" SelectedItem="{Binding Pantalla.TipoIncidente}" HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Titulares afectados *" Texto="{Binding Pantalla.TitularesAfectadosTexto}" />
+        </diseno:GrillaCamposAdaptativa>
+        <CheckBox Content="Afecta datos personales" IsChecked="{Binding Pantalla.AfectaDatosPersonales}" />
+        <form:CampoTexto Etiqueta="Medidas iniciales *" Texto="{Binding Pantalla.MedidasIniciales}" Multilinea="True" />
+        <form:CampoTexto Etiqueta="UUID archivos evidencia (opcional)" Texto="{Binding Pantalla.EvidenciasInicialesTexto}"
+                         Ayuda="Separe varios UUID por coma o salto de línea." />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>
