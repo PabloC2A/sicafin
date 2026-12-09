@@ -656,13 +656,11 @@ public sealed class CancelacionAnticipada
         var capitalPendienteAnterior = credito.SaldoCapital;
         var moraPendienteCentavos = cargosMoraVigentes.Sum(static c => c.SaldoPendiente.Centavos);
 
-        // Interés devengado al corte: interés pendiente en cuotas vencidas a la fecha más interés devengado acumulado.
+        // Interés devengado al corte: interés pendiente en cuotas vencidas a la fecha más interés devengado en curso.
         var interesCuotasVencidas = cuotasPendientes
             .Where(c => c.Vencimiento <= fechaCorte)
             .Sum(static c => c.InteresPendiente.Centavos);
-        var interesDevengadoCentavos = interesCuotasVencidas > 0
-            ? interesCuotasVencidas
-            : credito.InteresDevengado.Centavos;
+        var interesDevengadoCentavos = checked(interesCuotasVencidas + credito.InteresDevengado.Centavos);
 
         long capitalAbonadoCentavos;
         if (total)
@@ -719,19 +717,25 @@ public sealed class CancelacionAnticipada
         else
         {
             // Precancelación parcial: recalcula cuotas futuras sobre el nuevo saldo de capital.
-            int nuevoNumeroCuotas = cuotasPendientes.Length;
-            if (recalculo == TipoRecalculoPrecancelacion.ReducePlazo && cuotasPendientes.Length > 1)
-            {
-                var proporcion = (decimal)capitalRestanteCentavos / capitalPendienteAnterior.Centavos;
-                var calculadas = (int)Math.Ceiling(cuotasPendientes.Length * proporcion);
-                nuevoNumeroCuotas = Math.Clamp(calculadas, 1, cuotasPendientes.Length - 1);
-            }
-
             var fechaPrimerVencimiento = cuotasPendientes[0].Vencimiento > fechaCorte
                 ? cuotasPendientes[0].Vencimiento
                 : fechaCorte.AddMonths(1);
 
             var metodoEfectivo = metodoAmortizacion ?? InferirMetodoAmortizacion(credito.Cuotas);
+            var nuevoNumeroCuotas = cuotasPendientes.Length;
+            if (recalculo == TipoRecalculoPrecancelacion.ReducePlazo && cuotasPendientes.Length > 1)
+            {
+                nuevoNumeroCuotas = CalcularNumeroCuotasExacto(
+                    credito.CreditoId,
+                    metodoEfectivo,
+                    cuotasPendientes,
+                    Dinero.DeCentavos(capitalRestanteCentavos),
+                    credito.TasaNominalAnual,
+                    baseDiasAnio,
+                    fechaCorte,
+                    fechaPrimerVencimiento);
+            }
+
             var tablaRes = TablaAmortizacion.Generar(
                 credito.CreditoId,
                 metodoEfectivo,
@@ -839,5 +843,49 @@ public sealed class CancelacionAnticipada
         }
 
         return MetodoAmortizacion.Aleman;
+    }
+
+    private static int CalcularNumeroCuotasExacto(
+        Guid creditoId,
+        MetodoAmortizacion metodo,
+        CuotaCredito[] cuotasPendientes,
+        Dinero capitalRestante,
+        Tasa tasaNominalAnual,
+        int baseDiasAnio,
+        DateOnly fechaCorte,
+        DateOnly fechaPrimerVencimiento)
+    {
+        var maxCuotas = cuotasPendientes.Length - 1;
+        if (metodo == MetodoAmortizacion.Aleman)
+        {
+            var capitalBase = cuotasPendientes[0].Capital.Centavos;
+            if (capitalBase > 0)
+            {
+                var calculadas = (int)Math.Ceiling((decimal)capitalRestante.Centavos / capitalBase);
+                return Math.Clamp(calculadas, 1, maxCuotas);
+            }
+        }
+
+        // Método francés (o respaldo): menor número de cuotas cuya primera cuota no supera la cuota original.
+        var cuotaObjetivo = cuotasPendientes[0].TotalCuota.Centavos;
+        for (var n = 1; n <= maxCuotas; n++)
+        {
+            var tabla = TablaAmortizacion.Generar(
+                creditoId,
+                metodo,
+                capitalRestante,
+                n,
+                tasaNominalAnual,
+                baseDiasAnio,
+                fechaCorte,
+                fechaPrimerVencimiento,
+                retencionesIniciales: null);
+            if (tabla.EsExito && tabla.Valor.Cuotas.Count > 0 && tabla.Valor.Cuotas[0].TotalCuota.Centavos <= cuotaObjetivo)
+            {
+                return n;
+            }
+        }
+
+        return maxCuotas;
     }
 }

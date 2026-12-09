@@ -4,6 +4,7 @@ using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.Credito;
 
 
@@ -191,6 +192,44 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidas(
                     return Error.Tecnico("E-CRE-DEBITO-CONFIG", "Falta configurar el tipo de transacción de pago o el canal DEBITO_CUENTA.");
                 }
 
+                var partidas = new List<PartidaAContabilizar>(3);
+                var referenciaCuota = $"DEBITO-CUOTA-{cuota.Numero}";
+                if (moraPendiente > 0)
+                {
+                    partidas.Add(new PartidaAContabilizar(
+                        Dinero.DeCentavos(moraPendiente),
+                        Componente: "MORA",
+                        ProductoId: cuota.ProductoId,
+                        SegmentoId: cuota.SegmentoId,
+                        EstadoCartera: cuota.EstadoCartera,
+                        SocioId: cuota.SocioId,
+                        Referencia: referenciaCuota));
+                }
+
+                if (interesPendiente > 0)
+                {
+                    partidas.Add(new PartidaAContabilizar(
+                        Dinero.DeCentavos(interesPendiente),
+                        Componente: "INTERES",
+                        ProductoId: cuota.ProductoId,
+                        SegmentoId: cuota.SegmentoId,
+                        EstadoCartera: cuota.EstadoCartera,
+                        SocioId: cuota.SocioId,
+                        Referencia: referenciaCuota));
+                }
+
+                if (capitalVencido > 0)
+                {
+                    partidas.Add(new PartidaAContabilizar(
+                        Dinero.DeCentavos(capitalVencido),
+                        Componente: "CAPITAL",
+                        ProductoId: cuota.ProductoId,
+                        SegmentoId: cuota.SegmentoId,
+                        EstadoCartera: cuota.EstadoCartera,
+                        SocioId: cuota.SocioId,
+                        Referencia: referenciaCuota));
+                }
+
                 var contabRes = await contabilizar.EjecutarEnTransaccion(
                     tx,
                     new SolicitudContabilizacion(
@@ -200,6 +239,7 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidas(
                         SocioId: cuota.SocioId,
                         FechaContable: comando.FechaCorte,
                         AprobadoPor: null,
+                        Partidas: partidas,
                         PermitirSesionSistema: sesion.EsSistema),
                     ct).ConfigureAwait(false);
                 if (contabRes.EsFallo)

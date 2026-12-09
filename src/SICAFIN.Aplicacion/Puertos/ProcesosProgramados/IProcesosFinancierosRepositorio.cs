@@ -43,7 +43,10 @@ public sealed record CuotaParaMora(
     long MoraYaRegistradaCentavos,
     long MoraPagadaCentavos,
     long MoraCondonadaCentavos,
-    Guid? CargoMoraExistenteId);
+    Guid? CargoMoraExistenteId,
+    Guid? ProductoId = null,
+    Guid? SegmentoId = null,
+    string? EstadoCartera = null);
 
 /// <summary>Cuenta de ahorro del socio disponible para débito automático (<c>SCRUM-75</c>).</summary>
 public sealed record CuentaAhorroParaDebito(

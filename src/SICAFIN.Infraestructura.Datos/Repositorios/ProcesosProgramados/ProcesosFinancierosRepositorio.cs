@@ -277,9 +277,13 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                    COALESCE((SELECT SUM(cg.valor) FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA'), 0) AS MoraYaRegistradaCentavos,
                    COALESCE((SELECT SUM(cg.pagado) FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA'), 0) AS MoraPagadaCentavos,
                    COALESCE((SELECT SUM(cg.condonado) FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA'), 0) AS MoraCondonadaCentavos,
-                   (SELECT cg.cargo_id FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA' ORDER BY cg.cargo_id DESC LIMIT 1) AS CargoMoraExistenteId
+                   (SELECT cg.cargo_id FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA' ORDER BY cg.cargo_id DESC LIMIT 1) AS CargoMoraExistenteId,
+                   c.producto_id AS ProductoId,
+                   pr.segmento_id AS SegmentoId,
+                   c.estado_cartera AS EstadoCartera
             FROM cre_cuota_credito q
             JOIN cre_credito c ON c.credito_id = q.credito_id
+            JOIN cre_producto_credito pr ON pr.producto_id = c.producto_id
             WHERE c.estado = 'VIGENTE'
               AND q.estado IN ('PENDIENTE', 'PARCIAL', 'VENCIDA')
               AND q.vencimiento < @fechaCorte
@@ -304,7 +308,10 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
             f.MoraYaRegistradaCentavos,
             f.MoraPagadaCentavos,
             f.MoraCondonadaCentavos,
-            f.CargoMoraExistenteId)).ToArray();
+            f.CargoMoraExistenteId,
+            f.ProductoId,
+            f.SegmentoId,
+            f.EstadoCartera)).ToArray();
     }
 
     /// <inheritdoc />
@@ -578,6 +585,9 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
         public long MoraPagadaCentavos { get; init; }
         public long MoraCondonadaCentavos { get; init; }
         public Guid? CargoMoraExistenteId { get; init; }
+        public Guid ProductoId { get; init; }
+        public Guid SegmentoId { get; init; }
+        public string EstadoCartera { get; init; } = string.Empty;
     }
 
     private sealed class FilaCuentaParaDebito
