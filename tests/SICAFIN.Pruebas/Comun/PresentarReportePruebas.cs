@@ -224,6 +224,9 @@ public sealed class PresentarReportePruebas : BaseDePrueba
             Task.FromResult(0);
 
         public Task<RolesYPermisosUsuario> ObtenerRolesYPermisos(ITransaccionUnidadDeTrabajo transaccion, Guid usuarioId, CancellationToken ct = default) =>
+            ObtenerRolesYPermisos(usuarioId, ct);
+
+        public Task<RolesYPermisosUsuario> ObtenerRolesYPermisos(Guid usuarioId, CancellationToken ct = default) =>
             Task.FromResult(new RolesYPermisosUsuario(
                 ["CONTADOR"],
                 [
@@ -548,7 +551,7 @@ public sealed class PresentarReportePruebas : BaseDePrueba
         req.CertificateExtensions.Add(san.Build());
         req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, false));
         req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
-        using var emitido = req.Create(certCa, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(30), Guid.NewGuid().ToByteArray());
+        using var emitido = req.Create(certCa, DateTimeOffset.UtcNow.AddMinutes(-5), new DateTimeOffset(certCa.NotAfter.ToUniversalTime()).AddMinutes(-1), Guid.NewGuid().ToByteArray());
         return emitido.CopyWithPrivateKey(rsaSrv);
     }
 

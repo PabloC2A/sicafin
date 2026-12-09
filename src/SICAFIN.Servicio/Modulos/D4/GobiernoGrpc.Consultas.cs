@@ -1,5 +1,7 @@
 ﻿using System.Globalization;
 using Grpc.Core;
+using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.D4;
 using SICAFIN.Contratos.D4;
 using SICAFIN.Servicio.Modulos.Comun;
 
@@ -7,6 +9,17 @@ namespace SICAFIN.Servicio.Modulos.D4;
 
 public sealed partial class GobiernoGrpc
 {
+    private static readonly string[] RolesConsultaGobierno =
+        ["REPRESENTANTE_LEGAL", "ADMINISTRADOR_SISTEMA", "AUDITOR"];
+
+    private static readonly string[] PermisosConsultaGobierno =
+    [
+        ServicioRegistrarSesionYResoluciones.PermisoRegistrarSesionYResoluciones,
+        ServicioPosesionarDignatario.PermisoPosesionarDignatario,
+        "d4.verificar_requisitos_del_cargo",
+        "d4.multar_socio",
+    ];
+
     /// <summary>Consulta los órganos institucionales registrados en <c>gob_organo</c>.</summary>
     public override async Task<ConsultarOrganosRespuesta> ConsultarOrganos(
         ConsultarOrganosSolicitud request,
@@ -14,6 +27,24 @@ public sealed partial class GobiernoGrpc
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
+
+        if (ejecutorConsultas is not null)
+        {
+            var autorizacion = await ejecutorConsultas.AutorizarParaServicioAsync(
+                EjecutorConsultaAutorizada.PoliticaAlgunoDe(
+                    "No cuenta con autorización vigente para consultar órganos de gobierno.",
+                    RolesConsultaGobierno,
+                    PermisosConsultaGobierno),
+                context.CancellationToken).ConfigureAwait(false);
+            if (autorizacion.EsFallo)
+            {
+                return new ConsultarOrganosRespuesta
+                {
+                    Exito = false,
+                    Error = CrearError(autorizacion.Error!.Codigo, autorizacion.Error.Mensaje, autorizacion.Error.EsTecnico),
+                };
+            }
+        }
 
         string? tipoFiltro = null;
         if (request.Tipo != TipoOrganoContrato.TipoOrganoNoEspecificado)
@@ -74,6 +105,24 @@ public sealed partial class GobiernoGrpc
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
+
+        if (ejecutorConsultas is not null)
+        {
+            var autorizacion = await ejecutorConsultas.AutorizarParaServicioAsync(
+                EjecutorConsultaAutorizada.PoliticaAlgunoDe(
+                    "No cuenta con autorización vigente para consultar sesiones y resoluciones de gobierno.",
+                    RolesConsultaGobierno,
+                    PermisosConsultaGobierno),
+                context.CancellationToken).ConfigureAwait(false);
+            if (autorizacion.EsFallo)
+            {
+                return new ConsultarSesionesYResolucionesRespuesta
+                {
+                    Exito = false,
+                    Error = CrearError(autorizacion.Error!.Codigo, autorizacion.Error.Mensaje, autorizacion.Error.EsTecnico),
+                };
+            }
+        }
 
         Guid? organoId = null;
         if (!string.IsNullOrWhiteSpace(request.OrganoId))

@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D4;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D4;
@@ -20,7 +21,8 @@ public sealed partial class GobiernoGrpc(
     ConsultaSql? consultas = null,
     ServicioVerificarRequisitosDelCargo? verificacionRequisitos = null,
     ServicioPosesionarDignatario? posesionDignatario = null,
-    ServicioMultarSocio? multarSocio = null)
+    ServicioMultarSocio? multarSocio = null,
+    EjecutorConsultaAutorizada? ejecutorConsultas = null)
     : ServicioGobierno.ServicioGobiernoBase
 {
     private static readonly string[] FormatosFechaHoraUtcZ =

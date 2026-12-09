@@ -165,8 +165,7 @@ public sealed class PresentarReporte
             return Error.Funcional("E-SEG-SESION", "Se requiere una sesión de usuario activa para consultar o exportar reportes.");
         }
 
-        await using var tx = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-        var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(actorId, ct).ConfigureAwait(false);
         var autorizado = tipo switch
         {
             TipoReporteContable.BalanceGeneral

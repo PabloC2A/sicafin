@@ -30,4 +30,9 @@ public interface ISesionUsuarioRepositorio
         ITransaccionUnidadDeTrabajo transaccion,
         Guid usuarioId,
         CancellationToken ct = default);
+
+    /// <summary>Lee los roles y permisos vigentes en solo lectura sin abrir transacción <c>BEGIN IMMEDIATE</c>.</summary>
+    Task<RolesYPermisosUsuario> ObtenerRolesYPermisos(
+        Guid usuarioId,
+        CancellationToken ct = default);
 }

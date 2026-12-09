@@ -107,7 +107,7 @@ public sealed class ServicioConfigurarEstructurasDeReporte(
         DateOnly? fechaReferencia = null,
         CancellationToken ct = default)
     {
-        if (!sesion.Autenticada || sesion.UsuarioId is null || sesion.UsuarioId == Guid.Empty)
+        if (!sesion.Autenticada || sesion.UsuarioId is not { } actorId || actorId == Guid.Empty)
         {
             return RespuestaAplicacion.Fallo<IReadOnlyList<EstructuraReporteConfiguradaDto>>(
                 "E-SEG-SESION",
@@ -117,6 +117,21 @@ public sealed class ServicioConfigurarEstructurasDeReporte(
         await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
         try
         {
+            if (!sesion.EsSistema)
+            {
+                var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+                var autorizado = rolesYPermisos.Permisos.Contains(PermisoConfigurarEstructuras, StringComparer.Ordinal)
+                    || rolesYPermisos.Roles.Contains("CONTADOR", StringComparer.Ordinal)
+                    || rolesYPermisos.Roles.Contains("ADMINISTRADOR_SISTEMA", StringComparer.Ordinal)
+                    || rolesYPermisos.Roles.Contains("AUDITOR", StringComparer.Ordinal);
+                if (!autorizado)
+                {
+                    return RespuestaAplicacion.Fallo<IReadOnlyList<EstructuraReporteConfiguradaDto>>(
+                        "E-SEG-PERMISO-DENEGADO",
+                        "No cuenta con autorización vigente para consultar estructuras de reporte.");
+                }
+            }
+
             var estructuras = await repositorio.ListarEstructuras(tx, codigoFiltro, soloVigentes, fechaReferencia, ct)
                 .ConfigureAwait(false);
 

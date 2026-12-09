@@ -1090,27 +1090,38 @@ public sealed class ServicioAdministrarUsuariosYRoles
 
     /// <summary>Comprueba que la sesión puede consultar usuarios y roles con la política de administración de usuarios y roles.</summary>
     public Task<RespuestaAplicacion<bool>> AutorizarConsultaUsuariosYRoles(CancellationToken ct) =>
-        AutorizarConsultaAsync(VerificarAutorizacionAdministrativa, ct);
-
-    /// <summary>Comprueba que la sesión puede consultar suplencias (administración o representante legal).</summary>
-    public Task<RespuestaAplicacion<bool>> AutorizarConsultaSuplencias(CancellationToken ct) =>
-        AutorizarConsultaAsync(async (tx, actorId, token) =>
-        {
-            var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, token).ConfigureAwait(false);
-            if (rolesYPermisos.Roles.Contains(Rol.NombreRepresentanteLegal, StringComparer.Ordinal))
-            {
-                return Resultado.Exito();
-            }
-
-            return TieneAutorizacionAdministrativa(rolesYPermisos)
+        AutorizarConsultaAsync(
+            rolesYPermisos => TieneAutorizacionAdministrativa(rolesYPermisos)
                 ? Resultado.Exito()
                 : Error.Funcional(
                     "E-SEG-PERMISO-DENEGADO",
-                    "No cuenta con autorización vigente para consultar suplencias de cumplimiento.");
-        }, ct);
+                    "No cuenta con autorización vigente para administrar usuarios o roles."),
+            ct);
+
+    /// <summary>Comprueba que la sesión puede consultar suplencias (administración o representante legal, excluyendo auditoría).</summary>
+    public Task<RespuestaAplicacion<bool>> AutorizarConsultaSuplencias(CancellationToken ct) =>
+        AutorizarConsultaAsync(
+            rolesYPermisos =>
+            {
+                var esAdministrador = rolesYPermisos.Roles.Contains(Rol.NombreAdministradorSistema, StringComparer.Ordinal);
+                var esSoloAuditor = !esAdministrador
+                    && rolesYPermisos.Roles.Contains(Rol.NombreAuditor, StringComparer.Ordinal);
+                if (!esSoloAuditor
+                    && rolesYPermisos.Roles.Contains(Rol.NombreRepresentanteLegal, StringComparer.Ordinal))
+                {
+                    return Resultado.Exito();
+                }
+
+                return TieneAutorizacionAdministrativa(rolesYPermisos)
+                    ? Resultado.Exito()
+                    : Error.Funcional(
+                        "E-SEG-PERMISO-DENEGADO",
+                        "No cuenta con autorización vigente para consultar suplencias de cumplimiento.");
+            },
+            ct);
 
     private async Task<RespuestaAplicacion<bool>> AutorizarConsultaAsync(
-        Func<ITransaccionUnidadDeTrabajo, Guid, CancellationToken, Task<Resultado>> verificar,
+        Func<RolesYPermisosUsuario, Resultado> verificar,
         CancellationToken ct)
     {
         var sesion = ValidarSesionAdministrativa();
@@ -1121,9 +1132,8 @@ public sealed class ServicioAdministrarUsuariosYRoles
 
         try
         {
-            await using var tx = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-            var autorizacion = await verificar(tx, _sesion.UsuarioId!.Value, ct).ConfigureAwait(false);
-            await tx.Deshacer(ct).ConfigureAwait(false);
+            var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(_sesion.UsuarioId!.Value, ct).ConfigureAwait(false);
+            var autorizacion = verificar(rolesYPermisos);
             return autorizacion.EsFallo
                 ? RespuestaAplicacion.Desde<bool>(autorizacion.Error)
                 : RespuestaAplicacion.Exito(true);
@@ -1145,7 +1155,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
     }
 
     private Resultado ValidarSesionAdministrativa() =>
-        !_sesion.Autenticada || _sesion.EsSistema || _sesion.UsuarioId is null
+        !_sesion.Autenticada || _sesion.EsSistema || _sesion.UsuarioId is not { } usuarioId || usuarioId == Guid.Empty
             ? Error.Funcional("E-SEG-SESION", "Debe mantener una sesión humana autenticada y activa para ejecutar esta operación.")
             : Resultado.Exito();
 

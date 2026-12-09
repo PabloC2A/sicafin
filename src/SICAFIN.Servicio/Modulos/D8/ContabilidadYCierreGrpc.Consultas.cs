@@ -1,5 +1,7 @@
 ﻿using System.Globalization;
 using Grpc.Core;
+using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.D8;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D8;
 using SICAFIN.Servicio.Modulos.Comun;
@@ -10,6 +12,22 @@ namespace SICAFIN.Servicio.Modulos.D8;
 
 public sealed partial class ContabilidadYCierreGrpc
 {
+    private static readonly string[] RolesConsultaContable =
+        ["CONTADOR", "ADMINISTRADOR_SISTEMA", "AUDITOR"];
+
+    private static readonly string[] PermisosConsultaPlanCuentas =
+    [
+        ServicioMantenerPlanDeCuentasYMatrizContable.PermisoMantenerPlanDeCuentas,
+        "d10.consultar_reportes_contables_basicos",
+        "d10.consultar_otros_reportes_contables",
+        "d10.emitir_estados_financieros",
+    ];
+
+    private static readonly string[] PermisosConsultaMatrizContable =
+    [
+        ServicioMantenerPlanDeCuentasYMatrizContable.PermisoMantenerPlanDeCuentas,
+    ];
+
     /// <summary>Consulta las cuentas del plan único contable con filtros opcionales de texto, vigencia y movimiento.</summary>
     public override async Task<ConsultarPlanCuentasRespuesta> ConsultarPlanCuentas(
         ConsultarPlanCuentasSolicitud request,
@@ -17,6 +35,29 @@ public sealed partial class ContabilidadYCierreGrpc
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
+
+        if (ejecutorConsultas is not null)
+        {
+            var autorizacion = await ejecutorConsultas.AutorizarParaServicioAsync(
+                EjecutorConsultaAutorizada.PoliticaAlgunoDe(
+                    "No cuenta con autorización vigente para consultar el plan de cuentas.",
+                    RolesConsultaContable,
+                    PermisosConsultaPlanCuentas),
+                context.CancellationToken).ConfigureAwait(false);
+            if (autorizacion.EsFallo)
+            {
+                return new ConsultarPlanCuentasRespuesta
+                {
+                    Exito = false,
+                    Error = new ErrorContrato
+                    {
+                        Codigo = autorizacion.Error!.Codigo,
+                        Mensaje = autorizacion.Error.Mensaje,
+                        Tipo = autorizacion.Error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+                    },
+                };
+            }
+        }
 
         var ejecutor = ConsultasGrpcComun.ResolverConsultas(consultas, context);
         if (ejecutor is null)
@@ -86,6 +127,29 @@ public sealed partial class ContabilidadYCierreGrpc
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
+
+        if (ejecutorConsultas is not null)
+        {
+            var autorizacion = await ejecutorConsultas.AutorizarParaServicioAsync(
+                EjecutorConsultaAutorizada.PoliticaAlgunoDe(
+                    "No cuenta con autorización vigente para consultar la matriz contable.",
+                    RolesConsultaContable,
+                    PermisosConsultaMatrizContable),
+                context.CancellationToken).ConfigureAwait(false);
+            if (autorizacion.EsFallo)
+            {
+                return new ConsultarMatrizContableRespuesta
+                {
+                    Exito = false,
+                    Error = new ErrorContrato
+                    {
+                        Codigo = autorizacion.Error!.Codigo,
+                        Mensaje = autorizacion.Error.Mensaje,
+                        Tipo = autorizacion.Error.EsTecnico ? TipoErrorContrato.Tecnico : TipoErrorContrato.Funcional,
+                    },
+                };
+            }
+        }
 
         DateOnly? vigenteDesdeMinima = null;
         if (!string.IsNullOrWhiteSpace(request.VigenteDesdeMinima))

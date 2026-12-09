@@ -108,10 +108,13 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
         ORDER BY rp.permiso;
         """;
 
+    private readonly ConsultaSql? _consultas;
+
     /// <summary>Inicializa el repositorio garantizando el registro de los manejadores de tipo SQLite.</summary>
-    public SesionUsuarioRepositorio()
+    public SesionUsuarioRepositorio(ConsultaSql? consultas = null)
     {
         ManejadoresDeTipo.Registrar();
+        _consultas = consultas;
     }
 
     /// <inheritdoc />
@@ -174,6 +177,30 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
 
         var permisos = await ConsultaSql.ConsultarEnTransaccion<string>(
             transaccion,
+            SqlPermisosVigentes,
+            new { usuarioId },
+            ct).ConfigureAwait(false);
+
+        return new RolesYPermisosUsuario(roles, permisos);
+    }
+
+    /// <inheritdoc />
+    public async Task<RolesYPermisosUsuario> ObtenerRolesYPermisos(
+        Guid usuarioId,
+        CancellationToken ct = default)
+    {
+        if (_consultas is null)
+        {
+            throw new InvalidOperationException(
+                "SesionUsuarioRepositorio requiere ConsultaSql para leer roles y permisos fuera de una transacción.");
+        }
+
+        var roles = await _consultas.Consultar<string>(
+            SqlRolesVigentes,
+            new { usuarioId },
+            ct).ConfigureAwait(false);
+
+        var permisos = await _consultas.Consultar<string>(
             SqlPermisosVigentes,
             new { usuarioId },
             ct).ConfigureAwait(false);

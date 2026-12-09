@@ -65,6 +65,23 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var grpc = ActivatorUtilities.CreateInstance<ContabilidadYCierreGrpc>(alcance.ServiceProvider);
         var contexto = CrearContextoGrpc(ct);
 
+        var cajeroId = CrearUsuarioConRol(conexion, "CAJERO");
+        using (SesionActual.Establecer(cajeroId, "cajero.d8", Guid.CreateVersion7(), ["CAJERO"]))
+        {
+            var planDenegado = await InvocarGrpcAsync(
+                grpc, nameof(ContabilidadYCierreGrpc.ConsultarPlanCuentas), Contrato("D8.ConsultarPlanCuentasSolicitud"), contexto);
+            Assert.False(Leer<bool>(planDenegado, "exito"));
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(planDenegado, "error")!, "codigo"));
+
+            var matrizDenegada = await InvocarGrpcAsync(
+                grpc, nameof(ContabilidadYCierreGrpc.ConsultarMatrizContable), Contrato("D8.ConsultarMatrizContableSolicitud"), contexto);
+            Assert.False(Leer<bool>(matrizDenegada, "exito"));
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(matrizDenegada, "error")!, "codigo"));
+        }
+
+        var contadorId = CrearUsuarioConRol(conexion, "CONTADOR");
+        using var sesionContador = SesionActual.Establecer(contadorId, "contador.d8", Guid.CreateVersion7(), ["CONTADOR"]);
+
         var respPlan = await InvocarGrpcAsync(
             grpc,
             nameof(ContabilidadYCierreGrpc.ConsultarPlanCuentas),
@@ -184,6 +201,23 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var grpc = ActivatorUtilities.CreateInstance<GobiernoGrpc>(alcance.ServiceProvider);
         var contexto = CrearContextoGrpc(ct);
 
+        var cajeroId = CrearUsuarioConRol(conexion, "CAJERO");
+        using (SesionActual.Establecer(cajeroId, "cajero.d4", Guid.CreateVersion7(), ["CAJERO"]))
+        {
+            var orgDenegado = await InvocarGrpcAsync(
+                grpc, nameof(GobiernoGrpc.ConsultarOrganos), Contrato("D4.ConsultarOrganosSolicitud"), contexto);
+            Assert.False(Leer<bool>(orgDenegado, "exito"));
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(orgDenegado, "error")!, "codigo"));
+
+            var sesDenegado = await InvocarGrpcAsync(
+                grpc, nameof(GobiernoGrpc.ConsultarSesionesYResoluciones), Contrato("D4.ConsultarSesionesYResolucionesSolicitud"), contexto);
+            Assert.False(Leer<bool>(sesDenegado, "exito"));
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(sesDenegado, "error")!, "codigo"));
+        }
+
+        var repLegalId = CrearUsuarioConRol(conexion, "REPRESENTANTE_LEGAL");
+        using var sesionRepLegal = SesionActual.Establecer(repLegalId, "replegal.d4", Guid.CreateVersion7(), ["REPRESENTANTE_LEGAL"]);
+
         var solOrganos = Contrato("D4.ConsultarOrganosSolicitud");
         EstablecerEnum(solOrganos, "tipo", 2);
         var respOrganos = await InvocarGrpcAsync(
@@ -256,6 +290,18 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         await using var alcance = ConstruirAlcanceDi();
         var grpc = ActivatorUtilities.CreateInstance<PrevencionDeLavadoGrpc>(alcance.ServiceProvider);
         var contexto = CrearContextoGrpc(ct);
+
+        var cajeroId = CrearUsuarioConRol(conexion, "CAJERO");
+        using (SesionActual.Establecer(cajeroId, "cajero.d11", Guid.CreateVersion7(), ["CAJERO"]))
+        {
+            var plaDenegado = await InvocarGrpcAsync(
+                grpc, nameof(PrevencionDeLavadoGrpc.ConsultarElementosDeLavado), Contrato("D11.ConsultarElementosDeLavadoSolicitud"), contexto);
+            Assert.False(Leer<bool>(plaDenegado, "exito"));
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(plaDenegado, "error")!, "codigo"));
+        }
+
+        var oficialId = CrearUsuarioConRol(conexion, "OFICIAL_CUMPLIMIENTO");
+        using var sesionOficial = SesionActual.Establecer(oficialId, "oficial.d11", Guid.CreateVersion7(), ["OFICIAL_CUMPLIMIENTO"]);
 
         var respTodos = await InvocarGrpcAsync(
             grpc,
@@ -518,6 +564,55 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         Assert.Empty(Lista(r4b, "sesiones"));
         Assert.True(Leer<bool>(r11, "exito"));
         Assert.Empty(Lista(r11, "listas_control"));
+    }
+
+    private static Guid CrearUsuarioConRol(SqliteConnection conexion, string nombreRol)
+    {
+        var personaId = Guid.CreateVersion7();
+        var usuarioId = Guid.CreateVersion7();
+        var rolId = conexion.ExecuteScalar<string>(
+            "SELECT rol_id FROM aud_rol WHERE nombre = @nombreRol LIMIT 1;",
+            new { nombreRol })!;
+        var sufijo = usuarioId.ToString("N")[..10];
+        var identificacion = string.Create(CultureInfo.InvariantCulture, $"17{Math.Abs(usuarioId.GetHashCode()) % 100_000_000:D8}");
+
+        EstablecerSesionSistema(conexion, () =>
+        {
+            conexion.Execute(
+                """
+                INSERT INTO per_persona (
+                    persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos, razon_social,
+                    fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                    actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en
+                ) VALUES (
+                    @personaId, 'N', 'C', @identificacion, 'Usuario', @nombreRol, NULL,
+                    '1990-01-01', 'M', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR',
+                    'EMPLEADO', 'SERVICIOS', 120000, 0, '2026-11-26T08:00:00.000Z'
+                );
+
+                INSERT INTO aud_usuario (
+                    usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta
+                ) VALUES (
+                    @usuarioId, @personaId, @nombreUsuario, @hash, 0, 'ACTIVO', '2026-01-01'
+                );
+
+                INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+                VALUES (@usuarioId, @rolId, '2026-01-01', NULL, @sistemaId);
+                """,
+                new
+                {
+                    personaId = personaId.ToString("D"),
+                    identificacion,
+                    nombreRol,
+                    usuarioId = usuarioId.ToString("D"),
+                    nombreUsuario = $"usr.{sufijo}",
+                    hash = "$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                    rolId,
+                    sistemaId = SesionActual.UsuarioSistemaId.ToString("D"),
+                });
+        });
+
+        return usuarioId;
     }
 
     private AsyncServiceScope ConstruirAlcanceDi()

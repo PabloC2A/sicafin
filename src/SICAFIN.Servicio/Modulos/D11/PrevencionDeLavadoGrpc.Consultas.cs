@@ -1,5 +1,7 @@
 ﻿using System.Globalization;
 using Grpc.Core;
+using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.D11;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D11;
 using SICAFIN.Servicio.Modulos.Comun;
@@ -8,6 +10,16 @@ namespace SICAFIN.Servicio.Modulos.D11;
 
 public sealed partial class PrevencionDeLavadoGrpc
 {
+    private static readonly string[] RolesConsultaLavado =
+        ["OFICIAL_CUMPLIMIENTO", "ADMINISTRADOR_SISTEMA", "AUDITOR"];
+
+    private static readonly string[] PermisosConsultaLavado =
+    [
+        ServicioMantenerListasFactoresYSenalesDeAlerta.PermisoMantener,
+        "d11.analizar_alerta",
+        "d11.aplicar_debida_diligencia",
+    ];
+
     /// <summary>
     /// Consulta las listas de control, factores de riesgo y señales de alerta registradas en prevención de lavado.
     /// </summary>
@@ -17,6 +29,29 @@ public sealed partial class PrevencionDeLavadoGrpc
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
+
+        if (ejecutorConsultas is not null)
+        {
+            var autorizacion = await ejecutorConsultas.AutorizarParaServicioAsync(
+                EjecutorConsultaAutorizada.PoliticaAlgunoDe(
+                    "No cuenta con autorización vigente para consultar elementos de prevención de lavado.",
+                    RolesConsultaLavado,
+                    PermisosConsultaLavado),
+                context.CancellationToken).ConfigureAwait(false);
+            if (autorizacion.EsFallo)
+            {
+                return new ConsultarElementosDeLavadoRespuesta
+                {
+                    Exito = false,
+                    Error = new Error
+                    {
+                        Codigo = autorizacion.Error!.Codigo,
+                        Mensaje = autorizacion.Error.Mensaje,
+                        Tipo = autorizacion.Error.EsTecnico ? TipoError.Tecnico : TipoError.Funcional,
+                    },
+                };
+            }
+        }
 
         string? dimensionTexto = null;
         if (request.Dimension != DimensionFactorRiesgoContrato.DimensionFactorRiesgoNoEspecificada)

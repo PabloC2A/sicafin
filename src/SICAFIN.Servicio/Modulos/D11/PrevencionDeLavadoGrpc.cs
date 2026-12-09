@@ -20,7 +20,8 @@ public sealed partial class PrevencionDeLavadoGrpc(
     ServicioAnalizarAlerta? analizarAlerta = null,
     ServicioGenerarROSYRegistrarSuEnvioManual? generarRos = null,
     ServicioGenerarResuYRegistrarSuEnvioManual? generarResu = null,
-    ServicioPlanificarYCapacitarEnPrevencion? planificarYCapacitar = null)
+    ServicioPlanificarYCapacitarEnPrevencion? planificarYCapacitar = null,
+    EjecutorConsultaAutorizada? ejecutorConsultas = null)
     : ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoBase
 {
     public override async Task<MantenerElementoDeLavadoRespuesta> MantenerElementoDeLavado(
