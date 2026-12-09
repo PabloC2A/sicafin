@@ -18,17 +18,18 @@ public sealed class NavegacionPruebas
     [Trait("Criterio", "U-01/CA-12")]
     public async Task CatalogoPantallas_DescubrePantallasYMainWindowMuestraLaSeleccionada()
     {
-        using var composicion = new Composicion(
-            new SocketsHttpHandler(),
-            ensambladosAdicionales: typeof(NavegacionPruebas).Assembly);
-        var pantalla = composicion.Catalogo.Pantallas.OfType<ComposicionPruebas.PantallaPruebaComposicion>().Single();
+        using var canal = new CanalServicio(new SocketsHttpHandler());
+        var catalogoDescubierto = new CatalogoPantallas(canal, typeof(NavegacionPruebas).Assembly);
+        var pantalla = catalogoDescubierto.Pantallas.OfType<ComposicionPruebas.PantallaPruebaComposicion>().Single();
+        var catalogo = new CatalogoPantallas([pantalla]);
+        using var modelo = new MainWindowViewModel(catalogo, canal);
 
-        composicion.ModeloPrincipal.AbrirPantallaCommand.Execute(pantalla);
-        Assert.Same(pantalla, composicion.ModeloPrincipal.PantallaActiva);
+        modelo.AbrirPantallaCommand.Execute(pantalla);
+        Assert.Same(pantalla, modelo.PantallaActiva);
 
         var contenido = await SesionAvalonia.Ejecutar(() =>
         {
-            var ventana = composicion.CrearVentanaPrincipal();
+            var ventana = new MainWindow { DataContext = modelo };
             ventana.Show();
             var control = ventana.GetLogicalDescendants().OfType<ContentControl>().Last();
             var activa = control.Content;
@@ -37,6 +38,23 @@ public sealed class NavegacionPruebas
         });
 
         Assert.Same(pantalla, contenido);
+    }
+
+    [Fact]
+    public void AbrirPantalla_SinAutenticacion_NoPermiteSaltarInicioDeSesion()
+    {
+        using var composicion = new Composicion(
+            new SocketsHttpHandler(),
+            ensambladosAdicionales: typeof(NavegacionPruebas).Assembly);
+        var pantallaOperativa = composicion.Catalogo.Pantallas
+            .OfType<ComposicionPruebas.PantallaPruebaComposicion>()
+            .Single();
+        var pantallaInicial = composicion.ModeloPrincipal.PantallaActiva;
+
+        composicion.ModeloPrincipal.AbrirPantallaCommand.Execute(pantallaOperativa);
+
+        Assert.False(composicion.ModeloPrincipal.EstaAutenticado);
+        Assert.Same(pantallaInicial, composicion.ModeloPrincipal.PantallaActiva);
     }
 
     [Fact]

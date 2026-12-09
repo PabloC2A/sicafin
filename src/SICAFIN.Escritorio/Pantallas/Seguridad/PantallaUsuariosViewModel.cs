@@ -163,6 +163,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     {
         if (!Ocupado)
         {
+            ContraseniaInicial = string.Empty;
             MostrarModalNuevoUsuario = false;
         }
     }

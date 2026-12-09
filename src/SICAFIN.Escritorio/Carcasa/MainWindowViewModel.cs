@@ -67,6 +67,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         _canal = canal;
         _canal.EstadoCambiado += ActualizarEstadoCanal;
+        _canal.SesionExpirada += ManejarErrorSesion;
         AplicarEstado(_canal.ObtenerEstadoActual());
     }
 
@@ -186,6 +187,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (_canal is not null)
         {
             _canal.EstadoCambiado -= ActualizarEstadoCanal;
+            _canal.SesionExpirada -= ManejarErrorSesion;
         }
 
         foreach (var pantalla in _pantallasDeCaptura)

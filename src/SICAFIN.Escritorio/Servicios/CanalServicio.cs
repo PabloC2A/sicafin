@@ -260,7 +260,9 @@ public sealed class CanalServicio : IDisposable
             };
 
             _canal = GrpcChannel.ForAddress(direccionUri, opcionesCanal);
-            _invocador = _canal.Intercept(new InterceptorSesionCliente(() => _tokenSesion));
+            _invocador = _canal.Intercept(new InterceptorSesionCliente(
+                () => Volatile.Read(ref _tokenSesion),
+                NotificarSesionExpiradaDesdeInterceptor));
         }
         catch
         {
@@ -325,6 +327,12 @@ public sealed class CanalServicio : IDisposable
     /// <summary>Se dispara cuando cambia el estado de «verificación pendiente» o la disponibilidad de captura.</summary>
     public event Action? EstadoCambiado;
 
+    /// <summary>
+    /// Se dispara cuando el servidor rechaza cualquier llamada gRPC por sesión inválida o vencida
+    /// (<c>E-SEG-SESION</c> / <c>E-SEG-SESION-VENCIDA</c>).
+    /// </summary>
+    public event Action<string>? SesionExpirada;
+
     /// <summary>Contexto operativo volátil de la sesión actual (turno, último socio/cuenta/liquidación).</summary>
     internal EstadoOperativoSesion Operativo { get; } = new();
 
@@ -332,12 +340,21 @@ public sealed class CanalServicio : IDisposable
     public void EstablecerSesion(string? token)
     {
         var limpio = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
-        if (!string.Equals(_tokenSesion, limpio, StringComparison.Ordinal))
+        var anterior = Interlocked.Exchange(ref _tokenSesion, limpio);
+        if (!string.Equals(anterior, limpio, StringComparison.Ordinal))
         {
             Operativo.Limpiar();
         }
+    }
 
-        _tokenSesion = limpio;
+    private void NotificarSesionExpiradaDesdeInterceptor(string codigoError)
+    {
+        if (Volatile.Read(ref _liberado) != 0)
+        {
+            return;
+        }
+
+        SesionExpirada?.Invoke(codigoError);
     }
 
     internal string DireccionServidor { get; }
@@ -389,7 +406,7 @@ public sealed class CanalServicio : IDisposable
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
         var token = Volatile.Read(ref _tokenSesion);
-        var invocador = _canal.Intercept(new InterceptorSesionCliente(() => token));
+        var invocador = _canal.Intercept(new InterceptorSesionCliente(() => token, NotificarSesionExpiradaDesdeInterceptor));
         return (T)Activator.CreateInstance(typeof(T), invocador)!;
     }
 
@@ -794,35 +811,108 @@ public sealed class CanalServicio : IDisposable
         };
     }
 
-    private sealed class InterceptorSesionCliente(Func<string?> obtenerToken) : Interceptor
+    private sealed class InterceptorSesionCliente(
+        Func<string?> obtenerToken,
+        Action<string> notificarSesionExpirada) : Interceptor
     {
         public override TResponse BlockingUnaryCall<TRequest, TResponse>(
             TRequest request,
             ClientInterceptorContext<TRequest, TResponse> context,
-            BlockingUnaryCallContinuation<TRequest, TResponse> continuation) =>
-            continuation(request, ConEncabezadoSesion(context));
+            BlockingUnaryCallContinuation<TRequest, TResponse> continuation)
+        {
+            try
+            {
+                return continuation(request, ConEncabezadoSesion(context));
+            }
+            catch (RpcException ex)
+            {
+                NotificarSiSesionInvalida(ex);
+                throw;
+            }
+        }
 
         public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(
             TRequest request,
             ClientInterceptorContext<TRequest, TResponse> context,
-            AsyncUnaryCallContinuation<TRequest, TResponse> continuation) =>
-            continuation(request, ConEncabezadoSesion(context));
+            AsyncUnaryCallContinuation<TRequest, TResponse> continuation)
+        {
+            var llamada = continuation(request, ConEncabezadoSesion(context));
+            return new AsyncUnaryCall<TResponse>(
+                ObservarRespuestaAsync(llamada.ResponseAsync),
+                llamada.ResponseHeadersAsync,
+                llamada.GetStatus,
+                llamada.GetTrailers,
+                llamada.Dispose);
+        }
 
         public override AsyncServerStreamingCall<TResponse> AsyncServerStreamingCall<TRequest, TResponse>(
             TRequest request,
             ClientInterceptorContext<TRequest, TResponse> context,
-            AsyncServerStreamingCallContinuation<TRequest, TResponse> continuation) =>
-            continuation(request, ConEncabezadoSesion(context));
+            AsyncServerStreamingCallContinuation<TRequest, TResponse> continuation)
+        {
+            var llamada = continuation(request, ConEncabezadoSesion(context));
+            return new AsyncServerStreamingCall<TResponse>(
+                new FlujoLecturaObservado<TResponse>(llamada.ResponseStream, NotificarSiSesionInvalida),
+                llamada.ResponseHeadersAsync,
+                llamada.GetStatus,
+                llamada.GetTrailers,
+                llamada.Dispose);
+        }
 
         public override AsyncClientStreamingCall<TRequest, TResponse> AsyncClientStreamingCall<TRequest, TResponse>(
             ClientInterceptorContext<TRequest, TResponse> context,
-            AsyncClientStreamingCallContinuation<TRequest, TResponse> continuation) =>
-            continuation(ConEncabezadoSesion(context));
+            AsyncClientStreamingCallContinuation<TRequest, TResponse> continuation)
+        {
+            var llamada = continuation(ConEncabezadoSesion(context));
+            return new AsyncClientStreamingCall<TRequest, TResponse>(
+                llamada.RequestStream,
+                ObservarRespuestaAsync(llamada.ResponseAsync),
+                llamada.ResponseHeadersAsync,
+                llamada.GetStatus,
+                llamada.GetTrailers,
+                llamada.Dispose);
+        }
 
         public override AsyncDuplexStreamingCall<TRequest, TResponse> AsyncDuplexStreamingCall<TRequest, TResponse>(
             ClientInterceptorContext<TRequest, TResponse> context,
-            AsyncDuplexStreamingCallContinuation<TRequest, TResponse> continuation) =>
-            continuation(ConEncabezadoSesion(context));
+            AsyncDuplexStreamingCallContinuation<TRequest, TResponse> continuation)
+        {
+            var llamada = continuation(ConEncabezadoSesion(context));
+            return new AsyncDuplexStreamingCall<TRequest, TResponse>(
+                llamada.RequestStream,
+                new FlujoLecturaObservado<TResponse>(llamada.ResponseStream, NotificarSiSesionInvalida),
+                llamada.ResponseHeadersAsync,
+                llamada.GetStatus,
+                llamada.GetTrailers,
+                llamada.Dispose);
+        }
+
+        private async Task<TResponse> ObservarRespuestaAsync<TResponse>(Task<TResponse> tareaRespuesta)
+        {
+            try
+            {
+                return await tareaRespuesta.ConfigureAwait(false);
+            }
+            catch (RpcException ex)
+            {
+                NotificarSiSesionInvalida(ex);
+                throw;
+            }
+        }
+
+        private void NotificarSiSesionInvalida(RpcException ex)
+        {
+            var codigo = ex.Trailers.GetValue("codigo-error");
+            if (string.Equals(codigo, "E-SEG-SESION", StringComparison.Ordinal)
+                || string.Equals(codigo, "E-SEG-SESION-VENCIDA", StringComparison.Ordinal))
+            {
+                notificarSesionExpirada(codigo!);
+            }
+            else if (ex.StatusCode == StatusCode.Unauthenticated)
+            {
+                notificarSesionExpirada("E-SEG-SESION");
+            }
+        }
 
         private ClientInterceptorContext<TRequest, TResponse> ConEncabezadoSesion<TRequest, TResponse>(
             ClientInterceptorContext<TRequest, TResponse> context)
@@ -835,7 +925,15 @@ public sealed class CanalServicio : IDisposable
                 return context;
             }
 
-            var encabezados = context.Options.Headers ?? [];
+            var encabezados = new Metadata();
+            if (context.Options.Headers is { } existentes)
+            {
+                foreach (var entrada in existentes)
+                {
+                    encabezados.Add(entrada);
+                }
+            }
+
             if (!encabezados.Any(e => string.Equals(e.Key, EncabezadoSesion, StringComparison.OrdinalIgnoreCase)))
             {
                 encabezados.Add(EncabezadoSesion, token);
@@ -845,6 +943,26 @@ public sealed class CanalServicio : IDisposable
                 context.Method,
                 context.Host,
                 context.Options.WithHeaders(encabezados));
+        }
+
+        private sealed class FlujoLecturaObservado<TResponse>(
+            IAsyncStreamReader<TResponse> interno,
+            Action<RpcException> alFallarRpc) : IAsyncStreamReader<TResponse>
+        {
+            public TResponse Current => interno.Current;
+
+            public async Task<bool> MoveNext(CancellationToken cancellationToken)
+            {
+                try
+                {
+                    return await interno.MoveNext(cancellationToken).ConfigureAwait(false);
+                }
+                catch (RpcException ex)
+                {
+                    alFallarRpc(ex);
+                    throw;
+                }
+            }
         }
     }
 }

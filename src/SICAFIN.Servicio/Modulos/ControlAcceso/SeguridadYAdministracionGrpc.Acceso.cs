@@ -1,4 +1,4 @@
-using Grpc.Core;
+﻿using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.ControlAcceso;
@@ -41,6 +41,43 @@ public sealed partial class SeguridadYAdministracionGrpc
         }
 
         return ConstruirRespuestaInicioSesion(resultado.Sesion);
+    }
+
+    /// <summary>Revoca de inmediato la sesión humana autenticada en curso.</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<CerrarSesionRespuesta> CerrarSesion(
+        CerrarSesionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var sesionId = SICAFIN.Servicio.Sesion.SesionActual.ObtenerSesionSql();
+        if (sesionId is not { } id || id == Guid.Empty)
+        {
+            return new CerrarSesionRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-SEG-SESION", "No existe una sesión autenticada activa para cerrar."),
+            };
+        }
+
+        var cerrada = await validadorSesion
+            .CerrarSesionActivaAsync(id, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        return cerrada
+            ? new CerrarSesionRespuesta { Exito = true }
+            : new CerrarSesionRespuesta
+            {
+                Exito = false,
+                Error = CrearError(
+                    "E-SEG-CIERRE-SESION",
+                    "No se pudo registrar el cierre de la sesión.",
+                    esTecnico: true,
+                    "E-SEG-CIERRE-SESION",
+                    "No se pudo registrar el cierre de la sesión."),
+            };
     }
 
     /// <summary>Desbloquea un usuario bloqueado o registra su baja definitiva.</summary>

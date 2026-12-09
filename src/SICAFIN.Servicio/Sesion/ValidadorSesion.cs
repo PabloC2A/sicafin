@@ -123,6 +123,21 @@ public sealed partial class ValidadorSesion : Interceptor
         PodarVencidasSiCorresponde(ahora);
     }
 
+    /// <summary>Cierra y revoca de inmediato una sesión humana activa en memoria y persistencia.</summary>
+    public async Task<bool> CerrarSesionActivaAsync(Guid sesionId, CancellationToken ct = default)
+    {
+        if (sesionId == Guid.Empty || sesionId == SesionActual.SesionTecnicaSistemaId)
+        {
+            return false;
+        }
+
+        _ultimaActividad.TryRemove(sesionId, out _);
+        var resultado = await _repositorio
+            .CerrarSesionPorVencimiento(sesionId, _reloj.GetUtcNow().ToUniversalTime(), ct)
+            .ConfigureAwait(false);
+        return resultado.Exito;
+    }
+
     private void PodarVencidasSiCorresponde(DateTimeOffset ahora)
     {
         if (_ultimaActividad.IsEmpty)

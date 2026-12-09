@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Security.Cryptography;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
@@ -276,6 +277,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo exportar los datos de portabilidad."),
             r =>
             {
+                LimpiarBytesExportados();
                 _nombreExportado = string.IsNullOrWhiteSpace(r.NombreArchivo) ? "portabilidad.dat" : r.NombreArchivo;
                 _bytesExportados = r.Contenido.ToByteArray();
                 ResumenExportacion = $"Exportado {_nombreExportado} ({r.TipoContenido}) · SHA-256 {r.HuellaSha256} · Acceso {r.AccesoDatoId}.";
@@ -293,13 +295,24 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
+        LimpiarBytesExportados();
         CancelarConsultaActiva(ListarSolicitudesCommand);
     }
 
     protected override void AlLiberar()
     {
+        LimpiarBytesExportados();
         CancelarConsultaActiva(ListarSolicitudesCommand);
         base.AlLiberar();
+    }
+
+    private void LimpiarBytesExportados()
+    {
+        if (_bytesExportados.Length > 0)
+        {
+            CryptographicOperations.ZeroMemory(_bytesExportados);
+            _bytesExportados = [];
+        }
     }
 
     protected override void LimpiarFormulario()
@@ -309,7 +322,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         Derecho = Resultado = FormatoExportacion = null;
         TitularAcreditado = TratamientoAutomatizado = true;
         ExisteExcepcionLegal = false;
-        _bytesExportados = [];
+        LimpiarBytesExportados();
         _nombreExportado = "portabilidad.json";
         ResumenExportacion = string.Empty;
         TablaSolicitudes.Limpiar();

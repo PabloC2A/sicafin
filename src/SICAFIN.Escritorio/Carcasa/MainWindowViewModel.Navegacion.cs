@@ -422,11 +422,11 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AlternarBarraLateral() => BarraLateralColapsada = !BarraLateralColapsada;
 
-    /// <summary>Activa la pantalla seleccionada en la región de contenido.</summary>
+    /// <summary>Activa la pantalla seleccionada en la región de contenido si está autorizada.</summary>
     [RelayCommand]
     private void AbrirPantalla(IPantalla? pantalla)
     {
-        if (pantalla is not null && (Pantallas.Contains(pantalla) || (!EstaAutenticado && _todasLasPantallas.Contains(pantalla))))
+        if (pantalla is not null && Pantallas.Contains(pantalla))
         {
             SeccionAbierta = null;
             PantallaActiva = pantalla;

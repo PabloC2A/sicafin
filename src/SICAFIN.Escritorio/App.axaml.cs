@@ -19,15 +19,19 @@ public sealed partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime escritorio)
         {
+            Composicion? composicion = null;
             try
             {
-                var composicion = Composicion.CrearDesdeConfiguracion();
+                composicion = Composicion.CrearDesdeConfiguracion();
                 composicion.Apariencia.Aplicar();
                 escritorio.MainWindow = composicion.CrearVentanaPrincipal();
-                escritorio.Exit += (_, _) => composicion.Dispose();
+                var instancia = composicion;
+                composicion = null;
+                escritorio.Exit += (_, _) => instancia.Dispose();
             }
-            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException or CryptographicException)
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException or CryptographicException)
             {
+                composicion?.Dispose();
                 escritorio.MainWindow = CrearVentanaErrorArranque(ex.Message, () => escritorio.Shutdown(1));
             }
         }

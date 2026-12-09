@@ -22,7 +22,12 @@ public sealed partial class PantallaUsuariosViewModel
         return ConsultarUsuariosAsync(string.Empty, ct);
     }
 
-    protected override void AlLiberar() => CancelarConsultaUsuarios();
+    protected override void AlLiberar()
+    {
+        ContraseniaInicial = string.Empty;
+        CancelarConsultaUsuarios();
+        base.AlLiberar();
+    }
 
     private bool PuedeConsultarUsuarios() =>
         UsuarioActualId is not null && PuedeEditar && !MostrarModalNuevoUsuario && !MostrarPanelRoles;

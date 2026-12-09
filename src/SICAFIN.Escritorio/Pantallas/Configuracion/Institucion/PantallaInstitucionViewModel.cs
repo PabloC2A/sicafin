@@ -216,9 +216,13 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     protected override void AlCambiarUsuario()
     {
         ConsultarCommand.Cancel();
-        ConfigurarCommand.Cancel();
-        ActualizarOficinaCommand.Cancel();
-        CambiarVinculoCommand.Cancel();
+    }
+
+    /// <inheritdoc />
+    protected override void AlLiberar()
+    {
+        ConsultarCommand.Cancel();
+        base.AlLiberar();
     }
 
     /// <inheritdoc />
@@ -308,11 +312,23 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
 
             AplicarConsulta(respuesta, operacion);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested || generacion != _generacion)
+        {
+            // Consulta cancelada por cambio de sesión o reemplazo.
+        }
         catch (RpcException error)
         {
             if (generacion == _generacion)
             {
-                MostrarMensaje(error.Trailers.GetValue("codigo-error"), error.Status.Detail);
+                var codigo = error.Trailers.GetValue("codigo-error");
+                var mensaje = error.StatusCode switch
+                {
+                    StatusCode.Unauthenticated => "La sesión expiró o no es válida. Inicie sesión nuevamente.",
+                    StatusCode.PermissionDenied => "No tiene permisos para consultar la configuración institucional.",
+                    StatusCode.Unavailable or StatusCode.DeadlineExceeded => "No se pudo conectar con el servidor para consultar la configuración institucional.",
+                    _ => "No se pudo consultar la configuración institucional. Intente nuevamente.",
+                };
+                MostrarMensaje(codigo, mensaje);
             }
         }
     }

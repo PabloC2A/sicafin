@@ -1,6 +1,9 @@
-﻿using Avalonia.Threading;
+﻿using System.Diagnostics;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -81,13 +84,30 @@ public sealed partial class MainWindowViewModel
         return _pantallasDeCaptura.FirstOrDefault(pantalla => pantalla.PuedeVerificar(pendiente));
     }
 
-    /// <summary>Cierra la sesión vigente en el escritorio y regresa a la pantalla de acceso.</summary>
+    /// <summary>Cierra la sesión vigente en el servidor y regresa a la pantalla de acceso.</summary>
     [RelayCommand]
-    private void CerrarSesion()
+    private async Task CerrarSesionAsync(CancellationToken ct = default)
     {
         if (!EstaAutenticado)
         {
             return;
+        }
+
+        if (_canal is not null)
+        {
+            try
+            {
+                var cliente = _canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
+                using var llamada = cliente.CerrarSesionAsync(
+                    new CerrarSesionSolicitud(),
+                    deadline: _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(5)),
+                    cancellationToken: ct);
+                await llamada.ResponseAsync;
+            }
+            catch (Exception ex) when (ex is RpcException or OperationCanceledException or ObjectDisposedException)
+            {
+                Trace.TraceWarning("No se pudo confirmar el cierre de sesión en el servidor; se cierra localmente: {0}", ex.Message);
+            }
         }
 
         VolverAlAcceso(

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.Versioning;
@@ -1036,7 +1036,7 @@ public sealed class RecepcionReportePruebas
     {
         var datos = new byte[65536 * 65 + 1];
         Random.Shared.NextBytes(datos);
-        var destino = Path.Combine(Path.GetTempPath(), Guid.CreateVersion7().ToString("N"));
+        var destino = Path.Combine(Path.GetTempPath(), Guid.CreateVersion7().ToString("N") + ".pdf");
         try
         {
             await RecibirArchivo(datos, huellaInvalida: false, destino);
@@ -1052,7 +1052,7 @@ public sealed class RecepcionReportePruebas
     [Trait("Criterio", "SCRUM-147/CA-4")]
     public async Task RechazaHuellaInvalidaSinReemplazarElDestino()
     {
-        var destino = Path.Combine(Path.GetTempPath(), Guid.CreateVersion7().ToString("N"));
+        var destino = Path.Combine(Path.GetTempPath(), Guid.CreateVersion7().ToString("N") + ".pdf");
         var ct = TestContext.Current.CancellationToken;
         try
         {
@@ -1064,6 +1064,16 @@ public sealed class RecepcionReportePruebas
         {
             File.Delete(destino);
         }
+    }
+
+    [Fact]
+    public async Task RechazaExtensionNoPermitidaYUncEnRecepcionDeReporte()
+    {
+        var destinoEjecutable = Path.Combine(Path.GetTempPath(), Guid.CreateVersion7().ToString("N") + ".exe");
+        await Assert.ThrowsAsync<InvalidDataException>(() => RecibirArchivo([1, 2], huellaInvalida: false, destinoEjecutable));
+        Assert.False(File.Exists(destinoEjecutable));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => RecibirArchivo([1, 2], huellaInvalida: false, @"\\servidor\compartido\reporte.pdf"));
     }
 
     private static Task RecibirArchivo(byte[] datos, bool huellaInvalida, string destino)
