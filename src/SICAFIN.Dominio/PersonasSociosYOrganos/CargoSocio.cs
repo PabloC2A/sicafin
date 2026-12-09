@@ -197,9 +197,9 @@ public sealed class CargoSocio
     /// vincula <see cref="ResolucionCondonacionId"/> (<c>DEC-101</c>), rechazando cargos ya pagados,
     /// ya condonados o totalmente cubiertos.
     /// </summary>
-    public Resultado<CargoSocio> Condonar(ResolucionOrgano resolucion)
+    public Resultado<CargoSocio> Condonar(Guid resolucionId)
     {
-        if (resolucion is null || resolucion.ResolucionId == Guid.Empty)
+        if (resolucionId == Guid.Empty)
         {
             return Error.Funcional(
                 "E-GOB-RESOLUCION-REQUERIDA",
@@ -236,7 +236,7 @@ public sealed class CargoSocio
             Valor,
             Pagado,
             EstadoCargoSocio.Condonado,
-            resolucion.ResolucionId);
+            resolucionId);
     }
 
     /// <summary>

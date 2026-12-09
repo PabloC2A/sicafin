@@ -58,7 +58,9 @@ public sealed class GeneradorAsientosPruebas
             [new PartidaAContabilizar(Dinero.DeCentavos(5_000), Componente: "CAPITAL", ProductoId: productoId)],
             reglas);
 
-        var resultado = new GeneradorAsientos().Contabilizar(tx, solicitud);
+        var resultado = new GeneradorAsientos().Contabilizar(
+            new DatosTransaccionContable(tx.TipoId, tx.FechaContable, tx.Valor),
+            solicitud);
 
         Assert.True(resultado.EsExito);
         var asiento = resultado.Valor;
@@ -79,8 +81,9 @@ public sealed class GeneradorAsientosPruebas
         var regla = new MatrizContable(
             tipo.TipoId, null, null, null, null, Guid.CreateVersion7(), Guid.CreateVersion7(), new(2026, 1, 1));
 
+        var datosTx = new DatosTransaccionContable(tx.TipoId, tx.FechaContable, tx.Valor);
         var cerrado = new GeneradorAsientos().Contabilizar(
-            tx,
+            datosTx,
             new SolicitudAsientoAutomatico(
                 "ASI-202611-000002",
                 "Periodo cerrado",
@@ -92,7 +95,7 @@ public sealed class GeneradorAsientosPruebas
         Assert.Equal(CodigosError.Con008, cerrado.Error.Codigo);
 
         var otroMes = new GeneradorAsientos().Contabilizar(
-            tx,
+            datosTx,
             new SolicitudAsientoAutomatico(
                 "ASI-202611-000003",
                 "Otro mes",
@@ -111,8 +114,9 @@ public sealed class GeneradorAsientosPruebas
         var (tipo, tx) = CrearTransaccion(2_500);
         var periodo = new PeriodoContableContexto(Guid.CreateVersion7(), 2026, 11, EstaAbierto: true);
 
+        var datosTx = new DatosTransaccionContable(tx.TipoId, tx.FechaContable, tx.Valor);
         var sinRegla = new GeneradorAsientos().Contabilizar(
-            tx,
+            datosTx,
             new SolicitudAsientoAutomatico(
                 "ASI-202611-000004",
                 "Sin matriz",
@@ -126,7 +130,7 @@ public sealed class GeneradorAsientosPruebas
         var regla = new MatrizContable(
             tipo.TipoId, null, null, null, null, Guid.CreateVersion7(), Guid.CreateVersion7(), new(2026, 1, 1));
         var descuadre = new GeneradorAsientos().Contabilizar(
-            tx,
+            datosTx,
             new SolicitudAsientoAutomatico(
                 "ASI-202611-000005",
                 "Partidas incompletas",

@@ -1,8 +1,13 @@
 ﻿using System.Diagnostics.CodeAnalysis;
-using SICAFIN.Dominio.CajaYTesoreria;
 using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Dominio.Contabilidad;
+
+/// <summary>Proyección mínima de una transacción requerida para generar su asiento automático sin acoplar Contabilidad con Caja.</summary>
+public readonly record struct DatosTransaccionContable(
+    Guid TipoId,
+    DateOnly FechaContable,
+    Dinero Valor);
 
 /// <summary>Periodo contable resuelto para contabilizar una operación.</summary>
 public sealed record PeriodoContableContexto(
@@ -40,10 +45,9 @@ public sealed class GeneradorAsientos
     [SuppressMessage("Performance", "CA1822:Mark members as static",
         Justification = "Servicio de dominio inyectable según el contrato de SCRUM-83.")]
     public Resultado<AsientoContable> Contabilizar(
-        Transaccion transaccion,
+        DatosTransaccionContable transaccion,
         SolicitudAsientoAutomatico solicitud)
     {
-        ArgumentNullException.ThrowIfNull(transaccion);
         ArgumentNullException.ThrowIfNull(solicitud);
         ArgumentNullException.ThrowIfNull(solicitud.Periodo);
         ArgumentNullException.ThrowIfNull(solicitud.Partidas);

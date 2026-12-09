@@ -751,7 +751,7 @@ public sealed class ServicioRegistrarSesionYResoluciones
                     return Error.Funcional("E-GOB-CARGO-NO-ENCONTRADO", "El cargo al socio indicado no existe.");
                 }
 
-                var condonacion = cargo.Condonar(resolucion);
+                var condonacion = cargo.Condonar(resolucion.ResolucionId);
                 if (condonacion.EsFallo)
                 {
                     await tx.Deshacer(ct).ConfigureAwait(false);

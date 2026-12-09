@@ -27,13 +27,13 @@ public sealed class CargoSocioPruebas
             EstadoCargoSocio.Pendiente).Valor;
         Assert.Null(pendiente.ResolucionCondonacionId);
 
-        var condonado = pendiente.Condonar(resolucion);
+        var condonado = pendiente.Condonar(resolucion.ResolucionId);
         Assert.True(condonado.EsExito);
         Assert.Equal(EstadoCargoSocio.Condonado, condonado.Valor.Estado);
         Assert.Equal("CONDONADO", condonado.Valor.EstadoComoTexto());
         Assert.Equal(resolucion.ResolucionId, condonado.Valor.ResolucionCondonacionId);
 
-        Assert.Equal("E-GOB-CARGO-YA-CONDONADO", condonado.Valor.Condonar(resolucion).Error.Codigo);
+        Assert.Equal("E-GOB-CARGO-YA-CONDONADO", condonado.Valor.Condonar(resolucion.ResolucionId).Error.Codigo);
 
         var pagado = CargoSocio.Reconstruir(
             Guid.CreateVersion7(),
@@ -45,7 +45,7 @@ public sealed class CargoSocioPruebas
             pagado: 1000,
             EstadoCargoSocio.Pagado).Valor;
 
-        Assert.Equal("E-GOB-CARGO-YA-PAGADO", pagado.Condonar(resolucion).Error.Codigo);
+        Assert.Equal("E-GOB-CARGO-YA-PAGADO", pagado.Condonar(resolucion.ResolucionId).Error.Codigo);
 
         // Invariante biyectiva DEC-101: CONDONADO exige resolucion_condonacion_id y PENDIENTE la prohíbe.
         Assert.Equal("E-GOB-RESOLUCION-REQUERIDA", CargoSocio.Reconstruir(
@@ -106,7 +106,7 @@ public sealed class CargoSocioPruebas
         Assert.Equal("E-GOB-CARGO-YA-PAGADO", total.Valor.Cobrar(Dinero.DeCentavos(100L)).Error.Codigo);
 
         var resolucion = CrearResolucionPrueba();
-        var condonado = cargo.Condonar(resolucion).Valor;
+        var condonado = cargo.Condonar(resolucion.ResolucionId).Valor;
         Assert.Equal("E-GOB-CARGO-YA-CONDONADO", condonado.Cobrar(Dinero.DeCentavos(100L)).Error.Codigo);
     }
 

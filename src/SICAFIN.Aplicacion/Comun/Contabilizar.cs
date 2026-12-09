@@ -250,7 +250,8 @@ public sealed class Contabilizar(
                 reglas,
                 solicitud.TipoAsiento);
 
-            var borradorAsiento = _generador.Contabilizar(transaccion, solicitudAsiento);
+            var datosContables = new DatosTransaccionContable(transaccion.TipoId, transaccion.FechaContable, transaccion.Valor);
+            var borradorAsiento = _generador.Contabilizar(datosContables, solicitudAsiento);
             if (borradorAsiento.EsFallo)
             {
                 return borradorAsiento.Error;

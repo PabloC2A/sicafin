@@ -1,5 +1,4 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.RegulacionYLimites;
 
 namespace SICAFIN.Dominio.PersonasSociosYOrganos;
 
@@ -606,7 +605,7 @@ public sealed class Persona
         {
             "C" when !EsCedulaEcuatorianaValida(texto) =>
                 Error.Funcional("E-PER-IDENTIFICACION-INVALIDA", "Cédula inválida — verifique el número"),
-            "R" when !Institucion.EsRucEcuatorianoValido(texto) =>
+            "R" when !IdentificacionEcuatoriana.EsRucValido(texto) =>
                 Error.Funcional("E-PER-IDENTIFICACION-INVALIDA", "Cédula inválida — verifique el número"),
             "P" or "F" when texto.Length < 3 =>
                 Error.Funcional(
@@ -761,7 +760,7 @@ public sealed class Persona
         var rucNaturalNorm = string.IsNullOrWhiteSpace(rucPersonaNatural) ? null : rucPersonaNatural.Trim();
         if (rucNaturalNorm is not null
             && (tipoPersNorm != "N"
-                || !Institucion.EsRucEcuatorianoValido(rucNaturalNorm)
+                || !IdentificacionEcuatoriana.EsRucValido(rucNaturalNorm)
                 || !EsCedulaEcuatorianaValida(rucNaturalNorm[..10])))
         {
             return Error.Funcional("E-PER-IDENTIFICACION-INVALIDA", "Cédula inválida — verifique el número");
