@@ -125,23 +125,23 @@ No se distribuyen con el producto. `Microsoft.Testing.Extensions.Telemetry` y `M
 | `Microsoft.Bcl.AsyncInterfaces` | `6.0.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.CodeCoverage` | `18.12.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.NET.Test.Sdk` | `18.12.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
-| `Microsoft.Testing.Extensions.Telemetry` | `2.5.2` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
-| `Microsoft.Testing.Extensions.TrxReport.Abstractions` | `2.5.2` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
-| `Microsoft.Testing.Platform` | `2.5.2` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
-| `Microsoft.Testing.Platform.MSBuild` | `2.5.2` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.Testing.Extensions.Telemetry` | `2.5.3` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `09/12/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.Testing.Extensions.TrxReport.Abstractions` | `2.5.3` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `09/12/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.Testing.Platform` | `2.5.3` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `09/12/2026` | `SICAFIN.Pruebas` |
+| `Microsoft.Testing.Platform.MSBuild` | `2.5.3` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `09/12/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.TestPlatform.ObjectModel` | `18.12.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.TestPlatform.TestHost` | `18.12.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.Win32.Registry` | `5.0.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `System.Security.AccessControl` | `6.0.1` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
-| `xunit.analyzers` | `2.3.0` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
-| `xunit.runner.visualstudio` | `4.0.1` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
-| `xunit.v3.assert` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
-| `xunit.v3.common` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
-| `xunit.v3.core.mtp-v2` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
-| `xunit.v3.extensibility.core` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
-| `xunit.v3.mtp-v2` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
-| `xunit.v3.runner.common` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
-| `xunit.v3.runner.inproc.console` | `4.0.3` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Pruebas` |
+| `xunit.analyzers` | `2.4.0` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
+| `xunit.runner.visualstudio` | `4.0.2` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.assert` | `4.0.4` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.common` | `4.0.4` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.core.mtp-v2` | `4.0.4` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.extensibility.core` | `4.0.4` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.mtp-v2` | `4.0.4` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.runner.common` | `4.0.4` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
+| `xunit.v3.runner.inproc.console` | `4.0.4` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
 
 ---
 
