@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 
 namespace SICAFIN.Escritorio.Presentacion.Convertidores;
@@ -11,7 +12,7 @@ public static class PincelTema
     /// <summary>Busca un recurso de pincel en el tema actual o crea un pincel desde hexadecimal.</summary>
     public static IBrush Resolver(string recurso, string hexAlternativo)
     {
-        if (Application.Current?.TryGetResource(recurso, Application.Current.ActualThemeVariant, out var encontrado) == true
+        if (Application.Current?.TryFindResource(recurso, Application.Current.ActualThemeVariant, out var encontrado) == true
             && encontrado is IBrush pincel)
         {
             return pincel;

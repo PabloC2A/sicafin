@@ -14,6 +14,8 @@ namespace SICAFIN.Escritorio;
 public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
     private readonly CanalServicio? _canal;
+    private readonly IServicioApariencia _apariencia;
+    private readonly bool _aparienciaPropia;
     private readonly IReadOnlyList<IPantalla> _todasLasPantallas = [];
     private readonly PantallaAdministracionViewModel? _pantallaLogin;
     private readonly PantallaEscrituraViewModel[] _pantallasDeCaptura = [];
@@ -26,13 +28,23 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public MainWindowViewModel()
     {
         Pantallas = [];
+        _apariencia = new ServicioApariencia(rutaArchivo: null);
+        _aparienciaPropia = true;
+        AparienciaModal = new DialogoAparienciaViewModel(_apariencia, CerrarApariencia);
     }
 
     /// <summary>Inicializa el modelo principal con el catálogo de pantallas y el canal gRPC.</summary>
-    public MainWindowViewModel(CatalogoPantallas catalogo, CanalServicio canal)
+    public MainWindowViewModel(
+        CatalogoPantallas catalogo,
+        CanalServicio canal,
+        IServicioApariencia? apariencia = null)
     {
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(canal);
+
+        _aparienciaPropia = apariencia is null;
+        _apariencia = apariencia ?? new ServicioApariencia(rutaArchivo: null);
+        AparienciaModal = new DialogoAparienciaViewModel(_apariencia, CerrarApariencia);
 
         _todasLasPantallas = catalogo.Pantallas;
         _pantallasDeCaptura = _todasLasPantallas.OfType<PantallaEscrituraViewModel>().ToArray();
@@ -180,6 +192,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             pantalla.ErrorSesion -= ManejarErrorSesion;
             pantalla.Dispose();
+        }
+
+        if (_aparienciaPropia)
+        {
+            _apariencia.Dispose();
         }
     }
 

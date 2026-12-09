@@ -22,6 +22,7 @@ public sealed partial class App : Application
             try
             {
                 var composicion = Composicion.CrearDesdeConfiguracion();
+                composicion.Apariencia.Aplicar();
                 escritorio.MainWindow = composicion.CrearVentanaPrincipal();
                 escritorio.Exit += (_, _) => composicion.Dispose();
             }

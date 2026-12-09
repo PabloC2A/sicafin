@@ -108,6 +108,7 @@ public sealed partial class MainWindowViewModel
             }
 
             SeccionAbierta = null;
+            MostrarModalApariencia = false;
             EstaAutenticado = false;
             UsuarioAutenticado = null;
             LimpiarNotificacion();

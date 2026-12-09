@@ -22,19 +22,30 @@ public sealed class Composicion : IDisposable
         params Assembly[] ensambladosAdicionales)
     {
         ArgumentNullException.ThrowIfNull(opcionesCanal);
+        Apariencia = new ServicioApariencia();
         Canal = new CanalServicio(opcionesCanal);
         Catalogo = new CatalogoPantallas(Canal, ensambladosAdicionales);
-        ModeloPrincipal = new MainWindowViewModel(Catalogo, Canal);
+        ModeloPrincipal = new MainWindowViewModel(Catalogo, Canal, Apariencia);
     }
 
     internal Composicion(
         HttpMessageHandler manejadorHttp,
         OpcionesCanalServicio? opcionesCanal = null,
         params Assembly[] ensambladosAdicionales)
+        : this(manejadorHttp, opcionesCanal, null, ensambladosAdicionales)
     {
+    }
+
+    internal Composicion(
+        HttpMessageHandler manejadorHttp,
+        OpcionesCanalServicio? opcionesCanal,
+        IServicioApariencia? apariencia,
+        params Assembly[] ensambladosAdicionales)
+    {
+        Apariencia = apariencia ?? new ServicioApariencia(rutaArchivo: null);
         Canal = new CanalServicio(manejadorHttp, opcionesCanal);
         Catalogo = new CatalogoPantallas(Canal, ensambladosAdicionales);
-        ModeloPrincipal = new MainWindowViewModel(Catalogo, Canal);
+        ModeloPrincipal = new MainWindowViewModel(Catalogo, Canal, Apariencia);
     }
 
     /// <summary>Carga la configuración desde <c>escritorio.json</c> y construye la composición del escritorio.</summary>
@@ -42,6 +53,9 @@ public sealed class Composicion : IDisposable
         string? rutaArchivo = null,
         params Assembly[] ensambladosAdicionales) =>
         new(OpcionesCanalServicio.CargarDesdeArchivo(rutaArchivo), ensambladosAdicionales);
+
+    /// <summary>Preferencia local de apariencia (claro, oscuro o del sistema).</summary>
+    public IServicioApariencia Apariencia { get; }
 
     /// <summary>Canal gRPC único hacia <c>SICAFIN.Servicio</c>.</summary>
     public CanalServicio Canal { get; }
@@ -69,6 +83,7 @@ public sealed class Composicion : IDisposable
 
         ModeloPrincipal.Dispose();
         Canal.Dispose();
+        Apariencia.Dispose();
         _liberada = true;
     }
 }

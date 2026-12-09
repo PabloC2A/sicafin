@@ -90,6 +90,7 @@
 
   <Style Selector="DataGridRow">
     <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
   </Style>
 
   <Style Selector="DataGridRow:nth-child(even)">

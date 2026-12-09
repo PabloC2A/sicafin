@@ -34,6 +34,19 @@
     <Style Selector="Grid#RegionContenido.autenticado">
       <Setter Property="Margin" Value="0" />
     </Style>
+    <!-- El velo modal atenúa toda la carcasa; los controles habilitados no cambian de color ni opacidad al abrir/cerrar un modal. -->
+    <Style Selector="Grid#CarcasaPrincipal:disabled Button[IsEnabled=True],
+                     Grid#CarcasaPrincipal:disabled TextBox[IsEnabled=True],
+                     Grid#CarcasaPrincipal:disabled ComboBox[IsEnabled=True],
+                     Grid#CarcasaPrincipal:disabled CalendarDatePicker[IsEnabled=True],
+                     Grid#CarcasaPrincipal:disabled DatePicker[IsEnabled=True],
+                     Grid#CarcasaPrincipal:disabled NumericUpDown[IsEnabled=True]">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Grid#CarcasaPrincipal:disabled TextBox[IsEnabled=True]:disabled /template/ Border#PART_BorderElement,
+                     Grid#CarcasaPrincipal:disabled ComboBox[IsEnabled=True]:disabled /template/ Border#Background">
+      <Setter Property="Background" Value="{DynamicResource ColorFondoEntrada}" />
+    </Style>
   </Window.Styles>
 
   <Window.DataTemplates>
@@ -148,6 +161,15 @@
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
 
+    <dialogos:CapaDialogo x:Name="ModalApariencia"
+                          AnchoPreferido="520"
+                          IsVisible="{Binding MostrarModalApariencia}"
+                          ComandoCerrar="{Binding CerrarAparienciaCommand}">
+      <dialogos:SuperficieModal>
+        <vm:DialogoApariencia x:Name="FormularioApariencia" DataContext="{Binding AparienciaModal}" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+
     <!-- Notificación flotante con cierre automático (1:1 con MainShellView). -->
     <Border x:Name="NotificacionFlotante"
             ZIndex="1200"
@@ -163,7 +185,7 @@
             BorderBrush="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Borde}"
             BorderThickness="1"
             CornerRadius="10"
-            BoxShadow="0 8 24 0 #33000000"
+            BoxShadow="{DynamicResource SombraTarjeta}"
             IsVisible="{Binding HayNotificacionAbierta}">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
         <material:MaterialIcon Grid.Column="0"
@@ -201,7 +223,7 @@
         </Button>
       </Grid>
     </Border>
-    <Grid ColumnDefinitions="Auto,*">
+    <Grid x:Name="CarcasaPrincipal" ColumnDefinitions="Auto,*">
       <Grid.IsEnabled>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
           <Binding Path="!#ModalConfirmarOperacionCredito.IsVisible" />
@@ -213,6 +235,7 @@
           <Binding Path="!#ModalReferencia.IsVisible" />
           <Binding Path="!#ModalConfigurarTipo.IsVisible" />
           <Binding Path="!#PanelFormularioFlotante.IsVisible" />
+          <Binding Path="!#ModalApariencia.IsVisible" />
         </MultiBinding>
       </Grid.IsEnabled>
       <navc:BarraLateral x:Name="BarraLateralPrincipal"
@@ -288,8 +311,7 @@
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:AccesoSeccion">
                             <Border BorderBrush="{DynamicResource ColorBorde}" BorderThickness="0,0,0,1" Padding="0,0,0,4">
-                              <Button Classes="boton-secundario" Background="Transparent" BorderThickness="0"
-                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,16"
+                              <Button Classes="acceso-portada"
                                       AutomationProperties.Name="{Binding Titulo}"
                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).AbrirAccesoSeccionCommand}"
                                       CommandParameter="{Binding}">
