@@ -121,7 +121,7 @@ public sealed class ServicioMarcarCuentasInactivas(
     }
 
     private sealed class EstrategiaMarcarInactivas(
-        ServicioMarcarCuentasInactivas dueño,
+        ServicioMarcarCuentasInactivas dueno,
         MarcarCuentasInactivasComando comando,
         Guid actorId) : IEstrategiaComandoIdempotente<MarcarCuentasInactivasDto>
     {
@@ -132,6 +132,6 @@ public sealed class ServicioMarcarCuentasInactivas(
         public Task<Resultado<SalidaComando<MarcarCuentasInactivasDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo tx,
             CancellationToken ct) =>
-            dueño.EjecutarEnTransaccionAsync(tx, comando, actorId, ct);
+            dueno.EjecutarEnTransaccionAsync(tx, comando, actorId, ct);
     }
 }

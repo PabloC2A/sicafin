@@ -219,7 +219,7 @@ public sealed class ServicioReclasificarGrupoDeLaCaja(
     }
 
     private sealed class EstrategiaReclasificar(
-        ServicioReclasificarGrupoDeLaCaja dueño,
+        ServicioReclasificarGrupoDeLaCaja dueno,
         ReclasificarGrupoDeLaCajaComando comando,
         Guid actorId) : IEstrategiaComandoIdempotente<ReclasificacionGrupoDto>
     {
@@ -230,6 +230,6 @@ public sealed class ServicioReclasificarGrupoDeLaCaja(
         public Task<Resultado<SalidaComando<ReclasificacionGrupoDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo tx,
             CancellationToken ct) =>
-            dueño.EjecutarEnTransaccionAsync(tx, comando, actorId, ct);
+            dueno.EjecutarEnTransaccionAsync(tx, comando, actorId, ct);
     }
 }

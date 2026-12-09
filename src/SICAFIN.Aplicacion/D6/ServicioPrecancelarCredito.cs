@@ -961,7 +961,7 @@ public sealed class ServicioPrecancelarCredito
         await _cobranza.ActualizarCuotasRecalculadas(tx, calc.CuotasActualizadas, ct).ConfigureAwait(false);
 
         var estadoCreditoResultante = calc.EsTotal ? "CANCELADO" : "VIGENTE";
-        var estadoCarteraResultante = calc.EsTotal ? "POR_VENCER" : "POR_VENCER";
+        const string estadoCarteraResultante = "POR_VENCER";
 
         await _cobranza.ActualizarCreditoTrasPrecancelacion(
             tx,

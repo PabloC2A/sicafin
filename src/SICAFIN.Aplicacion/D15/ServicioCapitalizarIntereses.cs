@@ -225,7 +225,7 @@ public sealed class ServicioCapitalizarIntereses(
     }
 
     private sealed class EstrategiaCapitalizar(
-        ServicioCapitalizarIntereses dueño,
+        ServicioCapitalizarIntereses dueno,
         CapitalizarInteresesComando comando,
         Guid actorId) : IEstrategiaComandoIdempotente<CapitalizarInteresesDto>
     {
@@ -236,6 +236,6 @@ public sealed class ServicioCapitalizarIntereses(
         public Task<Resultado<SalidaComando<CapitalizarInteresesDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo tx,
             CancellationToken ct) =>
-            dueño.EjecutarEnTransaccionAsync(tx, comando, actorId, ct);
+            dueno.EjecutarEnTransaccionAsync(tx, comando, actorId, ct);
     }
 }

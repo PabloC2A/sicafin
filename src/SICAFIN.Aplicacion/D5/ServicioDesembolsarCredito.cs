@@ -754,142 +754,237 @@ public sealed class ServicioDesembolsarCredito(
         await _creditos.ActualizarEstadoDesembolso(tx, credito, ct).ConfigureAwait(false);
         await _desembolsos.Insertar(tx, desembolso, ct).ConfigureAwait(false);
 
-        Guid? movimientoAhorroId = null;
-        Guid? movimientoBancarioId = null;
-        Guid? alertaLavadoId = null;
-        Guid? formularioLicitudId = null;
-
-        if (canalEfectivo == CanalDesembolsoCredito.CuentaAhorro)
+        var resultadoCanal = canalEfectivo switch
         {
-            var productoAhorro = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
-            var componenteAhorroId = cuentaAhorro.SaldosComponentes.Count > 0
-                ? cuentaAhorro.SaldosComponentes[0].ComponenteId
-                : productoAhorro?.Componente.ComponenteId ?? Guid.Empty;
-
-            if (componenteAhorroId == Guid.Empty)
-            {
-                return Error.Funcional(
-                    "E-AHO-COMPONENTE-NO-VIGENTE",
-                    "La cuenta de ahorro del socio no tiene un componente disponible configurado para acreditar el desembolso.");
-            }
-
-            var movRes = cuentaAhorro.Depositar(
-                Guid.CreateVersion7(),
-                contab.TransaccionId,
-                componenteAhorroId,
-                credito.Monto,
-                fecha);
-            if (movRes.EsFallo)
-            {
-                return movRes.Error;
-            }
-
-            await _cuentas.RegistrarDeposito(tx, cuentaAhorro, movRes.Valor, ct).ConfigureAwait(false);
-            movimientoAhorroId = movRes.Valor.MovimientoId;
-
-            if (desembolso.ValorRetenidoReserva.Centavos > 0)
-            {
-                var bloqueoEncajeRes = BloqueoAhorro.CrearBloqueoCredito(
-                    Guid.CreateVersion7(),
-                    cuentaAhorro.CuentaAhorroId,
-                    TipoBloqueoAhorro.EncajeCredito,
-                    credito.CreditoId,
-                    desembolso.ValorRetenidoReserva,
-                    fecha);
-                if (bloqueoEncajeRes.EsFallo)
-                {
-                    return bloqueoEncajeRes.Error;
-                }
-
-                var ajusteBloqueoRes = cuentaAhorro.AjustarSaldoBloqueado(Dinero.Cero, desembolso.ValorRetenidoReserva);
-                if (ajusteBloqueoRes.EsFallo)
-                {
-                    return ajusteBloqueoRes.Error;
-                }
-
-                await _desembolsos.RegistrarBloqueoEncaje(tx, bloqueoEncajeRes.Valor, cuentaAhorro, ct).ConfigureAwait(false);
-            }
-        }
-        else if (canalEfectivo == CanalDesembolsoCredito.OrdenPagoNoEfectivo)
-        {
-            var movBancoId = Guid.CreateVersion7();
-            await _desembolsos.InsertarMovimientoBancario(
+            CanalDesembolsoCredito.CuentaAhorro => await AplicarCanalCuentaAhorroAsync(
                 tx,
-                movBancoId,
-                "TRANSFERENCIA_SALIENTE",
-                comando.CuentaInstitucionalId!.Value,
+                cuentaAhorro,
+                credito,
+                desembolso,
                 contab.TransaccionId,
                 fecha,
-                desembolso.ValorNeto,
+                ct).ConfigureAwait(false),
+            CanalDesembolsoCredito.OrdenPagoNoEfectivo => await AplicarCanalOrdenPagoAsync(
+                tx,
+                comando,
+                credito,
+                desembolso,
+                contab.TransaccionId,
+                fecha,
                 evidenciaOrdenPago!,
-                ct).ConfigureAwait(false);
-            movimientoBancarioId = movBancoId;
-
-            if (desvioPorResu)
-            {
-                var oficialId = await _alertas.ObtenerOficialCumplimientoVigente(tx, fecha, ct).ConfigureAwait(false);
-                if (oficialId is null)
-                {
-                    return Error.Tecnico(
-                        "E-PLA-OFICIAL-NO-VIGENTE",
-                        "No existe un oficial de cumplimiento vigente para registrar la alerta por tope RESU.");
-                }
-
-                var senalId = await _alertas.ObtenerSenalAlertaPorCodigo(
-                    tx,
-                    ValidadorLimites.CodigoSenalRechazoTopeResu,
-                    ct).ConfigureAwait(false);
-                if (senalId is null)
-                {
-                    return Error.Tecnico(
-                        "E-PLA-SENAL-NO-CONFIGURADA",
-                        "No se encuentra configurada la señal de alerta RECHAZO_TOPE_RESU.");
-                }
-
-                var contraparteId = await _alertas.ObtenerContrapartePorSocio(tx, credito.SocioId, fecha, ct).ConfigureAwait(false);
-                var alertaRes = AlertaLavado.CrearPendiente(
-                    Guid.CreateVersion7(),
-                    contraparteId,
-                    senalId.Value,
-                    contab.TransaccionId,
-                    fecha,
-                    desembolso.ValorNeto,
-                    motivoAlertaResu,
-                    oficialId.Value);
-                if (alertaRes.EsFallo)
-                {
-                    return alertaRes.Error;
-                }
-
-                await _alertas.Insertar(tx, alertaRes.Valor, ct).ConfigureAwait(false);
-                alertaLavadoId = alertaRes.Valor.AlertaLavadoId;
-            }
-        }
-        else if (canalEfectivo == CanalDesembolsoCredito.Efectivo && turno is not null)
+                desvioPorResu,
+                motivoAlertaResu,
+                ct).ConfigureAwait(false),
+            CanalDesembolsoCredito.Efectivo when turno is not null => await AplicarCanalEfectivoAsync(
+                tx,
+                comando,
+                turno,
+                desembolso,
+                contab.TransaccionId,
+                fecha,
+                evalPlaEfectivo,
+                ct).ConfigureAwait(false),
+            _ => new ResultadoCanalDesembolso(null, null, null, null),
+        };
+        if (resultadoCanal.EsFallo)
         {
-            await _cuentas.DecrementarSaldoSistemaTurno(tx, turno.TurnoId, desembolso.ValorNeto, ct).ConfigureAwait(false);
-
-            if (evalPlaEfectivo is { RequiereFormularioLicitud: true })
-            {
-                var licitudRes = await _controlLavado.RegistrarFormularioLicitudEnTransaccion(
-                    tx,
-                    new RegistrarFormularioLicitudEnTransaccionComando(
-                        contab.TransaccionId,
-                        evalPlaEfectivo.ContraparteId,
-                        fecha,
-                        evalPlaEfectivo.EfectivoAcumuladoMesCentavos,
-                        comando.FormularioLicitud!),
-                    ct).ConfigureAwait(false);
-                if (licitudRes.EsFallo)
-                {
-                    return licitudRes.Error;
-                }
-
-                formularioLicitudId = licitudRes.Valor.LicitudId;
-            }
+            return resultadoCanal.Error;
         }
 
-        var dto = new DesembolsoCreditoDto(
+        var dto = ConstruirDesembolsoDto(
+            comando,
+            credito,
+            desembolso,
+            contab,
+            cuentaAhorro,
+            canalEfectivo,
+            evidenciaOrdenPago,
+            resultadoCanal.Valor,
+            huellaSolicitud);
+
+        return new SalidaComando<DesembolsoCreditoDto>(credito.CreditoId.ToString("D", CultureInfo.InvariantCulture), dto);
+    }
+
+    private sealed record ResultadoCanalDesembolso(
+        Guid? MovimientoAhorroId,
+        Guid? MovimientoBancarioId,
+        Guid? AlertaLavadoId,
+        Guid? FormularioLicitudId);
+
+    private async Task<Resultado<ResultadoCanalDesembolso>> AplicarCanalCuentaAhorroAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        CuentaAhorro cuentaAhorro,
+        Dominio.Credito.Credito credito,
+        DesembolsoCredito desembolso,
+        Guid transaccionId,
+        DateOnly fecha,
+        CancellationToken ct)
+    {
+        var productoAhorro = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
+        var componenteAhorroId = cuentaAhorro.SaldosComponentes.Count > 0
+            ? cuentaAhorro.SaldosComponentes[0].ComponenteId
+            : productoAhorro?.Componente.ComponenteId ?? Guid.Empty;
+
+        if (componenteAhorroId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-AHO-COMPONENTE-NO-VIGENTE",
+                "La cuenta de ahorro del socio no tiene un componente disponible configurado para acreditar el desembolso.");
+        }
+
+        var movRes = cuentaAhorro.Depositar(
+            Guid.CreateVersion7(),
+            transaccionId,
+            componenteAhorroId,
+            credito.Monto,
+            fecha);
+        if (movRes.EsFallo)
+        {
+            return movRes.Error;
+        }
+
+        await _cuentas.RegistrarDeposito(tx, cuentaAhorro, movRes.Valor, ct).ConfigureAwait(false);
+
+        if (desembolso.ValorRetenidoReserva.Centavos > 0)
+        {
+            var bloqueoEncajeRes = BloqueoAhorro.CrearBloqueoCredito(
+                Guid.CreateVersion7(),
+                cuentaAhorro.CuentaAhorroId,
+                TipoBloqueoAhorro.EncajeCredito,
+                credito.CreditoId,
+                desembolso.ValorRetenidoReserva,
+                fecha);
+            if (bloqueoEncajeRes.EsFallo)
+            {
+                return bloqueoEncajeRes.Error;
+            }
+
+            var ajusteBloqueoRes = cuentaAhorro.AjustarSaldoBloqueado(Dinero.Cero, desembolso.ValorRetenidoReserva);
+            if (ajusteBloqueoRes.EsFallo)
+            {
+                return ajusteBloqueoRes.Error;
+            }
+
+            await _desembolsos.RegistrarBloqueoEncaje(tx, bloqueoEncajeRes.Valor, cuentaAhorro, ct).ConfigureAwait(false);
+        }
+
+        return new ResultadoCanalDesembolso(movRes.Valor.MovimientoId, null, null, null);
+    }
+
+    private async Task<Resultado<ResultadoCanalDesembolso>> AplicarCanalOrdenPagoAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        DesembolsarCreditoComando comando,
+        Dominio.Credito.Credito credito,
+        DesembolsoCredito desembolso,
+        Guid transaccionId,
+        DateOnly fecha,
+        string evidenciaOrdenPago,
+        bool desvioPorResu,
+        string motivoAlertaResu,
+        CancellationToken ct)
+    {
+        var movBancoId = Guid.CreateVersion7();
+        await _desembolsos.InsertarMovimientoBancario(
+            tx,
+            movBancoId,
+            "TRANSFERENCIA_SALIENTE",
+            comando.CuentaInstitucionalId!.Value,
+            transaccionId,
+            fecha,
+            desembolso.ValorNeto,
+            evidenciaOrdenPago,
+            ct).ConfigureAwait(false);
+
+        Guid? alertaLavadoId = null;
+        if (desvioPorResu)
+        {
+            var oficialId = await _alertas.ObtenerOficialCumplimientoVigente(tx, fecha, ct).ConfigureAwait(false);
+            if (oficialId is null)
+            {
+                return Error.Tecnico(
+                    "E-PLA-OFICIAL-NO-VIGENTE",
+                    "No existe un oficial de cumplimiento vigente para registrar la alerta por tope RESU.");
+            }
+
+            var senalId = await _alertas.ObtenerSenalAlertaPorCodigo(
+                tx,
+                ValidadorLimites.CodigoSenalRechazoTopeResu,
+                ct).ConfigureAwait(false);
+            if (senalId is null)
+            {
+                return Error.Tecnico(
+                    "E-PLA-SENAL-NO-CONFIGURADA",
+                    "No se encuentra configurada la señal de alerta RECHAZO_TOPE_RESU.");
+            }
+
+            var contraparteId = await _alertas.ObtenerContrapartePorSocio(tx, credito.SocioId, fecha, ct).ConfigureAwait(false);
+            var alertaRes = AlertaLavado.CrearPendiente(
+                Guid.CreateVersion7(),
+                contraparteId,
+                senalId.Value,
+                transaccionId,
+                fecha,
+                desembolso.ValorNeto,
+                motivoAlertaResu,
+                oficialId.Value);
+            if (alertaRes.EsFallo)
+            {
+                return alertaRes.Error;
+            }
+
+            await _alertas.Insertar(tx, alertaRes.Valor, ct).ConfigureAwait(false);
+            alertaLavadoId = alertaRes.Valor.AlertaLavadoId;
+        }
+
+        return new ResultadoCanalDesembolso(null, movBancoId, alertaLavadoId, null);
+    }
+
+    private async Task<Resultado<ResultadoCanalDesembolso>> AplicarCanalEfectivoAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        DesembolsarCreditoComando comando,
+        TurnoCaja turno,
+        DesembolsoCredito desembolso,
+        Guid transaccionId,
+        DateOnly fecha,
+        EvaluacionControlEfectivoEnTransaccion? evalPlaEfectivo,
+        CancellationToken ct)
+    {
+        await _cuentas.DecrementarSaldoSistemaTurno(tx, turno.TurnoId, desembolso.ValorNeto, ct).ConfigureAwait(false);
+
+        Guid? formularioLicitudId = null;
+        if (evalPlaEfectivo is { RequiereFormularioLicitud: true })
+        {
+            var licitudRes = await _controlLavado.RegistrarFormularioLicitudEnTransaccion(
+                tx,
+                new RegistrarFormularioLicitudEnTransaccionComando(
+                    transaccionId,
+                    evalPlaEfectivo.ContraparteId,
+                    fecha,
+                    evalPlaEfectivo.EfectivoAcumuladoMesCentavos,
+                    comando.FormularioLicitud!),
+                ct).ConfigureAwait(false);
+            if (licitudRes.EsFallo)
+            {
+                return licitudRes.Error;
+            }
+
+            formularioLicitudId = licitudRes.Valor.LicitudId;
+        }
+
+        return new ResultadoCanalDesembolso(null, null, null, formularioLicitudId);
+    }
+
+    private static DesembolsoCreditoDto ConstruirDesembolsoDto(
+        DesembolsarCreditoComando comando,
+        Dominio.Credito.Credito credito,
+        DesembolsoCredito desembolso,
+        ResultadoContabilizacion contab,
+        CuentaAhorro cuentaAhorro,
+        CanalDesembolsoCredito canalEfectivo,
+        string? evidenciaOrdenPago,
+        ResultadoCanalDesembolso resultadoCanal,
+        string huellaSolicitud) =>
+        new(
             PendienteDobleFirma: false,
             SolicitudAprobacionId: comando.SolicitudAprobacionId,
             IntencionFinancieraId: null,
@@ -901,12 +996,12 @@ public sealed class ServicioDesembolsarCredito(
             NumeroAsiento: contab.NumeroAsiento,
             CuentaAhorroId: cuentaAhorro.CuentaAhorroId,
             NumeroCuenta: cuentaAhorro.NumeroCuenta,
-            MovimientoAhorroId: movimientoAhorroId,
-            MovimientoBancarioId: movimientoBancarioId,
+            MovimientoAhorroId: resultadoCanal.MovimientoAhorroId,
+            MovimientoBancarioId: resultadoCanal.MovimientoBancarioId,
             CuentaInstitucionalId: canalEfectivo == CanalDesembolsoCredito.OrdenPagoNoEfectivo ? comando.CuentaInstitucionalId : null,
             EvidenciaOrdenPago: evidenciaOrdenPago,
-            AlertaLavadoId: alertaLavadoId,
-            FormularioLicitudId: formularioLicitudId,
+            AlertaLavadoId: resultadoCanal.AlertaLavadoId,
+            FormularioLicitudId: resultadoCanal.FormularioLicitudId,
             CanalDesembolso: Dominio.Credito.Credito.CanalDesembolsoComoTexto(canalEfectivo),
             EstadoCredito: credito.EstadoComoTexto(),
             FechaDesembolso: credito.FechaDesembolso,
@@ -919,9 +1014,6 @@ public sealed class ServicioDesembolsarCredito(
             SaldoCapitalCentavos: credito.SaldoCapital.Centavos,
             SaldoCuentaResultanteCentavos: cuentaAhorro.SaldoContable.Centavos,
             HuellaSolicitud: huellaSolicitud);
-
-        return new SalidaComando<DesembolsoCreditoDto>(credito.CreditoId.ToString("D", CultureInfo.InvariantCulture), dto);
-    }
 
     private async Task<Resultado<SalidaComando<CreditoAnuladoDto>>> PersistirAnulacionAsync(
         ITransaccionUnidadDeTrabajo tx,

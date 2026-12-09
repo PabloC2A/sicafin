@@ -18,7 +18,6 @@ public sealed class PuertosPruebas
         nameof(IActualizadorBase),
         nameof(IExportadorReporte),
         nameof(IRespaldoBase),
-        nameof(IImportadorApertura),
         nameof(ISesion),
         nameof(IUnidadDeTrabajo),
         nameof(ITraductorErrores),

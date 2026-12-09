@@ -252,8 +252,20 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
         }
 
         var huellaSolicitud = CalcularHuellaAplicarOrden(comando);
-        var estrategia = new EstrategiaAplicarOrden(this, comando, actor.Valor, huellaSolicitud);
-        return await EjecutarConLimpiezaArchivoAsync(estrategia, ct).ConfigureAwait(false);
+        return await EjecutarConArchivoYHuellaAsync(
+            comando.ComandoId,
+            OperacionAplicarOrden,
+            actor.Valor,
+            huellaSolicitud,
+            static dto => dto.HuellaSolicitud,
+            (tx, registrarArchivo, token) => EjecutarAplicarOrdenEnTransaccionAsync(
+                tx,
+                comando,
+                actor.Valor,
+                huellaSolicitud,
+                registrarArchivo,
+                token),
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Aplica una orden judicial o UAFE devolviendo <see cref="Resultado{T}"/> (<c>ServicioAplicarOrdenJudicialAUnaCuenta.aplicarOrden</c>).</summary>
@@ -283,8 +295,20 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
         }
 
         var huellaSolicitud = CalcularHuellaLevantarOrden(comando);
-        var estrategia = new EstrategiaLevantarOrden(this, comando, actor.Valor, huellaSolicitud);
-        return await EjecutarConLimpiezaArchivoAsync(estrategia, ct).ConfigureAwait(false);
+        return await EjecutarConArchivoYHuellaAsync(
+            comando.ComandoId,
+            OperacionLevantarOrden,
+            actor.Valor,
+            huellaSolicitud,
+            static dto => dto.HuellaSolicitud,
+            (tx, registrarArchivo, token) => EjecutarLevantarOrdenEnTransaccionAsync(
+                tx,
+                comando,
+                actor.Valor,
+                huellaSolicitud,
+                registrarArchivo,
+                token),
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Levanta una retención o inmovilización devolviendo <see cref="Resultado{T}"/> (<c>ServicioAplicarOrdenJudicialAUnaCuenta.levantarOrden</c>).</summary>
@@ -314,8 +338,20 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
         }
 
         var huellaSolicitud = CalcularHuellaRatificarOrden(comando);
-        var estrategia = new EstrategiaRatificarOrden(this, comando, actor.Valor, huellaSolicitud);
-        return await EjecutarConLimpiezaArchivoAsync(estrategia, ct).ConfigureAwait(false);
+        return await EjecutarConArchivoYHuellaAsync(
+            comando.ComandoId,
+            OperacionRatificarOrden,
+            actor.Valor,
+            huellaSolicitud,
+            static dto => dto.HuellaSolicitud,
+            (tx, registrarArchivo, token) => EjecutarRatificarOrdenEnTransaccionAsync(
+                tx,
+                comando,
+                actor.Valor,
+                huellaSolicitud,
+                registrarArchivo,
+                token),
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Ratifica o modifica una retención <c>RETENCION_PLA</c> devolviendo <see cref="Resultado{T}"/> (<c>ServicioAplicarOrdenJudicialAUnaCuenta.ratificarOrden</c>).</summary>
@@ -345,8 +381,20 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
         }
 
         var huellaSolicitud = CalcularHuellaTrasladarFondos(comando);
-        var estrategia = new EstrategiaTrasladarFondos(this, comando, actor.Valor, huellaSolicitud);
-        return await EjecutarConLimpiezaArchivoAsync(estrategia, ct).ConfigureAwait(false);
+        return await EjecutarConArchivoYHuellaAsync(
+            comando.ComandoId,
+            OperacionTrasladarFondos,
+            actor.Valor,
+            huellaSolicitud,
+            static dto => dto.HuellaSolicitud,
+            (tx, registrarArchivo, token) => EjecutarTrasladarFondosEnTransaccionAsync(
+                tx,
+                comando,
+                actor.Valor,
+                huellaSolicitud,
+                registrarArchivo,
+                token),
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Traslada fondos retenidos a la cuenta única del BCE devolviendo <see cref="Resultado{T}"/> (<c>ServicioAplicarOrdenJudicialAUnaCuenta.trasladarFondos</c>).</summary>
@@ -450,24 +498,45 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
         }
     }
 
-    private async Task<RespuestaAplicacion<T>> EjecutarConLimpiezaArchivoAsync<T>(
-        EstrategiaConArchivo<T> estrategia,
+    private async Task<RespuestaAplicacion<T>> EjecutarConArchivoYHuellaAsync<T>(
+        Guid comandoId,
+        string operacion,
+        Guid actorId,
+        string huellaSolicitud,
+        Func<T, string> obtenerHuella,
+        Func<ITransaccionUnidadDeTrabajo, Action<Guid>, CancellationToken, Task<Resultado<SalidaComando<T>>>> ejecutar,
         CancellationToken ct)
     {
+        var archivosGuardados = new List<Guid>();
         RespuestaAplicacion<T> respuesta;
         try
         {
-            respuesta = await _ejecutor.EjecutarParaServicio(estrategia, ct).ConfigureAwait(false);
+            respuesta = await _ejecutor.EjecutarParaServicio(
+                comandoId,
+                operacion,
+                TablaBloqueoAhorro,
+                (tx, token) => ejecutar(tx, archivosGuardados.Add, token),
+                resolverIdempotencia: existente =>
+                {
+                    var previo = existente.Como<T>();
+                    return string.Equals(obtenerHuella(previo), huellaSolicitud, StringComparison.Ordinal)
+                        ? previo
+                        : Error.Funcional(
+                            "E-COM-IDEMPOTENCIA-CONFLICTO",
+                            "El identificador del comando ya fue utilizado con una solicitud distinta.");
+                },
+                autorizar: (tx, token) => AutorizarActorEnTransaccionAsync(tx, actorId, token),
+                ct).ConfigureAwait(false);
         }
         catch (Exception)
         {
-            await LimpiarArchivosHuerfanosAsync(estrategia.ArchivosGuardados).ConfigureAwait(false);
+            await LimpiarArchivosHuerfanosAsync(archivosGuardados).ConfigureAwait(false);
             throw;
         }
 
-        if (respuesta.EsFallo && estrategia.ArchivosGuardados.Count > 0)
+        if (respuesta.EsFallo && archivosGuardados.Count > 0)
         {
-            await LimpiarArchivosHuerfanosAsync(estrategia.ArchivosGuardados).ConfigureAwait(false);
+            await LimpiarArchivosHuerfanosAsync(archivosGuardados).ConfigureAwait(false);
         }
 
         return respuesta;
@@ -1450,147 +1519,5 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
         RetencionJudicial,
         InmovilizacionCuenta,
         RetencionPlaUafe,
-    }
-
-    private abstract class EstrategiaConArchivo<T>(
-        ServicioAplicarOrdenJudicialACuenta propietario,
-        Guid comandoId,
-        string operacion,
-        Guid actorId,
-        string huellaSolicitud) : IEstrategiaComandoIdempotente<T>
-    {
-        protected ServicioAplicarOrdenJudicialACuenta Propietario { get; } = propietario;
-
-        protected Guid ActorId { get; } = actorId;
-
-        protected string HuellaSolicitud { get; } = huellaSolicitud;
-
-        public List<Guid> ArchivosGuardados { get; } = [];
-
-        public Guid ComandoId => comandoId;
-
-        public string Operacion => operacion;
-
-        public string EntidadTabla => TablaBloqueoAhorro;
-
-        public Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>> Autorizar =>
-            (tx, ct) => Propietario.AutorizarActorEnTransaccionAsync(tx, ActorId, ct);
-
-        public abstract Task<Resultado<SalidaComando<T>>> Ejecutar(
-            ITransaccionUnidadDeTrabajo transaccion,
-            CancellationToken ct = default);
-
-        public abstract Resultado<T> ResolverIdempotencia(ComandoProcesado existente);
-
-        protected Resultado<T> ValidarHuellaIdempotencia(T previo, string huellaPrevia) =>
-            string.Equals(huellaPrevia, HuellaSolicitud, StringComparison.Ordinal)
-                ? previo
-                : Error.Funcional(
-                    "E-COM-IDEMPOTENCIA-CONFLICTO",
-                    "El identificador del comando ya fue utilizado con una solicitud distinta.");
-    }
-
-    private sealed class EstrategiaAplicarOrden(
-        ServicioAplicarOrdenJudicialACuenta propietario,
-        AplicarOrdenJudicialComando comando,
-        Guid actorId,
-        string huellaSolicitud)
-        : EstrategiaConArchivo<BloqueoAhorroDto>(propietario, comando.ComandoId, OperacionAplicarOrden, actorId, huellaSolicitud)
-    {
-        public override Task<Resultado<SalidaComando<BloqueoAhorroDto>>> Ejecutar(
-            ITransaccionUnidadDeTrabajo transaccion,
-            CancellationToken ct = default) =>
-            Propietario.EjecutarAplicarOrdenEnTransaccionAsync(
-                transaccion,
-                comando,
-                ActorId,
-                HuellaSolicitud,
-                id => ArchivosGuardados.Add(id),
-                ct);
-
-        public override Resultado<BloqueoAhorroDto> ResolverIdempotencia(ComandoProcesado existente)
-        {
-            ArgumentNullException.ThrowIfNull(existente);
-            var previo = existente.Como<BloqueoAhorroDto>();
-            return ValidarHuellaIdempotencia(previo, previo.HuellaSolicitud);
-        }
-    }
-
-    private sealed class EstrategiaLevantarOrden(
-        ServicioAplicarOrdenJudicialACuenta propietario,
-        LevantarOrdenJudicialComando comando,
-        Guid actorId,
-        string huellaSolicitud)
-        : EstrategiaConArchivo<BloqueoAhorroDto>(propietario, comando.ComandoId, OperacionLevantarOrden, actorId, huellaSolicitud)
-    {
-        public override Task<Resultado<SalidaComando<BloqueoAhorroDto>>> Ejecutar(
-            ITransaccionUnidadDeTrabajo transaccion,
-            CancellationToken ct = default) =>
-            Propietario.EjecutarLevantarOrdenEnTransaccionAsync(
-                transaccion,
-                comando,
-                ActorId,
-                HuellaSolicitud,
-                id => ArchivosGuardados.Add(id),
-                ct);
-
-        public override Resultado<BloqueoAhorroDto> ResolverIdempotencia(ComandoProcesado existente)
-        {
-            ArgumentNullException.ThrowIfNull(existente);
-            var previo = existente.Como<BloqueoAhorroDto>();
-            return ValidarHuellaIdempotencia(previo, previo.HuellaSolicitud);
-        }
-    }
-
-    private sealed class EstrategiaRatificarOrden(
-        ServicioAplicarOrdenJudicialACuenta propietario,
-        RatificarOrdenUafeComando comando,
-        Guid actorId,
-        string huellaSolicitud)
-        : EstrategiaConArchivo<BloqueoAhorroDto>(propietario, comando.ComandoId, OperacionRatificarOrden, actorId, huellaSolicitud)
-    {
-        public override Task<Resultado<SalidaComando<BloqueoAhorroDto>>> Ejecutar(
-            ITransaccionUnidadDeTrabajo transaccion,
-            CancellationToken ct = default) =>
-            Propietario.EjecutarRatificarOrdenEnTransaccionAsync(
-                transaccion,
-                comando,
-                ActorId,
-                HuellaSolicitud,
-                id => ArchivosGuardados.Add(id),
-                ct);
-
-        public override Resultado<BloqueoAhorroDto> ResolverIdempotencia(ComandoProcesado existente)
-        {
-            ArgumentNullException.ThrowIfNull(existente);
-            var previo = existente.Como<BloqueoAhorroDto>();
-            return ValidarHuellaIdempotencia(previo, previo.HuellaSolicitud);
-        }
-    }
-
-    private sealed class EstrategiaTrasladarFondos(
-        ServicioAplicarOrdenJudicialACuenta propietario,
-        TrasladarFondosOrdenJudicialComando comando,
-        Guid actorId,
-        string huellaSolicitud)
-        : EstrategiaConArchivo<TrasladoFondosJudicialDto>(propietario, comando.ComandoId, OperacionTrasladarFondos, actorId, huellaSolicitud)
-    {
-        public override Task<Resultado<SalidaComando<TrasladoFondosJudicialDto>>> Ejecutar(
-            ITransaccionUnidadDeTrabajo transaccion,
-            CancellationToken ct = default) =>
-            Propietario.EjecutarTrasladarFondosEnTransaccionAsync(
-                transaccion,
-                comando,
-                ActorId,
-                HuellaSolicitud,
-                id => ArchivosGuardados.Add(id),
-                ct);
-
-        public override Resultado<TrasladoFondosJudicialDto> ResolverIdempotencia(ComandoProcesado existente)
-        {
-            ArgumentNullException.ThrowIfNull(existente);
-            var previo = existente.Como<TrasladoFondosJudicialDto>();
-            return ValidarHuellaIdempotencia(previo, previo.HuellaSolicitud);
-        }
     }
 }

@@ -157,7 +157,7 @@ public sealed class ServicioDevengarInteresDiario(
     }
 
     private sealed class EstrategiaDevengar(
-        ServicioDevengarInteresDiario dueño,
+        ServicioDevengarInteresDiario dueno,
         DevengarInteresDiarioComando comando,
         Guid actorId) : IEstrategiaComandoIdempotente<DevengarInteresDiarioDto>
     {
@@ -168,6 +168,6 @@ public sealed class ServicioDevengarInteresDiario(
         public Task<Resultado<SalidaComando<DevengarInteresDiarioDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo tx,
             CancellationToken ct) =>
-            dueño.EjecutarEnTransaccionAsync(tx, comando, actorId, ct);
+            dueno.EjecutarEnTransaccionAsync(tx, comando, actorId, ct);
     }
 }

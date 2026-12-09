@@ -267,7 +267,7 @@ public sealed class ServicioEvaluarReglasDeCumplimiento(
     }
 
     private sealed class EstrategiaEvaluarReglas(
-        ServicioEvaluarReglasDeCumplimiento dueño,
+        ServicioEvaluarReglasDeCumplimiento dueno,
         EvaluarReglasDeCumplimientoComando comando,
         Guid actorId) : IEstrategiaComandoIdempotente<EvaluarReglasDeCumplimientoDto>
     {
@@ -278,6 +278,6 @@ public sealed class ServicioEvaluarReglasDeCumplimiento(
         public Task<Resultado<SalidaComando<EvaluarReglasDeCumplimientoDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo tx,
             CancellationToken ct) =>
-            dueño.EjecutarEnTransaccionAsync(tx, comando, actorId, ct);
+            dueno.EjecutarEnTransaccionAsync(tx, comando, actorId, ct);
     }
 }

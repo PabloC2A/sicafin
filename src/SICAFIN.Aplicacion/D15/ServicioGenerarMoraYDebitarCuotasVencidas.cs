@@ -267,7 +267,7 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidas(
     }
 
     private sealed class EstrategiaGenerarMora(
-        ServicioGenerarMoraYDebitarCuotasVencidas dueño,
+        ServicioGenerarMoraYDebitarCuotasVencidas dueno,
         GenerarMoraYDebitarCuotasComando comando,
         Guid actorId) : IEstrategiaComandoIdempotente<GenerarMoraYDebitarCuotasDto>
     {
@@ -278,6 +278,6 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidas(
         public Task<Resultado<SalidaComando<GenerarMoraYDebitarCuotasDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo tx,
             CancellationToken ct) =>
-            dueño.EjecutarEnTransaccionAsync(tx, comando, actorId, ct);
+            dueno.EjecutarEnTransaccionAsync(tx, comando, actorId, ct);
     }
 }
