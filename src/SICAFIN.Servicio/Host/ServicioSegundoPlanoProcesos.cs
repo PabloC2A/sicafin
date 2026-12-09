@@ -75,7 +75,31 @@ public sealed partial class ServicioSegundoPlanoProcesos : BackgroundService
                 return;
             }
 
-            var fechaOperativa = RelojNegocio.FechaActual(_reloj);
+            DateOnly fechaOperativa;
+            var uow = alcance.ServiceProvider.GetService<IUnidadDeTrabajo>();
+            var asientos = alcance.ServiceProvider.GetService<IAsientoContableRepositorio>();
+            if (uow is not null && asientos is not null)
+            {
+                DateOnly? fechaAbierta;
+                using (sesion.AmbitoSistema())
+                {
+                    await using var tx = await uow.Iniciar(ct).ConfigureAwait(false);
+                    fechaAbierta = await asientos.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
+                    await tx.Deshacer(ct).ConfigureAwait(false);
+                }
+
+                if (fechaAbierta is not { } abierta)
+                {
+                    return;
+                }
+
+                fechaOperativa = abierta;
+            }
+            else
+            {
+                fechaOperativa = RelojNegocio.FechaActual(_reloj);
+            }
+
             using (sesion.AmbitoSistema())
             {
                 await orquestador.EjecutarCicloAsync(fechaOperativa, ct).ConfigureAwait(false);

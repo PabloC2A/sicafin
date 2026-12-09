@@ -195,6 +195,55 @@ public sealed class PlanificadorProcesosPruebas : BaseDePrueba
         Assert.Equal(1, siguiente.Valor.Reintentos);
     }
 
+    [Fact]
+    public async Task InterrupcionEnElementoTresDeCinco_ReanudaDesdeElTerceroSinReprocesarAnteriores()
+    {
+        ManejadoresDeTipo.Registrar();
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using var sesion = new SesionActual().AmbitoSistema();
+
+        var planificador = CrearPlanificador();
+        var fecha = new DateOnly(2026, 11, 26);
+        var elementos = new[] { "E-1", "E-2", "E-3", "E-4", "E-5" };
+        var procesados = new List<string>();
+        var ct = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => planificador.EjecutarLote(
+            "LOTE_REANUDABLE",
+            fecha,
+            elementos,
+            static x => x,
+            (item, _) =>
+            {
+                if (item == "E-3")
+                {
+                    throw new OperationCanceledException("Corte simulado en elemento 3");
+                }
+
+                procesados.Add(item);
+                return Task.FromResult(Resultado.Exito());
+            },
+            ct: ct));
+
+        Assert.Equal(["E-1", "E-2"], procesados);
+
+        var reintento = await planificador.EjecutarLote(
+            "LOTE_REANUDABLE",
+            fecha,
+            elementos,
+            static x => x,
+            (item, _) =>
+            {
+                procesados.Add(item);
+                return Task.FromResult(Resultado.Exito());
+            },
+            ct: ct);
+
+        Assert.True(reintento.EsExito, reintento.EsFallo ? reintento.Error.Mensaje : null);
+        Assert.Equal("COMPLETADO", reintento.Valor.EstadoFinal);
+        Assert.Equal(["E-1", "E-2", "E-3", "E-4", "E-5"], procesados);
+    }
+
     private PlanificadorProcesos CrearPlanificador()
     {
         var fabrica = new FabricaConexiones(

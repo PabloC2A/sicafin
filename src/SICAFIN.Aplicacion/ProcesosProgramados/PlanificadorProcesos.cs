@@ -132,38 +132,64 @@ public sealed class PlanificadorProcesos(
         var ultimoPunto = puntoPrevio;
         var reanudando = !string.IsNullOrWhiteSpace(puntoPrevio)
             && elementos.Any(e => string.Equals(obtenerClave(e), puntoPrevio, StringComparison.Ordinal));
+        var intervaloCheckpoint = Math.Clamp(elementos.Count / 10, 1, 100);
+        var pendientesCheckpoint = 0;
 
-        foreach (var elemento in elementos)
+        try
         {
-            var clave = obtenerClave(elemento);
-            if (reanudando)
+            foreach (var elemento in elementos)
             {
-                if (string.Equals(clave, puntoPrevio, StringComparison.Ordinal))
+                var clave = obtenerClave(elemento);
+                if (reanudando)
                 {
-                    reanudando = false;
+                    if (string.Equals(clave, puntoPrevio, StringComparison.Ordinal))
+                    {
+                        reanudando = false;
+                    }
+
+                    continue;
                 }
 
-                continue;
+                try
+                {
+                    var r = await procesarElemento(elemento, ct).ConfigureAwait(false);
+                    if (r.EsExito)
+                    {
+                        procesados++;
+                    }
+                    else
+                    {
+                        errores.Add(new ErrorElementoProceso(clave, r.Error.Codigo, r.Error.Mensaje));
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    errores.Add(new ErrorElementoProceso(clave, "E-D15-ELEMENTO-FALLO", ex.Message));
+                }
+
+                ultimoPunto = clave;
+                pendientesCheckpoint++;
+                if (pendientesCheckpoint >= intervaloCheckpoint)
+                {
+                    await GuardarProgresoIntermedioAsync(ejecucion.EjecucionId, ultimoPunto, procesados, errores.Count, ct)
+                        .ConfigureAwait(false);
+                    pendientesCheckpoint = 0;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            if (pendientesCheckpoint > 0 && !string.IsNullOrWhiteSpace(ultimoPunto))
+            {
+                await GuardarProgresoIntermedioAsync(
+                    ejecucion.EjecucionId,
+                    ultimoPunto,
+                    procesados,
+                    errores.Count,
+                    CancellationToken.None).ConfigureAwait(false);
             }
 
-            try
-            {
-                var r = await procesarElemento(elemento, ct).ConfigureAwait(false);
-                if (r.EsExito)
-                {
-                    procesados++;
-                }
-                else
-                {
-                    errores.Add(new ErrorElementoProceso(clave, r.Error.Codigo, r.Error.Mensaje));
-                }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                errores.Add(new ErrorElementoProceso(clave, "E-D15-ELEMENTO-FALLO", ex.Message));
-            }
-
-            ultimoPunto = clave;
+            throw;
         }
 
         var estadoFinal = errores.Count == 0 ? "COMPLETADO" : "COMPLETADO_CON_ERRORES";
@@ -381,5 +407,18 @@ public sealed class PlanificadorProcesos(
         }
 
         return errorRegistro is null ? resultado : errorRegistro;
+    }
+
+    private async Task GuardarProgresoIntermedioAsync(
+        Guid ejecucionId,
+        string? puntoReanudacion,
+        int procesados,
+        int fallidos,
+        CancellationToken ct)
+    {
+        await using var txProgreso = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+        await registro.ActualizarProgreso(txProgreso, ejecucionId, puntoReanudacion, procesados, fallidos, ct)
+            .ConfigureAwait(false);
+        _ = await txProgreso.Confirmar(ct).ConfigureAwait(false);
     }
 }

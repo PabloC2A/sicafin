@@ -10,6 +10,7 @@ using SICAFIN.Aplicacion.Puertos.Regulacion;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Procesos;
 using SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
+using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 using SICAFIN.Infraestructura.Datos.Repositorios.ProcesosProgramados;
@@ -65,6 +66,9 @@ public sealed class ModuloProcesosProgramados : IModuloServicio
         servicios.AddScoped<ServicioMarcarCuentasInactivas>();
         servicios.AddScoped<ServicioReclasificarGrupoDeLaCaja>();
         servicios.AddScoped<ServicioEvaluarReglasDeCumplimiento>();
+        servicios.TryAddScoped<IAsientoContableRepositorio, AsientoContableRepositorio>();
+        servicios.TryAddScoped<IOrquestadorCicloProcesosProgramados, OrquestadorCicloProcesosProgramados>();
+        servicios.AddHostedService<ServicioSegundoPlanoProcesos>();
         servicios.AddScoped<ServicioDevengarInteresDiario>();
         servicios.AddScoped<ServicioCapitalizarIntereses>();
         servicios.AddScoped<ServicioGenerarMoraYDebitarCuotasVencidas>();
