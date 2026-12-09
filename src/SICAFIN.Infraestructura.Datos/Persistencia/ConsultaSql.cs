@@ -7,7 +7,7 @@ namespace SICAFIN.Infraestructura.Datos.Persistencia;
 
 /// <summary>
 /// Ejecutor de consultas SQL parametrizadas con Dapper sobre vistas <c>v_*</c> y reportes básicos
-/// (U-01 CA-10, ADR-035). En lecturas sueltas abre y cierra su conexión sin pool (<c>ADR-039</c>);
+/// . En lecturas sueltas abre y cierra su conexión sin pool;
 /// dentro de escritura reutiliza la conexión y transacción de <see cref="ITransaccionUnidadDeTrabajo"/>.
 /// </summary>
 public sealed class ConsultaSql

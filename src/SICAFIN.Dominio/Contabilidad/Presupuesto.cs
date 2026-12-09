@@ -92,7 +92,7 @@ public sealed record DatosPartidaPresupuesto(
     Dinero Valor);
 
 /// <summary>
-/// Entidad de partida presupuestaria mensual por cuenta contable (<c>con_presupuesto</c>, <c>SCRUM-126</c>).
+/// Entidad de partida presupuestaria mensual por cuenta contable (<c>con_presupuesto</c>).
 /// </summary>
 public sealed class PartidaPresupuesto
 {
@@ -350,7 +350,7 @@ public sealed class PartidaPresupuesto
 }
 
 /// <summary>
-/// Agregado raíz del presupuesto anual por cuenta y mes (<c>con_presupuesto</c>, <c>SCRUM-126</c>).
+/// Agregado raíz del presupuesto anual por cuenta y mes (<c>con_presupuesto</c>).
 /// Coordina aprobación por órgano competente, reformas versionadas y cálculo de ejecución contra contabilidad real.
 /// </summary>
 public sealed class Presupuesto

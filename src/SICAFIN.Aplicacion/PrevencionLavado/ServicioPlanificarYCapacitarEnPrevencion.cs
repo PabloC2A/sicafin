@@ -13,7 +13,7 @@ using SICAFIN.Dominio.PrevencionLavado;
 
 namespace SICAFIN.Aplicacion.PrevencionLavado;
 
-/// <summary>Datos para registrar o renovar la calificación del oficial de cumplimiento (Flujo 1a, <c>SCRUM-112</c>).</summary>
+/// <summary>Datos para registrar o renovar la calificación del oficial de cumplimiento (Flujo 1a).</summary>
 public sealed record DatosOficialRegistroEntrada(
     Guid? ContraparteId,
     Guid? PersonaId,
@@ -28,12 +28,12 @@ public sealed record DatosOficialRegistroEntrada(
     bool SepararOficialAnterior = false,
     DateOnly? FechaSeparacionAnterior = null);
 
-/// <summary>Comando idempotente para registrar o renovar al oficial de cumplimiento (<c>CU-D11.5</c> Flujo 1a, <c>SCRUM-112</c>).</summary>
+/// <summary>Comando idempotente para registrar o renovar al oficial de cumplimiento (Flujo 1a).</summary>
 public sealed record RegistrarOficialCumplimientoComando(
     Guid ComandoId,
     DatosOficialRegistroEntrada Oficial);
 
-/// <summary>Comando idempotente para registrar el plan anual de prevención (<c>CU-D11.5</c>, <c>SCRUM-112</c>).</summary>
+/// <summary>Comando idempotente para registrar el plan anual de prevención.</summary>
 public sealed record PlanificarAnioComando(
     Guid ComandoId,
     int Anio,
@@ -41,12 +41,12 @@ public sealed record PlanificarAnioComando(
     Guid? ArchivoInformeAnualId = null,
     DatosOficialRegistroEntrada? OficialNuevo = null);
 
-/// <summary>Asistente registrado en una capacitación de prevención (<c>SCRUM-112</c>).</summary>
+/// <summary>Asistente registrado en una capacitación de prevención.</summary>
 public sealed record AsistenteCapacitacionEntrada(
     Guid ContraparteId,
     bool Aprobada);
 
-/// <summary>Comando idempotente para registrar una capacitación en prevención y sus asistentes (<c>CU-D11.5</c>, <c>SCRUM-112</c>).</summary>
+/// <summary>Comando idempotente para registrar una capacitación en prevención y sus asistentes.</summary>
 public sealed record CapacitarPrevencionComando(
     Guid ComandoId,
     Guid PlanPlaId,
@@ -55,12 +55,12 @@ public sealed record CapacitarPrevencionComando(
     int Horas,
     IReadOnlyList<AsistenteCapacitacionEntrada>? Asistentes = null);
 
-/// <summary>Consulta de solo lectura para listar planes anuales y capacitaciones PLA (<c>SCRUM-112</c>).</summary>
+/// <summary>Consulta de solo lectura para listar planes anuales y capacitaciones PLA.</summary>
 public sealed record ConsultarPlanesPrevencionConsulta(
     int? Anio = null,
     int Limite = 100);
 
-/// <summary>Resultado confirmado de registrar o renovar al oficial de cumplimiento (<c>SCRUM-112</c>).</summary>
+/// <summary>Resultado confirmado de registrar o renovar al oficial de cumplimiento.</summary>
 public sealed record OficialRegistradoDto(
     Guid OficialId,
     Guid ContraparteId,
@@ -75,7 +75,7 @@ public sealed record OficialRegistradoDto(
     int MesesVigenciaAplicados,
     string Huella);
 
-/// <summary>Resultado confirmado de registrar el plan anual de prevención (<c>SCRUM-112</c>).</summary>
+/// <summary>Resultado confirmado de registrar el plan anual de prevención.</summary>
 public sealed record PlanAnualPlaDto(
     Guid PlanPlaId,
     int Anio,
@@ -88,12 +88,12 @@ public sealed record PlanAnualPlaDto(
     string? RecordatorioNormativo,
     string Huella);
 
-/// <summary>Detalle de asistencia registrada a una capacitación PLA (<c>SCRUM-112</c>).</summary>
+/// <summary>Detalle de asistencia registrada a una capacitación PLA.</summary>
 public sealed record AsistenciaCapacitacionDto(
     Guid ContraparteId,
     bool Aprobada);
 
-/// <summary>Resultado confirmado de registrar una capacitación PLA y sus asistentes (<c>SCRUM-112</c>).</summary>
+/// <summary>Resultado confirmado de registrar una capacitación PLA y sus asistentes.</summary>
 public sealed record CapacitacionPlaDto(
     Guid CapacitacionId,
     Guid PlanPlaId,
@@ -103,7 +103,7 @@ public sealed record CapacitacionPlaDto(
     IReadOnlyList<AsistenciaCapacitacionDto> Asistentes,
     string Huella);
 
-/// <summary>Resumen de solo lectura de una capacitación PLA (<c>SCRUM-112</c>).</summary>
+/// <summary>Resumen de solo lectura de una capacitación PLA.</summary>
 public sealed record CapacitacionResumenDto(
     Guid CapacitacionId,
     string Tema,
@@ -112,7 +112,7 @@ public sealed record CapacitacionResumenDto(
     int TotalAsistentes,
     int AsistentesAprobados);
 
-/// <summary>Resumen de solo lectura de un plan anual PLA con sus capacitaciones (<c>SCRUM-112</c>).</summary>
+/// <summary>Resumen de solo lectura de un plan anual PLA con sus capacitaciones.</summary>
 public sealed record PlanPrevencionResumenDto(
     Guid PlanPlaId,
     int Anio,
@@ -122,10 +122,10 @@ public sealed record PlanPrevencionResumenDto(
     IReadOnlyList<CapacitacionResumenDto> Capacitaciones);
 
 /// <summary>
-/// Caso de uso <c>CU-D11.5 Planificar y capacitar en prevención</c> (<c>SD-D11.5</c>, <c>SCRUM-112</c>):
+/// Caso de uso Planificar y capacitar en prevención:
 /// registra al oficial de cumplimiento cuando aún no consta o renueva su calificación (Flujo 1a),
 /// registra el plan anual PLA y sus capacitaciones con asistentes como hechos clase B sin bloqueos
-/// operativos por horas (<c>SEPS-2025-0174</c> Art. 25-26, <c>JPRF-T-2025-0158</c> Art. 30, <c>DEC-94</c>).
+/// operativos por horas (<c>SEPS-2025-0174</c> Art. 25-26, <c>JPRF-T-2025-0158</c> Art. 30).
 /// </summary>
 public sealed class ServicioPlanificarYCapacitarEnPrevencion(
     EjecutorComandoIdempotente ejecutor,

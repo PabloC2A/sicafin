@@ -6,7 +6,7 @@ namespace SICAFIN.Dominio.Productos;
 
 /// <summary>
 /// Criterio de tasa nominal anual parametrizado dentro de una versión del manual de crédito
-/// (<c>cre_criterio_tasa</c>; <c>SCRUM-72 / CU-D5.5</c>).
+/// (<c>cre_criterio_tasa</c>).
 /// </summary>
 public sealed class CriterioTasa
 {
@@ -114,7 +114,7 @@ public sealed class CriterioTasa
 }
 
 /// <summary>
-/// Versión inmutable e histórica del manual de crédito (<c>pla_version_manual</c>; <c>CU-D12.4</c>, <c>SCRUM-66</c>).
+/// Versión inmutable e histórica del manual de crédito (<c>pla_version_manual</c>).
 /// </summary>
 public sealed class VersionManualCredito
 {
@@ -261,7 +261,7 @@ public sealed class VersionManualCredito
 
 /// <summary>
 /// Raíz de agregado del manual interno de crédito (<c>pla_manual_interno</c> tipo <c>CREDITO</c>
-/// y sus versiones <c>pla_version_manual</c>; <c>CU-D12.4</c>, <c>SCRUM-66</c>).
+/// y sus versiones <c>pla_version_manual</c>).
 /// El manual se versiona y nunca sobrescribe versiones anteriores.
 /// </summary>
 public sealed class ManualCredito
@@ -309,7 +309,7 @@ public sealed class ManualCredito
 
     /// <summary>
     /// Registra una nueva versión del manual de crédito preservando las versiones previas en el historial
-    /// (<c>ManualCredito.nuevaVersion</c>, <c>CU-D12.4</c>).
+    /// (<c>ManualCredito.nuevaVersion</c>).
     /// </summary>
     public Resultado<VersionManualCredito> NuevaVersion(
         Guid versionManualId,
@@ -358,7 +358,7 @@ public sealed class ManualCredito
 
     /// <summary>
     /// Determina el nivel de aprobación aplicable al monto y riesgo solicitados en la versión
-    /// indicada o vigente del manual de crédito (<c>ManualCredito.nivelPara</c>; <c>SCRUM-70 / CU-D5.4</c>).
+    /// indicada o vigente del manual de crédito (<c>ManualCredito.nivelPara</c>).
     /// </summary>
     public Resultado<NivelAprobacion> NivelPara(
         Dinero monto,
@@ -413,7 +413,7 @@ public sealed class ManualCredito
 
     /// <summary>
     /// Determina la tasa nominal anual que fija el manual aprobado para las condiciones de la operación
-    /// y verifica que no supere la máxima vigente del segmento (<c>ManualCredito.tasaPara</c>; <c>SCRUM-72 / CU-D5.5</c>).
+    /// y verifica que no supere la máxima vigente del segmento (<c>ManualCredito.tasaPara</c>).
     /// </summary>
     public Resultado<Tasa> TasaPara(
         ProductoCredito producto,

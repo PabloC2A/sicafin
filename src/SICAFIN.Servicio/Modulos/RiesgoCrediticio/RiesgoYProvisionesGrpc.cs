@@ -9,8 +9,8 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.RiesgoCrediticio;
 
 /// <summary>
-/// Adaptador gRPC del módulo D7 Riesgo y provisiones
-/// (<c>SCRUM-97</c>, <c>SCRUM-99</c>, <c>SCRUM-100</c>, <c>SCRUM-101</c>);
+/// Adaptador gRPC del módulo Riesgo y provisiones
+///
 /// traduce los mensajes de transporte y delega sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
@@ -21,7 +21,7 @@ public sealed class RiesgoYProvisionesGrpc(
     ServicioCastigarCredito servicioCastigo)
     : ServicioRiesgoYProvisiones.ServicioRiesgoYProvisionesBase
 {
-    /// <summary>Califica y provisiona la cartera vigente al corte (<c>SCRUM-97 / CU-D7.1</c>).</summary>
+    /// <summary>Califica y provisiona la cartera vigente al corte.</summary>
     public override async Task<CalificarCarteraRespuesta> CalificarCartera(
         CalificarCarteraSolicitud request,
         ServerCallContext context)
@@ -93,7 +93,7 @@ public sealed class RiesgoYProvisionesGrpc(
         return new CalificarCarteraRespuesta { Exito = true, Calificacion = contrato };
     }
 
-    /// <summary>Califica y provisiona un activo de riesgo distinto de cartera (<c>SCRUM-99 / CU-D7.2</c>).</summary>
+    /// <summary>Califica y provisiona un activo de riesgo distinto de cartera.</summary>
     public override async Task<CalificarOtroActivoRespuesta> CalificarOtroActivo(
         CalificarOtroActivoSolicitud request,
         ServerCallContext context)
@@ -171,7 +171,7 @@ public sealed class RiesgoYProvisionesGrpc(
         };
     }
 
-    /// <summary>Elabora el informe trimestral de calificación (<c>SCRUM-100 / CU-D7.3</c>).</summary>
+    /// <summary>Elabora el informe trimestral de calificación.</summary>
     public override async Task<InformeCalificacionRespuesta> ElaborarInformeCalificacion(
         ElaborarInformeCalificacionSolicitud request,
         ServerCallContext context)
@@ -198,7 +198,7 @@ public sealed class RiesgoYProvisionesGrpc(
         return MapearRespuestaInforme(res, "No se pudo elaborar el informe de calificación.");
     }
 
-    /// <summary>Aprueba el informe trimestral de calificación (<c>SCRUM-100 / CU-D7.3</c>).</summary>
+    /// <summary>Aprueba el informe trimestral de calificación.</summary>
     public override async Task<InformeCalificacionRespuesta> AprobarInformeCalificacion(
         AprobarInformeCalificacionSolicitud request,
         ServerCallContext context)
@@ -234,7 +234,7 @@ public sealed class RiesgoYProvisionesGrpc(
         return MapearRespuestaInforme(res, "No se pudo aprobar el informe de calificación.");
     }
 
-    /// <summary>Registra la presentación del informe ante la SEPS (<c>SCRUM-100 / CU-D7.3</c>).</summary>
+    /// <summary>Registra la presentación del informe ante la SEPS.</summary>
     public override async Task<InformeCalificacionRespuesta> PresentarInformeCalificacion(
         PresentarInformeCalificacionSolicitud request,
         ServerCallContext context)
@@ -258,7 +258,7 @@ public sealed class RiesgoYProvisionesGrpc(
         return MapearRespuestaInforme(res, "No se pudo presentar el informe de calificación.");
     }
 
-    /// <summary>Consulta en solo lectura un informe de calificación (<c>SCRUM-100 / CU-D7.3</c>).</summary>
+    /// <summary>Consulta en solo lectura un informe de calificación.</summary>
     public override async Task<InformeCalificacionRespuesta> ConsultarInformeCalificacion(
         ConsultarInformeCalificacionSolicitud request,
         ServerCallContext context)
@@ -278,7 +278,7 @@ public sealed class RiesgoYProvisionesGrpc(
         return MapearRespuestaInforme(res, "No se pudo consultar el informe de calificación.");
     }
 
-    /// <summary>Castiga un crédito en categoría E con provisión total (<c>SCRUM-101 / CU-D7.4</c>).</summary>
+    /// <summary>Castiga un crédito en categoría E con provisión total.</summary>
     public override async Task<CastigarCreditoRespuesta> CastigarCredito(
         CastigarCreditoSolicitud request,
         ServerCallContext context)

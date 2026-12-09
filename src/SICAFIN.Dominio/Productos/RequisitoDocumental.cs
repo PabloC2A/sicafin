@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.Productos;
 
 /// <summary>
 /// Requisito documental configurado para un producto de crédito (<c>cre_requisito_documental</c>;
-/// <c>SCRUM-68</c>).
+/// ).
 /// </summary>
 public sealed class RequisitoDocumental
 {

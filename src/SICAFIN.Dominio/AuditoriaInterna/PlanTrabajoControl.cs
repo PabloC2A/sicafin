@@ -4,7 +4,7 @@
 namespace SICAFIN.Dominio.AuditoriaInterna;
 
 /// <summary>
-/// Plan anual de trabajo de control y auditoría (<c>aud_plan_trabajo_control</c>, <c>SCRUM-119</c>).
+/// Plan anual de trabajo de control y auditoría (<c>aud_plan_trabajo_control</c>).
 /// Registro inmutable una vez persistido.
 /// </summary>
 public sealed class PlanTrabajoControl

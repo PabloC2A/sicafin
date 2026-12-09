@@ -9,8 +9,8 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.AuditoriaInterna;
 
 /// <summary>
-/// Adaptador gRPC del módulo D14 Control y auditoría (<c>SCRUM-119 / CU-D14.1</c>,
-/// <c>SCRUM-120 / CU-D14.2</c>, <c>SCRUM-121 / CU-D14.3</c> y <c>SCRUM-118 / CU-D14.4</c>);
+/// Adaptador gRPC del módulo Control y auditoría (
+/// );
 /// traduce los mensajes de transporte y delega la lógica transaccional en los servicios de aplicación
 /// sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
@@ -29,7 +29,7 @@ public sealed class AuditoriaInternaGrpc(
     private readonly ServicioVerificarBitacoraYDocumentos? _servicioVerificacion = servicioVerificacion;
     private readonly ServicioRevisarCartera? _servicioRevisionCartera = servicioRevisionCartera;
 
-    /// <summary>Registra un auditor nuevo o actualiza su calificación SEPS (<c>SCRUM-119 CA-2</c>).</summary>
+    /// <summary>Registra un auditor nuevo o actualiza su calificación SEPS.</summary>
     public override async Task<RegistrarOActualizarAuditorRespuesta> RegistrarOActualizarAuditor(
         RegistrarOActualizarAuditorSolicitud request,
         ServerCallContext context)
@@ -86,7 +86,7 @@ public sealed class AuditoriaInternaGrpc(
         };
     }
 
-    /// <summary>Planifica el trabajo de control y abre la auditoría del período (<c>SCRUM-119 CA-1/CA-2/CA-3</c>).</summary>
+    /// <summary>Planifica el trabajo de control y abre la auditoría del período.</summary>
     public override async Task<AbrirAuditoriaRespuesta> AbrirAuditoria(
         AbrirAuditoriaSolicitud request,
         ServerCallContext context)
@@ -184,7 +184,7 @@ public sealed class AuditoriaInternaGrpc(
         };
     }
 
-    /// <summary>Registra un hallazgo con su criterio normativo y evidencia asociada (<c>SCRUM-119 CA-1</c>).</summary>
+    /// <summary>Registra un hallazgo con su criterio normativo y evidencia asociada.</summary>
     public override async Task<RegistrarHallazgoRespuesta> RegistrarHallazgo(
         RegistrarHallazgoSolicitud request,
         ServerCallContext context)
@@ -255,7 +255,7 @@ public sealed class AuditoriaInternaGrpc(
         };
     }
 
-    /// <summary>Emite el informe final y opinión de una auditoría (<c>SCRUM-119</c>).</summary>
+    /// <summary>Emite el informe final y opinión de una auditoría.</summary>
     public override async Task<EmitirInformeAuditoriaRespuesta> EmitirInformeAuditoria(
         EmitirInformeAuditoriaSolicitud request,
         ServerCallContext context)
@@ -401,7 +401,7 @@ public sealed class AuditoriaInternaGrpc(
         };
     }
 
-    /// <summary>Registra el compromiso de un plan de acción correctivo sobre un hallazgo (<c>SCRUM-120 CA-1</c>).</summary>
+    /// <summary>Registra el compromiso de un plan de acción correctivo sobre un hallazgo.</summary>
     public override async Task<ComprometerPlanAccionRespuesta> ComprometerPlanAccion(
         ComprometerPlanAccionSolicitud request,
         ServerCallContext context)
@@ -469,7 +469,7 @@ public sealed class AuditoriaInternaGrpc(
         };
     }
 
-    /// <summary>Registra un avance de seguimiento y actualiza el estado del plan de acción (<c>SCRUM-120 CA-1</c>).</summary>
+    /// <summary>Registra un avance de seguimiento y actualiza el estado del plan de acción.</summary>
     public override async Task<RegistrarSeguimientoPlanAccionRespuesta> RegistrarSeguimientoPlanAccion(
         RegistrarSeguimientoPlanAccionSolicitud request,
         ServerCallContext context)
@@ -610,7 +610,7 @@ public sealed class AuditoriaInternaGrpc(
 
     /// <summary>
     /// Verifica en solo lectura la cadena SHA-256 de la bitácora, los sellos y la muestra de
-    /// documentos digitales (<c>SCRUM-118 / CU-D14.4</c>).
+    /// documentos digitales.
     /// </summary>
     public override async Task<VerificarBitacoraYDocumentosRespuesta> VerificarBitacoraYDocumentos(
         VerificarBitacoraYDocumentosSolicitud request,
@@ -740,7 +740,7 @@ public sealed class AuditoriaInternaGrpc(
         };
     }
 
-    /// <summary>Selecciona en solo lectura la muestra priorizada de cartera de un período (<c>SCRUM-121 / CU-D14.3</c>).</summary>
+    /// <summary>Selecciona en solo lectura la muestra priorizada de cartera de un período.</summary>
     public override async Task<SeleccionarMuestraCarteraRespuesta> SeleccionarMuestraCartera(
         SeleccionarMuestraCarteraSolicitud request,
         ServerCallContext context)
@@ -818,7 +818,7 @@ public sealed class AuditoriaInternaGrpc(
         };
     }
 
-    /// <summary>Registra la revisión periódica de cartera y el resultado de cada expediente revisado (<c>SCRUM-121 CA-1</c>).</summary>
+    /// <summary>Registra la revisión periódica de cartera y el resultado de cada expediente revisado.</summary>
     public override async Task<RevisarCarteraRespuesta> RevisarCartera(
         RevisarCarteraSolicitud request,
         ServerCallContext context)

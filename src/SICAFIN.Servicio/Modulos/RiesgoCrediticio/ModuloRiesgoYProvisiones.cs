@@ -13,7 +13,7 @@ namespace SICAFIN.Servicio.Modulos.RiesgoCrediticio;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para D7 Riesgo y provisiones
-/// (<c>SCRUM-97</c>, <c>SCRUM-99</c>, <c>SCRUM-100</c>, <c>SCRUM-101</c>;
+///
 /// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloRiesgoYProvisiones : IModuloServicio

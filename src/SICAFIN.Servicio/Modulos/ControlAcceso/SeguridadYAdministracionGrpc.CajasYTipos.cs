@@ -14,7 +14,7 @@ namespace SICAFIN.Servicio.Modulos.ControlAcceso;
 
 public sealed partial class SeguridadYAdministracionGrpc
 {
-    /// <summary>Configura cajas, fondos y tipos de transacción vigentes (<c>SCRUM-35 CA-1, CA-2</c>).</summary>
+    /// <summary>Configura cajas, fondos y tipos de transacción vigentes.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<ConfigurarCajasYTiposTransaccionRespuesta> ConfigurarCajasYTiposTransaccion(
         ConfigurarCajasYTiposTransaccionSolicitud request,
@@ -53,7 +53,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         return respuesta;
     }
 
-    /// <summary>Lista las cajas y tipos de transacción vigentes, opcionalmente filtrados (<c>SCRUM-35</c>).</summary>
+    /// <summary>Lista las cajas y tipos de transacción vigentes, opcionalmente filtrados.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<ListarCajasYTiposTransaccionRespuesta> ListarCajasYTiposTransaccion(
         ListarCajasYTiposTransaccionSolicitud request,

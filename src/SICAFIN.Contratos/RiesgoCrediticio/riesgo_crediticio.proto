@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.RiesgoCrediticio";
 
 import "Comun/comun.proto";
 
-// Solicitud para calificar y provisionar cartera al corte (SCRUM-97 / CU-D7.1).
+// Solicitud para calificar y provisionar cartera al corte.
 message CalificarCarteraSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string fecha_corte = 2;
@@ -47,7 +47,7 @@ message CalificarCarteraRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para calificar otros activos de riesgo (SCRUM-99 / CU-D7.2).
+// Solicitud para calificar otros activos de riesgo.
 message CalificarOtroActivoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string fecha_corte = 2;
@@ -95,7 +95,7 @@ message CalificarOtroActivoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Renglón del informe trimestral de calificación (SCRUM-100 / CU-D7.3).
+// Renglón del informe trimestral de calificación.
 message LineaInformeCalificacionContrato {
   int32 renglon = 1;
   string tipo_activo = 2;
@@ -167,7 +167,7 @@ message InformeCalificacionRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para castigar un crédito en categoría E con provisión 100 % (SCRUM-101 / CU-D7.4).
+// Solicitud para castigar un crédito en categoría E con provisión 100 %.
 message CastigarCreditoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string credito_id = 2;
@@ -203,7 +203,7 @@ message CastigarCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Servicio gRPC del módulo D7 Riesgo y provisiones (SCRUM-97, SCRUM-99, SCRUM-100, SCRUM-101).
+// Servicio gRPC del módulo Riesgo y provisiones.
 service ServicioRiesgoYProvisiones {
   rpc CalificarCartera (CalificarCarteraSolicitud) returns (CalificarCarteraRespuesta);
   rpc CalificarOtroActivo (CalificarOtroActivoSolicitud) returns (CalificarOtroActivoRespuesta);

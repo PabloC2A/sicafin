@@ -14,7 +14,7 @@ namespace SICAFIN.Servicio.Modulos.AuditoriaInterna;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para D14 Control y auditoría
-/// (<c>SCRUM-119 / CU-D14.1</c>, <c>SCRUM-120 / CU-D14.2</c>, <c>SCRUM-121 / CU-D14.3</c> y <c>SCRUM-118 / CU-D14.4</c>;
+/// (y;
 /// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloAuditoriaInterna : IModuloServicio

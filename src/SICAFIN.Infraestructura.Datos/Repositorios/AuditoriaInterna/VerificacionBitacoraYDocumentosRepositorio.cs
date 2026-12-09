@@ -13,7 +13,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.AuditoriaInterna;
 
 /// <summary>
 /// Repositorio de solo lectura con Dapper para verificación de integridad de bitácora, sellos y
-/// documentos digitales (<c>SCRUM-118 / CU-D14.4</c>, <c>ADR-035</c>).
+/// documentos digitales.
 /// </summary>
 public sealed class VerificacionBitacoraYDocumentosRepositorio : IVerificacionBitacoraYDocumentosRepositorio
 {

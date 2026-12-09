@@ -21,7 +21,7 @@ public enum TipoIncidenteSeguridad
 
 /// <summary>
 /// Raíz de agregado de incidentes de seguridad y vulneraciones de datos personales
-/// (<c>aud_incidente_seguridad</c>; <c>CU-D13.8</c>, <c>SCRUM-111</c>, LOPDP Arts. 43 y 46).
+/// (<c>aud_incidente_seguridad</c>; LOPDP Arts. 43 y 46).
 /// </summary>
 public sealed class IncidenteSeguridad
 {
@@ -143,7 +143,7 @@ public sealed class IncidenteSeguridad
     /// <summary>
     /// Calcula la fecha límite legal desde <paramref name="fechaBase"/> aplicando el valor y unidad
     /// vigente en <c>reg_parametro_normativo</c> (<c>DIAS</c> o <c>DIAS_TERMINO</c> sin fines de semana
-    /// ni feriados vigentes; CA-2).
+    /// ni feriados vigentes).
     /// </summary>
     public static Resultado<DateOnly> CalcularFechaLimite(
         DateOnly fechaBase,
@@ -308,7 +308,7 @@ public sealed class IncidenteSeguridad
     }
 
     /// <summary>
-    /// Clasifica el incidente bajo la excepción de riesgo improbable (LOPDP Art. 43; CA-3)
+    /// Clasifica el incidente bajo la excepción de riesgo improbable (LOPDP Art. 43)
     /// exigiendo justificación documentada.
     /// </summary>
     public Resultado MarcarRiesgoImprobable(string justificacionRiesgo)
@@ -422,7 +422,7 @@ public sealed class IncidenteSeguridad
 
     /// <summary>
     /// Registra las medidas correctivas de cierre verificando que, cuando afecta datos personales
-    /// sin excepción de riesgo improbable, las notificaciones obligatorias estén documentadas (CA-1, CA-3).
+    /// sin excepción de riesgo improbable, las notificaciones obligatorias estén documentadas.
     /// </summary>
     public Resultado CerrarConMedidasCorrectivas(string medidasCorrectivas)
     {

@@ -11,7 +11,7 @@ using SICAFIN.Dominio.Contabilidad;
 namespace SICAFIN.Aplicacion.Contabilidad;
 
 /// <summary>
-/// Comando idempotente para cerrar un periodo contable mensual (<c>SCRUM-57</c>, <c>CU-D8.4</c>).
+/// Comando idempotente para cerrar un periodo contable mensual.
 /// </summary>
 public sealed record CerrarPeriodoContableComando(
     Guid ComandoId,
@@ -19,7 +19,7 @@ public sealed record CerrarPeriodoContableComando(
     string? DirectorioRespaldo = null);
 
 /// <summary>
-/// Proyección libre de dominio devuelta y almacenada para idempotencia del cierre de periodo contable (<c>SCRUM-57</c>).
+/// Proyección libre de dominio devuelta y almacenada para idempotencia del cierre de periodo contable.
 /// </summary>
 public sealed record CierrePeriodoContableDto(
     Guid PeriodoContableId,
@@ -38,10 +38,10 @@ public sealed record CierrePeriodoContableDto(
     string HuellaRespaldoSha256);
 
 /// <summary>
-/// Caso de uso <c>CU-D8.4 Cerrar periodo contable</c> (<c>SCRUM-57</c>):
-/// verifica la integridad y el cuadre de auxiliares (<c>SCRUM-55</c>), genera respaldo cifrado automático
-/// previo al cierre (<c>RNF-12</c>), congela <c>con_saldo_contable</c> y <c>aho_corte_cuenta_ahorro</c>,
-/// cierra el periodo de forma irreversible (<c>ES-08</c>) y abre el periodo del mes siguiente salvo en diciembre.
+/// Caso de uso Cerrar periodo contable:
+/// verifica la integridad y el cuadre de auxiliares, genera respaldo cifrado automático
+/// previo al cierre, congela <c>con_saldo_contable</c> y <c>aho_corte_cuenta_ahorro</c>,
+/// cierra el periodo de forma irreversible y abre el periodo del mes siguiente salvo en diciembre.
 /// </summary>
 public sealed class ServicioCerrarPeriodoContable(
     EjecutorComandoIdempotente ejecutor,
@@ -183,7 +183,7 @@ public sealed class ServicioCerrarPeriodoContable(
             return resultadoCierre.Error;
         }
 
-        // CA-3 / RNF-12: respaldo cifrado automático antes de congelar y cerrar.
+        // respaldo cifrado automático antes de congelar y cerrar.
         var rutaRespaldoDestino = ConstruirRutaRespaldo(directorioRespaldos, periodo, ahoraUtc);
         var respaldo = await respaldoBase.GenerarCopia(rutaRespaldoDestino, ct).ConfigureAwait(false);
         if (respaldo.EsFallo)
@@ -201,7 +201,7 @@ public sealed class ServicioCerrarPeriodoContable(
         // Cerrar el periodo de forma irreversible en con_periodo_contable.
         await periodos.ActualizarCierre(tx, periodo, ct).ConfigureAwait(false);
 
-        // Abrir el periodo del mes siguiente salvo en diciembre (lo abre CU-D8.5).
+        // Abrir el periodo del mes siguiente salvo en diciembre (lo abre).
         Guid? siguientePeriodoId = null;
         int? siguienteMes = periodo.SiguienteMesEnEjercicio();
         if (siguienteMes is { } mesSiguiente)

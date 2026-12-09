@@ -32,7 +32,7 @@ namespace SICAFIN.Servicio.Modulos.Comun;
 /// <summary>
 /// Registro de piezas transversales compartidas del servicio: fábrica SQLite3MC, unidad de trabajo,
 /// manejadores Dapper, consultas SQL, parámetros vigentes, reloj único, sesión y servicio gRPC común
-/// (U-01 CA-11, CA-14).
+///
 /// </summary>
 public sealed partial class ModuloComun : IModuloServicio
 {
@@ -79,7 +79,7 @@ public sealed partial class ModuloComun : IModuloServicio
             if (proteccion == ProteccionClave.Ninguna && entorno?.IsDevelopment() != true)
             {
                 throw new InvalidOperationException(
-                    "No se permite Datos:Proteccion=Ninguna fuera del entorno Development; proteja Datos:ClaveBase con DPAPI (ADR-031).");
+                    "No se permite Datos:Proteccion=Ninguna fuera del entorno Development; proteja Datos:ClaveBase con DPAPI.");
             }
 
             var opciones = new OpcionesConexion
@@ -277,7 +277,7 @@ public sealed partial class ModuloComun : IModuloServicio
 
     /// <summary>
     /// Reconstruye la traza solo con marcos propios (tipo, método y línea), sin texto libre ni rutas
-    /// de la traza original (U-01 CA-14).
+    /// de la traza original.
     /// </summary>
     private static string? ConstruirTrazaSegura(Exception excepcion)
     {
@@ -364,7 +364,7 @@ public sealed partial class ModuloComun : IModuloServicio
     }
 }
 
-/// <summary>Implementación gRPC del servicio común para verificación de comandos, salud y contexto de sesión (U-01 CA-13).</summary>
+/// <summary>Implementación gRPC del servicio común para verificación de comandos, salud y contexto de sesión.</summary>
 public sealed class ServicioComunGrpc(
     IUnidadDeTrabajo unidadDeTrabajo,
     ISesion sesion,

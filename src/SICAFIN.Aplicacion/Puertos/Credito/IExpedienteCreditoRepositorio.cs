@@ -5,7 +5,7 @@ namespace SICAFIN.Aplicacion.Puertos.Credito;
 
 /// <summary>
 /// Puerto de persistencia para expedientes de crédito (<c>cre_expediente_credito</c>;
-/// <c>SCRUM-68</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface IExpedienteCreditoRepositorio
 {
@@ -17,7 +17,7 @@ public interface IExpedienteCreditoRepositorio
         bool requiereGarante,
         CancellationToken ct = default);
 
-    /// <summary>Inserta un expediente de crédito recién abierto en <c>cre_expediente_credito</c> (<c>SCRUM-67</c>).</summary>
+    /// <summary>Inserta un expediente de crédito recién abierto en <c>cre_expediente_credito</c>.</summary>
     Task Insertar(
         ITransaccionUnidadDeTrabajo transaccion,
         ExpedienteCredito expediente,

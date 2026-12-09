@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
-/// <summary>Puerto de persistencia para <see cref="Norma"/> (<c>reg_norma</c>; <c>CU-D12.7</c>, <c>SCRUM-116</c>).</summary>
+/// <summary>Puerto de persistencia para <see cref="Norma"/> (<c>reg_norma</c>).</summary>
 public interface INormaRepositorio
 {
     Task<Norma?> ObtenerPorId(

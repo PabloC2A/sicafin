@@ -16,7 +16,7 @@ namespace SICAFIN.Aplicacion.PrevencionLavado;
 
 /// <summary>
 /// Comando idempotente para generar un ROS a partir de una alerta cerrada con decisión <c>REPORTAR</c>
-/// o de forma manual sobre un patrón que no disparó alerta automática (<c>CU-D11.3</c>, <c>SCRUM-91</c>).
+/// o de forma manual sobre un patrón que no disparó alerta automática.
 /// </summary>
 public sealed record ReportarRosComando(
     Guid ComandoId,
@@ -32,7 +32,7 @@ public sealed record ReportarRosComando(
 
 /// <summary>
 /// Comando idempotente para registrar la constancia de subida manual de un ROS al portal de la UAFE
-/// (<c>CU-D11.3</c>, <c>SCRUM-91</c>, <c>DEC-43</c>).
+///
 /// </summary>
 public sealed record RegistrarEnvioRosComando(
     Guid ComandoId,
@@ -41,12 +41,12 @@ public sealed record RegistrarEnvioRosComando(
     string? NumeroUafe,
     Guid? SesionComiteId = null);
 
-/// <summary>Consulta de solo lectura para listar reportes ROS bajo reserva legal (<c>CU-D11.3</c>, <c>DEC-103</c>).</summary>
+/// <summary>Consulta de solo lectura para listar reportes ROS bajo reserva legal.</summary>
 public sealed record ConsultarReportesRosConsulta(
     bool? SoloPendientesEnvio = null,
     int Limite = 200);
 
-/// <summary>Resultado confirmado de generar un ROS o registrar su envío manual (<c>SCRUM-91</c>).</summary>
+/// <summary>Resultado confirmado de generar un ROS o registrar su envío manual.</summary>
 public sealed record ReporteRosDto(
     Guid RosId,
     Guid AlertaLavadoId,
@@ -66,7 +66,7 @@ public sealed record ReporteRosDto(
     string ContenidoExpediente,
     string Huella);
 
-/// <summary>Resumen de solo lectura de un ROS para el oficial de cumplimiento o el auditor (<c>DEC-103</c>).</summary>
+/// <summary>Resumen de solo lectura de un ROS para el oficial de cumplimiento o el auditor.</summary>
 public sealed record ReporteRosResumenDto(
     Guid RosId,
     Guid AlertaLavadoId,
@@ -80,9 +80,9 @@ public sealed record ReporteRosResumenDto(
     string ModoEnvio);
 
 /// <summary>
-/// Caso de uso <c>CU-D11.3 Generar ROS y registrar su envío manual</c> (<c>SD-D11.3</c>, <c>SCRUM-91</c>):
+/// Caso de uso Generar ROS y registrar su envío manual:
 /// genera el expediente local del ROS con el plazo normativo vigente (<c>PLAZO_ROS</c>) y registra la
-/// constancia de subida manual al portal de la UAFE sin conexión automática (<c>DEC-43</c>, <c>DEC-103</c>, <c>N-09</c>).
+/// constancia de subida manual al portal de la UAFE sin conexión automática (<c>N-09</c>).
 /// </summary>
 public sealed class ServicioGenerarROSYRegistrarSuEnvioManual(
     EjecutorComandoIdempotente ejecutor,
@@ -114,7 +114,7 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManual(
 
     private const string TablaReporteRos = "pla_reporte_ros";
 
-    /// <summary>Genera el ROS desde una alerta cerrada con decisión REPORTAR o de forma manual (CA-1, CA-4).</summary>
+    /// <summary>Genera el ROS desde una alerta cerrada con decisión REPORTAR o de forma manual.</summary>
     public Task<Resultado<ReporteRosDto>> ReportarRos(
         ReportarRosComando comando,
         CancellationToken ct = default)
@@ -160,7 +160,7 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManual(
 
     /// <summary>
     /// Consulta de solo lectura de reportes ROS para el oficial de cumplimiento y el auditor bajo estricta
-    /// reserva legal (<c>CA-9</c>, <c>DEC-103</c>).
+    /// reserva legal.
     /// </summary>
     public async Task<Resultado<IReadOnlyList<ReporteRosResumenDto>>> ConsultarReportesRos(
         ConsultarReportesRosConsulta? consulta = null,

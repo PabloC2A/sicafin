@@ -17,7 +17,7 @@ public sealed record VerificacionRequisito(
     Guid ResponsableId,
     string? Observacion);
 
-/// <summary>Dignatario y correspondencia de requisitos de su cargo (<c>gob_dignatario</c>; <c>SCRUM-107</c>, extendido por <c>SCRUM-106</c>).</summary>
+/// <summary>Dignatario y correspondencia de requisitos de su cargo (<c>gob_dignatario</c>; extendido por).</summary>
 public sealed class Dignatario
 {
     /// <summary>Límite físico superior en centavos permitido para <c>gob_dignatario.caucion</c>.</summary>

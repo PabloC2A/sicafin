@@ -19,7 +19,7 @@ public sealed record LineaAsientoManualEntrada(
     Guid? SocioId = null,
     string? Referencia = null);
 
-/// <summary>Comando idempotente para crear un borrador de asiento contable manual (<c>SCRUM-53</c>).</summary>
+/// <summary>Comando idempotente para crear un borrador de asiento contable manual.</summary>
 public sealed record RegistrarAsientoManualComando(
     Guid ComandoId,
     DateOnly Fecha,
@@ -29,14 +29,14 @@ public sealed record RegistrarAsientoManualComando(
     Guid? PeriodoContableId = null,
     string? DocumentoSoporte = null);
 
-/// <summary>Comando idempotente para aprobar un asiento contable manual y, opcionalmente, regularizar un arqueo (<c>SCRUM-53</c>).</summary>
+/// <summary>Comando idempotente para aprobar un asiento contable manual y, opcionalmente, regularizar un arqueo.</summary>
 public sealed record AprobarAsientoManualComando(
     Guid ComandoId,
     Guid AsientoId,
     Guid? ArqueoId = null,
     string? JustificacionExcepcion = null);
 
-/// <summary>Comando idempotente para rechazar la aprobación de un asiento manual dejándolo en borrador (<c>SCRUM-53/CA-3</c>).</summary>
+/// <summary>Comando idempotente para rechazar la aprobación de un asiento manual dejándolo en borrador.</summary>
 public sealed record RechazarAsientoManualComando(
     Guid ComandoId,
     Guid AsientoId,
@@ -51,7 +51,7 @@ public sealed record LineaAsientoManualDto(
     long HaberCentavos,
     string? Referencia);
 
-/// <summary>Proyección devuelta y persistida para idempotencia del flujo de asientos manuales (<c>SCRUM-53</c>).</summary>
+/// <summary>Proyección devuelta y persistida para idempotencia del flujo de asientos manuales.</summary>
 public sealed record AsientoManualDto(
     Guid AsientoId,
     string Numero,
@@ -70,7 +70,7 @@ public sealed record AsientoManualDto(
     IReadOnlyList<LineaAsientoManualDto> Lineas);
 
 /// <summary>
-/// Caso de uso <c>CU-D8.1 Registrar asiento manual</c> (<c>SCRUM-53</c>): elabora borradores manuales
+/// Caso de uso Registrar asiento manual: elabora borradores manuales
 /// en cuentas de movimiento sobre un periodo abierto, aprueba con segregación de funciones o excepción
 /// <c>R-05</c>, permite rechazar devolviendo a borrador y vincula arqueos con diferencia.
 /// </summary>
@@ -122,7 +122,7 @@ public sealed class ServicioRegistrarAsientoManual(
         return ejecutor.EjecutarParaServicio(new EstrategiaAprobacion(this, comando, actorId), ct);
     }
 
-    /// <summary>Rechaza la aprobación de un asiento manual dejándolo en borrador para su corrección (<c>CU-D8.2</c>).</summary>
+    /// <summary>Rechaza la aprobación de un asiento manual dejándolo en borrador para su corrección.</summary>
     public Task<RespuestaAplicacion<AsientoManualDto>> RechazarAsiento(
         RechazarAsientoManualComando comando,
         CancellationToken ct = default)

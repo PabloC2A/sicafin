@@ -10,7 +10,7 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.Cobranza;
 
 /// <summary>
-/// Adaptador gRPC del módulo D6 Cartera, cobranza y garantías (<c>SCRUM-71</c>, <c>SCRUM-94</c>, <c>SCRUM-95</c>);
+/// Adaptador gRPC del módulo Cartera, cobranza y garantías;
 /// traduce mensajes de transporte hacia los servicios de aplicación de D6 sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
@@ -27,7 +27,7 @@ public sealed class CobranzaYGarantiasGrpc(
     private readonly ServicioPrecancelarCredito _servicioPrecancelacion =
         servicioPrecancelacion ?? throw new ArgumentNullException(nameof(servicioPrecancelacion));
 
-    /// <summary>Registra una garantía real o autoliquidable y la vincula al crédito (<c>SCRUM-71 CA-1</c>).</summary>
+    /// <summary>Registra una garantía real o autoliquidable y la vincula al crédito.</summary>
     public override async Task<RegistrarGarantiaRealRespuesta> RegistrarGarantiaReal(
         RegistrarGarantiaRealSolicitud request,
         ServerCallContext context)
@@ -123,7 +123,7 @@ public sealed class CobranzaYGarantiasGrpc(
         };
     }
 
-    /// <summary>Registra un garante solidario y bloquea el porcentaje pactado en su cuenta de ahorro (<c>SCRUM-71 CA-1</c>).</summary>
+    /// <summary>Registra un garante solidario y bloquea el porcentaje pactado en su cuenta de ahorro.</summary>
     public override async Task<RegistrarGaranteCreditoRespuesta> RegistrarGaranteCredito(
         RegistrarGaranteCreditoSolicitud request,
         ServerCallContext context)
@@ -184,7 +184,7 @@ public sealed class CobranzaYGarantiasGrpc(
         };
     }
 
-    /// <summary>Actualiza el avalúo vigente de una garantía real (<c>SCRUM-71 CA-2</c>).</summary>
+    /// <summary>Actualiza el avalúo vigente de una garantía real.</summary>
     public override async Task<RevaluarGarantiaRealRespuesta> RevaluarGarantiaReal(
         RevaluarGarantiaRealSolicitud request,
         ServerCallContext context)
@@ -291,7 +291,7 @@ public sealed class CobranzaYGarantiasGrpc(
         };
     }
 
-    /// <summary>Consulta créditos en mora con días de retraso y etapa sugerida (<c>SCRUM-94 / CU-D6.1</c>).</summary>
+    /// <summary>Consulta créditos en mora con días de retraso y etapa sugerida.</summary>
     public override async Task<ConsultarMoraRespuesta> ConsultarMora(
         ConsultarMoraSolicitud request,
         ServerCallContext context)
@@ -355,7 +355,7 @@ public sealed class CobranzaYGarantiasGrpc(
         return res;
     }
 
-    /// <summary>Registra una gestión de cobranza sin cargo al socio (<c>SCRUM-94 / CU-D6.1</c>).</summary>
+    /// <summary>Registra una gestión de cobranza sin cargo al socio.</summary>
     public override async Task<RegistrarGestionCobranzaRespuesta> RegistrarGestionCobranza(
         RegistrarGestionCobranzaSolicitud request,
         ServerCallContext context)
@@ -436,7 +436,7 @@ public sealed class CobranzaYGarantiasGrpc(
         };
     }
 
-    /// <summary>Aplica el diferimiento extraordinario <c>JPRFM-2026-051-F</c> (<c>SCRUM-94 CA-2</c>).</summary>
+    /// <summary>Aplica el diferimiento extraordinario <c>JPRFM-2026-051-F</c>.</summary>
     public override async Task<DiferirCreditoRespuesta> DiferirCredito(
         DiferirCreditoSolicitud request,
         ServerCallContext context)
@@ -511,7 +511,7 @@ public sealed class CobranzaYGarantiasGrpc(
         };
     }
 
-    /// <summary>Simula una precancelación total o parcial sin penalidad (<c>SCRUM-95 / CU-D6.2</c>).</summary>
+    /// <summary>Simula una precancelación total o parcial sin penalidad.</summary>
     public override async Task<SimularPrecancelacionRespuesta> SimularPrecancelacion(
         SimularPrecancelacionSolicitud request,
         ServerCallContext context)
@@ -576,7 +576,7 @@ public sealed class CobranzaYGarantiasGrpc(
         };
     }
 
-    /// <summary>Ejecuta la precancelación total o parcial de un crédito (<c>SCRUM-95 / CU-D6.2</c>).</summary>
+    /// <summary>Ejecuta la precancelación total o parcial de un crédito.</summary>
     public override async Task<PrecancelarCreditoRespuesta> PrecancelarCredito(
         PrecancelarCreditoSolicitud request,
         ServerCallContext context)

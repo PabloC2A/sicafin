@@ -29,7 +29,7 @@ public enum SeveridadReglaCumplimiento
 
 /// <summary>
 /// Regla normativa de cumplimiento parametrizada por artículo y parámetro vigente
-/// (<c>reg_regla_cumplimiento</c>; <c>CU-D12.6</c>, <c>SCRUM-96</c>).
+/// (<c>reg_regla_cumplimiento</c>).
 /// </summary>
 public sealed class ReglaCumplimiento
 {
@@ -237,7 +237,7 @@ public sealed class ReglaCumplimiento
 
     /// <summary>
     /// Evalúa un valor medido contra el límite vigente según el operador de <see cref="Expresion"/>
-    /// (<c>CU-D15.6</c>, <c>SCRUM-117</c>).
+    ///
     /// </summary>
     public Resultado<ResultadoEvaluacionRegla> Evaluar(long valorMedido, long valorLimite)
     {
@@ -316,7 +316,7 @@ public sealed class ReglaCumplimiento
     }
 }
 
-/// <summary>Resultado de evaluar una <see cref="ReglaCumplimiento"/> contra un límite vigente (<c>SCRUM-117</c>).</summary>
+/// <summary>Resultado de evaluar una <see cref="ReglaCumplimiento"/> contra un límite vigente.</summary>
 public sealed record ResultadoEvaluacionRegla(
     bool Cumple,
     string ResultadoTexto,

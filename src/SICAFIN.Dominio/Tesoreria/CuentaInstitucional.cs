@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.Tesoreria;
 
 /// <summary>
 /// Cuenta bancaria institucional mantenida en una entidad del Sistema Financiero Nacional
-/// (<c>tes_cuenta_institucional</c>; <c>SCRUM-98</c> / <c>CU-D9.1</c>).
+/// (<c>tes_cuenta_institucional</c>).
 /// </summary>
 public sealed class CuentaInstitucional
 {
@@ -126,7 +126,7 @@ public sealed class CuentaInstitucional
 
     /// <summary>
     /// Concilia el período mensual contrastando el saldo del estado de cuenta contra el saldo en
-    /// libros y determinando las partidas conciliatorias entre ambos registros (<c>SCRUM-98 CA-1</c>).
+    /// libros y determinando las partidas conciliatorias entre ambos registros.
     /// </summary>
     public Resultado<ConciliacionBancaria> Conciliar(
         string periodo,

@@ -9,7 +9,7 @@ namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 /// <summary>
 /// Puerto de persistencia para <see cref="ProductoCredito"/> (<c>cmp_producto_financiero</c>,
 /// <c>cre_producto_credito</c>, <c>cre_perfil_sujeto_credito</c>, <c>cre_orden_imputacion</c> y
-/// <c>cre_requisito_documental</c>; <c>CU-D12.2</c>, <c>SCRUM-64</c>, <c>ADR-035</c>).
+/// <c>cre_requisito_documental</c>).
 /// </summary>
 public interface IProductoCreditoRepositorio
 {

@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.PrevencionLavado;
 
 /// <summary>
 /// Reporte de Operación Sospechosa (ROS) registrado en <c>pla_reporte_ros</c>
-/// (<c>CU-D11.3</c>, <c>SCRUM-91</c>, <c>DEC-43</c>).
+///
 /// SICAFIN nunca se conecta a la UAFE: genera el expediente local y el oficial de cumplimiento
 /// registra manualmente su constancia de envío (<c>ENVIO_MANUAL</c>).
 /// </summary>
@@ -64,7 +64,7 @@ public sealed class ReporteRos
 
     /// <summary>
     /// Calcula la fecha límite de envío sumando <paramref name="plazoRosDiasTermino"/> días hábiles
-    /// (lunes a viernes, excluyendo feriados) desde <paramref name="fechaConocimiento"/> (<c>CA-2</c>).
+    /// (lunes a viernes, excluyendo feriados) desde <paramref name="fechaConocimiento"/>.
     /// </summary>
     public static Resultado<DateOnly> CalcularFechaLimiteEnvio(
         DateOnly fechaConocimiento,
@@ -151,7 +151,7 @@ public sealed class ReporteRos
 
     /// <summary>
     /// Registra la constancia de subida manual del ROS al portal de la UAFE
-    /// (<c>CU-D11.3</c>, <c>DEC-43</c>, <c>CA-1</c>, <c>CA-3</c>, <c>CA-5</c>).
+    ///
     /// </summary>
     public Resultado<ReporteRos> RegistrarEnvio(
         DateOnly fechaEnvio,

@@ -8,7 +8,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
 
 /// <summary>
-/// Repositorio SQL directo con Dapper para <c>reg_parroquia</c> (<c>SCRUM-33</c>, <c>ADR-035</c>).
+/// Repositorio SQL directo con Dapper para <c>reg_parroquia</c>.
 /// </summary>
 public sealed class ParroquiaRepositorio : IParroquiaRepositorio
 {

@@ -19,7 +19,7 @@ public sealed record AutorizacionGobiernoDto(
     bool EsAuditor,
     bool TienePermisoRegistrarSesionYResoluciones);
 
-/// <summary>Puerto de persistencia transaccional para órganos institucionales (<c>gob_organo</c>; <c>SCRUM-43 / CA-11</c>, <c>DEC-101</c>).</summary>
+/// <summary>Puerto de persistencia transaccional para órganos institucionales (<c>gob_organo</c>).</summary>
 public interface IOrganoRepositorio
 {
     /// <summary>Obtiene el órgano institucional por su identificador.</summary>
@@ -35,7 +35,7 @@ public interface IOrganoRepositorio
         CancellationToken ct = default);
 }
 
-/// <summary>Puerto de persistencia transaccional para sesiones y resoluciones de órganos (<c>SCRUM-43</c>).</summary>
+/// <summary>Puerto de persistencia transaccional para sesiones y resoluciones de órganos.</summary>
 public interface ISesionRepositorio
 {
     /// <summary>Obtiene una sesión registrada en <c>gob_sesion</c>.</summary>
@@ -74,7 +74,7 @@ public interface ISesionRepositorio
         ITransaccionUnidadDeTrabajo transaccion,
         CancellationToken ct = default);
 
-    /// <summary>Consulta en base de datos si el actor sigue activo y autorizado para <c>CU-D4.3</c>.</summary>
+    /// <summary>Consulta en base de datos si el actor sigue activo y autorizado para registrar sesiones y resoluciones.</summary>
     Task<AutorizacionGobiernoDto?> ObtenerAutorizacionActorEnFecha(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid actorId,
@@ -82,7 +82,7 @@ public interface ISesionRepositorio
         CancellationToken ct = default);
 }
 
-/// <summary>Puerto de persistencia para conceptos de cargo aprobados por resolución (<c>per_concepto_cargo</c>; <c>CA-5</c>).</summary>
+/// <summary>Puerto de persistencia para conceptos de cargo aprobados por resolución (<c>per_concepto_cargo</c>).</summary>
 public interface IConceptoCargoRepositorio
 {
     /// <summary>Verifica si existe un concepto con el mismo código cuya vigencia se solape con el rango indicado.</summary>
@@ -106,7 +106,7 @@ public interface IConceptoCargoRepositorio
         CancellationToken ct = default);
 }
 
-/// <summary>Puerto de persistencia para condonación de cargos al socio (<c>per_cargo_socio</c>; <c>CA-5</c>, <c>DEC-101</c>).</summary>
+/// <summary>Puerto de persistencia para condonación de cargos al socio (<c>per_cargo_socio</c>).</summary>
 public interface ICargoSocioRepositorio
 {
     /// <summary>Obtiene el cargo asignado a un socio por su identificador.</summary>
@@ -123,34 +123,34 @@ public interface ICargoSocioRepositorio
         CancellationToken ct = default);
 }
 
-/// <summary>Efecto monetario opcional asociado a la adopción de una resolución (<c>CA-5</c>).</summary>
+/// <summary>Efecto monetario opcional asociado a la adopción de una resolución.</summary>
 public enum TipoEfectoMonetarioResolucion
 {
     /// <summary>Resolución meramente declarativa o normativa sin movimiento directo sobre cargos.</summary>
     Ninguno = 0,
 
-    /// <summary>Crea un nuevo concepto de cargo vinculado a la resolución (<c>CA-5</c>).</summary>
+    /// <summary>Crea un nuevo concepto de cargo vinculado a la resolución.</summary>
     CrearConceptoCargo = 1,
 
-    /// <summary>Condona un cargo pendiente asignado a un socio registrando la resolución (<c>CA-5</c>, <c>ES-20</c>, <c>DEC-101</c>).</summary>
+    /// <summary>Condona un cargo pendiente asignado a un socio registrando la resolución.</summary>
     CondonarCargoSocio = 2,
 }
 
-/// <summary>Comando de aplicación para registrar un órgano institucional antes de su primera sesión (<c>CA-11</c>, <c>DEC-101</c>).</summary>
+/// <summary>Comando de aplicación para registrar un órgano institucional antes de su primera sesión.</summary>
 public sealed record RegistrarOrganoComando(
     Guid ComandoId,
     string Tipo,
     bool EsUnipersonal,
     string ModalidadAsamblea);
 
-/// <summary>Resultado persistido al registrar un órgano institucional (<c>CA-11</c>).</summary>
+/// <summary>Resultado persistido al registrar un órgano institucional.</summary>
 public sealed record OrganoRegistrado(
     Guid OrganoId,
     string Tipo,
     bool EsUnipersonal,
     string ModalidadAsamblea);
 
-/// <summary>Comando de aplicación para registrar una sesión de órgano por conteos (<c>CA-1</c>, <c>CA-2</c>, <c>CA-6</c>, <c>DEC-102</c>).</summary>
+/// <summary>Comando de aplicación para registrar una sesión de órgano por conteos.</summary>
 public sealed record RegistrarSesionComando(
     Guid ComandoId,
     Guid OrganoId,
@@ -163,7 +163,7 @@ public sealed record RegistrarSesionComando(
     int ConvocatoriaNumero);
 
 /// <summary>
-/// Datos de entrada del acta digital firmada que respalda una resolución (<c>CA-10</c>, <c>DEC-102</c>).
+/// Datos de entrada del acta digital firmada que respalda una resolución.
 /// El secretario constata la habilitación previa de asistentes (SEPS-2025-0148 Art. 29) e incluye en el
 /// archivo firmado el respaldo nominal correspondiente: listado firmado para sesión <c>PRESENCIAL</c>
 /// (Art. 39 lit. c), confirmaciones por correo para sesión <c>VIRTUAL</c> (Art. 28 inc. 2) y delegaciones
@@ -178,7 +178,7 @@ public sealed record ActaResolucionEntrada(
     long? TamanoBytesDeclarado = null,
     DateOnly? ConservarHasta = null);
 
-/// <summary>Datos de entrada del concepto de cargo a crear con una resolución (<c>CA-5</c>).</summary>
+/// <summary>Datos de entrada del concepto de cargo a crear con una resolución.</summary>
 public sealed record DatosConceptoCargoEntrada(
     string Codigo,
     string TipoValor,
@@ -186,7 +186,7 @@ public sealed record DatosConceptoCargoEntrada(
     DateOnly? VigenteDesde = null,
     DateOnly? VigenteHasta = null);
 
-/// <summary>Comando de aplicación para adoptar una resolución con acta firmada y efecto monetario opcional (<c>CA-1</c>, <c>CA-5</c>..<c>CA-10</c>).</summary>
+/// <summary>Comando de aplicación para adoptar una resolución con acta firmada y efecto monetario opcional.</summary>
 public sealed record AdoptarResolucionComando(
     Guid ComandoId,
     Guid SesionId,
@@ -236,7 +236,7 @@ public sealed record ResolucionAdoptada(
     DateOnly? ConceptoVigenteDesdeSolicitado,
     bool VotoDirimentePresidente);
 
-/// <summary>Respuesta desacoplada de dominio para el adaptador gRPC al registrar órganos (<c>ADR-034</c>).</summary>
+/// <summary>Respuesta desacoplada de dominio para el adaptador gRPC al registrar órganos.</summary>
 public sealed record RespuestaServicioOrgano(
     bool Exito,
     OrganoRegistrado? Organo,
@@ -244,7 +244,7 @@ public sealed record RespuestaServicioOrgano(
     string? MensajeError,
     bool EsErrorTecnico);
 
-/// <summary>Respuesta desacoplada de dominio para el adaptador gRPC al registrar sesiones (<c>ADR-034</c>).</summary>
+/// <summary>Respuesta desacoplada de dominio para el adaptador gRPC al registrar sesiones.</summary>
 public sealed record RespuestaServicioSesion(
     bool Exito,
     SesionRegistrada? Sesion,
@@ -252,7 +252,7 @@ public sealed record RespuestaServicioSesion(
     string? MensajeError,
     bool EsErrorTecnico);
 
-/// <summary>Respuesta desacoplada de dominio para el adaptador gRPC al adoptar resoluciones (<c>ADR-034</c>).</summary>
+/// <summary>Respuesta desacoplada de dominio para el adaptador gRPC al adoptar resoluciones.</summary>
 public sealed record RespuestaServicioResolucion(
     bool Exito,
     ResolucionAdoptada? Resolucion,
@@ -261,15 +261,15 @@ public sealed record RespuestaServicioResolucion(
     bool EsErrorTecnico);
 
 /// <summary>
-/// Caso de uso <c>CU-D4.3 Registrar sesión y resoluciones</c> (<c>SCRUM-43</c>).
-/// Coordina el registro inicial de órganos (Flujo 1a / <c>CA-11</c>), verificación de quórum
-/// sobre conteos (<c>CA-2</c>, <c>CA-6</c>, <c>DEC-100</c>, <c>DEC-102</c>), idempotencia (<c>CA-3</c>),
-/// bitácora encadenada (<c>CA-4</c>), efectos monetarios sobre cargos (<c>CA-5</c>, <c>DEC-101</c>),
-/// votación y voto secreto (<c>CA-7</c>..<c>CA-9</c>) y archivado inmutable del acta firmada (<c>CA-10</c>).
+/// Caso de uso Registrar sesión y resoluciones.
+/// Coordina el registro inicial de órganos (Flujo 1a), verificación de quórum
+/// sobre conteos, idempotencia,
+/// bitácora encadenada, efectos monetarios sobre cargos,
+/// votación y voto secreto y archivado inmutable del acta firmada.
 /// </summary>
 public sealed class ServicioRegistrarSesionYResoluciones
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D4.3</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoRegistrarSesionYResoluciones = "d4.registrar_sesion_y_resoluciones";
 
     private const string OperacionRegistrarOrgano = "REGISTRAR_ORGANO";
@@ -374,8 +374,8 @@ public sealed class ServicioRegistrarSesionYResoluciones
     }
 
     /// <summary>
-    /// Registra un órgano institucional antes de su primera sesión (Flujo 1a / <c>CA-11</c>, <c>DEC-101</c>),
-    /// con idempotencia estricta por <see cref="RegistrarOrganoComando.ComandoId"/> (<c>CA-3</c>).
+    /// Registra un órgano institucional antes de su primera sesión (Flujo 1a),
+    /// con idempotencia estricta por <see cref="RegistrarOrganoComando.ComandoId"/>.
     /// </summary>
     public async Task<Resultado<OrganoRegistrado>> RegistrarOrgano(
         RegistrarOrganoComando comando,
@@ -470,9 +470,9 @@ public sealed class ServicioRegistrarSesionYResoluciones
     }
 
     /// <summary>
-    /// Registra una sesión de órgano institucional por conteos (<c>DEC-102</c>) evaluando el quórum
-    /// de convocatoria 1 o 2 (<c>DEC-100</c>, <c>CA-6</c>) y dejando constancia aun sin quórum
-    /// (Flujo 2a / <c>CA-2</c>, <c>CA-7</c>).
+    /// Registra una sesión de órgano institucional por conteos evaluando el quórum
+    /// de convocatoria 1 o 2 y dejando constancia aun sin quórum
+    /// (Flujo 2a).
     /// </summary>
     public async Task<Resultado<SesionRegistrada>> RegistrarSesion(
         RegistrarSesionComando comando,
@@ -588,8 +588,8 @@ public sealed class ServicioRegistrarSesionYResoluciones
     }
 
     /// <summary>
-    /// Adopta una resolución en una sesión con quórum válido, archiva su acta digital firmada (<c>CA-10</c>)
-    /// y aplica de forma atómica el efecto monetario correspondiente (<c>CA-1</c>, <c>CA-5</c>, <c>DEC-101</c>).
+    /// Adopta una resolución en una sesión con quórum válido, archiva su acta digital firmada
+    /// y aplica de forma atómica el efecto monetario correspondiente.
     /// </summary>
     public async Task<Resultado<ResolucionAdoptada>> AdoptarResolucion(
         AdoptarResolucionComando comando,

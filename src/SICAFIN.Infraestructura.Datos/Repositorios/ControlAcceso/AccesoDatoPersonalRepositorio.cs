@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="AccesoDatoPersonal"/> (<c>aud_log_acceso_dato</c>;
-/// <c>SCRUM-62</c>, <c>SCRUM-110</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class AccesoDatoPersonalRepositorio : IAccesoDatoPersonalRepositorio
 {

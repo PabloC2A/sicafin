@@ -7,7 +7,7 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Dominio.Gobierno;
 
-/// <summary>Clase de sesión permitida por <c>gob_sesion.clase</c> (<c>SCRUM-43</c>).</summary>
+/// <summary>Clase de sesión permitida por <c>gob_sesion.clase</c>.</summary>
 public enum ClaseSesion
 {
     /// <summary>Sesión ordinaria convocada según estatuto.</summary>
@@ -20,7 +20,7 @@ public enum ClaseSesion
     Informativa,
 }
 
-/// <summary>Modalidad de realización permitida por <c>gob_sesion.modalidad</c> (<c>SCRUM-43</c>).</summary>
+/// <summary>Modalidad de realización permitida por <c>gob_sesion.modalidad</c>.</summary>
 public enum ModalidadSesion
 {
     /// <summary>Sesión presencial en sede institucional.</summary>
@@ -30,7 +30,7 @@ public enum ModalidadSesion
     Virtual,
 }
 
-/// <summary>Materia de resolución permitida por <c>gob_resolucion_organo.materia</c> (<c>SCRUM-43</c>, <c>DEC-101</c>).</summary>
+/// <summary>Materia de resolución permitida por <c>gob_resolucion_organo.materia</c>.</summary>
 public enum MateriaResolucion
 {
     /// <summary>Aprobación de estados financieros.</summary>
@@ -51,7 +51,7 @@ public enum MateriaResolucion
     /// <summary>Exclusión de socios (voto secreto obligatorio, Art. 33).</summary>
     Exclusion,
 
-    /// <summary>Elección o remoción de directivos o representante legal (voto secreto obligatorio, Art. 33, <c>DEC-101</c>).</summary>
+    /// <summary>Elección o remoción de directivos o representante legal (voto secreto obligatorio, Art. 33).</summary>
     Eleccion,
 
     /// <summary>Aprobación o reforma de reglamento interno.</summary>
@@ -63,7 +63,7 @@ public enum MateriaResolucion
 
 /// <summary>
 /// Resolución adoptada dentro de una sesión de órgano con quórum válido y respaldada por acta
-/// digital firmada (<c>gob_resolucion_organo</c>; <c>SCRUM-43 / CU-D4.3</c>, <c>DEC-100</c>, <c>DEC-101</c>).
+/// digital firmada (<c>gob_resolucion_organo</c>).
 /// </summary>
 public sealed class ResolucionOrgano
 {
@@ -217,7 +217,7 @@ public sealed class ResolucionOrgano
 
 /// <summary>
 /// Raíz de agregado de una sesión de órgano institucional (<c>gob_sesion</c>;
-/// <c>SCRUM-43 / CU-D4.3</c>, <c>DEC-100</c>, <c>DEC-102</c>). Evalúa el quórum reglamentario
+/// ). Evalúa el quórum reglamentario
 /// sobre los conteos de habilitados y presentes y autoriza la adopción de resoluciones.
 /// </summary>
 public sealed class Sesion
@@ -269,22 +269,22 @@ public sealed class Sesion
     /// <summary>Fecha y hora UTC de cierre cuando ya concluyó.</summary>
     public DateTimeOffset? FinUtc { get; }
 
-    /// <summary>Total de integrantes o socios habilitados verificados por el secretario (<c>DEC-102</c>).</summary>
+    /// <summary>Total de integrantes o socios habilitados verificados por el secretario.</summary>
     public int SociosHabilitados { get; }
 
-    /// <summary>Total de integrantes o socios presentes al instalar la sesión (<c>DEC-102</c>).</summary>
+    /// <summary>Total de integrantes o socios presentes al instalar la sesión.</summary>
     public int Presentes { get; }
 
-    /// <summary>Indica si la sesión alcanzó el quórum reglamentario (<c>DEC-100</c>).</summary>
+    /// <summary>Indica si la sesión alcanzó el quórum reglamentario.</summary>
     public bool Quorum { get; }
 
-    /// <summary>Número de convocatoria (únicamente <c>1</c> o <c>2</c>; <c>DEC-100</c>, <c>DEC-101</c>).</summary>
+    /// <summary>Número de convocatoria (únicamente <c>1</c> o <c>2</c>).</summary>
     public int ConvocatoriaNumero { get; }
 
     /// <summary>
-    /// Crea una sesión verificando sus invariantes y evaluando el quórum conforme a <c>DEC-100</c>
+    /// Crea una sesión verificando sus invariantes y evaluando el quórum conforme a
     /// y <c>SEPS-2025-0148</c> Arts. 30 y 31 (más de la mitad de habilitados en primera y segunda convocatoria).
-    /// Cuando no existe quórum (Flujo 2a / <c>CA-2</c>, <c>CA-7</c>), la creación sigue siendo exitosa con
+    /// Cuando no existe quórum (Flujo 2a), la creación sigue siendo exitosa con
     /// <see cref="Quorum"/> en <c>false</c> para dejar constancia documental sin permitir resoluciones.
     /// </summary>
     public static Resultado<Sesion> Crear(
@@ -369,7 +369,7 @@ public sealed class Sesion
         }
         else
         {
-            // DEC-100 / SEPS-2025-0148 Arts. 30 y 31: más de la mitad de habilitados en convocatoria 1 y 2.
+            // SEPS-2025-0148 Arts. 30 y 31: más de la mitad de habilitados en convocatoria 1 y 2.
             quorum = (long)presentes * 2L > sociosHabilitados;
         }
 
@@ -415,10 +415,10 @@ public sealed class Sesion
 
     /// <summary>
     /// Adopta una resolución válida únicamente si la sesión no es informativa, contó con quórum
-    /// (<c>CA-2</c>, <c>CA-7</c>), cumple mayoría favorable de más de la mitad de presentes o voto
-    /// dirimente explícito del presidente ante empate (<c>DEC-100</c>, <c>CA-8</c>), voto secreto obligatorio
+    /// cumple mayoría favorable de más de la mitad de presentes o voto
+    /// dirimente explícito del presidente ante empate, voto secreto obligatorio
     /// en <see cref="MateriaResolucion.Exclusion"/> y <see cref="MateriaResolucion.Eleccion"/>
-    /// (<c>CA-9</c>, <c>DEC-101</c>) y acta firmada digitalmente (<c>CA-10</c>).
+    /// y acta firmada digitalmente.
     /// </summary>
     public Resultado<ResolucionOrgano> Adoptar(
         Guid resolucionId,
@@ -553,7 +553,7 @@ public sealed class Sesion
 
     /// <summary>
     /// Registra una resolución formal de materia <see cref="MateriaResolucion.Credito"/> adoptada en
-    /// sesión con quórum (ya sea aprobatoria o denegatoria de una solicitud; <c>SCRUM-70 / CU-D5.4</c>).
+    /// sesión con quórum (ya sea aprobatoria o denegatoria de una solicitud).
     /// </summary>
     public Resultado<ResolucionOrgano> AdoptarResolucionCredito(
         Guid resolucionId,
@@ -641,7 +641,7 @@ public sealed class Sesion
 
     /// <summary>
     /// Crea un cargo pendiente por multa estatutaria sobre un socio activo a partir de esta sesión
-    /// y de un concepto de cargo vigente aprobado por resolución (<c>ES-20</c>, <c>SCRUM-108 / CU-D4.4</c>).
+    /// y de un concepto de cargo vigente aprobado por resolución.
     /// </summary>
     public Resultado<CargoSocio> Multar(
         Socio socio,

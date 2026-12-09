@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para el agregado <see cref="Proveedor"/> (<c>per_proveedor</c>;
-/// <c>SCRUM-109 / CU-D3.7</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class ProveedorRepositorio : IProveedorRepositorio
 {

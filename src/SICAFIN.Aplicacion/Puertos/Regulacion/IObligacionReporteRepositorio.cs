@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
-/// <summary>Puerto de persistencia para <see cref="ObligacionReporte"/> (<c>rep_obligacion_reporte</c>; <c>CU-D12.7</c>, <c>SCRUM-116</c>).</summary>
+/// <summary>Puerto de persistencia para <see cref="ObligacionReporte"/> (<c>rep_obligacion_reporte</c>).</summary>
 public interface IObligacionReporteRepositorio
 {
     Task<IReadOnlyList<ObligacionReporte>> ListarPorNorma(

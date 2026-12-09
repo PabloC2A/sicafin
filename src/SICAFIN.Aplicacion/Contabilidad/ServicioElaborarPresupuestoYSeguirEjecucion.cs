@@ -17,14 +17,14 @@ public sealed record PartidaPresupuestoEntrada(
     int Mes,
     long ValorCentavos);
 
-/// <summary>Comando idempotente para registrar las partidas del presupuesto anual aprobadas por órgano competente (<c>SCRUM-126</c>).</summary>
+/// <summary>Comando idempotente para registrar las partidas del presupuesto anual aprobadas por órgano competente.</summary>
 public sealed record RegistrarPresupuestoComando(
     Guid ComandoId,
     Guid EjercicioId,
     Guid ResolucionId,
     IReadOnlyList<PartidaPresupuestoEntrada> Partidas);
 
-/// <summary>Comando idempotente para reformar una partida presupuestaria aprobada (<c>SCRUM-126</c>).</summary>
+/// <summary>Comando idempotente para reformar una partida presupuestaria aprobada.</summary>
 public sealed record ReformarPresupuestoComando(
     Guid ComandoId,
     Guid EjercicioId,
@@ -34,7 +34,7 @@ public sealed record ReformarPresupuestoComando(
     long NuevoValorCentavos,
     string Motivo);
 
-/// <summary>Consulta de seguimiento de ejecución presupuestaria contra contabilidad real (<c>SCRUM-126</c>).</summary>
+/// <summary>Consulta de seguimiento de ejecución presupuestaria contra contabilidad real.</summary>
 public sealed record ConsultarEjecucionPresupuestoConsulta(
     Guid EjercicioId,
     int? Mes = null,
@@ -51,7 +51,7 @@ public sealed record PartidaPresupuestoDto(
     long ValorCentavos,
     Guid? ResolucionId);
 
-/// <summary>Proyección devuelta y persistida para idempotencia del registro o reforma de presupuesto (<c>SCRUM-126</c>).</summary>
+/// <summary>Proyección devuelta y persistida para idempotencia del registro o reforma de presupuesto.</summary>
 public sealed record PresupuestoRegistradoDto(
     Guid EjercicioId,
     int Anio,
@@ -82,7 +82,7 @@ public sealed record EjecucionPresupuestoDto(
     IReadOnlyList<EjecucionPartidaPresupuestoDto> Partidas);
 
 /// <summary>
-/// Caso de uso <c>CU-D8.7 Elaborar presupuesto y seguir su ejecución</c> (<c>SCRUM-126</c>):
+/// Caso de uso Elaborar presupuesto y seguir su ejecución:
 /// registra y reforma partidas presupuestarias mensuales por cuenta contable con aprobación de órgano competente
 /// dentro de una unidad de trabajo <c>BEGIN IMMEDIATE</c>, y compara lo presupuestado contra la ejecución real.
 /// </summary>

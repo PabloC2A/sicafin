@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 
 /// <summary>
 /// Puerto de persistencia para la corrección de asientos contables: anulación de borradores y
-/// generación/aprobación de reversos en espejo (<c>SCRUM-54</c>, <c>CU-D8.2</c>).
+/// generación/aprobación de reversos en espejo.
 /// </summary>
 public interface IAsientoCorreccionRepositorio
 {

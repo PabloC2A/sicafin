@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.Catalogos;
 
 /// <summary>
 /// Puerto de persistencia inmutable para respaldos digitales (<c>cmp_archivo_digital</c>;
-/// SCRUM-40, ADR-035).
+/// ).
 /// </summary>
 public interface IArchivoDigitalRepositorio
 {
@@ -23,7 +23,7 @@ public interface IArchivoDigitalRepositorio
 
 /// <summary>
 /// Puerto de almacenamiento binario inmutable de respaldos digitales vinculados a
-/// <c>cmp_archivo_digital</c> (<c>SCRUM-40</c>).
+/// <c>cmp_archivo_digital</c>.
 /// </summary>
 public interface IAlmacenArchivoDigital
 {

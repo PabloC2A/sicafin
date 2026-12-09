@@ -4,7 +4,7 @@ using SICAFIN.Dominio.Credito;
 
 namespace SICAFIN.Aplicacion.Puertos.Supervision;
 
-/// <summary>Datos completos de una transacción cargada para reverso o compensación (<c>SCRUM-51</c>, <c>SCRUM-153</c>).</summary>
+/// <summary>Datos completos de una transacción cargada para reverso o compensación.</summary>
 public sealed record TransaccionParaReversoDatos(
     Guid TransaccionId,
     string Comprobante,
@@ -27,7 +27,7 @@ public sealed record TransaccionParaReversoDatos(
     Guid AsientoId,
     bool TieneReversoRegistrado);
 
-/// <summary>Datos de un movimiento de ahorro original sujeto a compensación por reverso (<c>SCRUM-153</c>).</summary>
+/// <summary>Datos de un movimiento de ahorro original sujeto a compensación por reverso.</summary>
 public sealed record MovimientoAhorroOriginalDatos(
     Guid MovimientoId,
     Guid TransaccionId,
@@ -43,7 +43,7 @@ public sealed record MovimientoAhorroOriginalDatos(
     long SecuenciaMovimiento,
     long SaldoMinimoComponenteCentavos = 0L);
 
-/// <summary>Datos de un pago de crédito original y su estado actual (<c>SCRUM-153</c>).</summary>
+/// <summary>Datos de un pago de crédito original y su estado actual.</summary>
 public sealed record PagoCreditoOriginalDatos(
     Guid PagoId,
     Guid TransaccionId,
@@ -80,7 +80,7 @@ public sealed record CargoSocioEstadoDatos(
     long PagadoCentavos,
     string Estado);
 
-/// <summary>Contexto de desembolso y crédito vigente para su anulación (<c>SCRUM-152 / CU-D2.4</c>).</summary>
+/// <summary>Contexto de desembolso y crédito vigente para su anulación.</summary>
 public sealed record DesembolsoParaAnulacionDatos(
     Guid DesembolsoId,
     Guid CreditoId,
@@ -109,8 +109,8 @@ public sealed record BloqueoGarantiaCreditoDatos(
     DateOnly Desde);
 
 /// <summary>
-/// Puerto de persistencia transaccional para compensación de reversos (<c>SCRUM-153</c>),
-/// reverso de transacciones (<c>SCRUM-51</c>) y anulación de desembolso (<c>SCRUM-152</c>).
+/// Puerto de persistencia transaccional para compensación de reversos,
+/// reverso de transacciones y anulación de desembolso.
 /// </summary>
 public interface IReversoOperacionRepositorio
 {
@@ -278,7 +278,7 @@ public interface IReversoOperacionRepositorio
         long nuevoPagadoCentavos,
         CancellationToken ct = default);
 
-    /// <summary>Obtiene el desembolso y el crédito para su anulación (<c>SCRUM-152</c>).</summary>
+    /// <summary>Obtiene el desembolso y el crédito para su anulación.</summary>
     Task<DesembolsoParaAnulacionDatos?> ObtenerDesembolsoParaAnulacion(
         ITransaccionUnidadDeTrabajo tx,
         Guid creditoId,

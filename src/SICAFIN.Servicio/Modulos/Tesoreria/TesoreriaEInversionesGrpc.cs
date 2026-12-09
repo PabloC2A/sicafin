@@ -10,7 +10,7 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.Tesoreria;
 
 /// <summary>
-/// Adaptador gRPC del módulo D9 Tesorería e inversiones (<c>SCRUM-98 / SCRUM-122 / SCRUM-150 / SCRUM-151</c>);
+/// Adaptador gRPC del módulo Tesorería e inversiones;
 /// traduce los mensajes de transporte y delega sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
@@ -26,7 +26,7 @@ public sealed class TesoreriaEInversionesGrpc(
 
     private readonly ServicioRegistrarInversion? _servicioInversion = servicioInversion;
 
-    /// <summary>Registra una entidad financiera o actualiza su tipo y código (<c>SCRUM-98 CA-2/CA-3</c>).</summary>
+    /// <summary>Registra una entidad financiera o actualiza su tipo y código.</summary>
     public override async Task<RegistrarOActualizarEntidadSfnRespuesta> RegistrarOActualizarEntidadSfn(
         RegistrarOActualizarEntidadSfnSolicitud request,
         ServerCallContext context)
@@ -83,7 +83,7 @@ public sealed class TesoreriaEInversionesGrpc(
         };
     }
 
-    /// <summary>Registra una cuenta institucional y opcionalmente su entidad financiera (<c>SCRUM-98 CA-2</c>).</summary>
+    /// <summary>Registra una cuenta institucional y opcionalmente su entidad financiera.</summary>
     public override async Task<RegistrarCuentaInstitucionalRespuesta> RegistrarCuentaInstitucional(
         RegistrarCuentaInstitucionalSolicitud request,
         ServerCallContext context)
@@ -151,7 +151,7 @@ public sealed class TesoreriaEInversionesGrpc(
         };
     }
 
-    /// <summary>Registra los movimientos del estado de cuenta bancario (<c>SCRUM-98 CA-1/CA-2</c>).</summary>
+    /// <summary>Registra los movimientos del estado de cuenta bancario.</summary>
     public override async Task<RegistrarMovimientosBancariosRespuesta> RegistrarMovimientosBancarios(
         RegistrarMovimientosBancariosSolicitud request,
         ServerCallContext context)
@@ -260,7 +260,7 @@ public sealed class TesoreriaEInversionesGrpc(
         };
     }
 
-    /// <summary>Concilia el mes de una cuenta institucional y devuelve sus partidas (<c>SCRUM-98 CA-1</c>).</summary>
+    /// <summary>Concilia el mes de una cuenta institucional y devuelve sus partidas.</summary>
     public override async Task<ConciliarCuentaBancariaRespuesta> ConciliarCuentaBancaria(
         ConciliarCuentaBancariaSolicitud request,
         ServerCallContext context)
@@ -335,7 +335,7 @@ public sealed class TesoreriaEInversionesGrpc(
         };
     }
 
-    /// <summary>Registra y contabiliza una inversión financiera institucional (<c>SCRUM-122 / CU-D9.2</c>).</summary>
+    /// <summary>Registra y contabiliza una inversión financiera institucional.</summary>
     public override async Task<RegistrarInversionRespuesta> RegistrarInversion(
         RegistrarInversionSolicitud request,
         ServerCallContext context)
@@ -425,7 +425,7 @@ public sealed class TesoreriaEInversionesGrpc(
         };
     }
 
-    /// <summary>Consulta en solo lectura una inversión financiera registrada (<c>SCRUM-122</c>).</summary>
+    /// <summary>Consulta en solo lectura una inversión financiera registrada.</summary>
     public override async Task<ConsultarInversionRespuesta> ConsultarInversion(
         ConsultarInversionSolicitud request,
         ServerCallContext context)
@@ -614,7 +614,7 @@ public sealed class TesoreriaEInversionesGrpc(
     private static ConsultarInversionRespuesta FalloConsultarInversion(string codigo, string mensaje, bool esTecnico) =>
         new() { Exito = false, Error = CrearError(codigo, mensaje, esTecnico) };
 
-    /// <summary>Registra una orden de pago propia en efectivo (<c>CU-D9.5 / SCRUM-150</c>).</summary>
+    /// <summary>Registra una orden de pago propia en efectivo.</summary>
     public override async Task<RegistrarOrdenPagoRespuesta> RegistrarOrdenPago(
         RegistrarOrdenPagoSolicitud request,
         ServerCallContext context)
@@ -677,7 +677,7 @@ public sealed class TesoreriaEInversionesGrpc(
         };
     }
 
-    /// <summary>Registra una orden de ingreso propia en efectivo (<c>CU-D9.6 / SCRUM-151</c>).</summary>
+    /// <summary>Registra una orden de ingreso propia en efectivo.</summary>
     public override async Task<RegistrarOrdenIngresoRespuesta> RegistrarOrdenIngreso(
         RegistrarOrdenIngresoSolicitud request,
         ServerCallContext context)

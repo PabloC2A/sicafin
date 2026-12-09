@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="SesionUsuario"/> (<c>aud_sesion_usuario</c>) y
-/// consulta de solo lectura de roles y permisos (SCRUM-31, ADR-035).
+/// consulta de solo lectura de roles y permisos.
 /// </summary>
 public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
 {
@@ -37,7 +37,7 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
     /// <summary>
     /// Consulta compartida de roles efectivos en la fecha operativa vigente; impide que el rol
     /// temporal de Oficial de Cumplimiento quede habilitado si la suplencia del Representante Legal
-    /// ya no se encuentra <c>VIGENTE</c> (SCRUM-31, SCRUM-32, Issue #20).
+    /// ya no se encuentra <c>VIGENTE</c> (Issue #20).
     /// </summary>
     internal const string SqlRolesVigentes = """
         SELECT DISTINCT r.nombre

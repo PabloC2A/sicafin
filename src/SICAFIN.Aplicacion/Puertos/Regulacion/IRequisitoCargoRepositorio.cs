@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>
 /// Puerto de persistencia para <see cref="VersionRequisitoCargo"/> (<c>reg_requisito_cargo</c>;
-/// <c>SCRUM-63</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface IRequisitoCargoRepositorio
 {

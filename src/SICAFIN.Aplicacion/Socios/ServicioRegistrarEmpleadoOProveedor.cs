@@ -13,7 +13,7 @@ using SICAFIN.Dominio.Identidad;
 
 namespace SICAFIN.Aplicacion.Socios;
 
-/// <summary>Comando idempotente para registrar un rol de empleado o proveedor (<c>CU-D3.7</c>).</summary>
+/// <summary>Comando idempotente para registrar un rol de empleado o proveedor.</summary>
 public sealed record RegistrarRolComando(
     Guid ComandoId,
     Guid PersonaId,
@@ -27,7 +27,7 @@ public sealed record RegistrarRolComando(
 
 /// <summary>
 /// Comando idempotente para terminar el rol de un empleado (desvinculación) o cambiar el estado de
-/// un proveedor (<c>CU-D3.7</c> Flujo 1a, CA-2).
+/// un proveedor (Flujo 1a).
 /// </summary>
 public sealed record TerminarRolComando(
     Guid ComandoId,
@@ -55,7 +55,7 @@ public sealed record ProveedorRegistradoDto(
     bool EsFondeador,
     string Estado);
 
-/// <summary>Resultado confirmado de registro o terminación de rol de empleado o proveedor (<c>SCRUM-109</c>).</summary>
+/// <summary>Resultado confirmado de registro o terminación de rol de empleado o proveedor.</summary>
 public sealed record RolEmpleadoOProveedorDto(
     string TipoRol,
     EmpleadoRegistradoDto? Empleado,
@@ -65,16 +65,16 @@ public sealed record RolEmpleadoOProveedorDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D3.7 Registrar empleado o proveedor</c> (<c>SD-D3.7</c>, <c>SCRUM-109</c>):
+/// Caso de uso Registrar empleado o proveedor:
 /// registra el rol de empleado (solo persona natural) o proveedor (persona natural o jurídica) sobre
-/// una persona ya registrada (CU-D3.1) dejándolo pendiente de debida diligencia ante el oficial de
-/// cumplimiento (CU-D11.1, SEPS-2025-0174 Art. 4; CA-1), y permite terminar el rol mediante
-/// desvinculación del empleado o cambio de estado del proveedor (CA-2), con idempotencia (CA-3) y
-/// bitácora encadenada (CA-4).
+/// una persona ya registrada dejándolo pendiente de debida diligencia ante el oficial de
+/// cumplimiento (SEPS-2025-0174 Art. 4), y permite terminar el rol mediante
+/// desvinculación del empleado o cambio de estado del proveedor, con idempotencia y
+/// bitácora encadenada.
 /// </summary>
 public sealed class ServicioRegistrarEmpleadoOProveedor
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> (<c>SCRUM-109</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c>.</summary>
     public const string PermisoRegistrarEmpleadoOProveedor = "d3.registrar_empleado_o_proveedor";
 
     /// <summary>Valor canónico de tipo de rol para empleado.</summary>
@@ -267,7 +267,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedor
         {
             return Error.Funcional(
                 "E-PER-NO-ENCONTRADA",
-                "La persona indicada no existe en el registro institucional (precondición CU-D3.1).");
+                "La persona indicada no existe en el registro institucional.");
         }
 
         if (tipoRol == RolEmpleado)
@@ -491,7 +491,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedor
         };
 
     private static string ConstruirAvisoDebidaDiligencia(string tipoRol) =>
-        $"El rol {tipoRol} quedó registrado y pendiente de debida diligencia por el Oficial de Cumplimiento (CU-D11.1, SEPS-2025-0174 Art. 4).";
+        $"El rol {tipoRol} quedó registrado y pendiente de debida diligencia por el Oficial de Cumplimiento (SEPS-2025-0174 Art. 4).";
 
     private static EmpleadoRegistradoDto MapearEmpleado(Empleado empleado) =>
         new(

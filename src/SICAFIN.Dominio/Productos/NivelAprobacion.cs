@@ -14,7 +14,7 @@ public enum NivelRiesgoAprobacion
 
 /// <summary>
 /// Nivel de aprobación y atribuciones de crédito vinculado a una versión del manual de crédito
-/// (<c>cre_nivel_aprobacion</c>; <c>CU-D12.4</c>, <c>SCRUM-66</c>).
+/// (<c>cre_nivel_aprobacion</c>).
 /// </summary>
 public sealed class NivelAprobacion
 {

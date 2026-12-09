@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.PrevencionLavado;
 
 /// <summary>
 /// Alerta de prevención de lavado de activos registrada en <c>pla_alerta_lavado</c>
-/// (<c>SCRUM-84</c>, <c>SD-C2</c>, <c>SEPS-2025-0174</c>).
+/// (<c>SEPS-2025-0174</c>).
 /// </summary>
 public sealed class AlertaLavado
 {
@@ -78,7 +78,7 @@ public sealed class AlertaLavado
 
     /// <summary>
     /// Crea una alerta PLA en estado <c>PENDIENTE</c> asignada al oficial de cumplimiento vigente.
-    /// Ninguna alerta PLA retiene fondos del socio (<c>DEC-25</c>, <c>N-09</c>).
+    /// Ninguna alerta PLA retiene fondos del socio (<c>N-09</c>).
     /// </summary>
     public static Resultado<AlertaLavado> CrearPendiente(
         Guid alertaLavadoId,
@@ -166,7 +166,7 @@ public sealed class AlertaLavado
 
     /// <summary>
     /// Registra la revisión y observación del oficial de cumplimiento manteniendo la alerta en estado
-    /// <c>REVISADA</c> cuando requiere más información (<c>SCRUM-90</c>, <c>ES-11</c>, <c>DEC-43</c>).
+    /// <c>REVISADA</c> cuando requiere más información.
     /// </summary>
     public Resultado<AlertaLavado> Revisar(string? analisis, DateOnly fechaRevision)
     {
@@ -216,7 +216,7 @@ public sealed class AlertaLavado
 
     /// <summary>
     /// Registra la decisión documentada del oficial de cumplimiento y cierra la alerta
-    /// (<c>SCRUM-90</c>, <c>ES-11</c>, <c>DEC-43</c>, <c>N-09</c>).
+    /// (<c>N-09</c>).
     /// </summary>
     public Resultado<AlertaLavado> Cerrar(string? decision, string? analisis, DateOnly fechaRevision)
     {
@@ -286,7 +286,7 @@ public sealed class AlertaLavado
 
     /// <summary>
     /// Crea una alerta manual cerrada con decisión <c>REPORTAR</c> cuando el oficial identifica
-    /// un patrón sospechoso que no disparó alerta automática (<c>SCRUM-91</c>, <c>CA-4</c>, <c>DEC-43</c>, <c>N-09</c>).
+    /// un patrón sospechoso que no disparó alerta automática (<c>N-09</c>).
     /// </summary>
     public static Resultado<AlertaLavado> CrearManualCerradaParaReportar(
         Guid alertaLavadoId,
@@ -318,7 +318,7 @@ public sealed class AlertaLavado
 
     /// <summary>
     /// Genera el <see cref="ReporteRos"/> a partir de una alerta cerrada con decisión <c>REPORTAR</c>
-    /// (<c>CU-D11.3</c>, <c>SCRUM-91</c>, <c>DEC-43</c>).
+    ///
     /// </summary>
     public Resultado<ReporteRos> Reportar(
         Guid rosId,

@@ -15,7 +15,7 @@ namespace SICAFIN.Aplicacion.Credito;
 
 /// <summary>
 /// Resultado opcional de buró ingresado manualmente por el oficial con respaldo del consentimiento
-/// del socio (<c>SCRUM-69 / CU-D5.3 CA-3</c>). El sistema nunca se conecta a burós externos.
+/// del socio. El sistema nunca se conecta a burós externos.
 /// </summary>
 public sealed record ConsultaBuroEntrada(
     string Buro,
@@ -26,7 +26,7 @@ public sealed record ConsultaBuroEntrada(
     Guid? ConsentimientoId = null,
     Guid? ArchivoId = null);
 
-/// <summary>Comando idempotente para analizar la capacidad de pago de una solicitud (<c>SCRUM-69 / CU-D5.3</c>).</summary>
+/// <summary>Comando idempotente para analizar la capacidad de pago de una solicitud.</summary>
 public sealed record AnalizarCapacidadPagoComando(
     Guid ComandoId,
     Guid SolicitudId,
@@ -51,7 +51,7 @@ public sealed record ConsultaBuroRegistradaDto(
     Guid ConsentimientoId,
     Guid? ArchivoId);
 
-/// <summary>Resultado del análisis de capacidad de pago para fronteras de transporte (<c>CU-D5.3</c>).</summary>
+/// <summary>Resultado del análisis de capacidad de pago para fronteras de transporte.</summary>
 public sealed record AnalisisCapacidadPagoDto(
     Guid AnalisisId,
     Guid SolicitudId,
@@ -74,25 +74,25 @@ public sealed record AnalisisCapacidadPagoDto(
     Guid AnalistaId,
     ConsultaBuroRegistradaDto? ConsultaBuro);
 
-/// <summary>Comando idempotente para registrar el desistimiento del socio sobre una solicitud (<c>CU-D5.3 CA-4</c>).</summary>
+/// <summary>Comando idempotente para registrar el desistimiento del socio sobre una solicitud.</summary>
 public sealed record DesistirSolicitudComando(
     Guid ComandoId,
     Guid SolicitudId,
     string Motivo);
 
-/// <summary>Resultado persistido tras desistir una solicitud de crédito (<c>CU-D5.3 CA-4</c>).</summary>
+/// <summary>Resultado persistido tras desistir una solicitud de crédito.</summary>
 public sealed record SolicitudDesistidaDto(
     Guid SolicitudId,
     string EstadoSolicitud,
     string Motivo);
 
 /// <summary>
-/// Caso de uso <c>CU-D5.3 Analizar capacidad de pago</c> (<c>SCRUM-69</c>):
+/// Caso de uso Analizar capacidad de pago:
 /// exige expediente <c>COMPLETO</c>, verifica vinculación con dignatarios/empleados vía
 /// <see cref="Persona.EsVinculadaA(Guid, IReadOnlySet{Guid}, IReadOnlyCollection{VinculoPersonaEvaluacion})"/>,
 /// registra opcionalmente el resultado manual de buró respaldado por consentimiento vigente del socio,
 /// calcula cuota propuesta, capacidad de pago, endeudamiento y recomendación sin usar el género
-/// (<c>DEC-61</c>), pasa la solicitud a <c>EN_ANALISIS</c> y soporta desistimiento (<c>DESISTIDA</c>).
+/// pasa la solicitud a <c>EN_ANALISIS</c> y soporta desistimiento (<c>DESISTIDA</c>).
 /// </summary>
 public sealed class ServicioAnalizarCapacidadDePago(
     EjecutorComandoIdempotente ejecutor,
@@ -105,7 +105,7 @@ public sealed class ServicioAnalizarCapacidadDePago(
     ISesionUsuarioRepositorio sesiones,
     ISesion sesion)
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D5.3</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoAnalizarCapacidadDePago = "d5.analizar_capacidad_de_pago";
 
     private const string OperacionAnalizar = "D5.AnalizarCapacidadDePago";
@@ -145,7 +145,7 @@ public sealed class ServicioAnalizarCapacidadDePago(
 
     /// <summary>
     /// Analiza la capacidad de pago de una solicitud con expediente completo y devuelve
-    /// <see cref="RespuestaAplicacion{T}"/> para la frontera gRPC (<c>CU-D5.3</c>).
+    /// <see cref="RespuestaAplicacion{T}"/> para la frontera gRPC.
     /// </summary>
     public async Task<RespuestaAplicacion<AnalisisCapacidadPagoDto>> AnalizarParaServicio(
         AnalizarCapacidadPagoComando comando,
@@ -168,7 +168,7 @@ public sealed class ServicioAnalizarCapacidadDePago(
 
     /// <summary>
     /// Analiza la capacidad de pago devolviendo <see cref="Resultado{T}"/>
-    /// (<c>ServicioAnalizarCapacidadDePago.analizar</c>; <c>SCRUM-69</c>).
+    /// (<c>ServicioAnalizarCapacidadDePago.analizar</c>).
     /// </summary>
     public async Task<Resultado<AnalisisCapacidadPagoDto>> Analizar(
         AnalizarCapacidadPagoComando comando,
@@ -180,7 +180,7 @@ public sealed class ServicioAnalizarCapacidadDePago(
 
     /// <summary>
     /// Registra el desistimiento del socio y pasa la solicitud a <c>DESISTIDA</c> devolviendo
-    /// <see cref="RespuestaAplicacion{T}"/> para la frontera gRPC (<c>CU-D5.3 CA-4</c>).
+    /// <see cref="RespuestaAplicacion{T}"/> para la frontera gRPC.
     /// </summary>
     public async Task<RespuestaAplicacion<SolicitudDesistidaDto>> DesistirParaServicio(
         DesistirSolicitudComando comando,
@@ -203,7 +203,7 @@ public sealed class ServicioAnalizarCapacidadDePago(
 
     /// <summary>
     /// Registra el desistimiento del socio devolviendo <see cref="Resultado{T}"/>
-    /// (<c>ServicioAnalizarCapacidadDePago.desistir</c>; <c>SCRUM-69 CA-4</c>).
+    /// (<c>ServicioAnalizarCapacidadDePago.desistir</c>).
     /// </summary>
     public async Task<Resultado<SolicitudDesistidaDto>> Desistir(
         DesistirSolicitudComando comando,

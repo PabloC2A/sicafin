@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="IncidenteSeguridad"/>
-/// (<c>aud_incidente_seguridad</c>, <c>aud_evidencia_incidente</c>; <c>CU-D13.8</c>, <c>SCRUM-111</c>, <c>ADR-035</c>).
+/// (<c>aud_incidente_seguridad</c>, <c>aud_evidencia_incidente</c>).
 /// </summary>
 public sealed class IncidenteSeguridadRepositorio : IIncidenteSeguridadRepositorio
 {

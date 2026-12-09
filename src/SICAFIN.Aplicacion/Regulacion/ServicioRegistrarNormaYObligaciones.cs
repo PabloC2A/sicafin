@@ -19,7 +19,7 @@ public sealed record ArticuloNormaEntrada(
     DateOnly? FechaDerogacion = null,
     Guid? NormaDerogatoriaId = null);
 
-/// <summary>Entrada para derogar un artículo existente mediante la nueva norma (<c>CU-D12.7</c> Flujo 2a / <c>CA-2</c>).</summary>
+/// <summary>Entrada para derogar un artículo existente mediante la nueva norma (Flujo 2a).</summary>
 public sealed record DerogacionArticuloEntrada(
     Guid ArticuloId,
     DateOnly FechaDerogacion);
@@ -45,7 +45,7 @@ public sealed record ObligacionReporteEntrada(
 
 /// <summary>
 /// Comando idempotente para registrar una norma con sus artículos, derogaciones, conflictos
-/// y obligaciones de reporte (<c>CU-D12.7</c>, <c>SCRUM-116</c>).
+/// y obligaciones de reporte.
 /// </summary>
 public sealed record RegistrarNormaComando(
     Guid ComandoId,
@@ -66,7 +66,7 @@ public sealed record RegistrarNormaComando(
     IReadOnlyList<ConflictoNormativoEntrada>? Conflictos = null,
     IReadOnlyList<ObligacionReporteEntrada>? Obligaciones = null);
 
-/// <summary>Comando idempotente para derogar un artículo normativo existente (<c>CU-D12.7</c> Flujo 2a / <c>CA-2</c>).</summary>
+/// <summary>Comando idempotente para derogar un artículo normativo existente (Flujo 2a).</summary>
 public sealed record DerogarArticuloComando(
     Guid ComandoId,
     Guid ArticuloId,
@@ -148,9 +148,9 @@ public sealed record NormasYObligacionesConsultaDto(
     IReadOnlyList<ObligacionReporteDto> Obligaciones);
 
 /// <summary>
-/// Orquestador de <c>CU-D12.7 Registrar norma y obligaciones</c> (<c>SCRUM-116</c>):
+/// Orquestador de Registrar norma y obligaciones:
 /// registra normas (<c>reg_norma</c>), artículos con vigencia y ámbito (<c>reg_articulo_norma</c>),
-/// derogaciones (<c>CA-2</c>), conflictos normativos con prelación jerárquica (<c>reg_conflicto_normativo</c>)
+/// derogaciones, conflictos normativos con prelación jerárquica (<c>reg_conflicto_normativo</c>)
 /// y obligaciones de reporte (<c>rep_obligacion_reporte</c>) en una única unidad de trabajo idempotente
 /// (<c>BEGIN IMMEDIATE … COMMIT</c>).
 /// </summary>
@@ -192,7 +192,7 @@ public sealed class ServicioRegistrarNormaYObligaciones(
 
     /// <summary>
     /// Deroga un artículo normativo registrado indicando fecha de derogación y norma derogatoria
-    /// (<c>CU-D12.7</c> Flujo 2a / <c>CA-2</c>).
+    /// (Flujo 2a).
     /// </summary>
     public Task<RespuestaAplicacion<ArticuloNormaDto>> DerogarArticulo(
         DerogarArticuloComando comando,

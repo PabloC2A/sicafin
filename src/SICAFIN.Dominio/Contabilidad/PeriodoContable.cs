@@ -4,7 +4,7 @@
 
 namespace SICAFIN.Dominio.Contabilidad;
 
-/// <summary>Estados de la máquina de estados ES-08 para <c>con_periodo_contable</c>.</summary>
+/// <summary>Estados de la máquina de estados para <c>con_periodo_contable</c>.</summary>
 public enum EstadoPeriodoContable
 {
     Abierto,
@@ -14,7 +14,7 @@ public enum EstadoPeriodoContable
 }
 
 /// <summary>
-/// Entidad raíz de agregado del periodo contable mensual (<c>con_periodo_contable</c>, <c>ES-08</c>, <c>SCRUM-57</c>).
+/// Entidad raíz de agregado del periodo contable mensual (<c>con_periodo_contable</c>).
 /// Un periodo cerrado no se reabre.
 /// </summary>
 public sealed class PeriodoContable
@@ -51,7 +51,7 @@ public sealed class PeriodoContable
     /// <summary>Mes del periodo contable (1 a 12).</summary>
     public int Mes { get; }
 
-    /// <summary>Estado vigente del periodo según la máquina de estados <c>ES-08</c>.</summary>
+    /// <summary>Estado vigente del periodo según la máquina de estados.</summary>
     public EstadoPeriodoContable Estado { get; private set; }
 
     /// <summary>Usuario contador que ejecutó el cierre del periodo.</summary>
@@ -69,7 +69,7 @@ public sealed class PeriodoContable
     /// <summary>Primer día calendario del mes correspondiente al periodo.</summary>
     public DateOnly FechaInicio => new(Anio, Mes, 1);
 
-    /// <summary>Indica si corresponde al cierre de diciembre (el siguiente periodo lo abre CU-D8.5).</summary>
+    /// <summary>Indica si corresponde al cierre de diciembre (el siguiente periodo lo abre).</summary>
     public bool EsDiciembre => Mes == 12;
 
     /// <summary>Representación literal del estado en SQLite.</summary>
@@ -160,8 +160,8 @@ public sealed class PeriodoContable
     }
 
     /// <summary>
-    /// Cierra el periodo contable de forma irreversible verificando la máquina de estados <c>ES-08</c>,
-    /// la ausencia de asientos en borrador y el cuadre exacto de auxiliares con la contabilidad (<c>SCRUM-57</c>).
+    /// Cierra el periodo contable de forma irreversible verificando la máquina de estados,
+    /// la ausencia de asientos en borrador y el cuadre exacto de auxiliares con la contabilidad.
     /// </summary>
     public Resultado Cerrar(
         Guid usuarioId,

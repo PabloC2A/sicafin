@@ -14,7 +14,7 @@ public sealed record DatosFormularioLicitud(
 
 /// <summary>
 /// Formulario de licitud de fondos vinculado a una transacción en efectivo que alcanza o supera
-/// <c>UMBRAL_LICITUD</c> (<c>pla_formulario_licitud</c>; <c>SCRUM-84</c>, <c>SEPS-2025-0174</c> Art. 42.2).
+/// <c>UMBRAL_LICITUD</c> (<c>pla_formulario_licitud</c>; <c>SEPS-2025-0174</c> Art. 42.2).
 /// </summary>
 public sealed class FormularioLicitud
 {

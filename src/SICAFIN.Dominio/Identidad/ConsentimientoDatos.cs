@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.Identidad;
 
 /// <summary>
 /// Registro inmutable de otorgamiento o revocatoria de consentimiento para el tratamiento de datos
-/// personales conforme a la LOPDP Arts. 8 y 12 (<c>per_consentimiento_datos</c>; SCRUM-40).
+/// personales conforme a la LOPDP Arts. 8 y 12 (<c>per_consentimiento_datos</c>).
 /// </summary>
 public sealed class ConsentimientoDatos
 {
@@ -46,7 +46,7 @@ public sealed class ConsentimientoDatos
     /// <summary>Respaldo digital firmado archivado en <c>cmp_archivo_digital</c>, si existe.</summary>
     public Guid? ArchivoId { get; }
 
-    /// <summary>Crea un evento inmutable de otorgamiento exigiendo respaldo documental firmado (CA-1).</summary>
+    /// <summary>Crea un evento inmutable de otorgamiento exigiendo respaldo documental firmado.</summary>
     public static Resultado<ConsentimientoDatos> CrearOtorgamiento(
         Guid consentimientoId,
         Guid personaId,
@@ -64,7 +64,7 @@ public sealed class ConsentimientoDatos
         return CrearInterno(consentimientoId, personaId, finalidad, otorgado: true, fechaUtc, archivoId);
     }
 
-    /// <summary>Crea un evento inmutable de revocatoria sin modificar ni eliminar registros previos (CA-2).</summary>
+    /// <summary>Crea un evento inmutable de revocatoria sin modificar ni eliminar registros previos.</summary>
     public static Resultado<ConsentimientoDatos> CrearRevocatoria(
         Guid consentimientoId,
         Guid personaId,

@@ -31,7 +31,7 @@ public sealed record FormularioConozcaRegistro(
 /// Puerto de persistencia del agregado <see cref="Contraparte"/> y sus entidades de debida diligencia
 /// (<c>pla_contraparte</c>, <c>pla_consulta_lista</c>, <c>pla_debida_diligencia</c>,
 /// <c>pla_formulario_conozca</c>, <c>pla_declaracion_pep</c>, <c>pla_perfil_riesgo</c>,
-/// <c>pla_perfil_riesgo_detalle</c>; <c>SCRUM-44</c>, <c>ADR-035</c>).
+/// <c>pla_perfil_riesgo_detalle</c>).
 /// </summary>
 public interface IContraparteRepositorio
 {

@@ -15,7 +15,7 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.Credito;
 
-/// <summary>Comando idempotente para recibir una solicitud de crédito y abrir su expediente (<c>SCRUM-67 / CU-D5.1</c>).</summary>
+/// <summary>Comando idempotente para recibir una solicitud de crédito y abrir su expediente.</summary>
 public sealed record PresentarSolicitudComando(
     Guid ComandoId,
     Guid SocioId,
@@ -29,7 +29,7 @@ public sealed record PresentarSolicitudComando(
     int? AntiguedadMinimaMeses = null,
     int? MaxCreditosSimultaneos = null);
 
-/// <summary>Proyección de la solicitud de crédito ingresada junto con su expediente y documentos por entregar (<c>CU-D5.1</c>).</summary>
+/// <summary>Proyección de la solicitud de crédito ingresada junto con su expediente y documentos por entregar.</summary>
 public sealed record SolicitudCreditoRecibidaDto(
     Guid SolicitudId,
     Guid ExpedienteCreditoId,
@@ -50,7 +50,7 @@ public sealed record SolicitudCreditoRecibidaDto(
     IReadOnlyList<RequisitoDocumentalDto> DocumentosPorEntregar);
 
 /// <summary>
-/// Caso de uso <c>CU-D5.1 Recibir solicitud de crédito</c> (<c>SCRUM-67</c>):
+/// Caso de uso Recibir solicitud de crédito:
 /// verifica que el socio esté ACTIVO, valida las condiciones del producto (monto, plazo, garantes,
 /// perfil, antigüedad mínima y créditos simultáneos), verifica el límite <c>PCT_CRED_SOCIO</c>
 /// vigente sobre los activos del último balance, crea la solicitud <c>INGRESADA</c> junto con su
@@ -66,7 +66,7 @@ public sealed class ServicioRecibirSolicitudDeCredito(
     ISesionUsuarioRepositorio sesiones,
     ISesion sesion)
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D5.1</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoRecibirSolicitudDeCredito = "d5.recibir_solicitud_de_credito";
 
     private const string OperacionPresentarSolicitud = "D5.PresentarSolicitudCredito";
@@ -102,7 +102,7 @@ public sealed class ServicioRecibirSolicitudDeCredito(
 
     /// <summary>
     /// Presenta una solicitud de crédito y abre su expediente devolviendo
-    /// <see cref="RespuestaAplicacion{T}"/> para la frontera gRPC (<c>CU-D5.1</c>).
+    /// <see cref="RespuestaAplicacion{T}"/> para la frontera gRPC.
     /// </summary>
     public async Task<RespuestaAplicacion<SolicitudCreditoRecibidaDto>> PresentarSolicitudParaServicio(
         PresentarSolicitudComando comando,
@@ -125,7 +125,7 @@ public sealed class ServicioRecibirSolicitudDeCredito(
 
     /// <summary>
     /// Presenta una solicitud de crédito devolviendo <see cref="Resultado{T}"/>
-    /// (<c>ServicioRecibirSolicitudDeCredito.presentarSolicitud</c>; <c>SCRUM-67</c>).
+    /// (<c>ServicioRecibirSolicitudDeCredito.presentarSolicitud</c>).
     /// </summary>
     public async Task<Resultado<SolicitudCreditoRecibidaDto>> PresentarSolicitud(
         PresentarSolicitudComando comando,

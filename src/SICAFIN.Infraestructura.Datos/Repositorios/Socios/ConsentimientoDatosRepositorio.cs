@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="ConsentimientoDatos"/>
-/// (<c>per_consentimiento_datos</c>; SCRUM-40, ADR-035).
+/// (<c>per_consentimiento_datos</c>).
 /// </summary>
 public sealed class ConsentimientoDatosRepositorio : IConsentimientoDatosRepositorio
 {

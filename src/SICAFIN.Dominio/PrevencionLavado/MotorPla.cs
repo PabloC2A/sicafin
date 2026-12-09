@@ -7,7 +7,7 @@ namespace SICAFIN.Dominio.PrevencionLavado;
 
 /// <summary>
 /// Parámetros normativos vigentes leídos desde <c>reg_parametro_normativo</c> sin valores fijos en código
-/// (<c>EFECTIVO_MAXIMO</c>, <c>UMBRAL_LICITUD</c>, <c>DIAS_ACUMULADO_UMBRAL</c>; <c>SCRUM-84</c> CA-1, CA-6).
+/// (<c>EFECTIVO_MAXIMO</c>, <c>UMBRAL_LICITUD</c>, <c>DIAS_ACUMULADO_UMBRAL</c>).
 /// </summary>
 public sealed record ParametrosControlEfectivo(
     Dinero EfectivoMaximo,
@@ -15,7 +15,7 @@ public sealed record ParametrosControlEfectivo(
     int DiasAcumuladoUmbral);
 
 /// <summary>
-/// Contexto acumulado de operaciones en efectivo de una persona/socio para evaluar <c>SD-C2</c>.
+/// Contexto acumulado de operaciones en efectivo de una persona/socio para evaluar.
 /// Incluye tanto ingresos como egresos que afectan efectivo (<c>afecta_efectivo = 1</c>).
 /// </summary>
 public sealed record ContextoControlEfectivo(
@@ -25,7 +25,7 @@ public sealed record ContextoControlEfectivo(
     Dinero AcumuladoMesEfectivo,
     DateOnly FechaOperativa);
 
-/// <summary>Resultado determinista de la evaluación de control de lavado en efectivo (<c>SD-C2</c>).</summary>
+/// <summary>Resultado determinista de la evaluación de control de lavado en efectivo.</summary>
 public sealed record EvaluacionControlEfectivo(
     bool Permitida,
     bool RequiereFormularioLicitud,
@@ -36,10 +36,10 @@ public sealed record EvaluacionControlEfectivo(
     string Mensaje);
 
 /// <summary>
-/// Evaluador de dominio para <c>SD-C2 Control de lavado en efectivo</c> (<c>SCRUM-84</c>):
+/// Evaluador de dominio para Control de lavado en efectivo:
 /// controla <c>EFECTIVO_MAXIMO</c> individual y acumulado en <c>DIAS_ACUMULADO_UMBRAL</c>
 /// (<c>SEPS-2025-0174</c> Art. 58) y la exigencia mensual de <c>UMBRAL_LICITUD</c> (Art. 42.2).
-/// El tope <c>UMBRAL_RESU</c> permanece delimitado en <c>ValidadorLimites</c> (<c>SCRUM-85</c>).
+/// El tope <c>UMBRAL_RESU</c> permanece delimitado en <c>ValidadorLimites</c>.
 /// </summary>
 public static class MotorPla
 {
@@ -166,7 +166,7 @@ public static class MotorPla
     /// <summary>
     /// Acumula operaciones individuales o múltiples de cada socio (en efectivo o transferencia electrónica)
     /// en la ventana vigente <c>DIAS_ACUMULADO_UMBRAL</c> y selecciona las que alcanzan o superan
-    /// <c>UMBRAL_RESU</c> (<c>CU-D11.4</c>, <c>SCRUM-79</c>, <c>CA-2</c>, <c>CA-3</c>).
+    /// <c>UMBRAL_RESU</c>.
     /// </summary>
     public static Resultado<ResultadoAcumulacionResu> AcumularResu(
         IReadOnlyList<OperacionResuCandidata> operaciones,

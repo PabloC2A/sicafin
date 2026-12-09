@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para la única oficina operativa de la caja
-/// (<c>reg_oficina</c>; SCRUM-34, ADR-035).
+/// (<c>reg_oficina</c>).
 /// </summary>
 public sealed class OficinaRepositorio : IOficinaRepositorio
 {

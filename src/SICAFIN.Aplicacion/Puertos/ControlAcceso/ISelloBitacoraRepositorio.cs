@@ -18,7 +18,7 @@ public sealed record SelloBitacoraResumen(
 
 /// <summary>
 /// Puerto de persistencia de la raíz de agregado <see cref="SelloBitacora"/>
-/// (<c>aud_sello_bitacora</c>; <c>SCRUM-61</c>, <c>ADR-035</c>).
+/// (<c>aud_sello_bitacora</c>).
 /// </summary>
 public interface ISelloBitacoraRepositorio
 {

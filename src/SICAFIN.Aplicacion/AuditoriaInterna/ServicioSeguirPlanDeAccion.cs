@@ -12,7 +12,7 @@ using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Aplicacion.AuditoriaInterna;
 
-/// <summary>Comando idempotente para comprometer una acción correctiva sobre un hallazgo (<c>SCRUM-120 CA-1</c>).</summary>
+/// <summary>Comando idempotente para comprometer una acción correctiva sobre un hallazgo.</summary>
 public sealed record ComprometerPlanAccionComando(
     Guid ComandoId,
     Guid HallazgoId,
@@ -20,7 +20,7 @@ public sealed record ComprometerPlanAccionComando(
     Guid ResponsableId,
     DateOnly? FechaCompromiso = null);
 
-/// <summary>Resultado confirmado de un plan de acción comprometido (<c>SCRUM-120 CA-1</c>).</summary>
+/// <summary>Resultado confirmado de un plan de acción comprometido.</summary>
 public sealed record PlanAccionComprometidoDto(
     Guid PlanAccionId,
     Guid HallazgoId,
@@ -30,7 +30,7 @@ public sealed record PlanAccionComprometidoDto(
     string Estado,
     string Huella);
 
-/// <summary>Comando idempotente para registrar un seguimiento y actualizar el estado del plan (<c>SCRUM-120 CA-1</c>).</summary>
+/// <summary>Comando idempotente para registrar un seguimiento y actualizar el estado del plan.</summary>
 public sealed record RegistrarSeguimientoPlanAccionComando(
     Guid ComandoId,
     Guid PlanAccionId,
@@ -38,7 +38,7 @@ public sealed record RegistrarSeguimientoPlanAccionComando(
     string Avance,
     Guid? EvidenciaArchivoId = null);
 
-/// <summary>Resultado confirmado del seguimiento de un plan de acción (<c>SCRUM-120 CA-1</c>).</summary>
+/// <summary>Resultado confirmado del seguimiento de un plan de acción.</summary>
 public sealed record SeguimientoPlanAccionRegistradoDto(
     Guid SeguimientoId,
     Guid PlanAccionId,
@@ -51,7 +51,7 @@ public sealed record SeguimientoPlanAccionRegistradoDto(
     Guid? EvidenciaArchivoId,
     string Huella);
 
-/// <summary>Resumen de solo lectura de un seguimiento registrado (<c>SCRUM-120</c>).</summary>
+/// <summary>Resumen de solo lectura de un seguimiento registrado.</summary>
 public sealed record PlanAccionSeguimientoDto(
     Guid SeguimientoId,
     DateOnly Fecha,
@@ -70,9 +70,9 @@ public sealed record PlanAccionDetalleDto(
     IReadOnlyList<EvidenciaDetalleDto> Evidencias);
 
 /// <summary>
-/// Caso de uso <c>CU-D14.2 Seguir plan de acción</c> (<c>SD-D14.2</c>, <c>SCRUM-120</c>):
+/// Caso de uso Seguir plan de acción:
 /// compromete acciones correctivas sobre hallazgos registrados y registra seguimientos periódicos
-/// con evidencia de descargo hasta su cierre verificado por un auditor independiente (<c>DEC-103</c>).
+/// con evidencia de descargo hasta su cierre verificado por un auditor independiente.
 /// </summary>
 public sealed class ServicioSeguirPlanDeAccion(
     EjecutorComandoIdempotente ejecutor,
@@ -101,7 +101,7 @@ public sealed class ServicioSeguirPlanDeAccion(
     private const string TablaPlanAccion = "aud_plan_accion";
     private const string TablaSeguimiento = "aud_seguimiento";
 
-    /// <summary>Registra el plan de acción comprometido para un hallazgo (<c>Hallazgo.comprometerAccion</c>, <c>CA-1</c>).</summary>
+    /// <summary>Registra el plan de acción comprometido para un hallazgo (<c>Hallazgo.comprometerAccion</c>).</summary>
     public Task<Resultado<PlanAccionComprometidoDto>> ComprometerAccion(
         ComprometerPlanAccionComando comando,
         CancellationToken ct = default)
@@ -123,7 +123,7 @@ public sealed class ServicioSeguirPlanDeAccion(
             : ejecutor.EjecutarParaServicio(estrategia.Valor, ct);
     }
 
-    /// <summary>Registra un seguimiento de avance y actualiza el estado del plan (<c>PlanAccion.seguir</c>, <c>CA-1</c>).</summary>
+    /// <summary>Registra un seguimiento de avance y actualiza el estado del plan (<c>PlanAccion.seguir</c>).</summary>
     public Task<Resultado<SeguimientoPlanAccionRegistradoDto>> Seguir(
         RegistrarSeguimientoPlanAccionComando comando,
         CancellationToken ct = default)

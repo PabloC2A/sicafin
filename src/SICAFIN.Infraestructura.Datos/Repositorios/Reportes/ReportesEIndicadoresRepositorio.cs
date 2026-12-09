@@ -11,9 +11,9 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Reportes;
 
 /// <summary>
-/// Repositorio SQL directo con Dapper para el módulo D10 Reportes e indicadores
+/// Repositorio SQL directo con Dapper para el módulo Reportes e indicadores
 /// (<c>rep_estructura_reporte</c>, <c>rep_campo_estructura</c>, <c>rep_regla_cuadre</c>,
-/// <c>rep_reporte_emitido</c>, <c>rep_reporte_emitido_linea</c>; <c>ADR-035</c>).
+/// <c>rep_reporte_emitido</c>, <c>rep_reporte_emitido_linea</c>).
 /// </summary>
 public sealed class ReportesEIndicadoresRepositorio : IReportesEIndicadoresRepositorio
 {

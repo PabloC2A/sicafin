@@ -4,7 +4,7 @@ using SICAFIN.Dominio.Cobranza;
 
 namespace SICAFIN.Aplicacion.Puertos.Cobranza;
 
-/// <summary>Proyección de un crédito en mora consultado para gestión de cobranza (<c>SCRUM-94 / CU-D6.1</c>).</summary>
+/// <summary>Proyección de un crédito en mora consultado para gestión de cobranza.</summary>
 public sealed record CreditoEnMoraDatos(
     Guid CreditoId,
     string NumeroOperacion,
@@ -22,7 +22,7 @@ public sealed record CreditoEnMoraDatos(
 /// Puerto de persistencia transaccional para cobranza, diferimiento extraordinario y precancelación
 /// (<c>cre_gestion_cobranza</c>, <c>cre_credito_alivio</c>, <c>cre_cancelacion_anticipada</c>,
 /// <c>cre_cuota_credito</c>, <c>cre_credito</c>, <c>aho_bloqueo_ahorro</c>;
-/// <c>SCRUM-94</c>, <c>SCRUM-95</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface ICobranzaRepositorio
 {

@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Gobierno;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para verificaciones de requisitos del cargo
-/// (<c>gob_verificacion_requisito</c>, <c>gob_dignatario</c>; <c>SCRUM-107</c>, <c>ADR-035</c>).
+/// (<c>gob_verificacion_requisito</c>, <c>gob_dignatario</c>).
 /// </summary>
 public sealed class VerificacionRequisitoRepositorio : IVerificacionRequisitoRepositorio
 {

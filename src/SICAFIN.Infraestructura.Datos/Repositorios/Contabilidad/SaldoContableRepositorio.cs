@@ -8,7 +8,7 @@ using SICAFIN.Dominio.Contabilidad;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 
-/// <summary>Repositorio Dapper sobre <c>con_saldo_contable</c> (<c>SCRUM-57</c>).</summary>
+/// <summary>Repositorio Dapper sobre <c>con_saldo_contable</c>.</summary>
 public sealed class SaldoContableRepositorio : ISaldoContableRepositorio
 {
     /// <inheritdoc />

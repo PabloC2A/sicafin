@@ -15,7 +15,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="ArqueoCaja"/> y su detalle por denominación
-/// (<c>tes_arqueo_caja</c>, <c>tes_arqueo_detalle</c>; <c>SCRUM-48</c>, <c>ADR-035</c>).
+/// (<c>tes_arqueo_caja</c>, <c>tes_arqueo_detalle</c>).
 /// </summary>
 public sealed class ArqueoCajaRepositorio : IArqueoCajaRepositorio
 {

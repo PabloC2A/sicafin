@@ -9,7 +9,7 @@ using SICAFIN.Dominio.Institucion;
 
 namespace SICAFIN.Aplicacion.ControlAcceso;
 
-/// <summary>Datos de entrada libres de dominio para registrar la institución única (SCRUM-34).</summary>
+/// <summary>Datos de entrada libres de dominio para registrar la institución única.</summary>
 public sealed record DatosInstitucionSolicitud(
     string Ruc,
     string Denominacion,
@@ -45,14 +45,14 @@ public sealed record DatosVinculoComunSolicitud(
     DateOnly VigenteDesde,
     DateOnly? VigenteHasta = null);
 
-/// <summary>Comando inicial de configuración institucional, oficina única y vínculo común (CU-D13.3 CA-1).</summary>
+/// <summary>Comando inicial de configuración institucional, oficina única y vínculo común.</summary>
 public sealed record ConfigurarInstitucionComando(
     Guid ComandoId,
     DatosInstitucionSolicitud Institucion,
     DatosOficinaSolicitud Oficina,
     DatosVinculoComunSolicitud VinculoComun);
 
-/// <summary>Comando para actualizar la dirección y datos operativos de la oficina (Flujo 1a CA-2).</summary>
+/// <summary>Comando para actualizar la dirección y datos operativos de la oficina (Flujo 1a).</summary>
 public sealed record ActualizarOficinaComando(
     Guid ComandoId,
     Guid OficinaId,
@@ -61,7 +61,7 @@ public sealed record ActualizarOficinaComando(
     string? ParroquiaId = null,
     bool? ExhibeAutorizacion = null);
 
-/// <summary>Comando para cerrar el vínculo común vigente y registrar uno nuevo compatible (Flujo 1b CA-3).</summary>
+/// <summary>Comando para cerrar el vínculo común vigente y registrar uno nuevo compatible (Flujo 1b).</summary>
 public sealed record CambiarVinculoComunComando(
     Guid ComandoId,
     Guid InstitucionId,
@@ -128,7 +128,7 @@ public sealed record ConfiguracionInstitucionalDto(
     VinculoComunDto? VinculoVigente,
     IReadOnlyList<VinculoComunDto> HistorialVinculos);
 
-/// <summary>Respuesta libre de dominio para adaptadores de transporte de configuración institucional (ADR-034).</summary>
+/// <summary>Respuesta libre de dominio para adaptadores de transporte de configuración institucional.</summary>
 public sealed record RespuestaServicioInstitucion<T>(
     bool Exito,
     T? Datos,
@@ -137,7 +137,7 @@ public sealed record RespuestaServicioInstitucion<T>(
     bool EsErrorTecnico);
 
 /// <summary>
-/// Caso de uso <c>CU-D13.3 Configurar institución y oficinas</c> (<c>SD-D13.3</c>, <c>SCRUM-34</c>):
+/// Caso de uso Configurar institución y oficinas:
 /// registra la única institución de la instalación, su única oficina (Art. 316 JPRF) y su vínculo
 /// común compatible (SEPS-2025-0148 Arts. 4 y 5), bajo transacciones <c>BEGIN IMMEDIATE</c>.
 /// </summary>
@@ -214,7 +214,7 @@ public sealed class ServicioConfigurarInstitucionYOficinas
 
     /// <summary>
     /// Registra la única caja, su única oficina y su vínculo común inicial
-    /// (<c>ServicioConfigurarInstitucionYOficinas.configurarInstitucion</c>; CA-1, CA-4..CA-9).
+    /// (<c>ServicioConfigurarInstitucionYOficinas.configurarInstitucion</c>).
     /// </summary>
     public async Task<Resultado<ConfiguracionCreadaDto>> ConfigurarInstitucion(
         ConfigurarInstitucionComando comando,
@@ -313,7 +313,7 @@ public sealed class ServicioConfigurarInstitucionYOficinas
 
     /// <summary>
     /// Actualiza dirección, referencia y opcionalmente parroquia o exhibición de autorización de
-    /// la única oficina (<c>ServicioConfigurarInstitucionYOficinas.actualizarOficina</c>; Flujo 1a CA-2).
+    /// la única oficina (<c>ServicioConfigurarInstitucionYOficinas.actualizarOficina</c>; Flujo 1a).
     /// </summary>
     public async Task<Resultado<OficinaDto>> ActualizarOficina(
         ActualizarOficinaComando comando,
@@ -407,7 +407,7 @@ public sealed class ServicioConfigurarInstitucionYOficinas
 
     /// <summary>
     /// Cierra la vigencia del vínculo común anterior y registra uno nuevo compatible con el tipo
-    /// de entidad de la institución (Flujo 1b CA-3, CA-4).
+    /// de entidad de la institución (Flujo 1b).
     /// </summary>
     public async Task<Resultado<CambioVinculoComunDto>> CambiarVinculoComun(
         CambiarVinculoComunComando comando,

@@ -15,7 +15,7 @@ public sealed record TablaReporte(
 
 /// <summary>
 /// Puerto de consultas contables sobre <c>v_con_*</c> y <c>06_consultas_reportes_basicos.sql</c>
-/// (U-01 CA-3).
+///
 /// </summary>
 public interface IConsultasContables
 {

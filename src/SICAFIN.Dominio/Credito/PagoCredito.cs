@@ -6,7 +6,7 @@ namespace SICAFIN.Dominio.Credito;
 
 /// <summary>
 /// Recargos vigentes por tramos de días de retraso para liquidar interés de mora sobre capital
-/// vencido (<c>reg_parametro_normativo</c>, Libro I Cap. XI Art. 37; <c>DEC-50</c>).
+/// vencido (<c>reg_parametro_normativo</c>, Libro I Cap. XI Art. 37).
 /// </summary>
 public sealed record TramosRecargoMora(
     Tasa Recargo1A15Dias,
@@ -27,7 +27,7 @@ public sealed record TramosRecargoMora(
 
 /// <summary>
 /// Cargo de mora liquidado sobre el capital vencido de una cuota (<c>cre_cargo_credito</c>;
-/// <c>SCRUM-74</c>). Nunca se calcula sobre intereses (<c>COMYF Art. 130</c>).
+/// ). Nunca se calcula sobre intereses (<c>COMYF Art. 130</c>).
 /// </summary>
 public sealed class CargoCredito
 {
@@ -143,7 +143,7 @@ public sealed class CargoCredito
 
 /// <summary>
 /// Renglón individual de imputación de un pago de crédito (<c>cre_pago_detalle</c>;
-/// <c>SCRUM-74 CA-5, CA-6, CA-7</c>).
+/// ).
 /// </summary>
 public sealed class PagoDetalleCredito
 {
@@ -225,7 +225,7 @@ public sealed class PagoDetalleCredito
 }
 
 /// <summary>
-/// Cabecera de un pago aplicado a un crédito vigente (<c>cre_pago_credito</c>; <c>SCRUM-74</c>).
+/// Cabecera de un pago aplicado a un crédito vigente (<c>cre_pago_credito</c>).
 /// </summary>
 public sealed class PagoCredito
 {
@@ -256,7 +256,7 @@ public sealed class PagoCredito
     public Dinero TotalInteres => SumarPor(ComponentePago.Interes);
     public Dinero TotalCapital => SumarPor(ComponentePago.Capital);
 
-    /// <summary>Construye y valida la cabecera de pago garantizando <c>CA-7</c> (suma de detalles = valor recibido).</summary>
+    /// <summary>Construye y valida la cabecera de pago garantizando (suma de detalles = valor recibido).</summary>
     public static Resultado<PagoCredito> Crear(
         Guid pagoId,
         Guid transaccionId,

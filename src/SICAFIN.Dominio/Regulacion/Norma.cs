@@ -20,7 +20,7 @@ public enum TipoNorma
 
 /// <summary>
 /// Instrumento normativo aplicable a la caja de ahorro o caja comunal
-/// (<c>reg_norma</c>; <c>CU-D12.7</c>, <c>SCRUM-116</c>).
+/// (<c>reg_norma</c>).
 /// </summary>
 public sealed class Norma
 {

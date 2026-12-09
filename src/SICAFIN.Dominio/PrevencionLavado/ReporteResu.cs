@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.PrevencionLavado;
 
 /// <summary>
 /// Operación vigente de un socio dentro de la ventana <c>DIAS_ACUMULADO_UMBRAL</c> candidata a RESU
-/// (efectivo o transferencia electrónica; <c>CU-D11.4</c>, <c>SCRUM-79</c>, <c>CA-2</c>).
+/// (efectivo o transferencia electrónica).
 /// </summary>
 public sealed record OperacionResuCandidata(
     Guid TransaccionId,
@@ -38,7 +38,7 @@ public sealed record ResultadoAcumulacionResu(
 /// <summary>
 /// Emisión mensual del Reporte de Operaciones y Transacciones que Igualan o Superan el Umbral (RESU)
 /// o constancia <c>NO RESU</c>, persistida en <c>rep_reporte_emitido</c> y <c>rep_reporte_emitido_linea</c>
-/// (<c>CU-D11.4</c>, <c>SCRUM-79</c>, <c>DEC-43</c>, <c>ES-09</c>).
+///
 /// SICAFIN nunca se conecta a la UAFE: genera el archivo local y el oficial registra la constancia manual
 /// (<c>ENVIO_MANUAL</c>).
 /// </summary>
@@ -174,7 +174,7 @@ public sealed class ReporteResu
     /// <summary>
     /// Calcula la fecha límite de presentación del RESU: día <paramref name="diaLimiteResu"/> del mes siguiente
     /// al cierre (<c>DIA_LIMITE_RESU</c>, unidad <c>DIA_DEL_MES</c>), corrido al siguiente día hábil si cae en
-    /// fin de semana o feriado (<c>CA-1</c>, <c>CA-5</c>, Ley de Lavado Art. 58).
+    /// fin de semana o feriado (Ley de Lavado Art. 58).
     /// </summary>
     public static Resultado<DateOnly> CalcularFechaLimiteResu(
         DateOnly fechaCorte,
@@ -201,7 +201,7 @@ public sealed class ReporteResu
 
     /// <summary>
     /// Calcula la fecha límite de la constancia <c>NO RESU</c>: <paramref name="diasTerminoNoReporte"/> días término
-    /// desde el cierre del mes (<c>DIA_LIMITE_NO_REPORTE</c>, unidad <c>DIAS_TERMINO</c>; <c>CA-1</c>, <c>CA-3</c>, <c>CA-5</c>).
+    /// desde el cierre del mes (<c>DIA_LIMITE_NO_REPORTE</c>, unidad <c>DIAS_TERMINO</c>).
     /// </summary>
     public static Resultado<DateOnly> CalcularFechaLimiteNoResu(
         DateOnly fechaCorte,
@@ -211,7 +211,7 @@ public sealed class ReporteResu
 
     /// <summary>
     /// Calcula el vencimiento para corregir un RESU rechazado por validación del portal UAFE
-    /// (<c>PLAZO_CORRECCION_VALIDACION_UAFE</c>, 3 días término; <c>CA-4</c>, Ley de Lavado Art. 81 n) y o)).
+    /// (<c>PLAZO_CORRECCION_VALIDACION_UAFE</c>, 3 días término; Ley de Lavado Art. 81 n) y o)).
     /// </summary>
     public static Resultado<DateOnly> CalcularFechaLimiteCorreccion(
         DateOnly fechaRechazo,
@@ -220,7 +220,7 @@ public sealed class ReporteResu
         SumarDiasTermino(fechaRechazo, plazoCorreccionDiasTermino, feriados);
 
     /// <summary>
-    /// Calcula el vencimiento para reemplazar información ya reportada (2 días término; <c>CA-4</c>,
+    /// Calcula el vencimiento para reemplazar información ya reportada (2 días término;
     /// <c>RGLOPDCLA</c> Arts. 63–65, <c>DE 298</c>).
     /// </summary>
     public static Resultado<DateOnly> CalcularFechaLimiteReemplazo(
@@ -228,7 +228,7 @@ public sealed class ReporteResu
         IReadOnlySet<DateOnly>? feriados = null) =>
         SumarDiasTermino(fechaBase, PlazoReemplazoDiasTermino, feriados);
 
-    /// <summary>Genera una nueva emisión RESU o constancia NO RESU en estado <c>GENERADO</c> (<c>ES-09</c>).</summary>
+    /// <summary>Genera una nueva emisión RESU o constancia NO RESU en estado <c>GENERADO</c>.</summary>
     public static Resultado<ReporteResu> Generar(
         Guid reporteEmitidoId,
         Guid estructuraId,
@@ -297,7 +297,7 @@ public sealed class ReporteResu
             lineas.ToArray());
     }
 
-    /// <summary>Cuadra y valida una emisión recién generada, pasando de <c>GENERADO</c> a <c>VALIDADO</c> (<c>ES-09</c>).</summary>
+    /// <summary>Cuadra y valida una emisión recién generada, pasando de <c>GENERADO</c> a <c>VALIDADO</c>.</summary>
     public Resultado<ReporteResu> Validar()
     {
         if (!string.Equals(Estado, EstadoGenerado, StringComparison.Ordinal))
@@ -339,7 +339,7 @@ public sealed class ReporteResu
             Lineas);
     }
 
-    /// <summary>Registra la firma previa del oficial de cumplimiento pasando de <c>VALIDADO</c> a <c>FIRMADO</c> (<c>ES-09</c>).</summary>
+    /// <summary>Registra la firma previa del oficial de cumplimiento pasando de <c>VALIDADO</c> a <c>FIRMADO</c>.</summary>
     public Resultado<ReporteResu> Firmar()
     {
         if (!string.Equals(Estado, EstadoValidado, StringComparison.Ordinal))
@@ -352,7 +352,7 @@ public sealed class ReporteResu
         return ConEstado(EstadoFirmado);
     }
 
-    /// <summary>Marca una emisión como <c>REEMPLAZADO</c> cuando se emite una versión posterior (<c>ES-09</c>).</summary>
+    /// <summary>Marca una emisión como <c>REEMPLAZADO</c> cuando se emite una versión posterior.</summary>
     public Resultado<ReporteResu> MarcarReemplazado()
     {
         if (Estado is not (EstadoFirmado or EstadoAceptado or EstadoRechazado))
@@ -365,7 +365,7 @@ public sealed class ReporteResu
         return ConEstado(EstadoReemplazado);
     }
 
-    /// <summary>Registra la subida manual al portal UAFE pasando de <c>VALIDADO</c> o <c>FIRMADO</c> a <c>ENVIADO</c> (<c>ES-09</c>, <c>DEC-43</c>).</summary>
+    /// <summary>Registra la subida manual al portal UAFE pasando de <c>VALIDADO</c> o <c>FIRMADO</c> a <c>ENVIADO</c>.</summary>
     public Resultado<ReporteResu> RegistrarEnvio(DateTimeOffset enviadoUtc)
     {
         if (Estado is not (EstadoValidado or EstadoFirmado))
@@ -409,7 +409,7 @@ public sealed class ReporteResu
 
     /// <summary>
     /// Registra el acuse de recibo o el rechazo del portal UAFE pasando de <c>ENVIADO</c> a
-    /// <c>ACEPTADO</c> o <c>RECHAZADO</c> (<c>ES-09</c>, <c>CA-1</c>, <c>CA-4</c>).
+    /// <c>ACEPTADO</c> o <c>RECHAZADO</c>.
     /// </summary>
     public Resultado<ReporteResu> RegistrarAcuse(
         string? acuseRecibo,
@@ -458,7 +458,7 @@ public sealed class ReporteResu
     }
 
     /// <summary>
-    /// Crea una emisión de reemplazo con la versión siguiente para el mismo período y corte (<c>CA-4</c>, <c>ES-09</c>).
+    /// Crea una emisión de reemplazo con la versión siguiente para el mismo período y corte.
     /// Solo se permite reemplazar emisiones en estado <c>FIRMADO</c>, <c>ACEPTADO</c> o <c>RECHAZADO</c>.
     /// </summary>
     public Resultado<ReporteResu> Reemplazar(

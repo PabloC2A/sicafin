@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="ComponenteAhorro"/> (<c>aho_componente_ahorro</c>)
-/// y <see cref="TasaAhorro"/> (<c>aho_tasa_ahorro</c>, ADR-035).
+/// y <see cref="TasaAhorro"/> (<c>aho_tasa_ahorro</c>).
 /// </summary>
 public sealed class ComponenteAhorroRepositorio : IComponenteAhorroRepositorio
 {

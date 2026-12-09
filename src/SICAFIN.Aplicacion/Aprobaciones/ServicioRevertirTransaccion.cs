@@ -18,7 +18,7 @@ using SICAFIN.Dominio.ControlAcceso;
 
 namespace SICAFIN.Aplicacion.Aprobaciones;
 
-/// <summary>Comando idempotente para revertir una transacción vigente (<c>CU-D2.2 / SCRUM-51</c>).</summary>
+/// <summary>Comando idempotente para revertir una transacción vigente.</summary>
 public sealed record RevertirTransaccionComando(
     Guid ComandoId,
     Guid TransaccionOriginalId,
@@ -28,7 +28,7 @@ public sealed record RevertirTransaccionComando(
     Guid? CargoSocioId = null,
     bool SolicitarDobleFirma = false);
 
-/// <summary>Comprobante persistido de una transacción revertida (<c>CU-D2.2 / SCRUM-51</c>).</summary>
+/// <summary>Comprobante persistido de una transacción revertida.</summary>
 public sealed record TransaccionRevertidaDto(
     Guid TransaccionOriginalId,
     Guid TransaccionReversoId,
@@ -51,15 +51,15 @@ public sealed record TransaccionRevertidaDto(
     bool PendienteAprobacion = false);
 
 /// <summary>
-/// Caso de uso <c>CU-D2.2 Revertir transacción</c> (<c>SD-D2.2</c>, <c>SCRUM-51</c>):
+/// Caso de uso Revertir transacción:
 /// exige permiso <c>d2.revertir_transaccion</c>, turno <c>ABIERTO</c> solo si afecta efectivo (<c>R-01</c>),
-/// doble firma cuando aplica (<c>R-03</c>), y ejecuta en una sola unidad de trabajo el orden <c>CA-8</c>:
+/// doble firma cuando aplica (<c>R-03</c>), y ejecuta en una sola unidad de trabajo el orden:
 /// aprobar asiento espejo (<c>tipo='REVERSO'</c>), insertar transacción reverso (<c>reversa_de_id</c>),
 /// invocar <see cref="CompensarReverso"/> y marcar la transacción original como <c>estado='R'</c>.
 /// </summary>
 public sealed class ServicioRevertirTransaccion
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> (<c>SCRUM-51</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c>.</summary>
     public const string PermisoRevertirTransaccion = "d2.revertir_transaccion";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c>.</summary>
@@ -80,7 +80,7 @@ public sealed class ServicioRevertirTransaccion
     private readonly CompensarReverso _compensarReverso;
     private readonly TimeProvider _reloj;
 
-    /// <summary>Inicializa el servicio de reverso de transacciones de supervisión de caja (<c>CU-D2.2</c>).</summary>
+    /// <summary>Inicializa el servicio de reverso de transacciones de supervisión de caja.</summary>
     public ServicioRevertirTransaccion(
         EjecutorComandoIdempotente ejecutor,
         ISesion sesion,
@@ -116,7 +116,7 @@ public sealed class ServicioRevertirTransaccion
         _reloj = reloj;
     }
 
-    /// <summary>Revierte una transacción vigente en una sola unidad de trabajo idempotente (<c>CU-D2.2</c>).</summary>
+    /// <summary>Revierte una transacción vigente en una sola unidad de trabajo idempotente.</summary>
     public async Task<RespuestaAplicacion<TransaccionRevertidaDto>> Revertir(
         RevertirTransaccionComando comando,
         CancellationToken ct = default)
@@ -218,7 +218,7 @@ public sealed class ServicioRevertirTransaccion
         {
             return Error.Funcional(
                 CompensarReverso.CodigoDesembolsoRequiereAnulacion,
-                "Un desembolso no se revierte por este camino; corríjalo mediante la anulación de desembolso (CU-D2.4).");
+                "Un desembolso no se revierte por este camino; corríjalo mediante la anulación de desembolso.");
         }
 
         if (!original.PermitidaNorma)
@@ -375,7 +375,7 @@ public sealed class ServicioRevertirTransaccion
             aprobadorEfectivo = aprobadorSolicitud.Value;
         }
 
-        // Orden CA-8 paso 1: construir y aprobar el asiento espejo (tipo = 'REVERSO').
+        // Orden paso 1: construir y aprobar el asiento espejo (tipo = 'REVERSO').
         var numeroAsientoReverso = await _asientos.GenerarSiguienteNumeroAsiento(tx, fecha, ct).ConfigureAwait(false);
         var glosaAsiento = FormarGlosaAsiento(original.Comprobante, motivoLimpio);
         var borradorAsientoRes = AsientoContable.CrearBorrador(
@@ -425,7 +425,7 @@ public sealed class ServicioRevertirTransaccion
                 .ConfigureAwait(false);
         }
 
-        // Orden CA-8 paso 2: insertar la transacción de reverso con reversa_de_id y asiento espejo.
+        // Orden paso 2: insertar la transacción de reverso con reversa_de_id y asiento espejo.
         var transaccionReversoId = Guid.CreateVersion7();
         var comprobanteReverso = await _transacciones.GenerarSiguienteComprobante(tx, fecha, ct).ConfigureAwait(false);
         var ahoraUtc = _reloj.GetUtcNow().ToUniversalTime();
@@ -486,7 +486,7 @@ public sealed class ServicioRevertirTransaccion
             }
         }
 
-        // Orden CA-8 paso 3: compensar los efectos operativos de la transacción original (SD-C5).
+        // Orden paso 3: compensar los efectos operativos de la transacción original.
         var compensacionRes = await _compensarReverso
             .EjecutarEnTransaccion(
                 tx,
@@ -502,7 +502,7 @@ public sealed class ServicioRevertirTransaccion
             return compensacionRes.Error;
         }
 
-        // Orden CA-8 paso 4: marcar la transacción original como REVERTIDA (estado = 'R').
+        // Orden paso 4: marcar la transacción original como REVERTIDA (estado = 'R').
         var marcada = await _repositorio
             .MarcarTransaccionOriginalRevertida(tx, original.TransaccionId, ct)
             .ConfigureAwait(false);

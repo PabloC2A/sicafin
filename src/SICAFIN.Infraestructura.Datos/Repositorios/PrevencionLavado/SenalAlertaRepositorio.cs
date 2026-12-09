@@ -7,7 +7,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 
-/// <summary>Direct Dapper SQL for <c>pla_senal_alerta</c> (<c>SCRUM-89</c>, <c>ADR-035</c>).</summary>
+/// <summary>Direct Dapper SQL for <c>pla_senal_alerta</c>.</summary>
 public sealed class SenalAlertaRepositorio : ISenalAlertaRepositorio
 {
     private const string SqlInsertar = """

@@ -39,7 +39,7 @@ public sealed class CanalPago
     /// <summary>
     /// Resuelve la prelación de componentes para imputar un pago por este canal sobre un producto
     /// (<c>cre_orden_imputacion</c>), usando la prelación supletoria <c>MORA → INTERES → CAPITAL</c>
-    /// cuando no existe configuración explícita (<c>SCRUM-74 CA-5</c>).
+    /// cuando no existe configuración explícita.
     /// </summary>
     public IReadOnlyList<ComponentePago> Imputar(
         Guid productoId,

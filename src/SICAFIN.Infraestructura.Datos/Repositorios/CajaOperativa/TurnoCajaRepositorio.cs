@@ -9,7 +9,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
 
-/// <summary>Repositorio Dapper de los turnos de caja (<c>tes_turno_caja</c>; <c>SCRUM-45</c>, <c>SCRUM-48</c>).</summary>
+/// <summary>Repositorio Dapper de los turnos de caja (<c>tes_turno_caja</c>).</summary>
 public sealed class TurnoCajaRepositorio : ITurnoCajaRepositorio
 {
     private const string SqlConsultarOcupacion = """

@@ -30,7 +30,7 @@ public enum TipoVinculoComun
 
 /// <summary>
 /// Vínculo común con vigencia histórica de la institución (<c>reg_vinculo_comun</c>;
-/// SCRUM-34 / CU-D13.3 CA-3, CA-4; SEPS-2025-0148 Arts. 4 y 5).
+/// SEPS-2025-0148 Arts. 4 y 5).
 /// </summary>
 public sealed class VinculoComun
 {
@@ -75,7 +75,7 @@ public sealed class VinculoComun
 
     /// <summary>
     /// Crea un vínculo común verificando compatibilidad estricta con el tipo de entidad de la caja
-    /// (<c>E-REG-002</c>; CA-4).
+    /// (<c>E-REG-002</c>).
     /// </summary>
     public static Resultado<VinculoComun> Crear(
         Guid vinculoId,
@@ -171,7 +171,7 @@ public sealed class VinculoComun
 
     /// <summary>
     /// Cierra la vigencia del vínculo común anterior antes de registrar el nuevo
-    /// (<c>VinculoComun.cerrarVigencia</c>; Flujo 1b CA-3).
+    /// (<c>VinculoComun.cerrarVigencia</c>; Flujo 1b).
     /// </summary>
     public Resultado CerrarVigencia(DateOnly fechaCierre)
     {

@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.AuditoriaInterna;
 
 /// <summary>
 /// Auditor registrado y calificado ante la SEPS para ejecutar auditorías internas, externas,
-/// arqueos, revisiones de cartera o inspecciones (<c>aud_auditor</c>, <c>SCRUM-119</c>, <c>SEPS-2025-0148</c>).
+/// arqueos, revisiones de cartera o inspecciones (<c>aud_auditor</c>, <c>SEPS-2025-0148</c>).
 /// </summary>
 public sealed class Auditor
 {
@@ -103,7 +103,7 @@ public sealed class Auditor
 
     /// <summary>
     /// Actualiza la calificación SEPS (y opcionalmente el tipo) cuando un auditor renueva su registro
-    /// (<c>Auditor.actualizarCalificacion</c>, <c>SCRUM-119 CA-2</c>).
+    /// (<c>Auditor.actualizarCalificacion</c>).
     /// </summary>
     public Resultado<Auditor> ActualizarCalificacion(
         string? nuevoRegistroCalificacionSeps,
@@ -127,7 +127,7 @@ public sealed class Auditor
     }
 
     /// <summary>
-    /// Valida la independencia del auditor según <c>DEC-89</c> y <c>DEC-103</c>: el rol <c>AUDITOR</c>
+    /// Valida la independencia del auditor según y: el rol <c>AUDITOR</c>
     /// es incompatible con los otros roles operativos de la caja.
     /// </summary>
     public static Resultado ValidarIndependencia(IReadOnlyCollection<string> rolesActivos)

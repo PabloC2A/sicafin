@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="VersionRequisitoCargo"/>
-/// (<c>reg_requisito_cargo</c>; <c>SCRUM-63</c>, <c>ADR-035</c>).
+/// (<c>reg_requisito_cargo</c>).
 /// </summary>
 public sealed class RequisitoCargoRepositorio : IRequisitoCargoRepositorio
 {

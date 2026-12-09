@@ -5,7 +5,7 @@ namespace SICAFIN.Aplicacion.Puertos.PrevencionLavado;
 /// <summary>
 /// Puerto de persistencia transaccional para planes anuales y capacitaciones PLA
 /// (<c>pla_plan_anual_pla</c>, <c>pla_capacitacion_pla</c>, <c>pla_asistencia_capacitacion</c>;
-/// <c>SCRUM-112 / CU-D11.5</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface IPlanPrevencionRepositorio
 {

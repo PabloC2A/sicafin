@@ -44,7 +44,7 @@ public sealed record LineaAsiento(
 
 /// <summary>
 /// Raíz de agregado del asiento contable con control de partida doble y segregación de funciones
-/// (<c>con_asiento_contable</c>, <c>R-05</c>, <c>SCRUM-83</c>).
+/// (<c>con_asiento_contable</c>, <c>R-05</c>).
 /// </summary>
 public sealed class AsientoContable
 {
@@ -456,7 +456,7 @@ public sealed class AsientoContable
 
     /// <summary>
     /// Rechaza la aprobación de un asiento en borrador dejando el asiento en estado <see cref="EstadoAsiento.Borrador"/>
-    /// para que pueda ser corregido (<c>SCRUM-53/CA-3</c>, <c>CU-D8.2</c>).
+    /// para que pueda ser corregido.
     /// </summary>
     public Resultado Rechazar(Guid rechazadoPor, string motivo)
     {
@@ -482,7 +482,7 @@ public sealed class AsientoContable
     }
 
     /// <summary>
-    /// Anula un asiento en estado <see cref="EstadoAsiento.Borrador"/> (<c>SCRUM-54</c>, <c>CU-D8.2</c>).
+    /// Anula un asiento en estado <see cref="EstadoAsiento.Borrador"/>.
     /// Un asiento aprobado nunca se anula: se corrige mediante <see cref="Revertir"/>.
     /// </summary>
     public Resultado Anular(Guid anuladoPor, string motivo)
@@ -513,7 +513,7 @@ public sealed class AsientoContable
 
     /// <summary>
     /// Crea el asiento borrador de reverso en espejo para compensar un asiento en estado
-    /// <see cref="EstadoAsiento.Aprobado"/> (<c>SCRUM-54</c>, <c>CU-D8.2</c>).
+    /// <see cref="EstadoAsiento.Aprobado"/>.
     /// </summary>
     public Resultado<AsientoContable> Revertir(
         string numeroReverso,

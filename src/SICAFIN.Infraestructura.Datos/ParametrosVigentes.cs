@@ -7,7 +7,7 @@ namespace SICAFIN.Infraestructura.Datos;
 
 /// <summary>
 /// Lectura directa de parámetros normativos vigentes desde <c>reg_parametro_normativo</c> a una
-/// fecha operativa dada (U-01 CA-8, DEC-44, ADR-036). No almacena caché estático ni devuelve
+/// fecha operativa dada. No almacena caché estático ni devuelve
 /// valores por defecto escritos en código.
 /// </summary>
 public sealed class ParametrosVigentes : IParametrosVigentes

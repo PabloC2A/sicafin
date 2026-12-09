@@ -8,7 +8,7 @@ namespace SICAFIN.Infraestructura.Datos.Seguridad;
 
 /// <summary>
 /// Derivación y verificación de contraseñas con Argon2id en formato PHC estándar
-/// (<c>$argon2id$v=19$m=...,t=...,p=...$sal$hash</c>; SCRUM-31, OWASP ASVS 5.0 V6, ADR-033).
+/// (<c>$argon2id$v=19$m=...,t=...,p=...$sal$hash</c>; OWASP ASVS 5.0 V6).
 /// </summary>
 public sealed class DerivadorClaves : IDerivadorClaves
 {

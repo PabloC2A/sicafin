@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.RiesgoCrediticio;
 
 /// <summary>
 /// Política interna versionada de provisión asociada a una banda de calificación
-/// (<c>cre_politica_provision</c>; <c>CU-D12.6</c>, <c>SCRUM-96</c>, Art. 60).
+/// (<c>cre_politica_provision</c>; Art. 60).
 /// Refleja en el dominio la invariante de clase II del disparador <c>trg_cre_politica_provision__dentro_rango</c>.
 /// </summary>
 public sealed class PoliticaProvision
@@ -38,7 +38,7 @@ public sealed class PoliticaProvision
 
     /// <summary>
     /// Crea y valida una política de provisión verificando que el porcentaje esté dentro de la banda
-    /// y que la banda se encuentre vigente a la fecha de inicio (<c>E-CRE-005</c>, <c>CA-2</c>).
+    /// y que la banda se encuentre vigente a la fecha de inicio (<c>E-CRE-005</c>).
     /// </summary>
     public static Resultado<PoliticaProvision> Crear(
         Guid politicaProvisionId,

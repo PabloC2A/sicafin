@@ -34,7 +34,7 @@ public sealed record ResultadoVersionParametro(
 
 /// <summary>
 /// Versión inmutable de un parámetro normativo parametrizado en <c>reg_parametro_normativo</c>
-/// (<c>CU-D12.5</c>, <c>SCRUM-63</c>, <c>DEC-44</c>, <c>DEC-65</c>).
+///
 /// </summary>
 public sealed class ParametroNormativo
 {
@@ -328,7 +328,7 @@ public sealed class ParametroNormativo
 
 /// <summary>
 /// Validación jerárquica conforme al Art. 425 de la Constitución entre un parámetro de norma
-/// inferior y otro de norma superior (<c>reg_validacion_jerarquica</c>, <c>CU-D12.5</c> Flujo 2a).
+/// inferior y otro de norma superior (<c>reg_validacion_jerarquica</c>, Flujo 2a).
 /// </summary>
 public sealed class ValidacionJerarquica
 {

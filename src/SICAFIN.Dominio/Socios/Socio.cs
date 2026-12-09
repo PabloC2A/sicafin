@@ -11,7 +11,7 @@ using SICAFIN.Dominio.Institucion;
 
 namespace SICAFIN.Dominio.Socios;
 
-/// <summary>Estados permitidos de un socio (<c>per_socio.estado</c>; <c>ES-01 Socio</c>).</summary>
+/// <summary>Estados permitidos de un socio (<c>per_socio.estado</c>; <c> Socio</c>).</summary>
 public enum EstadoSocio
 {
     /// <summary>Socio activo habilitado para operar.</summary>
@@ -48,7 +48,7 @@ public enum CausaCambioEstadoSocio
 
 /// <summary>
 /// Verificación documentada del vínculo común de un socio (<c>per_verificacion_vinculo</c>;
-/// <c>SCRUM-41 / CU-D3.3</c>).
+/// ).
 /// </summary>
 public sealed class VerificacionVinculo
 {
@@ -187,7 +187,7 @@ public sealed class VerificacionVinculo
 
 /// <summary>
 /// Registro inmutable del historial de estados del socio (<c>per_socio_estado_hist</c>;
-/// <c>SCRUM-41 / CU-D3.3</c>).
+/// ).
 /// </summary>
 public sealed class HistorialEstadoSocio
 {
@@ -307,13 +307,13 @@ public sealed class HistorialEstadoSocio
             resolucionId);
 }
 
-/// <summary>Resultado de verificar precondiciones de baja para un socio garante (<c>SCRUM-76</c>).</summary>
+/// <summary>Resultado de verificar precondiciones de baja para un socio garante.</summary>
 public sealed record EvaluacionGarantiaBaja(
     bool EsGaranteVigente,
     bool RetenerAhorroEnLiquidacion);
 
 /// <summary>
-/// Raíz de agregado <c>Socio</c> (<c>per_socio</c>; <c>SCRUM-41 / CU-D3.3</c>, <c>SCRUM-76 / CU-D3.5</c>, <c>ES-01</c>).
+/// Raíz de agregado <c>Socio</c> (<c>per_socio</c>).
 /// </summary>
 public sealed class Socio
 {
@@ -364,7 +364,7 @@ public sealed class Socio
     /// <summary>Motivo de salida cuando deja de estar activo.</summary>
     public string? MotivoSalida { get; private set; }
 
-    /// <summary>Estado vigente del socio según <c>ES-01 Socio</c>.</summary>
+    /// <summary>Estado vigente del socio Socio</c>.</summary>
     public EstadoSocio Estado { get; private set; }
 
     /// <summary>Indica si el socio pertenece al grupo fundador de la caja.</summary>
@@ -385,7 +385,7 @@ public sealed class Socio
     /// <summary>
     /// Admite una persona natural como socio <c>ACTIVO</c> verificando vínculo común vigente y
     /// compatible con el tipo de caja, respaldos digitales archivados, resolución del órgano
-    /// directivo y dignatario certificador (<c>Socio.admitir</c>; <c>SCRUM-41 / CU-D3.3</c>).
+    /// directivo y dignatario certificador (<c>Socio.admitir</c>).
     /// </summary>
     public static Resultado<Socio> Admitir(
         Guid socioId,
@@ -413,7 +413,7 @@ public sealed class Socio
             return Error.Funcional("E-PER-NO-ENCONTRADA", "La persona indicada no existe en el registro institucional.");
         }
 
-        // JPRF Art. 306 / trg_per_socio__persona_natural (regla replicada en dominio, ADR-034).
+        // JPRF Art. 306 trg_per_socio__persona_natural (regla replicada en dominio).
         if (!string.Equals(persona.TipoPersona, "N", StringComparison.Ordinal))
         {
             return Error.Funcional(
@@ -532,8 +532,8 @@ public sealed class Socio
 
     /// <summary>
     /// Verifica las precondiciones operativas de baja del socio: estado <c>ACTIVO</c>, ausencia de
-    /// cargo de dignatario en funciones (CA-2 / Flujo 2a) y regla institucional cuando es garante de
-    /// créditos vigentes (CA-3 / Flujo 2b; <c>SCRUM-76 / CU-D3.5</c>).
+    /// cargo de dignatario en funciones (Flujo 2a) y regla institucional cuando es garante de
+    /// créditos vigentes (Flujo 2b).
     /// </summary>
     public Resultado<EvaluacionGarantiaBaja> VerificarPrecondicionesBaja(
         bool esDignatarioEnFunciones,
@@ -551,7 +551,7 @@ public sealed class Socio
         {
             return Error.Funcional(
                 "E-PER-DIGNATARIO-EN-FUNCIONES",
-                "El socio es dignatario en funciones. Debe cesarlo previamente mediante CU-D4.1 antes de darlo de baja.");
+                "El socio es dignatario en funciones. Debe registrar su cese en el órgano directivo antes de darlo de baja.");
         }
 
         if (creditosGarantizadosVigentes < 0)
@@ -578,7 +578,7 @@ public sealed class Socio
 
     /// <summary>
     /// Registra el retiro voluntario del socio activo con su solicitud respaldada y agrega el
-    /// asiento inmutable en <c>per_socio_estado_hist</c> (<c>Socio.retirar</c>; <c>SCRUM-76 / CU-D3.5</c>).
+    /// asiento inmutable en <c>per_socio_estado_hist</c> (<c>Socio.retirar</c>).
     /// </summary>
     public Resultado<HistorialEstadoSocio> Retirar(
         DateOnly fechaSolicitud,
@@ -606,7 +606,7 @@ public sealed class Socio
     /// <summary>
     /// Registra la exclusión del socio activo (o por pérdida de vínculo común) respaldada en una
     /// resolución del órgano competente y agrega el asiento inmutable en <c>per_socio_estado_hist</c>
-    /// (<c>Socio.excluir</c>; <c>SCRUM-76 / CU-D3.5</c>).
+    /// (<c>Socio.excluir</c>).
     /// </summary>
     public Resultado<HistorialEstadoSocio> Excluir(
         DateOnly fechaSolicitud,
@@ -639,7 +639,7 @@ public sealed class Socio
     /// <summary>
     /// Registra la baja por fallecimiento del socio activo respaldada con el acta de defunción y
     /// agrega el asiento inmutable en <c>per_socio_estado_hist</c>
-    /// (<c>Socio.registrarFallecimiento</c>; <c>SCRUM-76 / CU-D3.5</c>).
+    /// (<c>Socio.registrarFallecimiento</c>).
     /// </summary>
     public Resultado<HistorialEstadoSocio> RegistrarFallecimiento(
         DateOnly fechaSolicitud,
@@ -667,7 +667,7 @@ public sealed class Socio
     /// <summary>
     /// Genera la liquidación de haberes de un socio previamente dado de baja (<c>RETIRADO</c>,
     /// <c>EXCLUIDO</c> o <c>FALLECIDO</c>) compensando deudas, cargos y retenciones por garantía
-    /// (<c>Socio.liquidarHaberes</c>; <c>SCRUM-77 / CU-D3.6</c>).
+    /// (<c>Socio.liquidarHaberes</c>).
     /// </summary>
     public Resultado<LiquidacionHaberes> LiquidarHaberes(
         Guid liquidacionId,
@@ -683,7 +683,7 @@ public sealed class Socio
         {
             return Error.Funcional(
                 "E-PER-SOCIO-ACTIVO-NO-LIQUIDABLE",
-                "Solo se pueden liquidar haberes de un socio previamente dado de baja (CU-D3.5).");
+                "Solo se pueden liquidar haberes de un socio previamente dado de baja.");
         }
 
         if (plazoDiasEstatuto < 0)

@@ -14,12 +14,12 @@ using SICAFIN.Dominio.Productos;
 
 namespace SICAFIN.Aplicacion.Credito;
 
-/// <summary>Garante solidario propuesto al conceder un crédito (<c>SCRUM-72 / CU-D5.5</c>).</summary>
+/// <summary>Garante solidario propuesto al conceder un crédito.</summary>
 public sealed record GaranteCreditoEntrada(
     Guid SocioGaranteId,
     long PctBloqueoMillonesimas);
 
-/// <summary>Garante persistido en <c>cre_garante_credito</c> (<c>SCRUM-72 / CU-D5.5</c>).</summary>
+/// <summary>Garante persistido en <c>cre_garante_credito</c>.</summary>
 public sealed record GaranteCreditoDto(
     Guid GaranteId,
     Guid SocioGaranteId,
@@ -37,7 +37,7 @@ public sealed record CuotaCreditoDto(
     long SaldoCapitalDespuesCentavos,
     string Estado);
 
-/// <summary>Comando idempotente para formalizar y conceder un crédito aprobado (<c>SCRUM-72 / CU-D5.5</c>).</summary>
+/// <summary>Comando idempotente para formalizar y conceder un crédito aprobado.</summary>
 public sealed record ConcederCreditoComando(
     Guid ComandoId,
     Guid SolicitudId,
@@ -61,7 +61,7 @@ public sealed record ConcederCreditoComando(
     string? CausalVinculacion = null,
     IReadOnlyList<GaranteCreditoEntrada>? Garantes = null);
 
-/// <summary>Proyección consolidada del crédito concedido, su tabla y su pagaré en custodia (<c>SCRUM-72 / CU-D5.5</c>).</summary>
+/// <summary>Proyección consolidada del crédito concedido, su tabla y su pagaré en custodia.</summary>
 public sealed record CreditoConcedidoDto(
     Guid CreditoId,
     Guid SolicitudId,
@@ -93,7 +93,7 @@ public sealed record CreditoConcedidoDto(
     string CondicionesSocio);
 
 /// <summary>
-/// Caso de uso <c>CU-D5.5 Conceder crédito</c> (<c>SCRUM-72</c>):
+/// Caso de uso Conceder crédito:
 /// formaliza una solicitud <c>APROBADA</c> tomando la tasa del manual aprobado dentro de la máxima del
 /// segmento, lee <c>BASE_DIAS_ANIO</c> vigente vía <see cref="IParametrosVigentes.BaseDiasAnio"/>,
 /// genera la tabla de amortización (<c>FRANCES</c> o <c>ALEMAN</c>; nunca flat) cerrando el saldo en cero,
@@ -112,7 +112,7 @@ public sealed class ServicioConcederCredito(
     ISesionUsuarioRepositorio sesionesUsuario,
     ISesion sesion)
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D5.5</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoConcederCredito = "d5.conceder_credito";
 
     private const string OperacionConceder = "D5.ConcederCredito";
@@ -152,7 +152,7 @@ public sealed class ServicioConcederCredito(
 
     /// <summary>
     /// Concede el crédito aprobado devolviendo <see cref="RespuestaAplicacion{T}"/> para la frontera gRPC
-    /// (<c>ServicioConcederCredito.conceder</c>; <c>SCRUM-72 / CU-D5.5</c>).
+    /// (<c>ServicioConcederCredito.conceder</c>).
     /// </summary>
     public async Task<RespuestaAplicacion<CreditoConcedidoDto>> ConcederParaServicio(
         ConcederCreditoComando comando,
@@ -175,7 +175,7 @@ public sealed class ServicioConcederCredito(
 
     /// <summary>
     /// Concede el crédito aprobado devolviendo <see cref="Resultado{T}"/>
-    /// (<c>ServicioConcederCredito.conceder</c>; <c>SCRUM-72 / CU-D5.5</c>).
+    /// (<c>ServicioConcederCredito.conceder</c>).
     /// </summary>
     public async Task<Resultado<CreditoConcedidoDto>> Conceder(
         ConcederCreditoComando comando,

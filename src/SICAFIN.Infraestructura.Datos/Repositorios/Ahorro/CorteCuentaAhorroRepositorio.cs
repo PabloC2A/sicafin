@@ -9,7 +9,7 @@ using SICAFIN.Dominio.Contabilidad;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 
-/// <summary>Repositorio Dapper sobre <c>aho_corte_cuenta_ahorro</c> (<c>SCRUM-57</c>).</summary>
+/// <summary>Repositorio Dapper sobre <c>aho_corte_cuenta_ahorro</c>.</summary>
 public sealed class CorteCuentaAhorroRepositorio : ICorteCuentaAhorroRepositorio
 {
     /// <inheritdoc />

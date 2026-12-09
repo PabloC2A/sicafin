@@ -11,7 +11,7 @@ public enum EstadoEjercicio
 }
 
 /// <summary>
-/// Entidad raíz de agregado del ejercicio contable anual (<c>con_ejercicio</c>, <c>SCRUM-57</c>).
+/// Entidad raíz de agregado del ejercicio contable anual (<c>con_ejercicio</c>).
 /// Controla la apertura de periodos mensuales mientras el ejercicio permanece abierto.
 /// </summary>
 public sealed class Ejercicio
@@ -81,7 +81,7 @@ public sealed class Ejercicio
     }
 
     /// <summary>
-    /// Abre un nuevo periodo contable mensual dentro del ejercicio si este permanece abierto (<c>SCRUM-57</c>).
+    /// Abre un nuevo periodo contable mensual dentro del ejercicio si este permanece abierto.
     /// </summary>
     public Resultado<PeriodoContable> AbrirPeriodo(int mes, Guid? periodoContableId = null)
     {
@@ -108,7 +108,7 @@ public sealed class Ejercicio
     }
 
     /// <summary>
-    /// Verifica que el ejercicio esté abierto y que sus doce periodos mensuales estén cerrados (<c>SCRUM-114</c>).
+    /// Verifica que el ejercicio esté abierto y que sus doce periodos mensuales estén cerrados.
     /// </summary>
     public Resultado ValidarPeriodosCerrados(IReadOnlyCollection<PeriodoContable> periodos)
     {
@@ -153,7 +153,7 @@ public sealed class Ejercicio
     }
 
     /// <summary>
-    /// Valida que los doce periodos mensuales del ejercicio estén cerrados y cierra el ejercicio (<c>SCRUM-114</c>).
+    /// Valida que los doce periodos mensuales del ejercicio estén cerrados y cierra el ejercicio.
     /// </summary>
     public Resultado Cerrar(IReadOnlyCollection<PeriodoContable> periodos)
     {
@@ -168,7 +168,7 @@ public sealed class Ejercicio
     }
 
     /// <summary>
-    /// Abre el ejercicio contable del año siguiente y su primer periodo mensual (<c>mes = 1</c>) (<c>SCRUM-114</c>).
+    /// Abre el ejercicio contable del año siguiente y su primer periodo mensual (<c>mes = 1</c>).
     /// </summary>
     public Resultado<(Ejercicio SiguienteEjercicio, PeriodoContable PrimerPeriodo)> AbrirSiguiente(
         Guid? siguienteEjercicioId = null,
@@ -200,7 +200,7 @@ public sealed class Ejercicio
     /// <summary>
     /// Genera y aprueba el asiento automático de cierre de cuentas de resultados (<c>4</c> gastos y
     /// <c>5</c> ingresos) transfiriendo el resultado neto a patrimonio (<c>3603</c>/<c>3601</c> y reserva
-    /// legal <c>330105</c> cuando existe excedente) (<c>SCRUM-114</c>).
+    /// legal <c>330105</c> cuando existe excedente).
     /// </summary>
     public Resultado<AsientoContable> GenerarAsientoCierreResultados(
         string numeroAsiento,
@@ -368,7 +368,7 @@ public sealed class Ejercicio
 
     /// <summary>
     /// Genera y aprueba el asiento automático de apertura del ejercicio siguiente trasladando los
-    /// saldos finales de balance (<c>1</c>, <c>2</c>, <c>3</c>) al primer día del nuevo ejercicio (<c>SCRUM-114</c>).
+    /// saldos finales de balance (<c>1</c>, <c>2</c>, <c>3</c>) al primer día del nuevo ejercicio.
     /// </summary>
     public Resultado<AsientoContable> GenerarAsientoAperturaSiguiente(
         string numeroAsiento,

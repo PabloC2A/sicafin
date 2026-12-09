@@ -70,7 +70,7 @@ public sealed record RespaldoRequisitoEntrada(
     long? TamanoBytesDeclarado = null,
     DateOnly? ConservarHasta = null);
 
-/// <summary>Comando para registrar la verificación de un requisito de cargo con su respaldo (<c>CU-D4.2</c>).</summary>
+/// <summary>Comando para registrar la verificación de un requisito de cargo con su respaldo.</summary>
 public sealed record VerificarRequisitoComando(
     Guid ComandoId,
     Guid DignatarioId,
@@ -101,13 +101,13 @@ public sealed record VerificacionRequisitoDto(
     ComposicionOrganoDto ComposicionOrgano);
 
 /// <summary>
-/// Caso de uso <c>CU-D4.2 Verificar requisitos del cargo</c> (<c>SCRUM-107</c>):
+/// Caso de uso Verificar requisitos del cargo:
 /// consulta requisitos vigentes y pendientes por grupo actual, archiva respaldos de evidencia,
 /// registra verificaciones exigiendo observación en <c>NO_CUMPLE</c> y evalúa la composición del órgano.
 /// </summary>
 public sealed class ServicioVerificarRequisitosDelCargo
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D4.2</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoVerificarRequisitosDelCargo = "d4.verificar_requisitos_del_cargo";
 
     private const string OperacionVerificarRequisito = "D4.VerificarRequisito";
@@ -127,7 +127,7 @@ public sealed class ServicioVerificarRequisitosDelCargo
     private readonly ISesion? _sesion;
     private readonly TimeProvider _reloj;
 
-    /// <summary>Inicializa el servicio completo de verificación de requisitos del cargo (<c>SCRUM-107</c>).</summary>
+    /// <summary>Inicializa el servicio completo de verificación de requisitos del cargo.</summary>
     public ServicioVerificarRequisitosDelCargo(
         EjecutorComandoIdempotente ejecutor,
         IUnidadDeTrabajo unidadDeTrabajo,
@@ -307,7 +307,7 @@ public sealed class ServicioVerificarRequisitosDelCargo
 
     /// <summary>
     /// Registra de forma transaccional e idempotente la verificación de un requisito de cargo con
-    /// respaldo documental y evaluación de composición del órgano (<c>CU-D4.2</c>).
+    /// respaldo documental y evaluación de composición del órgano.
     /// </summary>
     public async Task<RespuestaAplicacion<VerificacionRequisitoDto>> VerificarRequisitoParaServicio(
         VerificarRequisitoComando comando,

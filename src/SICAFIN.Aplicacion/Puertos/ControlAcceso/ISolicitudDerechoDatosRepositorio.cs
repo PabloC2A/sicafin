@@ -3,7 +3,7 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
-/// <summary>Evaluación del deber legal de conservación documental para un socio titular (<c>CA-3</c>).</summary>
+/// <summary>Evaluación del deber legal de conservación documental para un socio titular.</summary>
 public sealed record ContextoConservacionTitular(
     bool TieneCuentasAhorro,
     bool TieneCreditos,
@@ -53,7 +53,7 @@ public sealed record CreditoPortabilidad(
     long SaldoCapitalCentavos,
     string Estado);
 
-/// <summary>Datos personales y financieros del propio titular sin información de terceros (<c>CA-6</c>).</summary>
+/// <summary>Datos personales y financieros del propio titular sin información de terceros.</summary>
 public sealed record DatosPortabilidadTitular(
     Guid SocioId,
     Guid PersonaId,
@@ -79,7 +79,7 @@ public sealed record DatosPortabilidadTitular(
 
 /// <summary>
 /// Puerto transaccional de persistencia para solicitudes de derechos del titular LOPDP
-/// (<c>aud_solicitud_derecho_datos</c>; <c>CU-D13.7</c>, <c>SCRUM-110</c>, <c>ADR-035</c>).
+/// (<c>aud_solicitud_derecho_datos</c>).
 /// </summary>
 public interface ISolicitudDerechoDatosRepositorio
 {

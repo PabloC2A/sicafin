@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 /// <summary>
 /// Repositorio Dapper del agregado <see cref="CierreEjercicio"/> y sus detalles
 /// (<c>con_cierre_ejercicio</c>, <c>con_reserva_legal</c>, <c>con_distribucion_excedente</c>,
-/// <c>con_excedente_socio</c>; <c>SCRUM-114</c>).
+/// <c>con_excedente_socio</c>).
 /// </summary>
 public sealed class CierreEjercicioRepositorio : ICierreEjercicioRepositorio
 {

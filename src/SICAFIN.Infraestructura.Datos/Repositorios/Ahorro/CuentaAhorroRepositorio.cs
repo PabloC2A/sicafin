@@ -15,7 +15,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 /// <summary>
 /// Repositorio SQL directo con Dapper para el agregado <see cref="CuentaAhorro"/>
 /// (<c>aho_cuenta_ahorro</c>, <c>aho_saldo_componente</c>, <c>aho_movimiento_ahorro</c>;
-/// <c>SCRUM-42</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
 {

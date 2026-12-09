@@ -3,8 +3,8 @@
 namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>
-/// Puerto de persistencia para <see cref="Feriado"/> (<c>reg_feriado</c>; <c>SCRUM-63</c>,
-/// <c>DEC-92</c>, <c>ADR-035</c>).
+/// Puerto de persistencia para <see cref="Feriado"/> (<c>reg_feriado</c>;
+/// ).
 /// </summary>
 public interface IFeriadoRepositorio
 {

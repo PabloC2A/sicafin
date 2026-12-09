@@ -22,7 +22,7 @@ namespace SICAFIN.Servicio.Modulos.ControlAcceso;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para D13 Seguridad y administración
-/// (<c>SCRUM-31</c>, <c>SCRUM-32</c>, <c>SCRUM-33</c>, <c>SCRUM-34</c>, <c>SCRUM-35</c>, <c>SCRUM-36</c>;
+///
 /// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloSeguridadYAdministracion : IModuloServicio

@@ -14,7 +14,7 @@ using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.Regulacion;
 
-/// <summary>Registra el módulo D12 de Normas y parámetros (<c>CU-D12.1</c>, <c>CU-D12.2</c>, <c>CU-D12.3</c>, <c>CU-D12.4</c>, <c>CU-D12.5</c>, <c>CU-D12.6</c>, <c>CU-D12.7</c> y <c>CU-D12.8</c>).</summary>
+/// <summary>Registra el módulo de Normas y parámetros.</summary>
 public sealed class ModuloNormasYParametros : IModuloServicio
 {
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)

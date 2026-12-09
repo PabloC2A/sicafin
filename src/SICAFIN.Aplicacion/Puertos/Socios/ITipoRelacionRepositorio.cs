@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.Socios;
 
 /// <summary>
 /// Puerto de persistencia para el catálogo de tipos de relación entre personas
-/// (<c>per_tipo_relacion</c>; <c>SCRUM-33</c>, <c>ADR-035</c>).
+/// (<c>per_tipo_relacion</c>).
 /// </summary>
 public interface ITipoRelacionRepositorio
 {

@@ -10,7 +10,7 @@ public sealed record RespaldoVerificado(
     bool CabeceraCifradaVerificada);
 
 /// <summary>
-/// Puerto de respaldo en línea cifrado y restauración (U-01 CA-3, CA-4, ADR-031, SCRUM-87, SCRUM-139).
+/// Puerto de respaldo en línea cifrado y restauración.
 /// Toda implementación debe copiar mediante <c>SqliteConnection.BackupDatabase</c> hacia un destino
 /// cifrado (<c>cipher=sqlcipher&amp;legacy=4</c>) y verificar automáticamente que la cabecera no
 /// inicia con <c>"SQLite format 3"</c>.

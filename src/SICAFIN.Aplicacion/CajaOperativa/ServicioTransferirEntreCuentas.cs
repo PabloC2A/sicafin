@@ -23,12 +23,12 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.CajaOperativa;
 
-/// <summary>Consulta de titular y saldos disponibles de una cuenta para confirmar transferencia (<c>CU-D1.9</c> pasos 1-2).</summary>
+/// <summary>Consulta de titular y saldos disponibles de una cuenta para confirmar transferencia (pasos 1-2).</summary>
 public sealed record ConsultarCuentaTransferenciaConsulta(
     Guid? CuentaAhorroId = null,
     string? NumeroCuenta = null);
 
-/// <summary>Comando idempotente para transferir fondos entre cuentas de ahorro sin efectivo (<c>CU-D1.9</c>, <c>SCRUM-148</c>).</summary>
+/// <summary>Comando idempotente para transferir fondos entre cuentas de ahorro sin efectivo.</summary>
 public sealed record TransferirEntreCuentasComando(
     Guid ComandoId,
     Guid? CuentaOrigenId,
@@ -40,7 +40,7 @@ public sealed record TransferirEntreCuentasComando(
     Guid? SolicitudAprobacionId = null,
     Guid? AprobadoPor = null);
 
-/// <summary>Resultado confirmado de una transferencia entre cuentas o solicitud pendiente de doble firma (<c>CU-D1.9</c>).</summary>
+/// <summary>Resultado confirmado de una transferencia entre cuentas o solicitud pendiente de doble firma.</summary>
 public sealed record TransferenciaEntreCuentasDto(
     bool PendienteDobleFirma,
     Guid? SolicitudAprobacionId,
@@ -63,16 +63,16 @@ public sealed record TransferenciaEntreCuentasDto(
     IReadOnlyList<AlertaDepositoDto> Alertas);
 
 /// <summary>
-/// Caso de uso <c>CU-D1.9 Transferir entre cuentas</c> (<c>SD-D1.9</c>, <c>SCRUM-148</c>):
+/// Caso de uso Transferir entre cuentas:
 /// no mueve efectivo ni exige turno de caja, valida saldo disponible de origen (<c>R-02</c>),
-/// controla <c>PCT_AHO_SOCIO</c> con régimen de arranque <c>LIM5_*</c> (<c>DEC-72</c>) y
-/// <c>UMBRAL_RESU</c> (<c>SD-C3</c>) en destino con alerta secuencial al oficial de cumplimiento en caso de rechazo,
-/// aplica doble firma si el tipo <c>TRANSF_AHO</c> lo exige (<c>R-03</c>), contabiliza atómicamente (<c>SD-C1</c>),
+/// controla <c>PCT_AHO_SOCIO</c> con régimen de arranque <c>LIM5_*</c> y
+/// <c>UMBRAL_RESU</c> en destino con alerta secuencial al oficial de cumplimiento en caso de rechazo,
+/// aplica doble firma si el tipo <c>TRANSF_AHO</c> lo exige (<c>R-03</c>), contabiliza atómicamente,
 /// y debita origen + acredita destino en la misma unidad de trabajo.
 /// </summary>
 public sealed class ServicioTransferirEntreCuentas
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para transferir entre cuentas (<c>SCRUM-148</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para transferir entre cuentas.</summary>
     public const string PermisoTransferirEntreCuentas = "d1.transferir_entre_cuentas";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c>.</summary>
@@ -96,7 +96,7 @@ public sealed class ServicioTransferirEntreCuentas
     private readonly ITraductorErrores _traductorErrores;
     private readonly TimeProvider _reloj;
 
-    /// <summary>Inicializa el servicio transaccional de transferencias entre cuentas de ahorro (<c>CU-D1.9</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de transferencias entre cuentas de ahorro.</summary>
     public ServicioTransferirEntreCuentas(
         EjecutorComandoIdempotente ejecutor,
         IUnidadDeTrabajo unidadDeTrabajo,
@@ -135,7 +135,7 @@ public sealed class ServicioTransferirEntreCuentas
         _reloj = reloj;
     }
 
-    /// <summary>Consulta titular y saldos disponibles de la cuenta para confirmación del cajero (<c>CU-D1.9</c> pasos 1-2).</summary>
+    /// <summary>Consulta titular y saldos disponibles de la cuenta para confirmación del cajero (pasos 1-2).</summary>
     public async Task<RespuestaAplicacion<CuentaRetiroConsultaDto>> ConsultarCuenta(
         ConsultarCuentaTransferenciaConsulta consulta,
         CancellationToken ct = default)
@@ -212,7 +212,7 @@ public sealed class ServicioTransferirEntreCuentas
         }
     }
 
-    /// <summary>Ejecuta la transferencia entre cuentas en una sola unidad de trabajo sin movimiento de efectivo (<c>CU-D1.9</c>).</summary>
+    /// <summary>Ejecuta la transferencia entre cuentas en una sola unidad de trabajo sin movimiento de efectivo.</summary>
     public async Task<RespuestaAplicacion<TransferenciaEntreCuentasDto>> Transferir(
         TransferirEntreCuentasComando comando,
         CancellationToken ct = default)

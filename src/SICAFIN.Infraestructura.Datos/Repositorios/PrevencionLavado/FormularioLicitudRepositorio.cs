@@ -10,7 +10,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 namespace SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 
 /// <summary>
-/// Repositorio SQL directo con Dapper para <c>pla_formulario_licitud</c> (<c>SCRUM-84</c>, <c>ADR-035</c>).
+/// Repositorio SQL directo con Dapper para <c>pla_formulario_licitud</c>.
 /// </summary>
 public sealed class FormularioLicitudRepositorio : IFormularioLicitudRepositorio
 {

@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
-/// <summary>Puerto de persistencia para <see cref="PoliticaProvision"/> (<c>cre_politica_provision</c>; <c>SCRUM-96</c>).</summary>
+/// <summary>Puerto de persistencia para <see cref="PoliticaProvision"/> (<c>cre_politica_provision</c>).</summary>
 public interface IPoliticaProvisionRepositorio
 {
     Task<PoliticaProvision?> ObtenerPorId(

@@ -8,7 +8,7 @@ namespace SICAFIN.Infraestructura.Datos.Procesos;
 
 /// <summary>
 /// Persiste y consulta <c>aud_ejecucion_proceso</c> y transiciones de <c>reg_fecha_operativa</c>
-/// con Dapper (<c>SCRUM-86</c>, <c>SD-D15.C</c>, <c>ES-28</c>).
+/// con Dapper (<c>.C</c>).
 /// </summary>
 public sealed class RegistroEjecuciones : IRegistroEjecuciones
 {

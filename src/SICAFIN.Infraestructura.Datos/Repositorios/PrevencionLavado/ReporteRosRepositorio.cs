@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <c>pla_reporte_ros</c>
-/// (<c>CU-D11.3</c>, <c>SCRUM-91</c>, <c>ADR-035</c>).
+///
 /// </summary>
 public sealed class ReporteRosRepositorio : IReporteRosRepositorio
 {

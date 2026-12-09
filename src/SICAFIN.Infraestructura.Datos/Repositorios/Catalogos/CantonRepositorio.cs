@@ -8,7 +8,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
 
 /// <summary>
-/// Repositorio SQL directo con Dapper para <c>reg_canton</c> (<c>SCRUM-33</c>, <c>ADR-035</c>).
+/// Repositorio SQL directo con Dapper para <c>reg_canton</c>.
 /// </summary>
 public sealed class CantonRepositorio : ICantonRepositorio
 {

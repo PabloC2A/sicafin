@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para la raíz de agregado <see cref="Usuario"/>
-/// (<c>aud_usuario</c>, <c>aud_usuario_rol</c>; SCRUM-31, SCRUM-32, SCRUM-142, ADR-035).
+/// (<c>aud_usuario</c>, <c>aud_usuario_rol</c>).
 /// </summary>
 public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio, IUsuarioAccesoRepositorio
 {

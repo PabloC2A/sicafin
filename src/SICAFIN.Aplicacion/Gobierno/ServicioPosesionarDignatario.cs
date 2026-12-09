@@ -20,14 +20,14 @@ using SICAFIN.Dominio.PrevencionLavado;
 
 namespace SICAFIN.Aplicacion.Gobierno;
 
-/// <summary>Evidencia de verificación de un requisito presentada durante la posesión (<c>CU-D4.1</c> / <c>CU-D4.2</c>).</summary>
+/// <summary>Evidencia de verificación de un requisito presentada durante la posesión.</summary>
 public sealed record VerificacionRequisitoPosesionEntrada(
     Guid RequisitoId,
     bool Cumple,
     string? Observacion,
     RespaldoRequisitoEntrada Respaldo);
 
-/// <summary>Datos regulatorios requeridos para designar al oficial de cumplimiento (<c>CU-D4.1</c> Flujo 3a).</summary>
+/// <summary>Datos regulatorios requeridos para designar al oficial de cumplimiento (Flujo 3a).</summary>
 public sealed record DesignacionOficialCumplimientoEntrada(
     Guid ResolucionDesignacionId,
     string Modalidad,
@@ -46,7 +46,7 @@ public sealed record DesignacionOficialCumplimientoEntrada(
     DateOnly? FechaAvisoSalidaUafeAnterior = null,
     Guid? ArchivoAvisoSalidaUafeAnteriorId = null);
 
-/// <summary>Comando para posesionar un dignatario o designar al oficial de cumplimiento (<c>CU-D4.1</c>).</summary>
+/// <summary>Comando para posesionar un dignatario o designar al oficial de cumplimiento.</summary>
 public sealed record PosesionarDignatarioComando(
     Guid ComandoId,
     Guid OrganoId,
@@ -60,7 +60,7 @@ public sealed record PosesionarDignatarioComando(
     IReadOnlyList<VerificacionRequisitoPosesionEntrada>? Verificaciones = null,
     DesignacionOficialCumplimientoEntrada? OficialCumplimiento = null);
 
-/// <summary>Comando para registrar el cese de un dignatario en funciones (<c>CU-D4.1</c> Flujo 1a).</summary>
+/// <summary>Comando para registrar el cese de un dignatario en funciones (Flujo 1a).</summary>
 public sealed record CesarDignatarioComando(
     Guid ComandoId,
     Guid OrganoId,
@@ -73,7 +73,7 @@ public sealed record CesarDignatarioComando(
     DateOnly? FechaAvisoSalidaUafe = null,
     Guid? ArchivoAvisoSalidaUafeId = null);
 
-/// <summary>Acta de posesión emitida al concluir la posesión del dignatario (<c>CU-D4.1</c> paso 5).</summary>
+/// <summary>Acta de posesión emitida al concluir la posesión del dignatario (paso 5).</summary>
 public sealed record ActaPosesionDto(
     string NumeroActa,
     DateOnly FechaPosesion,
@@ -115,14 +115,14 @@ public sealed record CeseDignatarioDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D4.1 Posesionar dignatario</c> (<c>SCRUM-106</c>):
+/// Caso de uso Posesionar dignatario:
 /// verifica los requisitos del cargo según el grupo vigente, posesiona dignatarios en órganos institucionales,
 /// registra caución cuando aplica, designa al oficial de cumplimiento separando al anterior vigente,
 /// calcula los plazos normativos mediante <see cref="IParametrosVigentes"/> y registra ceses de funciones.
 /// </summary>
 public sealed class ServicioPosesionarDignatario
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D4.1</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoPosesionarDignatario = "d4.posesionar_dignatario";
 
     private const string OperacionPosesionar = "D4.PosesionarDignatario";
@@ -155,7 +155,7 @@ public sealed class ServicioPosesionarDignatario
     private readonly ISesion _sesion;
     private readonly TimeProvider _reloj;
 
-    /// <summary>Inicializa el servicio de posesión y cese de dignatarios (<c>SCRUM-106</c>).</summary>
+    /// <summary>Inicializa el servicio de posesión y cese de dignatarios.</summary>
     public ServicioPosesionarDignatario(
         EjecutorComandoIdempotente ejecutor,
         IOrganoRepositorio organos,

@@ -17,7 +17,7 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.Socios;
 
-/// <summary>Comando idempotente para abrir una cuenta de ahorro a la vista (<c>CU-D3.4</c>).</summary>
+/// <summary>Comando idempotente para abrir una cuenta de ahorro a la vista.</summary>
 public sealed record AbrirCuentaDeAhorroComando(
     Guid ComandoId,
     Guid SocioId,
@@ -39,7 +39,7 @@ public sealed record CuentaAhorroDto(
     string Estado,
     Guid? ProductoId);
 
-/// <summary>Proyección DTO del depósito inicial contabilizado en la misma unidad de trabajo (<c>CU-D1.2</c>).</summary>
+/// <summary>Proyección DTO del depósito inicial contabilizado en la misma unidad de trabajo.</summary>
 public sealed record DepositoInicialDto(
     Guid MovimientoId,
     Guid TransaccionId,
@@ -49,7 +49,7 @@ public sealed record DepositoInicialDto(
     long MontoCentavos,
     bool RequiereFormularioLicitud);
 
-/// <summary>Resultado confirmado de la apertura de cuenta de ahorro (<c>SCRUM-42</c>).</summary>
+/// <summary>Resultado confirmado de la apertura de cuenta de ahorro.</summary>
 public sealed record CuentaAhorroAbiertaDto(
     CuentaAhorroDto Cuenta,
     bool YaExistia,
@@ -57,16 +57,16 @@ public sealed record CuentaAhorroAbiertaDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D3.4 Abrir cuenta de ahorro</c> (<c>SD-D3.4</c>, <c>SCRUM-42</c>):
+/// Caso de uso Abrir cuenta de ahorro:
 /// verifica que el socio esté <c>ACTIVO</c>, aplica la regla de una cuenta por socio mostrando la
-/// cuenta existente si ya posee una (CA-2), valida el monto mínimo de apertura vigente (CA-3),
-/// abre la cuenta a la vista en estado <c>ACTIVA</c> con saldo cero (CA-1) y, si el socio entrega
+/// cuenta existente si ya posee una, valida el monto mínimo de apertura vigente,
+/// abre la cuenta a la vista en estado <c>ACTIVA</c> con saldo cero y, si el socio entrega
 /// un depósito inicial, contabiliza y acredita el depósito en la misma unidad de trabajo
-/// <c>BEGIN IMMEDIATE</c> (CA-4, CA-5, CA-6).
+/// <c>BEGIN IMMEDIATE</c>.
 /// </summary>
 public sealed class ServicioAbrirCuentaDeAhorro
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para abrir cuentas de ahorro (<c>SCRUM-42</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para abrir cuentas de ahorro.</summary>
     public const string PermisoAbrirCuentaDeAhorro = "d3.abrir_cuenta_de_ahorro";
 
     /// <summary>Código opcional de parámetro normativo para el monto mínimo de apertura en centavos.</summary>
@@ -86,7 +86,7 @@ public sealed class ServicioAbrirCuentaDeAhorro
     private readonly IParametrosVigentes _parametrosVigentes;
     private readonly Contabilizar _contabilizar;
 
-    /// <summary>Inicializa el servicio transaccional de apertura de cuentas de ahorro (<c>CU-D3.4</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de apertura de cuentas de ahorro.</summary>
     public ServicioAbrirCuentaDeAhorro(
         EjecutorComandoIdempotente ejecutor,
         ISesion sesion,
@@ -230,7 +230,7 @@ public sealed class ServicioAbrirCuentaDeAhorro
                 "Solo un socio en estado ACTIVO puede abrir una cuenta de ahorro.");
         }
 
-        // Flujo 2a (CA-2): una cuenta por socio; si ya tiene cuenta, el sistema la muestra y termina.
+        // Flujo 2a: una cuenta por socio; si ya tiene cuenta, el sistema la muestra y termina.
         var cuentaExistente = await _cuentas.ObtenerPorSocioId(tx, socio.SocioId, ct).ConfigureAwait(false);
         if (cuentaExistente is not null)
         {
@@ -369,7 +369,7 @@ public sealed class ServicioAbrirCuentaDeAhorro
         {
             return Error.Funcional(
                 "E-TES-TURNO-REQUERIDO",
-                "Para registrar el depósito inicial debe indicar un turno de caja ABIERTO (CU-D1.2).");
+                "Para registrar el depósito inicial debe indicar un turno de caja ABIERTO.");
         }
 
         var turno = await _cuentas.ObtenerTurnoAbierto(tx, turnoId, ct).ConfigureAwait(false);

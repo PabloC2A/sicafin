@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.Socios";
 
 import "Comun/comun.proto";
 
-// Respaldo digital firmado (cmp_archivo_digital; SCRUM-40 / CU-D3.2).
+// Respaldo digital firmado (cmp_archivo_digital).
 // OtorgarConsentimiento exige que contenido tenga los bytes del respaldo.
 message ArchivoRespaldoSolicitud {
   string nombre = 1;
@@ -19,7 +19,7 @@ message ArchivoRespaldoSolicitud {
   bytes contenido = 8;
 }
 
-// Solicitud para registrar el otorgamiento de un consentimiento por finalidad (CA-1).
+// Solicitud para registrar el otorgamiento de un consentimiento por finalidad.
 message OtorgarConsentimientoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string persona_id = 2;
@@ -27,7 +27,7 @@ message OtorgarConsentimientoSolicitud {
   ArchivoRespaldoSolicitud respaldo = 4;
 }
 
-// Solicitud para registrar la revocatoria sin borrado de una finalidad vigente (CA-2).
+// Solicitud para registrar la revocatoria sin borrado de una finalidad vigente.
 message RevocarConsentimientoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string persona_id = 2;
@@ -90,7 +90,7 @@ message ObtenerRespaldoConsentimientoRespuesta {
   sicafin.comun.v1.Error error = 9;
 }
 
-// Dirección vigente o histórica de una persona (per_persona_direccion; SCRUM-39).
+// Dirección vigente o histórica de una persona (per_persona_direccion).
 message DireccionPersonaEntrada {
   string parroquia_id = 1;
   string tipo = 2;
@@ -100,7 +100,7 @@ message DireccionPersonaEntrada {
   string vigente_hasta = 6;
 }
 
-// Medio de contacto de la persona (per_persona_contacto; SCRUM-39).
+// Medio de contacto de la persona (per_persona_contacto).
 // En ActualizarContactosPersona, contacto_id vacío asigna un contacto nuevo y contacto_id UUID corrige el existente.
 message ContactoPersonaEntrada {
   string tipo = 1;
@@ -109,7 +109,7 @@ message ContactoPersonaEntrada {
   string contacto_id = 4;
 }
 
-// Relación de vinculación o parentesco con otra persona (per_persona_relacion; SCRUM-39).
+// Relación de vinculación o parentesco con otra persona (per_persona_relacion).
 message RelacionPersonaEntrada {
   string persona_destino_id = 1;
   string tipo_relacion_id = 2;
@@ -119,13 +119,13 @@ message RelacionPersonaEntrada {
   string vigente_hasta = 6;
 }
 
-// Consentimiento inicial opcional recopilado al registrar una persona (CU-D3.1 paso 6 / CU-D3.2).
+// Consentimiento inicial opcional recopilado al registrar una persona.
 message ConsentimientoInicialEntrada {
   string finalidad = 1;
   ArchivoRespaldoSolicitud respaldo = 2;
 }
 
-// Solicitud para registrar una persona con dirección, contactos, relaciones y consentimiento (CA-1..CA-6).
+// Solicitud para registrar una persona con dirección, contactos, relaciones y consentimiento.
 message RegistrarPersonaSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string tipo_persona = 2;
@@ -184,7 +184,7 @@ message RelacionPersonaResumen {
   string vigente_hasta = 8;
 }
 
-// Vista completa del registro de una persona y sus vínculos vigentes (CU-D3.1).
+// Vista completa del registro de una persona y sus vínculos vigentes.
 message PersonaResumen {
   string persona_id = 1;
   string tipo_persona = 2;
@@ -212,7 +212,7 @@ message PersonaResumen {
   repeated RelacionPersonaResumen relaciones = 24;
 }
 
-// Respuesta de registro único de persona (CA-1, CA-3, CA-4, CA-5).
+// Respuesta de registro único de persona.
 message RegistrarPersonaRespuesta {
   bool exito = 1;
   PersonaResumen persona = 2;
@@ -220,13 +220,13 @@ message RegistrarPersonaRespuesta {
   sicafin.comun.v1.Error error = 4;
 }
 
-// Consulta de persona por número de identificación (SD-D3.1 / CA-2).
+// Consulta de persona por número de identificación.
 message BuscarPersonaSolicitud {
   string identificacion = 1;
   string tipo_identificacion = 2;
 }
 
-// Respuesta de búsqueda de persona existente para actualizar contactos (CA-2).
+// Respuesta de búsqueda de persona existente para actualizar contactos.
 message BuscarPersonaRespuesta {
   bool exito = 1;
   bool encontrada = 2;
@@ -235,14 +235,14 @@ message BuscarPersonaRespuesta {
   sicafin.comun.v1.Error error = 5;
 }
 
-// Comando para corregir contactos existentes y/o agregar nuevos medios de contacto a una persona (CA-2, CA-5).
+// Comando para corregir contactos existentes y/o agregar nuevos medios de contacto a una persona.
 message ActualizarContactosPersonaSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string persona_id = 2;
   repeated ContactoPersonaEntrada contactos = 3;
 }
 
-// Respuesta de actualización de contactos de una persona existente (CA-2).
+// Respuesta de actualización de contactos de una persona existente.
 message ActualizarContactosPersonaRespuesta {
   bool exito = 1;
   string persona_id = 2;
@@ -250,7 +250,7 @@ message ActualizarContactosPersonaRespuesta {
   sicafin.comun.v1.Error error = 4;
 }
 
-// Solicitud para admitir a una persona natural como socio activo (SCRUM-41 / CU-D3.3).
+// Solicitud para admitir a una persona natural como socio activo.
 message AdmitirSocioSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string persona_id = 2;
@@ -290,7 +290,7 @@ message SocioResumen {
   VerificacionVinculoResumen verificacion_vinculo = 9;
 }
 
-// Respuesta de admisión de socio (CA-1, CA-2, CA-4, CA-5).
+// Respuesta de admisión de socio.
 message AdmitirSocioRespuesta {
   bool exito = 1;
   SocioResumen socio = 2;
@@ -298,7 +298,7 @@ message AdmitirSocioRespuesta {
   sicafin.comun.v1.Error error = 4;
 }
 
-// Solicitud para abrir una cuenta de ahorro a la vista para un socio activo (SCRUM-42 / CU-D3.4).
+// Solicitud para abrir una cuenta de ahorro a la vista para un socio activo.
 message AbrirCuentaDeAhorroSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string socio_id = 2;
@@ -322,7 +322,7 @@ message CuentaAhorroResumen {
   string producto_id = 11;
 }
 
-// Resumen del depósito inicial registrado en la misma unidad de trabajo (CU-D1.2 / CA-4).
+// Resumen del depósito inicial registrado en la misma unidad de trabajo.
 message DepositoInicialResumen {
   string movimiento_id = 1;
   string transaccion_id = 2;
@@ -333,7 +333,7 @@ message DepositoInicialResumen {
   bool requiere_formulario_licitud = 7;
 }
 
-// Respuesta de apertura de cuenta de ahorro (CA-1, CA-2, CA-3, CA-4, CA-5).
+// Respuesta de apertura de cuenta de ahorro.
 message AbrirCuentaDeAhorroRespuesta {
   bool exito = 1;
   bool ya_existia = 2;
@@ -342,7 +342,7 @@ message AbrirCuentaDeAhorroRespuesta {
   sicafin.comun.v1.Error error = 5;
 }
 
-// Solicitud para registrar un rol de empleado o proveedor sobre una persona existente (SCRUM-109 / CU-D3.7).
+// Solicitud para registrar un rol de empleado o proveedor sobre una persona existente.
 message RegistrarRolEmpleadoOProveedorSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string persona_id = 2;
@@ -355,7 +355,7 @@ message RegistrarRolEmpleadoOProveedorSolicitud {
   bool es_fondeador = 9;
 }
 
-// Solicitud para desvincular un empleado o cambiar el estado de un proveedor (SCRUM-109 / CU-D3.7 Flujo 1a).
+// Solicitud para desvincular un empleado o cambiar el estado de un proveedor (Flujo 1a).
 message TerminarRolEmpleadoOProveedorSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string tipo_rol = 2;
@@ -385,7 +385,7 @@ message ProveedorResumen {
   string estado = 5;
 }
 
-// Respuesta de registro o terminación de rol de empleado o proveedor (CA-1, CA-2, CA-3).
+// Respuesta de registro o terminación de rol de empleado o proveedor.
 message RolEmpleadoOProveedorRespuesta {
   bool exito = 1;
   string tipo_rol = 2;
@@ -396,7 +396,7 @@ message RolEmpleadoOProveedorRespuesta {
   sicafin.comun.v1.Error error = 7;
 }
 
-// Solicitud para dar de baja a un socio activo (SCRUM-76 / CU-D3.5).
+// Solicitud para dar de baja a un socio activo.
 message DarDeBajaSocioSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string socio_id = 2;
@@ -408,7 +408,7 @@ message DarDeBajaSocioSolicitud {
   ArchivoRespaldoSolicitud documento_respaldo = 8;
 }
 
-// Resumen persistido de la baja del socio, historial inmutable y alertas normativas (SCRUM-76 / CU-D3.5).
+// Resumen persistido de la baja del socio, historial inmutable y alertas normativas.
 message SocioBajaResumen {
   string socio_id = 1;
   string persona_id = 2;
@@ -433,14 +433,14 @@ message SocioBajaResumen {
   string mensaje_alerta_minimo_socios = 21;
 }
 
-// Respuesta de baja de socio (CA-1, CA-2, CA-3, CA-4, CA-5).
+// Respuesta de baja de socio.
 message DarDeBajaSocioRespuesta {
   bool exito = 1;
   SocioBajaResumen baja = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Datos declarativos del formulario de licitud cuando el pago en efectivo alcanza UMBRAL_LICITUD (SCRUM-77 / SD-C2).
+// Datos declarativos del formulario de licitud cuando el pago en efectivo alcanza UMBRAL_LICITUD.
 message FormularioLicitudLiquidacionEntrada {
   string beneficiario_final = 1;
   string origen_fondos = 2;
@@ -449,7 +449,7 @@ message FormularioLicitudLiquidacionEntrada {
   string archivo_id = 5;
 }
 
-// Solicitud para calcular, capitalizar intereses y registrar la liquidación de haberes de un socio dado de baja (SCRUM-77 / CU-D3.6).
+// Solicitud para calcular, capitalizar intereses y registrar la liquidación de haberes de un socio dado de baja.
 message LiquidarHaberesSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string socio_id = 2;
@@ -478,14 +478,14 @@ message LiquidacionHaberesResumen {
   string asiento_capitalizacion_id = 18;
 }
 
-// Respuesta de cálculo y registro de liquidación de haberes (CA-1, CA-2, CA-5).
+// Respuesta de cálculo y registro de liquidación de haberes.
 message LiquidarHaberesRespuesta {
   bool exito = 1;
   LiquidacionHaberesResumen liquidacion = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para aprobar y ejecutar el pago de la liquidación de haberes y cancelar la cuenta de ahorro (SCRUM-77 / CU-D3.6).
+// Solicitud para aprobar y ejecutar el pago de la liquidación de haberes y cancelar la cuenta de ahorro.
 message PagarLiquidacionHaberesSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string liquidacion_id = 2;
@@ -497,7 +497,7 @@ message PagarLiquidacionHaberesSolicitud {
   FormularioLicitudLiquidacionEntrada formulario_licitud = 8;
 }
 
-// Resumen del pago ejecutado o de la solicitud pendiente de doble firma (CA-1, CA-2, CA-3, CA-7, CA-8, CA-9).
+// Resumen del pago ejecutado o de la solicitud pendiente de doble firma.
 message PagoLiquidacionHaberesResumen {
   bool pendiente_doble_firma = 1;
   string solicitud_aprobacion_id = 2;
@@ -525,7 +525,7 @@ message PagarLiquidacionHaberesRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para aplicar una orden judicial o de la UAFE sobre una cuenta de ahorro (SCRUM-144 / CU-D3.8).
+// Solicitud para aplicar una orden judicial o de la UAFE sobre una cuenta de ahorro.
 message AplicarOrdenJudicialSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string cuenta_ahorro_id = 2;
@@ -538,7 +538,7 @@ message AplicarOrdenJudicialSolicitud {
   ArchivoRespaldoSolicitud oficio_digital = 9;
 }
 
-// Solicitud para levantar una retención o inmovilización judicial/UAFE con respaldo (CA-2, CA-7).
+// Solicitud para levantar una retención o inmovilización judicial/UAFE con respaldo.
 message LevantarOrdenJudicialSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string bloqueo_id = 2;
@@ -546,7 +546,7 @@ message LevantarOrdenJudicialSolicitud {
   ArchivoRespaldoSolicitud oficio_digital = 4;
 }
 
-// Solicitud para ratificar o modificar una retención RETENCION_PLA de la UAFE mediante orden judicial (CA-8).
+// Solicitud para ratificar o modificar una retención RETENCION_PLA de la UAFE mediante orden judicial.
 message RatificarOrdenUafeSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string bloqueo_id = 2;
@@ -555,7 +555,7 @@ message RatificarOrdenUafeSolicitud {
   ArchivoRespaldoSolicitud oficio_digital = 5;
 }
 
-// Solicitud para trasladar fondos retenidos a la cuenta única del BCE mediante orden judicial (CA-9).
+// Solicitud para trasladar fondos retenidos a la cuenta única del BCE mediante orden judicial.
 message TrasladarFondosOrdenJudicialSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string bloqueo_id = 2;
@@ -564,7 +564,7 @@ message TrasladarFondosOrdenJudicialSolicitud {
   ArchivoRespaldoSolicitud oficio_digital = 5;
 }
 
-// Consulta de bloqueos y vencimientos UAFE sobre una cuenta de ahorro (CA-7).
+// Consulta de bloqueos y vencimientos UAFE sobre una cuenta de ahorro.
 message ConsultarBloqueosCuentaSolicitud {
   string cuenta_ahorro_id = 1;
   string numero_cuenta = 2;
@@ -601,14 +601,14 @@ message BloqueoAhorroResumen {
   string huella_oficio_sha256 = 27;
 }
 
-// Respuesta de aplicación, ratificación o levantamiento de orden judicial/UAFE (CA-1..CA-8).
+// Respuesta de aplicación, ratificación o levantamiento de orden judicial/UAFE.
 message OrdenJudicialRespuesta {
   bool exito = 1;
   BloqueoAhorroResumen bloqueo = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Resumen del traslado contabilizado a la cuenta única del BCE (CA-9).
+// Resumen del traslado contabilizado a la cuenta única del BCE.
 message TrasladoFondosJudicialResumen {
   string bloqueo_id = 1;
   string cuenta_ahorro_id = 2;
@@ -633,14 +633,14 @@ message TrasladoFondosJudicialResumen {
   string huella_oficio_sha256 = 21;
 }
 
-// Respuesta de traslado contabilizado a la cuenta única del BCE (CA-9).
+// Respuesta de traslado contabilizado a la cuenta única del BCE.
 message TrasladarFondosOrdenJudicialRespuesta {
   bool exito = 1;
   TrasladoFondosJudicialResumen traslado = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Respuesta de consulta de bloqueos de una cuenta de ahorro (CA-7).
+// Respuesta de consulta de bloqueos de una cuenta de ahorro.
 message ConsultarBloqueosCuentaRespuesta {
   bool exito = 1;
   string cuenta_ahorro_id = 2;
@@ -653,7 +653,7 @@ message ConsultarBloqueosCuentaRespuesta {
   sicafin.comun.v1.Error error = 9;
 }
 
-// Servicio gRPC del módulo D3 Socios (CU-D3.1, CU-D3.2, CU-D3.3, CU-D3.4, CU-D3.5, CU-D3.6, CU-D3.7 y CU-D3.8).
+// Servicio gRPC del módulo Socios.
 service ServicioSocios {
   rpc OtorgarConsentimiento (OtorgarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
   rpc RevocarConsentimiento (RevocarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generador reproducible del esquema SQLite de SICAFIN (U-02 / SCRUM-156, ADR-038).
+"""Generador reproducible del esquema SQLite de SICAFIN.
 
 Solo usa biblioteca estandar de Python 3.13+.
 
@@ -464,7 +464,7 @@ def emitir_todo(
     semilla_sql = (dir_def / "semilla.sql").read_text(encoding="utf-8")
 
     if "'now'" in vistas_sql.lower() or "current_date" in vistas_sql.lower() or "current_timestamp" in vistas_sql.lower():
-        raise AssertionError("04_vistas.sql no puede contener 'now' ni CURRENT_* (ADR-036 / U-02 CA-4)")
+        raise AssertionError("04_vistas.sql no puede contener 'now' ni CURRENT_* (fecha operativa determinista)")
 
     validar_integridad_tablas_base(tablas_def)
     if ruta_xlsx.exists():
@@ -492,7 +492,7 @@ def emitir_todo(
     )
 
     manifiesto = {
-        "unidad": "U-02",
+        "esquema": "SICAFIN",
         "user_version": construir.USER_VERSION,
         "application_id": construir.APPLICATION_ID,
         "conteos": {
@@ -563,7 +563,7 @@ def _verificar_paridad_sqlite(db_a: pathlib.Path, db_b: pathlib.Path) -> None:
         tablas = [r[0] for r in cn_a.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()]
         for t in tablas:
             if t == "aud_bitacora_auditoria":
-                # Ignora fecha_hora_utc y cadena de hashes dependiente del timestamp (U-02 CA-1)
+                # Ignora fecha_hora_utc y cadena de hashes dependiente del timestamp de generacion
                 cols = "sesion_usuario_id, politica_retencion_id, tabla, registro_id, accion, valor_anterior, valor_nuevo"
                 fa = cn_a.execute(f"SELECT {cols} FROM {t} ORDER BY evento_id").fetchall()
                 fb = cn_b.execute(f"SELECT {cols} FROM {t} ORDER BY evento_id").fetchall()
@@ -614,7 +614,7 @@ def verificar_reproducibilidad(raiz: pathlib.Path) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     raiz = pathlib.Path(__file__).resolve().parents[2]
-    parser = argparse.ArgumentParser(description="Generador reproducible del esquema SQLite (U-02 / SCRUM-156).")
+    parser = argparse.ArgumentParser(description="Generador reproducible del esquema SQLite de SICAFIN.")
     parser.add_argument(
         "--verificar",
         action="store_true",

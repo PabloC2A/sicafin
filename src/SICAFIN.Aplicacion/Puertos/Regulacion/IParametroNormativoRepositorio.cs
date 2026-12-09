@@ -24,7 +24,7 @@ public sealed record ParametroConNormaRegistro(
 
 /// <summary>
 /// Puerto de persistencia para <see cref="ParametroNormativo"/> (<c>reg_parametro_normativo</c>)
-/// y <see cref="ValidacionJerarquica"/> (<c>reg_validacion_jerarquica</c>; <c>SCRUM-63</c>, <c>ADR-035</c>).
+/// y <see cref="ValidacionJerarquica"/> (<c>reg_validacion_jerarquica</c>).
 /// </summary>
 public interface IParametroNormativoRepositorio
 {
@@ -74,7 +74,7 @@ public interface IParametroNormativoRepositorio
 
     /// <summary>
     /// Registra en <c>aud_bitacora_auditoria</c> (manteniendo el encadenamiento SHA-256) una
-    /// validación jerárquica rechazada por contradecir una norma superior (<c>CA-2</c>, <c>CA-6</c>).
+    /// validación jerárquica rechazada por contradecir una norma superior.
     /// </summary>
     Task RegistrarValidacionContradictoriaEnBitacora(
         ITransaccionUnidadDeTrabajo transaccion,

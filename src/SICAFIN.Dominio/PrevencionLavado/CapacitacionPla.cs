@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.PrevencionLavado;
 
 /// <summary>
 /// Registro de asistencia a una capacitación de prevención (<c>pla_asistencia_capacitacion</c>;
-/// <c>SCRUM-112 / CU-D11.5</c>).
+/// ).
 /// </summary>
 public sealed class AsistenciaCapacitacion
 {
@@ -48,7 +48,7 @@ public sealed class AsistenciaCapacitacion
 
 /// <summary>
 /// Capacitación ejecutada dentro de un plan anual PLA (<c>pla_capacitacion_pla</c>;
-/// <c>SCRUM-112 / CU-D11.5</c>, <c>DEC-94</c>: constancia clase B sin bloqueos por horas).
+/// : constancia clase B sin bloqueos por horas).
 /// </summary>
 public sealed class CapacitacionPla
 {

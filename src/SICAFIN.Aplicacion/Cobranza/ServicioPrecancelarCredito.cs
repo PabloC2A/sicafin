@@ -27,7 +27,7 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.Cobranza;
 
-/// <summary>Consulta para simular una precancelación total o parcial sin penalidad (<c>SCRUM-95 / CU-D6.2</c>).</summary>
+/// <summary>Consulta para simular una precancelación total o parcial sin penalidad.</summary>
 public sealed record SimularPrecancelacionConsulta(
     Guid? CreditoId = null,
     string? NumeroOperacion = null,
@@ -35,7 +35,7 @@ public sealed record SimularPrecancelacionConsulta(
     long? MontoAbonoCapitalCentavos = null,
     string? Recalculo = null);
 
-/// <summary>Proyección libre de dominio de una cuota recalculada en precancelación (<c>SCRUM-95</c>).</summary>
+/// <summary>Proyección libre de dominio de una cuota recalculada en precancelación.</summary>
 public sealed record CuotaPrecancelacionDto(
     Guid CuotaId,
     int Numero,
@@ -44,7 +44,7 @@ public sealed record CuotaPrecancelacionDto(
     long InteresCentavos,
     string Estado);
 
-/// <summary>Resultado de simulación de precancelación sin penalidad (<c>SCRUM-95</c>).</summary>
+/// <summary>Resultado de simulación de precancelación sin penalidad.</summary>
 public sealed record SimulacionPrecancelacionDto(
     Guid CreditoId,
     string NumeroOperacion,
@@ -63,7 +63,7 @@ public sealed record SimulacionPrecancelacionDto(
     DateOnly NuevaFechaVencimiento,
     IReadOnlyList<CuotaPrecancelacionDto> CuotasRecalculadas);
 
-/// <summary>Comando idempotente para precancelar total o parcialmente un crédito (<c>SCRUM-95 / CU-D6.2</c>).</summary>
+/// <summary>Comando idempotente para precancelar total o parcialmente un crédito.</summary>
 public sealed record PrecancelarCreditoComando(
     Guid ComandoId,
     Guid? CreditoId = null,
@@ -79,14 +79,14 @@ public sealed record PrecancelarCreditoComando(
     DatosFormularioLicitudEntrada? FormularioLicitud = null,
     string? CodigoTipoTransaccion = null);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> de una precancelación (<c>SCRUM-95</c>).</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> de una precancelación.</summary>
 public sealed record ComprobantePrecancelacionDto(
     string NombreArchivo,
     string TipoContenido,
     byte[] Contenido,
     string HuellaSha256);
 
-/// <summary>Resultado confirmado de la precancelación o solicitud pendiente de doble firma (<c>SCRUM-95</c>).</summary>
+/// <summary>Resultado confirmado de la precancelación o solicitud pendiente de doble firma.</summary>
 public sealed record PrecancelacionCreditoDto(
     bool PendienteDobleFirma,
     Guid? SolicitudAprobacionId,
@@ -120,16 +120,16 @@ public sealed record PrecancelacionCreditoDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D6.2 Precancelar crédito</c> (<c>SD-D6.2</c>, <c>SCRUM-95</c>):
+/// Caso de uso Precancelar crédito:
 /// simula y ejecuta precancelación total o parcial sin penalidad (COMYF/JPRF), liquida capital,
 /// interés devengado al corte y mora pendiente, exige turno <c>ABIERTO</c> solo cuando hay efectivo
-/// (<c>R-01</c>), aplica control PLA (<c>SD-C2</c>) en efectivo y doble firma (<c>R-03</c>),
-/// contabiliza atómicamente con <see cref="Contabilizar"/> (<c>SD-C1</c>), recalcula tabla o cancela
-/// el crédito liberando garantías reales y bloqueos de ahorro asociados (<c>CA-1..CA-11</c>).
+/// (<c>R-01</c>), aplica control PLA en efectivo y doble firma (<c>R-03</c>),
+/// contabiliza atómicamente con <see cref="Contabilizar"/>, recalcula tabla o cancela
+/// el crédito liberando garantías reales y bloqueos de ahorro asociados.
 /// </summary>
 public sealed class ServicioPrecancelarCredito
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D6.2</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoPrecancelarCredito = "d6.precancelar_credito";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c> y <c>aud_solicitud_aprobacion</c>.</summary>
@@ -174,7 +174,7 @@ public sealed class ServicioPrecancelarCredito
     private readonly TimeProvider _reloj;
     private readonly IExportadorReporte? _exportadorReporte;
 
-    /// <summary>Inicializa el servicio transaccional de precancelación de crédito (<c>CU-D6.2</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de precancelación de crédito.</summary>
     public ServicioPrecancelarCredito(
         EjecutorComandoIdempotente ejecutor,
         IUnidadDeTrabajo unidadDeTrabajo,
@@ -235,7 +235,7 @@ public sealed class ServicioPrecancelarCredito
         _exportadorReporte = exportadorReporte;
     }
 
-    /// <summary>Simula la precancelación total o parcial mostrando el valor a pagar sin penalidad (<c>CU-D6.2</c> pasos 1-2).</summary>
+    /// <summary>Simula la precancelación total o parcial mostrando el valor a pagar sin penalidad (pasos 1-2).</summary>
     public async Task<RespuestaAplicacion<SimulacionPrecancelacionDto>> SimularPrecancelacion(
         SimularPrecancelacionConsulta consulta,
         CancellationToken ct = default)

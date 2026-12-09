@@ -10,7 +10,7 @@ using SICAFIN.Dominio.Regulacion;
 
 namespace SICAFIN.Aplicacion.ProcesosProgramados;
 
-/// <summary>Comando para evaluar las reglas de cumplimiento normativo vigentes (<c>CU-D15.6</c>, <c>SCRUM-117</c>).</summary>
+/// <summary>Comando para evaluar las reglas de cumplimiento normativo vigentes.</summary>
 public sealed record EvaluarReglasDeCumplimientoComando(
     Guid ComandoId,
     DateOnly FechaCorte,
@@ -18,7 +18,7 @@ public sealed record EvaluarReglasDeCumplimientoComando(
     Guid? ResponsableAlertaId = null,
     IReadOnlyDictionary<string, long>? ValoresMedidos = null);
 
-/// <summary>Detalle individual de una regla de cumplimiento evaluada (<c>SCRUM-117</c>).</summary>
+/// <summary>Detalle individual de una regla de cumplimiento evaluada.</summary>
 public sealed record EvaluacionReglaResultadoDto(
     Guid EvaluacionId,
     Guid ReglaId,
@@ -28,7 +28,7 @@ public sealed record EvaluacionReglaResultadoDto(
     string Resultado,
     Guid? AlertaCumplimientoId);
 
-/// <summary>Resumen consolidado de la evaluación mensual de reglas de cumplimiento (<c>CU-D15.6</c>, <c>SCRUM-117</c>).</summary>
+/// <summary>Resumen consolidado de la evaluación mensual de reglas de cumplimiento.</summary>
 public sealed record EvaluarReglasDeCumplimientoDto(
     DateOnly FechaCorte,
     int ReglasEvaluadas,
@@ -38,7 +38,7 @@ public sealed record EvaluarReglasDeCumplimientoDto(
     IReadOnlyList<EvaluacionReglaResultadoDto> Detalle);
 
 /// <summary>
-/// Caso de uso <c>CU-D15.6 Evaluar reglas de cumplimiento</c> (<c>SCRUM-117</c>, <c>ES-19</c>):
+/// Caso de uso Evaluar reglas de cumplimiento:
 /// evalúa cada regla vigente del grupo actual contra el valor vigente de su parámetro normativo,
 /// registra evaluaciones inmutables en <c>reg_evaluacion_cumplimiento</c> y abre alertas en
 /// <c>reg_alerta_cumplimiento</c> para el representante legal cuando existe incumplimiento.
@@ -52,7 +52,7 @@ public sealed class ServicioEvaluarReglasDeCumplimiento(
     IAlertaCumplimientoRepositorio alertasCumplimiento,
     TimeProvider reloj)
 {
-    /// <summary>Permiso funcional asignado a <c>CU-D15.6</c>.</summary>
+    /// <summary>Permiso funcional requerido para evaluar reglas de cumplimiento.</summary>
     public const string PermisoEvaluarReglas = "d15.evaluar_reglas_de_cumplimiento";
 
     private const string Operacion = "D15.EvaluarReglasDeCumplimiento";

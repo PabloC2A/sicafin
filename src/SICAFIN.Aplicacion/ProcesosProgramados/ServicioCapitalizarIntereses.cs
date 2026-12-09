@@ -14,15 +14,15 @@ using SICAFIN.Dominio.Regulacion;
 
 namespace SICAFIN.Aplicacion.ProcesosProgramados;
 
-/// <summary>Comando para capitalizar intereses de ahorro al cierre de mes (<c>CU-D15.2</c>, <c>SCRUM-60</c>).</summary>
+/// <summary>Comando para capitalizar intereses de ahorro al cierre de mes.</summary>
 public sealed record CapitalizarInteresesComando(
     Guid ComandoId,
     DateOnly FechaCierreMes);
 
-/// <summary>Error aislado de una cuenta durante la capitalización (<c>SCRUM-60</c> CA-3, RNF-13).</summary>
+/// <summary>Error aislado de una cuenta durante la capitalización.</summary>
 public sealed record ErrorCapitalizacionCuentaDto(Guid CuentaAhorroId, string Codigo, string Mensaje);
 
-/// <summary>Resultado consolidado de la capitalización mensual (<c>CU-D15.2</c>, <c>SCRUM-60</c>).</summary>
+/// <summary>Resultado consolidado de la capitalización mensual.</summary>
 public sealed record CapitalizarInteresesDto(
     string Periodo,
     DateOnly FechaCierreMes,
@@ -33,10 +33,10 @@ public sealed record CapitalizarInteresesDto(
     IReadOnlyList<ErrorCapitalizacionCuentaDto> Errores);
 
 /// <summary>
-/// Caso de uso <c>CU-D15.2 Capitalizar intereses</c> (<c>SCRUM-60</c>, <c>SD-C1</c>, <c>DEC-75</c>):
+/// Caso de uso Capitalizar intereses:
 /// suma los devengos diarios del mes, redondea al centavo, contabiliza atómicamente cada capitalización
-/// (<c>tes_transaccion</c> + <c>con_asiento_contable</c>), aplica la excepción <c>DEC-75</c> para tope RESU
-/// (registra el interés debido y genera alerta) y aísla errores por cuenta (<c>RNF-13</c>).
+/// (<c>tes_transaccion</c> + <c>con_asiento_contable</c>), aplica la excepción para tope RESU
+/// (registra el interés debido y genera alerta) y aísla errores por cuenta.
 /// </summary>
 public sealed class ServicioCapitalizarIntereses(
     EjecutorComandoIdempotente ejecutor,
@@ -188,7 +188,7 @@ public sealed class ServicioCapitalizarIntereses(
             capitalizadas++;
             totalCentavos += interes.Centavos;
 
-            // CA-2 / DEC-75: excepción al tope RESU — registra el interés debido y genera alerta
+            // excepción al tope RESU — registra el interés debido y genera alerta
             if (umbralResu is { } umbral)
             {
                 var saldoNuevo = cuenta.SaldoContableCentavos + interes.Centavos;
@@ -207,7 +207,7 @@ public sealed class ServicioCapitalizarIntereses(
                             contabRes.Valor.TransaccionId,
                             comando.FechaCierreMes,
                             interes,
-                            $"Excepción DEC-75: capitalización {periodo} llevó el saldo a USD {Dinero.DeCentavos(saldoNuevo)} (>= RESU USD {umbral}); requiere gestión humana con el socio.",
+                            $"Alerta normativa de capitalización: el período {periodo} llevó el saldo a USD {Dinero.DeCentavos(saldoNuevo)} (>= umbral RESU USD {umbral}); requiere gestión humana con el socio.",
                             ofId);
                         if (alertaRes.EsExito)
                         {

@@ -9,7 +9,7 @@ namespace SICAFIN.Aplicacion.Puertos.Cobranza;
 /// <summary>
 /// Puerto de persistencia transaccional para garantías reales, cobertura sobre créditos y garantes personales
 /// (<c>cre_garantia_real</c>, <c>cre_credito_garantia</c>, <c>cre_garante_credito</c>, <c>aho_bloqueo_ahorro</c>;
-/// <c>SCRUM-71 / CU-D6.5</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface IGarantiaCreditoRepositorio
 {

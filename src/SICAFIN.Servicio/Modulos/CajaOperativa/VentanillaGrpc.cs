@@ -10,7 +10,7 @@ using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.CajaOperativa;
 
-/// <summary>Adaptador gRPC de los casos de uso de ventanilla (<c>SCRUM-45</c>, <c>SCRUM-46</c>, <c>SCRUM-47</c>, <c>SCRUM-48</c>, <c>SCRUM-49</c>, <c>SCRUM-56</c>, <c>SCRUM-74</c>).</summary>
+/// <summary>Adaptador gRPC de los casos de uso de ventanilla.</summary>
 public sealed class VentanillaGrpc(
     ServicioAbrirTurno servicio,
     ServicioCerrarTurnoConArqueo? cierreTurno = null,

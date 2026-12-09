@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 
 /// <summary>
 /// Repositorio Dapper de soporte para la verificación de límites normativos y el registro de alertas
-/// PLA por rechazo de tope RESU (<c>SCRUM-85</c>, <c>ADR-035</c>).
+/// PLA por rechazo de tope RESU.
 /// </summary>
 public sealed class LimitesNormativosRepositorio : ILimitesNormativosRepositorio
 {

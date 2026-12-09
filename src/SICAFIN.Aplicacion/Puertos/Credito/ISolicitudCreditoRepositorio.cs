@@ -6,7 +6,7 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.Puertos.Credito;
 
-/// <summary>Datos del socio y su persona necesarios para validar una nueva solicitud de crédito (<c>SCRUM-67</c>).</summary>
+/// <summary>Datos del socio y su persona necesarios para validar una nueva solicitud de crédito.</summary>
 public sealed record DatosSocioParaSolicitud(
     Guid SocioId,
     string EstadoSocio,
@@ -16,7 +16,7 @@ public sealed record DatosSocioParaSolicitud(
     Dinero IngresoMensual,
     bool EsDignatarioVigente);
 
-/// <summary>Resumen de la cartera crediticia vigente de un socio (<c>SCRUM-67</c>).</summary>
+/// <summary>Resumen de la cartera crediticia vigente de un socio.</summary>
 public sealed record ResumenCarteraSocio(
     Dinero SaldoCapitalVigente,
     int CantidadCreditosVigentes);
@@ -24,7 +24,7 @@ public sealed record ResumenCarteraSocio(
 /// <summary>
 /// Puerto de lectura y escritura de solicitudes de crédito y su catálogo de requisitos
 /// (<c>cre_solicitud_credito</c>, <c>cre_producto_credito</c>, <c>cre_requisito_documental</c>;
-/// <c>SCRUM-67</c>, <c>SCRUM-68</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface ISolicitudCreditoRepositorio
 {
@@ -34,7 +34,7 @@ public interface ISolicitudCreditoRepositorio
         Guid solicitudId,
         CancellationToken ct = default);
 
-    /// <summary>Inserta una nueva solicitud de crédito en <c>cre_solicitud_credito</c> (<c>SCRUM-67</c>).</summary>
+    /// <summary>Inserta una nueva solicitud de crédito en <c>cre_solicitud_credito</c>.</summary>
     Task Insertar(
         ITransaccionUnidadDeTrabajo transaccion,
         SolicitudCredito solicitud,
@@ -82,14 +82,14 @@ public interface ISolicitudCreditoRepositorio
         Guid requisitoDocumentalId,
         CancellationToken ct = default);
 
-    /// <summary>Actualiza exclusivamente el estado de la solicitud en <c>cre_solicitud_credito</c> (<c>SCRUM-69</c>).</summary>
+    /// <summary>Actualiza exclusivamente el estado de la solicitud en <c>cre_solicitud_credito</c>.</summary>
     Task ActualizarEstado(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid solicitudId,
         EstadoSolicitudCredito nuevoEstado,
         CancellationToken ct = default);
 
-    /// <summary>Actualiza la resolución adoptada y el estado final de la solicitud en <c>cre_solicitud_credito</c> (<c>SCRUM-70</c>).</summary>
+    /// <summary>Actualiza la resolución adoptada y el estado final de la solicitud en <c>cre_solicitud_credito</c>.</summary>
     Task ActualizarResolucionYEstado(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid solicitudId,

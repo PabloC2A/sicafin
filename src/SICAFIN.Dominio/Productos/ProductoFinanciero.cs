@@ -12,7 +12,7 @@ public enum TipoProductoFinanciero
     Credito,
 }
 
-/// <summary>Estados de ciclo de vida del producto financiero según la máquina de estados <c>ES-14</c>.</summary>
+/// <summary>Estados de ciclo de vida del producto financiero según la máquina de estados.</summary>
 public enum EstadoProductoFinanciero
 {
     EnEvaluacion,
@@ -169,8 +169,8 @@ public sealed record EvaluacionRiesgoProducto
 
 /// <summary>
 /// Raíz de agregado de producto financiero (<c>cmp_producto_financiero</c>) que controla el ciclo
-/// de vida <c>ES-14</c>, la evaluación previa de riesgo (<c>CA-3</c>) y la unicidad del producto
-/// de ahorro activo en V1 (<c>CA-9</c>, <c>DEC-99</c>).
+/// de vida, la evaluación previa de riesgo y la unicidad del producto
+/// de ahorro activo en V1.
 /// </summary>
 public sealed class ProductoFinanciero
 {
@@ -343,9 +343,9 @@ public sealed class ProductoFinanciero
     }
 
     /// <summary>
-    /// Activa el producto desde <c>EN_EVALUACION</c> o <c>SUSPENDIDO</c> (<c>ES-14</c>) verificando
-    /// vigencia en la fecha operativa (<c>CA-1</c>), evaluación de riesgo previa o coetánea (<c>CA-3</c>)
-    /// y unicidad de ahorro activo (<c>CA-9</c>).
+    /// Activa el producto desde <c>EN_EVALUACION</c> o <c>SUSPENDIDO</c> verificando
+    /// vigencia en la fecha operativa, evaluación de riesgo previa o coetánea
+    /// y unicidad de ahorro activo.
     /// </summary>
     public Resultado Activar(
         bool existeOtroProductoAhorroActivo,
@@ -402,7 +402,7 @@ public sealed class ProductoFinanciero
         return Resultado.Exito();
     }
 
-    /// <summary>Suspende un producto <c>ACTIVO</c> (<c>CA-2</c>, <c>ES-14</c>).</summary>
+    /// <summary>Suspende un producto <c>ACTIVO</c>.</summary>
     public Resultado Suspender(Guid resolucionId)
     {
         if (resolucionId == Guid.Empty)
@@ -421,7 +421,7 @@ public sealed class ProductoFinanciero
         return Resultado.Exito();
     }
 
-    /// <summary>Retira definitivamente un producto <c>ACTIVO</c> o <c>SUSPENDIDO</c> (<c>CA-4</c>, <c>ES-14</c>, <c>ADR-036</c>).</summary>
+    /// <summary>Retira definitivamente un producto <c>ACTIVO</c> o <c>SUSPENDIDO</c>.</summary>
     public Resultado Retirar(Guid resolucionId, DateOnly fechaRetiro, DateOnly fechaOperativa)
     {
         if (resolucionId == Guid.Empty)
@@ -456,7 +456,7 @@ public sealed class ProductoFinanciero
         if (fechaRetiro < fechaOperativa)
         {
             return Error.Funcional("E-AHO-FECHA-INVALIDA",
-                "La fecha de retiro no puede ser anterior a la fecha operativa abierta (ADR-036).");
+                "La fecha de retiro no puede ser anterior a la fecha operativa abierta.");
         }
 
         Estado = EstadoProductoFinanciero.Retirado;

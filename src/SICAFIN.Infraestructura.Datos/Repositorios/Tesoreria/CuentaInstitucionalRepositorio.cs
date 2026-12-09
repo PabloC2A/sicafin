@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Tesoreria;
 /// <summary>
 /// Repositorio Dapper de <see cref="CuentaInstitucional"/>, <see cref="MovimientoBancario"/> y
 /// <see cref="ConciliacionBancaria"/> (<c>tes_cuenta_institucional</c>, <c>tes_movimiento_bancario</c>,
-/// <c>tes_conciliacion_bancaria</c>; <c>SCRUM-98</c>, <c>ADR-035</c>).
+/// <c>tes_conciliacion_bancaria</c>).
 /// </summary>
 public sealed class CuentaInstitucionalRepositorio : ICuentaInstitucionalRepositorio
 {

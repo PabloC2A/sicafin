@@ -5,7 +5,7 @@ namespace SICAFIN.Servicio.Host;
 
 /// <summary>
 /// Descubrimiento y registro automático de módulos <see cref="IModuloServicio"/> en el host gRPC
-/// (U-01 CA-11).
+///
 /// </summary>
 public static class RegistroServicios
 {

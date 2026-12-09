@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.Socios;
 
-/// <summary>Estados permitidos por <c>per_cargo_socio.estado</c> (<c>ES-20</c>).</summary>
+/// <summary>Estados permitidos por <c>per_cargo_socio.estado</c>.</summary>
 public enum EstadoCargoSocio
 {
     /// <summary>Cargo pendiente de pago total o parcial.</summary>
@@ -16,7 +16,7 @@ public enum EstadoCargoSocio
     Condonado,
 }
 
-/// <summary>Causales estatutarias válidas para imponer una multa a un socio (<c>CU-D4.4</c>).</summary>
+/// <summary>Causales estatutarias válidas para imponer una multa a un socio.</summary>
 public enum CausalMultaSocio
 {
     /// <summary>Inasistencia injustificada a sesión convocada del órgano.</summary>
@@ -27,7 +27,7 @@ public enum CausalMultaSocio
 }
 
 /// <summary>
-/// Cargo asignado a un socio (<c>per_cargo_socio</c>; <c>ES-20</c>, <c>SCRUM-43 / CU-D4.3 CA-5</c>, <c>DEC-101</c>).
+/// Cargo asignado a un socio (<c>per_cargo_socio</c>).
 /// </summary>
 public sealed class CargoSocio
 {
@@ -74,16 +74,16 @@ public sealed class CargoSocio
     /// <summary>Monto recaudado hasta el momento en centavos.</summary>
     public long Pagado { get; }
 
-    /// <summary>Estado vigente del cargo según <c>ES-20</c>.</summary>
+    /// <summary>Estado vigente del cargo del socio.</summary>
     public EstadoCargoSocio Estado { get; }
 
-    /// <summary>Resolución del órgano que condonó el cargo (<c>per_cargo_socio.resolucion_condonacion_id</c>, <c>DEC-101</c>).</summary>
+    /// <summary>Resolución del órgano que condonó el cargo (<c>per_cargo_socio.resolucion_condonacion_id</c>).</summary>
     public Guid? ResolucionCondonacionId { get; }
 
     /// <summary>Saldo pendiente por recaudar en centavos (<c>Valor - Pagado</c>).</summary>
     public Dinero SaldoPendiente => Dinero.DeCentavos(Math.Max(0L, Valor - Pagado));
 
-    /// <summary>Crea un cargo pendiente por multa estatutaria asignado a un socio (<c>ES-20</c>, <c>CU-D4.4</c>).</summary>
+    /// <summary>Crea un cargo pendiente por multa estatutaria asignado a un socio.</summary>
     public static Resultado<CargoSocio> CrearParaMulta(
         Guid cargoSocioId,
         Guid socioId,
@@ -194,8 +194,8 @@ public sealed class CargoSocio
     }
 
     /// <summary>
-    /// Condona un cargo pendiente conforme a <c>ES-20</c> (<c>PENDIENTE → CONDONADO</c>) y
-    /// vincula <see cref="ResolucionCondonacionId"/> (<c>DEC-101</c>), rechazando cargos ya pagados,
+    /// Condona un cargo pendiente conforme a (<c>PENDIENTE → CONDONADO</c>) y
+    /// vincula <see cref="ResolucionCondonacionId"/>, rechazando cargos ya pagados,
     /// ya condonados o totalmente cubiertos.
     /// </summary>
     public Resultado<CargoSocio> Condonar(Guid resolucionId)
@@ -241,8 +241,8 @@ public sealed class CargoSocio
     }
 
     /// <summary>
-    /// Aplica un cobro total o parcial en centavos al cargo del socio conforme a <c>ES-20</c>
-    /// (<c>CU-D1.5</c>): cuando el valor recaudado acumulado cubre <see cref="Valor"/>, el cargo
+    /// Aplica un cobro total o parcial en centavos al cargo del socio conforme a
+    /// : cuando el valor recaudado acumulado cubre <see cref="Valor"/>, el cargo
     /// transiciona a <see cref="EstadoCargoSocio.Pagado"/>; si es parcial, permanece
     /// <see cref="EstadoCargoSocio.Pendiente"/> por la diferencia (<see cref="SaldoPendiente"/>).
     /// </summary>

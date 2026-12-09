@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para la tabla <c>tes_tipo_transaccion</c>
-/// (<c>SCRUM-35</c>, <c>ADR-035</c>).
+///
 /// </summary>
 public sealed class TipoTransaccionRepositorio : ITipoTransaccionRepositorio
 {

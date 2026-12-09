@@ -11,7 +11,7 @@ namespace SICAFIN.Servicio.Modulos.Comun;
 
 /// <summary>
 /// Implementación gRPC de <see cref="ServicioReportes"/> para vista previa tabular y exportación
-/// documental por server-streaming en fragmentos de 64 KB (<c>SCRUM-147</c>).
+/// documental por server-streaming en fragmentos de 64 KB.
 /// </summary>
 public sealed class ReportesGrpc(
     PresentarReporte presentar,

@@ -16,7 +16,7 @@ using SICAFIN.Dominio.Regulacion;
 
 namespace SICAFIN.Aplicacion.ControlAcceso;
 
-/// <summary>Valor externo de entrada para cargar en un catálogo oficial (SCRUM-36).</summary>
+/// <summary>Valor externo de entrada para cargar en un catálogo oficial.</summary>
 public sealed record ValorCatalogoEntrada(
     string Codigo,
     string Descripcion,
@@ -31,7 +31,7 @@ public sealed record HomologacionCodigoEntrada(
     DateOnly VigenteDesde,
     DateOnly? VigenteHasta = null);
 
-/// <summary>Comando transaccional para cargar un catálogo externo, su ente si es nuevo y sus homologaciones (CA-1, CA-3, CA-4).</summary>
+/// <summary>Comando transaccional para cargar un catálogo externo, su ente si es nuevo y sus homologaciones.</summary>
 public sealed record CargarCatalogoComando(
     Guid ComandoId,
     string EnteCodigo,
@@ -46,13 +46,13 @@ public sealed record CargarCatalogoComando(
     string? ValorVerificacion = null,
     DateOnly? FechaVerificacion = null);
 
-/// <summary>Datos para registrar un nivel de la jerarquía normativa (<c>reg_jerarquia_normativa</c>; Flujo 1a CA-2).</summary>
+/// <summary>Datos para registrar un nivel de la jerarquía normativa (<c>reg_jerarquia_normativa</c>; Flujo 1a).</summary>
 public sealed record DatosJerarquiaNormativaSolicitud(
     int Nivel,
     string Nombre,
     string Ejemplo);
 
-/// <summary>Datos para registrar una política de retención documental (<c>aud_politica_retencion</c>; Flujo 1a CA-2).</summary>
+/// <summary>Datos para registrar una política de retención documental (<c>aud_politica_retencion</c>; Flujo 1a).</summary>
 public sealed record DatosPoliticaRetencionSolicitud(
     string TipoRegistro,
     string Soporte,
@@ -60,7 +60,7 @@ public sealed record DatosPoliticaRetencionSolicitud(
     int Anios,
     Guid ArticuloId);
 
-/// <summary>Comando para registrar un nivel normativo o política de retención documental (Flujo 1a CA-2, CA-4).</summary>
+/// <summary>Comando para registrar un nivel normativo o política de retención documental (Flujo 1a).</summary>
 public sealed record RegistrarTablaComando(
     Guid ComandoId,
     string TipoTabla,
@@ -129,7 +129,7 @@ public sealed record ResultadoCargaCatalogoDto(
     CatalogoExternoDto Catalogo,
     string? CodigoVerificado);
 
-/// <summary>Resultado consolidado del registro de tabla normativa o de retención (Flujo 1a CA-2).</summary>
+/// <summary>Resultado consolidado del registro de tabla normativa o de retención (Flujo 1a).</summary>
 public sealed record ResultadoTablaReferenciaDto(
     string TipoTabla,
     JerarquiaNormativaDto? Jerarquia,
@@ -151,7 +151,7 @@ public sealed record ListadoCatalogosExternosDto(
     IReadOnlyList<JerarquiaNormativaDto> Jerarquias,
     IReadOnlyList<PoliticaRetencionDto> PoliticasRetencion);
 
-/// <summary>Respuesta libre de dominio para adaptadores de transporte de catálogos externos (ADR-034).</summary>
+/// <summary>Respuesta libre de dominio para adaptadores de transporte de catálogos externos.</summary>
 public sealed record RespuestaServicioCatalogos<T>(
     bool Exito,
     T? Datos,
@@ -160,13 +160,13 @@ public sealed record RespuestaServicioCatalogos<T>(
     bool EsErrorTecnico);
 
 /// <summary>
-/// Caso de uso <c>CU-D13.5 Mantener catálogos externos</c> (<c>SD-D13.5</c>, <c>SCRUM-36</c>):
+/// Caso de uso Mantener catálogos externos:
 /// carga catálogos oficiales de entes reguladores (SEPS, BCE, UAFE, etc.), homologaciones con vigencia,
 /// tablas de jerarquía normativa / retención documental y traducción vigente a la fecha del hecho.
 /// </summary>
 public sealed class ServicioMantenerCatalogosExternos
 {
-    /// <summary>Permiso funcional asignado a la operación en la especificación de SCRUM-36.</summary>
+    /// <summary>Permiso funcional asignado a la operación en la especificación.</summary>
     public const string PermisoMantenerCatalogosExternos = "d13.mantener_catalogos_externos";
 
     public const string TipoTablaJerarquia = "JERARQUIA_NORMATIVA";
@@ -245,7 +245,7 @@ public sealed class ServicioMantenerCatalogosExternos
 
     /// <summary>
     /// Carga un catálogo externo oficial, registra el ente si es nuevo, persiste valores y
-    /// homologaciones y verifica la traducción si se solicita (<c>cargarCatalogo</c>; CA-1, CA-3..CA-5).
+    /// homologaciones y verifica la traducción si se solicita (<c>cargarCatalogo</c>).
     /// </summary>
     public async Task<Resultado<ResultadoCargaCatalogoDto>> CargarCatalogo(
         CargarCatalogoComando comando,
@@ -332,7 +332,7 @@ public sealed class ServicioMantenerCatalogosExternos
 
     /// <summary>
     /// Registra un nivel de jerarquía normativa o una política de retención documental
-    /// (<c>registrarTabla</c>; Flujo 1a CA-2, CA-4, CA-5).
+    /// (<c>registrarTabla</c>; Flujo 1a).
     /// </summary>
     public async Task<Resultado<ResultadoTablaReferenciaDto>> RegistrarTabla(
         RegistrarTablaComando comando,
@@ -434,7 +434,7 @@ public sealed class ServicioMantenerCatalogosExternos
 
     /// <summary>
     /// Traduce un código interno al valor externo vigente a la fecha del hecho evaluada
-    /// (<c>CatalogoExterno.traducir</c>; regla N-06 / CA-1, CA-3).
+    /// (<c>CatalogoExterno.traducir</c>; regla N-06).
     /// </summary>
     public async Task<Resultado<ResultadoTraduccionCodigoDto>> Traducir(
         TraducirCodigoConsulta consulta,

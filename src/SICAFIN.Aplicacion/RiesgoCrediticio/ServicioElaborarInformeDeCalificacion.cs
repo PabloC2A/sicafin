@@ -11,14 +11,14 @@ using SICAFIN.Dominio.RiesgoCrediticio;
 
 namespace SICAFIN.Aplicacion.RiesgoCrediticio;
 
-/// <summary>Comando idempotente para elaborar el informe trimestral de calificación (<c>SCRUM-100 / CU-D7.3</c>).</summary>
+/// <summary>Comando idempotente para elaborar el informe trimestral de calificación.</summary>
 public sealed record ElaborarInformeCalificacionComando(
     Guid ComandoId,
     DateOnly FechaCorte,
     bool GenerarAsientoAjuste = true,
     string? GlosaAjuste = null);
 
-/// <summary>Comando idempotente para aprobar un informe de calificación (<c>SCRUM-100 / CU-D7.3</c>).</summary>
+/// <summary>Comando idempotente para aprobar un informe de calificación.</summary>
 public sealed record AprobarInformeCalificacionComando(
     Guid ComandoId,
     Guid InformeCalificacionId,
@@ -29,7 +29,7 @@ public sealed record AprobarInformeCalificacionComando(
     string Recomendaciones,
     Guid? AsientoId = null);
 
-/// <summary>Comando idempotente para registrar la presentación ante la SEPS (<c>SCRUM-100 / CU-D7.3</c>).</summary>
+/// <summary>Comando idempotente para registrar la presentación ante la SEPS.</summary>
 public sealed record PresentarInformeCalificacionComando(
     Guid ComandoId,
     Guid InformeCalificacionId,
@@ -68,7 +68,7 @@ public sealed record InformeCalificacionDto(
     string Huella);
 
 /// <summary>
-/// Caso de uso <c>CU-D7.3 Elaborar informe de calificación</c> (<c>SCRUM-100</c>, <c>ES-15</c>):
+/// Caso de uso Elaborar informe de calificación:
 /// consolida los cortes de cartera y otros activos de riesgo, genera el asiento de ajuste cuando algún
 /// renglón no cubre el 100 % de su provisión mínima (sin compensar bandas), registra la aprobación de los
 /// órganos directivo y de control con la firma del representante legal y marca su presentación ante la SEPS.

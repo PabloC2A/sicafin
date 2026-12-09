@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.ControlAcceso;
 
-/// <summary>Solicitud de segunda persona; resolverla nunca ejecuta la intención financiera (SCRUM-50).</summary>
+/// <summary>Solicitud de segunda persona; resolverla nunca ejecuta la intención financiera.</summary>
 public sealed record SolicitudAprobacion(
     Guid SolicitudId,
     Guid SolicitanteId,

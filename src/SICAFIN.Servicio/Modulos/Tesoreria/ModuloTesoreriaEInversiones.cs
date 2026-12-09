@@ -11,7 +11,7 @@ namespace SICAFIN.Servicio.Modulos.Tesoreria;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para D9 Tesorería e inversiones
-/// (<c>SCRUM-98 / CU-D9.1</c>; descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// (descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloTesoreriaEInversiones : IModuloServicio
 {

@@ -39,7 +39,7 @@ public enum ResultadoSolicitudDerecho
     Negada,
 }
 
-/// <summary>Formatos estructurados soportados para la exportación de portabilidad (LOPDP Art. 17, CA-6).</summary>
+/// <summary>Formatos estructurados soportados para la exportación de portabilidad (LOPDP Art. 17).</summary>
 public enum FormatoExportacionPortabilidad
 {
     /// <summary>Archivo de valores separados por coma (RFC 4180, UTF-8).</summary>
@@ -51,7 +51,7 @@ public enum FormatoExportacionPortabilidad
 
 /// <summary>
 /// Raíz de agregado de la solicitud de ejercicio de derechos del titular LOPDP
-/// (<c>aud_solicitud_derecho_datos</c>; <c>CU-D13.7</c>, <c>SCRUM-110</c>).
+/// (<c>aud_solicitud_derecho_datos</c>).
 /// </summary>
 public sealed class SolicitudDerechoDatos
 {
@@ -112,7 +112,7 @@ public sealed class SolicitudDerechoDatos
     /// <summary>Indica si la solicitud ya recibió respuesta definitiva.</summary>
     public bool EstaRespondida => RespondidaUtc.HasValue;
 
-    /// <summary>Indica el código del parámetro normativo aplicable según el derecho solicitado (CA-2).</summary>
+    /// <summary>Indica el código del parámetro normativo aplicable según el derecho solicitado.</summary>
     public static string ObtenerCodigoParametroPlazo(DerechoTitular derecho) =>
         derecho == DerechoTitular.Suspension
             ? CodigoParametroPlazoSuspension
@@ -200,7 +200,7 @@ public sealed class SolicitudDerechoDatos
     /// <summary>
     /// Calcula la fecha límite legal a partir de la fecha de recepción, el valor y unidad del parámetro
     /// vigente en <c>reg_parametro_normativo</c> (<c>DIAS</c> calendario o <c>DIAS_TERMINO</c> hábiles
-    /// excluyendo fines de semana y feriados vigentes; CA-2).
+    /// excluyendo fines de semana y feriados vigentes).
     /// </summary>
     public static Resultado<DateOnly> CalcularFechaLimite(
         DateOnly fechaRecepcion,
@@ -277,7 +277,7 @@ public sealed class SolicitudDerechoDatos
     /// <summary>
     /// Documenta la respuesta de la solicitud verificando que no haya sido respondida antes y
     /// exigiendo el sustento de conservación documental cuando el derecho implica supresión, oposición
-    /// o suspensión y subsisten plazos legales de conservación (RGLOPDP Art. 9, SEPS-2025-0174 Art. 53; CA-3).
+    /// o suspensión y subsisten plazos legales de conservación (RGLOPDP Art. 9, SEPS-2025-0174 Art. 53).
     /// </summary>
     public Resultado Responder(
         DateTimeOffset respondidaUtc,
@@ -343,7 +343,7 @@ public sealed class SolicitudDerechoDatos
 
     /// <summary>
     /// Valida las precondiciones normativas para ejecutar la exportación estructurada de portabilidad
-    /// (LOPDP Arts. 17 y 18, SPDP-SPD-2025-0030-R Art. 22; CA-6).
+    /// (LOPDP Arts. 17 y 18, SPDP-SPD-2025-0030-R Art. 22).
     /// </summary>
     public Resultado ValidarPortabilidad(
         bool titularAcreditado,

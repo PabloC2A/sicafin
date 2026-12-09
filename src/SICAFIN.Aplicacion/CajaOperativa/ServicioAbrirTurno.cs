@@ -25,7 +25,7 @@ public sealed record TurnoAbiertoDto(
     long SaldoSistemaCentavos,
     string Estado);
 
-/// <summary>Abre un turno para el cajero autorizado en una sola unidad de trabajo (SCRUM-45).</summary>
+/// <summary>Abre un turno para el cajero autorizado en una sola unidad de trabajo.</summary>
 public sealed class ServicioAbrirTurno(
     EjecutorComandoIdempotente ejecutor,
     ICajaRepositorio cajas,

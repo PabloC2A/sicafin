@@ -48,7 +48,7 @@ public sealed class TurnoCaja
         EstadoTurno estado) =>
         new(turnoId, cajaId, cajeroId, fecha, saldoInicial, saldoSistema, estado);
 
-    /// <summary>Registra un movimiento de efectivo en el turno abierto actualizando su saldo de sistema (<c>CU-D1.2</c>, <c>ES-06</c>).</summary>
+    /// <summary>Registra un movimiento de efectivo en el turno abierto actualizando su saldo de sistema.</summary>
     public Resultado Registrar(Dinero monto, bool esIngreso = true)
     {
         if (Estado != EstadoTurno.Abierto)
@@ -87,7 +87,7 @@ public sealed class TurnoCaja
         return Resultado.Exito();
     }
 
-    /// <summary>Cierra el turno únicamente con un arqueo cerrado y su acta firmada adjunta (<c>SCRUM-48</c>, <c>ES-06</c>).</summary>
+    /// <summary>Cierra el turno únicamente con un arqueo cerrado y su acta firmada adjunta.</summary>
     public Resultado Cerrar(ArqueoCaja arqueo)
     {
         ArgumentNullException.ThrowIfNull(arqueo);

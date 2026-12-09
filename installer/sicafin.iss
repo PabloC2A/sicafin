@@ -1,6 +1,6 @@
 ; ============================================================================
 ; SICAFIN · Instalador Oficial Windows x64 (Inno Setup 6.x)
-; Cumple ADR-031 (datos locales protegidos), ADR-032 (TLS LAN) y DEC-88 (avisos)
+; Datos locales protegidos en %ProgramData%\SICAFIN, transporte TLS LAN y avisos legales
 ; Compilación: ISCC.exe /DAppVersion=1.0.0 /DDirServicio=..\dist\servicio-win-x64
 ;                       /DDirEscritorio=..\dist\escritorio-win-x64 installer\sicafin.iss
 ; ============================================================================
@@ -110,4 +110,4 @@ Filename: "{sys}\sc.exe"; Parameters: "delete {#ServiceName}"; Components: servi
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SICAFIN gRPC TLS 5443"""; Components: servidor; Flags: runhidden
 
 [Messages]
-FinishedLabel=La instalación de [name] ha finalizado.%n%nRecuerde: la base de datos y los respaldos cifrados se conservan en %ProgramData%\SICAFIN y requieren inicialización de certificado TLS de CA interna y custodia DPAPI (ADR-031/ADR-032) antes de iniciar el servicio.
+FinishedLabel=La instalación de [name] ha finalizado.%n%nRecuerde: la base de datos y los respaldos cifrados se conservan en %ProgramData%\SICAFIN y requieren inicialización del certificado TLS de la CA interna y custodia DPAPI antes de iniciar el servicio.

@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Tesoreria;
 
 /// <summary>
 /// Repositorio Dapper de <see cref="EntidadSfn"/> sobre <c>tes_entidad_sfn</c>
-/// (<c>SCRUM-98</c>, <c>ADR-035</c>).
+///
 /// </summary>
 public sealed class EntidadSfnRepositorio : IEntidadSfnRepositorio
 {

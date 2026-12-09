@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.AuditoriaInterna";
 
 import "Comun/comun.proto";
 
-// Solicitud para registrar un auditor nuevo o actualizar su calificación SEPS (SCRUM-119 CA-2).
+// Solicitud para registrar un auditor nuevo o actualizar su calificación SEPS.
 message RegistrarOActualizarAuditorSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string persona_id = 2;
@@ -31,7 +31,7 @@ message RegistrarOActualizarAuditorRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para planificar y abrir una auditoría de período (SCRUM-119 CA-1/CA-2/CA-3).
+// Solicitud para planificar y abrir una auditoría de período.
 message AbrirAuditoriaSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string auditor_id = 2;
@@ -71,7 +71,7 @@ message AbrirAuditoriaRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para registrar un hallazgo con su criterio normativo y evidencia (SCRUM-119 CA-1).
+// Solicitud para registrar un hallazgo con su criterio normativo y evidencia.
 message RegistrarHallazgoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string auditoria_id = 2;
@@ -179,7 +179,7 @@ message ConsultarAuditoriaRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para comprometer un plan de acción sobre un hallazgo (SCRUM-120 CA-1).
+// Solicitud para comprometer un plan de acción sobre un hallazgo.
 message ComprometerPlanAccionSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string hallazgo_id = 2;
@@ -205,7 +205,7 @@ message ComprometerPlanAccionRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para registrar un seguimiento sobre un plan de acción (SCRUM-120 CA-1).
+// Solicitud para registrar un seguimiento sobre un plan de acción.
 message RegistrarSeguimientoPlanAccionSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string plan_accion_id = 2;
@@ -266,7 +266,7 @@ message ConsultarPlanAccionRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Consulta de solo lectura para verificar la cadena de bitácora, sellos y documentos (SCRUM-118 / CU-D14.4).
+// Consulta de solo lectura para verificar la cadena de bitácora, sellos y documentos.
 message VerificarBitacoraYDocumentosSolicitud {
   optional int64 evento_desde = 1;
   optional int64 evento_hasta = 2;
@@ -333,7 +333,7 @@ message VerificarBitacoraYDocumentosRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Consulta para seleccionar la muestra priorizada de cartera de un período (SCRUM-121 / CU-D14.3).
+// Consulta para seleccionar la muestra priorizada de cartera de un período.
 message SeleccionarMuestraCarteraSolicitud {
   string fecha_desde = 1;
   string fecha_hasta = 2;
@@ -375,14 +375,14 @@ message SeleccionarMuestraCarteraRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Entrada de evaluación de un expediente dentro de una revisión de cartera (SCRUM-121 CA-1).
+// Entrada de evaluación de un expediente dentro de una revisión de cartera.
 message ExpedienteRevisadoEntradaContrato {
   string expediente_credito_id = 1;
   string resultado = 2;
   string observaciones = 3;
 }
 
-// Solicitud para registrar la revisión periódica de cartera y su muestra (SCRUM-121 / CU-D14.3).
+// Solicitud para registrar la revisión periódica de cartera y su muestra.
 message RevisarCarteraSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string periodicidad = 2;
@@ -432,7 +432,7 @@ message ConsultarRevisionCarteraRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Servicio gRPC del módulo D14 Control y auditoría (SCRUM-119 / CU-D14.1, SCRUM-120 / CU-D14.2, SCRUM-121 / CU-D14.3 y SCRUM-118 / CU-D14.4).
+// Servicio gRPC del módulo Control y auditoría.
 service ServicioAuditoriaInterna {
   rpc RegistrarOActualizarAuditor (RegistrarOActualizarAuditorSolicitud) returns (RegistrarOActualizarAuditorRespuesta);
   rpc AbrirAuditoria (AbrirAuditoriaSolicitud) returns (AbrirAuditoriaRespuesta);

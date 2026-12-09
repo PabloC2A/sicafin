@@ -7,7 +7,7 @@ namespace SICAFIN.Dominio.Comun;
 
 /// <summary>
 /// Valor monetario exacto almacenado en centavos enteros (<see cref="long"/>). Todo redondeo desde
-/// expresiones decimales o tasas aplica <see cref="MidpointRounding.AwayFromZero"/> (U-01 CA-2).
+/// expresiones decimales o tasas aplica <see cref="MidpointRounding.AwayFromZero"/>.
 /// </summary>
 public readonly record struct Dinero : IComparable<Dinero>
 {

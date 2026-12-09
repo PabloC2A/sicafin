@@ -14,7 +14,7 @@ using SICAFIN.Dominio.GestionDocumental;
 
 namespace SICAFIN.Aplicacion.CajaOperativa;
 
-/// <summary>Conteo de piezas por denominación monetaria en centavos (<c>CU-D1.7</c>).</summary>
+/// <summary>Conteo de piezas por denominación monetaria en centavos.</summary>
 public sealed record DetalleConteoEntrada(long DenominacionCentavos, int Cantidad);
 
 /// <summary>Acta firmada digitalizada que respalda el cierre de arqueo (<c>cmp_archivo_digital</c>).</summary>
@@ -27,7 +27,7 @@ public sealed record ActaArqueoEntrada(
     long? TamanoBytesDeclarado = null,
     DateOnly? ConservarHasta = null);
 
-/// <summary>Consulta de previsualización de arqueo sobre el turno abierto del cajero (<c>CU-D1.7</c> pasos 1-3).</summary>
+/// <summary>Consulta de previsualización de arqueo sobre el turno abierto del cajero (pasos 1-3).</summary>
 public sealed record ArquearTurnoConsulta(
     Guid? TurnoId,
     IReadOnlyList<DetalleConteoEntrada> Detalles);
@@ -49,7 +49,7 @@ public sealed record ArqueoCalculadoDto(
     bool RequiereJustificacion,
     IReadOnlyList<DetalleConteoDto> Detalles);
 
-/// <summary>Comando idempotente para cerrar el arqueo con acta y cerrar el turno (<c>CU-D1.7</c> pasos 4-6).</summary>
+/// <summary>Comando idempotente para cerrar el arqueo con acta y cerrar el turno (pasos 4-6).</summary>
 public sealed record CerrarTurnoConArqueoComando(
     Guid ComandoId,
     Guid? TurnoId,
@@ -84,7 +84,7 @@ public sealed record TurnoCerradoConArqueoDto(
 
 /// <summary>
 /// Calcula el arqueo de cierre y cierra el turno de caja con acta firmada e idempotencia
-/// (<c>SCRUM-48</c> / <c>CU-D1.7</c>).
+///
 /// </summary>
 public sealed class ServicioCerrarTurnoConArqueo(
     EjecutorComandoIdempotente ejecutor,
@@ -108,7 +108,7 @@ public sealed class ServicioCerrarTurnoConArqueo(
 
     /// <summary>
     /// Calcula el conteo físico por denominación frente al saldo del sistema y determina si la caja
-    /// exige testigo y si la diferencia requiere justificación (<c>CU-D1.7</c> pasos 1-3).
+    /// exige testigo y si la diferencia requiere justificación (pasos 1-3).
     /// </summary>
     public async Task<RespuestaAplicacion<ArqueoCalculadoDto>> Arquear(
         ArquearTurnoConsulta consulta,
@@ -177,7 +177,7 @@ public sealed class ServicioCerrarTurnoConArqueo(
 
     /// <summary>
     /// Cierra el arqueo con testigo (o registra excepción <c>R-05</c> en bitácora), adjunta el acta
-    /// firmada y cierra el turno de forma atómica e idempotente (<c>CU-D1.7</c> pasos 4-6).
+    /// firmada y cierra el turno de forma atómica e idempotente (pasos 4-6).
     /// </summary>
     public Task<RespuestaAplicacion<TurnoCerradoConArqueoDto>> CerrarArqueo(
         CerrarTurnoConArqueoComando comando,

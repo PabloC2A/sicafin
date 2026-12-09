@@ -11,7 +11,7 @@ namespace SICAFIN.Servicio.Modulos.ControlAcceso;
 
 public sealed partial class SeguridadYAdministracionGrpc
 {
-    /// <summary>Crea un usuario activo con clave inicial Argon2id y roles compatibles (SCRUM-32 CA-1).</summary>
+    /// <summary>Crea un usuario activo con clave inicial Argon2id y roles compatibles.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<CrearUsuarioRespuesta> CrearUsuario(
         CrearUsuarioSolicitud request,
@@ -37,7 +37,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         return MapearCrearUsuarioRespuesta(resultado.Datos);
     }
 
-    /// <summary>Asigna un rol con vigencia a un usuario existente (SCRUM-32 CA-4, CA-8).</summary>
+    /// <summary>Asigna un rol con vigencia a un usuario existente.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<AsignarRolRespuesta> AsignarRol(
         AsignarRolSolicitud request,
@@ -81,7 +81,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         return new AsignarRolRespuesta { Exito = true, Asignacion = MapearAsignacion(resultado.Datos) };
     }
 
-    /// <summary>Retira un rol del usuario registrando la fecha de cierre (SCRUM-32 Flujo 1a CA-2).</summary>
+    /// <summary>Retira un rol del usuario registrando la fecha de cierre (Flujo 1a).</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<RetirarRolRespuesta> RetirarRol(
         RetirarRolSolicitud request,
@@ -125,7 +125,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         return new RetirarRolRespuesta { Exito = true, Asignacion = MapearAsignacion(resultado.Datos) };
     }
 
-    /// <summary>Crea un rol con permisos e incompatibilidades RBAC (SCRUM-32 Flujo 1b CA-3).</summary>
+    /// <summary>Crea un rol con permisos e incompatibilidades RBAC (Flujo 1b).</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<CrearRolRespuesta> CrearRol(
         CrearRolSolicitud request,
@@ -160,7 +160,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         return MapearCrearRolRespuesta(resultado.Datos);
     }
 
-    /// <summary>Registra la suplencia temporal del Representante Legal asumiendo Oficial de Cumplimiento (SCRUM-32 CA-7..CA-13).</summary>
+    /// <summary>Registra la suplencia temporal del Representante Legal asumiendo Oficial de Cumplimiento.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<RegistrarSuplenciaRespuesta> RegistrarSuplencia(
         RegistrarSuplenciaSolicitud request,
@@ -186,7 +186,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         return MapearRegistrarSuplenciaRespuesta(resultado.Datos);
     }
 
-    /// <summary>Cierra (<c>FINALIZADA</c> o <c>REVOCADA</c>) una suplencia vigente con cierre atómico de rol (SCRUM-32 CA-9).</summary>
+    /// <summary>Cierra (<c>FINALIZADA</c> o <c>REVOCADA</c>) una suplencia vigente con cierre atómico de rol.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<CerrarSuplenciaRespuesta> CerrarSuplencia(
         CerrarSuplenciaSolicitud request,

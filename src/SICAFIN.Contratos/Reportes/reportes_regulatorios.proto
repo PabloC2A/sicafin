@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.Reportes";
 
 import "Comun/comun.proto";
 
-// --- Modelos tabulares comunes para D10 (SCRUM-58, SCRUM-146) ---
+// --- Modelos tabulares comunes para D10 ---
 
 message ColumnaReporteTabular {
   string nombre = 1;
@@ -37,7 +37,7 @@ message ArchivoExportadoReporte {
   string huella_sha256 = 4;
 }
 
-// --- SCRUM-58 · CU-D10.1 Consultar otros reportes contables ---
+// --- · Consultar otros reportes contables ---
 
 message ConsultarOtroReporteContableSolicitud {
   // DIARIO_GENERAL, SALDOS_AL_CORTE, FLUJO_EFECTIVO, PRESUPUESTO_CONTRA_REAL, PLAN_DE_CUENTAS
@@ -57,7 +57,7 @@ message ConsultarOtroReporteContableRespuesta {
   sicafin.comun.v1.Error error = 4;
 }
 
-// --- SCRUM-146 · CU-D10.7 Consultar reportes contables básicos ---
+// --- · Consultar reportes contables básicos ---
 
 message ConsultarReporteContableBasicoSolicitud {
   // BALANCE_GENERAL, ESTADO_RESULTADOS, BALANCE_COMPROBACION, MAYOR_GENERAL
@@ -80,7 +80,7 @@ message ConsultarReporteContableBasicoRespuesta {
   sicafin.comun.v1.Error error = 7;
 }
 
-// --- SCRUM-93 · CU-D10.3 Emitir estados financieros ---
+// --- · Emitir estados financieros ---
 
 message EmitirEstadoFinancieroSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
@@ -145,7 +145,7 @@ message EmitirJuegoEstadosFinancierosRespuesta {
   sicafin.comun.v1.Error error = 5;
 }
 
-// --- SCRUM-78 · CU-D10.6 Configurar estructuras de reporte ---
+// --- · Configurar estructuras de reporte ---
 
 message CampoEstructuraSolicitud {
   int32 orden = 1;
@@ -214,7 +214,7 @@ message ListarEstructurasReporteRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// --- SCRUM-92 · CU-D10.4 Generar estructura y registrar su envío manual ---
+// --- · Generar estructura y registrar su envío manual ---
 
 message PrepararEstructuraSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;

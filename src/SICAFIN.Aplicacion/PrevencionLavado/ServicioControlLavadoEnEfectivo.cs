@@ -19,7 +19,7 @@ public sealed record DatosFormularioLicitudEntrada(
     string? Forma,
     Guid? ArchivoId = null);
 
-/// <summary>Solicitud de evaluación del control de lavado en efectivo (<c>SD-C2</c>, <c>SCRUM-84</c>).</summary>
+/// <summary>Solicitud de evaluación del control de lavado en efectivo.</summary>
 public sealed record EvaluarControlEfectivoComando(
     Guid? ComandoId,
     Guid? SocioId,
@@ -34,7 +34,7 @@ public sealed record EvaluarControlEfectivoComando(
 
 /// <summary>
 /// Resultado de evaluar el control de efectivo dentro de una transacción <c>BEGIN IMMEDIATE</c> activa
-/// sin cerrarla, para composición con ventanilla, crédito o tesorería (<c>SD-C2</c>, <c>SCRUM-84</c>).
+/// sin cerrarla, para composición con ventanilla, crédito o tesorería.
 /// </summary>
 public sealed record EvaluacionControlEfectivoEnTransaccion(
     bool Permitida,
@@ -52,7 +52,7 @@ public sealed record EvaluacionControlEfectivoEnTransaccion(
     string Mensaje,
     bool RechazoPorResu = false);
 
-/// <summary>Resultado confirmado de la evaluación del control de lavado en efectivo (<c>SD-C2</c>, <c>SCRUM-84</c>).</summary>
+/// <summary>Resultado confirmado de la evaluación del control de lavado en efectivo.</summary>
 public sealed record ResultadoControlEfectivoDto(
     bool Permitida,
     bool RequiereFormularioLicitud,
@@ -104,10 +104,10 @@ public sealed record FormularioLicitudRegistradoDto(
     string Huella);
 
 /// <summary>
-/// Secuencia común <c>SD-C2 Control de lavado en efectivo</c> (<c>SCRUM-84</c>):
+/// Secuencia común Control de lavado en efectivo:
 /// lee <c>EFECTIVO_MAXIMO</c>, <c>UMBRAL_LICITUD</c> y <c>DIAS_ACUMULADO_UMBRAL</c> desde
 /// <see cref="IParametrosVigentes"/>, delega el control RESU a <see cref="VerificarLimites"/>
-/// (<c>SCRUM-85</c>), ejecuta registro secuencial de alertas PLA tras rechazos y gestiona la
+/// ejecuta registro secuencial de alertas PLA tras rechazos y gestiona la
 /// persistencia de <c>pla_formulario_licitud</c>.
 /// </summary>
 public sealed class ServicioControlLavadoEnEfectivo(
@@ -182,7 +182,7 @@ public sealed class ServicioControlLavadoEnEfectivo(
 
     /// <summary>
     /// Registra un formulario de licitud dentro de la misma transacción <c>BEGIN IMMEDIATE</c>
-    /// inmediatamente después de insertar <c>tes_transaccion</c> (<c>SCRUM-84</c> CA-4).
+    /// inmediatamente después de insertar <c>tes_transaccion</c>.
     /// </summary>
     public async Task<Resultado<FormularioLicitudRegistradoDto>> RegistrarFormularioLicitudEnTransaccion(
         ITransaccionUnidadDeTrabajo tx,
@@ -274,7 +274,7 @@ public sealed class ServicioControlLavadoEnEfectivo(
     /// Aplica registro secuencial tras un rechazo por <c>EFECTIVO_MAXIMO</c> o <c>FRACCIONAMIENTO</c>:
     /// revierte <paramref name="transaccionRechazada"/> y abre una nueva transacción
     /// <c>BEGIN IMMEDIATE … COMMIT</c> para persistir <c>pla_alerta_lavado</c> en estado <c>PENDIENTE</c>
-    /// (<c>SCRUM-84</c> CA-2).
+    ///
     /// </summary>
     public async Task<Resultado<Guid>> RegistrarAlertaRechazoEnSecuencial(
         ITransaccionUnidadDeTrabajo transaccionRechazada,
@@ -405,7 +405,7 @@ public sealed class ServicioControlLavadoEnEfectivo(
                 if (verificarLimites is null)
                 {
                     await tx.Deshacer(ct).ConfigureAwait(false);
-                    return Error.Tecnico(CodigoErrorDependenciaResu, "El evaluador de límites RESU (SCRUM-85) no está disponible.");
+                    return Error.Tecnico(CodigoErrorDependenciaResu, "El evaluador de límites RESU no está disponible.");
                 }
 
                 await tx.Deshacer(CancellationToken.None).ConfigureAwait(false);
@@ -508,7 +508,7 @@ public sealed class ServicioControlLavadoEnEfectivo(
     }
 
     /// <summary>
-    /// Versión adaptada a <see cref="RespuestaAplicacion{T}"/> para consumo directo desde gRPC (<c>ADR-034</c>).
+    /// Versión adaptada a <see cref="RespuestaAplicacion{T}"/> para consumo directo desde gRPC.
     /// </summary>
     public async Task<RespuestaAplicacion<ResultadoControlEfectivoDto>> EvaluarControlEfectivoParaServicio(
         EvaluarControlEfectivoComando comando,
@@ -517,7 +517,7 @@ public sealed class ServicioControlLavadoEnEfectivo(
 
     /// <summary>
     /// Registra un formulario de licitud vinculado a una transacción vigente mediante
-    /// <see cref="EjecutorComandoIdempotente"/> (<c>SCRUM-84</c> CA-4).
+    /// <see cref="EjecutorComandoIdempotente"/>.
     /// </summary>
     public Task<Resultado<FormularioLicitudRegistradoDto>> RegistrarFormularioLicitud(
         RegistrarFormularioLicitudComando comando,
@@ -531,7 +531,7 @@ public sealed class ServicioControlLavadoEnEfectivo(
 
     /// <summary>
     /// Versión adaptada a <see cref="RespuestaAplicacion{T}"/> con <see cref="EjecutorComandoIdempotente.EjecutarParaServicio{T}"/>
-    /// para consumo directo desde gRPC (<c>ADR-034</c>).
+    /// para consumo directo desde gRPC.
     /// </summary>
     public Task<RespuestaAplicacion<FormularioLicitudRegistradoDto>> RegistrarFormularioLicitudParaServicio(
         RegistrarFormularioLicitudComando comando,
@@ -623,7 +623,7 @@ public sealed class ServicioControlLavadoEnEfectivo(
             {
                 return Error.Tecnico(
                     CodigoErrorDependenciaResu,
-                    "El evaluador de límites RESU (SCRUM-85) no está disponible.");
+                    "El evaluador de límites RESU no está disponible.");
             }
 
             var resu = await verificarLimites.EvaluarTopeResuEnTransaccion(

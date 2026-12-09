@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
-/// <summary>Puerto de persistencia para <see cref="MatrizCalificacion"/> (<c>cre_matriz_calificacion</c>; <c>SCRUM-96</c>).</summary>
+/// <summary>Puerto de persistencia para <see cref="MatrizCalificacion"/> (<c>cre_matriz_calificacion</c>).</summary>
 public interface IMatrizCalificacionRepositorio
 {
     Task<MatrizCalificacion?> ObtenerPorId(

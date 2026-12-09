@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.PrevencionLavado;
 
 /// <summary>
 /// Plan anual de prevención de lavado de activos (<c>pla_plan_anual_pla</c>;
-/// <c>SCRUM-112 / CU-D11.5</c>, <c>SEPS-2025-0174</c>, <c>JPRF-T-2025-0158</c>).
+/// <c>SEPS-2025-0174</c>, <c>JPRF-T-2025-0158</c>).
 /// </summary>
 public sealed class PlanAnualPla
 {

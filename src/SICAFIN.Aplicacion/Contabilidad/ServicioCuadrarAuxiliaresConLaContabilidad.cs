@@ -10,7 +10,7 @@ using SICAFIN.Dominio.Contabilidad;
 
 namespace SICAFIN.Aplicacion.Contabilidad;
 
-/// <summary>Consulta de solo lectura para cuadrar los auxiliares operativos contra el mayor contable (<c>SCRUM-55</c>).</summary>
+/// <summary>Consulta de solo lectura para cuadrar los auxiliares operativos contra el mayor contable.</summary>
 public sealed record CuadrarAuxiliaresConsulta(
     DateOnly FechaCorte,
     Guid? PeriodoContableId = null);
@@ -44,7 +44,7 @@ public sealed record DiferenciaCuadreAuxiliarDto(
     bool Cuadra,
     string FuenteMayor);
 
-/// <summary>Resultado consolidado del cuadre de auxiliares con la contabilidad (<c>SCRUM-55</c>, <c>CU-D8.3</c>).</summary>
+/// <summary>Resultado consolidado del cuadre de auxiliares con la contabilidad.</summary>
 public sealed record CuadreAuxiliaresDto(
     DateOnly FechaCorte,
     Guid? PeriodoContableId,
@@ -56,10 +56,10 @@ public sealed record CuadreAuxiliaresDto(
     IReadOnlyList<DiferenciaCuadreAuxiliarDto> Diferencias);
 
 /// <summary>
-/// Caso de uso <c>CU-D8.3 Cuadrar auxiliares con la contabilidad</c> (<c>SCRUM-55</c>).
-/// Operación de solo lectura que verifica primero la contabilización atómica (<c>CA-2</c>) y luego concilia
-/// todos los auxiliares contra el mayor contable (<c>CA-1</c>) dentro de una lectura consistente
-/// <c>BEGIN IMMEDIATE</c> sin escribir en <c>aud_comando_procesado</c> (<c>CA-4</c>).
+/// Caso de uso Cuadrar auxiliares con la contabilidad.
+/// Operación de solo lectura que verifica primero la contabilización atómica y luego concilia
+/// todos los auxiliares contra el mayor contable dentro de una lectura consistente
+/// <c>BEGIN IMMEDIATE</c> sin escribir en <c>aud_comando_procesado</c>.
 /// </summary>
 public sealed class ServicioCuadrarAuxiliaresConLaContabilidad(
     IUnidadDeTrabajo unidadDeTrabajo,

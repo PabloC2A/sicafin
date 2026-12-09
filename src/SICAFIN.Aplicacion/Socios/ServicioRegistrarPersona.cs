@@ -39,7 +39,7 @@ public sealed record DatosRelacionPersona(
     DateOnly VigenteDesde,
     DateOnly? VigenteHasta = null);
 
-/// <summary>Consentimiento inicial opcional recopilado en el alta de la persona (CU-D3.1 / CU-D3.2).</summary>
+/// <summary>Consentimiento inicial opcional recopilado en el alta de la persona.</summary>
 public sealed record DatosConsentimientoInicial(
     string Finalidad,
     DatosArchivoRespaldo? Respaldo);
@@ -71,7 +71,7 @@ public sealed record RegistrarPersonaComando(
     IReadOnlyList<DatosRelacionPersona> Relaciones,
     DatosConsentimientoInicial? ConsentimientoInicial = null);
 
-/// <summary>Comando idempotente para agregar contactos a una persona existente (CU-D3.1 Flujo 2a / CA-2).</summary>
+/// <summary>Comando idempotente para agregar contactos a una persona existente (Flujo 2a).</summary>
 public sealed record ActualizarContactosPersonaComando(
     Guid ComandoId,
     Guid PersonaId,
@@ -169,13 +169,13 @@ public sealed record RespuestaActualizarContactosPersona(
     bool EsErrorTecnico);
 
 /// <summary>
-/// Caso de uso <c>CU-D3.1 Registrar persona</c> (<c>SD-D3.1</c>, <c>SCRUM-39</c>):
+/// Caso de uso Registrar persona:
 /// busca por identificación, valida cédula/RUC, registra una sola vez a la persona con direcciones,
 /// contactos, relaciones y consentimiento inicial opcional dentro de una transacción <c>BEGIN IMMEDIATE</c>.
 /// </summary>
 public sealed class ServicioRegistrarPersona
 {
-    /// <summary>Permiso funcional requerido para buscar y registrar personas (SCRUM-39).</summary>
+    /// <summary>Permiso funcional requerido para buscar y registrar personas.</summary>
     public const string PermisoRegistrarPersona = "d3.registrar_persona";
 
     private const string RolSecretario = "SECRETARIO";
@@ -278,7 +278,7 @@ public sealed class ServicioRegistrarPersona
     }
 
     /// <summary>
-    /// Busca una persona existente por su identificación para editar sus contactos (<c>buscarPersona</c>; CA-2, CA-3).
+    /// Busca una persona existente por su identificación para editar sus contactos (<c>buscarPersona</c>).
     /// </summary>
     public async Task<Resultado<ResultadoBusquedaPersonaDto>> BuscarPersona(
         string identificacion,
@@ -338,7 +338,7 @@ public sealed class ServicioRegistrarPersona
 
     /// <summary>
     /// Registra una persona una sola vez con dirección vigente, contactos, relaciones y consentimiento inicial opcional
-    /// (<c>registrarPersona</c>; CA-1, CA-3, CA-4, CA-5, CA-6).
+    /// (<c>registrarPersona</c>).
     /// </summary>
     public async Task<Resultado<ResultadoRegistroPersonaDto>> RegistrarPersona(
         RegistrarPersonaComando comando,
@@ -534,7 +534,7 @@ public sealed class ServicioRegistrarPersona
     }
 
     /// <summary>
-    /// Corrige contactos existentes y/o agrega nuevos contactos a una persona ya registrada (<c>CU-D3.1 Flujo 2a / CA-2, CA-5</c>).
+    /// Corrige contactos existentes y/o agrega nuevos contactos a una persona ya registrada (Flujo 2a).
     /// </summary>
     public async Task<Resultado<IReadOnlyList<ContactoPersonaDto>>> ActualizarContactosPersona(
         ActualizarContactosPersonaComando comando,

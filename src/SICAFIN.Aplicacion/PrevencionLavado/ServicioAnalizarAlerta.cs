@@ -12,26 +12,26 @@ using SICAFIN.Dominio.PrevencionLavado;
 
 namespace SICAFIN.Aplicacion.PrevencionLavado;
 
-/// <summary>Comando idempotente para registrar la revisión de una alerta de lavado (<c>CU-D11.2</c>, <c>SCRUM-90</c>).</summary>
+/// <summary>Comando idempotente para registrar la revisión de una alerta de lavado.</summary>
 public sealed record RevisarAlertaComando(
     Guid ComandoId,
     Guid AlertaLavadoId,
     string? Analisis);
 
-/// <summary>Comando idempotente para registrar la decisión del oficial y cerrar una alerta (<c>CU-D11.2</c>, <c>SCRUM-90</c>).</summary>
+/// <summary>Comando idempotente para registrar la decisión del oficial y cerrar una alerta.</summary>
 public sealed record CerrarAlertaComando(
     Guid ComandoId,
     Guid AlertaLavadoId,
     string? Decision,
     string? Analisis = null);
 
-/// <summary>Consulta de solo lectura para listar alertas de lavado bajo reserva (<c>CU-D11.2</c>, <c>SCRUM-90</c>).</summary>
+/// <summary>Consulta de solo lectura para listar alertas de lavado bajo reserva.</summary>
 public sealed record ConsultarAlertasConsulta(
     string? Estado = null,
     string? Decision = null,
     int Limite = 200);
 
-/// <summary>Resultado confirmado de revisar o cerrar una alerta de lavado (<c>SCRUM-90</c>).</summary>
+/// <summary>Resultado confirmado de revisar o cerrar una alerta de lavado.</summary>
 public sealed record AlertaAnalizadaDto(
     Guid AlertaLavadoId,
     string Estado,
@@ -42,7 +42,7 @@ public sealed record AlertaAnalizadaDto(
     int? PlazoRosDiasTermino,
     string Huella);
 
-/// <summary>Resumen de solo lectura de una alerta de lavado (<c>SCRUM-90</c>).</summary>
+/// <summary>Resumen de solo lectura de una alerta de lavado.</summary>
 public sealed record AlertaLavadoResumenDto(
     Guid AlertaLavadoId,
     Guid? ContraparteId,
@@ -58,10 +58,10 @@ public sealed record AlertaLavadoResumenDto(
     Guid OficialId);
 
 /// <summary>
-/// Caso de uso <c>CU-D11.2 Analizar alerta</c> (<c>SD-D11.2</c>, <c>SCRUM-90</c>):
+/// Caso de uso Analizar alerta:
 /// permite al oficial de cumplimiento (o al representante legal con suplencia temporal vigente)
 /// revisar y cerrar alertas de operaciones inusuales, y al auditor consultarlas en solo lectura
-/// bajo estricta reserva legal (<c>SEPS-2025-0174</c>, <c>JPRF-T-2025-0158</c>, <c>DEC-43</c>, <c>DEC-103</c>).
+/// bajo estricta reserva legal (<c>SEPS-2025-0174</c>, <c>JPRF-T-2025-0158</c>).
 /// </summary>
 public sealed class ServicioAnalizarAlerta(
     EjecutorComandoIdempotente ejecutor,
@@ -135,7 +135,7 @@ public sealed class ServicioAnalizarAlerta(
 
     /// <summary>
     /// Consulta de solo lectura de alertas de lavado para el oficial de cumplimiento (o suplente vigente)
-    /// y el auditor en solo lectura evaluadora bajo estricta reserva legal (<c>DEC-103</c>).
+    /// y el auditor en solo lectura evaluadora bajo estricta reserva legal.
     /// </summary>
     public async Task<Resultado<IReadOnlyList<AlertaLavadoResumenDto>>> ConsultarAlertas(
         ConsultarAlertasConsulta? consulta = null,

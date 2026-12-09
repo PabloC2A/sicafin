@@ -10,7 +10,7 @@ using SICAFIN.Dominio.RiesgoCrediticio;
 
 namespace SICAFIN.Aplicacion.RiesgoCrediticio;
 
-/// <summary>Comando idempotente para calificar un activo de riesgo distinto de cartera (<c>SCRUM-99 / CU-D7.2</c>).</summary>
+/// <summary>Comando idempotente para calificar un activo de riesgo distinto de cartera.</summary>
 public sealed record CalificarOtroActivoComando(
     Guid ComandoId,
     DateOnly FechaCorte,
@@ -50,7 +50,7 @@ public sealed record CalificacionOtroActivoDto(
     string Huella);
 
 /// <summary>
-/// Caso de uso <c>CU-D7.2 Calificar otros activos de riesgo</c> (<c>SCRUM-99</c>):
+/// Caso de uso Calificar otros activos de riesgo:
 /// califica inversiones, cuentas por cobrar, bienes adjudicados u otros activos aplicando el método
 /// normativo de su tipo y señalando como candidatas a castigo en categoría <c>E</c> con 100 % de provisión
 /// a las cuentas por cobrar u otros activos sin vencimiento o con más de <c>DIAS_ALERTA_CASTIGO</c> días.

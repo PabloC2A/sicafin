@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="SelloBitacora"/> (<c>aud_sello_bitacora</c>;
-/// <c>SCRUM-61</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class SelloBitacoraRepositorio : ISelloBitacoraRepositorio
 {

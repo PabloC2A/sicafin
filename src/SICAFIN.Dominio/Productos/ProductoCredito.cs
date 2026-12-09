@@ -13,7 +13,7 @@ public enum MetodoAmortizacion
 }
 
 /// <summary>
-/// Perfil elegible del sujeto de crédito para un producto (<c>cre_perfil_sujeto_credito</c>, <c>CU-D12.2</c>).
+/// Perfil elegible del sujeto de crédito para un producto (<c>cre_perfil_sujeto_credito</c>).
 /// </summary>
 public sealed record PerfilSujetoCredito
 {
@@ -145,8 +145,8 @@ public sealed record PerfilSujetoCredito
 
 /// <summary>
 /// Raíz de agregado de producto de crédito (<c>cmp_producto_financiero</c> + <c>cre_producto_credito</c>,
-/// <c>CU-D12.2</c>, <c>SCRUM-64</c>): valida la tasa frente a la máxima vigente del segmento, montos en
-/// centavos, plazos, encaje, perfiles de sujeto, orden de imputación (<c>DEC-27</c>) y ciclo de vida <c>ES-14</c>.
+/// ): valida la tasa frente a la máxima vigente del segmento, montos en
+/// centavos, plazos, encaje, perfiles de sujeto, orden de imputación y ciclo de vida.
 /// </summary>
 public sealed class ProductoCredito
 {
@@ -481,7 +481,7 @@ public sealed class ProductoCredito
 
     /// <summary>
     /// Activa el producto de crédito desde <c>EN_EVALUACION</c> o <c>SUSPENDIDO</c> (<c>ProductoCredito.activar</c>,
-    /// <c>ES-14</c>) validando evaluación de riesgo, vigencia y tasa nominal frente a la máxima vigente del segmento.
+    /// ) validando evaluación de riesgo, vigencia y tasa nominal frente a la máxima vigente del segmento.
     /// </summary>
     public Resultado Activar(
         SegmentoCredito segmento,
@@ -552,7 +552,7 @@ public sealed class ProductoCredito
         return Resultado.Exito();
     }
 
-    /// <summary>Suspende un producto de crédito <c>ACTIVO</c> (<c>CA-4</c>, <c>ES-14</c>).</summary>
+    /// <summary>Suspende un producto de crédito <c>ACTIVO</c>.</summary>
     public Resultado Suspender(Guid resolucionId)
     {
         if (resolucionId == Guid.Empty)
@@ -574,7 +574,7 @@ public sealed class ProductoCredito
         return Resultado.Exito();
     }
 
-    /// <summary>Retira definitivamente un producto de crédito <c>ACTIVO</c> o <c>SUSPENDIDO</c> (<c>CA-4</c>, <c>ES-14</c>).</summary>
+    /// <summary>Retira definitivamente un producto de crédito <c>ACTIVO</c> o <c>SUSPENDIDO</c>.</summary>
     public Resultado Retirar(Guid resolucionId, DateOnly fechaRetiro, DateOnly fechaOperativa)
     {
         if (resolucionId == Guid.Empty)
@@ -616,7 +616,7 @@ public sealed class ProductoCredito
         {
             return Error.Funcional(
                 "E-CRE-FECHA-INVALIDA",
-                "La fecha de retiro no puede ser anterior a la fecha operativa abierta (ADR-036).");
+                "La fecha de retiro no puede ser anterior a la fecha operativa abierta.");
         }
 
         Estado = EstadoProductoFinanciero.Retirado;
@@ -662,7 +662,7 @@ public sealed class ProductoCredito
     /// <summary>
     /// Evalúa con motivo funcional detallado si el producto admite una solicitud de crédito
     /// verificando estado, vigencia, monto, plazo, garantes, antigüedad mínima del socio,
-    /// créditos simultáneos y perfil de sujeto (<c>SCRUM-67 / CU-D5.1</c>).
+    /// créditos simultáneos y perfil de sujeto.
     /// </summary>
     public Resultado EvaluarAdmision(
         int edadSolicitante,
@@ -766,7 +766,7 @@ public sealed class ProductoCredito
 
     /// <summary>
     /// Valida que el orden de imputación por canal contenga exactamente <c>MORA</c>, <c>INTERES</c> y
-    /// <c>CAPITAL</c> en posiciones únicas no negativas y con los intereses antes que el capital (<c>DEC-27</c>).
+    /// <c>CAPITAL</c> en posiciones únicas no negativas y con los intereses antes que el capital.
     /// </summary>
     public static Resultado ValidarOrdenesImputacion(IEnumerable<OrdenImputacion> ordenes)
     {
@@ -802,7 +802,7 @@ public sealed class ProductoCredito
             {
                 return Error.Funcional(
                     "E-CRE-IMPUTACION-PRELACION",
-                    "Conforme al Art. 1611 del Código Civil (DEC-27), los intereses (MORA e INTERES) deben imputarse antes que el CAPITAL.");
+                    "Conforme al Art. 1611 del Código Civil, los intereses (MORA e INTERES) deben imputarse antes que el CAPITAL.");
             }
         }
 

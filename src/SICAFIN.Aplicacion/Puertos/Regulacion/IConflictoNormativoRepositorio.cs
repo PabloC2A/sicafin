@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
-/// <summary>Puerto de persistencia para <see cref="ConflictoNormativo"/> (<c>reg_conflicto_normativo</c>; <c>CU-D12.7</c>, <c>SCRUM-116</c>).</summary>
+/// <summary>Puerto de persistencia para <see cref="ConflictoNormativo"/> (<c>reg_conflicto_normativo</c>).</summary>
 public interface IConflictoNormativoRepositorio
 {
     Task<IReadOnlyList<ConflictoNormativo>> ListarPorNorma(

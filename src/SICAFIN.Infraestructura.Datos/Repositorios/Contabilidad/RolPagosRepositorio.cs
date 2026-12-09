@@ -13,7 +13,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper sobre <c>con_rol_pagos</c> y <c>con_rol_pagos_detalle</c>
-/// (<c>SCRUM-127 / CU-D8.6</c>, <c>ADR-035</c>).
+///
 /// </summary>
 public sealed class RolPagosRepositorio : IRolPagosRepositorio
 {

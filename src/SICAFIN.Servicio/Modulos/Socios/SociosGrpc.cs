@@ -8,8 +8,8 @@ using SICAFIN.Contratos.Socios;
 namespace SICAFIN.Servicio.Modulos.Socios;
 
 /// <summary>
-/// Adaptador gRPC del módulo D3 Socios (<c>SCRUM-39 / CU-D3.1</c>, <c>SCRUM-40 / CU-D3.2</c>,
-/// <c>SCRUM-41 / CU-D3.3</c> y <c>SCRUM-42 / CU-D3.4</c>); valida la sintaxis de transporte y
+/// Adaptador gRPC del módulo Socios (
+/// ); valida la sintaxis de transporte y
 /// delega la lógica transaccional en la capa de Aplicación.
 /// </summary>
 public sealed class SociosGrpc(
@@ -22,7 +22,7 @@ public sealed class SociosGrpc(
     ServicioLiquidarHaberes? servicioLiquidarHaberes = null,
     ServicioAplicarOrdenJudicialACuenta? servicioOrdenJudicial = null) : ServicioSocios.ServicioSociosBase
 {
-    /// <summary>Registra el otorgamiento de consentimiento con respaldo digital firmado (CA-1).</summary>
+    /// <summary>Registra el otorgamiento de consentimiento con respaldo digital firmado.</summary>
     public override Task<ConsentimientoDatosRespuesta> OtorgarConsentimiento(
         OtorgarConsentimientoSolicitud request,
         ServerCallContext context)
@@ -39,7 +39,7 @@ public sealed class SociosGrpc(
                 context.CancellationToken));
     }
 
-    /// <summary>Registra una revocatoria inmutable sin eliminar el otorgamiento previo (CA-2).</summary>
+    /// <summary>Registra una revocatoria inmutable sin eliminar el otorgamiento previo.</summary>
     public override Task<ConsentimientoDatosRespuesta> RevocarConsentimiento(
         RevocarConsentimientoSolicitud request,
         ServerCallContext context)
@@ -56,7 +56,7 @@ public sealed class SociosGrpc(
                 context.CancellationToken));
     }
 
-    /// <summary>Consulta el historial cronológico de consentimientos de una persona (CA-1, CA-2).</summary>
+    /// <summary>Consulta el historial cronológico de consentimientos de una persona.</summary>
     public override async Task<ConsultarConsentimientosRespuesta> ConsultarConsentimientos(
         ConsultarConsentimientosSolicitud request,
         ServerCallContext context)
@@ -98,7 +98,7 @@ public sealed class SociosGrpc(
         return salida;
     }
 
-    /// <summary>Busca una persona por su identificación para editar sus contactos (SCRUM-39 / CA-2).</summary>
+    /// <summary>Busca una persona por su identificación para editar sus contactos.</summary>
     public override async Task<BuscarPersonaRespuesta> BuscarPersona(
         BuscarPersonaSolicitud request,
         ServerCallContext context)
@@ -142,7 +142,7 @@ public sealed class SociosGrpc(
         return salida;
     }
 
-    /// <summary>Registra una persona única con dirección, contactos, relaciones y consentimiento inicial (SCRUM-39).</summary>
+    /// <summary>Registra una persona única con dirección, contactos, relaciones y consentimiento inicial.</summary>
     public override async Task<RegistrarPersonaRespuesta> RegistrarPersona(
         RegistrarPersonaSolicitud request,
         ServerCallContext context)
@@ -282,7 +282,7 @@ public sealed class SociosGrpc(
         return salida;
     }
 
-    /// <summary>Agrega nuevos contactos a una persona ya registrada (SCRUM-39 / Flujo 2a, CA-2).</summary>
+    /// <summary>Agrega nuevos contactos a una persona ya registrada (Flujo 2a).</summary>
     public override async Task<ActualizarContactosPersonaRespuesta> ActualizarContactosPersona(
         ActualizarContactosPersonaSolicitud request,
         ServerCallContext context)
@@ -401,7 +401,7 @@ public sealed class SociosGrpc(
         };
     }
 
-    /// <summary>Admite una persona natural como socio activo con vínculo común verificado (SCRUM-41).</summary>
+    /// <summary>Admite una persona natural como socio activo con vínculo común verificado.</summary>
     public override async Task<AdmitirSocioRespuesta> AdmitirSocio(
         AdmitirSocioSolicitud request,
         ServerCallContext context)
@@ -519,7 +519,7 @@ public sealed class SociosGrpc(
         };
     }
 
-    /// <summary>Abre una cuenta de ahorro a la vista para un socio activo (SCRUM-42 / CU-D3.4).</summary>
+    /// <summary>Abre una cuenta de ahorro a la vista para un socio activo.</summary>
     public override async Task<AbrirCuentaDeAhorroRespuesta> AbrirCuentaDeAhorro(
         AbrirCuentaDeAhorroSolicitud request,
         ServerCallContext context)
@@ -602,7 +602,7 @@ public sealed class SociosGrpc(
         return salida;
     }
 
-    /// <summary>Registra un empleado o proveedor sobre una persona existente (SCRUM-109 / CU-D3.7).</summary>
+    /// <summary>Registra un empleado o proveedor sobre una persona existente.</summary>
     public override async Task<RolEmpleadoOProveedorRespuesta> RegistrarRolEmpleadoOProveedor(
         RegistrarRolEmpleadoOProveedorSolicitud request,
         ServerCallContext context)
@@ -645,7 +645,7 @@ public sealed class SociosGrpc(
         return MapearRespuestaRolEmpleadoOProveedor(respuesta, "E-PER-ROL-REGISTRO", "No se pudo registrar el rol solicitado.");
     }
 
-    /// <summary>Desvincula un empleado o cambia el estado de un proveedor (SCRUM-109 / CU-D3.7 Flujo 1a).</summary>
+    /// <summary>Desvincula un empleado o cambia el estado de un proveedor (Flujo 1a).</summary>
     public override async Task<RolEmpleadoOProveedorRespuesta> TerminarRolEmpleadoOProveedor(
         TerminarRolEmpleadoOProveedorSolicitud request,
         ServerCallContext context)
@@ -684,7 +684,7 @@ public sealed class SociosGrpc(
         return MapearRespuestaRolEmpleadoOProveedor(respuesta, "E-PER-ROL-TERMINACION", "No se pudo actualizar el estado del rol solicitado.");
     }
 
-    /// <summary>Da de baja a un socio activo por retiro, exclusión o fallecimiento (SCRUM-76 / CU-D3.5).</summary>
+    /// <summary>Da de baja a un socio activo por retiro, exclusión o fallecimiento.</summary>
     public override async Task<DarDeBajaSocioRespuesta> DarDeBajaSocio(
         DarDeBajaSocioSolicitud request,
         ServerCallContext context)
@@ -787,7 +787,7 @@ public sealed class SociosGrpc(
         };
     }
 
-    /// <summary>Calcula, capitaliza intereses y registra la liquidación de haberes de un socio dado de baja (SCRUM-77 / CU-D3.6).</summary>
+    /// <summary>Calcula, capitaliza intereses y registra la liquidación de haberes de un socio dado de baja.</summary>
     public override async Task<LiquidarHaberesRespuesta> LiquidarHaberes(
         LiquidarHaberesSolicitud request,
         ServerCallContext context)
@@ -852,7 +852,7 @@ public sealed class SociosGrpc(
         };
     }
 
-    /// <summary>Paga la liquidación de haberes y cierra la cuenta de ahorro en estado CANCELADA (SCRUM-77 / CU-D3.6).</summary>
+    /// <summary>Paga la liquidación de haberes y cierra la cuenta de ahorro en estado CANCELADA.</summary>
     public override async Task<PagarLiquidacionHaberesRespuesta> PagarLiquidacionHaberes(
         PagarLiquidacionHaberesSolicitud request,
         ServerCallContext context)
@@ -956,7 +956,7 @@ public sealed class SociosGrpc(
         servicioLiquidarHaberes
             ?? context.GetHttpContext().RequestServices.GetRequiredService<ServicioLiquidarHaberes>();
 
-    /// <summary>Aplica una orden judicial o de la UAFE sobre una cuenta de ahorro (SCRUM-144 / CU-D3.8).</summary>
+    /// <summary>Aplica una orden judicial o de la UAFE sobre una cuenta de ahorro.</summary>
     public override async Task<OrdenJudicialRespuesta> AplicarOrdenJudicial(
         AplicarOrdenJudicialSolicitud request,
         ServerCallContext context)
@@ -1015,7 +1015,7 @@ public sealed class SociosGrpc(
         return MapearOrdenJudicialRespuesta(respuesta, "E-AHO-ORDEN-JUDICIAL", "No se pudo aplicar la orden judicial sobre la cuenta.");
     }
 
-    /// <summary>Levanta una retención o inmovilización judicial/UAFE con orden escrita (SCRUM-144 / CA-2).</summary>
+    /// <summary>Levanta una retención o inmovilización judicial/UAFE con orden escrita.</summary>
     public override async Task<OrdenJudicialRespuesta> LevantarOrdenJudicial(
         LevantarOrdenJudicialSolicitud request,
         ServerCallContext context)
@@ -1054,7 +1054,7 @@ public sealed class SociosGrpc(
         return MapearOrdenJudicialRespuesta(respuesta, "E-AHO-LEVANTAMIENTO", "No se pudo levantar la orden judicial.");
     }
 
-    /// <summary>Ratifica o modifica una retención RETENCION_PLA de la UAFE mediante orden judicial (SCRUM-144 / CA-8).</summary>
+    /// <summary>Ratifica o modifica una retención RETENCION_PLA de la UAFE mediante orden judicial.</summary>
     public override async Task<OrdenJudicialRespuesta> RatificarOrdenUafe(
         RatificarOrdenUafeSolicitud request,
         ServerCallContext context)
@@ -1094,7 +1094,7 @@ public sealed class SociosGrpc(
         return MapearOrdenJudicialRespuesta(respuesta, "E-AHO-RATIFICACION", "No se pudo ratificar la retención UAFE.");
     }
 
-    /// <summary>Traslada fondos retenidos a la cuenta única del BCE con registro contable SD-C1 (SCRUM-144 / CA-9).</summary>
+    /// <summary>Traslada fondos retenidos a la cuenta única del BCE con registro contable.</summary>
     public override async Task<TrasladarFondosOrdenJudicialRespuesta> TrasladarFondosOrdenJudicial(
         TrasladarFondosOrdenJudicialSolicitud request,
         ServerCallContext context)
@@ -1170,7 +1170,7 @@ public sealed class SociosGrpc(
         };
     }
 
-    /// <summary>Consulta las medidas judiciales o UAFE vigentes e históricas de una cuenta (SCRUM-144 / CA-7).</summary>
+    /// <summary>Consulta las medidas judiciales o UAFE vigentes e históricas de una cuenta.</summary>
     public override async Task<ConsultarBloqueosCuentaRespuesta> ConsultarBloqueosCuenta(
         ConsultarBloqueosCuentaSolicitud request,
         ServerCallContext context)

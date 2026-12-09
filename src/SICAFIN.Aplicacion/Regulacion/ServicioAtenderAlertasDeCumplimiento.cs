@@ -11,7 +11,7 @@ namespace SICAFIN.Aplicacion.Regulacion;
 
 /// <summary>
 /// Comando idempotente para asignar responsable y registrar la acción correctiva de una alerta
-/// de cumplimiento (<c>CU-D12.8</c>, <c>SCRUM-145</c>).
+/// de cumplimiento.
 /// </summary>
 public sealed record GestionarAlertaCumplimientoComando(
     Guid ComandoId,
@@ -22,7 +22,7 @@ public sealed record GestionarAlertaCumplimientoComando(
 
 /// <summary>
 /// Comando idempotente para cerrar una alerta de cumplimiento con justificación cuando el
-/// incumplimiento ha sido subsanado (<c>CU-D12.8</c>, <c>SCRUM-145</c>).
+/// incumplimiento ha sido subsanado.
 /// </summary>
 public sealed record CerrarAlertaCumplimientoComando(
     Guid ComandoId,
@@ -37,7 +37,7 @@ public sealed record ConsultarAlertasCumplimientoConsulta(
     Guid? ReglaId = null,
     int Limite = 200);
 
-/// <summary>Proyección libre de dominio de una alerta de cumplimiento (<c>SCRUM-145</c>).</summary>
+/// <summary>Proyección libre de dominio de una alerta de cumplimiento.</summary>
 public sealed record AlertaCumplimientoDto(
     Guid AlertaCumplimientoId,
     Guid EvaluacionId,
@@ -57,12 +57,12 @@ public sealed record AlertaCumplimientoDto(
     bool IncumplimientoPersiste);
 
 /// <summary>
-/// Orquestador de <c>CU-D12.8 Atender alertas de cumplimiento</c> (<c>SCRUM-145</c>):
-/// permite al representante legal (decisión humana, <c>DEC-43</c>) asignar responsable y acción
+/// Orquestador de Atender alertas de cumplimiento:
+/// permite al representante legal (decisión humana) asignar responsable y acción
 /// correctiva (<c>EN_GESTION</c>) y cerrar la alerta con justificación (<c>CERRADA</c>) cuando la
 /// evaluación vigente acredita el cumplimiento; si el incumplimiento persiste, mantiene la alerta
-/// en <c>EN_GESTION</c> (<c>CA-2</c>), garantizando idempotencia (<c>CA-3</c>) y bitácora
-/// encadenada (<c>CA-4</c>).
+/// en <c>EN_GESTION</c>, garantizando idempotencia y bitácora
+/// encadenada.
 /// </summary>
 public sealed class ServicioAtenderAlertasDeCumplimiento(
     EjecutorComandoIdempotente ejecutor,
@@ -109,7 +109,7 @@ public sealed class ServicioAtenderAlertasDeCumplimiento(
     /// <summary>
     /// Cierra la alerta con su justificación cuando el incumplimiento se corrige; si persiste en
     /// la evaluación vigente, mantiene la alerta en <c>EN_GESTION</c> y termina
-    /// (<c>ServicioAtenderAlertasDeCumplimiento.cerrarAlertaCumplimiento</c>, <c>CA-1</c>, <c>CA-2</c>).
+    /// (<c>ServicioAtenderAlertasDeCumplimiento.cerrarAlertaCumplimiento</c>).
     /// </summary>
     public Task<RespuestaAplicacion<AlertaCumplimientoDto>> CerrarAlertaCumplimiento(
         CerrarAlertaCumplimientoComando comando,
@@ -223,7 +223,7 @@ public sealed class ServicioAtenderAlertasDeCumplimiento(
             actorId = Guid.Empty;
             return RespuestaAplicacion.Fallo<T>(
                 AlertaCumplimiento.CodigoErrorDecisionHumana,
-                "Las alertas de cumplimiento requieren atención y cierre de un actor humano (DEC-43).");
+                "Las alertas de cumplimiento requieren atención y cierre de un actor humano.");
         }
 
         if (!sesion.Autenticada ||

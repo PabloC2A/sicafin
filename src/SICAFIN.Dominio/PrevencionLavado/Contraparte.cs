@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.PrevencionLavado;
 
-/// <summary>Contraparte y su nivel de riesgo actual (<c>pla_contraparte</c>; <c>SCRUM-44</c>).</summary>
+/// <summary>Contraparte y su nivel de riesgo actual (<c>pla_contraparte</c>).</summary>
 public sealed class Contraparte
 {
     public const int FrecuenciaMinimaMeses = 1;

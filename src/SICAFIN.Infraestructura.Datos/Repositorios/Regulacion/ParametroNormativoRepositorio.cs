@@ -13,7 +13,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="ParametroNormativo"/>
 /// (<c>reg_parametro_normativo</c>) y <see cref="ValidacionJerarquica"/>
-/// (<c>reg_validacion_jerarquica</c>; <c>SCRUM-63</c>, <c>ADR-035</c>).
+/// (<c>reg_validacion_jerarquica</c>).
 /// </summary>
 public sealed class ParametroNormativoRepositorio : IParametroNormativoRepositorio
 {

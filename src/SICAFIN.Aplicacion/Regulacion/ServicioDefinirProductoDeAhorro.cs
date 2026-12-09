@@ -21,7 +21,7 @@ public sealed record EvaluacionRiesgoEntrada(
     DateOnly Fecha,
     Guid? ResolucionId = null);
 
-/// <summary>Comando transaccional para definir el producto de ahorro a la vista (CU-D12.1).</summary>
+/// <summary>Comando transaccional para definir el producto de ahorro a la vista.</summary>
 public sealed record DefinirProductoAhorroComando(
     Guid ComandoId,
     string Codigo,
@@ -38,27 +38,27 @@ public sealed record DefinirProductoAhorroComando(
     EvaluacionRiesgoEntrada? EvaluacionRiesgo,
     bool ActivarAlDefinir);
 
-/// <summary>Comando para activar o reactivar un producto de ahorro (CA-1, CA-3, CA-9).</summary>
+/// <summary>Comando para activar o reactivar un producto de ahorro.</summary>
 public sealed record ActivarProductoAhorroComando(
     Guid ComandoId,
     Guid ProductoId,
     Guid ResolucionId,
     EvaluacionRiesgoEntrada? EvaluacionRiesgo = null);
 
-/// <summary>Comando para suspender un producto de ahorro activo (CA-2).</summary>
+/// <summary>Comando para suspender un producto de ahorro activo.</summary>
 public sealed record SuspenderProductoAhorroComando(
     Guid ComandoId,
     Guid ProductoId,
     Guid ResolucionId);
 
-/// <summary>Comando para retirar definitivamente un producto de ahorro (CA-4).</summary>
+/// <summary>Comando para retirar definitivamente un producto de ahorro.</summary>
 public sealed record RetirarProductoAhorroComando(
     Guid ComandoId,
     Guid ProductoId,
     Guid ResolucionId,
     DateOnly? VigenteHasta = null);
 
-/// <summary>Comando para fijar una nueva versión de tasa pasiva nominal anual (CA-5).</summary>
+/// <summary>Comando para fijar una nueva versión de tasa pasiva nominal anual.</summary>
 public sealed record FijarTasaAhorroComando(
     Guid ComandoId,
     Guid ProductoId,
@@ -152,12 +152,12 @@ public interface IComponenteAhorroRepositorio
 }
 
 /// <summary>
-/// Orquestador de <c>CU-D12.1 Definir producto de ahorro</c> (SCRUM-38, DEC-99): ciclo de vida
-/// <c>ES-14</c>, validación de órgano competente (Asamblea u Órgano directivo, SEPS-2025-0148 Arts. 30, 31 y 35),
-/// evaluación previa de riesgos (CA-3), producto de ahorro único activo en V1 (CA-9) e idempotencia (CA-7).
+/// Orquestador de Definir producto de ahorro: ciclo de vida
+/// validación de órgano competente (Asamblea u Órgano directivo, SEPS-2025-0148 Arts. 30, 31 y 35),
+/// evaluación previa de riesgos, producto de ahorro único activo en V1 e idempotencia.
 /// </summary>
 /// <remarks>
-/// Bajo <c>DEC-43</c> (la persona decide), este servicio valida los requisitos formales y trazables de la
+/// Bajo (la persona decide), este servicio valida los requisitos formales y trazables de la
 /// resolución en D4 Gobernanza (órgano competente, sesión no informativa, cuórum estructural, mayoría o voto
 /// dirimente presidencial documentado y materia <c>REGLAMENTO</c>/<c>TASAS</c>) y persiste el <c>ResolucionId</c>
 /// elegido en <c>cmp_producto_financiero</c>, <c>aud_comando_procesado</c> (<c>resultado_json</c>) y la cadena
@@ -211,7 +211,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
         CancellationToken ct = default) =>
         AplanarRespuesta(await ConsultarProductosAhorro(soloActivos, ct).ConfigureAwait(false));
 
-    /// <summary>Define el producto de ahorro a la vista, su componente y tasa inicial (CA-1, CA-3, CA-5..CA-9).</summary>
+    /// <summary>Define el producto de ahorro a la vista, su componente y tasa inicial.</summary>
     public async Task<Resultado<ProductoAhorroDto>> DefinirProductoAhorro(
         DefinirProductoAhorroComando comando,
         CancellationToken ct = default)
@@ -354,7 +354,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
             ct).ConfigureAwait(false);
     }
 
-    /// <summary>Activa o reactiva un producto de ahorro existente (<c>ES-14</c>, <c>CA-1</c>, <c>CA-3</c>, <c>CA-9</c>).</summary>
+    /// <summary>Activa o reactiva un producto de ahorro existente.</summary>
     public async Task<Resultado<ProductoAhorroDto>> ActivarProductoAhorro(
         ActivarProductoAhorroComando comando,
         CancellationToken ct = default)
@@ -465,11 +465,11 @@ public sealed class ServicioDefinirProductoDeAhorro(
     }
 
     /// <summary>
-    /// Suspende un producto de ahorro activo por resolución expresa del órgano competente (<c>CA-2</c>, <c>ES-14</c>).
+    /// Suspende un producto de ahorro activo por resolución expresa del órgano competente.
     /// Registra el <c>ResolucionId</c> seleccionado por el Representante Legal en <c>cmp_producto_financiero</c>,
     /// <c>aho_componente_ahorro</c>, <c>aud_comando_procesado</c> y <c>aud_bitacora_auditoria</c>; la correspondencia
     /// material del texto de la resolución con la suspensión se confirma por el actor desde D4 Gobernanza en
-    /// <c>PantallaNormativa</c> (<c>DEC-43</c>).
+    /// <c>PantallaNormativa</c>.
     /// </summary>
     public async Task<Resultado<ProductoAhorroDto>> Suspender(
         SuspenderProductoAhorroComando comando,
@@ -524,11 +524,11 @@ public sealed class ServicioDefinirProductoDeAhorro(
     }
 
     /// <summary>
-    /// Retira definitivamente un producto de ahorro activo o suspendido cerrando su vigencia (<c>CA-4</c>, <c>ES-14</c>).
+    /// Retira definitivamente un producto de ahorro activo o suspendido cerrando su vigencia.
     /// Registra el <c>ResolucionId</c> seleccionado por el Representante Legal en <c>cmp_producto_financiero</c>,
     /// <c>aho_componente_ahorro</c>, <c>aud_comando_procesado</c> y <c>aud_bitacora_auditoria</c>; la correspondencia
     /// material del texto de la resolución con el retiro definitivo se confirma por el actor desde D4 Gobernanza en
-    /// <c>PantallaNormativa</c> (<c>DEC-43</c>).
+    /// <c>PantallaNormativa</c>.
     /// </summary>
     public async Task<Resultado<ProductoAhorroDto>> RetirarProducto(
         RetirarProductoAhorroComando comando,
@@ -593,7 +593,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
             ct).ConfigureAwait(false);
     }
 
-    /// <summary>Fija una nueva versión de tasa pasiva nominal anual sin solapamientos (<c>CA-5</c>, <c>DEC-99</c>).</summary>
+    /// <summary>Fija una nueva versión de tasa pasiva nominal anual sin solapamientos.</summary>
     public async Task<Resultado<TasaAhorroDto>> FijarTasaAhorro(
         FijarTasaAhorroComando comando,
         CancellationToken ct = default)

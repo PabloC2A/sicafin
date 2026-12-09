@@ -109,8 +109,8 @@ public sealed record CastigoParaRecuperacionDatos(
     long CapitalRecuperadoPrevioCentavos);
 
 /// <summary>
-/// Puerto de persistencia del módulo D7 Riesgo y provisiones
-/// (<c>SCRUM-97</c>, <c>SCRUM-99</c>, <c>SCRUM-100</c>, <c>SCRUM-101</c>; <c>ADR-035</c>).
+/// Puerto de persistencia del módulo Riesgo y provisiones
+///
 /// </summary>
 public interface IRiesgoYProvisionesRepositorio
 {

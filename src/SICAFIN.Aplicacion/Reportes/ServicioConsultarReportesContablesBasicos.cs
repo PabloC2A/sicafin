@@ -8,7 +8,7 @@ using SICAFIN.Dominio.Reportes;
 
 namespace SICAFIN.Aplicacion.Reportes;
 
-/// <summary>Catálogo de los cuatro reportes contables básicos (<c>CU-D10.7</c>, <c>SCRUM-146</c>).</summary>
+/// <summary>Catálogo de los cuatro reportes contables básicos.</summary>
 public enum TipoReporteContableBasico
 {
     BalanceGeneral = 1,
@@ -17,7 +17,7 @@ public enum TipoReporteContableBasico
     MayorGeneral = 4,
 }
 
-/// <summary>Solicitud de consulta de un reporte contable básico al corte (<c>SCRUM-146</c>).</summary>
+/// <summary>Solicitud de consulta de un reporte contable básico al corte.</summary>
 public sealed record ConsultarReporteContableBasicoSolicitud(
     TipoReporteContableBasico Tipo,
     DateOnly FechaCorte,
@@ -38,7 +38,7 @@ public sealed record ReporteContableBasicoDto(
     ArchivoSalida? ArchivoExportado);
 
 /// <summary>
-/// Caso de uso <c>CU-D10.7 Consultar reportes contables básicos</c> (<c>SCRUM-146</c>):
+/// Caso de uso Consultar reportes contables básicos:
 /// consulta al corte balance general, estado de resultados (sin asientos <c>CIERRE</c>),
 /// balance de comprobación y mayor general; rechaza fechas futuras, verifica totales de control
 /// antes de mostrar o exportar, y nunca persiste filas ni invoca <c>YaProcesado</c>.
@@ -51,7 +51,7 @@ public sealed class ServicioConsultarReportesContablesBasicos(
     ISesionUsuarioRepositorio sesiones,
     TimeProvider reloj)
 {
-    /// <summary>Permiso funcional asignado a <c>CU-D10.7</c>.</summary>
+    /// <summary>Permiso funcional requerido para consultar reportes contables básicos.</summary>
     public const string PermisoConsultarReportesBasicos = "d10.consultar_reportes_contables_basicos";
 
     private static readonly IReadOnlyList<string> FirmasManuales =
@@ -73,7 +73,7 @@ public sealed class ServicioConsultarReportesContablesBasicos(
             return RespuestaAplicacion.Desde(Resultado<ReporteContableBasicoDto>.Fallo(auth.Error));
         }
 
-        // CA-2 (Flujo 1a): la fecha de corte no puede ser posterior a hoy.
+        // (Flujo 1a): la fecha de corte no puede ser posterior a hoy.
         var hoy = RelojNegocio.FechaActual(reloj);
         if (solicitud.FechaCorte > hoy)
         {
@@ -104,7 +104,7 @@ public sealed class ServicioConsultarReportesContablesBasicos(
 
         var tabla = consulta.Valor;
 
-        // CA-3 (Flujo 3a): comprobar totales de control antes de mostrar o exportar.
+        // (Flujo 3a): comprobar totales de control antes de mostrar o exportar.
         var validacionCuadre = ValidarTotalesDeControl(solicitud.Tipo, tabla);
         if (validacionCuadre.EsFallo)
         {

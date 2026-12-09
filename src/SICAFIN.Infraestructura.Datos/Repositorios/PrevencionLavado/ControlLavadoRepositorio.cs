@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper de consultas transaccionales de control de lavado en efectivo
-/// (<c>SCRUM-84</c>, <c>SD-C2</c>, <c>ADR-035</c>).
+///
 /// </summary>
 public sealed class ControlLavadoRepositorio : IControlLavadoRepositorio
 {

@@ -13,8 +13,8 @@ using SICAFIN.Servicio.Sesion;
 namespace SICAFIN.Servicio.Modulos.ControlAcceso;
 
 /// <summary>
-/// Adaptador gRPC del módulo D13 Seguridad y administración (<c>SCRUM-31</c>, <c>SCRUM-32</c>,
-/// <c>SCRUM-33</c>, <c>SCRUM-34</c>, <c>SCRUM-35</c>, <c>SCRUM-36</c>, <c>SCRUM-142</c>); delega toda la lógica
+/// Adaptador gRPC del módulo Seguridad y administración (
+/// ); delega toda la lógica
 /// de negocio en los servicios de aplicación y mantiene el límite de tasa diferenciado entre autenticación
 /// anónima y administración autenticada.
 /// </summary>
@@ -124,7 +124,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
 
     /// <summary>
     /// Registra o actualiza una provincia, cantón, parroquia o tipo de relación entre personas
-    /// (<c>CU-D13.6</c>, <c>SCRUM-33 CA-1, CA-2, CA-3</c>).
+    ///
     /// </summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<MantenerDivisionTerritorialYTiposRelacionRespuesta> MantenerDivisionTerritorialYTiposRelacion(
@@ -159,7 +159,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
     }
 
     /// <summary>
-    /// Lista las provincias, cantones, parroquias y tipos de relación vigentes (<c>CU-D13.6</c>, <c>SCRUM-33</c>).
+    /// Lista las provincias, cantones, parroquias y tipos de relación vigentes.
     /// </summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<ListarDivisionTerritorialYTiposRelacionRespuesta> ListarDivisionTerritorialYTiposRelacion(
@@ -329,7 +329,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
 
     /// <summary>
     /// Registra una solicitud de derechos del titular LOPDP calculando su fecha límite
-    /// (<c>CU-D13.7</c>, <c>SCRUM-110 CA-1, CA-2</c>).
+    ///
     /// </summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<RegistrarSolicitudDerechoRespuesta> RegistrarSolicitudDerecho(
@@ -385,7 +385,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
 
     /// <summary>
     /// Documenta la respuesta motivada a una solicitud LOPDP respetando la conservación documental
-    /// sin borrado físico (<c>CU-D13.7</c>, <c>SCRUM-110 CA-1, CA-3</c>).
+    /// sin borrado físico.
     /// </summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<ResponderSolicitudDerechoRespuesta> ResponderSolicitudDerecho(
@@ -443,7 +443,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
 
     /// <summary>
     /// Genera la exportación estructurada de datos personales (<c>CSV</c>/<c>JSON</c>) para
-    /// portabilidad LOPDP Art. 17 (<c>CU-D13.7</c>, <c>SCRUM-110 CA-6</c>).
+    /// portabilidad LOPDP Art. 17.
     /// </summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<ExportarDatosPortabilidadRespuesta> ExportarDatosPortabilidad(
@@ -500,7 +500,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
         };
     }
 
-    /// <summary>Lista las solicitudes de derechos del titular registradas (<c>CU-D13.7</c>, <c>SCRUM-110</c>).</summary>
+    /// <summary>Lista las solicitudes de derechos del titular registradas.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<ListarSolicitudesDerechosRespuesta> ListarSolicitudesDerechos(
         ListarSolicitudesDerechosSolicitud request,
@@ -630,7 +630,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
 
     /// <summary>
     /// Registra un incidente de seguridad con sus evidencias y calcula los vencimientos LOPDP
-    /// (<c>CU-D13.8</c>, <c>SCRUM-111 CA-1, CA-2</c>).
+    ///
     /// </summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<RegistrarIncidenteSeguridadRespuesta> RegistrarIncidenteSeguridad(
@@ -694,7 +694,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
         };
     }
 
-    /// <summary>Actualiza las medidas de contención y fecha de conocimiento del incidente (<c>CU-D13.8</c>, <c>SCRUM-111</c>).</summary>
+    /// <summary>Actualiza las medidas de contención y fecha de conocimiento del incidente.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<RegistrarContencionIncidenteRespuesta> RegistrarContencionIncidente(
         RegistrarContencionIncidenteSolicitud request,
@@ -753,7 +753,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
         };
     }
 
-    /// <summary>Marca la excepción de riesgo improbable LOPDP Art. 43 con justificación documentada (<c>CU-D13.8 CA-3</c>).</summary>
+    /// <summary>Marca la excepción de riesgo improbable LOPDP Art. 43 con justificación documentada.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<MarcarRiesgoImprobableIncidenteRespuesta> MarcarRiesgoImprobableIncidente(
         MarcarRiesgoImprobableIncidenteSolicitud request,
@@ -793,7 +793,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
         };
     }
 
-    /// <summary>Documenta de forma separada la notificación manual a SPDP, SEPS, CSIRT, titulares o desde encargado (<c>CU-D13.8 CA-1</c>).</summary>
+    /// <summary>Documenta de forma separada la notificación manual a SPDP, SEPS, CSIRT, titulares o desde encargado.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<NotificarIncidenteSeguridadRespuesta> NotificarIncidenteSeguridad(
         NotificarIncidenteSeguridadSolicitud request,
@@ -846,7 +846,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
         };
     }
 
-    /// <summary>Cierra el incidente registrando sus medidas correctivas definitivas (<c>CU-D13.8</c>).</summary>
+    /// <summary>Cierra el incidente registrando sus medidas correctivas definitivas.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<CerrarIncidenteSeguridadRespuesta> CerrarIncidenteSeguridad(
         CerrarIncidenteSeguridadSolicitud request,
@@ -891,7 +891,7 @@ public sealed partial class SeguridadYAdministracionGrpc(
         };
     }
 
-    /// <summary>Lista los incidentes de seguridad con sus vencimientos calculados desde la normativa vigente (<c>CU-D13.8</c>).</summary>
+    /// <summary>Lista los incidentes de seguridad con sus vencimientos calculados desde la normativa vigente.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<ListarIncidentesSeguridadRespuesta> ListarIncidentesSeguridad(
         ListarIncidentesSeguridadSolicitud request,

@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para la raíz de agregado <see cref="Rol"/>
-/// (<c>aud_rol</c>, <c>aud_rol_permiso</c> y <c>aud_incompatibilidad_rol</c>; SCRUM-32, ADR-035).
+/// (<c>aud_rol</c>, <c>aud_rol_permiso</c> y <c>aud_incompatibilidad_rol</c>).
 /// </summary>
 public sealed class RolRepositorio : IRolRepositorio
 {

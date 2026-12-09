@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 
-/// <summary>Puerto de persistencia para saldos contables congelados (<c>con_saldo_contable</c>, <c>SCRUM-57</c>).</summary>
+/// <summary>Puerto de persistencia para saldos contables congelados (<c>con_saldo_contable</c>).</summary>
 public interface ISaldoContableRepositorio
 {
     /// <summary>Calcula los saldos iniciales, débitos, créditos y finales de cada cuenta contable al cierre del periodo.</summary>

@@ -12,7 +12,7 @@ using SICAFIN.Dominio.ControlAcceso;
 
 namespace SICAFIN.Aplicacion.ControlAcceso;
 
-/// <summary>Comando idempotente para registrar un incidente de seguridad (<c>CU-D13.8</c>).</summary>
+/// <summary>Comando idempotente para registrar un incidente de seguridad.</summary>
 public sealed record RegistrarIncidenteSeguridadComando(
     Guid ComandoId,
     DateTimeOffset DetectadoUtc,
@@ -23,7 +23,7 @@ public sealed record RegistrarIncidenteSeguridadComando(
     string Medidas,
     IReadOnlyList<Guid>? ArchivoEvidenciaIds = null);
 
-/// <summary>Comando idempotente para actualizar medidas de contención y fecha de conocimiento de un incidente (<c>CU-D13.8</c>).</summary>
+/// <summary>Comando idempotente para actualizar medidas de contención y fecha de conocimiento de un incidente.</summary>
 public sealed record RegistrarContencionIncidenteComando(
     Guid ComandoId,
     Guid IncidenteId,
@@ -31,27 +31,27 @@ public sealed record RegistrarContencionIncidenteComando(
     DateTimeOffset? FechaConocimientoUtc = null,
     IReadOnlyList<Guid>? ArchivoEvidenciaIds = null);
 
-/// <summary>Comando idempotente para marcar excepción de riesgo improbable LOPDP Art. 43 (<c>CA-3</c>).</summary>
+/// <summary>Comando idempotente para marcar excepción de riesgo improbable LOPDP Art. 43.</summary>
 public sealed record MarcarRiesgoImprobableComando(
     Guid ComandoId,
     Guid IncidenteId,
     string JustificacionRiesgo);
 
-/// <summary>Comando idempotente para documentar una notificación legal separada del incidente (<c>CA-1</c>).</summary>
+/// <summary>Comando idempotente para documentar una notificación legal separada del incidente.</summary>
 public sealed record NotificarIncidenteSeguridadComando(
     Guid ComandoId,
     Guid IncidenteId,
     string Destinatario,
     DateTimeOffset FechaNotificacionUtc);
 
-/// <summary>Comando idempotente para registrar medidas correctivas de cierre del incidente (<c>CU-D13.8</c>).</summary>
+/// <summary>Comando idempotente para registrar medidas correctivas de cierre del incidente.</summary>
 public sealed record CerrarIncidenteSeguridadComando(
     Guid ComandoId,
     Guid IncidenteId,
     string MedidasCorrectivas,
     IReadOnlyList<Guid>? ArchivoEvidenciaIds = null);
 
-/// <summary>Proyección libre de dominio de un incidente de seguridad y sus vencimientos normativos (<c>ADR-034</c>).</summary>
+/// <summary>Proyección libre de dominio de un incidente de seguridad y sus vencimientos normativos.</summary>
 public sealed record IncidenteSeguridadDto(
     Guid IncidenteId,
     DateTimeOffset DetectadoUtc,
@@ -82,7 +82,7 @@ public sealed record IncidenteSeguridadDto(
     string Huella);
 
 /// <summary>
-/// Caso de uso <c>CU-D13.8 Gestionar incidente de seguridad</c> (<c>SD-D13.8</c>, <c>SCRUM-111</c>):
+/// Caso de uso Gestionar incidente de seguridad:
 /// registra incidentes de seguridad y vulneraciones de datos personales, calcula los tres vencimientos
 /// LOPDP desde <c>reg_parametro_normativo</c> (<c>PLAZO_NOTIFICACION_VULNERACION</c>,
 /// <c>PLAZO_NOTIFICACION_TITULAR</c>, <c>PLAZO_NOTIFICACION_ENCARGADO</c>), documenta notificaciones
@@ -99,7 +99,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridad(
     ITraductorErrores traductorErrores,
     TimeProvider reloj)
 {
-    /// <summary>Código del permiso funcional asignado al caso de uso (<c>SCRUM-111</c>).</summary>
+    /// <summary>Código del permiso funcional asignado al caso de uso.</summary>
     public const string PermisoGestionarIncidenteDeSeguridad = "d13.gestionar_incidente_de_seguridad";
 
     private const string TablaIncidentes = "aud_incidente_seguridad";
@@ -111,7 +111,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridad(
 
     /// <summary>
     /// Registra un incidente de seguridad con sus evidencias y calcula los vencimientos de notificación vigentes
-    /// (<c>ServicioGestionarIncidenteDeSeguridad.registrarIncidente</c>; <c>CA-1</c>, <c>CA-2</c>, <c>CA-4</c>, <c>CA-5</c>).
+    /// (<c>ServicioGestionarIncidenteDeSeguridad.registrarIncidente</c>).
     /// </summary>
     public Task<RespuestaAplicacion<IncidenteSeguridadDto>> RegistrarIncidente(
         RegistrarIncidenteSeguridadComando comando,
@@ -214,7 +214,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridad(
 
     /// <summary>
     /// Clasifica el incidente bajo excepción de riesgo improbable (LOPDP Art. 43) exigiendo
-    /// justificación documentada (<c>CA-3</c>, <c>CA-4</c>, <c>CA-5</c>).
+    /// justificación documentada.
     /// </summary>
     public Task<RespuestaAplicacion<IncidenteSeguridadDto>> MarcarRiesgoImprobable(
         MarcarRiesgoImprobableComando comando,
@@ -256,7 +256,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridad(
 
     /// <summary>
     /// Documenta de forma separada la notificación manual a <c>AUTORIDAD</c> (SPDP), <c>SEPS</c>,
-    /// <c>CSIRT</c>, <c>TITULARES</c> o la constancia de aviso desde el <c>ENCARGADO</c> (<c>CA-1</c>, <c>CA-4</c>, <c>CA-5</c>).
+    /// <c>CSIRT</c>, <c>TITULARES</c> o la constancia de aviso desde el <c>ENCARGADO</c>.
     /// </summary>
     public Task<RespuestaAplicacion<IncidenteSeguridadDto>> NotificarIncidente(
         NotificarIncidenteSeguridadComando comando,
@@ -308,7 +308,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridad(
             ct);
     }
 
-    /// <summary>Registra el cierre del incidente con sus medidas correctivas definitivas (<c>CU-D13.8</c>).</summary>
+    /// <summary>Registra el cierre del incidente con sus medidas correctivas definitivas.</summary>
     public Task<RespuestaAplicacion<IncidenteSeguridadDto>> CerrarIncidente(
         CerrarIncidenteSeguridadComando comando,
         CancellationToken ct = default)

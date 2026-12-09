@@ -16,7 +16,7 @@ using SICAFIN.Dominio.Productos;
 
 namespace SICAFIN.Aplicacion.Credito;
 
-/// <summary>Proyección del nivel de aprobación y firmas requeridas al presentar la solicitud al comité (<c>SCRUM-70 / CU-D5.4</c>).</summary>
+/// <summary>Proyección del nivel de aprobación y firmas requeridas al presentar la solicitud al comité.</summary>
 public sealed record PresentacionComiteDto(
     Guid SolicitudId,
     Guid NivelId,
@@ -30,18 +30,18 @@ public sealed record PresentacionComiteDto(
     string RecomendacionAnalisis,
     bool ExpedienteCompleto);
 
-/// <summary>Voto individual emitido por un vocal del comité de crédito (<c>SCRUM-70 / CU-D5.4</c>).</summary>
+/// <summary>Voto individual emitido por un vocal del comité de crédito.</summary>
 public sealed record VotoComiteEntrada(
     Guid DignatarioId,
     string Decision,
     bool ConflictoInteres = false);
 
-/// <summary>Excepción justificada por sobreendeudamiento aceptada por el comité (<c>SCRUM-70 / CU-D5.4 CA-3</c>).</summary>
+/// <summary>Excepción justificada por sobreendeudamiento aceptada por el comité.</summary>
 public sealed record ExcepcionSobreendeudamientoEntrada(
     string Justificacion,
     string? PoliticaExceptuada = null);
 
-/// <summary>Comando idempotente para resolver una solicitud de crédito en sesión de comité (<c>SCRUM-70 / CU-D5.4</c>).</summary>
+/// <summary>Comando idempotente para resolver una solicitud de crédito en sesión de comité.</summary>
 public sealed record ResolverSolicitudEnComiteComando(
     Guid ComandoId,
     Guid SolicitudId,
@@ -55,7 +55,7 @@ public sealed record ResolverSolicitudEnComiteComando(
     string? MotivoNegacion = null,
     ExcepcionSobreendeudamientoEntrada? ExcepcionSobreendeudamiento = null);
 
-/// <summary>Voto persistido en <c>cre_aprobacion_credito</c> (<c>SCRUM-70 / CU-D5.4</c>).</summary>
+/// <summary>Voto persistido en <c>cre_aprobacion_credito</c>.</summary>
 public sealed record VotoComiteRegistradoDto(
     Guid AprobacionCreditoId,
     Guid DignatarioId,
@@ -63,7 +63,7 @@ public sealed record VotoComiteRegistradoDto(
     DateTimeOffset FechaUtc,
     bool ConflictoInteres);
 
-/// <summary>Excepción justificada persistida en <c>cre_excepcion_credito</c> (<c>SCRUM-70 / CU-D5.4 CA-3</c>).</summary>
+/// <summary>Excepción justificada persistida en <c>cre_excepcion_credito</c>.</summary>
 public sealed record ExcepcionCreditoRegistradaDto(
     Guid ExcepcionId,
     string PoliticaExceptuada,
@@ -71,7 +71,7 @@ public sealed record ExcepcionCreditoRegistradaDto(
     Guid AprobadoPor,
     Guid ResolucionId);
 
-/// <summary>Resultado consolidado tras resolver la solicitud de crédito en comité (<c>SCRUM-70 / CU-D5.4</c>).</summary>
+/// <summary>Resultado consolidado tras resolver la solicitud de crédito en comité.</summary>
 public sealed record ResolucionSolicitudComiteDto(
     Guid SolicitudId,
     Guid ResolucionId,
@@ -90,11 +90,11 @@ public sealed record ResolucionSolicitudComiteDto(
     ExcepcionCreditoRegistradaDto? ExcepcionRegistrada);
 
 /// <summary>
-/// Caso de uso <c>CU-D5.4 Resolver solicitud en comité</c> (<c>SCRUM-70</c>):
+/// Caso de uso Resolver solicitud en comité:
 /// consulta el nivel de aprobación del manual de crédito según monto y riesgo, verifica expediente completo
-/// (<c>CA-2</c>), impide votos con conflicto de interés, registra votos y resolución en sesión con quórum,
-/// exige excepción justificada si el socio está sobreendeudado (<c>CA-3</c>), transiciona la solicitud a
-/// <c>APROBADA</c> o <c>NEGADA</c> (<c>CA-1</c>) con idempotencia (<c>CA-4</c>) y bitácora encadenada (<c>CA-5</c>).
+/// impide votos con conflicto de interés, registra votos y resolución en sesión con quórum,
+/// exige excepción justificada si el socio está sobreendeudado, transiciona la solicitud a
+/// <c>APROBADA</c> o <c>NEGADA</c> con idempotencia y bitácora encadenada.
 /// </summary>
 public sealed class ServicioResolverSolicitudEnComite(
     EjecutorComandoIdempotente ejecutor,
@@ -112,7 +112,7 @@ public sealed class ServicioResolverSolicitudEnComite(
     ISesion sesion,
     TimeProvider? reloj = null)
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D5.4</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoResolverSolicitudEnComite = "d5.resolver_solicitud_en_comite";
 
     private const string OperacionResolver = "D5.ResolverSolicitudEnComite";
@@ -175,7 +175,7 @@ public sealed class ServicioResolverSolicitudEnComite(
 
     /// <summary>
     /// Presenta la solicitud analizada al comité devolviendo <see cref="Resultado{T}"/>
-    /// (<c>ServicioResolverSolicitudEnComite.presentarAComite</c>; <c>SCRUM-70</c>).
+    /// (<c>ServicioResolverSolicitudEnComite.presentarAComite</c>).
     /// </summary>
     public async Task<Resultado<PresentacionComiteDto>> PresentarAComite(
         Guid solicitudId,
@@ -239,7 +239,7 @@ public sealed class ServicioResolverSolicitudEnComite(
 
     /// <summary>
     /// Resuelve la solicitud de crédito en comité devolviendo <see cref="RespuestaAplicacion{T}"/>
-    /// para la frontera gRPC (<c>ServicioResolverSolicitudEnComite.resolver</c>; <c>SCRUM-70</c>).
+    /// para la frontera gRPC (<c>ServicioResolverSolicitudEnComite.resolver</c>).
     /// </summary>
     public async Task<RespuestaAplicacion<ResolucionSolicitudComiteDto>> ResolverParaServicio(
         ResolverSolicitudEnComiteComando comando,
@@ -262,7 +262,7 @@ public sealed class ServicioResolverSolicitudEnComite(
 
     /// <summary>
     /// Resuelve la solicitud de crédito en comité devolviendo <see cref="Resultado{T}"/>
-    /// (<c>ServicioResolverSolicitudEnComite.resolver</c>; <c>SCRUM-70</c>).
+    /// (<c>ServicioResolverSolicitudEnComite.resolver</c>).
     /// </summary>
     public async Task<Resultado<ResolucionSolicitudComiteDto>> Resolver(
         ResolverSolicitudEnComiteComando comando,
@@ -400,7 +400,7 @@ public sealed class ServicioResolverSolicitudEnComite(
             return asociacion.Error;
         }
 
-        // Flujo 3a / CA-2: si falta un documento, no presenta la solicitud y termina.
+        // Flujo 3a: si falta un documento, no presenta la solicitud y termina.
         if (!solicitud.ExpedienteCompleto())
         {
             return Error.Funcional(

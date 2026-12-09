@@ -11,8 +11,8 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Supervision;
 
 /// <summary>
-/// Repositorio SQL directo con Dapper para compensación de reversos (<c>SCRUM-153</c>),
-/// reverso de transacciones (<c>SCRUM-51</c>) y anulación de desembolso (<c>SCRUM-152</c>).
+/// Repositorio SQL directo con Dapper para compensación de reversos,
+/// reverso de transacciones y anulación de desembolso.
 /// </summary>
 public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
 {

@@ -17,7 +17,7 @@ using SICAFIN.Dominio.PrevencionLavado;
 
 namespace SICAFIN.Aplicacion.Tesoreria;
 
-/// <summary>Comando idempotente para registrar una orden de pago propia en efectivo (<c>CU-D9.5</c>, <c>SCRUM-150</c>).</summary>
+/// <summary>Comando idempotente para registrar una orden de pago propia en efectivo.</summary>
 public sealed record RegistrarOrdenDePagoComando(
     Guid ComandoId,
     Guid? TurnoId,
@@ -31,7 +31,7 @@ public sealed record RegistrarOrdenDePagoComando(
     Guid? SolicitudAprobacionId = null,
     Guid? AprobadoPor = null);
 
-/// <summary>Resultado confirmado de una orden de pago o solicitud pendiente de doble firma (<c>CU-D9.5</c>).</summary>
+/// <summary>Resultado confirmado de una orden de pago o solicitud pendiente de doble firma.</summary>
 public sealed record OrdenDePagoDto(
     bool PendienteDobleFirma,
     Guid? SolicitudAprobacionId,
@@ -49,16 +49,16 @@ public sealed record OrdenDePagoDto(
     string DocumentoSoporte);
 
 /// <summary>
-/// Caso de uso <c>CU-D9.5 Registrar orden de pago</c> (<c>SD-D9.5</c>, <c>SCRUM-150</c>):
-/// exige turno <c>ABIERTO</c> del cajero (<c>R-01</c>) y efectivo suficiente en el turno (<c>CA-2</c>),
-/// prohíbe cuentas de terceros <c>2302</c> a <c>2304</c> (<c>DEC-53</c>, <c>CA-6</c>),
-/// controla <c>EFECTIVO_MAXIMO</c> vía <c>SD-C2</c> (<c>SCRUM-84</c>, <c>CA-3</c>/<c>CA-13</c>) con alerta secuencial PLA,
-/// aplica doble firma configurable sobre <c>ORDEN_PAGO</c> (<c>R-03</c>, <c>CA-4</c>/<c>CA-9</c>),
-/// contabiliza atómicamente (<c>SD-C1</c>) y descuenta el efectivo del turno.
+/// Caso de uso Registrar orden de pago:
+/// exige turno <c>ABIERTO</c> del cajero (<c>R-01</c>) y efectivo suficiente en el turno,
+/// prohíbe cuentas de terceros <c>2302</c> a <c>2304</c>,
+/// controla <c>EFECTIVO_MAXIMO</c> vía con alerta secuencial PLA,
+/// aplica doble firma configurable sobre <c>ORDEN_PAGO</c> (<c>R-03</c>),
+/// contabiliza atómicamente y descuenta el efectivo del turno.
 /// </summary>
 public sealed class ServicioRegistrarOrdenDePago
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> (<c>SCRUM-150</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c>.</summary>
     public const string PermisoRegistrarOrdenDePago = "d9.registrar_orden_de_pago";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c>.</summary>
@@ -79,7 +79,7 @@ public sealed class ServicioRegistrarOrdenDePago
     private readonly ServicioControlLavadoEnEfectivo _controlLavado;
     private readonly TimeProvider _reloj;
 
-    /// <summary>Inicializa el servicio transaccional de órdenes de pago (<c>CU-D9.5</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de órdenes de pago.</summary>
     public ServicioRegistrarOrdenDePago(
         EjecutorComandoIdempotente ejecutor,
         IUnidadDeTrabajo unidadDeTrabajo,
@@ -115,7 +115,7 @@ public sealed class ServicioRegistrarOrdenDePago
         _reloj = reloj;
     }
 
-    /// <summary>Valida si un código contable corresponde a cuentas prohibidas de giros o recaudación a terceros (<c>2302</c> a <c>2304</c>; <c>DEC-53</c>).</summary>
+    /// <summary>Valida si un código contable corresponde a cuentas prohibidas de giros o recaudación a terceros (<c>2302</c> a <c>2304</c>).</summary>
     public static bool EsCuentaTercerosProhibida(string? codigoCuenta)
     {
         if (string.IsNullOrWhiteSpace(codigoCuenta))
@@ -129,7 +129,7 @@ public sealed class ServicioRegistrarOrdenDePago
             || limpio.StartsWith("2304", StringComparison.Ordinal);
     }
 
-    /// <summary>Registra la orden de pago en efectivo en una sola unidad de trabajo (<c>CU-D9.5</c>).</summary>
+    /// <summary>Registra la orden de pago en efectivo en una sola unidad de trabajo.</summary>
     public async Task<RespuestaAplicacion<OrdenDePagoDto>> RegistrarOrdenPago(
         RegistrarOrdenDePagoComando comando,
         CancellationToken ct = default)
@@ -171,7 +171,7 @@ public sealed class ServicioRegistrarOrdenDePago
         {
             return RespuestaAplicacion.Fallo<OrdenDePagoDto>(
                 "E-TES-CUENTA-TERCEROS-PROHIBIDA",
-                "La caja solo registra pagos propios; no se admiten cuentas 2302 a 2304 de giros ni recaudación a terceros (COMYF Arts. 163.4 y 473 a 477; DEC-53).");
+                "La caja solo registra pagos propios; no se admiten cuentas 2302 a 2304 de giros ni recaudación a terceros (COMYF Arts. 163.4 y 473 a 477).");
         }
 
         var estrategia = new EstrategiaRegistrarOrdenDePago(this, comando, actor.Valor);

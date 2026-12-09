@@ -6,7 +6,7 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.Puertos.Credito;
 
-/// <summary>Datos del titular de un crédito consultado en ventanilla (<c>CU-D1.4</c>).</summary>
+/// <summary>Datos del titular de un crédito consultado en ventanilla.</summary>
 public sealed record SocioTitularCreditoDatos(
     Guid SocioId,
     Guid PersonaId,
@@ -49,7 +49,7 @@ public sealed record SolicitudAprobacionPagoCreditoEntrada(
     DateTimeOffset FechaSolicitudUtc,
     Guid IntencionFinancieraId);
 
-/// <summary>Contexto consolidado de solicitud de aprobación e intención financiera inmutable (<c>CU-D1.4 CA-10</c>).</summary>
+/// <summary>Contexto consolidado de solicitud de aprobación e intención financiera inmutable.</summary>
 public sealed record SolicitudAprobacionPagoCreditoContexto(
     Guid SolicitudAprobacionId,
     string Operacion,
@@ -72,7 +72,7 @@ public sealed record SolicitudAprobacionPagoCreditoContexto(
 /// <summary>
 /// Puerto de persistencia transaccional para cobro de cuotas de crédito en ventanilla
 /// (<c>cre_pago_credito</c>, <c>cre_pago_detalle</c>, <c>cre_cargo_credito</c>,
-/// <c>cre_cuota_credito</c>, <c>cre_credito</c>; <c>SCRUM-74 / CU-D1.4</c>, <c>ADR-035</c>).
+/// <c>cre_cuota_credito</c>, <c>cre_credito</c>).
 /// </summary>
 public interface IPagoCreditoRepositorio
 {

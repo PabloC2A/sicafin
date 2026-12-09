@@ -5,7 +5,7 @@ using SICAFIN.Dominio.ControlAcceso;
 
 namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
-/// <summary>Persistencia de solicitudes y lectura de su intención y evidencia inmutables (ADR-034/035).</summary>
+/// <summary>Persistencia de solicitudes y lectura de su intención y evidencia inmutables.</summary>
 public interface ISolicitudAprobacionRepositorio
 {
     /// <summary>Consulta exclusivamente una solicitud y su intención registrada en el servidor.</summary>

@@ -8,7 +8,7 @@ using SICAFIN.Dominio.Reportes;
 
 namespace SICAFIN.Aplicacion.Reportes;
 
-/// <summary>Definición de entrada de un campo de estructura regulatoria (<c>SCRUM-78</c>).</summary>
+/// <summary>Definición de entrada de un campo de estructura regulatoria.</summary>
 public sealed record CampoEstructuraEntrada(
     int Orden,
     string Nombre,
@@ -18,14 +18,14 @@ public sealed record CampoEstructuraEntrada(
     string Origen,
     Guid? CatalogoId = null);
 
-/// <summary>Definición de entrada de una regla de cuadre contable (<c>SCRUM-78</c>).</summary>
+/// <summary>Definición de entrada de una regla de cuadre contable.</summary>
 public sealed record ReglaCuadreEntrada(
     string Descripcion,
     Guid CuentaContableId,
     string Filtro,
     long ToleranciaCentavos = 0L);
 
-/// <summary>Comando idempotente para configurar una versión de estructura regulatoria (<c>CU-D10.6</c>, <c>SCRUM-78</c>).</summary>
+/// <summary>Comando idempotente para configurar una versión de estructura regulatoria.</summary>
 public sealed record ConfigurarEstructuraReporteComando(
     Guid ComandoId,
     Guid EnteId,
@@ -42,7 +42,7 @@ public sealed record ConfigurarEstructuraReporteComando(
     IReadOnlyList<CampoEstructuraEntrada>? Campos = null,
     IReadOnlyList<ReglaCuadreEntrada>? ReglasCuadre = null);
 
-/// <summary>Proyección de salida de una estructura de reporte configurada (<c>SCRUM-78</c>).</summary>
+/// <summary>Proyección de salida de una estructura de reporte configurada.</summary>
 public sealed record EstructuraReporteConfiguradaDto(
     Guid EstructuraId,
     Guid EnteId,
@@ -58,7 +58,7 @@ public sealed record EstructuraReporteConfiguradaDto(
     int CantidadReglasCuadre);
 
 /// <summary>
-/// Caso de uso <c>CU-D10.6 Configurar estructuras de reporte</c> (<c>SCRUM-78</c>, <c>N-05</c>):
+/// Caso de uso Configurar estructuras de reporte (<c>N-05</c>):
 /// registra estructuras regulatorias versionadas (<c>rep_estructura_reporte</c>) con sus campos
 /// (<c>rep_campo_estructura</c>) y reglas de cuadre contable (<c>rep_regla_cuadre</c>).
 /// </summary>
@@ -69,7 +69,7 @@ public sealed class ServicioConfigurarEstructurasDeReporte(
     ISesion sesion,
     ISesionUsuarioRepositorio sesiones)
 {
-    /// <summary>Permiso funcional asignado a <c>CU-D10.6</c>.</summary>
+    /// <summary>Permiso funcional requerido para configurar estructuras de reporte.</summary>
     public const string PermisoConfigurarEstructuras = "d10.configurar_estructuras_de_reporte";
 
     private const string OperacionConfigurar = "D10.ConfigurarEstructuraReporte";

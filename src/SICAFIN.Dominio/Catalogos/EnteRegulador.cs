@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.Catalogos;
 
 /// <summary>
 /// Ente regulador o emisor de catálogos externos oficiales (<c>reg_ente_regulador</c>;
-/// SCRUM-36 / CU-D13.5).
+/// ).
 /// </summary>
 public sealed class EnteRegulador
 {

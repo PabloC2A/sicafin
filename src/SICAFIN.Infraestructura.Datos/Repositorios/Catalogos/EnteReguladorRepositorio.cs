@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <c>reg_ente_regulador</c>
-/// (SCRUM-36, ADR-035).
+///
 /// </summary>
 public sealed class EnteReguladorRepositorio : IEnteReguladorRepositorio
 {

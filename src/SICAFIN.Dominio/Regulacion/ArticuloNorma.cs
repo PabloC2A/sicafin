@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.Regulacion;
 
-/// <summary>Ámbito de integración normativa del artículo (<c>reg_articulo_norma.ambito</c>, <c>DEC-44</c>).</summary>
+/// <summary>Ámbito de integración normativa del artículo (<c>reg_articulo_norma.ambito</c>).</summary>
 public enum AmbitoArticulo
 {
     ExpresoCajas,
@@ -12,7 +12,7 @@ public enum AmbitoArticulo
 }
 
 /// <summary>
-/// Artículo perteneciente a una norma regulatoria (<c>reg_articulo_norma</c>; <c>CU-D12.7</c>, <c>SCRUM-116</c>).
+/// Artículo perteneciente a una norma regulatoria (<c>reg_articulo_norma</c>).
 /// </summary>
 public sealed class ArticuloNorma
 {
@@ -137,8 +137,8 @@ public sealed class ArticuloNorma
             ambito);
 
     /// <summary>
-    /// Deroga el artículo indicando su fecha de derogación y la norma derogatoria (<c>CU-D12.7</c> Flujo 2a / <c>CA-2</c>).
-    /// Si aún fundamenta parámetros vigentes (<paramref name="tieneParametrosVigentes"/>), rechaza con <c>E-REG-004</c> (<c>DEC-65</c>).
+    /// Deroga el artículo indicando su fecha de derogación y la norma derogatoria (Flujo 2a).
+    /// Si aún fundamenta parámetros vigentes (<paramref name="tieneParametrosVigentes"/>), rechaza con <c>E-REG-004</c>.
     /// </summary>
     public Resultado Derogar(
         DateOnly fechaDerogacion,
@@ -157,7 +157,7 @@ public sealed class ArticuloNorma
 
         if (tieneParametrosVigentes)
         {
-            return Error.Funcional("E-REG-004", "Cierre antes la vigencia de los parámetros que fundamenta (DEC-65).");
+            return Error.Funcional("E-REG-004", "Cierre antes la vigencia de los parámetros que fundamenta.");
         }
 
         EstadoVigencia = EstadoVigenciaArticulo.Derogado;

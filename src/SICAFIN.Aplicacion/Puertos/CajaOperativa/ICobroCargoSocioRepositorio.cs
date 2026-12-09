@@ -4,7 +4,7 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.Puertos.CajaOperativa;
 
-/// <summary>Resumen de socio consultado para cobro de cargos en ventanilla (<c>CU-D1.5</c>).</summary>
+/// <summary>Resumen de socio consultado para cobro de cargos en ventanilla.</summary>
 public sealed record SocioResumenCobro(
     Guid SocioId,
     Guid PersonaId,
@@ -27,7 +27,7 @@ public sealed record CargoPendienteSocioResumen(
     string Estado,
     Guid? ResolucionId);
 
-/// <summary>Contexto transaccional del cargo al socio previo a su cobro (<c>CU-D1.5</c>).</summary>
+/// <summary>Contexto transaccional del cargo al socio previo a su cobro.</summary>
 public sealed record CargoSocioCobroContexto(
     CargoSocio Cargo,
     string CodigoConcepto,
@@ -67,7 +67,7 @@ public sealed record SolicitudAprobacionCobroCargoEntrada(
     DateTimeOffset FechaSolicitudUtc,
     Guid IntencionFinancieraId);
 
-/// <summary>Contexto consolidado de una solicitud de aprobación y su intención inmutable (<c>CU-D1.5</c> CA-7).</summary>
+/// <summary>Contexto consolidado de una solicitud de aprobación y su intención inmutable.</summary>
 public sealed record SolicitudAprobacionCobroCargoContexto(
     Guid SolicitudAprobacionId,
     string Operacion,
@@ -91,7 +91,7 @@ public sealed record SolicitudAprobacionCobroCargoContexto(
 
 /// <summary>
 /// Puerto de persistencia transaccional para consulta y cobro de cargos del socio en ventanilla
-/// (<c>per_cargo_socio</c>, <c>per_concepto_cargo</c>, <c>tes_turno_caja</c>; <c>SCRUM-56 / CU-D1.5</c>, <c>ADR-035</c>).
+/// (<c>per_cargo_socio</c>, <c>per_concepto_cargo</c>, <c>tes_turno_caja</c>).
 /// </summary>
 public interface ICobroCargoSocioRepositorio
 {

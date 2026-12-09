@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="ConflictoNormativo"/>
-/// (<c>reg_conflicto_normativo</c>; <c>CU-D12.7</c>, <c>SCRUM-116</c>, <c>ADR-035</c>).
+/// (<c>reg_conflicto_normativo</c>).
 /// </summary>
 public sealed class ConflictoNormativoRepositorio : IConflictoNormativoRepositorio
 {

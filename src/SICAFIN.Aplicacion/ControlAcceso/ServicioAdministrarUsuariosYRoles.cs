@@ -9,13 +9,13 @@ using SICAFIN.Dominio.ControlAcceso;
 
 namespace SICAFIN.Aplicacion.ControlAcceso;
 
-/// <summary>Rol y vigencia solicitados al crear un usuario (SCRUM-32 CA-1).</summary>
+/// <summary>Rol y vigencia solicitados al crear un usuario.</summary>
 public sealed record AsignacionRolSolicitada(
     Guid RolId,
     DateOnly Desde,
     DateOnly? Hasta);
 
-/// <summary>Permiso y tope monetario en centavos al crear un rol (SCRUM-32 CA-3).</summary>
+/// <summary>Permiso y tope monetario en centavos al crear un rol.</summary>
 public sealed record PermisoRolSolicitado(
     string Permiso,
     long MontoLimiteCentavos);
@@ -38,21 +38,21 @@ public sealed record AsignarRolComando(
     DateOnly Desde,
     DateOnly? Hasta);
 
-/// <summary>Comando de retiro de rol registrando fecha de fin (Flujo 1a CA-2).</summary>
+/// <summary>Comando de retiro de rol registrando fecha de fin (Flujo 1a).</summary>
 public sealed record RetirarRolComando(
     Guid ComandoId,
     Guid UsuarioId,
     Guid RolId,
     DateOnly FechaRetiro);
 
-/// <summary>Comando de creación de rol institucional con permisos e incompatibilidades (Flujo 1b CA-3).</summary>
+/// <summary>Comando de creación de rol institucional con permisos e incompatibilidades (Flujo 1b).</summary>
 public sealed record CrearRolComando(
     Guid ComandoId,
     string Nombre,
     IReadOnlyList<PermisoRolSolicitado> Permisos,
     IReadOnlyList<Guid> RolesIncompatiblesId);
 
-/// <summary>Comando de registro de suplencia temporal del Representante Legal como Oficial de Cumplimiento (Flujo 1c CA-7..CA-13).</summary>
+/// <summary>Comando de registro de suplencia temporal del Representante Legal como Oficial de Cumplimiento (Flujo 1c).</summary>
 public sealed record RegistrarSuplenciaComando(
     Guid ComandoId,
     Guid UsuarioSuplenteId,
@@ -64,7 +64,7 @@ public sealed record RegistrarSuplenciaComando(
     string Motivo,
     bool OmitirAsignacionRol = false);
 
-/// <summary>Comando de cierre atómico de suplencia vigente (<c>FINALIZADA</c> o <c>REVOCADA</c>; CA-9).</summary>
+/// <summary>Comando de cierre atómico de suplencia vigente (<c>FINALIZADA</c> o <c>REVOCADA</c>).</summary>
 public sealed record CerrarSuplenciaComando(
     Guid ComandoId,
     Guid SuplenciaRolId,
@@ -119,7 +119,7 @@ public sealed record SuplenciaCerradaDto(
     DateOnly? RolSuplidoHasta);
 
 /// <summary>
-/// Caso de uso <c>CU-D13.2 Administrar usuarios y roles</c> (<c>SD-D13.2</c>, <c>SCRUM-32</c>):
+/// Caso de uso Administrar usuarios y roles:
 /// gestiona usuarios, roles, compatibilidades RBAC, retiro de roles y suplencia temporal del
 /// Oficial de Cumplimiento bajo unidades de trabajo <c>BEGIN IMMEDIATE … COMMIT</c>.
 /// </summary>
@@ -223,7 +223,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
         CancellationToken ct = default) =>
         RespuestaAplicacion.Desde(await CerrarSuplencia(comando, ct).ConfigureAwait(false));
 
-    /// <summary>Crea un usuario activo con clave Argon2id y sus roles iniciales compatibles (CA-1, CA-4, CA-5).</summary>
+    /// <summary>Crea un usuario activo con clave Argon2id y sus roles iniciales compatibles.</summary>
     public async Task<Resultado<UsuarioCreadoDto>> CrearUsuario(
         CrearUsuarioComando comando,
         CancellationToken ct = default)
@@ -378,7 +378,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
                         "Uno de los roles seleccionados no existe en el catálogo.");
                 }
 
-                // Evaluar Rol.puede como verificación explícita antes de asignar (SD-D13.2).
+                // Evaluar Rol.puede como verificación explícita antes de asignar.
                 foreach (var permiso in rol.Permisos)
                 {
                     _ = rol.Puede(permiso.Permiso, permiso.MontoLimite);
@@ -434,7 +434,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
         }
     }
 
-    /// <summary>Asigna un rol con vigencia a un usuario existente validando segregación y suplencia OC (CA-4, CA-8).</summary>
+    /// <summary>Asigna un rol con vigencia a un usuario existente validando segregación y suplencia OC.</summary>
     public async Task<Resultado<AsignacionRolDto>> AsignarRol(
         AsignarRolComando comando,
         CancellationToken ct = default)
@@ -543,7 +543,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
         }
     }
 
-    /// <summary>Retira un rol del usuario registrando su fecha de cierre (Flujo 1a CA-2).</summary>
+    /// <summary>Retira un rol del usuario registrando su fecha de cierre (Flujo 1a).</summary>
     public async Task<Resultado<AsignacionRolDto>> RetirarRol(
         RetirarRolComando comando,
         CancellationToken ct = default)
@@ -639,7 +639,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
         }
     }
 
-    /// <summary>Crea un rol con permisos e incompatibilidades RBAC (Flujo 1b CA-3).</summary>
+    /// <summary>Crea un rol con permisos e incompatibilidades RBAC (Flujo 1b).</summary>
     public async Task<Resultado<RolCreadoDto>> CrearRol(
         CrearRolComando comando,
         CancellationToken ct = default)
@@ -747,7 +747,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
 
     /// <summary>
     /// Registra en estado <c>VIGENTE</c> la suplencia temporal del Representante Legal asumiendo
-    /// Oficial de Cumplimiento sin requerir aprobación previa (Flujo 1c CA-7..CA-13, DEC-87, DEC-92).
+    /// Oficial de Cumplimiento sin requerir aprobación previa (Flujo 1c).
     /// </summary>
     public async Task<Resultado<SuplenciaRegistradaDto>> RegistrarSuplencia(
         RegistrarSuplenciaComando comando,
@@ -927,7 +927,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
 
     /// <summary>
     /// Cierra (<c>FINALIZADA</c> o <c>REVOCADA</c>) una suplencia vigente actualizando atómicamente en
-    /// base de datos la vigencia de <c>aud_usuario_rol.hasta</c> (Flujo 1c CA-9).
+    /// base de datos la vigencia de <c>aud_usuario_rol.hasta</c> (Flujo 1c).
     /// </summary>
     public async Task<Resultado<SuplenciaCerradaDto>> CerrarSuplencia(
         CerrarSuplenciaComando comando,

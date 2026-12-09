@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.PrevencionLavado;
 
-/// <summary>Registro de consulta contra una lista de control (<c>pla_consulta_lista</c>; <c>SCRUM-44</c>).</summary>
+/// <summary>Registro de consulta contra una lista de control (<c>pla_consulta_lista</c>).</summary>
 public sealed class ConsultaLista
 {
     private ConsultaLista(

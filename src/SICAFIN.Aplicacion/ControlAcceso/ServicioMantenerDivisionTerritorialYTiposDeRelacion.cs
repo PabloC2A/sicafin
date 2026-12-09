@@ -15,8 +15,8 @@ using SICAFIN.Dominio.Territorio;
 namespace SICAFIN.Aplicacion.ControlAcceso;
 
 /// <summary>
-/// Elemento mantenido por el administrador del sistema en <c>CU-D13.6</c>:
-/// provincia, cantón, parroquia o tipo de relación entre personas (<c>SCRUM-33</c>).
+/// Elemento mantenido por el administrador del sistema en:
+/// provincia, cantón, parroquia o tipo de relación entre personas.
 /// </summary>
 public abstract record ElementoTerritorioORelacion
 {
@@ -47,7 +47,7 @@ public sealed record TipoRelacionEntrada(
     string? Codigo,
     int GradoMaximo) : ElementoTerritorioORelacion;
 
-/// <summary>Comando idempotente para <c>CU-D13.6 Mantener división territorial y tipos de relación</c>.</summary>
+/// <summary>Comando idempotente para Mantener división territorial y tipos de relación.</summary>
 public sealed record MantenerTerritorioComando(
     Guid ComandoId,
     ElementoTerritorioORelacion? Elemento);
@@ -64,7 +64,7 @@ public sealed record ParroquiaDto(string ParroquiaId, string CantonId, string No
 /// <summary>Proyección libre de dominio de <see cref="TipoRelacion"/>.</summary>
 public sealed record TipoRelacionDto(Guid TipoRelacionId, string Codigo, int GradoMaximo);
 
-/// <summary>Resultado libre de dominio del mantenimiento de división territorial o tipo de relación (<c>ADR-034</c>).</summary>
+/// <summary>Resultado libre de dominio del mantenimiento de división territorial o tipo de relación.</summary>
 public sealed record ElementoCatalogoRegistradoDto(
     string Tabla,
     string RegistroId,
@@ -82,7 +82,7 @@ public sealed record DivisionTerritorialYTiposDto(
     IReadOnlyList<TipoRelacionDto> TiposRelacion);
 
 /// <summary>
-/// Caso de uso <c>CU-D13.6 Mantener división territorial y tipos de relación</c> (<c>SD-D13.6</c>, <c>SCRUM-33</c>):
+/// Caso de uso Mantener división territorial y tipos de relación:
 /// registra y actualiza provincias, cantones, parroquias y tipos de relación entre personas dentro de una
 /// transacción <c>BEGIN IMMEDIATE</c> con idempotencia estricta y bitácora encadenada.
 /// </summary>
@@ -97,7 +97,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacion(
     ISesion sesion,
     ITraductorErrores traductorErrores)
 {
-    /// <summary>Código del permiso funcional asignado al caso de uso en <c>SCRUM-33</c>.</summary>
+    /// <summary>Código del permiso funcional asignado al caso de uso.</summary>
     public const string PermisoMantenerDivisionTerritorialYTiposDeRelacion =
         "d13.mantener_division_territorial_y_tipos_de_relacion";
 
@@ -110,7 +110,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacion(
 
     /// <summary>
     /// Registra o actualiza una provincia, cantón, parroquia o tipo de relación de forma atómica e idempotente
-    /// (<c>ServicioMantenerDivisionTerritorialYTiposDeRelacion.mantenerTerritorio</c>; <c>CA-1</c>, <c>CA-2</c>, <c>CA-3</c>).
+    /// (<c>ServicioMantenerDivisionTerritorialYTiposDeRelacion.mantenerTerritorio</c>).
     /// </summary>
     public Task<RespuestaAplicacion<ElementoCatalogoRegistradoDto>> MantenerTerritorioParaServicio(
         MantenerTerritorioComando comando,

@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Gobierno;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para dignatarios (<c>gob_dignatario</c>;
-/// <c>SCRUM-106 / CU-D4.1</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class DignatarioRepositorio : IDignatarioRepositorio
 {

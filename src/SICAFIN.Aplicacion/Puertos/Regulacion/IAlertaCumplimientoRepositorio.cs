@@ -27,7 +27,7 @@ public sealed record AlertaCumplimientoDetalle(
 
 /// <summary>
 /// Puerto de persistencia para <see cref="AlertaCumplimiento"/> (<c>reg_alerta_cumplimiento</c>;
-/// <c>CU-D12.8</c>, <c>SCRUM-145</c>).
+/// ).
 /// </summary>
 public interface IAlertaCumplimientoRepositorio
 {

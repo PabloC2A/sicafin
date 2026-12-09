@@ -14,7 +14,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 /// <summary>
 /// Repositorio SQL directo con Dapper para el cobro de cuotas de crédito en ventanilla
 /// (<c>cre_pago_credito</c>, <c>cre_pago_detalle</c>, <c>cre_cargo_credito</c>,
-/// <c>cre_cuota_credito</c>, <c>cre_credito</c>; <c>SCRUM-74 / CU-D1.4</c>, <c>ADR-035</c>).
+/// <c>cre_cuota_credito</c>, <c>cre_credito</c>).
 /// </summary>
 public sealed class PagoCreditoRepositorio : IPagoCreditoRepositorio
 {

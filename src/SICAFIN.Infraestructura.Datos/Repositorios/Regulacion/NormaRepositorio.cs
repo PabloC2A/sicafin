@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="Norma"/>
-/// (<c>reg_norma</c>; <c>CU-D12.7</c>, <c>SCRUM-116</c>, <c>ADR-035</c>).
+/// (<c>reg_norma</c>).
 /// </summary>
 public sealed class NormaRepositorio : INormaRepositorio
 {

@@ -14,7 +14,7 @@ public enum CriterioConflictoNormativo
 
 /// <summary>
 /// Registro inmutable de contradicción entre dos normas y la regla que prevalece
-/// (<c>reg_conflicto_normativo</c>; <c>CU-D12.7</c>, <c>SCRUM-116</c>, <c>N-01</c>).
+/// (<c>reg_conflicto_normativo</c>; <c>N-01</c>).
 /// </summary>
 public sealed class ConflictoNormativo
 {

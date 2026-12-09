@@ -6,7 +6,7 @@ namespace SICAFIN.Aplicacion.Puertos.Tesoreria;
 
 /// <summary>
 /// Puerto de persistencia de la raíz de agregado <see cref="Inversion"/>
-/// (<c>tes_inversion</c>; <c>SCRUM-122</c>, <c>ADR-035</c>).
+/// (<c>tes_inversion</c>).
 /// </summary>
 public interface IInversionRepositorio
 {

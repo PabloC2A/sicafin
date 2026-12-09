@@ -2,14 +2,14 @@
 
 namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
-/// <summary>Roles y permisos vigentes consultados en solo lectura para armar el menú del usuario (SCRUM-31).</summary>
+/// <summary>Roles y permisos vigentes consultados en solo lectura para armar el menú del usuario.</summary>
 public sealed record RolesYPermisosUsuario(
     IReadOnlyList<string> Roles,
     IReadOnlyList<string> Permisos);
 
 /// <summary>
 /// Puerto de persistencia de <see cref="SesionUsuario"/> en <c>aud_sesion_usuario</c> y lectura de
-/// roles y permisos asignados (SCRUM-31, ADR-035).
+/// roles y permisos asignados.
 /// </summary>
 public interface ISesionUsuarioRepositorio
 {

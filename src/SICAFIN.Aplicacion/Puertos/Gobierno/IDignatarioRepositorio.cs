@@ -28,7 +28,7 @@ public sealed record ResolucionEleccionInfo(
 
 /// <summary>
 /// Puerto de persistencia transaccional para dignatarios (<c>gob_dignatario</c>;
-/// <c>SCRUM-106 / CU-D4.1</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface IDignatarioRepositorio
 {

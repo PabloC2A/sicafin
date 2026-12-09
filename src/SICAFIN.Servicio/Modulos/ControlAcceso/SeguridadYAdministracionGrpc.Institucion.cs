@@ -9,7 +9,7 @@ namespace SICAFIN.Servicio.Modulos.ControlAcceso;
 
 public sealed partial class SeguridadYAdministracionGrpc
 {
-    /// <summary>Configura la institución única, su oficina activa y su vínculo común (CU-D13.3 CA-1).</summary>
+    /// <summary>Configura la institución única, su oficina activa y su vínculo común.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<ConfigurarInstitucionRespuesta> ConfigurarInstitucion(
         ConfigurarInstitucionSolicitud request,
@@ -41,7 +41,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         };
     }
 
-    /// <summary>Actualiza la dirección y datos operativos de la única oficina (Flujo 1a CA-2).</summary>
+    /// <summary>Actualiza la dirección y datos operativos de la única oficina (Flujo 1a).</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<ActualizarOficinaRespuesta> ActualizarOficina(
         ActualizarOficinaSolicitud request,
@@ -86,7 +86,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         };
     }
 
-    /// <summary>Cierra la vigencia del vínculo común anterior y registra uno nuevo compatible (Flujo 1b CA-3).</summary>
+    /// <summary>Cierra la vigencia del vínculo común anterior y registra uno nuevo compatible (Flujo 1b).</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<CambiarVinculoComunRespuesta> CambiarVinculoComun(
         CambiarVinculoComunSolicitud request,

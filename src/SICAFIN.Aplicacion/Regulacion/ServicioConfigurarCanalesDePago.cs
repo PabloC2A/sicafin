@@ -14,7 +14,7 @@ namespace SICAFIN.Aplicacion.Regulacion;
 /// <summary>Entrada para una posición dentro del orden de imputación de un canal de pago.</summary>
 public sealed record PosicionImputacionEntrada(string Componente, int Orden);
 
-/// <summary>Comando idempotente para configurar un canal de pago y su orden de imputación (<c>CU-D12.3</c>).</summary>
+/// <summary>Comando idempotente para configurar un canal de pago y su orden de imputación.</summary>
 public sealed record ConfigurarCanalPagoComando(
     Guid ComandoId,
     string CodigoCanal,
@@ -22,7 +22,7 @@ public sealed record ConfigurarCanalPagoComando(
     IReadOnlyList<PosicionImputacionEntrada> OrdenImputacion,
     Guid ResolucionId);
 
-/// <summary>Comando idempotente para validar la autorización escrita y tope de descuento por rol de pagos (<c>SCRUM-65/CA-2</c>).</summary>
+/// <summary>Comando idempotente para validar la autorización escrita y tope de descuento por rol de pagos.</summary>
 public sealed record ValidarDescuentoRolPagosComando(
     Guid ComandoId,
     Guid SocioId,
@@ -51,7 +51,7 @@ public sealed record CanalPagoPublicacionDto(
     string Codigo,
     IReadOnlyList<PosicionImputacionDto> OrdenImputacion);
 
-/// <summary>Resultado de la validación normativa de descuento por rol de pagos (<c>LOEPS Disp. Gen. Tercera</c>, <c>DEC-66</c>).</summary>
+/// <summary>Resultado de la validación normativa de descuento por rol de pagos (<c>LOEPS Disp. Gen. Tercera</c>).</summary>
 public sealed record ValidacionDescuentoRolPagosDto(
     Guid CanalId,
     Guid SocioId,
@@ -63,9 +63,9 @@ public sealed record ValidacionDescuentoRolPagosDto(
     DateOnly FechaEvaluacion);
 
 /// <summary>
-/// Orquestador de <c>CU-D12.3 Configurar canales de pago</c> (<c>SCRUM-65</c>): registra canales de pago
-/// y su orden de imputación aprobados por el órgano directivo (<c>DEC-27</c>), publica el orden para los
-/// socios y valida autorización escrita y tope <c>PCT_MAX_DESCUENTO_ROL</c> (<c>DEC-66</c>).
+/// Orquestador de Configurar canales de pago: registra canales de pago
+/// y su orden de imputación aprobados por el órgano directivo, publica el orden para los
+/// socios y valida autorización escrita y tope <c>PCT_MAX_DESCUENTO_ROL</c>.
 /// </summary>
 public sealed class ServicioConfigurarCanalesDePago(
     EjecutorComandoIdempotente ejecutor,
@@ -84,7 +84,7 @@ public sealed class ServicioConfigurarCanalesDePago(
     private const string OperacionConfigurarCanal = "D12.ConfigurarCanalPago";
     private const string OperacionValidarDescuentoRol = "D12.ValidarDescuentoRolPagos";
 
-    /// <summary>Configura o actualiza un canal de pago y su orden de imputación por producto (<c>CA-1</c>, <c>CA-3</c>, <c>CA-4</c>).</summary>
+    /// <summary>Configura o actualiza un canal de pago y su orden de imputación por producto.</summary>
     public Task<RespuestaAplicacion<CanalPagoDto>> ConfigurarCanal(
         ConfigurarCanalPagoComando comando,
         CancellationToken ct = default)
@@ -103,7 +103,7 @@ public sealed class ServicioConfigurarCanalesDePago(
 
     /// <summary>
     /// Valida la autorización escrita del socio y que el descuento por rol de pagos no supere
-    /// <c>PCT_MAX_DESCUENTO_ROL</c> sobre la remuneración informada (<c>CA-2</c>, <c>CA-3</c>, <c>CA-4</c>).
+    /// <c>PCT_MAX_DESCUENTO_ROL</c> sobre la remuneración informada.
     /// </summary>
     public Task<RespuestaAplicacion<ValidacionDescuentoRolPagosDto>> ValidarDescuentoRolPagos(
         ValidarDescuentoRolPagosComando comando,
@@ -442,7 +442,7 @@ public sealed class ServicioConfigurarCanalesDePago(
         {
             return Error.Funcional(
                 "E-CRE-IMPUTACION-PRELACION",
-                "Conforme al Art. 1611 del Código Civil (DEC-27), los intereses (MORA e INTERES) deben imputarse antes que el CAPITAL.");
+                "Conforme al Art. 1611 del Código Civil, los intereses (MORA e INTERES) deben imputarse antes que el CAPITAL.");
         }
 
         IReadOnlyList<(ComponentePago Componente, int Orden)> ordenado =

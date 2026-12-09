@@ -10,13 +10,13 @@ using SICAFIN.Dominio.Credito;
 
 namespace SICAFIN.Aplicacion.ProcesosProgramados;
 
-/// <summary>Comando para generar mora y debitar cuotas vencidas autorizadas (<c>CU-D15.3</c>, <c>SCRUM-75</c>).</summary>
+/// <summary>Comando para generar mora y debitar cuotas vencidas autorizadas.</summary>
 public sealed record GenerarMoraYDebitarCuotasComando(
     Guid ComandoId,
     DateOnly FechaCorte,
     IReadOnlySet<Guid>? CreditosConDebitoAutorizado = null);
 
-/// <summary>Resultado consolidado de la generación de mora y débito automático (<c>CU-D15.3</c>, <c>SCRUM-75</c>).</summary>
+/// <summary>Resultado consolidado de la generación de mora y débito automático.</summary>
 public sealed record GenerarMoraYDebitarCuotasDto(
     DateOnly FechaCorte,
     int CuotasVencidasProcesadas,
@@ -26,10 +26,10 @@ public sealed record GenerarMoraYDebitarCuotasDto(
     int DebitosOmitidosPorSaldoInsuficiente);
 
 /// <summary>
-/// Caso de uso <c>CU-D15.3 Generar mora y debitar cuotas vencidas</c> (<c>SCRUM-75</c>, <c>DEC-50</c>, JPRF Art. 37):
+/// Caso de uso Generar mora y debitar cuotas vencidas (JPRF Art. 37):
 /// liquida interés de mora multiplicativo solo sobre el capital vencido (sin anatocismo), pasa el crédito a
 /// <c>NO_DEVENGA</c> mientras existan cuotas vencidas y, cuando el socio autorizó el débito y su saldo disponible
-/// cubre lo vencido (<c>R-02</c>), debita ahorro y aplica pago con contabilización atómica (<c>SD-C1</c>).
+/// cubre lo vencido (<c>R-02</c>), debita ahorro y aplica pago con contabilización atómica.
 /// </summary>
 public sealed class ServicioGenerarMoraYDebitarCuotasVencidas(
     EjecutorComandoIdempotente ejecutor,
@@ -175,7 +175,7 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidas(
                     continue;
                 }
 
-                // R-02 + CA-7: débito solo sobre el disponible real respetando saldo bloqueado y saldo mínimo del componente.
+                // Débito automático solo sobre el disponible real respetando saldo bloqueado y saldo mínimo del componente.
                 var disponibleCuenta = cuentaDebito.SaldoContableCentavos - cuentaDebito.SaldoBloqueadoCentavos - cuentaDebito.SaldoMinimoCentavos;
                 var disponibleComponente = cuentaDebito.SaldoComponenteCentavos - cuentaDebito.SaldoMinimoCentavos;
                 var disponible = Math.Min(disponibleCuenta, disponibleComponente);

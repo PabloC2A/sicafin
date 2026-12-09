@@ -15,7 +15,7 @@ using SICAFIN.Dominio.Tesoreria;
 
 namespace SICAFIN.Aplicacion.Tesoreria;
 
-/// <summary>Comando idempotente para registrar una inversión financiera institucional (<c>SCRUM-122</c>).</summary>
+/// <summary>Comando idempotente para registrar una inversión financiera institucional.</summary>
 public sealed record RegistrarInversionComando(
     Guid ComandoId,
     Guid EntidadSfnId,
@@ -69,7 +69,7 @@ public sealed record InversionDto(
     string Huella);
 
 /// <summary>
-/// Caso de uso <c>CU-D9.2 Registrar inversión</c> (<c>SD-D9.2</c>, <c>SCRUM-122</c>):
+/// Caso de uso Registrar inversión:
 /// valida la entidad del Sistema Financiero Nacional autorizada, resuelve la base anual vigente
 /// desde <see cref="IParametrosVigentes"/> (<c>BASE_DIAS_ANIO</c>), evalúa límites prudenciales,
 /// registra la inversión en <c>tes_inversion</c> y contabiliza atómicamente mediante

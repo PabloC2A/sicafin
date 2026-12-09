@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.Cobranza";
 
 import "Comun/comun.proto";
 
-// Solicitud para registrar una garantía real o autoliquidable y vincular su cobertura a un crédito (SCRUM-71 CA-1).
+// Solicitud para registrar una garantía real o autoliquidable y vincular su cobertura a un crédito.
 message RegistrarGarantiaRealSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string credito_id = 2;
@@ -46,7 +46,7 @@ message RegistrarGarantiaRealRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para registrar un garante solidario y bloquear su ahorro en el porcentaje pactado (SCRUM-71 CA-1).
+// Solicitud para registrar un garante solidario y bloquear su ahorro en el porcentaje pactado.
 message RegistrarGaranteCreditoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string credito_id = 2;
@@ -75,7 +75,7 @@ message RegistrarGaranteCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para actualizar el avalúo vigente de una garantía real (SCRUM-71 CA-2).
+// Solicitud para actualizar el avalúo vigente de una garantía real.
 message RevaluarGarantiaRealSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string garantia_id = 2;
@@ -125,7 +125,7 @@ message LiberarGarantiasCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Consulta de créditos en mora para gestión de cobranza (SCRUM-94 / CU-D6.1).
+// Consulta de créditos en mora para gestión de cobranza.
 message ConsultarMoraSolicitud {
   string credito_id = 1;
 }
@@ -156,7 +156,7 @@ message ConsultarMoraRespuesta {
   sicafin.comun.v1.Error error = 5;
 }
 
-// Solicitud para registrar una gestión de cobranza sin cargo al socio (SCRUM-94).
+// Solicitud para registrar una gestión de cobranza sin cargo al socio.
 message RegistrarGestionCobranzaSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string credito_id = 2;
@@ -194,7 +194,7 @@ message RegistrarGestionCobranzaRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para aplicar diferimiento extraordinario JPRFM-2026-051-F (SCRUM-94 CA-2).
+// Solicitud para aplicar diferimiento extraordinario JPRFM-2026-051-F.
 message DiferirCreditoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string credito_id = 2;
@@ -227,7 +227,7 @@ message DiferirCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Consulta para simular una precancelación total o parcial sin penalidad (SCRUM-95 / CU-D6.2).
+// Consulta para simular una precancelación total o parcial sin penalidad.
 message SimularPrecancelacionSolicitud {
   string credito_id = 1;
   string numero_operacion = 2;
@@ -262,7 +262,7 @@ message SimularPrecancelacionRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Datos del formulario de licitud de fondos en efectivo para precancelación (SCRUM-95 CA-2).
+// Datos del formulario de licitud de fondos en efectivo para precancelación.
 message FormularioLicitudPrecancelacionContrato {
   string beneficiario_final = 1;
   string origen_fondos = 2;
@@ -271,7 +271,7 @@ message FormularioLicitudPrecancelacionContrato {
   string archivo_id = 5;
 }
 
-// Solicitud para ejecutar la precancelación total o parcial de un crédito (SCRUM-95 / CU-D6.2).
+// Solicitud para ejecutar la precancelación total o parcial de un crédito.
 message PrecancelarCreditoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string credito_id = 2;
@@ -327,7 +327,7 @@ message PrecancelarCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Servicio gRPC del módulo D6 Cartera, cobranza y garantías (SCRUM-71, SCRUM-94, SCRUM-95).
+// Servicio gRPC del módulo Cartera, cobranza y garantías.
 service ServicioCobranzaYGarantias {
   rpc RegistrarGarantiaReal (RegistrarGarantiaRealSolicitud) returns (RegistrarGarantiaRealRespuesta);
   rpc RegistrarGaranteCredito (RegistrarGaranteCreditoSolicitud) returns (RegistrarGaranteCreditoRespuesta);

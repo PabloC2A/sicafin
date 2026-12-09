@@ -16,7 +16,7 @@ namespace SICAFIN.Infraestructura.Datos;
 
 /// <summary>
 /// Implementación del puerto <see cref="IBitacora"/> para consulta sensible, sellado diario y
-/// verificación continua de la cadena SHA-256 en <c>aud_bitacora_auditoria</c> (<c>U-01 CA-3</c>, <c>SCRUM-61</c>).
+/// verificación continua de la cadena SHA-256 en <c>aud_bitacora_auditoria</c>.
 /// </summary>
 public sealed class Bitacora : IBitacora
 {

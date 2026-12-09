@@ -9,7 +9,7 @@ using SICAFIN.Dominio.Identidad;
 
 namespace SICAFIN.Dominio.Nomina;
 
-/// <summary>Estado del ciclo de vida del rol de pagos (<c>con_rol_pagos.estado</c>, <c>ES-12</c>).</summary>
+/// <summary>Estado del ciclo de vida del rol de pagos (<c>con_rol_pagos.estado</c>).</summary>
 public enum EstadoRolPagos
 {
     Borrador,
@@ -19,7 +19,7 @@ public enum EstadoRolPagos
 
 /// <summary>
 /// Parámetros normativos vigentes para el cálculo laboral ecuatoriano del rol de pagos,
-/// leídos desde <c>reg_parametro_normativo</c> (<c>DEC-44</c>).
+/// leídos desde <c>reg_parametro_normativo</c>.
 /// </summary>
 public sealed record ParametrosNominaVigentes(
     Tasa AportePersonalIess,
@@ -67,7 +67,7 @@ public sealed record ResumenEmpleadoRol(
     Dinero CostoPatronal);
 
 /// <summary>
-/// Raíz de agregado <c>RolPagos</c> (<c>con_rol_pagos</c>; <c>SCRUM-127 / CU-D8.6</c>, <c>ES-12</c>).
+/// Raíz de agregado <c>RolPagos</c> (<c>con_rol_pagos</c>).
 /// Modela la liquidación mensual de nómina ecuatoriana en centavos exactos (<see cref="Dinero"/>) y
 /// millonésimas (<see cref="Tasa"/>), la aprobación por segunda persona y el pago contabilizado.
 /// </summary>
@@ -108,7 +108,7 @@ public sealed class RolPagos
     /// <summary>Periodo textual <c>AAAA-MM</c> (<c>con_rol_pagos.periodo</c>).</summary>
     public string Periodo { get; }
 
-    /// <summary>Estado actual del ciclo de vida (<c>ES-12</c>).</summary>
+    /// <summary>Estado actual del ciclo de vida.</summary>
     public EstadoRolPagos Estado { get; private set; }
 
     /// <summary>Código textual de <see cref="Estado"/> para persistencia SQLite.</summary>

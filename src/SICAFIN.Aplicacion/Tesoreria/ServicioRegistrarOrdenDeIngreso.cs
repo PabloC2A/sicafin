@@ -17,7 +17,7 @@ using SICAFIN.Dominio.PrevencionLavado;
 
 namespace SICAFIN.Aplicacion.Tesoreria;
 
-/// <summary>Comando idempotente para registrar una orden de ingreso propia en efectivo (<c>CU-D9.6</c>, <c>SCRUM-151</c>).</summary>
+/// <summary>Comando idempotente para registrar una orden de ingreso propia en efectivo.</summary>
 public sealed record RegistrarOrdenDeIngresoComando(
     Guid ComandoId,
     Guid? TurnoId,
@@ -32,7 +32,7 @@ public sealed record RegistrarOrdenDeIngresoComando(
     Guid? AprobadoPor = null,
     DatosFormularioLicitudEntrada? FormularioLicitud = null);
 
-/// <summary>Resultado confirmado de una orden de ingreso o solicitud pendiente de doble firma (<c>CU-D9.6</c>).</summary>
+/// <summary>Resultado confirmado de una orden de ingreso o solicitud pendiente de doble firma.</summary>
 public sealed record OrdenDeIngresoDto(
     bool PendienteDobleFirma,
     Guid? SolicitudAprobacionId,
@@ -50,16 +50,16 @@ public sealed record OrdenDeIngresoDto(
     string Concepto);
 
 /// <summary>
-/// Caso de uso <c>CU-D9.6 Registrar orden de ingreso</c> (<c>SD-D9.6</c>, <c>SCRUM-151</c>):
+/// Caso de uso Registrar orden de ingreso:
 /// exige turno <c>ABIERTO</c> del cajero (<c>R-01</c>), prohíbe cuentas <c>2302</c> a <c>2304</c>
-/// de recaudación a terceros (<c>DEC-53</c>, <c>CA-5</c>), controla <c>UMBRAL_LICITUD</c> (<c>CA-2</c>)
-/// y <c>EFECTIVO_MAXIMO</c> (<c>CA-3</c>/<c>CA-12</c>) vía <c>SD-C2</c> (<c>SCRUM-84</c>),
-/// aplica doble firma si <c>ORDEN_INGRESO</c> la configura (<c>R-03</c>, <c>CA-8</c>),
-/// contabiliza atómicamente (<c>SD-C1</c>) e incrementa el efectivo del turno.
+/// de recaudación a terceros, controla <c>UMBRAL_LICITUD</c>
+/// y <c>EFECTIVO_MAXIMO</c> vía,
+/// aplica doble firma si <c>ORDEN_INGRESO</c> la configura (<c>R-03</c>),
+/// contabiliza atómicamente e incrementa el efectivo del turno.
 /// </summary>
 public sealed class ServicioRegistrarOrdenDeIngreso
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> (<c>SCRUM-151</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c>.</summary>
     public const string PermisoRegistrarOrdenDeIngreso = "d9.registrar_orden_de_ingreso";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c>.</summary>
@@ -81,7 +81,7 @@ public sealed class ServicioRegistrarOrdenDeIngreso
     private readonly ServicioControlLavadoEnEfectivo _controlLavado;
     private readonly TimeProvider _reloj;
 
-    /// <summary>Inicializa el servicio transaccional de órdenes de ingreso (<c>CU-D9.6</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de órdenes de ingreso.</summary>
     public ServicioRegistrarOrdenDeIngreso(
         EjecutorComandoIdempotente ejecutor,
         IUnidadDeTrabajo unidadDeTrabajo,
@@ -117,7 +117,7 @@ public sealed class ServicioRegistrarOrdenDeIngreso
         _reloj = reloj;
     }
 
-    /// <summary>Registra la orden de ingreso en efectivo en una sola unidad de trabajo (<c>CU-D9.6</c>).</summary>
+    /// <summary>Registra la orden de ingreso en efectivo en una sola unidad de trabajo.</summary>
     public async Task<RespuestaAplicacion<OrdenDeIngresoDto>> RegistrarOrdenIngreso(
         RegistrarOrdenDeIngresoComando comando,
         CancellationToken ct = default)
@@ -154,7 +154,7 @@ public sealed class ServicioRegistrarOrdenDeIngreso
         {
             return RespuestaAplicacion.Fallo<OrdenDeIngresoDto>(
                 "E-TES-CUENTA-TERCEROS-PROHIBIDA",
-                "La caja solo registra cobros propios; no se admiten cuentas 2302 a 2304 para recaudación a terceros (COMYF Arts. 163.4 y 473 a 477; DEC-53).");
+                "La caja solo registra cobros propios; no se admiten cuentas 2302 a 2304 para recaudación a terceros (COMYF Arts. 163.4 y 473 a 477).");
         }
 
         var estrategia = new EstrategiaRegistrarOrdenDeIngreso(this, comando, actor.Valor);

@@ -12,7 +12,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper del agregado <see cref="Contraparte"/> y las tablas de
-/// debida diligencia (<c>SCRUM-44</c>, <c>ADR-035</c>).
+/// debida diligencia.
 /// </summary>
 public sealed class ContraparteRepositorio : IContraparteRepositorio
 {

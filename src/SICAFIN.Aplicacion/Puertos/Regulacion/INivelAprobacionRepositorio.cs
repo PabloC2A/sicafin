@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>
 /// Puerto de persistencia para los niveles de aprobación del manual de crédito
-/// (<c>cre_nivel_aprobacion</c>; <c>CU-D12.4</c>, <c>SCRUM-66</c>, <c>ADR-035</c>).
+/// (<c>cre_nivel_aprobacion</c>).
 /// </summary>
 public interface INivelAprobacionRepositorio
 {

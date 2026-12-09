@@ -12,7 +12,7 @@ public sealed record DiferenciaCuadre(
 
 /// <summary>
 /// Reglas puras de dominio para validar ecuaciones y totales de control contables
-/// (<c>SCRUM-146</c> CA-3, <c>SCRUM-92</c> CA-5).
+///
 /// </summary>
 public static class ValidadorCuadreContable
 {

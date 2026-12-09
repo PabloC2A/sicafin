@@ -11,7 +11,7 @@ using SICAFIN.Dominio.Productos;
 
 namespace SICAFIN.Aplicacion.Regulacion;
 
-/// <summary>Datos para registrar un segmento nuevo cuando no existe en catálogo (<c>CU-D12.2 CA-2</c>).</summary>
+/// <summary>Datos para registrar un segmento nuevo cuando no existe en catálogo.</summary>
 public sealed record NuevoSegmentoCreditoEntrada(
     string Codigo,
     string Nombre,
@@ -39,7 +39,7 @@ public sealed record RequisitoDocumentalProductoEntrada(
     bool Obligatorio,
     bool AplicaGarante);
 
-/// <summary>Comando idempotente para definir un producto de crédito (<c>CU-D12.2</c>, <c>SCRUM-64</c>).</summary>
+/// <summary>Comando idempotente para definir un producto de crédito.</summary>
 public sealed record DefinirProductoCreditoComando(
     Guid ComandoId,
     string Codigo,
@@ -61,20 +61,20 @@ public sealed record DefinirProductoCreditoComando(
     IReadOnlyList<OrdenImputacionCanalEntrada>? OrdenesImputacion = null,
     IReadOnlyList<RequisitoDocumentalProductoEntrada>? RequisitosDocumentales = null);
 
-/// <summary>Comando idempotente para activar o reactivar un producto de crédito (<c>ES-14</c>).</summary>
+/// <summary>Comando idempotente para activar o reactivar un producto de crédito.</summary>
 public sealed record ActivarProductoCreditoComando(
     Guid ComandoId,
     Guid ProductoId,
     Guid ResolucionId,
     EvaluacionRiesgoEntrada? EvaluacionRiesgo = null);
 
-/// <summary>Comando idempotente para suspender un producto de crédito activo (<c>CA-4</c>, <c>ES-14</c>).</summary>
+/// <summary>Comando idempotente para suspender un producto de crédito activo.</summary>
 public sealed record SuspenderProductoCreditoComando(
     Guid ComandoId,
     Guid ProductoId,
     Guid ResolucionId);
 
-/// <summary>Comando idempotente para retirar definitivamente un producto de crédito (<c>CA-4</c>, <c>ES-14</c>).</summary>
+/// <summary>Comando idempotente para retirar definitivamente un producto de crédito.</summary>
 public sealed record RetirarProductoCreditoComando(
     Guid ComandoId,
     Guid ProductoId,
@@ -130,9 +130,9 @@ public sealed record ProductoCreditoDto(
     IReadOnlyList<RequisitoDocumentalProductoDto> RequisitosDocumentales);
 
 /// <summary>
-/// Orquestador de <c>CU-D12.2 Definir producto de crédito</c> (<c>SCRUM-64</c>): valida resolución del
-/// órgano directivo, registra segmento si no existe (<c>CA-2</c>), verifica tasa máxima vigente (<c>CA-3</c>),
-/// gestiona ciclo de vida <c>ES-14</c> (<c>CA-1</c>, <c>CA-4</c>) e idempotencia (<c>CA-5</c>).
+/// Orquestador de Definir producto de crédito: valida resolución del
+/// órgano directivo, registra segmento si no existe, verifica tasa máxima vigente,
+/// gestiona ciclo de vida e idempotencia.
 /// </summary>
 public sealed class ServicioDefinirProductoDeCredito(
     EjecutorComandoIdempotente ejecutor,
@@ -151,7 +151,7 @@ public sealed class ServicioDefinirProductoDeCredito(
 
     private const string TablaProducto = "cmp_producto_financiero";
 
-    /// <summary>Define y opcionalmente activa un producto de crédito (<c>CA-1</c>, <c>CA-2</c>, <c>CA-3</c>, <c>CA-5</c>, <c>CA-6</c>).</summary>
+    /// <summary>Define y opcionalmente activa un producto de crédito.</summary>
     public Task<RespuestaAplicacion<ProductoCreditoDto>> DefinirProductoCredito(
         DefinirProductoCreditoComando comando,
         CancellationToken ct = default)
@@ -168,7 +168,7 @@ public sealed class ServicioDefinirProductoDeCredito(
             ct);
     }
 
-    /// <summary>Activa o reactiva un producto de crédito en evaluación o suspendido (<c>ES-14</c>).</summary>
+    /// <summary>Activa o reactiva un producto de crédito en evaluación o suspendido.</summary>
     public Task<RespuestaAplicacion<ProductoCreditoDto>> ActivarProductoCredito(
         ActivarProductoCreditoComando comando,
         CancellationToken ct = default)
@@ -185,7 +185,7 @@ public sealed class ServicioDefinirProductoDeCredito(
             ct);
     }
 
-    /// <summary>Suspende un producto de crédito activo con resolución del órgano directivo (<c>CA-4</c>).</summary>
+    /// <summary>Suspende un producto de crédito activo con resolución del órgano directivo.</summary>
     public Task<RespuestaAplicacion<ProductoCreditoDto>> SuspenderProductoCredito(
         SuspenderProductoCreditoComando comando,
         CancellationToken ct = default)
@@ -202,7 +202,7 @@ public sealed class ServicioDefinirProductoDeCredito(
             ct);
     }
 
-    /// <summary>Retira definitivamente un producto de crédito con resolución del órgano directivo (<c>CA-4</c>).</summary>
+    /// <summary>Retira definitivamente un producto de crédito con resolución del órgano directivo.</summary>
     public Task<RespuestaAplicacion<ProductoCreditoDto>> RetirarProductoCredito(
         RetirarProductoCreditoComando comando,
         CancellationToken ct = default)

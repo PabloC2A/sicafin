@@ -34,7 +34,7 @@ public sealed record DocumentoExpedienteDto(
     long TamanoBytes,
     DateOnly Fecha);
 
-/// <summary>Estado integral del expediente documental de una solicitud de crédito (<c>CU-D5.2</c>).</summary>
+/// <summary>Estado integral del expediente documental de una solicitud de crédito.</summary>
 public sealed record EstadoExpedienteDto(
     Guid ExpedienteCreditoId,
     Guid SolicitudId,
@@ -46,7 +46,7 @@ public sealed record EstadoExpedienteDto(
     IReadOnlyList<RequisitoDocumentalDto> RequisitosAplicables,
     IReadOnlyList<RequisitoDocumentalDto> DocumentosFaltantes);
 
-/// <summary>Datos del archivo digital que respalda un documento habilitante de crédito (<c>CU-D5.2</c>).</summary>
+/// <summary>Datos del archivo digital que respalda un documento habilitante de crédito.</summary>
 public sealed record ArchivoDocumentoEntrada(
     string NombreArchivo,
     string Clasificacion,
@@ -56,7 +56,7 @@ public sealed record ArchivoDocumentoEntrada(
     long? TamanoBytesDeclarado = null,
     DateOnly? ConservarHasta = null);
 
-/// <summary>Comando idempotente para adjuntar un documento habilitante al expediente (<c>CU-D5.2</c>).</summary>
+/// <summary>Comando idempotente para adjuntar un documento habilitante al expediente.</summary>
 public sealed record AdjuntarDocumentoComando(
     Guid ComandoId,
     Guid SolicitudId,
@@ -85,7 +85,7 @@ public sealed record DocumentoAdjuntadoDto(
     IReadOnlyList<RequisitoDocumentalDto> DocumentosFaltantes);
 
 /// <summary>
-/// Caso de uso <c>CU-D5.2 Completar expediente de crédito</c> (<c>SCRUM-68</c>):
+/// Caso de uso Completar expediente de crédito:
 /// consulta el expediente y su lista de documentos faltantes, archiva cada documento habilitante con
 /// su huella SHA-256, lo agrega al expediente y actualiza su estado de completitud.
 /// </summary>
@@ -103,7 +103,7 @@ public sealed class ServicioCompletarExpedienteDeCredito(
     ISesion sesion,
     TimeProvider reloj)
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D5.2</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoCompletarExpedienteDeCredito = "d5.completar_expediente_de_credito";
 
     private const string OperacionAdjuntarDocumento = "D5.AdjuntarDocumentoExpediente";
@@ -282,7 +282,7 @@ public sealed class ServicioCompletarExpedienteDeCredito(
 
     /// <summary>
     /// Archiva el documento habilitante y lo agrega al expediente devolviendo <see cref="Resultado{T}"/>
-    /// (<c>ServicioCompletarExpedienteDeCredito.adjuntarDocumento</c>; <c>SCRUM-68</c>).
+    /// (<c>ServicioCompletarExpedienteDeCredito.adjuntarDocumento</c>).
     /// </summary>
     public async Task<Resultado<DocumentoAdjuntadoDto>> AdjuntarDocumento(
         AdjuntarDocumentoComando comando,

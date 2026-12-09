@@ -19,7 +19,7 @@ namespace SICAFIN.Infraestructura.Reportes;
 /// <summary>
 /// Exportador documental en modo headless para servidor (<c>QuestPDF</c> y <c>ClosedXML</c>) con
 /// aislamiento de concurrencia mediante <see cref="SemaphoreSlim"/> y fuentes embebidas <c>Inter</c>
-/// (<c>ADR-033</c>, <c>SCRUM-147</c>).
+///
 /// </summary>
 public sealed class ExportadorReporte : IExportadorReporte, IDisposable
 {
@@ -53,7 +53,7 @@ public sealed class ExportadorReporte : IExportadorReporte, IDisposable
     /// <param name="maxExportacionesSimultaneas">Cantidad máxima de exportaciones concurrentes permitidas.</param>
     /// <param name="timeoutEspera">Tiempo máximo de espera para adquirir un cupo de exportación.</param>
     /// <param name="nombreCaja">Nombre de la caja mostrado en la cabecera de los documentos.</param>
-    /// <param name="reloj">Proveedor de reloj determinista (<c>ADR-036</c>).</param>
+    /// <param name="reloj">Proveedor de reloj determinista.</param>
     public ExportadorReporte(
         int maxExportacionesSimultaneas = 2,
         TimeSpan? timeoutEspera = null,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verificacion integral de paridad SQLite <-> .xlsx <-> .drawio <-> documentacion y CA-13 (SCRUM-82).
+"""Verificacion integral de paridad SQLite <-> tablas_base.json <-> documentacion y bloqueos judiciales/UAFE.
 
 Uso recomendado (aislado y UTF-8, solo biblioteca estandar de Python):
     python -I -X utf8 database/sqlite/pruebas/verificar_entrega.py
@@ -299,7 +299,7 @@ def verificar_ca13_orden_juez_uafe(ruta_db: pathlib.Path) -> str:
                     cn.execute(sql, params)
                 except sqlite3.IntegrityError:
                     return
-                raise AssertionError(f"CA-13 debio rechazar: {desc}")
+                raise AssertionError(f"Bloqueo judicial/UAFE debio rechazar: {desc}")
 
             # 1-3: JUDICIAL y RETENCION_PLA exigen orden completa
             for tipo in ("JUDICIAL", "RETENCION_PLA"):
@@ -358,16 +358,16 @@ def verificar_ca13_orden_juez_uafe(ruta_db: pathlib.Path) -> str:
                 (id_pla,),
             )
             if cn.execute("SELECT count(*) FROM v_aud_cadena_rota;").fetchone()[0] != 0:
-                raise AssertionError("v_aud_cadena_rota rota tras pruebas CA-13")
+                raise AssertionError("v_aud_cadena_rota rota tras pruebas de bloqueos judiciales/UAFE")
         finally:
             cn.close()
-    return "11 escenarios CA-13 verificados + PLAZO_VIGENCIA_INMOVILIZACION_UAFE = 8 DIAS + cadena integra"
+    return "11 escenarios de bloqueo judicial/UAFE verificados + PLAZO_VIGENCIA_INMOVILIZACION_UAFE = 8 DIAS + cadena integra"
 
 
 def main(argv: list[str] | None = None) -> int:
     dir_modelo = pathlib.Path(__file__).resolve().parent.parent
     repo_raiz = dir_modelo.parent.parent
-    parser = argparse.ArgumentParser(description="Verificacion integral de paridad y CA-13 (SCRUM-82).")
+    parser = argparse.ArgumentParser(description="Verificacion integral de paridad del esquema SQLite y bloqueos judiciales/UAFE.")
     parser.add_argument(
         "--dir-planificacion",
         type=pathlib.Path,
@@ -406,8 +406,8 @@ def main(argv: list[str] | None = None) -> int:
     res_docs = verificar_paridad_documentacion(repo_raiz, dir_modelo, info_bd)
     print(f"[PASS] Paridad SQLite <-> documentacion del repo: {res_docs}")
 
-    res_ca13 = verificar_ca13_orden_juez_uafe(dir_modelo / "caja-inicial.db")
-    print(f"[PASS] CA-13 (orden juez/UAFE en aho_bloqueo_ahorro): {res_ca13}")
+    res_bloqueos = verificar_ca13_orden_juez_uafe(dir_modelo / "caja-inicial.db")
+    print(f"[PASS] Bloqueos judiciales y UAFE (aho_bloqueo_ahorro): {res_bloqueos}")
     return 0
 
 

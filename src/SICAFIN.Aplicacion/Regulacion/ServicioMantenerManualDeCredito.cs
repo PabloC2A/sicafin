@@ -34,7 +34,7 @@ public sealed record ArchivoManualEntrada(
     byte[] Contenido,
     string? HuellaSha256Esperada = null);
 
-/// <summary>Comando idempotente para crear una nueva versión del manual de crédito (<c>CU-D12.4</c>, <c>SCRUM-66</c>).</summary>
+/// <summary>Comando idempotente para crear una nueva versión del manual de crédito.</summary>
 public sealed record VersionarManualCreditoComando(
     Guid ComandoId,
     Guid ResolucionAprobacionId,
@@ -87,10 +87,10 @@ public sealed record ManualCreditoDto(
     IReadOnlyList<VersionManualCreditoDto> HistorialVersiones);
 
 /// <summary>
-/// Orquestador de <c>CU-D12.4 Mantener manual de crédito</c> (<c>SCRUM-66</c>): valida resolución del
-/// órgano directivo, crea el manual si no existe, versiona sin sobrescribir historial (<c>CA-1</c>),
+/// Orquestador de Mantener manual de crédito: valida resolución del
+/// órgano directivo, crea el manual si no existe, versiona sin sobrescribir historial,
 /// registra niveles de aprobación, requisitos documentales y respaldo digital SHA-256 con idempotencia
-/// (<c>CA-2</c>) y bitácora encadenada (<c>CA-3</c>).
+/// y bitácora encadenada.
 /// </summary>
 public sealed class ServicioMantenerManualDeCredito(
     EjecutorComandoIdempotente ejecutor,
@@ -113,7 +113,7 @@ public sealed class ServicioMantenerManualDeCredito(
 
     /// <summary>
     /// Registra una nueva versión del manual de crédito preservando las versiones previas en el historial
-    /// (<c>ServicioMantenerManualDeCredito.versionarManual</c>, <c>CA-1</c>, <c>CA-2</c>, <c>CA-3</c>).
+    /// (<c>ServicioMantenerManualDeCredito.versionarManual</c>).
     /// </summary>
     public Task<RespuestaAplicacion<VersionManualCreditoDto>> VersionarManual(
         VersionarManualCreditoComando comando,

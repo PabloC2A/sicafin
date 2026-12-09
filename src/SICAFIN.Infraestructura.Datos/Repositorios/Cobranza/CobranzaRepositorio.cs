@@ -15,7 +15,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Cobranza;
 /// Repositorio SQL directo con Dapper para cobranza, diferimiento extraordinario y precancelación
 /// (<c>cre_gestion_cobranza</c>, <c>cre_credito_alivio</c>, <c>cre_cancelacion_anticipada</c>,
 /// <c>cre_cuota_credito</c>, <c>cre_credito</c>, <c>aho_bloqueo_ahorro</c>;
-/// <c>SCRUM-94</c>, <c>SCRUM-95</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class CobranzaRepositorio : ICobranzaRepositorio
 {

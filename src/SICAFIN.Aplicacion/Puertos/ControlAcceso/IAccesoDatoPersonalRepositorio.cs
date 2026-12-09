@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
 /// <summary>
 /// Puerto transaccional de persistencia de accesos a datos personales del titular
-/// (<c>aud_log_acceso_dato</c>; <c>SCRUM-62</c>, <c>SCRUM-110</c>, <c>ADR-035</c>).
+/// (<c>aud_log_acceso_dato</c>).
 /// </summary>
 public interface IAccesoDatoPersonalRepositorio
 {

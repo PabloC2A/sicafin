@@ -17,7 +17,7 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.Socios;
 
-/// <summary>Comando idempotente para dar de baja a un socio activo (<c>CU-D3.5 / SCRUM-76</c>).</summary>
+/// <summary>Comando idempotente para dar de baja a un socio activo.</summary>
 public sealed record DarDeBajaSocioComando(
     Guid ComandoId,
     Guid SocioId,
@@ -30,7 +30,7 @@ public sealed record DarDeBajaSocioComando(
 
 /// <summary>
 /// Proyección DTO del socio dado de baja, su asiento histórico inmutable y alertas normativas
-/// (<c>CU-D3.5 / SCRUM-76</c>). Libre de tipos de <c>SICAFIN.Dominio</c>.
+/// . Libre de tipos de <c>SICAFIN.Dominio</c>.
 /// </summary>
 public sealed record SocioDadoDeBajaDto(
     Guid SocioId,
@@ -57,17 +57,17 @@ public sealed record SocioDadoDeBajaDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D3.5 Dar de baja socio</c> (<c>SD-D3.5</c>, <c>SCRUM-76</c>):
-/// valida que el socio esté <c>ACTIVO</c>, verifica que no sea dignatario en funciones (CA-2),
-/// aplica la regla institucional si es garante de créditos vigentes (CA-3), archiva o valida el
+/// Caso de uso Dar de baja socio:
+/// valida que el socio esté <c>ACTIVO</c>, verifica que no sea dignatario en funciones,
+/// aplica la regla institucional si es garante de créditos vigentes, archiva o valida el
 /// respaldo documental (solicitud de retiro, resolución de exclusión o acta de defunción),
 /// transiciona el estado a <c>RETIRADO</c>, <c>EXCLUIDO</c> o <c>FALLECIDO</c> guardando el
 /// historial inmutable <c>per_socio_estado_hist</c>, deja pendiente la liquidación de haberes
-/// (CU-D3.6) y evalúa la alerta normativa <c>MINIMO_SOCIOS</c> (CA-1, CA-5, CA-6).
+/// y evalúa la alerta normativa <c>MINIMO_SOCIOS</c>.
 /// </summary>
 public sealed class ServicioDarDeBajaSocio
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para dar de baja socios (<c>SCRUM-76</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para dar de baja socios.</summary>
     public const string PermisoDarDeBajaSocio = "d3.dar_de_baja_socio";
 
     /// <summary>Código del parámetro normativo de número mínimo de socios activos (JPRF Arts. 310.1.c y 318.2.f).</summary>
@@ -88,7 +88,7 @@ public sealed class ServicioDarDeBajaSocio
     private readonly IParametrosVigentes _parametrosVigentes;
     private readonly TimeProvider _reloj;
 
-    /// <summary>Inicializa el servicio transaccional de baja de socios (<c>CU-D3.5</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de baja de socios.</summary>
     public ServicioDarDeBajaSocio(
         EjecutorComandoIdempotente ejecutor,
         ISesion sesion,
@@ -266,7 +266,7 @@ public sealed class ServicioDarDeBajaSocio
                 "El socio indicado no existe en el registro institucional.");
         }
 
-        // Flujos 2a (CA-2) y 2b (CA-3): validar estado ACTIVO, dignatario en funciones y garantías vigentes.
+        // Flujos 2a y 2b: validar estado ACTIVO, dignatario en funciones y garantías vigentes.
         var contextoBaja = await _socios
             .ObtenerContextoBajaSocio(tx, socio.SocioId, fechaOperativa.Value, ct)
             .ConfigureAwait(false);
@@ -434,7 +434,7 @@ public sealed class ServicioDarDeBajaSocio
         var avisoGarante = evaluacionBaja.Valor.EsGaranteVigente
             ? string.Create(
                 CultureInfo.InvariantCulture,
-                $"El socio es garante de {contextoBaja.CreditosGarantizadosVigentes} crédito(s) vigente(s); conforme a la regla institucional {reglaTexto}, se retendrá el ahorro correspondiente al liquidar sus haberes (CU-D3.6).")
+                $"El socio es garante de {contextoBaja.CreditosGarantizadosVigentes} crédito(s) vigente(s); conforme a la regla institucional {reglaTexto}, se retendrá el ahorro correspondiente al liquidar sus haberes.")
             : null;
 
         var dto = new SocioDadoDeBajaDto(

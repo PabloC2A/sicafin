@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="CargoSocio"/>
-/// (<c>per_cargo_socio</c>; <c>SCRUM-43 / CA-5</c>, <c>ES-20</c>, <c>DEC-101</c>, <c>ADR-035</c>).
+/// (<c>per_cargo_socio</c>).
 /// </summary>
 public sealed class CargoSocioRepositorio : ICargoSocioRepositorio
 {

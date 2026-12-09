@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <c>reg_jerarquia_normativa</c>
-/// (SCRUM-36 Flujo 1a, ADR-035).
+/// (Flujo 1a).
 /// </summary>
 public sealed class JerarquiaNormativaRepositorio : IJerarquiaNormativaRepositorio
 {

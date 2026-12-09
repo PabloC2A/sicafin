@@ -16,7 +16,7 @@ namespace SICAFIN.Aplicacion.ProcesosProgramados;
 
 /// <summary>
 /// Comando para ejecutar el sellado diario o por rango de la bitácora de auditoría
-/// (<c>CU-D15.7</c>, <c>SCRUM-61</c>).
+///
 /// </summary>
 public sealed record SellarBitacoraComando(
     Guid ComandoId,
@@ -25,7 +25,7 @@ public sealed record SellarBitacoraComando(
     long? EventoHasta = null,
     Guid? PoliticaRetencionId = null);
 
-/// <summary>Proyección libre de dominio del sello generado y su comprobante archivado (<c>ADR-034</c>).</summary>
+/// <summary>Proyección libre de dominio del sello generado y su comprobante archivado.</summary>
 public sealed record SelloBitacoraDto(
     Guid SelloId,
     DateOnly Fecha,
@@ -41,10 +41,10 @@ public sealed record SelloBitacoraDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D15.7 Sellar bitácora</c> (<c>SD-D15.7</c>, <c>SCRUM-61</c>):
+/// Caso de uso Sellar bitácora:
 /// verifica la cadena en <c>v_aud_cadena_rota</c>, sella eventos del día o rango sin permitir
 /// resellado (<c>E-AUD-009</c>), emite y archiva el comprobante digital con la huella raíz para el
-/// anclaje externo en acta (<c>P-02</c>, <c>DEC-78</c>) e idempotencia estricta.
+/// anclaje externo en acta (<c>P-02</c>) e idempotencia estricta.
 /// </summary>
 public sealed class ServicioSellarBitacora(
     EjecutorComandoIdempotente ejecutor,
@@ -56,7 +56,7 @@ public sealed class ServicioSellarBitacora(
     TimeProvider reloj,
     IAlmacenArchivoDigital? almacen = null)
 {
-    /// <summary>Código del permiso funcional asignado al caso de uso (<c>SCRUM-61</c>).</summary>
+    /// <summary>Código del permiso funcional asignado al caso de uso.</summary>
     public const string PermisoSellarBitacora = "d15.sellar_bitacora";
 
     /// <summary>Política digital de retención de bitácora sembrada (15 años, SEPS-2025-0174 Art. 53).</summary>
@@ -368,7 +368,7 @@ public sealed class ServicioSellarBitacora(
             hashRaiz = sello.HashRaiz,
             emitidoEnUtc = emitidoEnUtc.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
             emitidoPorUsuarioId = actorId,
-            anclajeExterno = "Anotar hashRaiz en el acta mensual del órgano de control (SEPS-2025-0174 Art. 53, DEC-78).",
+            anclajeExterno = "Anotar hashRaiz en el acta mensual del órgano de control (SEPS-2025-0174 Art. 53).",
         };
 
         return JsonSerializer.SerializeToUtf8Bytes(comprobante, OpcionesComprobanteJson);

@@ -6,7 +6,7 @@ namespace SICAFIN.Aplicacion.Puertos.Ahorro;
 
 /// <summary>
 /// Puerto de persistencia transaccional para bloqueos y retenciones judiciales o UAFE sobre cuentas de ahorro
-/// (<c>aho_bloqueo_ahorro</c>, <c>aho_cuenta_ahorro</c>, <c>v_aho_saldo_disponible</c>; <c>SCRUM-144 / CU-D3.8</c>, <c>ADR-035</c>).
+/// (<c>aho_bloqueo_ahorro</c>, <c>aho_cuenta_ahorro</c>, <c>v_aho_saldo_disponible</c>).
 /// </summary>
 public interface IBloqueoAhorroRepositorio
 {
@@ -74,7 +74,7 @@ public interface IBloqueoAhorroRepositorio
     /// <summary>
     /// Persiste la liberación del bloqueo judicial/UAFE, el movimiento de débito por traslado en
     /// <c>aho_movimiento_ahorro</c>, el saldo por componente en <c>aho_saldo_componente</c> y la
-    /// actualización de <c>aho_cuenta_ahorro</c> en la misma transacción (<c>CA-9</c>).
+    /// actualización de <c>aho_cuenta_ahorro</c> en la misma transacción.
     /// </summary>
     Task RegistrarTrasladoFondos(
         ITransaccionUnidadDeTrabajo transaccion,

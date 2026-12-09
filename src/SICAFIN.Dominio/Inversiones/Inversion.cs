@@ -4,26 +4,26 @@ using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Dominio.Inversiones;
 
-/// <summary>Cuota estimada del cronograma de rendimientos de una inversión (<c>SCRUM-122 CA-3/CA-4</c>).</summary>
+/// <summary>Cuota estimada del cronograma de rendimientos de una inversión.</summary>
 public sealed record CuotaRendimientoInversion(
     int NumeroCuota,
     DateOnly FechaPago,
     int DiasPeriodo,
     Dinero RendimientoEstimado);
 
-/// <summary>Resultado de liquidar una inversión vigente o vencida (<c>SCRUM-122</c>).</summary>
+/// <summary>Resultado de liquidar una inversión vigente o vencida.</summary>
 public sealed record LiquidacionInversion(
     Inversion InversionCancelada,
     Dinero ValorNetoLiquidacion);
 
-/// <summary>Resultado de renovar una inversión vigente o vencida hacia una nueva colocación (<c>SCRUM-122</c>).</summary>
+/// <summary>Resultado de renovar una inversión vigente o vencida hacia una nueva colocación.</summary>
 public sealed record RenovacionInversion(
     Inversion InversionAnteriorRenovada,
     Inversion NuevaInversion);
 
 /// <summary>
 /// Inversión financiera institucional en una entidad del Sistema Financiero Nacional
-/// (<c>tes_inversion</c>; <c>SCRUM-122</c> / <c>CU-D9.2</c>).
+/// (<c>tes_inversion</c>).
 /// </summary>
 public sealed class Inversion
 {
@@ -223,7 +223,7 @@ public sealed class Inversion
             resolucionId);
     }
 
-    /// <summary>Constituye una nueva inversión a partir del plazo pactado en días (<c>CA-1/CA-3</c>).</summary>
+    /// <summary>Constituye una nueva inversión a partir del plazo pactado en días.</summary>
     public static Resultado<Inversion> ConstituirConPlazo(
         Guid entidadSfnId,
         string tipo,
@@ -294,7 +294,7 @@ public sealed class Inversion
 
     /// <summary>
     /// Evalúa límites prudenciales parametrizados externamente (tope de activos y concentración
-    /// máxima por entidad financiera) sin constantes fijas en dominio (<c>DEC-44</c>).
+    /// máxima por entidad financiera) sin constantes fijas en dominio.
     /// </summary>
     public static Resultado ValidarLimitesPrudenciales(
         Dinero montoInversion,
@@ -341,7 +341,7 @@ public sealed class Inversion
     /// <summary>
     /// Calcula el rendimiento simple exacto para <paramref name="dias"/> usando
     /// <c>capital × tasa × días ÷ base_dias</c> con redondeo <see cref="MidpointRounding.AwayFromZero"/>
-    /// (<c>CA-4</c>, <c>CA-7</c>).
+    ///
     /// </summary>
     public Resultado<Dinero> CalcularRendimiento(int dias)
     {
@@ -366,10 +366,10 @@ public sealed class Inversion
         return Dinero.DeCentavos(checked((long)cociente));
     }
 
-    /// <summary>Calcula el rendimiento simple proyectado para todo el plazo de la inversión (<c>CA-4</c>).</summary>
+    /// <summary>Calcula el rendimiento simple proyectado para todo el plazo de la inversión.</summary>
     public Dinero CalcularRendimientoTotal() => CalcularRendimiento(PlazoDias).Valor;
 
-    /// <summary>Construye el cronograma estimado de pago de rendimientos según <see cref="PeriodicidadPagoInteres"/> (<c>CA-3</c>).</summary>
+    /// <summary>Construye el cronograma estimado de pago de rendimientos según <see cref="PeriodicidadPagoInteres"/>.</summary>
     public IReadOnlyList<CuotaRendimientoInversion> GenerarCronogramaRendimiento()
     {
         var mesesPorPeriodo = PeriodicidadPagoInteres switch

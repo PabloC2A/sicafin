@@ -40,7 +40,7 @@ public sealed record DetalleArqueo(Dinero Denominacion, int Cantidad)
 
 /// <summary>
 /// Raíz de agregado del arqueo de caja por denominaciones (<c>tes_arqueo_caja</c>, <c>tes_arqueo_detalle</c>;
-/// <c>SCRUM-48</c> / <c>CU-D1.7</c>).
+/// ).
 /// </summary>
 public sealed class ArqueoCaja
 {
@@ -343,7 +343,7 @@ public sealed class ArqueoCaja
     public Resultado Cerrar(Usuario? testigo, string? justificacion, bool exigeTestigo = true) =>
         Cerrar(testigo?.UsuarioId, justificacion, exigeTestigo);
 
-    /// <summary>Cierra el arqueo validando testigo, diferencia y justificación (<c>CA-2</c>, <c>CA-3</c>, <c>R-05</c>).</summary>
+    /// <summary>Cierra el arqueo validando testigo, diferencia y justificación (<c>R-05</c>).</summary>
     public Resultado Cerrar(Guid? testigoId, string? justificacion, bool exigeTestigo = true)
     {
         if (Estado != EstadoArqueo.Abierto)
@@ -430,7 +430,7 @@ public sealed class ArqueoCaja
 
     /// <summary>
     /// Vincula un asiento contable aprobado que regulariza el faltante o sobrante de este arqueo
-    /// (<c>SCRUM-53</c>, <c>CU-D8.1</c>).
+    ///
     /// </summary>
     public Resultado Regularizar(AsientoContable asiento)
     {

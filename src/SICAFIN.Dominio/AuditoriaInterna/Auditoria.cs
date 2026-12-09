@@ -7,7 +7,7 @@ namespace SICAFIN.Dominio.AuditoriaInterna;
 
 /// <summary>
 /// Auditoría ejecutada por un auditor calificado sobre un período y plan de trabajo
-/// (<c>aud_auditoria</c>, <c>SCRUM-119</c>, <c>SEPS-2025-0148</c>).
+/// (<c>aud_auditoria</c>, <c>SEPS-2025-0148</c>).
 /// </summary>
 public sealed class Auditoria
 {
@@ -180,7 +180,7 @@ public sealed class Auditoria
 
     /// <summary>
     /// Registra un nuevo hallazgo sobre esta auditoría mientras no tenga informe emitido
-    /// (<c>Auditoria.registrarHallazgo</c>, <c>SCRUM-119 CA-1</c>).
+    /// (<c>Auditoria.registrarHallazgo</c>).
     /// </summary>
     public Resultado<Hallazgo> RegistrarHallazgo(
         string? titulo,

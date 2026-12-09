@@ -19,7 +19,7 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.Contabilidad;
 
-/// <summary>Comando idempotente para registrar una nota de débito o de crédito sobre cuenta de ahorro (<c>CU-D8.9</c>, <c>SCRUM-149</c>).</summary>
+/// <summary>Comando idempotente para registrar una nota de débito o de crédito sobre cuenta de ahorro.</summary>
 public sealed record RegistrarNotaContableComando(
     Guid ComandoId,
     Guid? CuentaAhorroId,
@@ -31,7 +31,7 @@ public sealed record RegistrarNotaContableComando(
     Guid? SolicitudAprobacionId = null,
     Guid? AprobadoPor = null);
 
-/// <summary>Resultado confirmado de una nota de débito o crédito o solicitud pendiente de doble firma (<c>CU-D8.9</c>).</summary>
+/// <summary>Resultado confirmado de una nota de débito o crédito o solicitud pendiente de doble firma.</summary>
 public sealed record NotaContableDto(
     bool PendienteDobleFirma,
     Guid? SolicitudAprobacionId,
@@ -53,16 +53,16 @@ public sealed record NotaContableDto(
     IReadOnlyList<AlertaDepositoDto> Alertas);
 
 /// <summary>
-/// Caso de uso <c>CU-D8.9 Registrar nota de débito o de crédito</c> (<c>SD-D8.9</c>, <c>SCRUM-149</c>):
+/// Caso de uso Registrar nota de débito o de crédito:
 /// no mueve efectivo ni exige turno de caja, exige documento soporte obligatorio,
 /// valida disponible en nota de débito (<c>R-02</c>), controla <c>PCT_AHO_SOCIO</c> con régimen de arranque
-/// (<c>DEC-72</c>) y <c>UMBRAL_RESU</c> (<c>SD-C3</c>) en nota de crédito con alerta secuencial al oficial de cumplimiento,
+/// y <c>UMBRAL_RESU</c> en nota de crédito con alerta secuencial al oficial de cumplimiento,
 /// aplica doble firma configurable por tipo de transacción (<c>NOTA_DEBITO</c> / <c>NOTA_CREDITO</c>; <c>R-03</c>)
-/// y contabiliza atómicamente (<c>SD-C1</c>).
+/// y contabiliza atómicamente.
 /// </summary>
 public sealed class ServicioRegistrarNotaDeDebitoODeCredito
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> (<c>SCRUM-149</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c>.</summary>
     public const string PermisoRegistrarNota = "d8.registrar_nota_de_debito_o_de_credito";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c>.</summary>
@@ -87,7 +87,7 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCredito
     private readonly VerificarLimites _verificarLimites;
     private readonly TimeProvider _reloj;
 
-    /// <summary>Inicializa el servicio transaccional de notas de débito y crédito (<c>CU-D8.9</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de notas de débito y crédito.</summary>
     public ServicioRegistrarNotaDeDebitoODeCredito(
         EjecutorComandoIdempotente ejecutor,
         ISesion sesion,
@@ -120,7 +120,7 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCredito
         _reloj = reloj;
     }
 
-    /// <summary>Registra una nota de débito o crédito con respaldo documental y contabilización atómica (<c>CU-D8.9</c>).</summary>
+    /// <summary>Registra una nota de débito o crédito con respaldo documental y contabilización atómica.</summary>
     public async Task<RespuestaAplicacion<NotaContableDto>> RegistrarNota(
         RegistrarNotaContableComando comando,
         CancellationToken ct = default)

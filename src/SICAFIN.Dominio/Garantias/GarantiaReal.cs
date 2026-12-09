@@ -10,7 +10,7 @@ namespace SICAFIN.Dominio.Garantias;
 
 /// <summary>
 /// Clasificación regulatoria de garantías reales y autoliquidables (<c>cre_garantia_real.tipo</c>;
-/// Tabla 25 SEPS, <c>SCRUM-71 / CU-D6.5</c>).
+/// Tabla 25 SEPS).
 /// </summary>
 public enum TipoGarantiaReal
 {
@@ -25,7 +25,7 @@ public enum TipoGarantiaReal
 }
 
 /// <summary>
-/// Entidad de dominio <c>GarantiaReal</c> (<c>cre_garantia_real</c>; <c>SCRUM-71 / CU-D6.5</c>):
+/// Entidad de dominio <c>GarantiaReal</c> (<c>cre_garantia_real</c>):
 /// modela garantías prendarias, hipotecarias y autoliquidables con avalúo y valor de realización
 /// expresados en <see cref="Dinero"/> (centavos enteros <c>long</c>).
 /// </summary>
@@ -128,7 +128,7 @@ public sealed class GarantiaReal
 
     /// <summary>
     /// Registra un nuevo avalúo vigente sobre la garantía real (<c>GarantiaReal.revaluar</c>;
-    /// <c>SCRUM-71 CA-2</c>).
+    /// ).
     /// </summary>
     public Resultado Revaluar(
         Dinero nuevoValorAvaluo,
@@ -242,7 +242,7 @@ public sealed class GarantiaReal
 
 /// <summary>
 /// Vinculación de cobertura de una <see cref="GarantiaReal"/> sobre un crédito
-/// (<c>cre_credito_garantia</c>; <c>SCRUM-71 / CU-D6.5</c>).
+/// (<c>cre_credito_garantia</c>).
 /// </summary>
 public sealed class VinculoGarantiaCredito
 {
@@ -356,7 +356,7 @@ public sealed record ResultadoLiberacionGarantias(
 
 /// <summary>
 /// Reglas de negocio puras para registro de garantías, bloqueo de ahorro de garantes y liberación
-/// al cancelar un crédito (<c>SCRUM-71 / CU-D6.5</c>).
+/// al cancelar un crédito.
 /// </summary>
 public static class ReglasGarantiaCredito
 {

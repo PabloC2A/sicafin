@@ -6,7 +6,7 @@ using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Aplicacion.Puertos;
 
-/// <summary>Registro de idempotencia almacenado en <c>aud_comando_procesado</c> (U-01 CA-5).</summary>
+/// <summary>Registro de idempotencia almacenado en <c>aud_comando_procesado</c>.</summary>
 public sealed record ComandoProcesado(
     Guid ComandoId,
     string Operacion,
@@ -24,7 +24,7 @@ public sealed record ComandoProcesado(
         ?? throw new InvalidOperationException("El resultado serializado del comando es nulo.");
 }
 
-/// <summary>Transacción activa <c>BEGIN IMMEDIATE</c> sobre la conexión física SQLite (ADR-035).</summary>
+/// <summary>Transacción activa <c>BEGIN IMMEDIATE</c> sobre la conexión física SQLite.</summary>
 public interface ITransaccionUnidadDeTrabajo : IAsyncDisposable
 {
     /// <summary>Conexión abierta entregada por <c>FabricaConexiones</c> (<c>Pooling=False</c>).</summary>
@@ -37,7 +37,7 @@ public interface ITransaccionUnidadDeTrabajo : IAsyncDisposable
     /// Verifica idempotencia dentro de la transacción <c>BEGIN IMMEDIATE</c> activa comprobando
     /// coincidencia de actor (<c>usuario_id</c>), <paramref name="operacionEsperada"/> y
     /// opcionalmente <paramref name="entidadTablaEsperada"/>. Evita condiciones de carrera entre
-    /// reintentos concurrentes sobre el mismo <paramref name="comandoId"/> (<c>U-02</c> añadirá la
+    /// reintentos concurrentes sobre el mismo <paramref name="comandoId"/> (añadirá la
     /// columna <c>huella_intencion</c> en <c>aud_comando_procesado</c>).
     /// </summary>
     Task<Resultado<ComandoProcesado?>> YaProcesado(
@@ -68,7 +68,7 @@ public interface ITransaccionUnidadDeTrabajo : IAsyncDisposable
 
 /// <summary>
 /// Puerto de transacciones <c>BEGIN IMMEDIATE</c>, idempotencia de comandos de escritura y registro
-/// secuencial tras rechazos (U-01 CA-4, CA-5, ADR-035, ADR-039).
+/// secuencial tras rechazos.
 /// </summary>
 public interface IUnidadDeTrabajo
 {

@@ -7,7 +7,7 @@ namespace SICAFIN.Aplicacion.Puertos.Socios;
 
 /// <summary>
 /// Estado de cumplimiento PLA consultado para una persona antes de su admisión como socio
-/// (<c>pla_consulta_lista</c>, <c>pla_contraparte</c>, <c>pla_debida_diligencia</c>; <c>SCRUM-41</c>).
+/// (<c>pla_consulta_lista</c>, <c>pla_contraparte</c>, <c>pla_debida_diligencia</c>).
 /// </summary>
 public sealed record EstadoCumplimientoPersona(
     bool TieneConsultasListas,
@@ -16,7 +16,7 @@ public sealed record EstadoCumplimientoPersona(
 
 /// <summary>
 /// Contexto institucional y de vínculo común vigente consultado en <c>reg_institucion</c> y
-/// <c>reg_vinculo_comun</c> (<c>SCRUM-41</c>).
+/// <c>reg_vinculo_comun</c>.
 /// </summary>
 public sealed record ContextoVinculoAdmision(
     bool InstitucionConfigurada,
@@ -40,7 +40,7 @@ public sealed record ContextoResolucionAdmision(
 
 /// <summary>
 /// Contexto institucional y operativo consultado antes de ejecutar la baja de un socio
-/// (<c>gob_dignatario</c>, <c>cre_garante_credito</c>, <c>cre_credito</c>, <c>reg_institucion</c>; <c>SCRUM-76</c>).
+/// (<c>gob_dignatario</c>, <c>cre_garante_credito</c>, <c>cre_credito</c>, <c>reg_institucion</c>).
 /// </summary>
 public sealed record ContextoBajaSocio(
     bool EsDignatarioEnFunciones,
@@ -49,8 +49,8 @@ public sealed record ContextoBajaSocio(
 
 /// <summary>
 /// Puerto de persistencia transaccional del agregado <see cref="Socio"/> y consultas relacionadas
-/// para <c>CU-D3.3 Admitir socio</c> y <c>CU-D3.5 Dar de baja socio</c> (<c>per_socio</c>,
-/// <c>per_verificacion_vinculo</c>, <c>per_socio_estado_hist</c>; <c>SCRUM-41</c>, <c>SCRUM-76</c>, <c>ADR-035</c>).
+/// para Admitir socio y Dar de baja socio (<c>per_socio</c>,
+/// <c>per_verificacion_vinculo</c>, <c>per_socio_estado_hist</c>).
 /// </summary>
 public interface ISocioRepositorio
 {
@@ -129,7 +129,7 @@ public interface ISocioRepositorio
 
     /// <summary>
     /// Consulta si el socio es dignatario en funciones, cuántos créditos vigentes garantiza y la
-    /// regla institucional vigente de socio garante (<c>SCRUM-76</c>).
+    /// regla institucional vigente de socio garante.
     /// </summary>
     Task<ContextoBajaSocio> ObtenerContextoBajaSocio(
         ITransaccionUnidadDeTrabajo transaccion,
@@ -137,7 +137,7 @@ public interface ISocioRepositorio
         DateOnly fechaOperativa,
         CancellationToken ct = default);
 
-    /// <summary>Cuenta el total de socios en estado <c>ACTIVO</c> (<c>MINIMO_SOCIOS</c>; <c>SCRUM-76</c>).</summary>
+    /// <summary>Cuenta el total de socios en estado <c>ACTIVO</c> (<c>MINIMO_SOCIOS</c>).</summary>
     Task<int> ContarSociosActivos(
         ITransaccionUnidadDeTrabajo transaccion,
         CancellationToken ct = default);
@@ -150,7 +150,7 @@ public interface ISocioRepositorio
 
     /// <summary>
     /// Actualiza <c>per_socio</c> con el estado de baja y agrega el registro inmutable en
-    /// <c>per_socio_estado_hist</c> dentro de la misma unidad de trabajo (<c>SCRUM-76</c>).
+    /// <c>per_socio_estado_hist</c> dentro de la misma unidad de trabajo.
     /// </summary>
     Task RegistrarBaja(
         ITransaccionUnidadDeTrabajo transaccion,

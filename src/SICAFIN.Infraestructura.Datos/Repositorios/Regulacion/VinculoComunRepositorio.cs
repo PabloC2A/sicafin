@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para el historial de vínculo común institucional
-/// (<c>reg_vinculo_comun</c>; SCRUM-34, ADR-035).
+/// (<c>reg_vinculo_comun</c>).
 /// </summary>
 public sealed class VinculoComunRepositorio : IVinculoComunRepositorio
 {

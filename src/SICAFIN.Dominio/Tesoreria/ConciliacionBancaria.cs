@@ -8,7 +8,7 @@ namespace SICAFIN.Dominio.Tesoreria;
 /// <summary>
 /// Conciliación bancaria mensual que contrasta el saldo del estado de cuenta contra el saldo en
 /// libros y expone las partidas conciliatorias del período (<c>tes_conciliacion_bancaria</c>;
-/// <c>SCRUM-98</c> / <c>CU-D9.1</c>).
+/// ).
 /// </summary>
 public sealed class ConciliacionBancaria
 {

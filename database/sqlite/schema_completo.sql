@@ -2934,7 +2934,7 @@ CREATE TRIGGER trg_cre_solicitud_credito__no_delete BEFORE DELETE ON cre_solicit
 BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_solicitud_credito: registro no eliminable (I)'); END;
 
 CREATE TRIGGER trg_cre_credito__no_delete BEFORE DELETE ON cre_credito
-BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_credito: operacion financiera no eliminable (DEC-05)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_credito: operacion financiera no eliminable'); END;
 
 CREATE TRIGGER trg_cre_titulo_credito__no_delete BEFORE DELETE ON cre_titulo_credito
 BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_titulo_credito: registro no eliminable (I)'); END;
@@ -9354,7 +9354,7 @@ CREATE TRIGGER trg_cmp_producto_financiero__estado BEFORE UPDATE OF estado ON cm
 WHEN NOT ((OLD.estado = 'EN_EVALUACION' AND NEW.estado = 'ACTIVO')
        OR (OLD.estado = 'ACTIVO' AND NEW.estado IN ('SUSPENDIDO', 'RETIRADO'))
        OR (OLD.estado = 'SUSPENDIDO' AND NEW.estado IN ('ACTIVO', 'RETIRADO')))
-BEGIN SELECT RAISE(ABORT, 'E-CMP-001: cmp_producto_financiero: transicion de estado no permitida (ES-14)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CMP-001: cmp_producto_financiero: transicion de estado no permitida'); END;
 
 CREATE TRIGGER trg_tes_turno_caja__cerrado_inmutable BEFORE UPDATE ON tes_turno_caja
 WHEN OLD.estado = 'CERRADO'
@@ -9514,7 +9514,7 @@ WHEN (
       AND replace(NEW.codigo, '.', '') NOT IN ('6', '64')
       AND replace(NEW.codigo, '.', '') NOT GLOB '6404*')
 )
-BEGIN SELECT RAISE(ABORT, 'E-CON-010: con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316 (DEC-51, DEC-53, DEC-57)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-010: con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316'); END;
 
 CREATE TRIGGER trg_con_plan_cuenta__jerarquia BEFORE INSERT ON con_plan_cuenta
 WHEN NEW.padre_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM con_plan_cuenta p WHERE p.cuenta_contable_id = NEW.padre_id
@@ -9647,11 +9647,11 @@ BEGIN SELECT RAISE(ABORT, 'E-PLA-001: pla_alerta_lavado: la alerta se asigna al 
 
 CREATE TRIGGER trg_reg_parametro_normativo__articulo_vigente BEFORE INSERT ON reg_parametro_normativo
 WHEN (SELECT estado_vigencia FROM reg_articulo_norma WHERE articulo_id = NEW.articulo_id) = 'DEROGADO'
-BEGIN SELECT RAISE(ABORT, 'E-REG-003: reg_parametro_normativo: el articulo que lo fundamenta esta derogado (DEC-65)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-003: reg_parametro_normativo: el articulo que lo fundamenta esta derogado'); END;
 
 CREATE TRIGGER trg_reg_articulo_norma__derogar_sin_parametros BEFORE UPDATE OF estado_vigencia ON reg_articulo_norma
 WHEN NEW.estado_vigencia = 'DEROGADO' AND EXISTS (SELECT 1 FROM reg_parametro_normativo p WHERE p.articulo_id = NEW.articulo_id AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= NEW.fecha_derogacion))
-BEGIN SELECT RAISE(ABORT, 'E-REG-004: reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta (DEC-65)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-004: reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta'); END;
 
 CREATE TRIGGER trg_pla_oficial_cumplimiento__uno_vigente BEFORE INSERT ON pla_oficial_cumplimiento
 WHEN NEW.fecha_separacion IS NULL AND EXISTS (SELECT 1 FROM pla_oficial_cumplimiento WHERE fecha_separacion IS NULL)

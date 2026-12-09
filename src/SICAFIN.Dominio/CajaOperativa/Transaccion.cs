@@ -31,7 +31,7 @@ public sealed record TipoTransaccionDatos(
 
 /// <summary>
 /// Raíz de agregado de la transacción de caja y tesorería con vínculo obligatorio a su asiento
-/// aprobado (<c>tes_transaccion</c>, <c>SCRUM-83</c>).
+/// aprobado (<c>tes_transaccion</c>).
 /// </summary>
 public sealed class Transaccion
 {

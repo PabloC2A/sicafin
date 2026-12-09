@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
 /// <summary>
 /// Puerto de persistencia de la raíz de agregado <see cref="Rol"/> sobre <c>aud_rol</c>,
-/// <c>aud_rol_permiso</c> y <c>aud_incompatibilidad_rol</c> (SCRUM-32, ADR-035).
+/// <c>aud_rol_permiso</c> y <c>aud_incompatibilidad_rol</c>.
 /// </summary>
 public interface IRolRepositorio
 {

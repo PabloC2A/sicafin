@@ -25,7 +25,7 @@ public enum MetodoCalificacion
 
 /// <summary>
 /// Banda versionada de calificación de activos de riesgo y rango normativo de provisión
-/// (<c>cre_matriz_calificacion</c>; <c>CU-D12.6</c>, <c>SCRUM-96</c>, <c>N-02</c>, <c>RNF-23</c>).
+/// (<c>cre_matriz_calificacion</c>; <c>N-02</c>).
 /// Los porcentajes se expresan en millonésimas de porcentaje (<c>1_000_000</c> = 1 %, <c>100_000_000</c> = 100 %).
 /// </summary>
 public sealed class MatrizCalificacion

@@ -27,7 +27,7 @@ public sealed record SolicitudAprobacionBovedaEntrada(
     DateTimeOffset FechaSolicitudUtc,
     Guid IntencionFinancieraId);
 
-/// <summary>Contexto consolidado de una solicitud de aprobación y su intención inmutable (<c>CU-D1.6</c> CA-5).</summary>
+/// <summary>Contexto consolidado de una solicitud de aprobación y su intención inmutable.</summary>
 public sealed record SolicitudAprobacionBovedaContexto(
     Guid SolicitudAprobacionId,
     string Operacion,
@@ -52,7 +52,7 @@ public sealed record SolicitudAprobacionBovedaContexto(
 /// <summary>
 /// Puerto de persistencia transaccional para movimientos de efectivo entre ventanilla y bóveda
 /// (<c>tes_tipo_transaccion</c>, <c>tes_caja</c>, <c>tes_turno_caja</c>, <c>aud_solicitud_aprobacion</c>;
-/// <c>SCRUM-49 / CU-D1.6</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface IMovimientoBovedaRepositorio
 {

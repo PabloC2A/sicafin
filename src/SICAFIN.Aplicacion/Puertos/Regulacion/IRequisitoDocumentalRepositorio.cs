@@ -5,7 +5,7 @@ namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>
 /// Puerto de persistencia para los requisitos documentales de productos de crédito
-/// (<c>cre_requisito_documental</c>; <c>CU-D12.4</c>, <c>SCRUM-66</c>, <c>ADR-035</c>).
+/// (<c>cre_requisito_documental</c>).
 /// </summary>
 public interface IRequisitoDocumentalRepositorio
 {

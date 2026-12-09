@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="SuplenciaRol"/> (<c>aud_suplencia_rol</c>)
-/// y consulta del calendario de feriados vigente en <c>reg_feriado</c> (SCRUM-32, ADR-035).
+/// y consulta del calendario de feriados vigente en <c>reg_feriado</c>.
 /// </summary>
 public sealed class SuplenciaRolRepositorio : ISuplenciaRolRepositorio
 {

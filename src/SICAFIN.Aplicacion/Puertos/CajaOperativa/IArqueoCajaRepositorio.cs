@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.CajaOperativa;
 
 /// <summary>
 /// Puerto de persistencia de la raíz de agregado <see cref="ArqueoCaja"/> y su detalle por
-/// denominación (<c>tes_arqueo_caja</c>, <c>tes_arqueo_detalle</c>; <c>SCRUM-48</c>, <c>ADR-035</c>).
+/// denominación (<c>tes_arqueo_caja</c>, <c>tes_arqueo_detalle</c>).
 /// </summary>
 public interface IArqueoCajaRepositorio
 {
@@ -22,7 +22,7 @@ public interface IArqueoCajaRepositorio
 
     /// <summary>
     /// Registra en <c>aud_bitacora_auditoria</c> (encadenada SHA-256) la excepción <c>R-05</c> cuando
-    /// la institución no exige testigo en el arqueo de cierre (<c>CA-3</c>).
+    /// la institución no exige testigo en el arqueo de cierre.
     /// </summary>
     Task RegistrarExcepcionSinTestigoEnBitacora(
         ITransaccionUnidadDeTrabajo transaccion,
@@ -35,7 +35,7 @@ public interface IArqueoCajaRepositorio
 
     /// <summary>
     /// Vincula en <c>tes_arqueo_caja.asiento_id</c> el asiento contable aprobado que regulariza la
-    /// diferencia del arqueo (<c>SCRUM-53</c>).
+    /// diferencia del arqueo.
     /// </summary>
     Task VincularAsiento(
         ITransaccionUnidadDeTrabajo transaccion,

@@ -7,12 +7,12 @@ using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Aplicacion.ProcesosProgramados;
 
-/// <summary>Comando para marcar cuentas de ahorro inactivas al cierre del mes (<c>CU-D15.8</c>, <c>SCRUM-143</c>).</summary>
+/// <summary>Comando para marcar cuentas de ahorro inactivas al cierre del mes.</summary>
 public sealed record MarcarCuentasInactivasComando(
     Guid ComandoId,
     DateOnly? FechaCorte = null);
 
-/// <summary>Resultado de la marcación de cuentas inactivas (<c>CU-D15.8</c>, <c>SCRUM-143</c>).</summary>
+/// <summary>Resultado de la marcación de cuentas inactivas.</summary>
 public sealed record MarcarCuentasInactivasDto(
     DateOnly FechaCorte,
     int MesesInactividadVigentes,
@@ -21,7 +21,7 @@ public sealed record MarcarCuentasInactivasDto(
     IReadOnlyList<Guid> CuentasInactivadasIds);
 
 /// <summary>
-/// Caso de uso <c>CU-D15.8 Marcar cuentas inactivas</c> (<c>SCRUM-143</c>, <c>ES-02</c>, SEPS Tabla 58):
+/// Caso de uso Marcar cuentas inactivas (SEPS Tabla 58):
 /// lee el plazo vigente <c>MESES_INACTIVIDAD_CUENTA</c> vía <see cref="IParametrosVigentes"/> y marca
 /// <c>INACTIVA</c> toda cuenta <c>ACTIVA</c> sin movimientos en ese plazo.
 /// </summary>
@@ -33,7 +33,7 @@ public sealed class ServicioMarcarCuentasInactivas(
     IProcesosProgramadosRepositorio procesos,
     TimeProvider reloj)
 {
-    /// <summary>Permiso funcional asignado a <c>CU-D15.8</c>.</summary>
+    /// <summary>Permiso funcional requerido para marcar cuentas inactivas.</summary>
     public const string PermisoMarcarCuentasInactivas = "d15.marcar_cuentas_inactivas";
 
     private const string Operacion = "D15.MarcarCuentasInactivas";

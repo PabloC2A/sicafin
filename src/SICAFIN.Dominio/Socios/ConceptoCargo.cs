@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.Socios;
 
-/// <summary>Tipo de cálculo permitido por <c>per_concepto_cargo.tipo_valor</c> (<c>SCRUM-43</c>).</summary>
+/// <summary>Tipo de cálculo permitido por <c>per_concepto_cargo.tipo_valor</c>.</summary>
 public enum TipoValorCargo
 {
     /// <summary>Valor fijo en centavos de dólar.</summary>
@@ -15,7 +15,7 @@ public enum TipoValorCargo
 
 /// <summary>
 /// Concepto de cargo parametrizado por resolución de órgano (<c>per_concepto_cargo</c>;
-/// <c>SCRUM-43 / CU-D4.3 CA-5</c>).
+/// ).
 /// </summary>
 public sealed class ConceptoCargo
 {
@@ -58,7 +58,7 @@ public sealed class ConceptoCargo
     /// <summary>Valor en centavos (si es fijo) o en millonésimas (si es porcentaje).</summary>
     public long Valor { get; }
 
-    /// <summary>Fecha de inicio de vigencia alineada con <c>ADR-036</c>.</summary>
+    /// <summary>Fecha de inicio de vigencia alineada con la fecha operativa.</summary>
     public DateOnly VigenteDesde { get; }
 
     /// <summary>Fecha de fin de vigencia cuando el concepto expira.</summary>
@@ -69,7 +69,7 @@ public sealed class ConceptoCargo
 
     /// <summary>
     /// Crea un concepto de cargo validando monto o porcentaje sin punto flotante y garantizando
-    /// vigencia no retroactiva respecto a la fecha operativa (<c>ADR-036</c>).
+    /// vigencia no retroactiva respecto a la fecha operativa.
     /// </summary>
     public static Resultado<ConceptoCargo> Crear(
         Guid conceptoId,

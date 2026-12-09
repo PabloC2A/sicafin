@@ -82,7 +82,7 @@ public sealed record DistribucionExcedente(
 }
 
 /// <summary>
-/// Entidad raíz de agregado del cierre anual del ejercicio contable (<c>con_cierre_ejercicio</c>, <c>SCRUM-114</c>).
+/// Entidad raíz de agregado del cierre anual del ejercicio contable (<c>con_cierre_ejercicio</c>).
 /// Diferencia <c>excedente_socios</c> de <c>utilidad_terceros</c> conforme al Art. 50 de la LOEPS,
 /// constituye el Fondo Irrepartible de Reserva Legal y distribuye el remanente proporcionalmente al centavo.
 /// </summary>
@@ -269,7 +269,7 @@ public sealed class CierreEjercicio
         };
 
     /// <summary>
-    /// Asigna el Fondo Irrepartible de Reserva Legal antes de cualquier distribución (<c>CA-2</c>, <c>CA-4</c>),
+    /// Asigna el Fondo Irrepartible de Reserva Legal antes de cualquier distribución,
     /// validando que el porcentaje aprobado cumpla el mínimo parametrizado (<c>RESERVA_EXCEDENTES_PCT</c>).
     /// </summary>
     public Resultado<ReservaLegal> AsignarReserva(
@@ -328,7 +328,7 @@ public sealed class CierreEjercicio
 
     /// <summary>
     /// Distribuye el excedente remanente después de la reserva legal en proporción exacta a la base
-    /// de cada socio al centavo, asignando la diferencia de redondeo para que la suma sea exacta (<c>CA-3</c>).
+    /// de cada socio al centavo, asignando la diferencia de redondeo para que la suma sea exacta.
     /// </summary>
     public Resultado<DistribucionExcedente> Distribuir(
         BaseRepartoExcedente baseReparto,
@@ -479,7 +479,7 @@ public sealed class CierreEjercicio
     }
 
     /// <summary>
-    /// Aprueba formalmente el cierre de ejercicio con su resolución de asamblea y auditoría de control (<c>CA-1</c>, <c>CA-4</c>).
+    /// Aprueba formalmente el cierre de ejercicio con su resolución de asamblea y auditoría de control.
     /// </summary>
     public Resultado Aprobar(Guid? resolucionAsambleaId, Guid? auditoriaControlId = null)
     {

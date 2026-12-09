@@ -12,9 +12,9 @@ public interface IOrquestadorCicloProcesosProgramados
 }
 
 /// <summary>
-/// Orquestador concreto del ciclo diario de procesos programados (COB) sobre la fecha operativa abierta
+/// Orquestador concreto del ciclo diario de procesos programados sobre la fecha operativa abierta
 /// (<c>reg_fecha_operativa</c>), ejecutando los lotes en orden determinista bajo idempotencia diaria
-/// de <see cref="PlanificadorProcesos"/> sin cerrar ni avanzar la fecha de forma autónoma (<c>DEC-43</c>).
+/// de <see cref="PlanificadorProcesos"/> sin cerrar ni avanzar la fecha operativa sin autorización humana.
 /// </summary>
 public sealed class OrquestadorCicloProcesosProgramados(
     PlanificadorProcesos planificador,

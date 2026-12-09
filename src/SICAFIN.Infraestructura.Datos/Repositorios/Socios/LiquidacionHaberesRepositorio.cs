@@ -14,7 +14,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 /// <summary>
 /// Repositorio SQL directo con Dapper para el agregado <see cref="LiquidacionHaberes"/>
 /// (<c>per_liquidacion_haberes</c>) y sus operaciones coordinadas sobre ahorro, intereses,
-/// créditos y cargos de socio (<c>SCRUM-77 / CU-D3.6</c>, <c>ADR-035</c>).
+/// créditos y cargos de socio.
 /// </summary>
 public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositorio
 {

@@ -6,14 +6,14 @@ using SICAFIN.Dominio.Credito;
 
 namespace SICAFIN.Aplicacion.Comun;
 
-/// <summary>Solicitud interna para compensar los efectos operativos de una transacción revertida (<c>SCRUM-153 / SD-C5</c>).</summary>
+/// <summary>Solicitud interna para compensar los efectos operativos de una transacción revertida.</summary>
 public sealed record SolicitudCompensacionReverso(
     Guid TransaccionOriginalId,
     Guid TransaccionReversoId,
     DateOnly FechaOperativa,
     Guid? CargoSocioId = null);
 
-/// <summary>Resumen verificable de las compensaciones aplicadas al revertir una transacción (<c>SCRUM-153 / SD-C5</c>).</summary>
+/// <summary>Resumen verificable de las compensaciones aplicadas al revertir una transacción.</summary>
 public sealed record ResultadoCompensacionReverso(
     Guid TransaccionOriginalId,
     Guid TransaccionReversoId,
@@ -27,9 +27,9 @@ public sealed record ResultadoCompensacionReverso(
     long? SaldoCargoResultanteCentavos);
 
 /// <summary>
-/// Secuencia común <c>SD-C5 Compensar los efectos de una transacción revertida</c> (<c>SCRUM-153</c>):
+/// Secuencia común Compensar los efectos de una transacción revertida:
 /// deshace sin borrado físico los movimientos de ahorro, la imputación de pagos de crédito o el cobro
-/// de cargos al socio dentro de la unidad de trabajo del reverso (<c>CU-D2.2</c>).
+/// de cargos al socio dentro de la unidad de trabajo del reverso.
 /// </summary>
 public sealed class CompensarReverso
 {
@@ -45,7 +45,7 @@ public sealed class CompensarReverso
     private readonly IReversoOperacionRepositorio _repositorio;
     private readonly ITraductorErrores _traductor;
 
-    /// <summary>Inicializa la secuencia común de compensación de reversos (<c>SD-C5</c>).</summary>
+    /// <summary>Inicializa la secuencia común de compensación de reversos.</summary>
     public CompensarReverso(
         IReversoOperacionRepositorio repositorio,
         ITraductorErrores traductor)
@@ -92,7 +92,7 @@ public sealed class CompensarReverso
             {
                 return Error.Funcional(
                     CodigoDesembolsoRequiereAnulacion,
-                    "Un desembolso no se revierte por este camino; corríjalo mediante la anulación de desembolso (CU-D2.4).");
+                    "Un desembolso no se revierte por este camino; corríjalo mediante la anulación de desembolso.");
             }
 
             if (string.Equals(original.CodigoTipo, CodigoTipoAnulacion, StringComparison.OrdinalIgnoreCase))

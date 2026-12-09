@@ -52,7 +52,7 @@ public enum ReglaSocioGarante
 
 /// <summary>
 /// Raíz institucional única de la caja configurada en la instalación (<c>reg_institucion</c>;
-/// SCRUM-34 / CU-D13.3, UR-09, SEPS-2025-0148 Arts. 4 y 5).
+/// UR-09, SEPS-2025-0148 Arts. 4 y 5).
 /// </summary>
 public sealed class Institucion
 {
@@ -156,7 +156,7 @@ public sealed class Institucion
             ? tipo == TipoVinculoComun.Geografico
             : tipo != TipoVinculoComun.Geografico;
 
-    /// <summary>Crea la entidad institucional validando RUC SRI, resolución SEPS y reglas regulatorias (CA-1, CA-5).</summary>
+    /// <summary>Crea la entidad institucional validando RUC SRI, resolución SEPS y reglas regulatorias.</summary>
     public static Resultado<Institucion> Crear(
         Guid institucionId,
         string ruc,

@@ -10,7 +10,7 @@ using SICAFIN.Dominio.Gobierno;
 
 namespace SICAFIN.Aplicacion.ControlAcceso;
 
-/// <summary>Comando de inicio de sesión interactivo (CU-D13.1 / SCRUM-31).</summary>
+/// <summary>Comando de inicio de sesión interactivo.</summary>
 public sealed record IniciarSesionComando(
     Guid ComandoId,
     string NombreUsuario,
@@ -31,7 +31,7 @@ public sealed record SesionIniciada(
     IReadOnlyList<string> Permisos,
     DateTimeOffset InicioUtc);
 
-/// <summary>Respuesta libre de tipos de dominio para adaptadores externos de transporte (ADR-034).</summary>
+/// <summary>Respuesta libre de tipos de dominio para adaptadores externos de transporte.</summary>
 public sealed record RespuestaIniciarSesion(
     bool Exito,
     SesionIniciada? Sesion,
@@ -41,7 +41,7 @@ public sealed record RespuestaIniciarSesion(
 
 /// <summary>
 /// Carga serializada en <c>aud_comando_procesado</c>; omite intencionalmente el token en claro para
-/// cumplir CA-1/CA-7 e idempotencia CA-5.
+/// cumplir e idempotencia.
 /// </summary>
 internal sealed record SesionIniciadaPersistida(
     Guid SesionUsuarioId,
@@ -52,7 +52,7 @@ internal sealed record SesionIniciadaPersistida(
     DateTimeOffset InicioUtc);
 
 /// <summary>
-/// Caso de uso <c>CU-D13.1 Iniciar sesión</c> (<c>SD-D13.1</c>, <c>SCRUM-31</c>): valida usuario
+/// Caso de uso Iniciar sesión: valida usuario
 /// humano activo con Argon2id, registra fallos y bloqueos secuencialmente tras rechazo, emite token
 /// opaco de 256 bits y devuelve roles y permisos vigentes para el menú.
 /// </summary>
@@ -102,7 +102,7 @@ public sealed class ServicioIniciarSesion
 
     /// <summary>
     /// Ejecuta el caso de uso devolviendo una respuesta libre de tipos de dominio para adaptadores
-    /// de transporte sin acoplar <c>SICAFIN.Servicio</c> con <c>SICAFIN.Dominio</c> (ADR-034).
+    /// de transporte sin acoplar <c>SICAFIN.Servicio</c> con <c>SICAFIN.Dominio</c>.
     /// </summary>
     public async Task<RespuestaIniciarSesion> IniciarSesionParaServicio(
         IniciarSesionComando comando,
@@ -156,7 +156,7 @@ public sealed class ServicioIniciarSesion
         using var ambitoSistema = _sesion.AmbitoSistema();
 
         // Lectura previa y verificación Argon2id fuera de BEGIN IMMEDIATE para no retener el
-        // bloqueo global de escritor único durante el cálculo KDF (~50-100 ms; SCRUM-26).
+        // bloqueo global de escritor único durante el cálculo KDF (~50-100 ms).
         var previoSinBloqueo = await _unidadDeTrabajo.YaProcesado(
             comando.ComandoId,
             OperacionIdempotencia,

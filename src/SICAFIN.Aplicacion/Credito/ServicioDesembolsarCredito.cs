@@ -25,7 +25,7 @@ using SICAFIN.Dominio.Regulacion;
 
 namespace SICAFIN.Aplicacion.Credito;
 
-/// <summary>Comando idempotente para desembolsar un crédito concedido (<c>SCRUM-73 / CU-D5.6</c>).</summary>
+/// <summary>Comando idempotente para desembolsar un crédito concedido.</summary>
 public sealed record DesembolsarCreditoComando(
     Guid ComandoId,
     Guid CreditoId,
@@ -41,7 +41,7 @@ public sealed record DesembolsarCreditoComando(
     string? DocumentoSoporte = null,
     DatosFormularioLicitudEntrada? FormularioLicitud = null);
 
-/// <summary>Proyección del desembolso registrado o de la solicitud pendiente de doble firma (<c>SCRUM-73 / CU-D5.6</c>).</summary>
+/// <summary>Proyección del desembolso registrado o de la solicitud pendiente de doble firma.</summary>
 public sealed record DesembolsoCreditoDto(
     bool PendienteDobleFirma,
     Guid? SolicitudAprobacionId,
@@ -73,13 +73,13 @@ public sealed record DesembolsoCreditoDto(
     long SaldoCuentaResultanteCentavos,
     string HuellaSolicitud);
 
-/// <summary>Comando idempotente para anular un crédito concedido antes del desembolso (<c>SCRUM-73 / CU-D5.6 CA-3</c>).</summary>
+/// <summary>Comando idempotente para anular un crédito concedido antes del desembolso.</summary>
 public sealed record AnularCreditoConcedidoComando(
     Guid ComandoId,
     Guid CreditoId,
     string Motivo);
 
-/// <summary>Resultado de anulación de un crédito concedido y liberación de bloqueos de garantes (<c>SCRUM-73 / CU-D5.6 CA-3</c>).</summary>
+/// <summary>Resultado de anulación de un crédito concedido y liberación de bloqueos de garantes.</summary>
 public sealed record CreditoAnuladoDto(
     Guid CreditoId,
     string NumeroOperacion,
@@ -92,12 +92,12 @@ public sealed record CreditoAnuladoDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D5.6 Desembolsar crédito</c> (<c>SCRUM-73</c>):
-/// verifica la tasa máxima vigente del segmento a la fecha de desembolso (<c>CA-5</c>), controla tope RESU
-/// desviando a orden de pago no en efectivo con alerta PLA (<c>CA-4</c>), exige turno de caja abierto solo
-/// cuando entrega efectivo (<c>R-01 / CA-7</c>), exige doble firma cuando el tipo de transacción lo ordena
-/// (<c>R-03 / CA-8</c>), contabiliza atómicamente (<c>CA-2, CA-9</c>) y soporta anulación previa liberando
-/// los ahorros bloqueados de garantes (<c>CA-3</c>).
+/// Caso de uso Desembolsar crédito:
+/// verifica la tasa máxima vigente del segmento a la fecha de desembolso, controla tope RESU
+/// desviando a orden de pago no en efectivo con alerta PLA, exige turno de caja abierto solo
+/// cuando entrega efectivo (<c>R-01 </c>), exige doble firma cuando el tipo de transacción lo ordena
+/// (<c>R-03 </c>), contabiliza atómicamente y soporta anulación previa liberando
+/// los ahorros bloqueados de garantes.
 /// </summary>
 public sealed class ServicioDesembolsarCredito(
     EjecutorComandoIdempotente ejecutor,
@@ -118,7 +118,7 @@ public sealed class ServicioDesembolsarCredito(
     ISesion sesion,
     TimeProvider reloj)
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D5.6</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoDesembolsarCredito = "d5.desembolsar_credito";
 
     private const string OperacionDesembolsar = "D5.DesembolsarCredito";
@@ -383,7 +383,7 @@ public sealed class ServicioDesembolsarCredito(
             return Error.Funcional("E-CRE-SEGMENTO-NO-ENCONTRADO", "El segmento regulatorio del producto de crédito no existe.");
         }
 
-        // CA-5 / Flujo 2b: verificar tasa máxima vigente del segmento a la fecha de desembolso.
+        // Flujo 2b: verificar tasa máxima vigente del segmento a la fecha de desembolso.
         var validacionTasa = segmento.VerificarTasaPermitida(credito.TasaEfectivaAnual, fecha);
         if (validacionTasa.EsFallo)
         {
@@ -433,7 +433,7 @@ public sealed class ServicioDesembolsarCredito(
                 "No se encuentra configurado el tipo de transacción DESEMB.");
         }
 
-        // CA-7 / R-01: solo la entrega en efectivo exige turno de caja abierto.
+        // R-01: solo la entrega en efectivo exige turno de caja abierto.
         TurnoCaja? turno = null;
         if (canalInicial == CanalDesembolsoCredito.Efectivo)
         {
@@ -588,7 +588,7 @@ public sealed class ServicioDesembolsarCredito(
             evidenciaOrdenPago = comando.EvidenciaOrdenPago.Trim();
         }
 
-        // CA-8 / R-03: doble firma obligatoria desde monto_doble_firma del tipo de transacción.
+        // R-03: doble firma obligatoria desde monto_doble_firma del tipo de transacción.
         var (payloadIntencionJson, huellaIntencion) = ConstruirIntencionFinancieraCanon(
             credito.CreditoId,
             cuentaAhorro.CuentaAhorroId,
@@ -693,7 +693,7 @@ public sealed class ServicioDesembolsarCredito(
             aprobadorEfectivo = validacionSolicitud.Valor;
         }
 
-        // Contabilización atómica SD-C1 (CA-2, CA-9).
+        // Contabilización atómica.
         var documentoSoporte = string.IsNullOrWhiteSpace(comando.DocumentoSoporte)
             ? evidenciaOrdenPago ?? credito.NumeroOperacion
             : comando.DocumentoSoporte.Trim();
@@ -1054,7 +1054,7 @@ public sealed class ServicioDesembolsarCredito(
 
         await _creditos.ActualizarEstadoAnulado(tx, credito, ct).ConfigureAwait(false);
 
-        // CA-3: liberar ahorros bloqueados asociados al crédito (garantes / encaje).
+        // liberar ahorros bloqueados asociados al crédito (garantes encaje).
         var bloqueosCredito = await _desembolsos.ListarBloqueosVigentesPorCredito(tx, credito.CreditoId, ct).ConfigureAwait(false);
         var bloqueosIds = new List<Guid>(bloqueosCredito.Count);
         var montoLiberadoTotal = 0L;

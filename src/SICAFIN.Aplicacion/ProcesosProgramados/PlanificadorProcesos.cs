@@ -5,10 +5,10 @@ using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Aplicacion.ProcesosProgramados;
 
-/// <summary>Error aislado de un elemento individual durante una ejecución programada (<c>SCRUM-86</c> CA-4, RNF-13).</summary>
+/// <summary>Error aislado de un elemento individual durante una ejecución programada.</summary>
 public sealed record ErrorElementoProceso(string ClaveElemento, string CodigoError, string Mensaje);
 
-/// <summary>Informe final de una ejecución administrada por <see cref="PlanificadorProcesos"/> (<c>SCRUM-86</c>).</summary>
+/// <summary>Informe final de una ejecución administrada por <see cref="PlanificadorProcesos"/>.</summary>
 public sealed record ResultadoEjecucionProceso(
     Guid EjecucionId,
     string ProcesoCodigo,
@@ -22,9 +22,9 @@ public sealed record ResultadoEjecucionProceso(
     IReadOnlyList<ErrorElementoProceso> Errores);
 
 /// <summary>
-/// Planificador de procesos programados (<c>SCRUM-86</c>, <c>SD-D15.C</c>, <c>ES-28</c>):
-/// reclama ejecución única por <c>(proceso_codigo, fecha_negocio)</c>, exige respaldo previo (<c>RNF-12</c>),
-/// aísla fallos por registro (<c>RNF-13</c>) y gestiona el cierre/apertura atómica de fecha operativa.
+/// Planificador de procesos programados (<c>.C</c>):
+/// reclama ejecución única por <c>(proceso_codigo, fecha_negocio)</c>, exige respaldo previo,
+/// aísla fallos por registro y gestiona el cierre/apertura atómica de fecha operativa.
 /// </summary>
 public sealed class PlanificadorProcesos(
     IUnidadDeTrabajo unidadDeTrabajo,
@@ -164,7 +164,7 @@ public sealed class PlanificadorProcesos(
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    errores.Add(new ErrorElementoProceso(clave, "E-D15-ELEMENTO-FALLO", ex.Message));
+                    errores.Add(new ErrorElementoProceso(clave, "E-PROCESO-ELEMENTO-FALLO", ex.Message));
                 }
 
                 ultimoPunto = clave;
@@ -231,7 +231,7 @@ public sealed class PlanificadorProcesos(
     }
 
     /// <summary>
-    /// Orquesta el cierre diario de fecha operativa (<c>SD-D15.C</c>, <c>ES-28</c>, <c>SCRUM-86</c> CA-6):
+    /// Orquesta el cierre diario de fecha operativa (<c>.C</c>):
     /// marca <c>EN_CIERRE</c>, verifica respaldo, ejecuta los pasos del cierre y cierra/abre la siguiente fecha
     /// en la misma unidad de trabajo. Ante fallo bloqueante conserva la fecha y permite reanudar sin duplicar.
     /// </summary>

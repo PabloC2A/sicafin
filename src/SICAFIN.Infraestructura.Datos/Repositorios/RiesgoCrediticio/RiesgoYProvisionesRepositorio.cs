@@ -9,9 +9,9 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 namespace SICAFIN.Infraestructura.Datos.Repositorios.RiesgoCrediticio;
 
 /// <summary>
-/// Repositorio Dapper del módulo D7 Riesgo y provisiones sobre SQLite3MC
+/// Repositorio Dapper del módulo Riesgo y provisiones sobre SQLite3MC
 /// (<c>cre_corte_credito</c>, <c>cre_calificacion_activo</c>, <c>cre_informe_calificacion</c>,
-/// <c>cre_informe_calificacion_linea</c>, <c>cre_castigo_credito</c>; <c>ADR-035</c>).
+/// <c>cre_informe_calificacion_linea</c>, <c>cre_castigo_credito</c>).
 /// </summary>
 public sealed class RiesgoYProvisionesRepositorio : IRiesgoYProvisionesRepositorio
 {

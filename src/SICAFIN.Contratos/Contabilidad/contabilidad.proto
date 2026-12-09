@@ -546,7 +546,7 @@ service ServicioContabilidadYCierre {
   rpc RegistrarNotaDebitoOCredito (RegistrarNotaDebitoOCreditoSolicitud) returns (RegistrarNotaDebitoOCreditoRespuesta);
 }
 
-// Comando idempotente para registrar nota de débito o crédito sobre cuenta de ahorro (CU-D8.9 / SCRUM-149).
+// Comando idempotente para registrar nota de débito o crédito sobre cuenta de ahorro.
 message RegistrarNotaDebitoOCreditoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string cuenta_ahorro_id = 2;
@@ -559,14 +559,14 @@ message RegistrarNotaDebitoOCreditoSolicitud {
   string aprobado_por = 9;
 }
 
-// Alerta informativa o regulatoria emitida al registrar nota de crédito (DEC-72).
+// Alerta informativa o regulatoria emitida al registrar nota de crédito.
 message AlertaNotaContableContrato {
   string destinatario = 1;
   string codigo = 2;
   string mensaje = 3;
 }
 
-// Resultado confirmado de nota de débito/crédito o pendiente de doble firma (CU-D8.9).
+// Resultado confirmado de nota de débito/crédito o pendiente de doble firma.
 message RegistrarNotaDebitoOCreditoRespuesta {
   bool exito = 1;
   bool pendiente_doble_firma = 2;

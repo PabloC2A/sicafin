@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="Feriado"/> (<c>reg_feriado</c>;
-/// <c>SCRUM-63</c>, <c>DEC-92</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class FeriadoRepositorio : IFeriadoRepositorio
 {

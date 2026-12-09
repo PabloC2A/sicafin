@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Cobranza;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="MedidaAlivio"/> (<c>cre_medida_alivio</c>)
-/// y <see cref="TerritorioAlivio"/> (<c>cre_medida_alivio_territorio</c>; <c>SCRUM-63</c>, <c>ADR-035</c>).
+/// y <see cref="TerritorioAlivio"/> (<c>cre_medida_alivio_territorio</c>).
 /// </summary>
 public sealed class MedidaAlivioRepositorio : IMedidaAlivioRepositorio
 {

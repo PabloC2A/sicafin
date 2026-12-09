@@ -3,14 +3,14 @@
 
 namespace SICAFIN.Dominio.Credito;
 
-/// <summary>Recargos multiplicativos de mora vigentes por tramo de días de retraso (<c>DEC-50</c>, JPRF Art. 37).</summary>
+/// <summary>Recargos multiplicativos de mora vigentes por tramo de días de retraso (JPRF Art. 37).</summary>
 public sealed record RecargosMoraVigentes(
     long Recargo1A15Centesimas,
     long Recargo16A30Centesimas,
     long Recargo31A60Centesimas,
     long RecargoMas60Centesimas);
 
-/// <summary>Resultado del cálculo de mora acumulada para una cuota vencida (<c>CU-D15.3</c>, <c>SCRUM-75</c>).</summary>
+/// <summary>Resultado del cálculo de mora acumulada para una cuota vencida.</summary>
 public sealed record CalculoMoraCuota(
     Dinero CapitalVencido,
     int DiasRetraso,
@@ -20,7 +20,7 @@ public sealed record CalculoMoraCuota(
 
 /// <summary>
 /// Motor de cálculo de interés de mora multiplicativo solo sobre capital vencido y sin anatocismo
-/// (Codificación JPRF Libro I, Título I, Cap. XI, Art. 37; COMYF Art. 130; <c>DEC-50</c>; <c>SCRUM-75</c>).
+/// (Codificación JPRF Libro I, Título I, Cap. XI, Art. 37; COMYF Art. 130).
 /// </summary>
 public static class MotorMora
 {

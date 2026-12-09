@@ -21,12 +21,12 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.CajaOperativa;
 
-/// <summary>Consulta de titular, saldos, bloqueos y disponible retirable antes de confirmar un retiro (<c>CU-D1.3</c> pasos 1-2).</summary>
+/// <summary>Consulta de titular, saldos, bloqueos y disponible retirable antes de confirmar un retiro (pasos 1-2).</summary>
 public sealed record ConsultarCuentaRetiroConsulta(
     Guid? CuentaAhorroId = null,
     string? NumeroCuenta = null);
 
-/// <summary>Proyección de titular y disponibilidad real de retiro para confirmación del cajero (<c>CU-D1.3</c>).</summary>
+/// <summary>Proyección de titular y disponibilidad real de retiro para confirmación del cajero.</summary>
 public sealed record CuentaRetiroConsultaDto(
     Guid CuentaAhorroId,
     string NumeroCuenta,
@@ -42,7 +42,7 @@ public sealed record CuentaRetiroConsultaDto(
     long SaldoMinimoCentavos,
     long MontoMaximoRetirableCentavos);
 
-/// <summary>Comando idempotente para registrar un retiro de ahorro en efectivo (<c>CU-D1.3</c>, <c>SCRUM-47</c>).</summary>
+/// <summary>Comando idempotente para registrar un retiro de ahorro en efectivo.</summary>
 public sealed record RetirarAhorroComando(
     Guid ComandoId,
     Guid? CuentaAhorroId,
@@ -55,14 +55,14 @@ public sealed record RetirarAhorroComando(
     Guid? AprobadoPor = null,
     DatosFormularioLicitudEntrada? FormularioLicitud = null);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante <c>SD-C4</c> (<c>SCRUM-147</c>).</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante.</summary>
 public sealed record ComprobanteRetiroDto(
     string NombreArchivo,
     string TipoContenido,
     byte[] Contenido,
     string HuellaSha256);
 
-/// <summary>Resultado confirmado de un retiro de ahorro o de una solicitud pendiente de doble firma (<c>CU-D1.3</c>, <c>SCRUM-47</c>).</summary>
+/// <summary>Resultado confirmado de un retiro de ahorro o de una solicitud pendiente de doble firma.</summary>
 public sealed record RetiroAhorroDto(
     bool PendienteDobleFirma,
     Guid? SolicitudAprobacionId,
@@ -88,18 +88,18 @@ public sealed record RetiroAhorroDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D1.3 Retirar ahorro</c> (<c>SD-D1.3</c>, <c>SCRUM-47</c>):
+/// Caso de uso Retirar ahorro:
 /// consulta titular y monto máximo retirable (<c>v_aho_saldo_disponible − aho_componente_ahorro.saldo_minimo</c>),
 /// exige turno <c>ABIERTO</c> del cajero (<c>R-01</c>), valida bloqueos vigentes (<c>R-02</c>),
-/// ejecuta control PLA en egresos de efectivo (<c>SD-C2</c>, sin sumar al tope RESU),
+/// ejecuta control PLA en egresos de efectivo (sin sumar al tope RESU),
 /// gestiona doble firma con intención inmutable (<c>R-03</c>, <c>aud_intencion_financiera</c> + <c>aud_solicitud_aprobacion</c>),
-/// contabiliza atómicamente con <c>Contabilizar</c> (<c>SD-C1</c>, <c>Componente = "CAPITAL"</c>),
+/// contabiliza atómicamente con <c>Contabilizar</c> (<c>Componente = "CAPITAL"</c>),
 /// debita <c>aho_movimiento_ahorro</c> (<c>'D'</c>), <c>aho_saldo_componente</c> y <c>aho_cuenta_ahorro</c>,
 /// actualiza <c>tes_turno_caja</c> y emite el comprobante PDF tras el <c>COMMIT</c>.
 /// </summary>
 public sealed class ServicioRetirarAhorro
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para retirar ahorro (<c>SCRUM-47</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para retirar ahorro.</summary>
     public const string PermisoRetirarAhorro = "d1.retirar_ahorro";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c> y <c>aud_solicitud_aprobacion</c>.</summary>
@@ -130,7 +130,7 @@ public sealed class ServicioRetirarAhorro
     private readonly TimeProvider _reloj;
     private readonly IExportadorReporte? _exportadorReporte;
 
-    /// <summary>Inicializa el servicio transaccional de retiros de ahorro en ventanilla (<c>CU-D1.3</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de retiros de ahorro en ventanilla.</summary>
     public ServicioRetirarAhorro(
         EjecutorComandoIdempotente ejecutor,
         IUnidadDeTrabajo unidadDeTrabajo,
@@ -173,7 +173,7 @@ public sealed class ServicioRetirarAhorro
         _exportadorReporte = exportadorReporte;
     }
 
-    /// <summary>Consulta titular, saldos, bloqueos vigentes y monto máximo retirable (<c>CU-D1.3</c> pasos 1-2).</summary>
+    /// <summary>Consulta titular, saldos, bloqueos vigentes y monto máximo retirable (pasos 1-2).</summary>
     public async Task<RespuestaAplicacion<CuentaRetiroConsultaDto>> ConsultarCuenta(
         ConsultarCuentaRetiroConsulta consulta,
         CancellationToken ct = default)
@@ -247,7 +247,7 @@ public sealed class ServicioRetirarAhorro
     /// <summary>
     /// Ejecuta el retiro de ahorro en una sola unidad de trabajo (<c>BEGIN IMMEDIATE … COMMIT</c>).
     /// Si la operación requiere doble firma y no incluye <c>SolicitudAprobacionId</c>, confirma una
-    /// solicitud pendiente con intención financiera inmutable y libera el escritor (<c>CA-4</c>).
+    /// solicitud pendiente con intención financiera inmutable y libera el escritor.
     /// </summary>
     public async Task<RespuestaAplicacion<RetiroAhorroDto>> Retirar(
         RetirarAhorroComando comando,

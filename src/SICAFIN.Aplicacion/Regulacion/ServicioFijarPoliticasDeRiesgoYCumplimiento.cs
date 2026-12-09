@@ -47,7 +47,7 @@ public sealed record ReglaCumplimientoEntrada(
 
 /// <summary>
 /// Comando idempotente para fijar una banda de calificación, una política de provisión o una regla
-/// de cumplimiento aprobada por el órgano directivo (<c>CU-D12.6</c>, <c>SCRUM-96</c>).
+/// de cumplimiento aprobada por el órgano directivo.
 /// </summary>
 public sealed record FijarPoliticaRiesgoCumplimientoComando(
     Guid ComandoId,
@@ -122,11 +122,11 @@ public sealed record PoliticasRiesgoCumplimientoConsultaDto(
     IReadOnlyList<ReglaCumplimientoDto> ReglasCumplimiento);
 
 /// <summary>
-/// Orquestador de <c>CU-D12.6 Fijar políticas de riesgo y cumplimiento</c> (<c>SCRUM-96</c>):
+/// Orquestador de Fijar políticas de riesgo y cumplimiento:
 /// valida la resolución del órgano directivo, registra o versiona bandas de calificación
 /// (<c>cre_matriz_calificacion</c>), políticas de provisión dentro de banda (<c>cre_politica_provision</c>)
-/// o reglas de cumplimiento (<c>reg_regla_cumplimiento</c>) con idempotencia (<c>CA-5</c>),
-/// traducción de errores de disparadores (<c>CA-4</c>) y bitácora encadenada (<c>CA-6</c>).
+/// o reglas de cumplimiento (<c>reg_regla_cumplimiento</c>) con idempotencia,
+/// traducción de errores de disparadores y bitácora encadenada.
 /// </summary>
 public sealed class ServicioFijarPoliticasDeRiesgoYCumplimiento(
     EjecutorComandoIdempotente ejecutor,

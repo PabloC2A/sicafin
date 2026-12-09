@@ -11,8 +11,8 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.Gobierno;
 
 /// <summary>
-/// Adaptador gRPC del módulo D4 Gobierno (<c>SCRUM-43 / CU-D4.3</c>, <c>SCRUM-107 / CU-D4.2</c>,
-/// <c>SCRUM-106 / CU-D4.1</c>, <c>SCRUM-108 / CU-D4.4</c>);
+/// Adaptador gRPC del módulo Gobierno (
+/// );
 /// valida sintaxis estricta de transporte y delega la lógica transaccional en la capa de Aplicación.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
@@ -49,7 +49,7 @@ public sealed partial class GobiernoGrpc(
         "yyyy-MM-dd'T'HH:mm:ss.fffffffzzz",
     ];
 
-    /// <summary>Registra un órgano institucional antes de su primera sesión (Flujo 1a / CA-11, DEC-101).</summary>
+    /// <summary>Registra un órgano institucional antes de su primera sesión (Flujo 1a).</summary>
     public override async Task<RegistrarOrganoRespuesta> RegistrarOrgano(
         RegistrarOrganoSolicitud request,
         ServerCallContext context)
@@ -100,7 +100,7 @@ public sealed partial class GobiernoGrpc(
         };
     }
 
-    /// <summary>Registra una sesión de órgano institucional por conteos evaluando su quórum (CA-1, CA-2, CA-6, DEC-102).</summary>
+    /// <summary>Registra una sesión de órgano institucional por conteos evaluando su quórum.</summary>
     public override async Task<RegistrarSesionRespuesta> RegistrarSesion(
         RegistrarSesionSolicitud request,
         ServerCallContext context)
@@ -187,7 +187,7 @@ public sealed partial class GobiernoGrpc(
         };
     }
 
-    /// <summary>Adopta una resolución con acta digital firmada y efecto monetario opcional (CA-1, CA-5..CA-10).</summary>
+    /// <summary>Adopta una resolución con acta digital firmada y efecto monetario opcional.</summary>
     public override async Task<AdoptarResolucionRespuesta> AdoptarResolucion(
         AdoptarResolucionSolicitud request,
         ServerCallContext context)
@@ -401,7 +401,7 @@ public sealed partial class GobiernoGrpc(
         };
     }
 
-    /// <summary>Consulta requisitos vigentes, pendientes y composición del órgano para un dignatario (<c>CU-D4.2</c>).</summary>
+    /// <summary>Consulta requisitos vigentes, pendientes y composición del órgano para un dignatario.</summary>
     public override async Task<ConsultarRequisitosDignatarioRespuesta> ConsultarRequisitosDignatario(
         ConsultarRequisitosDignatarioSolicitud request,
         ServerCallContext context)
@@ -450,7 +450,7 @@ public sealed partial class GobiernoGrpc(
         return salida;
     }
 
-    /// <summary>Registra la verificación de un requisito de cargo con respaldo documental (<c>CU-D4.2</c>).</summary>
+    /// <summary>Registra la verificación de un requisito de cargo con respaldo documental.</summary>
     public override async Task<VerificarRequisitoRespuesta> VerificarRequisito(
         VerificarRequisitoSolicitud request,
         ServerCallContext context)
@@ -569,7 +569,7 @@ public sealed partial class GobiernoGrpc(
         };
     }
 
-    /// <summary>Posesiona a un dignatario o designa al oficial de cumplimiento (<c>CU-D4.1</c>).</summary>
+    /// <summary>Posesiona a un dignatario o designa al oficial de cumplimiento.</summary>
     public override async Task<PosesionarDignatarioRespuesta> PosesionarDignatario(
         PosesionarDignatarioSolicitud request,
         ServerCallContext context)
@@ -833,7 +833,7 @@ public sealed partial class GobiernoGrpc(
         };
     }
 
-    /// <summary>Registra el cese de funciones de un dignatario (<c>CU-D4.1</c> Flujo 1a).</summary>
+    /// <summary>Registra el cese de funciones de un dignatario (Flujo 1a).</summary>
     public override async Task<CesarDignatarioRespuesta> CesarDignatario(
         CesarDignatarioSolicitud request,
         ServerCallContext context)
@@ -940,7 +940,7 @@ public sealed partial class GobiernoGrpc(
         };
     }
 
-    /// <summary>Aplica multas estatutarias a uno o más socios a partir de una sesión y un concepto aprobado (<c>CU-D4.4</c>).</summary>
+    /// <summary>Aplica multas estatutarias a uno o más socios a partir de una sesión y un concepto aprobado.</summary>
     public override async Task<MultarSocioRespuesta> MultarSocio(
         MultarSocioSolicitud request,
         ServerCallContext context)

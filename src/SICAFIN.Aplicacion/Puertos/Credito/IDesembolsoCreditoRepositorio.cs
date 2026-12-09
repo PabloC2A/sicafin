@@ -6,7 +6,7 @@ using SICAFIN.Dominio.Credito;
 
 namespace SICAFIN.Aplicacion.Puertos.Credito;
 
-/// <summary>Datos inmutables de la intención financiera de un desembolso con doble firma (<c>aud_intencion_financiera</c>, <c>SCRUM-73</c>).</summary>
+/// <summary>Datos inmutables de la intención financiera de un desembolso con doble firma (<c>aud_intencion_financiera</c>).</summary>
 public sealed record IntencionFinancieraDesembolsoEntrada(
     Guid IntencionFinancieraId,
     int Version,
@@ -21,7 +21,7 @@ public sealed record IntencionFinancieraDesembolsoEntrada(
     string HuellaIntencion,
     DateTimeOffset CreadaEnUtc);
 
-/// <summary>Datos de creación de una solicitud pendiente de doble firma para desembolso (<c>aud_solicitud_aprobacion</c>, <c>SCRUM-73</c>).</summary>
+/// <summary>Datos de creación de una solicitud pendiente de doble firma para desembolso (<c>aud_solicitud_aprobacion</c>).</summary>
 public sealed record SolicitudAprobacionDesembolsoEntrada(
     Guid SolicitudAprobacionId,
     string Operacion,
@@ -31,7 +31,7 @@ public sealed record SolicitudAprobacionDesembolsoEntrada(
     DateTimeOffset FechaSolicitudUtc,
     Guid IntencionFinancieraId);
 
-/// <summary>Contexto consolidado de una solicitud de aprobación y su intención inmutable (<c>SCRUM-73 CA-8</c>).</summary>
+/// <summary>Contexto consolidado de una solicitud de aprobación y su intención inmutable.</summary>
 public sealed record SolicitudAprobacionDesembolsoContexto(
     Guid SolicitudAprobacionId,
     string Operacion,
@@ -53,7 +53,7 @@ public sealed record SolicitudAprobacionDesembolsoContexto(
 /// <summary>
 /// Puerto de persistencia transaccional para el desembolso de crédito, orden de pago institucional,
 /// liberación de bloqueos de garantes y doble firma (<c>cre_desembolso</c>, <c>tes_movimiento_bancario</c>,
-/// <c>aho_bloqueo_ahorro</c>; <c>SCRUM-73 / CU-D5.6</c>, <c>ADR-035</c>).
+/// <c>aho_bloqueo_ahorro</c>).
 /// </summary>
 public interface IDesembolsoCreditoRepositorio
 {
@@ -93,7 +93,7 @@ public interface IDesembolsoCreditoRepositorio
         Guid cuentaInstitucionalId,
         CancellationToken ct = default);
 
-    /// <summary>Inserta un movimiento bancario no en efectivo en <c>tes_movimiento_bancario</c> (<c>CA-4</c>).</summary>
+    /// <summary>Inserta un movimiento bancario no en efectivo en <c>tes_movimiento_bancario</c>.</summary>
     Task InsertarMovimientoBancario(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid movBancoId,

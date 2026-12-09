@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.CajaOperativa";
 
 import "Comun/comun.proto";
 
-// Comando CU-D1.1 (SCRUM-45). La sesión determina al cajero y el servidor resuelve la fecha operativa.
+// Comando. La sesión determina al cajero y el servidor resuelve la fecha operativa.
 message AbrirTurnoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string caja_id = 2;
@@ -43,7 +43,7 @@ service ServicioVentanilla {
   rpc TransferirEntreCuentas (TransferirEntreCuentasSolicitud) returns (TransferirEntreCuentasRespuesta);
 }
 
-// Conteo de efectivo por denominación monetaria exacta en centavos (CU-D1.7 / SCRUM-48).
+// Conteo de efectivo por denominación monetaria exacta en centavos.
 message DetalleConteoContrato {
   sicafin.comun.v1.Dinero denominacion = 1;
   int32 cantidad = 2;
@@ -60,7 +60,7 @@ message ActaArqueoContrato {
   string conservar_hasta = 7;
 }
 
-// Previsualización y cálculo de arqueo de cierre sobre el turno abierto del cajero (CU-D1.7 pasos 1-3).
+// Previsualización y cálculo de arqueo de cierre sobre el turno abierto del cajero.
 message ArquearTurnoSolicitud {
   string turno_id = 1;
   repeated DetalleConteoContrato detalles = 2;
@@ -83,7 +83,7 @@ message ArquearTurnoRespuesta {
   sicafin.comun.v1.Error error = 13;
 }
 
-// Comando idempotente de cierre de arqueo y cierre definitivo de turno (CU-D1.7 pasos 4-6).
+// Comando idempotente de cierre de arqueo y cierre definitivo de turno.
 message CerrarTurnoConArqueoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string turno_id = 2;
@@ -120,13 +120,13 @@ message CerrarTurnoConArqueoRespuesta {
   sicafin.comun.v1.Error error = 23;
 }
 
-// Consulta de titular y saldos de una cuenta de ahorro previa al depósito (CU-D1.2 / SCRUM-46).
+// Consulta de titular y saldos de una cuenta de ahorro previa al depósito.
 message ConsultarCuentaDepositoSolicitud {
   string cuenta_ahorro_id = 1;
   string numero_cuenta = 2;
 }
 
-// Proyección de titular y saldos para confirmación del cajero (CU-D1.2 paso 2).
+// Proyección de titular y saldos para confirmación del cajero.
 message ConsultarCuentaDepositoRespuesta {
   bool exito = 1;
   string cuenta_ahorro_id = 2;
@@ -143,7 +143,7 @@ message ConsultarCuentaDepositoRespuesta {
   sicafin.comun.v1.Error error = 13;
 }
 
-// Datos declarativos de licitud de fondos cuando el efectivo mensual alcanza UMBRAL_LICITUD (CU-D1.2 flujo 4a).
+// Datos declarativos de licitud de fondos cuando el efectivo mensual alcanza UMBRAL_LICITUD.
 message FormularioLicitudDepositoContrato {
   string beneficiario_final = 1;
   string origen_fondos = 2;
@@ -152,14 +152,14 @@ message FormularioLicitudDepositoContrato {
   string archivo_id = 5;
 }
 
-// Alerta informativa o de régimen de arranque emitida al registrar el depósito (DEC-72).
+// Alerta informativa o de régimen de arranque emitida al registrar el depósito.
 message AlertaDepositoContrato {
   string destinatario = 1;
   string codigo = 2;
   string mensaje = 3;
 }
 
-// Comando idempotente de depósito de ahorro en efectivo (CU-D1.2 / SCRUM-46).
+// Comando idempotente de depósito de ahorro en efectivo.
 message DepositarAhorroSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string cuenta_ahorro_id = 2;
@@ -173,7 +173,7 @@ message DepositarAhorroSolicitud {
   FormularioLicitudDepositoContrato formulario_licitud = 10;
 }
 
-// Resultado confirmado del depósito de ahorro con transacción, asiento, saldo y comprobante (CU-D1.2).
+// Resultado confirmado del depósito de ahorro con transacción, asiento, saldo y comprobante.
 message DepositarAhorroRespuesta {
   bool exito = 1;
   string movimiento_id = 2;
@@ -201,13 +201,13 @@ message DepositarAhorroRespuesta {
   sicafin.comun.v1.Error error = 24;
 }
 
-// Consulta de titular, saldos, bloqueos vigentes y monto máximo retirable (CU-D1.3 / SCRUM-47).
+// Consulta de titular, saldos, bloqueos vigentes y monto máximo retirable.
 message ConsultarCuentaRetiroSolicitud {
   string cuenta_ahorro_id = 1;
   string numero_cuenta = 2;
 }
 
-// Proyección de titular y disponibilidad real de retiro para confirmación del cajero (CU-D1.3 paso 2).
+// Proyección de titular y disponibilidad real de retiro para confirmación del cajero.
 message ConsultarCuentaRetiroRespuesta {
   bool exito = 1;
   string cuenta_ahorro_id = 2;
@@ -226,7 +226,7 @@ message ConsultarCuentaRetiroRespuesta {
   sicafin.comun.v1.Error error = 15;
 }
 
-// Comando idempotente de retiro de ahorro en efectivo (CU-D1.3 / SCRUM-47).
+// Comando idempotente de retiro de ahorro en efectivo.
 message RetirarAhorroSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string cuenta_ahorro_id = 2;
@@ -240,7 +240,7 @@ message RetirarAhorroSolicitud {
   FormularioLicitudDepositoContrato formulario_licitud = 10;
 }
 
-// Resultado confirmado del retiro o solicitud pendiente de doble firma (CU-D1.3).
+// Resultado confirmado del retiro o solicitud pendiente de doble firma.
 message RetirarAhorroRespuesta {
   bool exito = 1;
   bool pendiente_doble_firma = 2;
@@ -270,7 +270,7 @@ message RetirarAhorroRespuesta {
   sicafin.comun.v1.Error error = 26;
 }
 
-// Consulta de cargos pendientes aprobados por resolución de un socio previa al cobro (CU-D1.5 / SCRUM-56).
+// Consulta de cargos pendientes aprobados por resolución de un socio previa al cobro.
 message ConsultarCargosSocioSolicitud {
   string socio_id = 1;
   string numero_socio = 2;
@@ -292,7 +292,7 @@ message CargoPendienteSocioContrato {
   string resolucion_id = 11;
 }
 
-// Proyección de socio y sus cargos pendientes por cobrar en ventanilla (CU-D1.5 pasos 1-2).
+// Proyección de socio y sus cargos pendientes por cobrar en ventanilla.
 message ConsultarCargosSocioRespuesta {
   bool exito = 1;
   string socio_id = 2;
@@ -305,7 +305,7 @@ message ConsultarCargosSocioRespuesta {
   sicafin.comun.v1.Error error = 9;
 }
 
-// Comando idempotente para cobrar total o parcialmente un cargo del socio (CU-D1.5 / SCRUM-56).
+// Comando idempotente para cobrar total o parcialmente un cargo del socio.
 message CobrarCargoSocioSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string cargo_socio_id = 2;
@@ -318,7 +318,7 @@ message CobrarCargoSocioSolicitud {
   string codigo_tipo_transaccion = 9;
 }
 
-// Resultado confirmado del cobro de cargo al socio o solicitud pendiente de doble firma (CU-D1.5).
+// Resultado confirmado del cobro de cargo al socio o solicitud pendiente de doble firma.
 message CobrarCargoSocioRespuesta {
   bool exito = 1;
   bool pendiente_doble_firma = 2;
@@ -348,7 +348,7 @@ message CobrarCargoSocioRespuesta {
   sicafin.comun.v1.Error error = 26;
 }
 
-// Comando idempotente de movimiento de efectivo entre caja de ventanilla y bóveda (CU-D1.6 / SCRUM-49).
+// Comando idempotente de movimiento de efectivo entre caja de ventanilla y bóveda.
 message MoverEfectivoConLaBovedaSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string sentido = 2;
@@ -362,7 +362,7 @@ message MoverEfectivoConLaBovedaSolicitud {
   string codigo_tipo_transaccion = 10;
 }
 
-// Resultado confirmado del movimiento con bóveda o solicitud pendiente de doble firma (CU-D1.6).
+// Resultado confirmado del movimiento con bóveda o solicitud pendiente de doble firma.
 message MoverEfectivoConLaBovedaRespuesta {
   bool exito = 1;
   bool pendiente_doble_firma = 2;
@@ -392,14 +392,14 @@ message MoverEfectivoConLaBovedaRespuesta {
   sicafin.comun.v1.Error error = 26;
 }
 
-// Consulta previa del crédito vigente, cuotas y mora liquidada sobre capital vencido (CU-D1.4 / SCRUM-74).
+// Consulta previa del crédito vigente, cuotas y mora liquidada sobre capital vencido.
 message ConsultarCreditoCobroSolicitud {
   string credito_id = 1;
   string numero_operacion = 2;
   string canal_codigo = 3;
 }
 
-// Cuota individual proyectada con su mora liquidada para cobro en ventanilla (CU-D1.4).
+// Cuota individual proyectada con su mora liquidada para cobro en ventanilla.
 message CuotaPendienteCobroContrato {
   string cuota_id = 1;
   int32 numero = 2;
@@ -415,7 +415,7 @@ message CuotaPendienteCobroContrato {
   string estado = 12;
 }
 
-// Proyección del crédito vigente, titular, prelación vigente y cuotas pendientes (CU-D1.4 pasos 1-2).
+// Proyección del crédito vigente, titular, prelación vigente y cuotas pendientes.
 message ConsultarCreditoCobroRespuesta {
   bool exito = 1;
   string credito_id = 2;
@@ -442,7 +442,7 @@ message ConsultarCreditoCobroRespuesta {
   sicafin.comun.v1.Error error = 23;
 }
 
-// Comando idempotente para cobrar total o parcialmente cuotas de crédito (CU-D1.4 / SCRUM-74).
+// Comando idempotente para cobrar total o parcialmente cuotas de crédito.
 message CobrarCuotaCreditoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string credito_id = 2;
@@ -457,7 +457,7 @@ message CobrarCuotaCreditoSolicitud {
   string codigo_tipo_transaccion = 11;
 }
 
-// Renglón imputado en cre_pago_detalle (CU-D1.4 CA-5..CA-7).
+// Renglón imputado en cre_pago_detalle.
 message DetallePagoCuotaContrato {
   string pago_detalle_id = 1;
   string cuota_id = 2;
@@ -467,7 +467,7 @@ message DetallePagoCuotaContrato {
   sicafin.comun.v1.Dinero valor = 6;
 }
 
-// Resultado confirmado del cobro de cuota de crédito o solicitud pendiente de doble firma (CU-D1.4).
+// Resultado confirmado del cobro de cuota de crédito o solicitud pendiente de doble firma.
 message CobrarCuotaCreditoRespuesta {
   bool exito = 1;
   bool pendiente_doble_firma = 2;
@@ -501,13 +501,13 @@ message CobrarCuotaCreditoRespuesta {
   sicafin.comun.v1.Error error = 30;
 }
 
-// Consulta previa para transferencia entre cuentas (CU-D1.9 / SCRUM-148).
+// Consulta previa para transferencia entre cuentas.
 message ConsultarCuentaTransferenciaSolicitud {
   string cuenta_ahorro_id = 1;
   string numero_cuenta = 2;
 }
 
-// Comando idempotente para transferir entre cuentas de ahorro sin efectivo (CU-D1.9 / SCRUM-148).
+// Comando idempotente para transferir entre cuentas de ahorro sin efectivo.
 message TransferirEntreCuentasSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string cuenta_origen_id = 2;
@@ -520,7 +520,7 @@ message TransferirEntreCuentasSolicitud {
   string aprobado_por = 9;
 }
 
-// Resultado confirmado de transferencia entre cuentas o pendiente de doble firma (CU-D1.9).
+// Resultado confirmado de transferencia entre cuentas o pendiente de doble firma.
 message TransferirEntreCuentasRespuesta {
   bool exito = 1;
   bool pendiente_doble_firma = 2;

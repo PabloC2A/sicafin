@@ -14,7 +14,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="SolicitudDerechoDatos"/>
-/// (<c>aud_solicitud_derecho_datos</c>; <c>CU-D13.7</c>, <c>SCRUM-110</c>, <c>ADR-035</c>).
+/// (<c>aud_solicitud_derecho_datos</c>).
 /// </summary>
 public sealed class SolicitudDerechoDatosRepositorio : ISolicitudDerechoDatosRepositorio
 {

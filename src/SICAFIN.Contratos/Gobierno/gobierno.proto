@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.Gobierno";
 
 import "Comun/comun.proto";
 
-// Tipo de órgano institucional permitido por gob_organo.tipo (SCRUM-43 / CA-11, DEC-101).
+// Tipo de órgano institucional permitido por gob_organo.tipo.
 enum TipoOrganoContrato {
   TIPO_ORGANO_NO_ESPECIFICADO = 0;
   TIPO_ORGANO_GOBIERNO = 1;
@@ -17,14 +17,14 @@ enum TipoOrganoContrato {
   TIPO_ORGANO_CUMPLIMIENTO = 6;
 }
 
-// Modalidad de asamblea permitida por gob_organo.modalidad_asamblea (SCRUM-43 / CA-11, DEC-101).
+// Modalidad de asamblea permitida por gob_organo.modalidad_asamblea.
 enum ModalidadAsambleaContrato {
   MODALIDAD_ASAMBLEA_NO_ESPECIFICADA = 0;
   MODALIDAD_ASAMBLEA_SOCIOS = 1;
   MODALIDAD_ASAMBLEA_REPRESENTANTES = 2;
 }
 
-// Clase de sesión de órgano institucional permitida por gob_sesion.clase (SCRUM-43).
+// Clase de sesión de órgano institucional permitida por gob_sesion.clase.
 enum ClaseSesionContrato {
   CLASE_SESION_NO_ESPECIFICADA = 0;
   CLASE_SESION_ORDINARIA = 1;
@@ -32,14 +32,14 @@ enum ClaseSesionContrato {
   CLASE_SESION_INFORMATIVA = 3;
 }
 
-// Modalidad de sesión permitida por gob_sesion.modalidad (SCRUM-43).
+// Modalidad de sesión permitida por gob_sesion.modalidad.
 enum ModalidadSesionContrato {
   MODALIDAD_SESION_NO_ESPECIFICADA = 0;
   MODALIDAD_SESION_PRESENCIAL = 1;
   MODALIDAD_SESION_VIRTUAL = 2;
 }
 
-// Materia de resolución de órgano permitida por gob_resolucion_organo.materia (SCRUM-43, DEC-101).
+// Materia de resolución de órgano permitida por gob_resolucion_organo.materia.
 enum MateriaResolucionContrato {
   MATERIA_RESOLUCION_NO_ESPECIFICADA = 0;
   MATERIA_RESOLUCION_APROBACION_EEFF = 1;
@@ -60,7 +60,7 @@ enum TipoValorCargoContrato {
   TIPO_VALOR_CARGO_PORCENTAJE = 2;
 }
 
-// Efecto monetario opcional asociado a la adopción de una resolución (CU-D4.3 CA-5).
+// Efecto monetario opcional asociado a la adopción de una resolución.
 enum TipoEfectoMonetarioResolucionContrato {
   TIPO_EFECTO_MONETARIO_NINGUNO = 0;
   TIPO_EFECTO_MONETARIO_CREAR_CONCEPTO_CARGO = 1;
@@ -75,7 +75,7 @@ enum ClasificacionActaContrato {
   CLASIFICACION_ACTA_CONFIDENCIAL = 3;
 }
 
-// Solicitud para registrar un órgano institucional antes de su primera sesión (CA-11, DEC-101).
+// Solicitud para registrar un órgano institucional antes de su primera sesión.
 message RegistrarOrganoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   TipoOrganoContrato tipo = 2;
@@ -98,7 +98,7 @@ message RegistrarOrganoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Datos del acta firmada que respalda una resolución en cmp_archivo_digital (CA-10, DEC-102).
+// Datos del acta firmada que respalda una resolución en cmp_archivo_digital.
 // El secretario constata previamente la habilitación estatutaria y regularización de mora
 // (SEPS-2025-0148 Art. 29) y adjunta aquí el documento íntegro firmado con su respaldo nominal
 // sin interpretación automática del binario en V1: listado firmado de asistentes en sesión PRESENCIAL
@@ -114,7 +114,7 @@ message ActaFirmadaContrato {
   string conservar_hasta = 7;
 }
 
-// Datos de un nuevo concepto de cargo aprobado por resolución (CA-5).
+// Datos de un nuevo concepto de cargo aprobado por resolución.
 message DatosConceptoCargoContrato {
   string codigo = 1;
   TipoValorCargoContrato tipo_valor = 2;
@@ -123,7 +123,7 @@ message DatosConceptoCargoContrato {
   string vigente_hasta = 5;
 }
 
-// Solicitud para registrar una sesión de órgano institucional por conteos (CA-1, CA-2, CA-6, DEC-102).
+// Solicitud para registrar una sesión de órgano institucional por conteos.
 // El secretario verifica fuera del sistema la nómina habilitada y delegaciones aplicables antes de
 // instalar la sesión, ingresando únicamente socios_habilitados y presentes (sin tabla nominal en V1);
 // el respaldo nominal permanece en el acta firmada archivada por cada resolución adoptada.
@@ -160,7 +160,7 @@ message RegistrarSesionRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para adoptar una resolución con acta firmada y efecto monetario opcional (CA-1, CA-5..CA-10).
+// Solicitud para adoptar una resolución con acta firmada y efecto monetario opcional.
 message AdoptarResolucionSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string sesion_id = 2;
@@ -270,7 +270,7 @@ message ConsultarSesionesYResolucionesRespuesta {
   sicafin.comun.v1.Error error = 4;
 }
 
-// Solicitud de consulta de requisitos vigentes, pendientes y composición de órgano (CU-D4.2).
+// Solicitud de consulta de requisitos vigentes, pendientes y composición de órgano.
 message ConsultarRequisitosDignatarioSolicitud {
   string dignatario_id = 1;
 }
@@ -293,7 +293,7 @@ message ComposicionOrganoContrato {
   int32 suplentes = 5;
 }
 
-// Respuesta de consulta de requisitos del dignatario y composición de su órgano (CU-D4.2).
+// Respuesta de consulta de requisitos del dignatario y composición de su órgano.
 message ConsultarRequisitosDignatarioRespuesta {
   bool exito = 1;
   string dignatario_id = 2;
@@ -309,7 +309,7 @@ message ConsultarRequisitosDignatarioRespuesta {
   sicafin.comun.v1.Error error = 12;
 }
 
-// Datos del respaldo documental archivado al verificar un requisito de cargo (CU-D4.2).
+// Datos del respaldo documental archivado al verificar un requisito de cargo.
 message RespaldoRequisitoContrato {
   string nombre_archivo = 1;
   ClasificacionActaContrato clasificacion = 2;
@@ -320,7 +320,7 @@ message RespaldoRequisitoContrato {
   string conservar_hasta = 7;
 }
 
-// Solicitud para registrar la verificación de un requisito de cargo con respaldo (CU-D4.2).
+// Solicitud para registrar la verificación de un requisito de cargo con respaldo.
 message VerificarRequisitoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string dignatario_id = 2;
@@ -348,14 +348,14 @@ message VerificacionRequisitoContrato {
   ComposicionOrganoContrato composicion_organo = 14;
 }
 
-// Respuesta de verificación de requisito del cargo (CU-D4.2).
+// Respuesta de verificación de requisito del cargo.
 message VerificarRequisitoRespuesta {
   bool exito = 1;
   VerificacionRequisitoContrato verificacion = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Cargo institucional permitido por gob_dignatario.cargo (CU-D4.1 / SCRUM-106).
+// Cargo institucional permitido por gob_dignatario.cargo.
 enum CargoDignatarioContrato {
   CARGO_DIGNATARIO_NO_ESPECIFICADO = 0;
   CARGO_DIGNATARIO_PRESIDENTE = 1;
@@ -367,14 +367,14 @@ enum CargoDignatarioContrato {
   CARGO_DIGNATARIO_OFICIAL_CUMPLIMIENTO = 7;
 }
 
-// Calidad de ejercicio del dignatario en gob_dignatario.calidad (CU-D4.1).
+// Calidad de ejercicio del dignatario en gob_dignatario.calidad.
 enum CalidadDignatarioContrato {
   CALIDAD_DIGNATARIO_NO_ESPECIFICADA = 0;
   CALIDAD_DIGNATARIO_PRINCIPAL = 1;
   CALIDAD_DIGNATARIO_SUPLENTE = 2;
 }
 
-// Motivo normativo de cese en gob_dignatario.motivo_cese (CU-D4.1 Flujo 1a).
+// Motivo normativo de cese en gob_dignatario.motivo_cese (Flujo 1a).
 enum MotivoCeseDignatarioContrato {
   MOTIVO_CESE_NO_ESPECIFICADO = 0;
   MOTIVO_CESE_FIN_PERIODO = 1;
@@ -383,21 +383,21 @@ enum MotivoCeseDignatarioContrato {
   MOTIVO_CESE_FALLECIMIENTO = 4;
 }
 
-// Modalidad de ejercicio del oficial de cumplimiento en pla_oficial_cumplimiento.modalidad (CU-D4.1 Flujo 3a).
+// Modalidad de ejercicio del oficial de cumplimiento en pla_oficial_cumplimiento.modalidad (Flujo 3a).
 enum ModalidadOficialCumplimientoContrato {
   MODALIDAD_OFICIAL_NO_ESPECIFICADA = 0;
   MODALIDAD_OFICIAL_INTERNO = 1;
   MODALIDAD_OFICIAL_TERCERIZADO = 2;
 }
 
-// Calidad de designación del oficial de cumplimiento en pla_oficial_cumplimiento.calidad (CU-D4.1 Flujo 3a).
+// Calidad de designación del oficial de cumplimiento en pla_oficial_cumplimiento.calidad (Flujo 3a).
 enum CalidadOficialCumplimientoContrato {
   CALIDAD_OFICIAL_NO_ESPECIFICADA = 0;
   CALIDAD_OFICIAL_TITULAR = 1;
   CALIDAD_OFICIAL_TEMPORAL = 2;
 }
 
-// Evidencia de verificación de un requisito aportada en la posesión (CU-D4.1 / CU-D4.2).
+// Evidencia de verificación de un requisito aportada en la posesión.
 message VerificacionRequisitoPosesionContrato {
   string requisito_id = 1;
   bool cumple = 2;
@@ -405,7 +405,7 @@ message VerificacionRequisitoPosesionContrato {
   RespaldoRequisitoContrato respaldo = 4;
 }
 
-// Datos regulatorios para designar al oficial de cumplimiento (CU-D4.1 Flujo 3a).
+// Datos regulatorios para designar al oficial de cumplimiento (Flujo 3a).
 message DesignacionOficialCumplimientoContrato {
   string resolucion_designacion_id = 1;
   ModalidadOficialCumplimientoContrato modalidad = 2;
@@ -425,7 +425,7 @@ message DesignacionOficialCumplimientoContrato {
   string archivo_aviso_salida_uafe_anterior_id = 16;
 }
 
-// Solicitud para posesionar a un dignatario o designar al oficial de cumplimiento (CU-D4.1).
+// Solicitud para posesionar a un dignatario o designar al oficial de cumplimiento.
 message PosesionarDignatarioSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string organo_id = 2;
@@ -440,7 +440,7 @@ message PosesionarDignatarioSolicitud {
   DesignacionOficialCumplimientoContrato oficial_cumplimiento = 11;
 }
 
-// Acta de posesión emitida al completar la posesión del dignatario (CU-D4.1 paso 5).
+// Acta de posesión emitida al completar la posesión del dignatario.
 message ActaPosesionContrato {
   string numero_acta = 1;
   string fecha_posesion = 2;
@@ -469,14 +469,14 @@ message DignatarioPosesionadoContrato {
   ActaPosesionContrato acta_posesion = 14;
 }
 
-// Respuesta de posesión de dignatario o designación de oficial de cumplimiento (CU-D4.1).
+// Respuesta de posesión de dignatario o designación de oficial de cumplimiento.
 message PosesionarDignatarioRespuesta {
   bool exito = 1;
   DignatarioPosesionadoContrato dignatario = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para registrar el cese de un dignatario en funciones (CU-D4.1 Flujo 1a).
+// Solicitud para registrar el cese de un dignatario en funciones (Flujo 1a).
 message CesarDignatarioSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string organo_id = 2;
@@ -503,21 +503,21 @@ message DignatarioCesadoContrato {
   string fecha_limite_designacion_reemplazo_oc = 9;
 }
 
-// Respuesta de cese de funciones de dignatario (CU-D4.1 Flujo 1a).
+// Respuesta de cese de funciones de dignatario (Flujo 1a).
 message CesarDignatarioRespuesta {
   bool exito = 1;
   DignatarioCesadoContrato dignatario = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Causal de multa estatutaria aplicable a socios (CU-D4.4 / SCRUM-108).
+// Causal de multa estatutaria aplicable a socios.
 enum CausalMultaSocioContrato {
   CAUSAL_MULTA_NO_ESPECIFICADA = 0;
   CAUSAL_MULTA_INASISTENCIA = 1;
   CAUSAL_MULTA_OTRA_FALTA_ESTATUTO = 2;
 }
 
-// Estado de un cargo asignado al socio según ES-20 (per_cargo_socio.estado).
+// Estado de un cargo asignado al socio (per_cargo_socio.estado).
 enum EstadoCargoSocioContrato {
   ESTADO_CARGO_SOCIO_NO_ESPECIFICADO = 0;
   ESTADO_CARGO_SOCIO_PENDIENTE = 1;
@@ -525,7 +525,7 @@ enum EstadoCargoSocioContrato {
   ESTADO_CARGO_SOCIO_CONDONADO = 3;
 }
 
-// Solicitud para multar a uno o más socios a partir de una sesión y un concepto aprobado (CU-D4.4).
+// Solicitud para multar a uno o más socios a partir de una sesión y un concepto aprobado.
 message MultarSocioSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string sesion_id = 2;
@@ -548,7 +548,7 @@ message CargoMultaGeneradoContrato {
   EstadoCargoSocioContrato estado = 8;
 }
 
-// Resultado consolidado de la imposición de multas estatutarias en una sesión (CU-D4.4).
+// Resultado consolidado de la imposición de multas estatutarias en una sesión.
 message MultaAplicadaContrato {
   string sesion_id = 1;
   string concepto_id = 2;
@@ -560,14 +560,14 @@ message MultaAplicadaContrato {
   string observacion = 8;
 }
 
-// Respuesta de imposición de multa a socios (CU-D4.4).
+// Respuesta de imposición de multa a socios.
 message MultarSocioRespuesta {
   bool exito = 1;
   MultaAplicadaContrato multa = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Contrato gRPC del módulo D4 Gobierno (SCRUM-43 / CU-D4.3, SCRUM-107 / CU-D4.2, SCRUM-106 / CU-D4.1 y SCRUM-108 / CU-D4.4).
+// Contrato gRPC del módulo Gobierno.
 service ServicioGobierno {
   rpc RegistrarOrgano (RegistrarOrganoSolicitud) returns (RegistrarOrganoRespuesta);
   rpc RegistrarSesion (RegistrarSesionSolicitud) returns (RegistrarSesionRespuesta);

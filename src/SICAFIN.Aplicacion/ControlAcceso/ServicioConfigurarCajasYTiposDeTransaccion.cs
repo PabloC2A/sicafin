@@ -15,7 +15,7 @@ namespace SICAFIN.Aplicacion.ControlAcceso;
 
 /// <summary>
 /// Datos de entrada libres de dominio para crear o actualizar una caja operativa en <c>tes_caja</c>
-/// (<c>SCRUM-35</c>). Si <see cref="CajaId"/> es nulo o vacío, se crea un nuevo registro.
+/// . Si <see cref="CajaId"/> es nulo o vacío, se crea un nuevo registro.
 /// </summary>
 public sealed record CajaEntrada(
     Guid? CajaId,
@@ -25,7 +25,7 @@ public sealed record CajaEntrada(
 
 /// <summary>
 /// Datos de entrada libres de dominio para configurar un tipo de transacción del catálogo
-/// (<c>tes_tipo_transaccion</c>, <c>SCRUM-35</c>). La elegibilidad normativa no es una entrada: la
+/// (<c>tes_tipo_transaccion</c>). La elegibilidad normativa no es una entrada: la
 /// resuelve el servidor desde el catálogo, que es cerrado (<c>Art. 316</c>); por ello un
 /// <see cref="TipoId"/> nulo o vacío se rechaza.
 /// </summary>
@@ -38,7 +38,7 @@ public sealed record TipoTransaccionEntrada(
     bool RequiereDobleFirma,
     long MontoDobleFirmaCentavos);
 
-/// <summary>Comando transaccional para configurar cajas, fondos y tipos de transacción vigentes (<c>CU-D13.4 CA-1, CA-2</c>).</summary>
+/// <summary>Comando transaccional para configurar cajas, fondos y tipos de transacción vigentes.</summary>
 public sealed record ConfigurarCajasYTiposComando(
     Guid ComandoId,
     IReadOnlyList<CajaEntrada> Cajas,
@@ -72,7 +72,7 @@ public sealed record ConfiguracionCajasYTiposDto(
     IReadOnlyList<CajaDto> Cajas,
     IReadOnlyList<TipoTransaccionDto> TiposTransaccion);
 
-/// <summary>Respuesta libre de dominio para adaptadores de transporte de cajas y tipos de transacción (<c>ADR-034</c>).</summary>
+/// <summary>Respuesta libre de dominio para adaptadores de transporte de cajas y tipos de transacción.</summary>
 public sealed record RespuestaServicioCajasYTipos<T>(
     bool Exito,
     T? Datos,
@@ -81,13 +81,13 @@ public sealed record RespuestaServicioCajasYTipos<T>(
     bool EsErrorTecnico);
 
 /// <summary>
-/// Caso de uso <c>CU-D13.4 Configurar cajas y tipos de transacción</c> (<c>SD-D13.4</c>, <c>SCRUM-35</c>):
+/// Caso de uso Configurar cajas y tipos de transacción:
 /// registra y actualiza cajas y fondos (<c>S-06</c>) y configura los tipos de transacción permitidos
 /// del catálogo con sus reglas de doble firma (<c>R-03</c>), en una única transacción <c>BEGIN IMMEDIATE</c>.
 /// </summary>
 public sealed class ServicioConfigurarCajasYTiposDeTransaccion
 {
-    /// <summary>Código del permiso funcional asignado al caso de uso en <c>SCRUM-35</c>.</summary>
+    /// <summary>Código del permiso funcional asignado al caso de uso.</summary>
     public const string PermisoConfigurarCajasYTiposDeTransaccion = "d13.configurar_cajas_y_tipos_de_transaccion";
 
     private const string OperacionConfigurar = "D13.ConfigurarCajasYTiposTransaccion";
@@ -147,7 +147,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccion
 
     /// <summary>
     /// Registra y actualiza cajas y tipos de transacción en una sola unidad de trabajo idempotente
-    /// (<c>ServicioConfigurarCajasYTiposDeTransaccion.configurarCajas</c>; <c>CA-1</c>, <c>CA-2</c>, <c>CA-3</c>).
+    /// (<c>ServicioConfigurarCajasYTiposDeTransaccion.configurarCajas</c>).
     /// </summary>
     public async Task<Resultado<ConfiguracionCajasYTiposDto>> ConfigurarCajas(
         ConfigurarCajasYTiposComando comando,

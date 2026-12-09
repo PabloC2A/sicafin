@@ -13,7 +13,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
 /// <summary>
 /// Repositorio SQL directo con Dapper para el caso de uso de movimiento de efectivo con bóveda
 /// (<c>tes_tipo_transaccion</c>, <c>tes_caja</c>, <c>tes_turno_caja</c>, <c>aud_solicitud_aprobacion</c>;
-/// <c>SCRUM-49 / CU-D1.6</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class MovimientoBovedaRepositorio : IMovimientoBovedaRepositorio
 {

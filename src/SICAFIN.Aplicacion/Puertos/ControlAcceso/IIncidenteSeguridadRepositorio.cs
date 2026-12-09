@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
 /// <summary>
 /// Puerto transaccional de persistencia para incidentes de seguridad y sus evidencias
-/// (<c>aud_incidente_seguridad</c>, <c>aud_evidencia_incidente</c>; <c>CU-D13.8</c>, <c>SCRUM-111</c>, <c>ADR-035</c>).
+/// (<c>aud_incidente_seguridad</c>, <c>aud_evidencia_incidente</c>).
 /// </summary>
 public interface IIncidenteSeguridadRepositorio
 {

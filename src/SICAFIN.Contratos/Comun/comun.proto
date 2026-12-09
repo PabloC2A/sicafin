@@ -4,12 +4,12 @@ package sicafin.comun.v1;
 
 option csharp_namespace = "SICAFIN.Contratos.Comun";
 
-// Identificador único de comando de escritura (UUIDv7 en minúsculas) para idempotencia (U-01 CA-5).
+// Identificador único de comando de escritura (UUIDv7 en minúsculas) para idempotencia.
 message ComandoId {
   string valor = 1;
 }
 
-// Clasificación del rechazo devuelto al cliente de escritorio (U-01 CA-1).
+// Clasificación del rechazo devuelto al cliente de escritorio.
 enum TipoError {
   TIPO_ERROR_NO_ESPECIFICADO = 0;
   TIPO_ERROR_FUNCIONAL = 1;
@@ -76,7 +76,7 @@ message FragmentoArchivoBinario {
   Error error = 7;
 }
 
-// Consulta del resultado de un comando previo ante incertidumbre de red (U-01 CA-13).
+// Consulta del resultado de un comando previo ante incertidumbre de red.
 message ConsultaEstadoComandoSolicitud {
   ComandoId comando_id = 1;
 }
@@ -115,7 +115,7 @@ message ObtenerContextoSesionRespuesta {
   Error error = 7;
 }
 
-// Contrato común del núcleo compartido (U-01 CA-7, CA-13).
+// Contrato común del núcleo compartido.
 service ServicioComun {
   rpc ConsultarEstadoComando (ConsultaEstadoComandoSolicitud) returns (ConsultaEstadoComandoRespuesta);
   rpc VerificarSalud (VerificarSaludSolicitud) returns (VerificarSaludRespuesta);

@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.ControlAcceso;
 
-/// <summary>Estados válidos del ciclo de vida de una suplencia de rol (ES-24, SCRUM-32).</summary>
+/// <summary>Estados válidos del ciclo de vida de una suplencia de rol.</summary>
 public enum EstadoSuplenciaRol
 {
     /// <summary>Suplencia aprobada y activa dentro del término máximo autorizado.</summary>
@@ -18,13 +18,13 @@ public enum EstadoSuplenciaRol
 
 /// <summary>
 /// Suplencia temporal del Representante Legal asumiendo funciones de Oficial de Cumplimiento
-/// (<c>aud_suplencia_rol</c>; SCRUM-32, SEPS-2025-0174 Arts. 24 num. 4 y 25, DEC-87, DEC-92).
+/// (<c>aud_suplencia_rol</c>; SEPS-2025-0174 Arts. 24 num. 4 y 25).
 /// </summary>
 public sealed class SuplenciaRol
 {
     /// <summary>
     /// Tope legal máximo en días hábiles permitido por SEPS-2025-0174 Art. 25 inc. 3
-    /// (excepción deliberada documentada en SCRUM-32 CA-12).
+    /// (excepción deliberada documentada).
     /// </summary>
     public const int TopeLegalDiasTermino = 30;
 
@@ -68,7 +68,7 @@ public sealed class SuplenciaRol
     /// <summary>Identificador del rol asumido temporalmente.</summary>
     public Guid RolSuplidoId { get; }
 
-    /// <summary>Identificador opcional de resolución de respaldo sin exigir aprobación previa (DEC-87).</summary>
+    /// <summary>Identificador opcional de resolución de respaldo sin exigir aprobación previa.</summary>
     public Guid? ResolucionOrganoControlId { get; }
 
     /// <summary>Fecha de inicio del período de suplencia.</summary>
@@ -80,7 +80,7 @@ public sealed class SuplenciaRol
     /// <summary>Motivo de ausencia temporal registrado para evidencia en bitácora.</summary>
     public string Motivo { get; }
 
-    /// <summary>Estado actual de la suplencia (ES-24).</summary>
+    /// <summary>Estado actual de la suplencia.</summary>
     public EstadoSuplenciaRol Estado { get; private set; }
 
     /// <summary>Usuario que registró la suplencia (debe coincidir con <see cref="UsuarioSuplenteId"/>).</summary>
@@ -112,7 +112,7 @@ public sealed class SuplenciaRol
 
     /// <summary>
     /// Cuenta los días hábiles inclusivos entre <paramref name="desde"/> y <paramref name="hasta"/>
-    /// descontando sábados, domingos y los feriados vigentes indicados en días laborables (CA-11, DEC-92).
+    /// descontando sábados, domingos y los feriados vigentes indicados en días laborables.
     /// </summary>
     public static int ContarDiasHabiles(
         DateOnly desde,
@@ -126,7 +126,7 @@ public sealed class SuplenciaRol
     /// <summary>
     /// Registra en estado <c>VIGENTE</c> una suplencia temporal del Representante Legal vigente
     /// asumiendo Oficial de Cumplimiento, validando plazo hábil contra <c>PLAZO_SUPLENCIA_OC</c> y
-    /// ausencia de solapamientos (CA-7, CA-10, CA-11, CA-12, CA-13).
+    /// ausencia de solapamientos.
     /// </summary>
     public static Resultado<SuplenciaRol> Registrar(
         Guid suplenciaRolId,
@@ -291,7 +291,7 @@ public sealed class SuplenciaRol
     /// <summary>
     /// Determina si esta suplencia vigente autoriza la asignación temporal de
     /// <paramref name="rolSuplidoId"/> en el intervalo cerrado [<paramref name="desde"/>, <paramref name="hasta"/>]
-    /// (CA-8).
+    ///
     /// </summary>
     public bool PermiteAsignacionTemporal(
         Guid usuarioId,
@@ -309,13 +309,13 @@ public sealed class SuplenciaRol
 
     /// <summary>
     /// Finaliza una suplencia vigente por retorno del titular o cumplimiento del término
-    /// (operación <c>SuplenciaRol.finalizar</c>, ES-24, CA-9).
+    /// (operación <c>SuplenciaRol.finalizar</c>).
     /// </summary>
     public Resultado Finalizar(Guid cerradoPor, DateOnly fechaCierre) =>
         Cerrar(EstadoSuplenciaRol.Finalizada, cerradoPor, fechaCierre);
 
     /// <summary>
-    /// Revoca anticipadamente una suplencia vigente (operación <c>SuplenciaRol.revocar</c>, ES-24, CA-9).
+    /// Revoca anticipadamente una suplencia vigente (operación <c>SuplenciaRol.revocar</c>).
     /// </summary>
     public Resultado Revocar(Guid cerradoPor, DateOnly fechaCierre) =>
         Cerrar(EstadoSuplenciaRol.Revocada, cerradoPor, fechaCierre);

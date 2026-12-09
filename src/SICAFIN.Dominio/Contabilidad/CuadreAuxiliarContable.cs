@@ -49,7 +49,7 @@ public sealed record ResultadoIntegridadContable(
     bool Integra,
     IReadOnlyList<TransaccionSinAsiento> TransaccionesSinAsiento);
 
-/// <summary>Resultado completo del cuadre de auxiliares con el mayor contable al corte (<c>SCRUM-55</c>).</summary>
+/// <summary>Resultado completo del cuadre de auxiliares con el mayor contable al corte.</summary>
 public sealed record ResultadoCuadreAuxiliares(
     DateOnly FechaCorte,
     Guid? PeriodoContableId,
@@ -64,8 +64,8 @@ public sealed record ResultadoCuadreAuxiliares(
 public static class EvaluadorCuadreAuxiliares
 {
     /// <summary>
-    /// Evalúa primero la integridad contable (<c>CA-2</c>) y, solo si está íntegra, concilia cada auxiliar
-    /// contra su saldo en el mayor contable (<c>CA-1</c>).
+    /// Evalúa primero la integridad contable y, solo si está íntegra, concilia cada auxiliar
+    /// contra su saldo en el mayor contable.
     /// </summary>
     public static ResultadoCuadreAuxiliares Evaluar(
         DateOnly fechaCorte,

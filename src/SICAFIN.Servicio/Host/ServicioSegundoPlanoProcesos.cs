@@ -7,7 +7,7 @@ namespace SICAFIN.Servicio.Host;
 /// <summary>
 /// Servicio en segundo plano que dispara periódicamente la evaluación de procesos programados
 /// bajo el ámbito de <c>sistema</c>, respetando <c>ApplicationStopping</c> y las garantías
-/// de idempotencia del planificador (DEC-43).
+/// de idempotencia del planificador.
 /// </summary>
 public sealed partial class ServicioSegundoPlanoProcesos : BackgroundService
 {

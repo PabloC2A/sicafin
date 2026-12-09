@@ -17,7 +17,7 @@ using SICAFIN.Dominio.Garantias;
 
 namespace SICAFIN.Aplicacion.Cobranza;
 
-/// <summary>Comando idempotente para registrar y vincular una garantía real o autoliquidable (<c>SCRUM-71 CA-1</c>).</summary>
+/// <summary>Comando idempotente para registrar y vincular una garantía real o autoliquidable.</summary>
 public sealed record RegistrarGarantiaRealComando(
     Guid ComandoId,
     Guid CreditoId,
@@ -32,7 +32,7 @@ public sealed record RegistrarGarantiaRealComando(
     long ValorCubiertoCentavos,
     Guid? GarantiaExistenteId = null);
 
-/// <summary>Proyección libre de dominio de la garantía real vinculada a un crédito (<c>SCRUM-71 CA-1</c>).</summary>
+/// <summary>Proyección libre de dominio de la garantía real vinculada a un crédito.</summary>
 public sealed record GarantiaRealRegistradaDto(
     Guid CreditoId,
     Guid GarantiaId,
@@ -49,14 +49,14 @@ public sealed record GarantiaRealRegistradaDto(
     DateOnly? Hasta,
     string HuellaSolicitud);
 
-/// <summary>Comando idempotente para registrar un garante solidario y bloquear su ahorro (<c>SCRUM-71 CA-1</c>).</summary>
+/// <summary>Comando idempotente para registrar un garante solidario y bloquear su ahorro.</summary>
 public sealed record RegistrarGaranteCreditoComando(
     Guid ComandoId,
     Guid CreditoId,
     Guid SocioGaranteId,
     long PctBloqueoMillonesimas);
 
-/// <summary>Proyección libre de dominio del garante solidario y bloqueo aplicado (<c>SCRUM-71 CA-1</c>).</summary>
+/// <summary>Proyección libre de dominio del garante solidario y bloqueo aplicado.</summary>
 public sealed record GaranteCreditoRegistradoDto(
     Guid CreditoId,
     Guid GaranteId,
@@ -70,7 +70,7 @@ public sealed record GaranteCreditoRegistradoDto(
     string EstadoBloqueo,
     string HuellaSolicitud);
 
-/// <summary>Comando idempotente para actualizar el avalúo vigente de una garantía real (<c>SCRUM-71 CA-2</c>).</summary>
+/// <summary>Comando idempotente para actualizar el avalúo vigente de una garantía real.</summary>
 public sealed record RevaluarGarantiaRealComando(
     Guid ComandoId,
     Guid GarantiaId,
@@ -79,7 +79,7 @@ public sealed record RevaluarGarantiaRealComando(
     DateOnly NuevaFechaAvaluo,
     string? NuevoPerito = null);
 
-/// <summary>Proyección libre de dominio de la garantía real revaluada (<c>SCRUM-71 CA-2</c>).</summary>
+/// <summary>Proyección libre de dominio de la garantía real revaluada.</summary>
 public sealed record GarantiaRealRevaluadaDto(
     Guid GarantiaId,
     string Tipo,
@@ -105,7 +105,7 @@ public sealed record GarantiasCreditoLiberadasDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D6.5 Registrar garantía</c> (<c>SD-D6.5</c>, <c>SCRUM-71</c>):
+/// Caso de uso Registrar garantía:
 /// registra garantías reales o autoliquidables con su avalúo y cobertura, vincula garantes
 /// personales bloqueando el porcentaje pactado en su cuenta de ahorro, revalúa garantías reales
 /// y libera garantías cuando el crédito ha sido cancelado.
@@ -120,7 +120,7 @@ public sealed class ServicioRegistrarGarantia(
     ISesionUsuarioRepositorio sesionesUsuario,
     ISesion sesion)
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D6.5</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoRegistrarGarantia = "d6.registrar_garantia";
 
     public const string OperacionRegistrarGarantiaReal = "D6.RegistrarGarantiaReal";
@@ -153,7 +153,7 @@ public sealed class ServicioRegistrarGarantia(
     private readonly ISesion _sesion =
         sesion ?? throw new ArgumentNullException(nameof(sesion));
 
-    /// <summary>Registra o vincula una garantía real/autoliquidable y su cobertura sobre el crédito (<c>CA-1</c>).</summary>
+    /// <summary>Registra o vincula una garantía real/autoliquidable y su cobertura sobre el crédito.</summary>
     public Task<RespuestaAplicacion<GarantiaRealRegistradaDto>> RegistrarGarantiaRealParaServicio(
         RegistrarGarantiaRealComando comando,
         CancellationToken ct = default)
@@ -186,7 +186,7 @@ public sealed class ServicioRegistrarGarantia(
             ct);
     }
 
-    /// <summary>Registra un garante solidario y bloquea en su cuenta de ahorro el porcentaje pactado (<c>CA-1</c>).</summary>
+    /// <summary>Registra un garante solidario y bloquea en su cuenta de ahorro el porcentaje pactado.</summary>
     public Task<RespuestaAplicacion<GaranteCreditoRegistradoDto>> RegistrarGaranteParaServicio(
         RegistrarGaranteCreditoComando comando,
         CancellationToken ct = default)
@@ -211,7 +211,7 @@ public sealed class ServicioRegistrarGarantia(
             ct);
     }
 
-    /// <summary>Actualiza el avalúo vigente de una garantía real (<c>CA-2</c>).</summary>
+    /// <summary>Actualiza el avalúo vigente de una garantía real.</summary>
     public Task<RespuestaAplicacion<GarantiaRealRevaluadaDto>> RevaluarGarantiaRealParaServicio(
         RevaluarGarantiaRealComando comando,
         CancellationToken ct = default)

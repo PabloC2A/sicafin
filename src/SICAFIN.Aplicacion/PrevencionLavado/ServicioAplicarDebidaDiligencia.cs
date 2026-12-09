@@ -114,7 +114,7 @@ public sealed record PerfilRiesgoCalculadoDto(
     IReadOnlyList<DetallePerfilRiesgoDto> Detalles,
     string Huella);
 
-/// <summary>CU-D11.1 Aplicar debida diligencia · SD-D11.1 · SCRUM-44.</summary>
+/// <summary>Aplicar debida diligencia · ·.</summary>
 public sealed class ServicioAplicarDebidaDiligencia(
     EjecutorComandoIdempotente ejecutor,
     ISesion sesion,

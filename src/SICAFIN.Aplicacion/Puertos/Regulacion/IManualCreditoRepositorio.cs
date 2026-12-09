@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>
 /// Puerto de persistencia para el agregado <see cref="ManualCredito"/> (<c>pla_manual_interno</c> y
-/// <c>pla_version_manual</c>; <c>CU-D12.4</c>, <c>SCRUM-66</c>, <c>ADR-035</c>).
+/// <c>pla_version_manual</c>).
 /// </summary>
 public interface IManualCreditoRepositorio
 {

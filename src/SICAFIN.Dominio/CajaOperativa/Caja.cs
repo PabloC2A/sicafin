@@ -17,7 +17,7 @@ public enum TipoCaja
 
 /// <summary>
 /// Caja o fondo operativo asignado a una oficina de la institución (<c>tes_caja</c>;
-/// <c>SCRUM-35</c> / <c>CU-D13.4</c>, <c>S-06</c>).
+/// <c>S-06</c>).
 /// </summary>
 public sealed class Caja
 {
@@ -119,7 +119,7 @@ public sealed class Caja
 
     /// <summary>
     /// Valida que una dotación de efectivo desde la bóveda no deje la caja por encima de su
-    /// <see cref="LimiteEfectivo"/> autorizado (<c>CU-D1.6</c> flujo 2a).
+    /// <see cref="LimiteEfectivo"/> autorizado (flujo 2a).
     /// </summary>
     public Resultado ValidarDotacion(Dinero saldoActualTurno, Dinero montoDotacion)
     {

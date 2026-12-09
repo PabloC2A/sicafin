@@ -15,7 +15,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 
 /// <summary>
 /// Persistencia con Dapper del agregado <see cref="AsientoContable"/> y su detalle
-/// (<c>con_asiento_contable</c>, <c>con_asiento_detalle</c>; <c>ADR-035</c>).
+/// (<c>con_asiento_contable</c>, <c>con_asiento_detalle</c>).
 /// </summary>
 public sealed class AsientoContableRepositorio :
     IAsientoContableRepositorio,

@@ -3,7 +3,7 @@
 namespace SICAFIN.Aplicacion.Puertos.Catalogos;
 
 /// <summary>
-/// Puerto de persistencia para el catálogo de parroquias (<c>reg_parroquia</c>; <c>SCRUM-33</c>, <c>ADR-035</c>).
+/// Puerto de persistencia para el catálogo de parroquias (<c>reg_parroquia</c>).
 /// </summary>
 public interface IParroquiaRepositorio
 {

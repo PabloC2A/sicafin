@@ -25,7 +25,7 @@ public enum FormatoReporte
 
 /// <summary>
 /// Obligación de reporte regulatorio creada por una norma
-/// (<c>rep_obligacion_reporte</c>; <c>CU-D12.7</c>, <c>SCRUM-116</c>).
+/// (<c>rep_obligacion_reporte</c>).
 /// </summary>
 public sealed class ObligacionReporte
 {

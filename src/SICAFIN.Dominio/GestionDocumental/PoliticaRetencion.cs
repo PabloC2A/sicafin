@@ -12,7 +12,7 @@ public enum SoporteRetencion
 
 /// <summary>
 /// Política de retención documental exigida por norma para conservar evidencias y registros
-/// (<c>aud_politica_retencion</c>; SCRUM-36 Flujo 1a / CA-2).
+/// (<c>aud_politica_retencion</c>; Flujo 1a).
 /// </summary>
 public sealed class PoliticaRetencion
 {

@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.Tesoreria";
 
 import "Comun/comun.proto";
 
-// Solicitud para registrar o actualizar una entidad del Sistema Financiero Nacional (SCRUM-98 CA-2/CA-3).
+// Solicitud para registrar o actualizar una entidad del Sistema Financiero Nacional.
 message RegistrarOActualizarEntidadSfnSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string persona_id = 2;
@@ -31,7 +31,7 @@ message RegistrarOActualizarEntidadSfnRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para registrar una cuenta bancaria institucional (SCRUM-98 CA-2).
+// Solicitud para registrar una cuenta bancaria institucional.
 message RegistrarCuentaInstitucionalSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string entidad_sfn_id = 2;
@@ -71,7 +71,7 @@ message MovimientoBancarioEntradaContrato {
   string transaccion_id = 5;
 }
 
-// Solicitud para registrar los movimientos del estado de cuenta bancario (SCRUM-98 CA-1/CA-2).
+// Solicitud para registrar los movimientos del estado de cuenta bancario.
 message RegistrarMovimientosBancariosSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string cuenta_inst_id = 2;
@@ -113,7 +113,7 @@ message RegistrarMovimientosBancariosRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para ejecutar la conciliación mensual de una cuenta bancaria (SCRUM-98 CA-1).
+// Solicitud para ejecutar la conciliación mensual de una cuenta bancaria.
 message ConciliarCuentaBancariaSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string cuenta_inst_id = 2;
@@ -167,7 +167,7 @@ message ConsultarConciliacionBancariaRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Cuota estimada del cronograma de pago de rendimientos (SCRUM-122 CA-3/CA-4).
+// Cuota estimada del cronograma de pago de rendimientos.
 message CuotaCronogramaInversionContrato {
   int32 numero_cuota = 1;
   string fecha_pago = 2;
@@ -175,7 +175,7 @@ message CuotaCronogramaInversionContrato {
   sicafin.comun.v1.Dinero rendimiento_estimado = 4;
 }
 
-// Solicitud para registrar una inversión financiera institucional (SCRUM-122 / CU-D9.2).
+// Solicitud para registrar una inversión financiera institucional.
 message RegistrarInversionSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string entidad_sfn_id = 2;
@@ -241,7 +241,7 @@ message ConsultarInversionRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Servicio gRPC del módulo D9 Tesorería e inversiones (SCRUM-98 / SCRUM-122).
+// Servicio gRPC del módulo Tesorería e inversiones.
 service ServicioTesoreriaEInversiones {
   rpc RegistrarOActualizarEntidadSfn (RegistrarOActualizarEntidadSfnSolicitud) returns (RegistrarOActualizarEntidadSfnRespuesta);
   rpc RegistrarCuentaInstitucional (RegistrarCuentaInstitucionalSolicitud) returns (RegistrarCuentaInstitucionalRespuesta);
@@ -254,7 +254,7 @@ service ServicioTesoreriaEInversiones {
   rpc RegistrarOrdenIngreso (RegistrarOrdenIngresoSolicitud) returns (RegistrarOrdenIngresoRespuesta);
 }
 
-// Datos de formulario de licitud para órdenes de ingreso en efectivo (CU-D9.6 / SCRUM-151).
+// Datos de formulario de licitud para órdenes de ingreso en efectivo.
 message FormularioLicitudTesoreriaContrato {
   string beneficiario_final = 1;
   string origen_fondos = 2;
@@ -263,7 +263,7 @@ message FormularioLicitudTesoreriaContrato {
   string archivo_id = 5;
 }
 
-// Comando idempotente de orden de pago en efectivo (CU-D9.5 / SCRUM-150).
+// Comando idempotente de orden de pago en efectivo.
 message RegistrarOrdenPagoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string turno_id = 2;
@@ -278,7 +278,7 @@ message RegistrarOrdenPagoSolicitud {
   string aprobado_por = 11;
 }
 
-// Resultado de orden de pago o solicitud pendiente de doble firma (CU-D9.5).
+// Resultado de orden de pago o solicitud pendiente de doble firma.
 message RegistrarOrdenPagoRespuesta {
   bool exito = 1;
   bool pendiente_doble_firma = 2;
@@ -298,7 +298,7 @@ message RegistrarOrdenPagoRespuesta {
   sicafin.comun.v1.Error error = 16;
 }
 
-// Comando idempotente de orden de ingreso en efectivo (CU-D9.6 / SCRUM-151).
+// Comando idempotente de orden de ingreso en efectivo.
 message RegistrarOrdenIngresoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string turno_id = 2;
@@ -314,7 +314,7 @@ message RegistrarOrdenIngresoSolicitud {
   FormularioLicitudTesoreriaContrato formulario_licitud = 12;
 }
 
-// Resultado de orden de ingreso o solicitud pendiente de doble firma (CU-D9.6).
+// Resultado de orden de ingreso o solicitud pendiente de doble firma.
 message RegistrarOrdenIngresoRespuesta {
   bool exito = 1;
   bool pendiente_doble_firma = 2;

@@ -7,7 +7,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 
-/// <summary>Direct Dapper SQL for <c>pla_factor_riesgo</c> (<c>SCRUM-89</c>, <c>ADR-035</c>).</summary>
+/// <summary>Direct Dapper SQL for <c>pla_factor_riesgo</c>.</summary>
 public sealed class FactorRiesgoRepositorio : IFactorRiesgoRepositorio
 {
     private const string SqlInsertar = """

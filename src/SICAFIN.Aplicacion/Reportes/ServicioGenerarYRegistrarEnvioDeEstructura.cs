@@ -12,7 +12,7 @@ using SICAFIN.Dominio.Reportes;
 
 namespace SICAFIN.Aplicacion.Reportes;
 
-/// <summary>Comando idempotente para generar y cuadrar una estructura regulatoria sin envío automático (<c>CU-D10.4</c>, <c>SCRUM-92</c>, <c>DEC-43</c>).</summary>
+/// <summary>Comando idempotente para generar y cuadrar una estructura regulatoria sin envío automático.</summary>
 public sealed record PrepararEstructuraComando(
     Guid ComandoId,
     Guid PeriodoContableId,
@@ -21,13 +21,13 @@ public sealed record PrepararEstructuraComando(
     Guid? ReemplazaEmisionId = null,
     IReadOnlyDictionary<Guid, long>? ValoresReportadosPorRegla = null);
 
-/// <summary>Comando idempotente para registrar el envío manual de una estructura al portal del ente (<c>SCRUM-92</c>, <c>DEC-43</c>).</summary>
+/// <summary>Comando idempotente para registrar el envío manual de una estructura al portal del ente.</summary>
 public sealed record RegistrarEnvioEstructuraComando(
     Guid ComandoId,
     Guid ReporteEmitidoId,
     DateTimeOffset? FechaEnvioUtc = null);
 
-/// <summary>Comando idempotente para registrar el acuse (aceptado o rechazado) emitido por el portal del ente (<c>SCRUM-92</c>).</summary>
+/// <summary>Comando idempotente para registrar el acuse (aceptado o rechazado) emitido por el portal del ente.</summary>
 public sealed record RegistrarAcuseEstructuraComando(
     Guid ComandoId,
     Guid ReporteEmitidoId,
@@ -78,7 +78,7 @@ public sealed record EnvioEstructuraDto(
     string? AcuseRecibo);
 
 /// <summary>
-/// Caso de uso <c>CU-D10.4 Generar estructura y registrar su envío manual</c> (<c>SCRUM-92</c>, <c>DEC-43</c>, <c>JPRF Art. 316.2</c>):
+/// Caso de uso Generar estructura y registrar su envío manual (<c>JPRF Art. 316.2</c>):
 /// genera localmente las estructuras B11/D01/S01/C01/C02/OF01 (cero conexión directa a SEPS/UAFE/registros crediticios),
 /// valida la ecuación contable previa para B11, evalúa las reglas de cuadre contra contabilidad, verifica la cadena de
 /// dependencias (<c>C02 -> C01 -> B11</c>, <c>D01/S01 -> B11</c>) al registrar el envío manual, registra el acuse y
@@ -91,7 +91,7 @@ public sealed class ServicioGenerarYRegistrarEnvioDeEstructura(
     ISesionUsuarioRepositorio sesiones,
     TimeProvider reloj)
 {
-    /// <summary>Permiso funcional asignado a <c>CU-D10.4</c>.</summary>
+    /// <summary>Permiso funcional requerido para generar y registrar envíos de estructuras.</summary>
     public const string PermisoGenerarYRegistrarEnvio = "d10.generar_estructura_y_registrar_su_envio_manual";
 
     private const string TablaReporte = "rep_reporte_emitido";
@@ -242,7 +242,7 @@ public sealed class ServicioGenerarYRegistrarEnvioDeEstructura(
                 $"No existe una versión vigente configurada para la estructura {codigo} al corte {periodo.FechaCorte:yyyy-MM-dd}.");
         }
 
-        // CA-5 (HU023): antes de generar el balance B11 verifica que Activos = Pasivos + Patrimonio (+ Resultado).
+        // (HU023): antes de generar el balance B11 verifica que Activos = Pasivos + Patrimonio (Resultado).
         if (string.Equals(estructura.Codigo, "B11", StringComparison.OrdinalIgnoreCase))
         {
             var totales = await repositorio.ObtenerTotalesBalancePeriodo(tx, periodo.PeriodoContableId, ct)
@@ -584,7 +584,7 @@ public sealed class ServicioGenerarYRegistrarEnvioDeEstructura(
         int version,
         IReadOnlyList<ResultadoCuadreEstructuraDto> cuadres)
     {
-        // DEC-43: generación estrictamente local en memoria; cero conexión de red hacia SEPS/UAFE/SRI.
+        // generación estrictamente local en memoria; cero conexión de red hacia SEPS/UAFE/SRI.
         var fechaEtiqueta = fechaCorte.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
         var extension = estructura.Formato == FormatoEstructuraReporte.XmlUafe ? ".xml" : ".txt";
         var nombreArchivo = $"{estructura.Codigo}_{fechaEtiqueta}_v{version}{extension}";

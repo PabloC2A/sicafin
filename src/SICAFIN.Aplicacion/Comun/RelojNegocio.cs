@@ -2,7 +2,7 @@
 
 /// <summary>
 /// Proveedor único de la fecha de negocio vigente según la zona horaria operativa de la caja
-/// (<c>America/Guayaquil</c> por defecto, <c>ADR-036</c>), evitando que después de las 19:00 hora
+/// (<c>America/Guayaquil</c> por defecto), evitando que después de las 19:00 hora
 /// local de Ecuador la fecha operativa salte al día siguiente por derivarse de UTC.
 /// </summary>
 public static class RelojNegocio

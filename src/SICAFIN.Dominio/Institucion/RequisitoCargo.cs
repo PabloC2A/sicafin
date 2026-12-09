@@ -38,7 +38,7 @@ public sealed record ResultadoVersionRequisitoCargo(
 
 /// <summary>
 /// Versión inmutable de un requisito normativo de cargo por grupo de caja (<c>reg_requisito_cargo</c>,
-/// <c>CU-D12.5</c>, <c>SCRUM-63</c>, <c>DEC-65</c>).
+/// ).
 /// </summary>
 public sealed class VersionRequisitoCargo
 {

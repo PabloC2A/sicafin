@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.PrevencionLavado;
 
-/// <summary>Debida diligencia aplicada a una contraparte (<c>pla_debida_diligencia</c>; <c>SCRUM-44</c>, <c>SEPS-2025-0174</c>).</summary>
+/// <summary>Debida diligencia aplicada a una contraparte (<c>pla_debida_diligencia</c>; <c>SEPS-2025-0174</c>).</summary>
 public sealed class DebidaDiligencia
 {
     public const int DiasTerminoVerificacionBase = 5;

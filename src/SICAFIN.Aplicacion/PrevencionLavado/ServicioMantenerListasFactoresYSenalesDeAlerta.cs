@@ -13,7 +13,7 @@ namespace SICAFIN.Aplicacion.PrevencionLavado;
 /// <summary>Element kept by the compliance officer: control list, risk factor or alert signal.</summary>
 public abstract record ElementoDeLavado
 {
-    // Closed hierarchy: only the three elements of SD-D11.6 exist.
+    // Closed hierarchy: only the three elements of exist.
     private protected ElementoDeLavado()
     {
     }
@@ -31,7 +31,7 @@ public sealed record MantenerElementoDeLavadoComando(Guid ComandoId, ElementoDeL
 /// <summary>Registered element; <paramref name="Huella"/> detects a command id reused with other data.</summary>
 public sealed record ElementoDeLavadoRegistrado(Guid ElementoId, string Huella);
 
-/// <summary>CU-D11.6 Maintain control lists, risk factors and alert signals · SD-D11.6 · SCRUM-89.</summary>
+/// <summary>Maintain control lists, risk factors and alert signals · ·.</summary>
 public sealed class ServicioMantenerListasFactoresYSenalesDeAlerta(
     EjecutorComandoIdempotente ejecutor,
     ISesion sesion,

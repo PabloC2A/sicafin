@@ -9,7 +9,7 @@ namespace SICAFIN.Dominio.RiesgoCrediticio;
 /// <summary>
 /// Crédito y expediente candidato para muestreo en una revisión independiente de cartera
 /// (<c>cre_credito</c>, <c>cre_solicitud_credito</c>, <c>cre_expediente_credito</c>,
-/// <c>cre_excepcion_credito</c>, <c>cre_aprobacion_credito</c>; <c>SCRUM-121 / CU-D14.3</c>).
+/// <c>cre_excepcion_credito</c>, <c>cre_aprobacion_credito</c>).
 /// </summary>
 public sealed record CandidatoMuestraCartera(
     Guid CreditoId,
@@ -62,7 +62,7 @@ public sealed record IndicadoresRevisionCartera(
 
 /// <summary>
 /// Detalle inmutable de la revisión de un expediente dentro de una revisión de cartera
-/// (<c>cre_revision_expediente</c>, <c>SCRUM-121 / CU-D14.3</c>).
+/// (<c>cre_revision_expediente</c>).
 /// </summary>
 public sealed class RevisionExpediente
 {
@@ -171,7 +171,7 @@ public sealed class RevisionExpediente
 
 /// <summary>
 /// Agregado raíz de revisión periódica e independiente de la cartera de créditos
-/// (<c>cre_revision_cartera</c> y detalle <c>cre_revision_expediente</c>; <c>SCRUM-121 / CU-D14.3</c>).
+/// (<c>cre_revision_cartera</c> y detalle <c>cre_revision_expediente</c>).
 /// </summary>
 public sealed class RevisionCartera
 {
@@ -256,7 +256,7 @@ public sealed class RevisionCartera
     /// <summary>Expedientes evaluados en la muestra de esta revisión.</summary>
     public IReadOnlyList<RevisionExpediente> Expedientes => _expedientes.AsReadOnly();
 
-    /// <summary>Valida que el auditor mantenga independencia estricta (<c>DEC-103</c>).</summary>
+    /// <summary>Valida que el auditor mantenga independencia estricta.</summary>
     public static Resultado ValidarIndependencia(IReadOnlyCollection<string> roles) =>
         Auditor.ValidarIndependencia(roles);
 
@@ -359,7 +359,7 @@ public sealed class RevisionCartera
 
     /// <summary>
     /// Registra el examen de un expediente dentro de esta revisión (<c>RevisionCartera.revisarExpediente</c>,
-    /// <c>SCRUM-121 / CU-D14.3</c>), impidiendo duplicados en la misma muestra.
+    /// ), impidiendo duplicados en la misma muestra.
     /// </summary>
     public Resultado<RevisionExpediente> RevisarExpediente(
         Guid expedienteCreditoId,

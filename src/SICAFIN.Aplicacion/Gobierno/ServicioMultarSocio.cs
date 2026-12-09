@@ -17,7 +17,7 @@ namespace SICAFIN.Aplicacion.Gobierno;
 
 /// <summary>
 /// Comando de aplicación para multar a uno o más socios a partir de una sesión registrada y un
-/// concepto de cargo vigente aprobado (<c>SCRUM-108 / CU-D4.4</c>).
+/// concepto de cargo vigente aprobado.
 /// </summary>
 public sealed record MultarSocioComando(
     Guid ComandoId,
@@ -39,7 +39,7 @@ public sealed record CargoMultaGeneradoDto(
     long PagadoCentavos,
     string Estado);
 
-/// <summary>Resultado persistido de la imposición de multas estatutarias por sesión (<c>CU-D4.4</c>).</summary>
+/// <summary>Resultado persistido de la imposición de multas estatutarias por sesión.</summary>
 public sealed record MultarSocioDto(
     Guid SesionId,
     Guid ConceptoId,
@@ -52,14 +52,14 @@ public sealed record MultarSocioDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D4.4 Multar socio</c> (<c>SCRUM-108</c>):
+/// Caso de uso Multar socio:
 /// valida la sesión registrada, el concepto de multa vigente y aprobado, el estado activo de cada
 /// socio, el tope normativo opcional en <see cref="IParametrosVigentes"/> y crea de forma atómica e
 /// idempotente un cargo pendiente en <c>per_cargo_socio</c> por cada socio multado.
 /// </summary>
 public sealed class ServicioMultarSocio
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D4.4</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoMultarSocio = "d4.multar_socio";
 
     /// <summary>Código de parámetro normativo opcional para limitar el valor unitario de multa.</summary>
@@ -83,7 +83,7 @@ public sealed class ServicioMultarSocio
     private readonly ISesionUsuarioRepositorio _sesionesUsuario;
     private readonly ISesion _sesion;
 
-    /// <summary>Inicializa el servicio de aplicación para multar socios (<c>SCRUM-108</c>).</summary>
+    /// <summary>Inicializa el servicio de aplicación para multar socios.</summary>
     public ServicioMultarSocio(
         EjecutorComandoIdempotente ejecutor,
         ISesionRepositorio sesiones,

@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Reportes;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="ObligacionReporte"/>
-/// (<c>rep_obligacion_reporte</c>; <c>CU-D12.7</c>, <c>SCRUM-116</c>, <c>ADR-035</c>).
+/// (<c>rep_obligacion_reporte</c>).
 /// </summary>
 public sealed class ObligacionReporteRepositorio : IObligacionReporteRepositorio
 {

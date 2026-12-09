@@ -10,8 +10,8 @@ using SICAFIN.Dominio.Contabilidad;
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 
 /// <summary>
-/// Repositorio Dapper de solo lectura para <c>CU-D8.3 Cuadrar auxiliares con la contabilidad</c>
-/// (<c>SCRUM-55</c>). Opera sobre la transacción <c>BEGIN IMMEDIATE</c> activa sin alterar estado.
+/// Repositorio Dapper de solo lectura para Cuadrar auxiliares con la contabilidad
+/// . Opera sobre la transacción <c>BEGIN IMMEDIATE</c> activa sin alterar estado.
 /// </summary>
 public sealed class CuadreAuxiliaresRepositorio : ICuadreAuxiliaresRepositorio
 {

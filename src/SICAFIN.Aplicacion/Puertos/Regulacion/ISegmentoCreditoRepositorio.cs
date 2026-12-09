@@ -12,7 +12,7 @@ public sealed record NormaResumenRegistro(
 
 /// <summary>
 /// Puerto de persistencia para <see cref="SegmentoCredito"/> (<c>cre_segmento_credito</c>) y
-/// <see cref="TasaMaxima"/> (<c>cre_tasa_maxima</c>; <c>SCRUM-63</c>, <c>ADR-035</c>).
+/// <see cref="TasaMaxima"/> (<c>cre_tasa_maxima</c>).
 /// </summary>
 public interface ISegmentoCreditoRepositorio
 {
@@ -28,7 +28,7 @@ public interface ISegmentoCreditoRepositorio
         string codigo,
         CancellationToken ct = default);
 
-    /// <summary>Inserta un nuevo segmento de crédito en <c>cre_segmento_credito</c> (<c>CU-D12.2 CA-2</c>).</summary>
+    /// <summary>Inserta un nuevo segmento de crédito en <c>cre_segmento_credito</c>.</summary>
     Task InsertarSegmento(
         ITransaccionUnidadDeTrabajo transaccion,
         SegmentoCredito segmento,

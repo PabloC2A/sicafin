@@ -36,7 +36,7 @@ public sealed record TasaAhorro
     public DateOnly? VigenteHasta { get; private set; }
     public Guid? ResolucionId { get; }
 
-    /// <summary>Crea una versión de tasa pasiva nominal anual (<c>&gt;= 0</c>, <c>CA-5</c>, <c>DEC-99</c>).</summary>
+    /// <summary>Crea una versión de tasa pasiva nominal anual (<c>&gt;= 0</c>).</summary>
     public static Resultado<TasaAhorro> Crear(
         Guid tasaId,
         Guid componenteId,
@@ -123,7 +123,7 @@ public sealed record ResultadoFijarTasa(TasaAhorro NuevaTasa, TasaAhorro? TasaAn
 
 /// <summary>
 /// Configuración técnica de ahorro a la vista asociada al producto (<c>aho_componente_ahorro</c>,
-/// <c>DEC-99</c>). Rechaza componentes fuera de alcance (<c>FONDO_SOLIDARIO</c>, <c>CA-6</c>) y
+/// ). Rechaza componentes fuera de alcance (<c>FONDO_SOLIDARIO</c>) y
 /// componentes eliminados en V1 (<c>ENCAJE</c>, <c>OBLIGATORIO</c>).
 /// </summary>
 public sealed class ComponenteAhorro
@@ -183,7 +183,7 @@ public sealed class ComponenteAhorro
     public Guid? ResolucionId { get; private set; }
     public IReadOnlyList<TasaAhorro> Tasas => _tasas.AsReadOnly();
 
-    /// <summary>Crea el componente técnico único de ahorro a la vista validando <c>DEC-99</c> y <c>CA-5..CA-6</c>.</summary>
+    /// <summary>Crea el componente técnico único de ahorro a la vista validando y.</summary>
     public static Resultado<ComponenteAhorro> Crear(
         Guid componenteId,
         Guid productoId,

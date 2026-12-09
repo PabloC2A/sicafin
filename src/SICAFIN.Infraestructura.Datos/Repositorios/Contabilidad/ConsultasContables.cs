@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 
 /// <summary>
 /// Implementación Dapper de <see cref="IConsultasContables"/> sobre las vistas <c>v_con_*</c> y las
-/// consultas normadas en <c>database/sqlite/06_consultas_reportes_basicos.sql</c> (<c>U-01 CA-3</c>, <c>ADR-035</c>).
+/// consultas normadas en <c>database/sqlite/06_consultas_reportes_basicos.sql</c>.
 /// </summary>
 public sealed class ConsultasContables : IConsultasContables
 {
@@ -119,7 +119,7 @@ public sealed class ConsultasContables : IConsultasContables
     /// <summary>Inicializa el repositorio de consultas contables.</summary>
     /// <param name="consultas">Ejecutor Dapper sobre conexiones de solo lectura.</param>
     /// <param name="rutaArchivoSql">Ruta opcional a <c>06_consultas_reportes_basicos.sql</c>.</param>
-    /// <param name="reloj">Proveedor de reloj determinista (<c>ADR-036</c>).</param>
+    /// <param name="reloj">Proveedor de reloj determinista.</param>
     public ConsultasContables(ConsultaSql consultas, string? rutaArchivoSql = null, TimeProvider? reloj = null)
     {
         ArgumentNullException.ThrowIfNull(consultas);

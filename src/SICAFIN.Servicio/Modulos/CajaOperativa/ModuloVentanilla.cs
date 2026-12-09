@@ -20,7 +20,7 @@ using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.CajaOperativa;
 
-/// <summary>Registra los casos de uso de ventanilla del módulo D1 (<c>SCRUM-45</c>, <c>SCRUM-46</c>, <c>SCRUM-47</c>, <c>SCRUM-48</c>, <c>SCRUM-49</c>, <c>SCRUM-56</c>).</summary>
+/// <summary>Registra los casos de uso de ventanilla del módulo.</summary>
 public sealed class ModuloVentanilla : IModuloServicio
 {
     /// <inheritdoc />

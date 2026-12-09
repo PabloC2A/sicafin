@@ -13,13 +13,13 @@ using SICAFIN.Dominio.GestionDocumental;
 
 namespace SICAFIN.Aplicacion.Aprobaciones;
 
-/// <summary>Consulta de previsualización de arqueo sorpresivo sobre una caja con turno abierto (<c>CU-D2.3</c> pasos 1-3).</summary>
+/// <summary>Consulta de previsualización de arqueo sorpresivo sobre una caja con turno abierto (pasos 1-3).</summary>
 public sealed record ArquearSorpresivoConsulta(
     Guid? CajaId,
     Guid? TurnoId,
     IReadOnlyList<DetalleConteoEntrada> Detalles);
 
-/// <summary>Resultado calculado del conteo físico en un arqueo sorpresivo sin alterar el turno (<c>CU-D2.3</c>).</summary>
+/// <summary>Resultado calculado del conteo físico en un arqueo sorpresivo sin alterar el turno.</summary>
 public sealed record ArqueoSorpresivoCalculadoDto(
     Guid TurnoId,
     Guid CajaId,
@@ -32,7 +32,7 @@ public sealed record ArqueoSorpresivoCalculadoDto(
     bool RequiereJustificacion,
     IReadOnlyList<DetalleConteoDto> Detalles);
 
-/// <summary>Comando idempotente para cerrar un arqueo sorpresivo con acta sin cerrar el turno (<c>CU-D2.3</c>, <c>SCRUM-52</c>).</summary>
+/// <summary>Comando idempotente para cerrar un arqueo sorpresivo con acta sin cerrar el turno.</summary>
 public sealed record CerrarArqueoSorpresivoComando(
     Guid ComandoId,
     Guid? CajaId,
@@ -64,15 +64,15 @@ public sealed record ArqueoSorpresivoCerradoDto(
     IReadOnlyList<DetalleConteoDto> Detalles);
 
 /// <summary>
-/// Caso de uso <c>CU-D2.3 Hacer arqueo sorpresivo</c> (<c>SD-D2.3</c>, <c>SCRUM-52</c>):
+/// Caso de uso Hacer arqueo sorpresivo:
 /// exige turno <c>ABIERTO</c> (<c>R-01</c>), exige supervisor autorizado distinto del cajero del turno
-/// (<c>E-TES-007</c>/<c>E-TES-011</c>), exige justificación cuando existe diferencia (<c>CA-2</c>),
+/// (<c>E-TES-007</c>/<c>E-TES-011</c>), exige justificación cuando existe diferencia,
 /// adjunta el acta digitalizada en <c>cmp_archivo_digital</c> y cierra el arqueo sorpresivo dejando
 /// el turno en estado <c>ABIERTO</c>.
 /// </summary>
 public sealed class ServicioHacerArqueoSorpresivo
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para arqueo sorpresivo (<c>SCRUM-52</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para arqueo sorpresivo.</summary>
     public const string PermisoHacerArqueoSorpresivo = "d2.hacer_arqueo_sorpresivo";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c>.</summary>
@@ -93,7 +93,7 @@ public sealed class ServicioHacerArqueoSorpresivo
     private readonly ITraductorErrores _traductorErrores;
     private readonly TimeProvider _reloj;
 
-    /// <summary>Inicializa el servicio de arqueo sorpresivo de supervisión de caja (<c>CU-D2.3</c>).</summary>
+    /// <summary>Inicializa el servicio de arqueo sorpresivo de supervisión de caja.</summary>
     public ServicioHacerArqueoSorpresivo(
         EjecutorComandoIdempotente ejecutor,
         IUnidadDeTrabajo unidadDeTrabajo,
@@ -132,7 +132,7 @@ public sealed class ServicioHacerArqueoSorpresivo
         _reloj = reloj;
     }
 
-    /// <summary>Calcula la diferencia del conteo físico frente al saldo del sistema de la caja con turno abierto (<c>CU-D2.3</c> pasos 1-3).</summary>
+    /// <summary>Calcula la diferencia del conteo físico frente al saldo del sistema de la caja con turno abierto (pasos 1-3).</summary>
     public async Task<RespuestaAplicacion<ArqueoSorpresivoCalculadoDto>> ArquearSorpresivo(
         ArquearSorpresivoConsulta consulta,
         CancellationToken ct = default)
@@ -199,7 +199,7 @@ public sealed class ServicioHacerArqueoSorpresivo
         }
     }
 
-    /// <summary>Cierra el arqueo sorpresivo con acta digitalizada y supervisor como testigo sin cerrar el turno (<c>CU-D2.3</c> pasos 4-5).</summary>
+    /// <summary>Cierra el arqueo sorpresivo con acta digitalizada y supervisor como testigo sin cerrar el turno (pasos 4-5).</summary>
     public async Task<RespuestaAplicacion<ArqueoSorpresivoCerradoDto>> CerrarArqueo(
         CerrarArqueoSorpresivoComando comando,
         CancellationToken ct = default)

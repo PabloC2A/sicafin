@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
 
 /// <summary>
 /// Persistencia con Dapper de la raíz de agregado <see cref="Transaccion"/>
-/// (<c>tes_transaccion</c>, <c>tes_tipo_transaccion</c>; <c>ADR-035</c>).
+/// (<c>tes_transaccion</c>, <c>tes_tipo_transaccion</c>).
 /// </summary>
 public sealed class TransaccionRepositorio : ITransaccionRepositorio
 {

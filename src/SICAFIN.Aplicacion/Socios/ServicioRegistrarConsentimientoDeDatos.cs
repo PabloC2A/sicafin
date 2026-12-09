@@ -22,14 +22,14 @@ public sealed record DatosArchivoRespaldo(
     DateOnly? ConservarHasta = null,
     ReadOnlyMemory<byte>? Contenido = null);
 
-/// <summary>Comando para otorgar consentimiento de datos por finalidad (CU-D3.2 CA-1).</summary>
+/// <summary>Comando para otorgar consentimiento de datos por finalidad.</summary>
 public sealed record OtorgarConsentimientoComando(
     Guid ComandoId,
     Guid PersonaId,
     string Finalidad,
     DatosArchivoRespaldo? Respaldo);
 
-/// <summary>Comando para revocar sin borrado un consentimiento vigente (CU-D3.2 CA-2).</summary>
+/// <summary>Comando para revocar sin borrado un consentimiento vigente.</summary>
 public sealed record RevocarConsentimientoComando(
     Guid ComandoId,
     Guid PersonaId,
@@ -67,7 +67,7 @@ public sealed record RespaldoConsentimiento(
     long TamanoBytes,
     byte[] Contenido);
 
-/// <summary>Respuesta libre de tipos de dominio para adaptadores de transporte (ADR-034).</summary>
+/// <summary>Respuesta libre de tipos de dominio para adaptadores de transporte.</summary>
 public sealed record RespuestaConsentimientoDatos(
     bool Exito,
     ConsentimientoRegistrado? Registro,
@@ -92,13 +92,13 @@ public sealed record RespuestaRespaldoConsentimiento(
     bool EsErrorTecnico);
 
 /// <summary>
-/// Caso de uso <c>CU-D3.2 Registrar consentimiento de datos</c> (<c>SD-D3.2</c>, <c>SCRUM-40</c>):
+/// Caso de uso Registrar consentimiento de datos:
 /// archiva el respaldo digital con su huella y registra de forma inmutable el otorgamiento o
 /// revocatoria por finalidad conforme a la LOPDP Arts. 8 y 12.
 /// </summary>
 public sealed class ServicioRegistrarConsentimientoDeDatos
 {
-    /// <summary>Permiso funcional requerido para otorgar o revocar consentimientos LOPDP (SCRUM-40, #19).</summary>
+    /// <summary>Permiso funcional requerido para otorgar o revocar consentimientos LOPDP (#19).</summary>
     public const string PermisoRegistrarConsentimiento = "d3.registrar_consentimiento_de_datos";
 
     private const string OperacionOtorgar = "D3.OtorgarConsentimiento";
@@ -193,7 +193,7 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
 
     /// <summary>
     /// Lista el historial de consentimientos registrados para una persona junto con los metadatos del
-    /// respaldo digital vinculado (CA-1, CA-2).
+    /// respaldo digital vinculado.
     /// </summary>
     public async Task<Resultado<IReadOnlyList<ConsentimientoConsultado>>> ConsultarConsentimientosPorPersona(
         Guid personaId,
@@ -355,7 +355,7 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
 
     /// <summary>
     /// Registra un nuevo consentimiento vigente con respaldo digital archivado
-    /// (<c>ServicioRegistrarConsentimientoDeDatos.otorgarConsentimiento</c>; CA-1).
+    /// (<c>ServicioRegistrarConsentimientoDeDatos.otorgarConsentimiento</c>).
     /// </summary>
     public Task<Resultado<ConsentimientoRegistrado>> OtorgarConsentimiento(
         OtorgarConsentimientoComando comando,
@@ -378,7 +378,7 @@ public sealed class ServicioRegistrarConsentimientoDeDatos
 
     /// <summary>
     /// Registra una revocatoria inmutable sin eliminar otorgamientos previos
-    /// (<c>ServicioRegistrarConsentimientoDeDatos.revocarConsentimiento</c>; CA-2).
+    /// (<c>ServicioRegistrarConsentimientoDeDatos.revocarConsentimiento</c>).
     /// </summary>
     public Task<Resultado<ConsentimientoRegistrado>> RevocarConsentimiento(
         RevocarConsentimientoComando comando,

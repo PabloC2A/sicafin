@@ -29,7 +29,7 @@ namespace SICAFIN.Servicio.Modulos.Credito;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para D5 Originación de crédito
-/// (<c>SCRUM-68 / CU-D5.2</c>; descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// (descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloCredito : IModuloServicio
 {

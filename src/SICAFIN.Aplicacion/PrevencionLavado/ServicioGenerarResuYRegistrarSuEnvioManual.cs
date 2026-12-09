@@ -16,7 +16,7 @@ namespace SICAFIN.Aplicacion.PrevencionLavado;
 
 /// <summary>
 /// Comando idempotente para generar la emisión mensual del RESU o constancia <c>NO RESU</c>,
-/// o reemplazar una emisión anterior (<c>CU-D11.4</c>, <c>SCRUM-79</c>).
+/// o reemplazar una emisión anterior.
 /// </summary>
 public sealed record GenerarResuComando(
     Guid ComandoId,
@@ -25,7 +25,7 @@ public sealed record GenerarResuComando(
 
 /// <summary>
 /// Comando idempotente para registrar la subida manual del RESU / constancia <c>NO RESU</c>
-/// al portal de la UAFE y su acuse de recibo o rechazo (<c>CU-D11.4</c>, <c>SCRUM-79</c>, <c>DEC-43</c>).
+/// al portal de la UAFE y su acuse de recibo o rechazo.
 /// </summary>
 public sealed record RegistrarEnvioResuComando(
     Guid ComandoId,
@@ -35,7 +35,7 @@ public sealed record RegistrarEnvioResuComando(
     bool Rechazado = false,
     Guid? AcuseArchivoId = null);
 
-/// <summary>Consulta de solo lectura para listar emisiones RESU / NO RESU bajo reserva legal (<c>CA-11</c>, <c>DEC-103</c>).</summary>
+/// <summary>Consulta de solo lectura para listar emisiones RESU NO RESU bajo reserva legal.</summary>
 public sealed record ConsultarReportesResuConsulta(
     string? Estado = null,
     int Limite = 200);
@@ -48,7 +48,7 @@ public sealed record LineaResuDto(
     long ValorCentavos,
     long UmbralAplicadoCentavos);
 
-/// <summary>Resultado confirmado de generar un RESU/NO RESU o registrar su envío manual (<c>SCRUM-79</c>).</summary>
+/// <summary>Resultado confirmado de generar un RESU/NO RESU o registrar su envío manual.</summary>
 public sealed record ReporteResuDto(
     Guid ReporteEmitidoId,
     Guid PeriodoContableId,
@@ -76,7 +76,7 @@ public sealed record ReporteResuDto(
     IReadOnlyList<LineaResuDto> Lineas,
     string Huella);
 
-/// <summary>Resumen de solo lectura de una emisión RESU / NO RESU para el oficial o auditor (<c>CA-11</c>).</summary>
+/// <summary>Resumen de solo lectura de una emisión RESU NO RESU para el oficial o auditor.</summary>
 public sealed record ReporteResuResumenDto(
     Guid ReporteEmitidoId,
     Guid PeriodoContableId,
@@ -91,10 +91,10 @@ public sealed record ReporteResuResumenDto(
     string ModoEnvio);
 
 /// <summary>
-/// Caso de uso <c>CU-D11.4 Generar RESU y registrar su envío manual</c> (<c>SD-D11.4</c>, <c>SCRUM-79</c>):
+/// Caso de uso Generar RESU y registrar su envío manual:
 /// acumula operaciones vigentes por socio en <c>DIAS_ACUMULADO_UMBRAL</c> frente a <c>UMBRAL_RESU</c>,
 /// genera la emisión RESU o la constancia <c>NO RESU</c>, calcula plazos parametrizados con días hábiles
-/// y registra el envío manual y acuse/rechazo sin conexión a la UAFE (<c>DEC-43</c>, <c>DEC-92</c>, <c>DEC-103</c>).
+/// y registra el envío manual y acuse/rechazo sin conexión a la UAFE.
 /// </summary>
 public sealed class ServicioGenerarResuYRegistrarSuEnvioManual(
     EjecutorComandoIdempotente ejecutor,
@@ -126,7 +126,7 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManual(
 
     private const string TablaReporteEmitido = "rep_reporte_emitido";
 
-    /// <summary>Genera el RESU o constancia NO RESU de un mes cerrado, o reemplaza una emisión anterior (CA-1..CA-5).</summary>
+    /// <summary>Genera el RESU o constancia NO RESU de un mes cerrado, o reemplaza una emisión anterior.</summary>
     public Task<Resultado<ReporteResuDto>> GenerarResu(
         GenerarResuComando comando,
         CancellationToken ct = default)
@@ -148,7 +148,7 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManual(
             : ejecutor.EjecutarParaServicio(estrategia.Valor, ct);
     }
 
-    /// <summary>Registra la subida manual al portal UAFE y, si se provee, el acuse de recibo o rechazo (CA-1, CA-4, CA-6).</summary>
+    /// <summary>Registra la subida manual al portal UAFE y, si se provee, el acuse de recibo o rechazo.</summary>
     public Task<Resultado<ReporteResuDto>> RegistrarEnvioResu(
         RegistrarEnvioResuComando comando,
         CancellationToken ct = default)
@@ -170,7 +170,7 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManual(
             : ejecutor.EjecutarParaServicio(estrategia.Valor, ct);
     }
 
-    /// <summary>Consulta de solo lectura de emisiones RESU/NO RESU bajo reserva legal (CA-11, DEC-103).</summary>
+    /// <summary>Consulta de solo lectura de emisiones RESU/NO RESU bajo reserva legal.</summary>
     public async Task<Resultado<IReadOnlyList<ReporteResuResumenDto>>> ConsultarReportesResu(
         ConsultarReportesResuConsulta? consulta = null,
         CancellationToken ct = default)

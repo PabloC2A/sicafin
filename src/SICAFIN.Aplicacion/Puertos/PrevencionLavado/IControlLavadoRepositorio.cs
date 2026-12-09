@@ -21,8 +21,8 @@ public sealed record AcumuladoEfectivoPersona(
     Dinero AcumuladoMesEfectivo);
 
 /// <summary>
-/// Puerto de consultas de soporte para <c>SD-C2 Control de lavado en efectivo</c> dentro de
-/// transacciones <c>BEGIN IMMEDIATE</c> (<c>SCRUM-84</c>, <c>ADR-035</c>).
+/// Puerto de consultas de soporte para Control de lavado en efectivo dentro de
+/// transacciones <c>BEGIN IMMEDIATE</c>.
 /// </summary>
 public interface IControlLavadoRepositorio
 {

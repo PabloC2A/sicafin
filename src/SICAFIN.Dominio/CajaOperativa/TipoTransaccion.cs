@@ -22,7 +22,7 @@ public enum NaturalezaTransaccion
 
 /// <summary>
 /// Definición configurable de un tipo de transacción financiera y su regla de doble firma
-/// (<c>tes_tipo_transaccion</c>; <c>SCRUM-35</c> / <c>CU-D13.4</c>, <c>R-03</c>). El código y la
+/// (<c>tes_tipo_transaccion</c>; <c>R-03</c>). El código y la
 /// elegibilidad normativa pertenecen al catálogo cerrado (<c>Art. 316</c>) y no se modifican.
 /// </summary>
 public sealed class TipoTransaccion

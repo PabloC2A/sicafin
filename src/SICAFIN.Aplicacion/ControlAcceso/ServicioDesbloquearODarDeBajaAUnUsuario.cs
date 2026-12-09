@@ -13,15 +13,15 @@ using SICAFIN.Dominio.ControlAcceso;
 namespace SICAFIN.Aplicacion.ControlAcceso;
 
 /// <summary>
-/// Acción administrativa permitida en <c>CU-D13.9 Desbloquear o dar de baja a un usuario</c>
-/// (<c>SD-D13.9</c>, <c>ES-10</c>, <c>SCRUM-142</c>).
+/// Acción administrativa permitida en Desbloquear o dar de baja a un usuario
+///
 /// </summary>
 public enum AccionAccesoUsuario
 {
-    /// <summary>Restablece un usuario bloqueado a estado <c>ACTIVO</c> (<c>CA-1</c>).</summary>
+    /// <summary>Restablece un usuario bloqueado a estado <c>ACTIVO</c>.</summary>
     Desbloquear = 1,
 
-    /// <summary>Registra la baja definitiva de un usuario activo o bloqueado (<c>CA-1</c>, <c>CA-2</c>).</summary>
+    /// <summary>Registra la baja definitiva de un usuario activo o bloqueado.</summary>
     DarDeBaja = 2,
 }
 
@@ -31,10 +31,10 @@ public sealed record AutorizacionActorAcceso(
     IReadOnlySet<string> Roles,
     IReadOnlySet<string> Permisos);
 
-/// <summary>Puerto de persistencia específico para <c>CU-D13.9</c> dentro de <c>BEGIN IMMEDIATE</c>.</summary>
+/// <summary>Puerto de persistencia específico para dentro de <c>BEGIN IMMEDIATE</c>.</summary>
 public interface IUsuarioAccesoRepositorio
 {
-    /// <summary>Obtiene la fecha operativa abierta actual (<c>ADR-036</c>).</summary>
+    /// <summary>Obtiene la fecha operativa abierta actual.</summary>
     Task<DateOnly?> ObtenerFechaOperativaAbierta(ITransaccionUnidadDeTrabajo transaccion, CancellationToken ct = default);
 
     /// <summary>Consulta estado activo, roles y permisos vigentes del actor en <paramref name="fechaOperativa"/>.</summary>
@@ -83,7 +83,7 @@ public interface IUsuarioAccesoRepositorio
         DateOnly fechaCierre,
         CancellationToken ct = default);
 
-    /// <summary>Cierra todas las sesiones exitosas abiertas del usuario al desbloquearlo o darlo de baja (ASVS 5.0 V7.4.2 / ADR-032).</summary>
+    /// <summary>Cierra todas las sesiones exitosas abiertas del usuario al desbloquearlo o darlo de baja (ASVS 5.0 V7.4.2).</summary>
     Task<int> CerrarSesionesActivas(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid usuarioId,
@@ -97,7 +97,7 @@ public interface IUsuarioAccesoRepositorio
         CancellationToken ct = default);
 }
 
-/// <summary>Comando para desbloquear o dar de baja a un usuario sin aceptar ni exponer contraseñas (<c>SCRUM-142</c>).</summary>
+/// <summary>Comando para desbloquear o dar de baja a un usuario sin aceptar ni exponer contraseñas.</summary>
 public sealed record GestionarAccesoUsuarioComando(
     Guid ComandoId,
     Guid UsuarioId,
@@ -105,7 +105,7 @@ public sealed record GestionarAccesoUsuarioComando(
     DateOnly? FechaBaja = null);
 
 /// <summary>
-/// Proyección libre de dominio del resultado de <c>CU-D13.9</c> (ADR-034).
+/// Proyección del resultado del cambio de estado de usuario.
 /// Por decisión de alcance del PO, el cambio obligatorio de clave en el siguiente ingreso
 /// (Issue #60: columna <c>debe_cambiar_clave</c> y RPC <c>CambiarClave</c>) queda diferido a V2
 /// sin alterar <c>database/**</c> en V1; <see cref="RequiereCambioClave"/> retorna <c>false</c>
@@ -125,7 +125,7 @@ public sealed record AccesoUsuarioGestionadoDto(
     string HuellaComando);
 
 /// <summary>
-/// Caso de uso <c>CU-D13.9 Desbloquear o dar de baja a un usuario</c> (<c>SD-D13.9</c>, <c>ES-10</c>, <c>SCRUM-142</c>):
+/// Caso de uso Desbloquear o dar de baja a un usuario:
 /// restablece a <c>ACTIVO</c> usuarios bloqueados reiniciando el contador de fallos y revocando sus sesiones activas
 /// para exigir nueva autenticación (el cambio obligatorio de clave en el siguiente ingreso —Issue #60— fue diferido a V2
 /// por decisión del PO sin alterar <c>database/**</c> en V1), o registra la baja definitiva cerrando roles vigentes,
@@ -152,7 +152,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuario(
     private readonly TimeProvider _reloj =
         reloj ?? throw new ArgumentNullException(nameof(reloj));
 
-    /// <summary>Ejecuta <c>CU-D13.9</c> bajo <c>BEGIN IMMEDIATE</c> con autorización viva, idempotencia y bitácora.</summary>
+    /// <summary>Ejecuta bajo <c>BEGIN IMMEDIATE</c> con autorización viva, idempotencia y bitácora.</summary>
     public async Task<Resultado<AccesoUsuarioGestionadoDto>> GestionarAcceso(
         GestionarAccesoUsuarioComando comando,
         CancellationToken ct = default)
@@ -259,7 +259,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuario(
         }
     }
 
-    /// <summary>Proyecta <see cref="GestionarAcceso"/> sin tipos de dominio para el adaptador gRPC (<c>ADR-034</c>).</summary>
+    /// <summary>Proyecta <see cref="GestionarAcceso"/> sin tipos de dominio para el adaptador gRPC.</summary>
     public async Task<RespuestaAplicacion<AccesoUsuarioGestionadoDto>> GestionarAccesoParaServicio(
         GestionarAccesoUsuarioComando comando,
         CancellationToken ct = default) =>

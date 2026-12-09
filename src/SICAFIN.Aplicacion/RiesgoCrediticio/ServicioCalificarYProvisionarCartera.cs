@@ -13,7 +13,7 @@ using SICAFIN.Dominio.RiesgoCrediticio;
 
 namespace SICAFIN.Aplicacion.RiesgoCrediticio;
 
-/// <summary>Comando idempotente para calificar y provisionar cartera al corte (<c>SCRUM-97 / CU-D7.1</c>).</summary>
+/// <summary>Comando idempotente para calificar y provisionar cartera al corte.</summary>
 public sealed record CalificarCarteraComando(
     Guid ComandoId,
     DateOnly FechaCorte,
@@ -46,7 +46,7 @@ public sealed record CalificacionCarteraDto(
     string Huella);
 
 /// <summary>
-/// Caso de uso <c>CU-D7.1 Calificar y provisionar cartera</c> (<c>SCRUM-97</c>, <c>N-02</c>):
+/// Caso de uso Calificar y provisionar cartera (<c>N-02</c>):
 /// aplica a cada crédito vigente la matriz versionada de su segmento, congela <c>cre_corte_credito</c>
 /// y contabiliza la provisión cuando la política cuenta con resolución aprobatoria del órgano directivo.
 /// </summary>

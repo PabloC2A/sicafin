@@ -9,7 +9,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 
-/// <summary>Repositorio Dapper sobre <c>con_presupuesto</c> y <c>v_con_presupuesto_real</c> (<c>SCRUM-126</c>).</summary>
+/// <summary>Repositorio Dapper sobre <c>con_presupuesto</c> y <c>v_con_presupuesto_real</c>.</summary>
 public sealed class PresupuestoRepositorio : IPresupuestoRepositorio
 {
     /// <summary>Inicializa el repositorio registrando los manejadores SQLite.</summary>

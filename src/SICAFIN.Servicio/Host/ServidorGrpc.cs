@@ -14,11 +14,11 @@ namespace SICAFIN.Servicio.Host;
 /// <summary>
 /// Configuración del host Kestrel/gRPC sobre HTTP/2 y TLS con límites de mensaje &gt;= 32 MB,
 /// limitación de tasa (<c>Microsoft.AspNetCore.RateLimiting</c>) y registro de eventos de Windows
-/// (U-01 CA-7, CA-14, ADR-032).
+///
 /// </summary>
 public static partial class ServidorGrpc
 {
-    /// <summary>Puerto TLS predeterminado para comunicación LAN de ventanilla (ADR-032).</summary>
+    /// <summary>Puerto TLS predeterminado para comunicación LAN de ventanilla.</summary>
     public const int PuertoPredeterminado = 5443;
 
     /// <summary>Límite explícito de tamaño de mensajes gRPC (32 MB).</summary>
@@ -146,7 +146,7 @@ public static partial class ServidorGrpc
 
     /// <summary>
     /// Verifica que el certificado TLS contenga al menos un nombre DNS y una dirección IP en su
-    /// extensión Subject Alternative Name (SAN) conforme a ADR-032.
+    /// extensión Subject Alternative Name (SAN).
     /// </summary>
     public static bool TieneSanDnsEIpLan(X509Certificate2 certificado)
     {
@@ -208,7 +208,7 @@ public static partial class ServidorGrpc
             if (!string.IsNullOrWhiteSpace(builder.Configuration["Datos:RutaBase"]))
             {
                 throw new InvalidOperationException(
-                    "SICAFIN.Servicio exige un certificado TLS configurado en Servidor:Certificado (Ruta o HuellaAlmacen) cuando Datos:RutaBase está configurado (ADR-032).");
+                    "SICAFIN.Servicio exige un certificado TLS configurado en Servidor:Certificado (Ruta o HuellaAlmacen) cuando Datos:RutaBase está configurado.");
             }
 
             return null;
@@ -221,7 +221,7 @@ public static partial class ServidorGrpc
             if (!TieneSanDnsEIpLan(certificado))
             {
                 throw new InvalidOperationException(
-                    "El certificado TLS del servicio debe incluir SAN con nombre DNS y dirección IP de la LAN (ADR-032).");
+                    "El certificado TLS del servicio debe incluir SAN con nombre DNS y dirección IP de la LAN.");
             }
 
             builder.Services.AddSingleton(_ => certificados);
@@ -252,7 +252,7 @@ public static partial class ServidorGrpc
         if (configuracion.GetSection("Kestrel:Certificates").GetChildren().Any())
         {
             throw new InvalidOperationException(
-                "No se permite configurar Kestrel:Certificates porque omite la validación SAN y expone contraseñas; utilice Servidor:Certificado (ADR-032).");
+                "No se permite configurar Kestrel:Certificates porque omite la validación SAN y expone contraseñas; utilice Servidor:Certificado.");
         }
 
         foreach (var punto in configuracion.GetSection("Kestrel:Endpoints").GetChildren())
@@ -261,7 +261,7 @@ public static partial class ServidorGrpc
             if (seccionCert.GetChildren().Any() || !string.IsNullOrWhiteSpace(seccionCert.Value))
             {
                 throw new InvalidOperationException(
-                    $"No se permite configurar Kestrel:Endpoints:{punto.Key}:Certificate porque omite la validación SAN y expone contraseñas; utilice Servidor:Certificado (ADR-032).");
+                    $"No se permite configurar Kestrel:Endpoints:{punto.Key}:Certificate porque omite la validación SAN y expone contraseñas; utilice Servidor:Certificado.");
             }
         }
     }
@@ -355,7 +355,7 @@ public static partial class ServidorGrpc
 
     /// <summary>
     /// Devuelve solo los certificados intermedios que acompañan a la hoja. Las raíces autofirmadas no se
-    /// envían: la estación confía en su propia copia de la CA interna (ADR-032) y, en Windows, .NET guarda
+    /// envían: la estación confía en su propia copia de la CA interna y, en Windows,.NET guarda
     /// de forma permanente en el almacén del equipo las que recibe y no puede encadenar. Los intermedios sí
     /// se envían porque la estación los necesita, aunque .NET también pueda guardarlos en ese almacén.
     /// </summary>
@@ -412,7 +412,7 @@ public static partial class ServidorGrpc
             if (tieneBase)
             {
                 throw new InvalidOperationException(
-                    "No se permite Servidor:Certificado:ProteccionContrasenia=Ninguna cuando Datos:RutaBase está configurado; proteja la contraseña con DPAPI o utilice el almacén de certificados (ADR-032).");
+                    "No se permite Servidor:Certificado:ProteccionContrasenia=Ninguna cuando Datos:RutaBase está configurado; proteja la contraseña con DPAPI o utilice el almacén de certificados.");
             }
 
             return configurada;
@@ -474,7 +474,7 @@ public static partial class ServidorGrpc
         }
     }
 
-    [LoggerMessage(EventId = 1002, Level = LogLevel.Warning, Message = "El certificado TLS del servicio vence en {DiasRestantes} días ({FechaVencimientoUtc:O}); renuévelo antes de su expiración (ADR-032).")]
+    [LoggerMessage(EventId = 1002, Level = LogLevel.Warning, Message = "El certificado TLS del servicio vence en {DiasRestantes} días ({FechaVencimientoUtc:O}); renuévelo antes de su expiración.")]
     private static partial void LogCertificadoPorVencer(ILogger logger, int diasRestantes, DateTimeOffset fechaVencimientoUtc);
 }
 

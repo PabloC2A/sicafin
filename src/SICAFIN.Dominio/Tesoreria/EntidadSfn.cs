@@ -6,7 +6,7 @@ namespace SICAFIN.Dominio.Tesoreria;
 
 /// <summary>
 /// Entidad del Sistema Financiero Nacional donde la caja mantiene cuentas o inversiones
-/// (<c>tes_entidad_sfn</c>; <c>SCRUM-98</c> / <c>CU-D9.1</c>).
+/// (<c>tes_entidad_sfn</c>).
 /// </summary>
 public sealed class EntidadSfn
 {
@@ -84,7 +84,7 @@ public sealed class EntidadSfn
         string codigoEntidad) =>
         new(entidadSfnId, personaId, tipo, codigoEntidad);
 
-    /// <summary>Actualiza el tipo o el código oficial de la entidad financiera (<c>CA-3</c>).</summary>
+    /// <summary>Actualiza el tipo o el código oficial de la entidad financiera.</summary>
     public Resultado<EntidadSfn> Actualizar(string? tipo, string? codigoEntidad)
     {
         var tipoNormalizado = string.IsNullOrWhiteSpace(tipo)

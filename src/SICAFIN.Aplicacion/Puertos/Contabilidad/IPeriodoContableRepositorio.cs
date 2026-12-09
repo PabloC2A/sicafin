@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 
-/// <summary>Puerto de persistencia para periodos contables mensuales (<c>con_periodo_contable</c>, <c>SCRUM-57</c>).</summary>
+/// <summary>Puerto de persistencia para periodos contables mensuales (<c>con_periodo_contable</c>).</summary>
 public interface IPeriodoContableRepositorio
 {
     /// <summary>Obtiene un periodo contable por su identificador.</summary>
@@ -18,7 +18,7 @@ public interface IPeriodoContableRepositorio
         int mes,
         CancellationToken ct = default);
 
-    /// <summary>Lista todos los periodos contables de un ejercicio ordenados por mes (<c>SCRUM-114</c>).</summary>
+    /// <summary>Lista todos los periodos contables de un ejercicio ordenados por mes.</summary>
     Task<IReadOnlyList<PeriodoContable>> ListarPorEjercicio(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid ejercicioId,

@@ -5,8 +5,8 @@ namespace SICAFIN.Dominio.PrevencionLavado;
 
 /// <summary>
 /// Oficial de cumplimiento titular o temporal de la caja (<c>pla_oficial_cumplimiento</c>;
-/// <c>SCRUM-106 / CU-D4.1</c> Flujo 3a, <c>SEPS-2025-0174</c> Arts. 20, 21, 24, 25, 26 y 32,
-/// <c>JPRF-T-2025-0158</c> Art. 27, <c>DEC-87</c>, <c>DEC-90</c>, <c>DEC-93</c>).
+/// Flujo 3a, <c>SEPS-2025-0174</c> Arts. 20, 21, 24, 25, 26 y 32,
+/// <c>JPRF-T-2025-0158</c> Art. 27).
 /// </summary>
 public sealed class OficialCumplimiento
 {
@@ -305,7 +305,7 @@ public sealed class OficialCumplimiento
 
     /// <summary>
     /// Registra el plan anual de prevención de lavado de activos del año indicado
-    /// (<c>SCRUM-112 / CU-D11.5</c>).
+    ///
     /// </summary>
     public Resultado<PlanAnualPla> PlanificarAnio(
         Guid planPlaId,
@@ -325,7 +325,7 @@ public sealed class OficialCumplimiento
 
     /// <summary>
     /// Registra una capacitación en prevención y su lista de asistentes bajo un plan anual
-    /// (<c>SCRUM-112 / CU-D11.5</c>, <c>DEC-94</c>).
+    ///
     /// </summary>
     public Resultado<CapacitacionPla> Capacitar(
         PlanAnualPla plan,

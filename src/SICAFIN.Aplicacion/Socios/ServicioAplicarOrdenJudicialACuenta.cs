@@ -18,7 +18,7 @@ using SICAFIN.Dominio.GestionDocumental;
 
 namespace SICAFIN.Aplicacion.Socios;
 
-/// <summary>Oficio digital adjunto con verificación SHA-256 para respaldar una orden judicial o UAFE (<c>cmp_archivo_digital</c>; <c>SCRUM-144</c>).</summary>
+/// <summary>Oficio digital adjunto con verificación SHA-256 para respaldar una orden judicial o UAFE (<c>cmp_archivo_digital</c>).</summary>
 public sealed record OficioDigitalEntrada(
     string NombreArchivo,
     string Clasificacion,
@@ -29,7 +29,7 @@ public sealed record OficioDigitalEntrada(
     DateOnly? ConservarHasta = null,
     string? TipoDocumental = null);
 
-/// <summary>Comando idempotente para aplicar una orden judicial o de la UAFE sobre una cuenta de ahorro (<c>CU-D3.8 / SCRUM-144</c>).</summary>
+/// <summary>Comando idempotente para aplicar una orden judicial o de la UAFE sobre una cuenta de ahorro.</summary>
 public sealed record AplicarOrdenJudicialComando(
     Guid ComandoId,
     Guid? CuentaAhorroId = null,
@@ -41,14 +41,14 @@ public sealed record AplicarOrdenJudicialComando(
     DateTimeOffset? OrdenRecibidaEnUtc = null,
     OficioDigitalEntrada? OficioDigital = null);
 
-/// <summary>Comando idempotente para levantar una retención o inmovilización judicial/UAFE con orden escrita (<c>CA-2</c>, <c>CA-7</c>).</summary>
+/// <summary>Comando idempotente para levantar una retención o inmovilización judicial/UAFE con orden escrita.</summary>
 public sealed record LevantarOrdenJudicialComando(
     Guid ComandoId,
     Guid BloqueoId,
     string LevantamientoNumero,
     OficioDigitalEntrada? OficioDigital = null);
 
-/// <summary>Comando idempotente para ratificar o modificar una retención <c>RETENCION_PLA</c> de la UAFE mediante orden judicial (<c>CA-8</c>).</summary>
+/// <summary>Comando idempotente para ratificar o modificar una retención <c>RETENCION_PLA</c> de la UAFE mediante orden judicial.</summary>
 public sealed record RatificarOrdenUafeComando(
     Guid ComandoId,
     Guid BloqueoId,
@@ -56,7 +56,7 @@ public sealed record RatificarOrdenUafeComando(
     long? NuevoMontoCentavos = null,
     OficioDigitalEntrada? OficioDigital = null);
 
-/// <summary>Comando idempotente para ejecutar el traslado contabilizado de fondos retenidos a la cuenta única del BCE (<c>CA-9</c>).</summary>
+/// <summary>Comando idempotente para ejecutar el traslado contabilizado de fondos retenidos a la cuenta única del BCE.</summary>
 public sealed record TrasladarFondosOrdenJudicialComando(
     Guid ComandoId,
     Guid BloqueoId,
@@ -64,7 +64,7 @@ public sealed record TrasladarFondosOrdenJudicialComando(
     long? MontoCentavos = null,
     OficioDigitalEntrada? OficioDigital = null);
 
-/// <summary>Consulta de bloqueos y medidas vigentes o históricas sobre una cuenta de ahorro (<c>CA-7</c>).</summary>
+/// <summary>Consulta de bloqueos y medidas vigentes o históricas sobre una cuenta de ahorro.</summary>
 public sealed record ConsultarBloqueosCuentaConsulta(
     Guid? CuentaAhorroId = null,
     string? NumeroCuenta = null);
@@ -100,7 +100,7 @@ public sealed record BloqueoAhorroDto(
     string? HuellaOficioSha256,
     string HuellaSolicitud);
 
-/// <summary>Proyección DTO del traslado contabilizado a la cuenta única del BCE (<c>CA-9</c>). Libre de tipos de <c>SICAFIN.Dominio</c>.</summary>
+/// <summary>Proyección DTO del traslado contabilizado a la cuenta única del BCE. Libre de tipos de <c>SICAFIN.Dominio</c>.</summary>
 public sealed record TrasladoFondosJudicialDto(
     Guid BloqueoId,
     Guid CuentaAhorroId,
@@ -125,7 +125,7 @@ public sealed record TrasladoFondosJudicialDto(
     string? HuellaOficioSha256,
     string HuellaSolicitud);
 
-/// <summary>Resultado de consulta de medidas sobre una cuenta de ahorro (<c>CA-7</c>). Libre de tipos de <c>SICAFIN.Dominio</c>.</summary>
+/// <summary>Resultado de consulta de medidas sobre una cuenta de ahorro. Libre de tipos de <c>SICAFIN.Dominio</c>.</summary>
 public sealed record BloqueosCuentaConsultaDto(
     Guid CuentaAhorroId,
     string NumeroCuenta,
@@ -136,16 +136,16 @@ public sealed record BloqueosCuentaConsultaDto(
     IReadOnlyList<BloqueoAhorroDto> Bloqueos);
 
 /// <summary>
-/// Caso de uso <c>CU-D3.8 Aplicar orden judicial a una cuenta</c> (<c>SD-D3.8</c>, <c>SCRUM-144</c>):
+/// Caso de uso Aplicar orden judicial a una cuenta:
 /// registra retenciones judiciales (<c>JUDICIAL</c>), inmovilizaciones de cuenta (<c>BLOQUEADA</c>) y
 /// retenciones ordenadas por la UAFE (<c>RETENCION_PLA</c>, Ley de Lavado Art. 17.3), limita al saldo
-/// disponible informando al representante legal (CA-3), evalúa vencimientos de 72 horas y 8 días (CA-6, CA-7),
-/// permite ratificación o modificación judicial (CA-8), levanta medidas con respaldo (CA-2) y ejecuta
-/// el traslado contabilizado a la cuenta única del BCE en 5 días término (CA-9, SD-C1).
+/// disponible informando al representante legal, evalúa vencimientos de 72 horas y 8 días,
+/// permite ratificación o modificación judicial, levanta medidas con respaldo y ejecuta
+/// el traslado contabilizado a la cuenta única del BCE en 5 días término.
 /// </summary>
 public sealed class ServicioAplicarOrdenJudicialACuenta
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> (<c>SCRUM-144</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c>.</summary>
     public const string PermisoAplicarOrdenJudicial = "d3.aplicar_orden_judicial_a_una_cuenta";
 
     /// <summary>Código del parámetro normativo para el plazo de ejecución de inmovilización UAFE en horas.</summary>
@@ -185,7 +185,7 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
     private readonly ITraductorErrores _traductorErrores;
     private readonly TimeProvider _reloj;
 
-    /// <summary>Inicializa el servicio transaccional para aplicar órdenes judiciales y de la UAFE (<c>CU-D3.8</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional para aplicar órdenes judiciales y de la UAFE.</summary>
     public ServicioAplicarOrdenJudicialACuenta(
         EjecutorComandoIdempotente ejecutor,
         IUnidadDeTrabajo unidadDeTrabajo,
@@ -360,7 +360,7 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
         CancellationToken ct = default) =>
         ConvertirAResultado(await RatificarOrdenParaServicio(comando, ct).ConfigureAwait(false));
 
-    /// <summary>Traslada los fondos retenidos a la cuenta única del BCE mediante <c>SD-C1</c> devolviendo <see cref="RespuestaAplicacion{T}"/>.</summary>
+    /// <summary>Traslada los fondos retenidos a la cuenta única del BCE mediante devolviendo <see cref="RespuestaAplicacion{T}"/>.</summary>
     public async Task<RespuestaAplicacion<TrasladoFondosJudicialDto>> TrasladarFondosParaServicio(
         TrasladarFondosOrdenJudicialComando comando,
         CancellationToken ct = default)
@@ -403,7 +403,7 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
         CancellationToken ct = default) =>
         ConvertirAResultado(await TrasladarFondosParaServicio(comando, ct).ConfigureAwait(false));
 
-    /// <summary>Consulta las medidas de una cuenta y evalúa vencimientos de retenciones UAFE sin ratificación (<c>CA-7</c>).</summary>
+    /// <summary>Consulta las medidas de una cuenta y evalúa vencimientos de retenciones UAFE sin ratificación.</summary>
     public async Task<RespuestaAplicacion<BloqueosCuentaConsultaDto>> ConsultarBloqueosCuentaParaServicio(
         ConsultarBloqueosCuentaConsulta consulta,
         CancellationToken ct = default)

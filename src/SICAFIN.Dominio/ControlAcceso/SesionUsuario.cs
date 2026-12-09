@@ -19,7 +19,7 @@ public enum ResultadoSesion
 }
 
 /// <summary>
-/// Registro de sesión de usuario humana en bitácora y transporte gRPC (SCRUM-31 / CU-D13.1).
+/// Registro de sesión de usuario humana en bitácora y transporte gRPC.
 /// </summary>
 public sealed class SesionUsuario
 {
@@ -119,7 +119,7 @@ public sealed class SesionUsuario
             huellaToken);
     }
 
-    /// <summary>Crea un evento de intento fallido (<c>huella_token IS NULL</c>) para registro secuencial (CA-2).</summary>
+    /// <summary>Crea un evento de intento fallido (<c>huella_token IS NULL</c>) para registro secuencial.</summary>
     public static Resultado<SesionUsuario> CrearFallida(
         Guid sesionUsuarioId,
         Guid usuarioId,
@@ -128,7 +128,7 @@ public sealed class SesionUsuario
         string dispositivo) =>
         CrearSinToken(sesionUsuarioId, usuarioId, inicioUtc, ip, dispositivo, ResultadoSesion.Fallo);
 
-    /// <summary>Crea un evento de bloqueo de usuario (<c>huella_token IS NULL</c>) para registro secuencial (CA-2).</summary>
+    /// <summary>Crea un evento de bloqueo de usuario (<c>huella_token IS NULL</c>) para registro secuencial.</summary>
     public static Resultado<SesionUsuario> CrearBloqueo(
         Guid sesionUsuarioId,
         Guid usuarioId,

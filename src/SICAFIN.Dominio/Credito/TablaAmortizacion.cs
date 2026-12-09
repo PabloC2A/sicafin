@@ -5,7 +5,7 @@ using SICAFIN.Dominio.Productos;
 
 namespace SICAFIN.Dominio.Credito;
 
-/// <summary>Estados permitidos por <c>cre_cuota_credito.estado</c> (<c>ES-21</c>).</summary>
+/// <summary>Estados permitidos por <c>cre_cuota_credito.estado</c>.</summary>
 public enum EstadoCuotaCredito
 {
     Pendiente,
@@ -15,7 +15,7 @@ public enum EstadoCuotaCredito
 }
 
 /// <summary>
-/// Cuota individual de una tabla de amortización (<c>cre_cuota_credito</c>; <c>SCRUM-72 / CU-D5.5</c>).
+/// Cuota individual de una tabla de amortización (<c>cre_cuota_credito</c>).
 /// </summary>
 public sealed class CuotaCredito
 {
@@ -159,7 +159,7 @@ public sealed class CuotaCredito
 
 /// <summary>
 /// Estrategia de generación de tabla de amortización (<c>IMetodoAmortizacion.generarTabla</c>;
-/// <c>SCRUM-72 / CU-D5.5</c>). Solo se admiten los métodos <c>FRANCES</c> y <c>ALEMAN</c>.
+/// ). Solo se admiten los métodos <c>FRANCES</c> y <c>ALEMAN</c>.
 /// </summary>
 public interface IMetodoAmortizacion
 {
@@ -181,7 +181,7 @@ public interface IMetodoAmortizacion
         Dinero? retencionesIniciales = null);
 }
 
-/// <summary>Fábrica de estrategias de amortización (solo <c>FRANCES</c> y <c>ALEMAN</c>; <c>CA-4</c>).</summary>
+/// <summary>Fábrica de estrategias de amortización (solo <c>FRANCES</c> y <c>ALEMAN</c>).</summary>
 public static class FabricaMetodoAmortizacion
 {
     /// <summary>Obtiene la implementación de <see cref="IMetodoAmortizacion"/> para el método indicado.</summary>
@@ -214,7 +214,7 @@ public static class FabricaMetodoAmortizacion
     };
 }
 
-/// <summary>Método de amortización francés (cuota constante; <c>SCRUM-72 CA-3, CA-5, CA-6</c>).</summary>
+/// <summary>Método de amortización francés (cuota constante).</summary>
 public sealed class MetodoAmortizacionFrances : IMetodoAmortizacion
 {
     /// <inheritdoc />
@@ -242,7 +242,7 @@ public sealed class MetodoAmortizacionFrances : IMetodoAmortizacion
             retencionesIniciales);
 }
 
-/// <summary>Método de amortización alemán (capital constante e interés sobre saldos; <c>SCRUM-72 CA-4, CA-5, CA-6</c>).</summary>
+/// <summary>Método de amortización alemán (capital constante e interés sobre saldos).</summary>
 public sealed class MetodoAmortizacionAleman : IMetodoAmortizacion
 {
     /// <inheritdoc />
@@ -272,7 +272,7 @@ public sealed class MetodoAmortizacionAleman : IMetodoAmortizacion
 
 /// <summary>
 /// Tabla de amortización exacta en centavos (<see cref="Dinero"/>) y cálculo de tasa efectiva anual
-/// (TIE) mediante TIR anualizada sobre flujos netos entregados (<c>SCRUM-72 CA-3..CA-7, CA-11</c>).
+/// (TIE) mediante TIR anualizada sobre flujos netos entregados.
 /// </summary>
 public sealed class TablaAmortizacion
 {

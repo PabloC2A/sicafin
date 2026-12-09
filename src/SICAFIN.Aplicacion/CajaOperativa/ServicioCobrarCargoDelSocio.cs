@@ -19,13 +19,13 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.CajaOperativa;
 
-/// <summary>Consulta de cargos pendientes de un socio previa al cobro en caja (<c>CU-D1.5</c> pasos 1-2).</summary>
+/// <summary>Consulta de cargos pendientes de un socio previa al cobro en caja (pasos 1-2).</summary>
 public sealed record ConsultarCargosSocioConsulta(
     Guid? SocioId = null,
     string? NumeroSocio = null,
     string? Identificacion = null);
 
-/// <summary>Detalle de un cargo pendiente del socio expuesto sin tipos de dominio (<c>CU-D1.5</c>).</summary>
+/// <summary>Detalle de un cargo pendiente del socio expuesto sin tipos de dominio.</summary>
 public sealed record CargoPendienteSocioDto(
     Guid CargoSocioId,
     Guid ConceptoId,
@@ -39,7 +39,7 @@ public sealed record CargoPendienteSocioDto(
     string Estado,
     Guid? ResolucionId);
 
-/// <summary>Proyección del socio y sus cargos pendientes por cobrar (<c>CU-D1.5</c>).</summary>
+/// <summary>Proyección del socio y sus cargos pendientes por cobrar.</summary>
 public sealed record CargosSocioConsultaDto(
     Guid SocioId,
     Guid PersonaId,
@@ -49,7 +49,7 @@ public sealed record CargosSocioConsultaDto(
     string EstadoSocio,
     IReadOnlyList<CargoPendienteSocioDto> Cargos);
 
-/// <summary>Comando idempotente para cobrar total o parcialmente un cargo del socio (<c>CU-D1.5</c>, <c>SCRUM-56</c>).</summary>
+/// <summary>Comando idempotente para cobrar total o parcialmente un cargo del socio.</summary>
 public sealed record CobrarCargoDelSocioComando(
     Guid ComandoId,
     Guid CargoSocioId,
@@ -61,14 +61,14 @@ public sealed record CobrarCargoDelSocioComando(
     DatosFormularioLicitudEntrada? FormularioLicitud = null,
     string? CodigoTipoTransaccion = null);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante <c>SD-C4</c> (<c>SCRUM-56</c>).</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante.</summary>
 public sealed record ComprobanteCobroCargoDto(
     string NombreArchivo,
     string TipoContenido,
     byte[] Contenido,
     string HuellaSha256);
 
-/// <summary>Resultado confirmado del cobro de cargo al socio o solicitud pendiente de doble firma (<c>CU-D1.5</c>, <c>SCRUM-56</c>).</summary>
+/// <summary>Resultado confirmado del cobro de cargo al socio o solicitud pendiente de doble firma.</summary>
 public sealed record CobroCargoSocioDto(
     bool PendienteDobleFirma,
     Guid? SolicitudAprobacionId,
@@ -94,16 +94,16 @@ public sealed record CobroCargoSocioDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D1.5 Cobrar cargo del socio</c> (<c>SD-D1.5</c>, <c>SCRUM-56</c>):
+/// Caso de uso Cobrar cargo del socio:
 /// consulta cargos pendientes aprobados por resolución, exige turno <c>ABIERTO</c> del cajero (<c>R-01</c>),
-/// controla <c>EFECTIVO_MAXIMO</c> y <c>UMBRAL_LICITUD</c> desde <see cref="IParametrosVigentes"/> (<c>SD-C2</c>),
+/// controla <c>EFECTIVO_MAXIMO</c> y <c>UMBRAL_LICITUD</c> desde <see cref="IParametrosVigentes"/>,
 /// gestiona doble firma con intención inmutable (<c>R-03</c>), contabiliza atómicamente con <c>Contabilizar</c>
-/// (<c>SD-C1</c>), aplica el pago total o parcial sobre <c>per_cargo_socio</c> (<c>ES-20</c>), actualiza el turno
+/// aplica el pago total o parcial sobre <c>per_cargo_socio</c>, actualiza el turno
 /// y emite el comprobante PDF tras el <c>COMMIT</c>.
 /// </summary>
 public sealed class ServicioCobrarCargoDelSocio
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para cobrar cargos del socio (<c>SCRUM-56</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para cobrar cargos del socio.</summary>
     public const string PermisoCobrarCargo = "d1.cobrar_cargo_del_socio";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c> y <c>aud_solicitud_aprobacion</c>.</summary>
@@ -137,7 +137,7 @@ public sealed class ServicioCobrarCargoDelSocio
     private readonly TimeProvider _reloj;
     private readonly IExportadorReporte? _exportadorReporte;
 
-    /// <summary>Inicializa el servicio transaccional de cobro de cargos del socio en ventanilla (<c>CU-D1.5</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de cobro de cargos del socio en ventanilla.</summary>
     public ServicioCobrarCargoDelSocio(
         EjecutorComandoIdempotente ejecutor,
         IUnidadDeTrabajo unidadDeTrabajo,
@@ -183,7 +183,7 @@ public sealed class ServicioCobrarCargoDelSocio
         _exportadorReporte = exportadorReporte;
     }
 
-    /// <summary>Consulta los cargos pendientes aprobados por resolución de un socio (<c>CU-D1.5</c> pasos 1-2).</summary>
+    /// <summary>Consulta los cargos pendientes aprobados por resolución de un socio (pasos 1-2).</summary>
     public async Task<RespuestaAplicacion<CargosSocioConsultaDto>> ConsultarCargos(
         ConsultarCargosSocioConsulta consulta,
         CancellationToken ct = default)

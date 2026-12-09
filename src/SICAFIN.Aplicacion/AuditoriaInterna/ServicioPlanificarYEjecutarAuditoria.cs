@@ -14,7 +14,7 @@ using SICAFIN.Dominio.PrevencionLavado;
 
 namespace SICAFIN.Aplicacion.AuditoriaInterna;
 
-/// <summary>Comando idempotente para registrar un auditor nuevo o actualizar su calificación SEPS (<c>SCRUM-119 CA-2</c>).</summary>
+/// <summary>Comando idempotente para registrar un auditor nuevo o actualizar su calificación SEPS.</summary>
 public sealed record RegistrarOActualizarAuditorComando(
     Guid ComandoId,
     Guid PersonaId,
@@ -22,7 +22,7 @@ public sealed record RegistrarOActualizarAuditorComando(
     string RegistroCalificacionSeps,
     Guid? AuditorId = null);
 
-/// <summary>Resultado confirmado del registro o actualización de un auditor (<c>SCRUM-119 CA-2</c>).</summary>
+/// <summary>Resultado confirmado del registro o actualización de un auditor.</summary>
 public sealed record AuditorRegistradoDto(
     Guid AuditorId,
     Guid PersonaId,
@@ -31,7 +31,7 @@ public sealed record AuditorRegistradoDto(
     bool FueActualizado,
     string Huella);
 
-/// <summary>Comando idempotente para planificar y abrir una auditoría de período (<c>SCRUM-119 CA-1/CA-2/CA-3</c>).</summary>
+/// <summary>Comando idempotente para planificar y abrir una auditoría de período.</summary>
 public sealed record AbrirAuditoriaComando(
     Guid ComandoId,
     Guid? AuditorId,
@@ -49,7 +49,7 @@ public sealed record AbrirAuditoriaComando(
     int? VerificacionPlaAnio = null,
     string? VerificacionPlaConclusion = null);
 
-/// <summary>Resultado confirmado de abrir una auditoría y su plan/verificación PLA opcional (<c>SCRUM-119</c>).</summary>
+/// <summary>Resultado confirmado de abrir una auditoría y su plan/verificación PLA opcional.</summary>
 public sealed record AuditoriaAbiertaDto(
     Guid AuditoriaId,
     Guid AuditorId,
@@ -63,7 +63,7 @@ public sealed record AuditoriaAbiertaDto(
     string? VerificacionPlaConclusion,
     string Huella);
 
-/// <summary>Comando idempotente para registrar un hallazgo con su criterio normativo y evidencia (<c>SCRUM-119 CA-1</c>).</summary>
+/// <summary>Comando idempotente para registrar un hallazgo con su criterio normativo y evidencia.</summary>
 public sealed record RegistrarHallazgoComando(
     Guid ComandoId,
     Guid AuditoriaId,
@@ -75,7 +75,7 @@ public sealed record RegistrarHallazgoComando(
     string Recomendacion,
     Guid? EvidenciaArchivoId = null);
 
-/// <summary>Resultado confirmado del registro de un hallazgo y su evidencia (<c>SCRUM-119 CA-1</c>).</summary>
+/// <summary>Resultado confirmado del registro de un hallazgo y su evidencia.</summary>
 public sealed record HallazgoRegistradoDto(
     Guid HallazgoId,
     Guid AuditoriaId,
@@ -89,7 +89,7 @@ public sealed record HallazgoRegistradoDto(
     Guid? EvidenciaArchivoId,
     string Huella);
 
-/// <summary>Comando idempotente para emitir el informe final y opinión de una auditoría (<c>SCRUM-119</c>).</summary>
+/// <summary>Comando idempotente para emitir el informe final y opinión de una auditoría.</summary>
 public sealed record EmitirInformeAuditoriaComando(
     Guid ComandoId,
     Guid AuditoriaId,
@@ -97,7 +97,7 @@ public sealed record EmitirInformeAuditoriaComando(
     string Opinion,
     Guid? ArchivoInformeId = null);
 
-/// <summary>Resultado confirmado de la emisión del informe de auditoría (<c>SCRUM-119</c>).</summary>
+/// <summary>Resultado confirmado de la emisión del informe de auditoría.</summary>
 public sealed record InformeAuditoriaEmitidoDto(
     Guid AuditoriaId,
     DateOnly PeriodoDesde,
@@ -106,7 +106,7 @@ public sealed record InformeAuditoriaEmitidoDto(
     Guid? ArchivoInformeId,
     string Huella);
 
-/// <summary>Resumen de solo lectura de un hallazgo con sus evidencias (<c>SCRUM-119</c>).</summary>
+/// <summary>Resumen de solo lectura de un hallazgo con sus evidencias.</summary>
 public sealed record HallazgoDetalleDto(
     Guid HallazgoId,
     string Titulo,
@@ -117,7 +117,7 @@ public sealed record HallazgoDetalleDto(
     string Recomendacion,
     IReadOnlyList<EvidenciaDetalleDto> Evidencias);
 
-/// <summary>Resumen de solo lectura de una evidencia documental (<c>SCRUM-119</c>).</summary>
+/// <summary>Resumen de solo lectura de una evidencia documental.</summary>
 public sealed record EvidenciaDetalleDto(
     Guid EvidenciaId,
     Guid? ArchivoId);
@@ -141,10 +141,10 @@ public sealed record AuditoriaDetalleDto(
     IReadOnlyList<HallazgoDetalleDto> Hallazgos);
 
 /// <summary>
-/// Caso de uso <c>CU-D14.1 Planificar y ejecutar auditoría</c> (<c>SD-D14.1</c>, <c>SCRUM-119</c>):
+/// Caso de uso Planificar y ejecutar auditoría:
 /// registra o actualiza auditores calificados, crea planes de trabajo, abre auditorías (incluyendo
 /// verificación independiente PLA), registra hallazgos con evidencias y emite el informe final,
-/// preservando la independencia estricta del auditor (<c>DEC-89</c>, <c>DEC-103</c>, <c>SEPS-2025-0148</c>).
+/// preservando la independencia estricta del auditor (<c>SEPS-2025-0148</c>).
 /// </summary>
 public sealed class ServicioPlanificarYEjecutarAuditoria(
     EjecutorComandoIdempotente ejecutor,
@@ -177,7 +177,7 @@ public sealed class ServicioPlanificarYEjecutarAuditoria(
     private const string TablaAuditoria = "aud_auditoria";
     private const string TablaHallazgo = "aud_hallazgo";
 
-    /// <summary>Registra un auditor nuevo o actualiza su calificación SEPS (flujo 1a, <c>CA-2</c>).</summary>
+    /// <summary>Registra un auditor nuevo o actualiza su calificación SEPS (flujo 1a).</summary>
     public Task<Resultado<AuditorRegistradoDto>> RegistrarOActualizarAuditor(
         RegistrarOActualizarAuditorComando comando,
         CancellationToken ct = default)
@@ -199,7 +199,7 @@ public sealed class ServicioPlanificarYEjecutarAuditoria(
             : ejecutor.EjecutarParaServicio(estrategia.Valor, ct);
     }
 
-    /// <summary>Planifica el trabajo de control y abre la auditoría del período (<c>CA-1</c>, <c>CA-2</c>, <c>CA-3</c>).</summary>
+    /// <summary>Planifica el trabajo de control y abre la auditoría del período.</summary>
     public Task<Resultado<AuditoriaAbiertaDto>> AbrirAuditoria(
         AbrirAuditoriaComando comando,
         CancellationToken ct = default)
@@ -221,7 +221,7 @@ public sealed class ServicioPlanificarYEjecutarAuditoria(
             : ejecutor.EjecutarParaServicio(estrategia.Valor, ct);
     }
 
-    /// <summary>Registra un hallazgo con su criterio normativo y evidencia asociada (<c>CA-1</c>).</summary>
+    /// <summary>Registra un hallazgo con su criterio normativo y evidencia asociada.</summary>
     public Task<Resultado<HallazgoRegistradoDto>> RegistrarHallazgo(
         RegistrarHallazgoComando comando,
         CancellationToken ct = default)

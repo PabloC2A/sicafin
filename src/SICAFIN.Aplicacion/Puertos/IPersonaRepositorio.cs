@@ -5,7 +5,7 @@ namespace SICAFIN.Aplicacion.Puertos.Socios;
 /// <summary>
 /// Puerto de lectura y escritura de agregado para la raíz <see cref="Persona"/>
 /// (<c>per_persona</c>, <c>per_persona_direccion</c>, <c>per_persona_contacto</c>,
-/// <c>per_persona_relacion</c>; SCRUM-39, SCRUM-40, ADR-035).
+/// <c>per_persona_relacion</c>).
 /// </summary>
 public interface IPersonaRepositorio
 {

@@ -45,7 +45,7 @@ public sealed class ServicioRecuperarCreditoCastigado(
 {
     public const string RolContador = "CONTADOR";
     public const string PermisoRecuperarCastigo = "d7.castigar_credito";
-    public const string OperacionRecuperarCastigo = "D7.RecuperarCreditoCastigado";
+    public const string OperacionRecuperarCastigo = "RiesgoCrediticio.RecuperarCreditoCastigado";
 
     private const string TablaCastigo = "cre_castigo_credito";
     private const string CodigoCuentaEfectivo = "110105";
@@ -107,7 +107,7 @@ public sealed class ServicioRecuperarCreditoCastigado(
         {
             return Error.Funcional(
                 "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso d7.castigar_credito para recuperar cartera castigada.");
+                "Se requieren el rol Contador y el permiso habilitado para recuperar cartera castigada.");
         }
 
         return Resultado.Exito();

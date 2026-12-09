@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.PrevencionLavado;
 
 /// <summary>
 /// Puerto de persistencia de formularios de licitud de fondos en <c>pla_formulario_licitud</c>
-/// (<c>SCRUM-84</c>, <c>ADR-035</c>).
+///
 /// </summary>
 public interface IFormularioLicitudRepositorio
 {

@@ -22,7 +22,7 @@ public enum TipoReporteEmitido
 }
 
 /// <summary>
-/// Los cinco estados financieros NIIF/SEPS válidos en V1 (<c>rep_reporte_emitido.tipo_estado</c>, <c>SCRUM-93</c>).
+/// Los cinco estados financieros NIIF/SEPS válidos en V1 (<c>rep_reporte_emitido.tipo_estado</c>).
 /// Excluye explícitamente <c>BALANCE_SOCIAL</c> y <c>APORTES</c>.
 /// </summary>
 public enum TipoEstadoFinanciero
@@ -34,7 +34,7 @@ public enum TipoEstadoFinanciero
     Notas,
 }
 
-/// <summary>Máquina de estados del reporte emitido (<c>ES-09</c>, <c>rep_reporte_emitido.estado</c>).</summary>
+/// <summary>Máquina de estados del reporte emitido (<c>rep_reporte_emitido.estado</c>).</summary>
 public enum EstadoReporteEmitido
 {
     Generado,
@@ -186,7 +186,7 @@ public sealed record LineaReporteEmitido(
 
 /// <summary>
 /// Raíz de agregado de emisión de estado financiero NIIF/SEPS o estructura regulatoria
-/// (<c>rep_reporte_emitido</c>, <c>ES-09</c>, <c>SCRUM-93</c>, <c>SCRUM-92</c>).
+/// (<c>rep_reporte_emitido</c>).
 /// </summary>
 public sealed class ReporteEmitido
 {
@@ -536,8 +536,8 @@ public sealed class ReporteEmitido
     }
 
     /// <summary>
-    /// Registra los firmantes manuales del estado financiero (<c>VALIDADO -> FIRMADO</c>, <c>E-REP-003</c>, <c>E-REP-005</c>, <c>DEC-54</c>).
-    /// Nunca aprueba el estado financiero: la aprobación corresponde al órgano de gobierno en <c>CU-D8.5</c>.
+    /// Registra los firmantes manuales del estado financiero (<c>VALIDADO -> FIRMADO</c>, <c>E-REP-003</c>, <c>E-REP-005</c>).
+    /// Nunca aprueba el estado financiero: la aprobación corresponde al órgano de gobierno en el cierre anual.
     /// </summary>
     public Resultado Firmar(
         Guid contadorUsuarioId,
@@ -573,7 +573,7 @@ public sealed class ReporteEmitido
         return Resultado.Exito();
     }
 
-    /// <summary>Registra el envío manual al portal del ente (<c>VALIDADO -> ENVIADO</c>, <c>E-REP-007</c>, <c>DEC-43</c>).</summary>
+    /// <summary>Registra el envío manual al portal del ente (<c>VALIDADO -> ENVIADO</c>, <c>E-REP-007</c>).</summary>
     public Resultado RegistrarEnvio(DateTimeOffset enviadoUtc, bool estructuraRequeridaAceptada)
     {
         if (Estado != EstadoReporteEmitido.Validado)

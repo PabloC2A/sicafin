@@ -1,13 +1,13 @@
 ﻿namespace SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 
-/// <summary>Cuenta de ahorro activa con tasa vigente para devengamiento diario (<c>SCRUM-59</c>).</summary>
+/// <summary>Cuenta de ahorro activa con tasa vigente para devengamiento diario.</summary>
 public sealed record CuentaActivaParaDevengo(
     Guid CuentaAhorroId,
     Guid SocioId,
     long SaldoContableCentavos,
     long TasaNominalAnualMillonesimas);
 
-/// <summary>Registro diario de interés a persistir en <c>aho_interes_ahorro_diario</c> (<c>SCRUM-59</c>).</summary>
+/// <summary>Registro diario de interés a persistir en <c>aho_interes_ahorro_diario</c>.</summary>
 public sealed record DevengoDiarioEntrada(
     Guid DevengoId,
     Guid CuentaAhorroId,
@@ -17,7 +17,7 @@ public sealed record DevengoDiarioEntrada(
     int BaseDias,
     long InteresMillonesimasCentavo);
 
-/// <summary>Cuenta con devengamientos diarios pendientes de capitalizar en un período (<c>SCRUM-60</c>).</summary>
+/// <summary>Cuenta con devengamientos diarios pendientes de capitalizar en un período.</summary>
 public sealed record CuentaPendienteCapitalizacion(
     Guid CuentaAhorroId,
     Guid SocioId,
@@ -28,7 +28,7 @@ public sealed record CuentaPendienteCapitalizacion(
     IReadOnlyList<long> DevengosMillonesimasCentavo,
     Guid? ProductoId = null);
 
-/// <summary>Cuota de crédito candidata a vencimiento o generación de mora (<c>SCRUM-75</c>).</summary>
+/// <summary>Cuota de crédito candidata a vencimiento o generación de mora.</summary>
 public sealed record CuotaParaMora(
     Guid CuotaId,
     Guid CreditoId,
@@ -49,7 +49,7 @@ public sealed record CuotaParaMora(
     Guid? SegmentoId = null,
     string? EstadoCartera = null);
 
-/// <summary>Cuenta de ahorro del socio disponible para débito automático (<c>SCRUM-75</c>).</summary>
+/// <summary>Cuenta de ahorro del socio disponible para débito automático.</summary>
 public sealed record CuentaAhorroParaDebito(
     Guid CuentaAhorroId,
     Guid SocioId,

@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 /// <summary>
 /// Repositorio SQL directo con Dapper para la raíz de agregado <see cref="Persona"/> y sus
 /// tablas dependientes (<c>per_persona</c>, <c>per_persona_direccion</c>, <c>per_persona_contacto</c>,
-/// <c>per_persona_relacion</c>; SCRUM-39, SCRUM-40, ADR-035).
+/// <c>per_persona_relacion</c>).
 /// </summary>
 public sealed class PersonaRepositorio : IPersonaRepositorio
 {

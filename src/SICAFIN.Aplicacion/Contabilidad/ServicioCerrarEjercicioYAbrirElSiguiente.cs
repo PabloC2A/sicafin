@@ -11,13 +11,13 @@ using SICAFIN.Dominio.Contabilidad;
 
 namespace SICAFIN.Aplicacion.Contabilidad;
 
-/// <summary>Consulta para calcular el resultado y la propuesta de distribución antes del cierre anual (<c>SCRUM-114</c>).</summary>
+/// <summary>Consulta para calcular el resultado y la propuesta de distribución antes del cierre anual.</summary>
 public sealed record CerrarEjercicioComando(
     Guid EjercicioId,
     string BaseReparto = "AHORRO_PROMEDIO",
     long? PctReservaAprobadoMillonesimas = null);
 
-/// <summary>Comando idempotente para aprobar el cierre del ejercicio y abrir el siguiente (<c>SCRUM-114</c>).</summary>
+/// <summary>Comando idempotente para aprobar el cierre del ejercicio y abrir el siguiente.</summary>
 public sealed record AprobarCierreEjercicioComando(
     Guid ComandoId,
     Guid EjercicioId,
@@ -48,7 +48,7 @@ public sealed record PropuestaCierreEjercicioDto(
     string BaseReparto,
     IReadOnlyList<ExcedenteSocioDto> Socios);
 
-/// <summary>Proyección devuelta y persistida para idempotencia de la aprobación del cierre anual (<c>SCRUM-114</c>).</summary>
+/// <summary>Proyección devuelta y persistida para idempotencia de la aprobación del cierre anual.</summary>
 public sealed record AprobarCierreEjercicioDto(
     Guid CierreId,
     Guid EjercicioId,
@@ -75,7 +75,7 @@ public sealed record AprobarCierreEjercicioDto(
     string HuellaRespaldoSha256);
 
 /// <summary>
-/// Caso de uso <c>CU-D8.5 Cerrar ejercicio y abrir el siguiente</c> (<c>SCRUM-114</c>):
+/// Caso de uso Cerrar ejercicio y abrir el siguiente:
 /// calcula resultados diferenciando <c>excedente_socios</c> de <c>utilidad_terceros</c> (LOEPS Art. 50),
 /// simula y registra la reserva legal irrepartible (<c>RESERVA_EXCEDENTES_PCT</c>) y el reparto proporcional
 /// al centavo, cierra el ejercicio anual y abre el ejercicio siguiente con su primer periodo mensual.

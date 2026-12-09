@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.Institucion;
 
 /// <summary>
 /// Única oficina operativa autorizada de la caja (<c>reg_oficina</c>; Art. 316 JPRF num. 4,
-/// SCRUM-34 / CU-D13.3).
+/// ).
 /// </summary>
 public sealed class Oficina
 {
@@ -48,7 +48,7 @@ public sealed class Oficina
     /// <summary>Indica si la autorización de funcionamiento se exhibe en lugar visible.</summary>
     public bool ExhibeAutorizacion { get; private set; }
 
-    /// <summary>Crea la única oficina de la institución validando códigos y dirección (CA-1, CA-6).</summary>
+    /// <summary>Crea la única oficina de la institución validando códigos y dirección.</summary>
     public static Resultado<Oficina> Crear(
         Guid oficinaId,
         Guid institucionId,
@@ -120,7 +120,7 @@ public sealed class Oficina
 
     /// <summary>
     /// Actualiza dirección, referencia y opcionalmente parroquia o exhibición de autorización
-    /// (<c>Oficina.actualizarDireccion</c>; Flujo 1a CA-2).
+    /// (<c>Oficina.actualizarDireccion</c>; Flujo 1a).
     /// </summary>
     public Resultado ActualizarDireccion(
         string nuevaDireccion,

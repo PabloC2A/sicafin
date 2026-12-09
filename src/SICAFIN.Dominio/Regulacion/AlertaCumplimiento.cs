@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.Regulacion;
 
-/// <summary>Estado de una alerta de cumplimiento normativo (<c>reg_alerta_cumplimiento.estado</c>, <c>ES-19</c>).</summary>
+/// <summary>Estado de una alerta de cumplimiento normativo (<c>reg_alerta_cumplimiento.estado</c>).</summary>
 public enum EstadoAlertaCumplimiento
 {
     Abierta = 1,
@@ -13,7 +13,7 @@ public enum EstadoAlertaCumplimiento
 
 /// <summary>
 /// Alerta de cumplimiento normativo generada por evaluación de reglas y atendida por decisión
-/// humana del representante legal (<c>reg_alerta_cumplimiento</c>; <c>ES-19</c>, <c>DEC-43</c>, <c>SCRUM-145</c>).
+/// humana del representante legal (<c>reg_alerta_cumplimiento</c>).
 /// </summary>
 public sealed class AlertaCumplimiento
 {
@@ -118,7 +118,7 @@ public sealed class AlertaCumplimiento
 
     /// <summary>
     /// Asigna responsable y registra la acción correctiva o descargo poniendo la alerta en
-    /// <c>EN_GESTION</c> (<c>AlertaCumplimiento.gestionar</c>, <c>ES-19</c>, <c>DEC-43</c>).
+    /// <c>EN_GESTION</c> (<c>AlertaCumplimiento.gestionar</c>).
     /// </summary>
     public Resultado<AlertaCumplimiento> Gestionar(
         Guid responsableId,
@@ -175,7 +175,7 @@ public sealed class AlertaCumplimiento
     /// <summary>
     /// Cierra la alerta con justificación cuando el incumplimiento fue subsanado; si persiste en
     /// la evaluación vigente, mantiene la alerta en <c>EN_GESTION</c> (<c>AlertaCumplimiento.cerrar</c>,
-    /// <c>CA-2</c>, <c>DEC-43</c>).
+    /// ).
     /// </summary>
     public Resultado<AlertaCumplimiento> Cerrar(
         string? justificacionCierre,

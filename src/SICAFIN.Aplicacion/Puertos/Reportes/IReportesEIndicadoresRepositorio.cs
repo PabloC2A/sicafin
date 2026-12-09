@@ -48,8 +48,8 @@ public sealed record ObligacionEstructuraInfo(
     DateOnly FechaLimiteCalculada);
 
 /// <summary>
-/// Puerto de persistencia y consultas regulatorias del módulo D10 Reportes e indicadores
-/// (<c>SCRUM-78</c>, <c>SCRUM-92</c>, <c>SCRUM-93</c>).
+/// Puerto de persistencia y consultas regulatorias del módulo Reportes e indicadores
+///
 /// </summary>
 public interface IReportesEIndicadoresRepositorio
 {
@@ -105,7 +105,7 @@ public interface IReportesEIndicadoresRepositorio
         Guid dignatarioId,
         CancellationToken ct = default);
 
-    // --- Estructuras, campos y reglas de cuadre (SCRUM-78) ---
+    // --- Estructuras, campos y reglas de cuadre ---
 
     Task<EstructuraReporte?> ObtenerEstructuraPorId(
         ITransaccionUnidadDeTrabajo tx,
@@ -175,7 +175,7 @@ public interface IReportesEIndicadoresRepositorio
         DateOnly fechaCorte,
         CancellationToken ct = default);
 
-    // --- Reportes emitidos y líneas (SCRUM-93, SCRUM-92) ---
+    // --- Reportes emitidos y líneas ---
 
     Task<ReporteEmitido?> ObtenerReporteEmitidoPorId(
         ITransaccionUnidadDeTrabajo tx,

@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.Tesoreria;
 
 /// <summary>
 /// Puerto de persistencia de la raíz de agregado <see cref="EntidadSfn"/>
-/// (<c>tes_entidad_sfn</c>; <c>SCRUM-98</c>, <c>ADR-035</c>).
+/// (<c>tes_entidad_sfn</c>).
 /// </summary>
 public interface IEntidadSfnRepositorio
 {

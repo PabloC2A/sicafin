@@ -8,12 +8,12 @@ using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Aplicacion.ProcesosProgramados;
 
-/// <summary>Comando para devengar interés diario de ahorro (<c>CU-D15.1</c>, <c>SCRUM-59</c>).</summary>
+/// <summary>Comando para devengar interés diario de ahorro.</summary>
 public sealed record DevengarInteresDiarioComando(
     Guid ComandoId,
     DateOnly Fecha);
 
-/// <summary>Resultado consolidado del devengamiento diario (<c>CU-D15.1</c>, <c>SCRUM-59</c>).</summary>
+/// <summary>Resultado consolidado del devengamiento diario.</summary>
 public sealed record DevengarInteresDiarioDto(
     DateOnly Fecha,
     int BaseDiasAnio,
@@ -23,9 +23,9 @@ public sealed record DevengarInteresDiarioDto(
     long TotalInteresMillonesimasCentavo);
 
 /// <summary>
-/// Caso de uso <c>CU-D15.1 Devengar interés diario</c> (<c>SCRUM-59</c>, JPRF L. I Cap. X Art. 45):
+/// Caso de uso Devengar interés diario (JPRF L. I Cap. X Art. 45):
 /// calcula el interés diario en millonésimas de centavo usando <c>BASE_DIAS_ANIO</c> vigente en
-/// <c>reg_parametro_normativo</c>, evita sesgo de redondeo diario (CA-4) y es idempotente por día (CA-2, CA-7).
+/// <c>reg_parametro_normativo</c>, evita sesgo de redondeo diario y es idempotente por día.
 /// </summary>
 public sealed class ServicioDevengarInteresDiario(
     EjecutorComandoIdempotente ejecutor,

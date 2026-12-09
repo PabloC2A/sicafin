@@ -25,7 +25,7 @@ public sealed partial class TraductorErrores : ITraductorErrores
     /// <param name="registrarConExcepcion">
     /// Sumidero opcional que recibe la excepción original y un detalle sin texto libre: el código
     /// <c>E-…</c> del rechazo, la descripción fija del código de motor SQLite o el tipo de la
-    /// excepción ajena a SQLite (U-01 CA-14).
+    /// excepción ajena a SQLite.
     /// </param>
     public TraductorErrores(
         Action<string, int, string>? registrarInterno = null,

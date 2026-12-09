@@ -7,7 +7,7 @@ using SICAFIN.Dominio.Productos;
 
 namespace SICAFIN.Dominio.Cobranza;
 
-/// <summary>Etapas permitidas por <c>cre_gestion_cobranza.etapa</c> (<c>SCRUM-94 / CU-D6.1</c>).</summary>
+/// <summary>Etapas permitidas por <c>cre_gestion_cobranza.etapa</c>.</summary>
 public enum EtapaCobranza
 {
     Preventiva,
@@ -15,7 +15,7 @@ public enum EtapaCobranza
     Judicial,
 }
 
-/// <summary>Medios permitidos por <c>cre_gestion_cobranza.medio</c> (<c>SCRUM-94 / CU-D6.1</c>).</summary>
+/// <summary>Medios permitidos por <c>cre_gestion_cobranza.medio</c>.</summary>
 public enum MedioCobranza
 {
     RecordatorioPrevio,
@@ -25,7 +25,7 @@ public enum MedioCobranza
     Demanda,
 }
 
-/// <summary>Resultados permitidos por <c>cre_gestion_cobranza.resultado</c> (<c>SCRUM-94 / CU-D6.1</c>).</summary>
+/// <summary>Resultados permitidos por <c>cre_gestion_cobranza.resultado</c>.</summary>
 public enum ResultadoCobranza
 {
     Contactado,
@@ -51,7 +51,7 @@ public enum PeriodoGraciaAlivio
     Ninguno,
 }
 
-/// <summary>Opciones de recálculo permitidas por <c>cre_cancelacion_anticipada.recalculo</c> (<c>SCRUM-95 / CU-D6.2</c>).</summary>
+/// <summary>Opciones de recálculo permitidas por <c>cre_cancelacion_anticipada.recalculo</c>.</summary>
 public enum TipoRecalculoPrecancelacion
 {
     ReducePlazo,
@@ -60,7 +60,7 @@ public enum TipoRecalculoPrecancelacion
 
 /// <summary>
 /// Gestión de cobranza registrada en el historial de un crédito (<c>cre_gestion_cobranza</c>;
-/// <c>SCRUM-94 / CU-D6.1</c>). Nunca cobra cargos por notificación al socio (<c>DEC-43</c>).
+/// ). Nunca cobra cargos por notificación al socio.
 /// </summary>
 public sealed class GestionCobranza
 {
@@ -120,7 +120,7 @@ public sealed class GestionCobranza
 
     /// <summary>
     /// Crea y valida una gestión de cobranza garantizando ausencia de cargos por notificación,
-    /// requisitos de etapa judicial (<c>CA-3</c>, <c>CA-4</c>) y respaldo en prórrogas/justificaciones (<c>CA-5</c>).
+    /// requisitos de etapa judicial y respaldo en prórrogas/justificaciones.
     /// </summary>
     public static Resultado<GestionCobranza> Registrar(
         Guid gestionId,
@@ -334,7 +334,7 @@ public sealed record CuotaDiferida(Guid CuotaId, int Numero, DateOnly Vencimient
 
 /// <summary>
 /// Registro de diferimiento extraordinario o medida de alivio aplicada a un crédito
-/// (<c>cre_credito_alivio</c>; <c>JPRFM-2026-051-F</c> Arts. 4 a 7, <c>DEC-71</c>, <c>SCRUM-94 CA-2</c>).
+/// (<c>cre_credito_alivio</c>; <c>JPRFM-2026-051-F</c> Arts. 4 a 7).
 /// </summary>
 public sealed class AlivioDiferimientoCredito
 {
@@ -531,7 +531,7 @@ public sealed class AlivioDiferimientoCredito
     };
 }
 
-/// <summary>Cuota resultante tras recalcular la tabla en una precancelación (<c>SCRUM-95 / CU-D6.2</c>).</summary>
+/// <summary>Cuota resultante tras recalcular la tabla en una precancelación.</summary>
 public sealed record CuotaRecalculadaPrecancelacion(
     Guid CuotaId,
     int Numero,
@@ -542,7 +542,7 @@ public sealed record CuotaRecalculadaPrecancelacion(
     Dinero InteresPagado,
     EstadoCuotaCredito Estado);
 
-/// <summary>Resultado de simular o ejecutar una precancelación total o parcial sin penalidad (<c>SCRUM-95</c>).</summary>
+/// <summary>Resultado de simular o ejecutar una precancelación total o parcial sin penalidad.</summary>
 public sealed record ResultadoCalculoPrecancelacion(
     bool EsTotal,
     TipoRecalculoPrecancelacion Recalculo,
@@ -560,7 +560,7 @@ public sealed record ResultadoCalculoPrecancelacion(
 
 /// <summary>
 /// Registro y reglas de negocio de precancelación total o parcial de crédito
-/// (<c>cre_cancelacion_anticipada</c>; <c>SCRUM-95 / CU-D6.2</c>).
+/// (<c>cre_cancelacion_anticipada</c>).
 /// La legislación ecuatoriana (COMYF / JPRF) prohíbe cobrar penalidad por precancelación.
 /// </summary>
 public sealed class CancelacionAnticipada

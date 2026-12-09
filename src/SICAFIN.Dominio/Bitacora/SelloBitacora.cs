@@ -10,7 +10,7 @@ namespace SICAFIN.Dominio.Bitacora;
 
 /// <summary>
 /// Sello criptográfico diario o por rango de la bitácora de auditoría y su comprobante archivado
-/// (<c>aud_sello_bitacora</c>; SCRUM-61, SEPS-2025-0174 Art. 53).
+/// (<c>aud_sello_bitacora</c>; SEPS-2025-0174 Art. 53).
 /// </summary>
 public sealed class SelloBitacora
 {
@@ -171,7 +171,7 @@ public sealed class SelloBitacora
 
     /// <summary>
     /// Verifica de forma determinista si la secuencia de eventos corresponde al rango sellado y
-    /// reproduce la <see cref="HashRaiz"/> almacenada (<c>SCRUM-118 / CU-D14.4</c>).
+    /// reproduce la <see cref="HashRaiz"/> almacenada.
     /// </summary>
     public bool VerificarIntegridad(IReadOnlyList<EventoBitacora>? eventos)
     {

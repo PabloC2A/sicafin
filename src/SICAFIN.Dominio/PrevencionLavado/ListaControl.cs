@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.PrevencionLavado;
 
-/// <summary>Control list header (<c>pla_lista_control</c>; <c>SCRUM-89</c>).</summary>
+/// <summary>Control list header (<c>pla_lista_control</c>).</summary>
 public sealed class ListaControl
 {
     public const int LongitudMaximaFuente = 200;

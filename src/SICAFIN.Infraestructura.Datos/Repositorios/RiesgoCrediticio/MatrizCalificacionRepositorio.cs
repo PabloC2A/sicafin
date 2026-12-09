@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.RiesgoCrediticio;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="MatrizCalificacion"/>
-/// (<c>cre_matriz_calificacion</c>; <c>CU-D12.6</c>, <c>SCRUM-96</c>, <c>ADR-035</c>).
+/// (<c>cre_matriz_calificacion</c>).
 /// </summary>
 public sealed class MatrizCalificacionRepositorio : IMatrizCalificacionRepositorio
 {

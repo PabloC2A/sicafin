@@ -15,7 +15,7 @@ namespace SICAFIN.Servicio.Modulos.Reportes;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para <c>D10 Reportes e indicadores</c>
-/// (<c>CU-D10.1</c>, <c>CU-D10.3</c>, <c>CU-D10.4</c>, <c>CU-D10.6</c>, <c>CU-D10.7</c>;
+///
 /// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloReportesEIndicadores : IModuloServicio

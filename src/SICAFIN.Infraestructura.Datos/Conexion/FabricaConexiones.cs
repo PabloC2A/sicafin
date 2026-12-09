@@ -14,7 +14,7 @@ namespace SICAFIN.Infraestructura.Datos.Conexion;
 /// <summary>Cómo llega la clave de la base en <see cref="OpcionesConexion.ClaveBase"/>.</summary>
 public enum ProteccionClave
 {
-    /// <summary>Producción: Windows DPAPI, ámbito de la cuenta dedicada del servicio (ADR-031).</summary>
+    /// <summary>Producción: Windows DPAPI, ámbito de la cuenta dedicada del servicio.</summary>
     Dpapi,
 
     /// <summary>Solo laboratorio controlado: la clave llega en claro por variable de entorno.</summary>
@@ -41,7 +41,7 @@ public sealed class OpcionesConexion
     public int VersionEsquemaEsperada { get; init; } = FabricaConexiones.VersionEsquemaActual;
 
     /// <summary>
-    /// Solo pruebas (U-00 CA-3, SCRUM-80 CA-4): abre copias sin cifrar. No es público ni se lee de
+    /// Solo pruebas: abre copias sin cifrar. No es público ni se lee de
     /// la configuración del servicio.
     /// </summary>
     internal bool SinCifradoParaPruebas { get; init; }
@@ -52,7 +52,7 @@ public sealed class OpcionesConexion
 
 /// <summary>Error de conexión sin datos sensibles: el mensaje nunca contiene la clave.</summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1710:Identifiers should have correct suffix",
-    Justification = "Nombres en español (DEC-06): «Error…» en lugar del sufijo inglés «Exception».")]
+    Justification = "Nombres en español: «Error…» en lugar del sufijo inglés «Exception».")]
 public sealed class ErrorConexion : Exception
 {
     /// <summary>Crea el error.</summary>
@@ -74,7 +74,7 @@ public sealed class ErrorConexion : Exception
 }
 
 /// <summary>
-/// Única fábrica de conexiones a la base de la caja (SCRUM-80, ADR-031, ADR-035). Cada conexión
+/// Única fábrica de conexiones a la base de la caja. Cada conexión
 /// sale cifrada con SQLite3 Multiple Ciphers en esquema compatible con SQLCipher v4, con los
 /// pragmas de <c>00_pragmas.sql</c> aplicados y las funciones <c>sha256()</c> y
 /// <c>ctx_sesion()</c> registradas. Sin <c>Pooling</c>: ninguna conexión hereda estado de otra.
@@ -108,7 +108,7 @@ public sealed partial class FabricaConexiones
 
     /// <summary>Crea la fábrica.</summary>
     /// <param name="opciones">Ruta, clave y versión de esquema esperada.</param>
-    /// <param name="sesionActual">Sesión de la operación en curso para <c>ctx_sesion()</c> (U-01).</param>
+    /// <param name="sesionActual">Sesión de la operación en curso para <c>ctx_sesion</c>.</param>
     public FabricaConexiones(OpcionesConexion opciones, Func<Guid?> sesionActual)
     {
         ArgumentNullException.ThrowIfNull(opciones);
@@ -167,7 +167,7 @@ public sealed partial class FabricaConexiones
     }
 
     /// <summary>
-    /// Abre una conexión para administración técnica (CU-D16.1 respaldo y CU-D16.2 actualización).
+    /// Abre una conexión para administración técnica (respaldo y actualización).
     /// Se permite en modo restringido, nunca si la verificación de arranque falló.
     /// </summary>
     public SqliteConnection AbrirAdministracionTecnica()
@@ -181,12 +181,12 @@ public sealed partial class FabricaConexiones
     }
 
     /// <summary>
-    /// Rota la clave de cifrado (ADR-031): exige un respaldo cifrado verificado previo, aplica
+    /// Rota la clave de cifrado: exige un respaldo cifrado verificado previo, aplica
     /// <c>PRAGMA rekey</c>, cierra, reabre con la clave nueva, comprueba que la anterior ya no abre y
     /// que la cabecera sigue sin texto plano. Devuelve las opciones con la clave nueva.
     /// </summary>
     /// <param name="claveNueva">Clave nueva en claro; el llamador la protege con DPAPI al guardarla.</param>
-    /// <param name="rutaRespaldoVerificado">Respaldo cifrado de esta misma base, verificado por SCRUM-139.</param>
+    /// <param name="rutaRespaldoVerificado">Respaldo cifrado de esta misma base, verificado por.</param>
     public OpcionesConexion RotarClave(string claveNueva, string rutaRespaldoVerificado)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(claveNueva);
@@ -224,7 +224,7 @@ public sealed partial class FabricaConexiones
         using (var conexion = fabricaActual.AbrirDuranteMantenimiento(exclusion))
         using (var comando = conexion.CreateCommand())
         {
-            // Mismo esquema de cifrado que la apertura (ADR-031): SQLCipher v4 con legacy=4.
+            // Mismo esquema de cifrado que la apertura: SQLCipher v4 con legacy=4.
             comando.CommandText = $"PRAGMA cipher = 'sqlcipher'; PRAGMA legacy = 4; PRAGMA rekey = {Literal(claveNueva)};";
             comando.ExecuteNonQuery();
         }
@@ -256,7 +256,7 @@ public sealed partial class FabricaConexiones
     }
 
     /// <summary>
-    /// Rota la clave de cifrado (ADR-031) y actualiza atómicamente <c>Datos:ClaveBase</c> protegida
+    /// Rota la clave de cifrado y actualiza atómicamente <c>Datos:ClaveBase</c> protegida
     /// con DPAPI en un archivo JSON de configuración mediante archivo temporal y copia <c>.bak</c>,
     /// revirtiendo la clave y la configuración si falla la persistencia.
     /// </summary>
@@ -410,7 +410,7 @@ public sealed partial class FabricaConexiones
 
     /// <summary>
     /// Si la base principal existe y puede abrirse con la clave configurada, vacía el WAL mediante
-    /// <c>PRAGMA wal_checkpoint(TRUNCATE);</c> antes de una restauración (SCRUM-139 CA-4).
+    /// <c>PRAGMA wal_checkpoint(TRUNCATE);</c> antes de una restauración.
     /// </summary>
     public void VaciarWalSiExiste()
     {

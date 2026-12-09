@@ -23,7 +23,7 @@ public sealed record MovimientoContableCuenta(
 
 /// <summary>
 /// Partida conciliatoria detectada al contrastar el extracto bancario con los libros contables
-/// (<c>SCRUM-98 CA-1</c>).
+///
 /// </summary>
 public sealed record PartidaConciliatoria(
     Guid? MovBancoId,

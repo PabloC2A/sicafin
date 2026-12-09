@@ -22,12 +22,12 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.CajaOperativa;
 
-/// <summary>Consulta de titular y saldos de una cuenta de ahorro antes de confirmar un depósito (<c>CU-D1.2</c> pasos 1-2).</summary>
+/// <summary>Consulta de titular y saldos de una cuenta de ahorro antes de confirmar un depósito (pasos 1-2).</summary>
 public sealed record ConsultarCuentaDepositoConsulta(
     Guid? CuentaAhorroId = null,
     string? NumeroCuenta = null);
 
-/// <summary>Proyección de titular y saldos de la cuenta de ahorro para confirmación del cajero (<c>CU-D1.2</c>).</summary>
+/// <summary>Proyección de titular y saldos de la cuenta de ahorro para confirmación del cajero.</summary>
 public sealed record CuentaDepositoConsultaDto(
     Guid CuentaAhorroId,
     string NumeroCuenta,
@@ -41,7 +41,7 @@ public sealed record CuentaDepositoConsultaDto(
     long SaldoBloqueadoCentavos,
     long SaldoDisponibleCentavos);
 
-/// <summary>Comando idempotente para registrar un depósito de ahorro en efectivo (<c>CU-D1.2</c>, <c>SCRUM-46</c>).</summary>
+/// <summary>Comando idempotente para registrar un depósito de ahorro en efectivo.</summary>
 public sealed record DepositarAhorroComando(
     Guid ComandoId,
     Guid? CuentaAhorroId,
@@ -54,20 +54,20 @@ public sealed record DepositarAhorroComando(
     Guid? AprobadoPor = null,
     DatosFormularioLicitudEntrada? FormularioLicitud = null);
 
-/// <summary>Alerta regulatoria o preventiva generada al registrar un depósito (<c>DEC-72</c>, <c>SCRUM-46</c>).</summary>
+/// <summary>Alerta regulatoria o preventiva generada al registrar un depósito.</summary>
 public sealed record AlertaDepositoDto(
     string Destinatario,
     string Codigo,
     string Mensaje);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante <c>SD-C4</c> (<c>SCRUM-147</c>).</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante.</summary>
 public sealed record ComprobanteDepositoDto(
     string NombreArchivo,
     string TipoContenido,
     byte[] Contenido,
     string HuellaSha256);
 
-/// <summary>Resultado confirmado de un depósito de ahorro (<c>CU-D1.2</c>, <c>SCRUM-46</c>).</summary>
+/// <summary>Resultado confirmado de un depósito de ahorro.</summary>
 public sealed record DepositoAhorroDto(
     Guid MovimientoId,
     Guid TransaccionId,
@@ -91,17 +91,17 @@ public sealed record DepositoAhorroDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D1.2 Depositar ahorro</c> (<c>SD-D1.2</c>, <c>SCRUM-46</c>):
+/// Caso de uso Depositar ahorro:
 /// consulta titular y saldos de la cuenta, exige turno <c>ABIERTO</c> del cajero (<c>R-01</c>),
-/// controla <c>PCT_AHO_SOCIO</c> con régimen de arranque <c>LIM5_*</c> (<c>DEC-72</c>),
-/// tope <c>UMBRAL_RESU</c>, <c>EFECTIVO_MAXIMO</c> y <c>UMBRAL_LICITUD</c> (<c>SD-C2</c>/<c>SD-C3</c>),
-/// contabiliza atómicamente con <c>Contabilizar</c> (<c>SD-C1</c>, <c>Componente = "CAPITAL"</c> y <c>ProductoId</c>),
+/// controla <c>PCT_AHO_SOCIO</c> con régimen de arranque <c>LIM5_*</c>,
+/// tope <c>UMBRAL_RESU</c>, <c>EFECTIVO_MAXIMO</c> y <c>UMBRAL_LICITUD</c>,
+/// contabiliza atómicamente con <c>Contabilizar</c> (<c>Componente = "CAPITAL"</c> y <c>ProductoId</c>),
 /// acredita <c>aho_movimiento_ahorro</c>, <c>aho_saldo_componente</c> y <c>aho_cuenta_ahorro</c> (reactivando cuentas
-/// <c>INACTIVA</c>), actualiza el turno y emite el comprobante mediante <c>SD-C4</c> (<c>SCRUM-147</c>) tras el <c>COMMIT</c>.
+/// <c>INACTIVA</c>), actualiza el turno y emite el comprobante mediante tras el <c>COMMIT</c>.
 /// </summary>
 public sealed class ServicioDepositarAhorro
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para depositar ahorro (<c>SCRUM-46</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para depositar ahorro.</summary>
     public const string PermisoDepositarAhorro = "d1.depositar_ahorro";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c>.</summary>
@@ -128,7 +128,7 @@ public sealed class ServicioDepositarAhorro
     private readonly ITraductorErrores _traductorErrores;
     private readonly IExportadorReporte? _exportadorReporte;
 
-    /// <summary>Inicializa el servicio transaccional de depósitos de ahorro en ventanilla (<c>CU-D1.2</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de depósitos de ahorro en ventanilla.</summary>
     public ServicioDepositarAhorro(
         EjecutorComandoIdempotente ejecutor,
         IUnidadDeTrabajo unidadDeTrabajo,
@@ -172,7 +172,7 @@ public sealed class ServicioDepositarAhorro
         _exportadorReporte = exportadorReporte;
     }
 
-    /// <summary>Consulta titular y saldos de la cuenta de ahorro para confirmación del cajero (<c>CU-D1.2</c> pasos 1-2).</summary>
+    /// <summary>Consulta titular y saldos de la cuenta de ahorro para confirmación del cajero (pasos 1-2).</summary>
     public async Task<RespuestaAplicacion<CuentaDepositoConsultaDto>> ConsultarCuenta(
         ConsultarCuentaDepositoConsulta consulta,
         CancellationToken ct = default)

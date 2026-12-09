@@ -96,7 +96,7 @@ message RetirarProductoAhorroSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string producto_id = 2;
   string resolucion_id = 3;
-  string vigente_hasta = 4; // Opcional AAAA-MM-DD; por defecto el mayor entre la fecha operativa abierta (ADR-036) y vigente_desde
+  string vigente_hasta = 4; // Opcional AAAA-MM-DD; por defecto el mayor entre la fecha operativa abierta y vigente_desde
 }
 
 message FijarTasaAhorroSolicitud {
@@ -126,7 +126,7 @@ message ListadoProductosAhorroRespuesta {
   sicafin.comun.v1.Error error = 2;
 }
 
-// Posición de imputación para un producto de crédito y canal de pago (SCRUM-65 · CU-D12.3).
+// Posición de imputación para un producto de crédito y canal de pago.
 message PosicionImputacionDatos {
   string producto_id = 1;
   string canal_id = 2;
@@ -197,7 +197,7 @@ message ConsultarCanalesPagoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Versionamiento de parámetros normativos, tasas máximas, medidas de alivio, requisitos de cargo y feriados (SCRUM-63 · CU-D12.5).
+// Versionamiento de parámetros normativos, tasas máximas, medidas de alivio, requisitos de cargo y feriados.
 message ValidacionJerarquicaDatos {
   string validacion_id = 1;
   string parametro_inferior_id = 2;
@@ -395,7 +395,7 @@ message ConsultarCalendarioFeriadosRespuesta {
   sicafin.comun.v1.Error error = 6;
 }
 
-// Contrato del módulo D12 · Normas y parámetros (SCRUM-38 · CU-D12.1, SCRUM-64 · CU-D12.2, SCRUM-65 · CU-D12.3 y SCRUM-63 · CU-D12.5).
+// Contrato del módulo Normas y parámetros.
 message NuevoSegmentoCreditoDatos {
   string codigo = 1;
   string nombre = 2;
@@ -510,7 +510,7 @@ message ListadoProductosCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Versionamiento del manual de crédito, niveles de aprobación y requisitos documentales (SCRUM-66 · CU-D12.4).
+// Versionamiento del manual de crédito, niveles de aprobación y requisitos documentales.
 message NivelAprobacionDatos {
   string nivel_id = 1;
   string version_manual_id = 2;
@@ -586,7 +586,7 @@ message ConsultarManualCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Políticas de riesgo y cumplimiento: bandas de calificación, políticas de provisión y reglas de cumplimiento (SCRUM-96 · CU-D12.6).
+// Políticas de riesgo y cumplimiento: bandas de calificación, políticas de provisión y reglas de cumplimiento.
 message MatrizCalificacionDatos {
   string matriz_calificacion_id = 1;
   string articulo_id = 2;
@@ -669,7 +669,7 @@ message ConsultarPoliticasRiesgoCumplimientoRespuesta {
   sicafin.comun.v1.Error error = 6;
 }
 
-// Registro de normas, artículos, conflictos y obligaciones de reporte (SCRUM-116 · CU-D12.7).
+// Registro de normas, artículos, conflictos y obligaciones de reporte.
 message NormaDatos {
   string norma_id = 1;
   string ente_id = 2;
@@ -786,7 +786,7 @@ message ConsultarNormasYObligacionesRespuesta {
   sicafin.comun.v1.Error error = 7;
 }
 
-// Atención y cierre de alertas de cumplimiento normativo (SCRUM-145 · CU-D12.8).
+// Atención y cierre de alertas de cumplimiento normativo.
 message AlertaCumplimientoDatos {
   string alerta_cumplimiento_id = 1;
   string evaluacion_id = 2;

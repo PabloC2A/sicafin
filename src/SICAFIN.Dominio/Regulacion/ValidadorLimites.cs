@@ -10,7 +10,7 @@ public enum NivelEvaluacionLimite
     /// <summary>La operación cumple el límite y está por debajo del umbral preventivo del 90 %.</summary>
     Permitido,
 
-    /// <summary>La operación alcanza o supera el 90 % del límite sin sobrepasarlo; devuelve una advertencia sin bloquear. La unidad consumidora la registra y presenta (CA-2).</summary>
+    /// <summary>La operación alcanza o supera el 90 % del límite sin sobrepasarlo; devuelve una advertencia sin bloquear. La unidad consumidora la registra y presenta.</summary>
     AlertaNoventaPorCiento,
 
     /// <summary>La operación incumple el límite vigente y debe bloquearse con mensaje funcional.</summary>
@@ -41,7 +41,7 @@ public enum TipoLimiteNormativo
 
 /// <summary>
 /// Valores normativos vigentes leídos desde <c>reg_parametro_normativo</c> sin constantes fijas
-/// en el dominio (<c>SCRUM-85</c> CA-3, CA-6).
+/// en el dominio.
 /// </summary>
 public sealed record ParametrosLimitesNormativos(
     Dinero? TopeActivos = null,
@@ -81,7 +81,7 @@ public sealed record EvaluacionLimite(
     string Mensaje,
     bool ExcepcionArranqueAplicada = false);
 
-/// <summary>Resultado detallado de la evaluación del límite <c>PCT_AHO_SOCIO</c> y régimen de arranque <c>LIM5_*</c> en depósitos (<c>SCRUM-46</c>, <c>DEC-72</c>).</summary>
+/// <summary>Resultado detallado de la evaluación del límite <c>PCT_AHO_SOCIO</c> y régimen de arranque <c>LIM5_*</c> en depósitos.</summary>
 public sealed record EvaluacionDepositoLimite(
     EvaluacionLimite Evaluacion,
     bool AlertaOrganoControl,
@@ -127,7 +127,7 @@ public interface IReglaLimiteNormativo
 }
 
 /// <summary>
-/// Validador de límites normativos y prudenciales del dominio (<c>SD-C3</c>, <c>SCRUM-85</c>).
+/// Validador de límites normativos y prudenciales del dominio.
 /// Opera exclusivamente con aritmética entera exacta (<see cref="Dinero"/>, <see cref="Tasa"/> e
 /// <see cref="Int128"/>) sobre parámetros dinámicos externos, sin constantes regulatorias fijas.
 /// </summary>
@@ -178,7 +178,7 @@ public static class ValidadorLimites
     ];
 
     /// <summary>
-    /// Verifica el tope de activos vigente contra los activos totales de la caja (<c>CU-D15.5</c>, <c>SCRUM-115</c>, JPRF Art. 316).
+    /// Verifica el tope de activos vigente contra los activos totales de la caja (JPRF Art. 316).
     /// </summary>
     public static Resultado<EvaluacionLimite> VerificarTopeActivos(Dinero activosTotales, Dinero topeActivos)
     {
@@ -212,7 +212,7 @@ public static class ValidadorLimites
 
     /// <summary>
     /// Verifica el tope del reporte RESU sobre el saldo proyectado de la cuenta y los créditos
-    /// acumulados en la ventana vigente (<c>SCRUM-85</c> CA-2, CA-4). Solo las operaciones de crédito
+    /// acumulados en la ventana vigente. Solo las operaciones de crédito
     /// (<paramref name="montoCreditoOperacion"/> positivo) incrementan saldo y acumulado.
     /// </summary>
     public static EvaluacionLimite VerificarTopeResu(
@@ -268,8 +268,8 @@ public static class ValidadorLimites
     }
 
     /// <summary>
-    /// Evalúa el límite <c>PCT_AHO_SOCIO</c> y el régimen de arranque <c>LIM5_*</c> (<c>DEC-72</c>)
-    /// para un depósito de ahorro (<c>CU-D1.2</c>, <c>SCRUM-46</c> CA-3, CA-6, CA-7). Calcula el monto
+    /// Evalúa el límite <c>PCT_AHO_SOCIO</c> y el régimen de arranque <c>LIM5_*</c>
+    /// para un depósito de ahorro. Calcula el monto
     /// máximo admisible en caso de rechazo y el porcentaje de participación del socio para alertar al
     /// representante legal y al órgano de control cuando aplica la excepción de arranque.
     /// </summary>
@@ -369,7 +369,7 @@ public static class ValidadorLimites
 
     /// <summary>
     /// Evalúa todos los límites prudenciales aplicables a <paramref name="contexto"/> utilizando
-    /// exclusivamente los parámetros vigentes en <paramref name="parametros"/> (<c>SCRUM-85</c> CA-2, CA-3).
+    /// exclusivamente los parámetros vigentes en <paramref name="parametros"/>.
     /// </summary>
     public static Resultado<ResultadoEvaluacionLimites> EvaluarLimitesPrudenciales(
         ContextoLimitesPrudenciales contexto,
@@ -700,7 +700,7 @@ public static class ValidadorLimites
                 AlertaOficialCumplimiento: false,
                 CodigoError: null,
                 CodigoSenalPla: null,
-                Mensaje: $"El ahorro proyectado del socio (USD {valor}) supera el {porcentaje} de los depósitos totales (USD {baseTotal}), pero se permite por excepción del régimen de arranque vigente (DEC-72).",
+                Mensaje: $"El ahorro proyectado del socio (USD {valor}) supera el {porcentaje} de los depósitos totales (USD {baseTotal}), pero se permite por excepción del régimen de arranque vigente.",
                 ExcepcionArranqueAplicada: true);
         }
     }

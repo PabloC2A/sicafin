@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.RiesgoCrediticio;
 
 /// <summary>
 /// Renglón resumido de cobertura de provisión por categoría o agrupación de activos de riesgo
-/// (<c>SCRUM-100</c>, <c>CU-D7.3</c>).
+///
 /// </summary>
 public sealed record RenglonCoberturaProvision(
     string TipoActivo,
@@ -25,7 +25,7 @@ public sealed record RenglonCoberturaProvision(
 /// <summary>
 /// Calculadora exacta de base de provisión, provisión requerida, provisión mínima y ajustes por banda
 /// en aritmética entera (<c>long</c> centavos y millonésimas de porcentaje con
-/// <see cref="MidpointRounding.AwayFromZero"/>; <c>SCRUM-97</c>, <c>SCRUM-99</c>, <c>SCRUM-100</c>).
+/// <see cref="MidpointRounding.AwayFromZero"/>).
 /// </summary>
 public static class CalculadorProvision
 {
@@ -37,7 +37,7 @@ public static class CalculadorProvision
 
     /// <summary>
     /// Calcula la base de provisión de un crédito: <c>saldo_total - cobertura_autoliquidable</c>
-    /// (<c>SCRUM-97 CA-3</c>).
+    ///
     /// </summary>
     public static Resultado<Dinero> Base(Dinero saldoTotal, Dinero coberturaAutoliquidable)
     {
@@ -68,7 +68,7 @@ public static class CalculadorProvision
     /// <summary>
     /// Calcula la provisión requerida aplicando el porcentaje de la política en escala de
     /// <c>cre_politica_provision</c> (<c>1_000_000</c> = 1 %, <c>100_000_000</c> = 100 %) con redondeo
-    /// <see cref="MidpointRounding.AwayFromZero"/> (<c>SCRUM-97 CA-3</c>).
+    /// <see cref="MidpointRounding.AwayFromZero"/>.
     /// </summary>
     public static Resultado<Dinero> Requerida(Dinero baseProvision, long pctProvisionMillonesimasPct)
     {
@@ -132,7 +132,7 @@ public static class CalculadorProvision
 
     /// <summary>
     /// Calcula el ajuste requerido por banda sin compensar excesos de otras categorías:
-    /// <c>max(0, provisionMinima - provisionConstituida)</c> (<c>SCRUM-100</c>).
+    /// <c>max(0, provisionMinima - provisionConstituida)</c>.
     /// </summary>
     public static Dinero AjusteRequerido(Dinero provisionMinima, Dinero provisionConstituida)
     {
@@ -178,7 +178,7 @@ public static class CalculadorProvision
 
     /// <summary>
     /// Verifica la regla normativa de cobertura al 100 % por banda sin compensar excedentes entre categorías
-    /// (<c>E-CRE-014</c>, <c>SCRUM-100 CA-1/CA-2</c>).
+    /// (<c>E-CRE-014</c>).
     /// </summary>
     public static Resultado ValidarCoberturaCienPorCiento(
         IReadOnlyList<RenglonCoberturaProvision> renglones,

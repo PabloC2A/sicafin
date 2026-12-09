@@ -2,7 +2,7 @@
 
 /// <summary>
 /// Proyección mínima de una sesión humana activa consultada para validar un token opaco
-/// (<c>ADR-032</c>, <c>U-01 CA-6</c>).
+///
 /// </summary>
 /// <param name="SesionId">Identificador de la sesión en <c>aud_sesion_usuario</c>.</param>
 /// <param name="UsuarioId">Identificador del usuario activo propietario de la sesión.</param>
@@ -18,7 +18,7 @@ public sealed record SesionActivaParaValidacion(
 
 /// <summary>
 /// Resultado técnico del intento de cierre de una sesión vencida en <c>aud_sesion_usuario</c>
-/// (<c>ADR-032</c>, <c>U-01 CA-6</c>).
+///
 /// </summary>
 /// <param name="Exito">Indica si el cierre se confirmó correctamente en la base de datos.</param>
 /// <param name="CodigoMotor">Código de error SQLite cuando la operación falla en el motor.</param>
@@ -28,7 +28,7 @@ public sealed record ResultadoCierreSesion(
 
 /// <summary>
 /// Puerto de persistencia para validar tokens de sesión y cerrar sesiones vencidas por
-/// inactividad fuera de una unidad de trabajo de negocio (<c>ADR-032</c>, <c>ADR-035</c>, <c>U-01 CA-6</c>).
+/// inactividad fuera de una unidad de trabajo de negocio.
 /// </summary>
 public interface IRepositorioValidacionSesion
 {

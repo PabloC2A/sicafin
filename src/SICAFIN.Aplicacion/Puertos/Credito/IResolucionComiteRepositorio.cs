@@ -4,13 +4,13 @@ using SICAFIN.Dominio.Gobierno;
 
 namespace SICAFIN.Aplicacion.Puertos.Credito;
 
-/// <summary>Información básica de un órgano institucional competente (<c>gob_organo</c>; <c>SCRUM-70</c>).</summary>
+/// <summary>Información básica de un órgano institucional competente (<c>gob_organo</c>).</summary>
 public sealed record DatosOrganoComite(
     Guid OrganoId,
     string TipoOrgano,
     bool EsUnipersonal);
 
-/// <summary>Datos vigentes de un dignatario votante del órgano competente (<c>gob_dignatario</c>; <c>SCRUM-70</c>).</summary>
+/// <summary>Datos vigentes de un dignatario votante del órgano competente (<c>gob_dignatario</c>).</summary>
 public sealed record DatosDignatarioComite(
     Guid DignatarioId,
     Guid OrganoId,
@@ -22,7 +22,7 @@ public sealed record DatosDignatarioComite(
 /// <summary>
 /// Puerto de persistencia y consulta para resoluciones de comité de crédito, votos individuales y
 /// excepciones justificadas (<c>gob_resolucion_organo</c>, <c>cre_aprobacion_credito</c>,
-/// <c>cre_excepcion_credito</c>, <c>gob_dignatario</c>, <c>gob_organo</c>; <c>SCRUM-70</c>, <c>ADR-035</c>).
+/// <c>cre_excepcion_credito</c>, <c>gob_dignatario</c>, <c>gob_organo</c>).
 /// </summary>
 public interface IResolucionComiteRepositorio
 {

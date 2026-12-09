@@ -25,7 +25,7 @@ public sealed record CanalConOrdenImputacionRegistro(
 
 /// <summary>
 /// Puerto de persistencia para <see cref="CanalPago"/> (<c>cre_canal_pago</c>) y
-/// <see cref="OrdenImputacion"/> (<c>cre_orden_imputacion</c>; <c>SCRUM-65</c>, <c>ADR-035</c>).
+/// <see cref="OrdenImputacion"/> (<c>cre_orden_imputacion</c>).
 /// </summary>
 public interface ICanalPagoRepositorio
 {

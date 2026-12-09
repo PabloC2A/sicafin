@@ -31,7 +31,7 @@ public sealed record ArchivoAdmisionEntrada(
     DateOnly? ConservarHasta = null,
     string? TipoDocumental = null);
 
-/// <summary>Comando idempotente para admitir una persona como socio activo (<c>CU-D3.3</c>).</summary>
+/// <summary>Comando idempotente para admitir una persona como socio activo.</summary>
 public sealed record AdmitirSocioComando(
     Guid ComandoId,
     Guid PersonaId,
@@ -70,15 +70,15 @@ public sealed record SocioAdmitidoDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D3.3 Admitir socio</c> (<c>SD-D3.3</c>, <c>SCRUM-41</c>):
-/// verifica debida diligencia conforme y ausencia de coincidencias en listas de control (CA-2),
-/// verifica vínculo común vigente y compatible con el tipo de caja (CA-3), archiva la solicitud
+/// Caso de uso Admitir socio:
+/// verifica debida diligencia conforme y ausencia de coincidencias en listas de control,
+/// verifica vínculo común vigente y compatible con el tipo de caja, archiva la solicitud
 /// firmada y la evidencia con su huella SHA-256, y admite al socio en estado <c>ACTIVO</c> con su
-/// verificación de vínculo e historial vinculados a la resolución del órgano directivo (CA-1, CA-5, CA-6).
+/// verificación de vínculo e historial vinculados a la resolución del órgano directivo.
 /// </summary>
 public sealed class ServicioAdmitirSocio
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para admitir socios (<c>SCRUM-41</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para admitir socios.</summary>
     public const string PermisoAdmitirSocio = "d3.admitir_socio";
 
     /// <summary>Código del parámetro normativo de periodicidad máxima de actualización de contrapartes.</summary>
@@ -100,7 +100,7 @@ public sealed class ServicioAdmitirSocio
     private readonly IParametrosVigentes _parametrosVigentes;
     private readonly TimeProvider _reloj;
 
-    /// <summary>Inicializa el servicio transaccional de admisión de socios (<c>CU-D3.3</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de admisión de socios.</summary>
     public ServicioAdmitirSocio(
         EjecutorComandoIdempotente ejecutor,
         ISesion sesion,
@@ -137,7 +137,7 @@ public sealed class ServicioAdmitirSocio
 
     /// <summary>
     /// Devuelve el aviso tipado dirigido al Oficial de Cumplimiento cuando la admisión se rechaza
-    /// por diligencia no conforme o coincidencia en listas de control (CA-2).
+    /// por diligencia no conforme o coincidencia en listas de control.
     /// </summary>
     public static string? ObtenerAvisoOficialCumplimiento(string? codigoError) =>
         codigoError switch
@@ -145,7 +145,7 @@ public sealed class ServicioAdmitirSocio
             "E-PER-COINCIDENCIA-LISTAS" =>
                 "Aviso al Oficial de Cumplimiento: la persona presenta una coincidencia vigente en listas de control; gestionar la debida diligencia reforzada antes de su admisión.",
             "E-PER-DILIGENCIA-NO-CONFORME" =>
-                "Aviso al Oficial de Cumplimiento: la persona no cuenta con debida diligencia y consulta de listas en estado CONFORME; completar CU-D11.1 antes de su admisión.",
+                "Aviso al Oficial de Cumplimiento: la persona no cuenta con debida diligencia y consulta de listas en estado CONFORME; completar la debida diligencia antes de su admisión.",
             _ => null,
         };
 
@@ -292,7 +292,7 @@ public sealed class ServicioAdmitirSocio
                 "La persona indicada ya consta registrada como socia de la institución.");
         }
 
-        // Paso 2 (CA-2): validar debida diligencia CONFORME y ausencia de coincidencias en listas de control.
+        // Paso 2: validar debida diligencia CONFORME y ausencia de coincidencias en listas de control.
         // Este rechazo nunca persiste fila alguna en pla_alerta_lavado ni modifica per_socio.
         var cumplimiento = await _socios.ObtenerEstadoCumplimientoPersona(tx, persona.PersonaId, ct).ConfigureAwait(false);
         if (cumplimiento.TieneCoincidenciaListas)

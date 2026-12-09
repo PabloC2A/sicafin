@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Tesoreria;
 
 /// <summary>
 /// Repositorio Dapper de <see cref="Inversion"/> sobre <c>tes_inversion</c>
-/// (<c>SCRUM-122</c>, <c>ADR-035</c>).
+///
 /// </summary>
 public sealed class InversionRepositorio : IInversionRepositorio
 {

@@ -4,7 +4,7 @@
 
 namespace SICAFIN.Dominio.Credito;
 
-/// <summary>Decisiones permitidas por <c>cre_aprobacion_credito.decision</c> (<c>SCRUM-70 / CU-D5.4</c>).</summary>
+/// <summary>Decisiones permitidas por <c>cre_aprobacion_credito.decision</c>.</summary>
 public enum DecisionVotoComite
 {
     /// <summary>Voto favorable a la aprobación de la solicitud.</summary>
@@ -19,7 +19,7 @@ public enum DecisionVotoComite
 
 /// <summary>
 /// Voto individual emitido por un dignatario del órgano competente sobre una solicitud de crédito
-/// (<c>cre_aprobacion_credito</c>; <c>SCRUM-70 / CU-D5.4</c>). Un vocal con conflicto de interés no vota.
+/// (<c>cre_aprobacion_credito</c>). Un vocal con conflicto de interés no vota.
 /// </summary>
 public sealed class AprobacionCredito
 {
@@ -181,7 +181,7 @@ public sealed class AprobacionCredito
 
 /// <summary>
 /// Excepción justificada de política de crédito aceptada por el comité
-/// (<c>cre_excepcion_credito</c>; <c>SCRUM-70 / CU-D5.4 CA-3</c>).
+/// (<c>cre_excepcion_credito</c>).
 /// </summary>
 public sealed class ExcepcionCredito
 {

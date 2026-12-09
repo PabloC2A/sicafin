@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para respaldos digitales inmutables
-/// (<c>cmp_archivo_digital</c>; SCRUM-40, ADR-035).
+/// (<c>cmp_archivo_digital</c>).
 /// </summary>
 public sealed class ArchivoDigitalRepositorio : IArchivoDigitalRepositorio
 {
@@ -133,7 +133,7 @@ public sealed class ArchivoDigitalRepositorio : IArchivoDigitalRepositorio
 
 /// <summary>
 /// Almacén local inmutable de archivos digitales identificados por su <see cref="ArchivoDigital.ArchivoId"/>
-/// (<c>SCRUM-40</c>).
+///
 /// </summary>
 public sealed class AlmacenArchivoDigitalLocal : IAlmacenArchivoDigital
 {

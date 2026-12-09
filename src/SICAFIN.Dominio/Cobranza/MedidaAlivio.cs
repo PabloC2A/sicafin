@@ -104,7 +104,7 @@ public sealed class TerritorioAlivio
 
 /// <summary>
 /// Medida de alivio financiero emitida bajo una norma reguladora (<c>cre_medida_alivio</c>,
-/// <c>cre_medida_alivio_territorio</c>, <c>CU-D12.5</c>, <c>SCRUM-63</c>).
+/// <c>cre_medida_alivio_territorio</c>).
 /// </summary>
 public sealed class MedidaAlivio
 {

@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.PrevencionLavado;
 
 /// <summary>
 /// Verificación independiente anual del sistema de prevención de lavado de activos vinculada a una
-/// auditoría (<c>aud_verificacion_independiente_pla</c>, <c>SCRUM-119 CA-3</c>).
+/// auditoría (<c>aud_verificacion_independiente_pla</c>).
 /// Registro inmutable una vez persistido.
 /// </summary>
 public sealed class VerificacionIndependientePla

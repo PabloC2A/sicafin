@@ -32,7 +32,7 @@ public enum TipoDocumentoCredito
 
 /// <summary>
 /// Documento habilitante adjuntado a un expediente de crédito (<c>cre_documento_credito</c>;
-/// <c>SCRUM-68 / CU-D5.2</c>).
+/// ).
 /// </summary>
 public sealed class DocumentoCredito
 {

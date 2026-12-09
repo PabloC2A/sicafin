@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.Ahorro;
 
-/// <summary>Tipos válidos de bloqueo de ahorro (<c>aho_bloqueo_ahorro.tipo</c>; <c>ES-03</c>, <c>SCRUM-144</c>).</summary>
+/// <summary>Tipos válidos de bloqueo de ahorro (<c>aho_bloqueo_ahorro.tipo</c>).</summary>
 public enum TipoBloqueoAhorro
 {
     /// <summary>Encaje vinculado a una operación de crédito.</summary>
@@ -19,7 +19,7 @@ public enum TipoBloqueoAhorro
     RetencionPla,
 }
 
-/// <summary>Estados válidos de un bloqueo de ahorro (<c>aho_bloqueo_ahorro.estado</c>; <c>ES-03</c>).</summary>
+/// <summary>Estados válidos de un bloqueo de ahorro (<c>aho_bloqueo_ahorro.estado</c>).</summary>
 public enum EstadoBloqueoAhorro
 {
     /// <summary>Medida activa que afecta el saldo disponible o la operatividad de la cuenta.</summary>
@@ -30,7 +30,7 @@ public enum EstadoBloqueoAhorro
 }
 
 /// <summary>
-/// Entidad de dominio <c>BloqueoAhorro</c> (<c>aho_bloqueo_ahorro</c>; <c>ES-03</c>, <c>SCRUM-144</c>, <c>DEC-43</c>, <c>N-09</c>):
+/// Entidad de dominio <c>BloqueoAhorro</c> (<c>aho_bloqueo_ahorro</c>; <c>N-09</c>):
 /// modela retenciones judiciales, inmovilizaciones ordenadas por la UAFE y bloqueos de crédito,
 /// garantizando que ninguna retención PLA o judicial se cree sin orden escrita expresa.
 /// </summary>
@@ -78,7 +78,7 @@ public sealed class BloqueoAhorro
     /// <summary>Identificador de la cuenta de ahorro afectada.</summary>
     public Guid? CuentaAhorroId { get; }
 
-    /// <summary>Tipo de bloqueo según <c>ES-03</c>.</summary>
+    /// <summary>Tipo de bloqueo de ahorro.</summary>
     public TipoBloqueoAhorro Tipo { get; }
 
     /// <summary>Crédito asociado cuando el tipo es <c>ENCAJE_CREDITO</c> o <c>GARANTE</c>.</summary>
@@ -112,7 +112,7 @@ public sealed class BloqueoAhorro
     public string? LevantamientoNumero { get; private set; }
 
     /// <summary>
-    /// Registra una medida de tipo <c>JUDICIAL</c> respaldada por una orden escrita de autoridad competente (<c>CA-1</c>, <c>CA-10</c>).
+    /// Registra una medida de tipo <c>JUDICIAL</c> respaldada por una orden escrita de autoridad competente.
     /// </summary>
     public static Resultado<BloqueoAhorro> CrearOrdenJudicial(
         Guid bloqueoId,
@@ -154,7 +154,7 @@ public sealed class BloqueoAhorro
 
     /// <summary>
     /// Registra una retención preventiva <c>RETENCION_PLA</c> exclusivamente ante una orden escrita de la UAFE
-    /// (Ley de Lavado Art. 17.3; <c>CA-6</c>, <c>CA-10</c>, <c>DEC-43</c>, <c>N-09</c>).
+    /// (Ley de Lavado Art. 17.3; <c>N-09</c>).
     /// </summary>
     public static Resultado<BloqueoAhorro> CrearRetencionUafe(
         Guid bloqueoId,
@@ -204,7 +204,7 @@ public sealed class BloqueoAhorro
 
     /// <summary>
     /// Registra un bloqueo de crédito (<c>ENCAJE_CREDITO</c> o <c>GARANTE</c>), rechazando cualquier dato
-    /// propio de órdenes judiciales o UAFE (<c>CA-10</c>).
+    /// propio de órdenes judiciales o UAFE.
     /// </summary>
     public static Resultado<BloqueoAhorro> CrearBloqueoCredito(
         Guid bloqueoId,
@@ -267,7 +267,7 @@ public sealed class BloqueoAhorro
     }
 
     /// <summary>
-    /// Ratifica o modifica el monto de una retención preventiva <c>RETENCION_PLA</c> mediante orden judicial (<c>CA-8</c>, <c>CA-10</c>).
+    /// Ratifica o modifica el monto de una retención preventiva <c>RETENCION_PLA</c> mediante orden judicial.
     /// </summary>
     public Resultado RatificarOModificar(string ratificacionNumero, Dinero? nuevoMonto = null)
     {
@@ -311,7 +311,7 @@ public sealed class BloqueoAhorro
 
     /// <summary>
     /// Libera el bloqueo vigente en la fecha operativa dada, exigiendo <paramref name="levantamientoNumero"/>
-    /// para medidas <c>JUDICIAL</c> o <c>RETENCION_PLA</c> (<c>CA-2</c>, <c>CA-7</c>, <c>CA-9</c>, <c>CA-10</c>).
+    /// para medidas <c>JUDICIAL</c> o <c>RETENCION_PLA</c>.
     /// </summary>
     public Resultado Liberar(string? levantamientoNumero, DateOnly fechaLiberacion)
     {
@@ -357,7 +357,7 @@ public sealed class BloqueoAhorro
 
     /// <summary>
     /// Calcula el plazo límite UTC de ejecución de la inmovilización UAFE desde <see cref="OrdenRecibidaEnUtc"/>
-    /// usando <c>PLAZO_EJECUCION_INMOVILIZACION_UAFE</c> (<c>CA-6</c>).
+    /// usando <c>PLAZO_EJECUCION_INMOVILIZACION_UAFE</c>.
     /// </summary>
     public DateTimeOffset? CalcularVencimientoEjecucionUafe(int plazoHoras)
     {
@@ -371,7 +371,7 @@ public sealed class BloqueoAhorro
 
     /// <summary>
     /// Calcula el plazo límite UTC de vigencia de la inmovilización UAFE antes de requerir ratificación judicial
-    /// usando <c>PLAZO_VIGENCIA_INMOVILIZACION_UAFE</c> (<c>CA-7</c>).
+    /// usando <c>PLAZO_VIGENCIA_INMOVILIZACION_UAFE</c>.
     /// </summary>
     public DateTimeOffset? CalcularVencimientoVigenciaUafe(int plazoDias)
     {
@@ -385,7 +385,7 @@ public sealed class BloqueoAhorro
 
     /// <summary>
     /// Indica si la medida <c>RETENCION_PLA</c> superó <c>PLAZO_VIGENCIA_INMOVILIZACION_UAFE</c> sin número de ratificación judicial
-    /// (<c>CA-7</c>, <c>CA-8</c>). No levanta automáticamente la retención (<c>DEC-43</c>).
+    /// . No levanta automáticamente la retención.
     /// </summary>
     public bool EstaVencidaSinRatificacion(DateTimeOffset ahoraUtc, int plazoDias)
     {
@@ -402,7 +402,7 @@ public sealed class BloqueoAhorro
 
     /// <summary>
     /// Calcula la fecha límite de traslado de fondos retenidos a la cuenta única del BCE en días término
-    /// usando <c>PLAZO_TRANSFERENCIA_FONDOS_RETENIDOS</c> y los feriados de <c>reg_feriado</c> (<c>CA-9</c>).
+    /// usando <c>PLAZO_TRANSFERENCIA_FONDOS_RETENIDOS</c> y los feriados de <c>reg_feriado</c>.
     /// </summary>
     public static Resultado<DateOnly> CalcularVencimientoTrasladoBce(
         DateOnly fechaOrden,

@@ -21,7 +21,7 @@ public sealed record CatalogoResuInfo(
 
 /// <summary>
 /// Puerto de persistencia para la generación de RESU / constancia NO RESU y registro de su envío manual
-/// en <c>rep_reporte_emitido</c> y <c>rep_reporte_emitido_linea</c> (<c>CU-D11.4</c>, <c>SCRUM-79</c>, <c>ADR-035</c>).
+/// en <c>rep_reporte_emitido</c> y <c>rep_reporte_emitido_linea</c>.
 /// </summary>
 public interface IReporteResuRepositorio
 {

@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.Socios;
 
 /// <summary>
 /// Puerto de persistencia transaccional del agregado <see cref="Empleado"/> (<c>per_empleado</c>;
-/// <c>SCRUM-109 / CU-D3.7</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface IEmpleadoRepositorio
 {

@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.CajaOperativa;
 
-/// <summary>Dirección del movimiento de efectivo entre la caja de ventanilla y la bóveda (<c>CU-D1.6</c>).</summary>
+/// <summary>Dirección del movimiento de efectivo entre la caja de ventanilla y la bóveda.</summary>
 public enum SentidoMovimientoBoveda
 {
     /// <summary>Dotación o fondeo desde la bóveda hacia la caja de ventanilla.</summary>
@@ -15,7 +15,7 @@ public enum SentidoMovimientoBoveda
 
 /// <summary>
 /// Reglas de dominio del movimiento de efectivo entre una caja de ventanilla y la bóveda
-/// (<c>CU-D1.6</c>, <c>SCRUM-49</c>).
+///
 /// </summary>
 public static class MovimientoBoveda
 {
@@ -46,7 +46,7 @@ public static class MovimientoBoveda
 
     /// <summary>
     /// Valida las invariantes de dominio del movimiento entre caja y bóveda antes de la
-    /// contabilización (<c>CA-1</c>, <c>CA-2</c>, <c>CA-4</c>).
+    /// contabilización.
     /// </summary>
     public static Resultado ValidarMovimiento(
         Caja cajaVentanilla,

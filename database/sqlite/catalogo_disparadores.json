@@ -21,7 +21,7 @@
       "clase": "II",
       "codigo_error": "E-CMP-001",
       "unidad_propietaria": "SCRUM-38 / SCRUM-64",
-      "regla": "cmp_producto_financiero: transicion de estado no permitida (ES-14)"
+      "regla": "cmp_producto_financiero: transicion de estado no permitida"
     },
     {
       "nombre": "trg_tes_turno_caja__cerrado_inmutable",
@@ -253,7 +253,7 @@
       "clase": "II",
       "codigo_error": "E-CON-010",
       "unidad_propietaria": "SCRUM-37",
-      "regla": "con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316 (DEC-51, DEC-53, DEC-57)"
+      "regla": "con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316"
     },
     {
       "nombre": "trg_con_plan_cuenta__jerarquia",
@@ -389,7 +389,7 @@
       "clase": "II",
       "codigo_error": "E-REG-003",
       "unidad_propietaria": "SCRUM-63 / SCRUM-32",
-      "regla": "reg_parametro_normativo: el articulo que lo fundamenta esta derogado (DEC-65)"
+      "regla": "reg_parametro_normativo: el articulo que lo fundamenta esta derogado"
     },
     {
       "nombre": "trg_reg_articulo_norma__derogar_sin_parametros",
@@ -397,7 +397,7 @@
       "clase": "II",
       "codigo_error": "E-REG-004",
       "unidad_propietaria": "SCRUM-116",
-      "regla": "reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta (DEC-65)"
+      "regla": "reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta"
     },
     {
       "nombre": "trg_pla_oficial_cumplimiento__uno_vigente",

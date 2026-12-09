@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.Catalogos;
 
 /// <summary>
 /// Valor oficial perteneciente a un catálogo externo con vigencia temporal inmutable
-/// (<c>cmp_valor_catalogo</c>; SCRUM-36).
+/// (<c>cmp_valor_catalogo</c>).
 /// </summary>
 public sealed class ValorCatalogo
 {
@@ -131,7 +131,7 @@ public sealed class ValorCatalogo
 
 /// <summary>
 /// Homologación entre un valor interno del sistema y un <see cref="ValorCatalogo"/> externo
-/// (<c>cmp_homologacion_codigo</c>; SCRUM-36).
+/// (<c>cmp_homologacion_codigo</c>).
 /// </summary>
 public sealed class HomologacionCodigo
 {
@@ -256,7 +256,7 @@ public sealed class HomologacionCodigo
 
 /// <summary>
 /// Catálogo externo oficial publicado por un ente regulador con sus valores y homologaciones
-/// (<c>cmp_catalogo_externo</c>; SCRUM-36 / CU-D13.5).
+/// (<c>cmp_catalogo_externo</c>).
 /// </summary>
 public sealed class CatalogoExterno
 {
@@ -388,7 +388,7 @@ public sealed class CatalogoExterno
 
     /// <summary>
     /// Traduce un código interno al valor externo del catálogo vigente a la fecha del hecho
-    /// (<c>CatalogoExterno.traducir</c>, SCRUM-36).
+    /// (<c>CatalogoExterno.traducir</c>).
     /// </summary>
     public Resultado<ValorCatalogo> Traducir(string listaInterna, string valorInterno, DateOnly fechaOperativa)
     {

@@ -6,13 +6,13 @@ namespace SICAFIN.Dominio.ControlAcceso;
 
 /// <summary>
 /// Permiso asignado a un rol institucional con su tope monetario autorizado
-/// (<c>aud_rol_permiso</c>; SCRUM-32).
+/// (<c>aud_rol_permiso</c>).
 /// </summary>
 public sealed record PermisoRol(string Permiso, Dinero MontoLimite);
 
 /// <summary>
 /// Rol del sistema de control de acceso basado en roles con permisos, montos límite e
-/// incompatibilidades de segregación de funciones (<c>aud_rol</c>; SCRUM-32, DEC-89).
+/// incompatibilidades de segregación de funciones (<c>aud_rol</c>).
 /// </summary>
 public sealed class Rol
 {
@@ -75,7 +75,7 @@ public sealed class Rol
 
     /// <summary>
     /// Crea un rol nuevo validando nombre, permisos con tope monetario no negativo e
-    /// incompatibilidades sin autorreferencia (SCRUM-32 CA-3).
+    /// incompatibilidades sin autorreferencia.
     /// </summary>
     public static Resultado<Rol> Crear(
         Guid rolId,

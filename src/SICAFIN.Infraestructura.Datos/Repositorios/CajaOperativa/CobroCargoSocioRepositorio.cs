@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para consulta y cobro de cargos del socio
-/// (<c>per_cargo_socio</c>, <c>per_concepto_cargo</c>, <c>tes_turno_caja</c>; <c>SCRUM-56 / CU-D1.5</c>, <c>ADR-035</c>).
+/// (<c>per_cargo_socio</c>, <c>per_concepto_cargo</c>, <c>tes_turno_caja</c>).
 /// </summary>
 public sealed class CobroCargoSocioRepositorio : ICobroCargoSocioRepositorio
 {

@@ -6,7 +6,7 @@ using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Aplicacion.Comun;
 
-/// <summary>Catálogo de reportes contables soportados por la secuencia común SD-C4.</summary>
+/// <summary>Catálogo de reportes contables soportados por la secuencia común.</summary>
 public enum TipoReporteContable
 {
     BalanceGeneral = 1,
@@ -27,7 +27,7 @@ public sealed record SolicitudReporteContable(
     Guid? CuentaContableId = null);
 
 /// <summary>
-/// Caso de uso transversal <c>SD-C4 Presentar y exportar un reporte</c> (<c>SCRUM-147</c>):
+/// Caso de uso transversal Presentar y exportar un reporte:
 /// consulta las proyecciones contables al corte y delega la generación documental al puerto
 /// <see cref="IExportadorReporte"/> sin persistir binarios en base de datos.
 /// </summary>

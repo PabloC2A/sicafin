@@ -3,7 +3,7 @@
 namespace SICAFIN.Aplicacion.Puertos.Catalogos;
 
 /// <summary>
-/// Puerto de persistencia para el catálogo de provincias (<c>reg_provincia</c>; <c>SCRUM-33</c>, <c>ADR-035</c>).
+/// Puerto de persistencia para el catálogo de provincias (<c>reg_provincia</c>).
 /// </summary>
 public interface IProvinciaRepositorio
 {

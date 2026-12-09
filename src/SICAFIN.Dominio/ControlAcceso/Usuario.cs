@@ -3,14 +3,14 @@
 
 namespace SICAFIN.Dominio.ControlAcceso;
 
-/// <summary>Asignación de rol con vigencia y trazabilidad de actor (<c>aud_usuario_rol</c>, SCRUM-32).</summary>
+/// <summary>Asignación de rol con vigencia y trazabilidad de actor (<c>aud_usuario_rol</c>).</summary>
 public sealed record AsignacionRolUsuario(
     Guid RolId,
     DateOnly Desde,
     DateOnly? Hasta,
     Guid AsignadoPor);
 
-/// <summary>Estados válidos del ciclo de vida del usuario en el sistema (ES-10).</summary>
+/// <summary>Estados válidos del ciclo de vida del usuario en el sistema.</summary>
 public enum EstadoUsuario
 {
     /// <summary>Usuario habilitado para operar según sus roles vigentes.</summary>
@@ -24,18 +24,18 @@ public enum EstadoUsuario
 }
 
 /// <summary>
-/// Usuario interno del sistema sujeto a ES-10, bloqueo por intentos fallidos y segregación de
-/// cuentas técnicas no humanas (SCRUM-31 / CU-D13.1).
+/// Usuario interno del sistema sujeto a, bloqueo por intentos fallidos y segregación de
+/// cuentas técnicas no humanas.
 /// </summary>
 public sealed class Usuario
 {
     /// <summary>Identificador reservado de la cuenta técnica interna <c>sistema</c>.</summary>
     public static readonly Guid UsuarioSistemaId = Guid.Parse("4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1");
 
-    /// <summary>Permiso granular de CU-D13.9 Desbloquear o dar de baja a un usuario (SCRUM-142).</summary>
+    /// <summary>Permiso granular Desbloquear o dar de baja a un usuario.</summary>
     public const string PermisoDesbloquearODarDeBaja = "d13.desbloquear_o_dar_de_baja_a_un_usuario";
 
-    /// <summary>Permisos habilitados para desbloquear un usuario bloqueado (CA-4, RNF-08, SCRUM-142).</summary>
+    /// <summary>Permisos habilitados para desbloquear un usuario bloqueado.</summary>
     private static readonly HashSet<string> PermisosDesbloqueo = new(StringComparer.Ordinal)
     {
         "d13.desbloquear_usuario",
@@ -97,7 +97,7 @@ public sealed class Usuario
     /// <summary>Indica si el segundo factor de autenticación se encuentra habilitado.</summary>
     public bool SegundoFactorActivo { get; }
 
-    /// <summary>Estado vigente del usuario (ES-10).</summary>
+    /// <summary>Estado vigente del usuario.</summary>
     public EstadoUsuario Estado { get; private set; }
 
     /// <summary>Fecha de alta institucional del usuario.</summary>
@@ -175,7 +175,7 @@ public sealed class Usuario
 
     /// <summary>
     /// Transiciona el usuario a estado bloqueado al alcanzar el umbral institucional de fallos
-    /// (operación <c>Usuario.bloquear</c>, ES-10).
+    /// (operación <c>Usuario.bloquear</c>).
     /// </summary>
     public Resultado Bloquear()
     {
@@ -206,7 +206,7 @@ public sealed class Usuario
 
     /// <summary>
     /// Restablece un usuario bloqueado a <see cref="EstadoUsuario.Activo"/> únicamente cuando el
-    /// actor posee permiso administrativo explícito (CA-4, RNF-08).
+    /// actor posee permiso administrativo explícito.
     /// </summary>
     public Resultado Desbloquear(IReadOnlyCollection<string> permisosActor)
     {
@@ -240,7 +240,7 @@ public sealed class Usuario
 
     /// <summary>
     /// Da de baja definitiva al usuario desde <see cref="EstadoUsuario.Activo"/> o
-    /// <see cref="EstadoUsuario.Bloqueado"/> (ES-10, CU-D13.9, SCRUM-142), impidiendo dejar
+    /// <see cref="EstadoUsuario.Bloqueado"/>, impidiendo dejar
     /// al sistema sin administrador activo y cerrando sus asignaciones de rol sin borrar historial.
     /// </summary>
     public Resultado<IReadOnlyList<AsignacionRolUsuario>> DarDeBaja(
@@ -307,7 +307,7 @@ public sealed class Usuario
 
     /// <summary>
     /// Crea un usuario humano o de servicio en estado <see cref="EstadoUsuario.Activo"/> validando
-    /// que no invada la cuenta técnica <c>sistema</c> y posea resumen Argon2id PHC válido (SCRUM-32 CA-1).
+    /// que no invada la cuenta técnica <c>sistema</c> y posea resumen Argon2id PHC válido.
     /// </summary>
     public static Resultado<Usuario> Crear(
         Guid usuarioId,
@@ -372,7 +372,7 @@ public sealed class Usuario
     /// <summary>
     /// Asigna un rol al usuario validando segregación de funciones (<c>aud_incompatibilidad_rol</c>),
     /// no solapamiento y excepción temporal acotada por suplencia OC vigente
-    /// (operación <c>Usuario.asignarRol</c>; CA-1, CA-4, CA-8).
+    /// (operación <c>Usuario.asignarRol</c>).
     /// </summary>
     public Resultado<AsignacionRolUsuario> AsignarRol(
         Guid rolId,
@@ -469,7 +469,7 @@ public sealed class Usuario
 
     /// <summary>
     /// Cierra la vigencia de un rol asignado registrando su fecha de retiro e impidiendo
-    /// re-extender roles cerrados por suplencia (operación <c>Usuario.retirarRol</c>; CA-2, CA-9).
+    /// re-extender roles cerrados por suplencia (operación <c>Usuario.retirarRol</c>).
     /// </summary>
     public Resultado<AsignacionRolUsuario> RetirarRol(
         Guid rolId,
@@ -540,7 +540,7 @@ public sealed class Usuario
     /// <summary>
     /// Cierra o invalida una asignación de rol vinculada a una suplencia finalizada o revocada:
     /// acorta <c>Hasta</c> cuando ya inició y colapsa al <c>FechaCierre</c> cuando tenía inicio futuro
-    /// (SCRUM-32 CA-9, Issue #20).
+    /// (Issue #20).
     /// </summary>
     public Resultado<AsignacionRolUsuario> CerrarRolPorSuplencia(Guid rolId, SuplenciaRol suplenciaCerrada)
     {

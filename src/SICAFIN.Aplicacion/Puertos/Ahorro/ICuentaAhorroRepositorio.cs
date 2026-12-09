@@ -9,7 +9,7 @@ namespace SICAFIN.Aplicacion.Puertos.Ahorro;
 
 /// <summary>
 /// Contexto del producto de ahorro a la vista activo y su componente operativo vigente
-/// (<c>cmp_producto_financiero</c>, <c>aho_componente_ahorro</c>; <c>SCRUM-42</c>).
+/// (<c>cmp_producto_financiero</c>, <c>aho_componente_ahorro</c>).
 /// </summary>
 public sealed record ProductoAhorroVigenteContexto(
     ProductoFinanciero Producto,
@@ -17,7 +17,7 @@ public sealed record ProductoAhorroVigenteContexto(
 
 /// <summary>
 /// Contexto de un turno de caja en estado <c>ABIERTO</c> para registrar el depósito inicial
-/// (<c>tes_turno_caja</c>; <c>CU-D1.2</c>, <c>SCRUM-42</c>).
+/// (<c>tes_turno_caja</c>).
 /// </summary>
 public sealed record TurnoCajaAbiertoContexto(
     Guid TurnoId,
@@ -27,7 +27,7 @@ public sealed record TurnoCajaAbiertoContexto(
 
 /// <summary>
 /// Contexto agregado de captaciones para evaluar límites prudenciales sobre depósitos iniciales
-/// (<c>PCT_AHO_SOCIO</c> y régimen de arranque <c>LIM5_*</c>; <c>DEC-72</c>).
+/// (<c>PCT_AHO_SOCIO</c> y régimen de arranque <c>LIM5_*</c>).
 /// </summary>
 public sealed record ContextoCaptacionesCaja(
     int SociosConSaldo,
@@ -35,7 +35,7 @@ public sealed record ContextoCaptacionesCaja(
 
 /// <summary>
 /// Resumen de titular y saldos de una cuenta de ahorro para confirmación previa al depósito
-/// (<c>CU-D1.2</c>, <c>SCRUM-46</c>).
+///
 /// </summary>
 public sealed record CuentaDepositoResumen(
     Guid CuentaAhorroId,
@@ -52,7 +52,7 @@ public sealed record CuentaDepositoResumen(
 
 /// <summary>
 /// Resumen de titular, saldos, bloqueos vigentes y monto máximo retirable para confirmación previa al retiro
-/// (<c>CU-D1.3</c>, <c>SCRUM-47</c>).
+///
 /// </summary>
 public sealed record CuentaRetiroResumen(
     Guid CuentaAhorroId,
@@ -69,7 +69,7 @@ public sealed record CuentaRetiroResumen(
     Dinero SaldoMinimoComponente,
     Dinero MontoMaximoRetirable);
 
-/// <summary>Datos inmutables de la intención financiera de un retiro con doble firma (<c>aud_intencion_financiera</c>, <c>SCRUM-47</c>).</summary>
+/// <summary>Datos inmutables de la intención financiera de un retiro con doble firma (<c>aud_intencion_financiera</c>).</summary>
 public sealed record IntencionFinancieraRetiroEntrada(
     Guid IntencionFinancieraId,
     int Version,
@@ -84,7 +84,7 @@ public sealed record IntencionFinancieraRetiroEntrada(
     string HuellaIntencion,
     DateTimeOffset CreadaEnUtc);
 
-/// <summary>Datos de creación de una solicitud pendiente de doble firma (<c>aud_solicitud_aprobacion</c>, <c>SCRUM-47</c>).</summary>
+/// <summary>Datos de creación de una solicitud pendiente de doble firma (<c>aud_solicitud_aprobacion</c>).</summary>
 public sealed record SolicitudAprobacionRetiroEntrada(
     Guid SolicitudAprobacionId,
     string Operacion,
@@ -94,7 +94,7 @@ public sealed record SolicitudAprobacionRetiroEntrada(
     DateTimeOffset FechaSolicitudUtc,
     Guid IntencionFinancieraId);
 
-/// <summary>Contexto consolidado de una solicitud de aprobación y su intención inmutable (<c>SCRUM-47</c> CA-4, CA-5, CA-14).</summary>
+/// <summary>Contexto consolidado de una solicitud de aprobación y su intención inmutable.</summary>
 public sealed record SolicitudAprobacionRetiroContexto(
     Guid SolicitudAprobacionId,
     string Operacion,
@@ -118,8 +118,8 @@ public sealed record SolicitudAprobacionRetiroContexto(
 
 /// <summary>
 /// Puerto de persistencia transaccional del agregado <see cref="CuentaAhorro"/> y consultas
-/// operativas asociadas para <c>CU-D3.4 Abrir cuenta de ahorro</c> (<c>aho_cuenta_ahorro</c>,
-/// <c>aho_saldo_componente</c>, <c>aho_movimiento_ahorro</c>; <c>SCRUM-42</c>, <c>ADR-035</c>).
+/// operativas asociadas para Abrir cuenta de ahorro (<c>aho_cuenta_ahorro</c>,
+/// <c>aho_saldo_componente</c>, <c>aho_movimiento_ahorro</c>).
 /// </summary>
 public interface ICuentaAhorroRepositorio
 {
@@ -191,7 +191,7 @@ public interface ICuentaAhorroRepositorio
         string numeroCuenta,
         CancellationToken ct = default);
 
-    /// <summary>Consulta el resumen de titular y saldos de una cuenta por identificador o número para confirmar un depósito (<c>CU-D1.2</c>).</summary>
+    /// <summary>Consulta el resumen de titular y saldos de una cuenta por identificador o número para confirmar un depósito.</summary>
     Task<CuentaDepositoResumen?> ObtenerResumenParaDeposito(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid? cuentaAhorroId,
@@ -201,7 +201,7 @@ public interface ICuentaAhorroRepositorio
     /// <summary>
     /// Registra un movimiento de depósito en <c>aho_movimiento_ahorro</c>, actualiza o crea
     /// <c>aho_saldo_componente</c> respaldado por el movimiento y actualiza <c>aho_cuenta_ahorro</c>
-    /// (incluyendo reactivación de cuenta <c>INACTIVA</c>) en la misma transacción (<c>SCRUM-46</c>).
+    /// (incluyendo reactivación de cuenta <c>INACTIVA</c>) en la misma transacción.
     /// </summary>
     Task RegistrarDeposito(
         ITransaccionUnidadDeTrabajo transaccion,
@@ -216,7 +216,7 @@ public interface ICuentaAhorroRepositorio
         Dinero monto,
         CancellationToken ct = default);
 
-    /// <summary>Consulta titular, saldos, bloqueos vigentes (<c>v_aho_saldo_disponible</c>) y <c>saldo_minimo</c> para confirmar un retiro (<c>CU-D1.3</c>).</summary>
+    /// <summary>Consulta titular, saldos, bloqueos vigentes (<c>v_aho_saldo_disponible</c>) y <c>saldo_minimo</c> para confirmar un retiro.</summary>
     Task<CuentaRetiroResumen?> ObtenerResumenParaRetiro(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid? cuentaAhorroId,
@@ -262,7 +262,7 @@ public interface ICuentaAhorroRepositorio
 
     /// <summary>
     /// Registra un movimiento de retiro en <c>aho_movimiento_ahorro</c>, actualiza <c>aho_saldo_componente</c>
-    /// y actualiza <c>aho_cuenta_ahorro</c> (incluyendo reactivación de cuenta <c>INACTIVA</c>) en la misma transacción (<c>SCRUM-47</c>).
+    /// y actualiza <c>aho_cuenta_ahorro</c> (incluyendo reactivación de cuenta <c>INACTIVA</c>) en la misma transacción.
     /// </summary>
     Task RegistrarRetiro(
         ITransaccionUnidadDeTrabajo transaccion,

@@ -7,7 +7,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 
-/// <summary>Direct Dapper SQL for <c>pla_lista_control</c> (<c>SCRUM-89</c>, <c>ADR-035</c>).</summary>
+/// <summary>Direct Dapper SQL for <c>pla_lista_control</c>.</summary>
 public sealed class ListaControlRepositorio : IListaControlRepositorio
 {
     private const string SqlInsertar = """

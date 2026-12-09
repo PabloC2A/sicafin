@@ -5,7 +5,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.ProcesosProgramados;
 
-/// <summary>Repositorio SQL directo con Dapper para <c>CU-D15.1</c>, <c>CU-D15.2</c> y <c>CU-D15.3</c> (<c>ADR-035</c>).</summary>
+/// <summary>Repositorio SQL directo con Dapper para devengo diario, capitalización de intereses y generación de mora con débito automático.</summary>
 public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosRepositorio
 {
     public ProcesosFinancierosRepositorio() => ManejadoresDeTipo.Registrar();

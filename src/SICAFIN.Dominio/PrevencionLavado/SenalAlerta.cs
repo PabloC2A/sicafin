@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.PrevencionLavado;
 
-/// <summary>Money laundering alert signal and its typology (<c>pla_senal_alerta</c>; <c>SCRUM-89</c>).</summary>
+/// <summary>Money laundering alert signal and its typology (<c>pla_senal_alerta</c>).</summary>
 public sealed class SenalAlerta
 {
     public const int LongitudMaximaCodigo = 200;

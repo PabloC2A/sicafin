@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>
 /// Puerto de persistencia para <see cref="MedidaAlivio"/> (<c>cre_medida_alivio</c>) y
-/// <see cref="TerritorioAlivio"/> (<c>cre_medida_alivio_territorio</c>; <c>SCRUM-63</c>, <c>ADR-035</c>).
+/// <see cref="TerritorioAlivio"/> (<c>cre_medida_alivio_territorio</c>).
 /// </summary>
 public interface IMedidaAlivioRepositorio
 {

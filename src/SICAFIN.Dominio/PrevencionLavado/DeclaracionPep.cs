@@ -5,7 +5,7 @@ using SICAFIN.Dominio.Institucion;
 
 namespace SICAFIN.Dominio.PrevencionLavado;
 
-/// <summary>Declaración de persona expuesta políticamente (<c>pla_declaracion_pep</c>; <c>SCRUM-44</c>).</summary>
+/// <summary>Declaración de persona expuesta políticamente (<c>pla_declaracion_pep</c>).</summary>
 public sealed class DeclaracionPep
 {
     public const int LongitudMaximaTexto = 200;

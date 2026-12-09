@@ -16,10 +16,10 @@ using SICAFIN.Dominio.Credito;
 
 namespace SICAFIN.Aplicacion.Cobranza;
 
-/// <summary>Consulta de cartera en mora para gestión de cobranza (<c>SCRUM-94 / CU-D6.1</c>).</summary>
+/// <summary>Consulta de cartera en mora para gestión de cobranza.</summary>
 public sealed record ConsultarMoraConsulta(Guid? CreditoId = null);
 
-/// <summary>Proyección libre de dominio de un crédito en mora con su etapa sugerida (<c>SCRUM-94 CA-1, CA-4</c>).</summary>
+/// <summary>Proyección libre de dominio de un crédito en mora con su etapa sugerida.</summary>
 public sealed record CreditoEnMoraDto(
     Guid CreditoId,
     string NumeroOperacion,
@@ -35,13 +35,13 @@ public sealed record CreditoEnMoraDto(
     bool ElegibleEtapaJudicial,
     DateOnly FechaVencimientoMasAntigua);
 
-/// <summary>Resultado de consultar créditos en mora a la fecha operativa (<c>SCRUM-94</c>).</summary>
+/// <summary>Resultado de consultar créditos en mora a la fecha operativa.</summary>
 public sealed record CarteraEnMoraDto(
     DateOnly FechaCorte,
     int DiasMoraJudicialVigente,
     IReadOnlyList<CreditoEnMoraDto> Creditos);
 
-/// <summary>Comando idempotente para registrar una gestión de cobranza sin cargo al socio (<c>SCRUM-94 CA-1, CA-3, CA-4, CA-5</c>).</summary>
+/// <summary>Comando idempotente para registrar una gestión de cobranza sin cargo al socio.</summary>
 public sealed record RegistrarGestionCobranzaComando(
     Guid ComandoId,
     Guid CreditoId,
@@ -55,7 +55,7 @@ public sealed record RegistrarGestionCobranzaComando(
     Guid? ArchivoRespaldoId = null,
     long CargoNotificacionCentavos = 0);
 
-/// <summary>Proyección libre de dominio de una gestión de cobranza registrada (<c>SCRUM-94</c>).</summary>
+/// <summary>Proyección libre de dominio de una gestión de cobranza registrada.</summary>
 public sealed record GestionCobranzaRegistradaDto(
     Guid GestionId,
     Guid CreditoId,
@@ -71,7 +71,7 @@ public sealed record GestionCobranzaRegistradaDto(
     long CargoCobradoCentavos,
     string HuellaSolicitud);
 
-/// <summary>Comando idempotente para aplicar diferimiento extraordinario (<c>JPRFM-2026-051-F</c>, <c>SCRUM-94 CA-2</c>).</summary>
+/// <summary>Comando idempotente para aplicar diferimiento extraordinario (<c>JPRFM-2026-051-F</c>).</summary>
 public sealed record DiferirCreditoComando(
     Guid ComandoId,
     Guid CreditoId,
@@ -83,7 +83,7 @@ public sealed record DiferirCreditoComando(
     bool TablaInformadaAlDeudor,
     bool AceptacionEscritaDeudor);
 
-/// <summary>Proyección libre de dominio del diferimiento extraordinario aplicado (<c>SCRUM-94 CA-2</c>).</summary>
+/// <summary>Proyección libre de dominio del diferimiento extraordinario aplicado.</summary>
 public sealed record DiferimientoCreditoAplicadoDto(
     Guid CreditoId,
     Guid MedidaId,
@@ -97,10 +97,10 @@ public sealed record DiferimientoCreditoAplicadoDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D6.1 Gestionar cobranza</c> (<c>SD-D6.1</c>, <c>SCRUM-94</c>):
+/// Caso de uso Gestionar cobranza:
 /// consulta créditos en mora con días y etapa sugerida desde <see cref="IParametrosVigentes.DiasMoraJudicial"/>,
-/// registra gestiones sin cargo al socio en etapas preventiva/extrajudicial/judicial (<c>CA-1, CA-3, CA-4, CA-5</c>)
-/// y aplica diferimientos extraordinarios potestativos bajo <c>JPRFM-2026-051-F</c> (<c>CA-2</c>).
+/// registra gestiones sin cargo al socio en etapas preventiva/extrajudicial/judicial
+/// y aplica diferimientos extraordinarios potestativos bajo <c>JPRFM-2026-051-F</c>.
 /// </summary>
 public sealed class ServicioGestionarCobranza(
     EjecutorComandoIdempotente ejecutor,
@@ -114,7 +114,7 @@ public sealed class ServicioGestionarCobranza(
     ISesion sesion,
     ITraductorErrores traductorErrores)
 {
-    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar <c>CU-D6.1</c>.</summary>
+    /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoGestionarCobranza = "d6.gestionar_cobranza";
 
     public const string OperacionRegistrarGestion = "D6.RegistrarGestionCobranza";
@@ -147,7 +147,7 @@ public sealed class ServicioGestionarCobranza(
     private readonly ITraductorErrores _traductorErrores =
         traductorErrores ?? throw new ArgumentNullException(nameof(traductorErrores));
 
-    /// <summary>Consulta los créditos en mora a la fecha operativa con días de mora y etapa sugerida (<c>CA-1, CA-4</c>).</summary>
+    /// <summary>Consulta los créditos en mora a la fecha operativa con días de mora y etapa sugerida.</summary>
     public async Task<RespuestaAplicacion<CarteraEnMoraDto>> ConsultarMora(
         ConsultarMoraConsulta? consulta = null,
         CancellationToken ct = default)
@@ -228,7 +228,7 @@ public sealed class ServicioGestionarCobranza(
         }
     }
 
-    /// <summary>Registra una gestión de cobranza sin cargo al socio (<c>CA-1, CA-3, CA-4, CA-5, CA-7</c>).</summary>
+    /// <summary>Registra una gestión de cobranza sin cargo al socio.</summary>
     public Task<RespuestaAplicacion<GestionCobranzaRegistradaDto>> RegistrarGestion(
         RegistrarGestionCobranzaComando comando,
         CancellationToken ct = default)
@@ -260,7 +260,7 @@ public sealed class ServicioGestionarCobranza(
             ct);
     }
 
-    /// <summary>Aplica el diferimiento extraordinario potestativo (<c>JPRFM-2026-051-F</c>, <c>CA-2, CA-7</c>).</summary>
+    /// <summary>Aplica el diferimiento extraordinario potestativo (<c>JPRFM-2026-051-F</c>).</summary>
     public Task<RespuestaAplicacion<DiferimientoCreditoAplicadoDto>> Diferir(
         DiferirCreditoComando comando,
         CancellationToken ct = default)

@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para la única institución institucionalmente configurada
-/// (<c>reg_institucion</c>; SCRUM-34, ADR-035).
+/// (<c>reg_institucion</c>).
 /// </summary>
 public sealed class InstitucionRepositorio : IInstitucionRepositorio
 {

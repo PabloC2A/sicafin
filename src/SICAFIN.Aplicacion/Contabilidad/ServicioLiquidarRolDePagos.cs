@@ -16,13 +16,13 @@ public sealed record AjusteConceptoNominaEntrada(
     Guid ConceptoNominaId,
     long ValorCentavos);
 
-/// <summary>Comando idempotente para crear y liquidar el borrador del rol de pagos mensual (<c>SCRUM-127</c>).</summary>
+/// <summary>Comando idempotente para crear y liquidar el borrador del rol de pagos mensual.</summary>
 public sealed record LiquidarRolComando(
     Guid ComandoId,
     Guid PeriodoContableId,
     IReadOnlyList<AjusteConceptoNominaEntrada>? AjustesManuales = null);
 
-/// <summary>Comando idempotente para aprobar, contabilizar y pagar un rol de pagos en borrador (<c>SCRUM-127</c>).</summary>
+/// <summary>Comando idempotente para aprobar, contabilizar y pagar un rol de pagos en borrador.</summary>
 public sealed record AprobarRolComando(
     Guid ComandoId,
     Guid RolPagosId,
@@ -49,7 +49,7 @@ public sealed record ResumenEmpleadoRolDto(
     long ProvisionesCentavos,
     long CostoPatronalCentavos);
 
-/// <summary>Proyección devuelta y persistida para idempotencia de liquidación y pago del rol (<c>SCRUM-127</c>).</summary>
+/// <summary>Proyección devuelta y persistida para idempotencia de liquidación y pago del rol.</summary>
 public sealed record RolDePagosDto(
     Guid RolPagosId,
     Guid PeriodoContableId,
@@ -69,7 +69,7 @@ public sealed record RolDePagosDto(
     IReadOnlyList<DetalleRolPagosDto> Detalles);
 
 /// <summary>
-/// Caso de uso <c>CU-D8.6 Liquidar rol de pagos</c> (<c>SCRUM-127</c>):
+/// Caso de uso Liquidar rol de pagos:
 /// liquida la nómina ecuatoriana mensual con parámetros vigentes vía <see cref="IParametrosVigentes"/>,
 /// exige aprobación por segunda persona distinta del elaborador, aplica control de doble firma <c>R-03</c>
 /// y contabiliza el pago atómicamente mediante <see cref="Contabilizar"/> en una misma unidad de trabajo.

@@ -4,7 +4,7 @@
 namespace SICAFIN.Dominio.Identidad;
 
 /// <summary>
-/// Raíz de agregado <c>Empleado</c> (<c>per_empleado</c>; <c>SCRUM-109 / CU-D3.7</c>).
+/// Raíz de agregado <c>Empleado</c> (<c>per_empleado</c>).
 /// Solo una persona natural puede desempeñar el rol de empleado en la institución.
 /// </summary>
 public sealed class Empleado
@@ -120,7 +120,7 @@ public sealed class Empleado
     }
 
     /// <summary>
-    /// Registra la desvinculación del empleado (<c>Empleado.desvincular</c>; <c>SCRUM-109</c> Flujo 1a, CA-2).
+    /// Registra la desvinculación del empleado (<c>Empleado.desvincular</c>; Flujo 1a).
     /// </summary>
     public Resultado Desvincular(DateOnly fechaSalida)
     {

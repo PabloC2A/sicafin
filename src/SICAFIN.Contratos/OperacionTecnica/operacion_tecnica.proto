@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.OperacionTecnica";
 
 import "Comun/comun.proto";
 
-// Solicitud idempotente para actualizar la versión del esquema y migrar la base (SCRUM-140 / CU-D16.2).
+// Solicitud idempotente para actualizar la versión del esquema y migrar la base.
 message ActualizarVersionYMigrarBaseSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   int32 version_objetivo = 2;
@@ -22,7 +22,7 @@ message ActualizarVersionYMigrarBaseRespuesta {
   sicafin.comun.v1.Error error = 6;
 }
 
-// Servicio gRPC del módulo D16 Operación técnica (SCRUM-140).
+// Servicio gRPC del módulo Operación técnica.
 service ServicioOperacionTecnica {
   rpc ActualizarVersionYMigrarBase (ActualizarVersionYMigrarBaseSolicitud)
       returns (ActualizarVersionYMigrarBaseRespuesta);

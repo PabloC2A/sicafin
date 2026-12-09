@@ -4,7 +4,7 @@
 .DESCRIPTION
     Prepara una copia aislada de database/sqlite/caja-inicial.db en %LOCALAPPDATA%\SICAFIN\dev\caja.db
     (sin mutar jamas la base versionada del repositorio), asegura un certificado TLS autofirmado de
-    desarrollo en Cert:\CurrentUser\My con SAN localhost/127.0.0.1 (ADR-032) y ejecuta SICAFIN.Servicio
+    desarrollo en Cert:\CurrentUser\My con SAN localhost/127.0.0.1 y ejecuta SICAFIN.Servicio
     en https://127.0.0.1:<Puerto> con HTTP/2.
 #>
 [CmdletBinding()]

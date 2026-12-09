@@ -6,7 +6,7 @@ namespace SICAFIN.Dominio.ProteccionDatos;
 
 /// <summary>
 /// Registro inmutable de acceso o consulta a datos personales del socio (<c>aud_log_acceso_dato</c>;
-/// <c>SCRUM-62</c>, <c>SCRUM-110</c>, LOPDP).
+/// LOPDP).
 /// </summary>
 public sealed class AccesoDatoPersonal
 {

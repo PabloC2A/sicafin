@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para emisiones RESU y constancias NO RESU en
-/// <c>rep_reporte_emitido</c> y <c>rep_reporte_emitido_linea</c> (<c>CU-D11.4</c>, <c>SCRUM-79</c>, <c>ADR-035</c>).
+/// <c>rep_reporte_emitido</c> y <c>rep_reporte_emitido_linea</c>.
 /// </summary>
 public sealed class ReporteResuRepositorio : IReporteResuRepositorio
 {

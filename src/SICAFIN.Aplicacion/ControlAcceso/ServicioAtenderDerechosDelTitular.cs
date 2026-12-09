@@ -13,14 +13,14 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.ControlAcceso;
 
-/// <summary>Comando idempotente para registrar una solicitud de derechos LOPDP del titular (<c>CU-D13.7</c>).</summary>
+/// <summary>Comando idempotente para registrar una solicitud de derechos LOPDP del titular.</summary>
 public sealed record RegistrarSolicitudDerechoComando(
     Guid ComandoId,
     Guid SocioId,
     string Derecho,
     DateTimeOffset? RecibidaUtc = null);
 
-/// <summary>Comando idempotente para registrar la respuesta motivada a una solicitud LOPDP (<c>CU-D13.7</c>).</summary>
+/// <summary>Comando idempotente para registrar la respuesta motivada a una solicitud LOPDP.</summary>
 public sealed record ResponderSolicitudDerechoComando(
     Guid ComandoId,
     Guid SolicitudDerechoId,
@@ -29,7 +29,7 @@ public sealed record ResponderSolicitudDerechoComando(
     string? SustentoConservacion = null,
     DateTimeOffset? RespondidaUtc = null);
 
-/// <summary>Comando idempotente para exportar los datos del titular en formato estructurado (<c>CA-6</c>).</summary>
+/// <summary>Comando idempotente para exportar los datos del titular en formato estructurado.</summary>
 public sealed record ExportarDatosPortabilidadComando(
     Guid ComandoId,
     Guid SolicitudDerechoId,
@@ -39,7 +39,7 @@ public sealed record ExportarDatosPortabilidadComando(
     bool ExisteExcepcionLegal = false,
     string? DetalleExcepcionLegal = null);
 
-/// <summary>Proyección libre de dominio de una solicitud de derechos del titular (<c>ADR-034</c>).</summary>
+/// <summary>Proyección libre de dominio de una solicitud de derechos del titular.</summary>
 public sealed record SolicitudDerechoDto(
     Guid SolicitudDerechoId,
     Guid SocioId,
@@ -54,7 +54,7 @@ public sealed record SolicitudDerechoDto(
     Guid? AccesoDatoId,
     string Huella);
 
-/// <summary>Resultado libre de dominio de la exportación estructurada de portabilidad (<c>CA-6</c>).</summary>
+/// <summary>Resultado libre de dominio de la exportación estructurada de portabilidad.</summary>
 public sealed record ExportacionPortabilidadDto(
     Guid SolicitudDerechoId,
     Guid SocioId,
@@ -68,7 +68,7 @@ public sealed record ExportacionPortabilidadDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D13.7 Atender derechos del titular</c> (<c>SD-D13.7</c>, <c>SCRUM-110</c>):
+/// Caso de uso Atender derechos del titular:
 /// registra solicitudes LOPDP calculando su fecha límite desde <c>reg_parametro_normativo</c>
 /// (<c>PLAZO_SUSPENSION_DATOS</c> / <c>PLAZO_DERECHOS_TITULAR</c>), documenta respuestas motivadas
 /// respetando la conservación documental sin borrado físico en V1 y genera exportaciones estructuradas
@@ -85,7 +85,7 @@ public sealed class ServicioAtenderDerechosDelTitular(
     ITraductorErrores traductorErrores,
     TimeProvider reloj)
 {
-    /// <summary>Código del permiso funcional asignado al caso de uso (<c>SCRUM-110</c>).</summary>
+    /// <summary>Código del permiso funcional asignado al caso de uso.</summary>
     public const string PermisoAtenderDerechosDelTitular = "d13.atender_derechos_del_titular";
 
     private const string TablaSolicitudes = "aud_solicitud_derecho_datos";
@@ -101,7 +101,7 @@ public sealed class ServicioAtenderDerechosDelTitular(
     /// <summary>
     /// Registra una solicitud de derechos del titular calculando su fecha límite con
     /// <see cref="IParametrosVigentes.ObtenerVigente"/> y registrando el acceso en <c>aud_log_acceso_dato</c>
-    /// (<c>ServicioAtenderDerechosDelTitular.registrarSolicitud</c>; <c>CA-1</c>, <c>CA-2</c>, <c>CA-4</c>, <c>CA-5</c>).
+    /// (<c>ServicioAtenderDerechosDelTitular.registrarSolicitud</c>).
     /// </summary>
     public Task<RespuestaAplicacion<SolicitudDerechoDto>> RegistrarSolicitud(
         RegistrarSolicitudDerechoComando comando,
@@ -156,7 +156,7 @@ public sealed class ServicioAtenderDerechosDelTitular(
     /// <summary>
     /// Registra la respuesta motivada a una solicitud LOPDP verificando conservación documental
     /// sin borrado físico y trazando el evento en bitácora (<c>ServicioAtenderDerechosDelTitular.responder</c>;
-    /// <c>CA-1</c>, <c>CA-3</c>, <c>CA-4</c>, <c>CA-5</c>).
+    /// ).
     /// </summary>
     public Task<RespuestaAplicacion<SolicitudDerechoDto>> Responder(
         ResponderSolicitudDerechoComando comando,
@@ -216,7 +216,7 @@ public sealed class ServicioAtenderDerechosDelTitular(
     /// <summary>
     /// Genera la exportación estructurada (<c>CSV</c> o <c>JSON</c>) de los datos del propio titular
     /// verificando las condiciones de <c>LOPDP Arts. 17–18</c> y dejando traza en <c>aud_log_acceso_dato</c>
-    /// y en bitácora (<c>ServicioAtenderDerechosDelTitular.exportarDatosPortabilidad</c>; <c>CA-6</c>).
+    /// y en bitácora (<c>ServicioAtenderDerechosDelTitular.exportarDatosPortabilidad</c>).
     /// </summary>
     public Task<RespuestaAplicacion<ExportacionPortabilidadDto>> ExportarDatosPortabilidad(
         ExportarDatosPortabilidadComando comando,

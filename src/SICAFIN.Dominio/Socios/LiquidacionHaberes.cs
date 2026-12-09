@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.Socios;
 
-/// <summary>Estado operativo derivado de una liquidación de haberes (<c>per_liquidacion_haberes</c>; <c>SCRUM-77</c>).</summary>
+/// <summary>Estado operativo derivado de una liquidación de haberes (<c>per_liquidacion_haberes</c>).</summary>
 public enum EstadoLiquidacionHaberes
 {
     /// <summary>Liquidación calculada y registrada, pendiente de pago o cierre definitivo.</summary>
@@ -15,7 +15,7 @@ public enum EstadoLiquidacionHaberes
 
 /// <summary>
 /// Desglose exacto en centavos (<see cref="Dinero"/>) de la compensación de haberes contra deudas,
-/// cargos pendientes y retenciones por garantía (<c>CU-D3.6 / SCRUM-77</c>).
+/// cargos pendientes y retenciones por garantía.
 /// </summary>
 public sealed record DesgloseLiquidacionHaberes(
     Dinero SaldoAhorro,
@@ -30,7 +30,7 @@ public sealed record DesgloseLiquidacionHaberes(
     Dinero ValorNeto);
 
 /// <summary>
-/// Raíz de agregado <c>LiquidacionHaberes</c> (<c>per_liquidacion_haberes</c>; <c>CU-D3.6 / SCRUM-77</c>).
+/// Raíz de agregado <c>LiquidacionHaberes</c> (<c>per_liquidacion_haberes</c>).
 /// Calcula en aritmética entera de centavos la compensación de ahorro e interés devengado contra deudas
 /// y retenciones por garantía, garantizando <c>ValorNeto &gt;= 0</c> y controlando el pago/entrega.
 /// </summary>
@@ -165,8 +165,8 @@ public sealed class LiquidacionHaberes
         var retencionEfectiva = Math.Min(retencionGarantia.Centavos, haberesBrutos);
         var haberesDisponibles = haberesBrutos - retencionEfectiva;
 
-        // Flujo 2a (CA-2): si las deudas superan los haberes disponibles, el neto es cero
-        // y la diferencia permanece en cobranza (CU-D6.1).
+        // Flujo 2a: si las deudas superan los haberes disponibles, el neto es cero
+        // y la diferencia permanece en cobranza.
         var deudasCompensadas = Math.Min(haberesDisponibles, deudasTotales);
         var saldoDeudaEnCobranza = deudasTotales - deudasCompensadas;
         var valorNeto = haberesDisponibles - deudasCompensadas;
@@ -186,7 +186,7 @@ public sealed class LiquidacionHaberes
 
     /// <summary>
     /// Crea una liquidación de haberes para un socio dado de baja aplicando la compensación de deudas
-    /// y determinando la fecha límite de pago según el estatuto (<c>CU-D3.6</c>).
+    /// y determinando la fecha límite de pago según el estatuto.
     /// </summary>
     public static Resultado<LiquidacionHaberes> Crear(
         Guid liquidacionId,
@@ -241,7 +241,7 @@ public sealed class LiquidacionHaberes
     }
 
     /// <summary>
-    /// Registra el pago o entrega definitiva de la liquidación (<c>LiquidacionHaberes.pagar</c>; <c>CU-D3.6</c>).
+    /// Registra el pago o entrega definitiva de la liquidación (<c>LiquidacionHaberes.pagar</c>).
     /// Cuando <see cref="ValorNeto"/> es mayor a cero exige el identificador de la transacción contabilizada.
     /// </summary>
     public Resultado Pagar(DateOnly fechaPago, Guid? transaccionId)

@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="EventoBitacora"/> (<c>aud_bitacora_auditoria</c>)
-/// y verificación de integridad mediante <c>v_aud_cadena_rota</c> (<c>SCRUM-61</c>, <c>ADR-035</c>).
+/// y verificación de integridad mediante <c>v_aud_cadena_rota</c>.
 /// </summary>
 public sealed class EventoBitacoraRepositorio : IEventoBitacoraRepositorio
 {

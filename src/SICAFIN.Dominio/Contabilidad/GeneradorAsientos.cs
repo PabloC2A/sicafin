@@ -39,13 +39,13 @@ public sealed record SolicitudAsientoAutomatico(
 
 /// <summary>
 /// Servicio de dominio encargado de generar el borrador cuadrado del asiento automático
-/// a partir de la matriz contable vigente (<c>SCRUM-83</c>).
+/// a partir de la matriz contable vigente.
 /// </summary>
 public sealed class GeneradorAsientos
 {
     /// <summary>Construye el asiento automático en borrador y verifica su cuadre contra <paramref name="transaccion"/>.</summary>
     [SuppressMessage("Performance", "CA1822:Mark members as static",
-        Justification = "Servicio de dominio inyectable según el contrato de SCRUM-83.")]
+        Justification = "Servicio de dominio inyectable para generación de asientos contables.")]
     public Resultado<AsientoContable> Contabilizar(
         DatosTransaccionContable transaccion,
         SolicitudAsientoAutomatico solicitud)
@@ -140,10 +140,10 @@ public sealed class GeneradorAsientos
 
     /// <summary>
     /// Verifica la integridad de contabilización atómica a partir de las transacciones detectadas sin
-    /// asiento aprobado equivalente (<c>SCRUM-55</c>, <c>CA-2</c>).
+    /// asiento aprobado equivalente.
     /// </summary>
     [SuppressMessage("Performance", "CA1822:Mark members as static",
-        Justification = "Servicio de dominio inyectable según el contrato de SCRUM-55.")]
+        Justification = "Servicio de dominio inyectable para generación de asientos contables.")]
     public ResultadoIntegridadContable VerificarIntegridad(
         IReadOnlyList<TransaccionSinAsiento> transaccionesSinAsiento)
     {

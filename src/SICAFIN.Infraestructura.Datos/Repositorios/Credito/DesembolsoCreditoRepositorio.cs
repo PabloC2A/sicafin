@@ -13,7 +13,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 /// <summary>
 /// Repositorio SQL directo con Dapper para <c>cre_desembolso</c>, órdenes de pago bancarias en
 /// <c>tes_movimiento_bancario</c>, liberación de bloqueos de garantes en <c>aho_bloqueo_ahorro</c>
-/// e intención/doble firma (<c>SCRUM-73 / CU-D5.6</c>, <c>ADR-035</c>).
+/// e intención/doble firma.
 /// </summary>
 public sealed class DesembolsoCreditoRepositorio : IDesembolsoCreditoRepositorio
 {

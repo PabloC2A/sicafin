@@ -14,7 +14,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Cobranza;
 /// <summary>
 /// Repositorio SQL directo con Dapper para garantías reales, coberturas de crédito y garantes
 /// (<c>cre_garantia_real</c>, <c>cre_credito_garantia</c>, <c>cre_garante_credito</c>,
-/// <c>aho_bloqueo_ahorro</c>; <c>SCRUM-71 / CU-D6.5</c>, <c>ADR-035</c>).
+/// <c>aho_bloqueo_ahorro</c>).
 /// </summary>
 public sealed class GarantiaCreditoRepositorio : IGarantiaCreditoRepositorio
 {

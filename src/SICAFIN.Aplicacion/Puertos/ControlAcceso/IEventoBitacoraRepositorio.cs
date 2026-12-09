@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
 /// <summary>
 /// Puerto de lectura y sellado único de eventos en <c>aud_bitacora_auditoria</c> y verificación de
-/// <c>v_aud_cadena_rota</c> (<c>SCRUM-61</c>, <c>ADR-035</c>).
+/// <c>v_aud_cadena_rota</c>.
 /// </summary>
 public interface IEventoBitacoraRepositorio
 {

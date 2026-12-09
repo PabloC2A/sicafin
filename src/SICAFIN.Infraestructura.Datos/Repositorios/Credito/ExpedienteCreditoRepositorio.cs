@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para expedientes de crédito
-/// (<c>cre_expediente_credito</c>; <c>SCRUM-68</c>, <c>ADR-035</c>).
+/// (<c>cre_expediente_credito</c>).
 /// </summary>
 public sealed class ExpedienteCreditoRepositorio(IDocumentoCreditoRepositorio documentos)
     : IExpedienteCreditoRepositorio

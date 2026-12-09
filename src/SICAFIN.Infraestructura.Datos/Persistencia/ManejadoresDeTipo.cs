@@ -8,7 +8,7 @@ using SICAFIN.Dominio.Comun;
 namespace SICAFIN.Infraestructura.Datos.Persistencia;
 
 /// <summary>
-/// Registro único de manejadores de tipo de Dapper para SQLite (U-01 CA-10, ADR-035):
+/// Registro único de manejadores de tipo de Dapper para SQLite:
 /// <see cref="Guid"/> en 36 caracteres minúsculas, <see cref="DateOnly"/> como <c>yyyy-MM-dd</c>,
 /// <see cref="DateTimeOffset"/> en UTC (<c>...Z</c>), <see cref="Dinero"/> y <see cref="Tasa"/> en
 /// enteros <see cref="long"/>.

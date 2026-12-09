@@ -34,7 +34,7 @@ message DatosSenalAlerta {
   string tipologia = 3;
 }
 
-// CU-D11.6 (SCRUM-89): registra exactamente uno de los tres elementos.
+// registra exactamente uno de los tres elementos.
 message MantenerElementoDeLavadoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   oneof elemento {
@@ -86,7 +86,7 @@ message ConsultarElementosDeLavadoRespuesta {
   sicafin.comun.v1.Error error = 5;
 }
 
-// CU-D11.1 (SCRUM-44): rol de la contraparte (pla_contraparte.tipo_rol).
+// rol de la contraparte (pla_contraparte.tipo_rol).
 enum TipoRolContraparteContrato {
   TIPO_ROL_CONTRAPARTE_NO_ESPECIFICADO = 0;
   TIPO_ROL_CONTRAPARTE_SOCIO = 1;
@@ -95,14 +95,14 @@ enum TipoRolContraparteContrato {
   TIPO_ROL_CONTRAPARTE_PROVEEDOR = 4;
 }
 
-// CU-D11.1 (SCRUM-44): tipo de debida diligencia (pla_debida_diligencia.tipo).
+// tipo de debida diligencia (pla_debida_diligencia.tipo).
 enum TipoDiligenciaContrato {
   TIPO_DILIGENCIA_NO_ESPECIFICADO = 0;
   TIPO_DILIGENCIA_SIMPLIFICADA = 1;
   TIPO_DILIGENCIA_REFORZADA = 2;
 }
 
-// CU-D11.1 (SCRUM-44): categoría de declaración PEP (pla_declaracion_pep.categoria).
+// categoría de declaración PEP (pla_declaracion_pep.categoria).
 enum CategoriaDeclaracionPepContrato {
   CATEGORIA_DECLARACION_PEP_NO_ESPECIFICADA = 0;
   CATEGORIA_DECLARACION_PEP_NACIONAL = 1;
@@ -231,7 +231,7 @@ message RegistrarConozcaRespuesta {
   sicafin.comun.v1.Error error = 14;
 }
 
-// SD-C2 (SCRUM-84): forma declarada en el formulario de licitud (pla_formulario_licitud.forma).
+// forma declarada en el formulario de licitud (pla_formulario_licitud.forma).
 enum FormaLicitudContrato {
   FORMA_LICITUD_NO_ESPECIFICADA = 0;
   FORMA_LICITUD_EFECTIVO = 1;
@@ -293,7 +293,7 @@ message RegistrarFormularioLicitudRespuesta {
   sicafin.comun.v1.Error error = 9;
 }
 
-// CU-D11.2 (SCRUM-90): decisión del oficial de cumplimiento (pla_alerta_lavado.decision).
+// decisión del oficial de cumplimiento (pla_alerta_lavado.decision).
 enum DecisionAlertaLavadoContrato {
   DECISION_ALERTA_LAVADO_NO_ESPECIFICADA = 0;
   DECISION_ALERTA_LAVADO_DESCARTAR = 1;
@@ -352,7 +352,7 @@ message ConsultarAlertasLavadoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// CU-D11.3 (SCRUM-91): generar ROS local y registrar constancia de envío manual (DEC-43).
+// generar ROS local y registrar constancia de envío manual.
 message ReportarRosSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string alerta_lavado_id = 2;
@@ -421,7 +421,7 @@ message ConsultarReportesRosRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// CU-D11.4 (SCRUM-79): generar RESU / NO RESU local y registrar constancia de envío manual (DEC-43).
+// generar RESU NO RESU local y registrar constancia de envío manual.
 message GenerarResuSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string periodo_contable_id = 2;
@@ -499,7 +499,7 @@ message ConsultarReportesResuRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// CU-D11.5 (SCRUM-112): planificar año y capacitar en prevención.
+// planificar año y capacitar en prevención.
 message DatosOficialCumplimientoEntrada {
   string contraparte_id = 1;
   string persona_id = 2;

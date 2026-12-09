@@ -55,7 +55,7 @@ public enum ClasificacionArchivo
 
 /// <summary>
 /// Respaldo digital inmutable identificado por su huella criptográfica SHA-256
-/// (<c>cmp_archivo_digital</c>; SCRUM-40).
+/// (<c>cmp_archivo_digital</c>).
 /// </summary>
 public sealed class ArchivoDigital
 {
@@ -258,7 +258,7 @@ public sealed class ArchivoDigital
     /// <summary>
     /// Valida y archiva el acta firmada de una sesión de órgano calculando su huella SHA-256 en el
     /// servidor, bloqueando rutas inválidas o clasificaciones reservadas PLA y acotando el tamaño a
-    /// <see cref="TamanoMaximoActaBytes"/> (<c>SCRUM-43</c>, OWASP ASVS V5).
+    /// <see cref="TamanoMaximoActaBytes"/> (OWASP ASVS V5).
     /// </summary>
     public static Resultado<ArchivoDigital> RegistrarActa(
         Guid archivoId,
@@ -288,7 +288,7 @@ public sealed class ArchivoDigital
     /// <summary>
     /// Valida y archiva una evidencia documental de respaldo calculando su huella SHA-256 en el
     /// servidor, bloqueando rutas inválidas o clasificaciones reservadas PLA y acotando el tamaño a
-    /// <see cref="TamanoMaximoActaBytes"/> (<c>SCRUM-107</c>, OWASP ASVS V5).
+    /// <see cref="TamanoMaximoActaBytes"/> (OWASP ASVS V5).
     /// </summary>
     public static Resultado<ArchivoDigital> RegistrarEvidencia(
         Guid archivoId,
@@ -318,7 +318,7 @@ public sealed class ArchivoDigital
     /// <summary>
     /// Valida y archiva un documento habilitante calculando su huella SHA-256 en el servidor,
     /// bloqueando rutas inválidas o clasificaciones reservadas PLA y acotando el tamaño a
-    /// <see cref="TamanoMaximoActaBytes"/> (<c>SCRUM-68</c>, OWASP ASVS V5).
+    /// <see cref="TamanoMaximoActaBytes"/> (OWASP ASVS V5).
     /// </summary>
     public static Resultado<ArchivoDigital> RegistrarDocumento(
         Guid archivoId,
@@ -458,7 +458,7 @@ public sealed class ArchivoDigital
 
     /// <summary>
     /// Recalcula la huella SHA-256 del contenido binario y la compara en tiempo constante contra
-    /// la huella registrada (<c>SCRUM-118 / CU-D14.4</c>).
+    /// la huella registrada.
     /// </summary>
     public bool VerificarIntegridad(ReadOnlySpan<byte> contenido)
     {

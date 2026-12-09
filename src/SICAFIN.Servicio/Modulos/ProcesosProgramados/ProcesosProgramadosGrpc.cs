@@ -149,7 +149,7 @@ public sealed class ProcesosProgramadosGrpc(
             return new MarcarCuentasInactivasRespuesta
             {
                 Exito = false,
-                Error = CrearError("E-D15-NO-REGISTRADO", "El servicio de cuentas inactivas no está registrado.", TipoError.Tecnico),
+                Error = CrearError("E-PROCESO-NO-REGISTRADO", "El servicio de cuentas inactivas no está registrado.", TipoError.Tecnico),
             };
         }
 
@@ -212,7 +212,7 @@ public sealed class ProcesosProgramadosGrpc(
             return new ReclasificarGrupoDeLaCajaRespuesta
             {
                 Exito = false,
-                Error = CrearError("E-D15-NO-REGISTRADO", "El servicio de reclasificación de grupo no está registrado.", TipoError.Tecnico),
+                Error = CrearError("E-PROCESO-NO-REGISTRADO", "El servicio de reclasificación de grupo no está registrado.", TipoError.Tecnico),
             };
         }
 
@@ -293,7 +293,7 @@ public sealed class ProcesosProgramadosGrpc(
             return new EvaluarReglasDeCumplimientoRespuesta
             {
                 Exito = false,
-                Error = CrearError("E-D15-NO-REGISTRADO", "El servicio de evaluación de cumplimiento no está registrado.", TipoError.Tecnico),
+                Error = CrearError("E-PROCESO-NO-REGISTRADO", "El servicio de evaluación de cumplimiento no está registrado.", TipoError.Tecnico),
             };
         }
 
@@ -379,7 +379,7 @@ public sealed class ProcesosProgramadosGrpc(
         ArgumentNullException.ThrowIfNull(context);
         if (devengarInteres is null)
         {
-            return new DevengarInteresDiarioRespuesta { Exito = false, Error = CrearError("E-D15-NO-REGISTRADO", "Servicio no registrado.", TipoError.Tecnico) };
+            return new DevengarInteresDiarioRespuesta { Exito = false, Error = CrearError("E-PROCESO-NO-REGISTRADO", "Servicio no registrado.", TipoError.Tecnico) };
         }
 
         if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)
@@ -423,7 +423,7 @@ public sealed class ProcesosProgramadosGrpc(
         ArgumentNullException.ThrowIfNull(context);
         if (capitalizarIntereses is null)
         {
-            return new CapitalizarInteresesRespuesta { Exito = false, Error = CrearError("E-D15-NO-REGISTRADO", "Servicio no registrado.", TipoError.Tecnico) };
+            return new CapitalizarInteresesRespuesta { Exito = false, Error = CrearError("E-PROCESO-NO-REGISTRADO", "Servicio no registrado.", TipoError.Tecnico) };
         }
 
         if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)
@@ -467,7 +467,7 @@ public sealed class ProcesosProgramadosGrpc(
         ArgumentNullException.ThrowIfNull(context);
         if (generarMora is null)
         {
-            return new GenerarMoraYDebitarCuotasRespuesta { Exito = false, Error = CrearError("E-D15-NO-REGISTRADO", "Servicio no registrado.", TipoError.Tecnico) };
+            return new GenerarMoraYDebitarCuotasRespuesta { Exito = false, Error = CrearError("E-PROCESO-NO-REGISTRADO", "Servicio no registrado.", TipoError.Tecnico) };
         }
 
         if (!Guid.TryParseExact(request.ComandoId?.Valor, "D", out var comandoId) || comandoId == Guid.Empty)

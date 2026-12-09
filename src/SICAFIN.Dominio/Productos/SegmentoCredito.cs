@@ -6,7 +6,7 @@ namespace SICAFIN.Dominio.Productos;
 
 /// <summary>
 /// Versión inmutable de tasa efectiva máxima para un segmento de crédito (<c>cre_tasa_maxima</c>,
-/// <c>CU-D12.5</c>, <c>SCRUM-63</c>).
+/// ).
 /// </summary>
 public sealed class TasaMaxima
 {
@@ -150,7 +150,7 @@ public sealed record ResultadoFijarTasaMaxima(
 
 /// <summary>
 /// Segmento de crédito regulado con sus versiones históricas y vigentes de tasa efectiva máxima
-/// (<c>cre_segmento_credito</c>, <c>cre_tasa_maxima</c>, <c>CU-D12.5</c>).
+/// (<c>cre_segmento_credito</c>, <c>cre_tasa_maxima</c>).
 /// </summary>
 public sealed class SegmentoCredito
 {

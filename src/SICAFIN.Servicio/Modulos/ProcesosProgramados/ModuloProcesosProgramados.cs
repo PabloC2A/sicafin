@@ -21,7 +21,7 @@ namespace SICAFIN.Servicio.Modulos.ProcesosProgramados;
 
 /// <summary>
 /// Registro modular de dependencias y endpoint gRPC para D15 Procesos programados
-/// (<c>CU-D15.5</c>.. <c>CU-D15.8</c>; descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// (descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloProcesosProgramados : IModuloServicio
 {

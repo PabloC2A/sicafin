@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
 /// <summary>
 /// Puerto de persistencia de <see cref="SuplenciaRol"/> sobre <c>aud_suplencia_rol</c> y consulta
-/// del calendario de feriados vigente en <c>reg_feriado</c> (SCRUM-32, ADR-035).
+/// del calendario de feriados vigente en <c>reg_feriado</c>.
 /// </summary>
 public interface ISuplenciaRolRepositorio
 {

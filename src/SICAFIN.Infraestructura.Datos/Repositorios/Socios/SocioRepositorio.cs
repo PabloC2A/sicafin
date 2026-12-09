@@ -14,7 +14,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 /// <summary>
 /// Repositorio SQL directo con Dapper para el agregado <see cref="Socio"/> y lecturas asociadas de
 /// cumplimiento, vínculo común y gobierno (<c>per_socio</c>, <c>per_verificacion_vinculo</c>,
-/// <c>per_socio_estado_hist</c>; <c>SCRUM-41</c>, <c>ADR-035</c>).
+/// <c>per_socio_estado_hist</c>).
 /// </summary>
 public sealed class SocioRepositorio : ISocioRepositorio
 {

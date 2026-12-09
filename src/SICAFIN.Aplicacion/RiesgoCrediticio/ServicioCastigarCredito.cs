@@ -11,7 +11,7 @@ using SICAFIN.Dominio.RiesgoCrediticio;
 
 namespace SICAFIN.Aplicacion.RiesgoCrediticio;
 
-/// <summary>Comando idempotente para castigar un crédito en categoría E con provisión 100 % (<c>SCRUM-101 / CU-D7.4</c>).</summary>
+/// <summary>Comando idempotente para castigar un crédito en categoría E con provisión 100 %.</summary>
 public sealed record CastigarCreditoComando(
     Guid ComandoId,
     Guid CreditoId,
@@ -40,7 +40,7 @@ public sealed record CastigoCreditoDto(
     string Huella);
 
 /// <summary>
-/// Caso de uso <c>CU-D7.4 Castigar crédito</c> (<c>SCRUM-101</c>, <c>COMYF Art. 207</c>, <c>CUC-2023</c>):
+/// Caso de uso Castigar crédito (<c>COMYF Art. 207</c>, <c>CUC-2023</c>):
 /// verifica categoría <c>E</c> con provisión del 100 %, antigüedad o incobrabilidad autorizada por el
 /// órgano directivo, exige doble firma (<c>R-03</c>), contabiliza atómicamente el castigo en cuentas de
 /// orden (<c>710310</c> / <c>7203</c>) y baja contra provisión (<c>1499*</c>), regulariza intereses por

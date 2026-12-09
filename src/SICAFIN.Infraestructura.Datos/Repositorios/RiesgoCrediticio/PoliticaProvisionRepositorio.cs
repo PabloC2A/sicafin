@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.RiesgoCrediticio;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="PoliticaProvision"/>
-/// (<c>cre_politica_provision</c>; <c>CU-D12.6</c>, <c>SCRUM-96</c>, <c>ADR-035</c>).
+/// (<c>cre_politica_provision</c>).
 /// </summary>
 public sealed class PoliticaProvisionRepositorio : IPoliticaProvisionRepositorio
 {

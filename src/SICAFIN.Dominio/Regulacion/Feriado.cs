@@ -4,7 +4,7 @@ using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Dominio.Regulacion;
 
-/// <summary>Ámbito de aplicación de un feriado en el calendario de la caja (<c>DEC-92</c>).</summary>
+/// <summary>Ámbito de aplicación de un feriado en el calendario de la caja.</summary>
 public enum AmbitoFeriado
 {
     Nacional,
@@ -18,7 +18,7 @@ public sealed record ResultadoCorreccionFeriado(
 
 /// <summary>
 /// Día de descanso obligatorio nacional o local registrado con su fecha de descanso efectiva y
-/// vigencia histórica (<c>reg_feriado</c>, <c>DEC-92</c>, <c>SCRUM-63</c> CA-7 a CA-9).
+/// vigencia histórica (<c>reg_feriado</c>, a).
 /// </summary>
 public sealed class Feriado
 {
@@ -121,7 +121,7 @@ public sealed class Feriado
 
     /// <summary>
     /// Registra la corrección de este feriado cerrando su vigencia actual sin eliminar ni
-    /// sobrescribir el registro histórico (<c>CA-7</c>).
+    /// sobrescribir el registro histórico.
     /// </summary>
     public Resultado<ResultadoCorreccionFeriado> Corregir(
         Guid nuevoFeriadoId,
@@ -177,7 +177,7 @@ public sealed class Feriado
         return new ResultadoCorreccionFeriado(nuevo, this);
     }
 
-    /// <summary>Da de baja el feriado fijando <c>vigente_hasta</c> sin eliminarlo (<c>CA-7</c>).</summary>
+    /// <summary>Da de baja el feriado fijando <c>vigente_hasta</c> sin eliminarlo.</summary>
     public Resultado DarDeBaja(DateOnly vigenteHasta)
     {
         if (VigenteHasta is not null)
@@ -198,7 +198,7 @@ public sealed class Feriado
         return Resultado.Exito();
     }
 
-    /// <summary>Indica si el feriado está vigente para su fecha efectiva de descanso (<c>DEC-92</c>).</summary>
+    /// <summary>Indica si el feriado está vigente para su fecha efectiva de descanso.</summary>
     public bool EstaVigenteEnSuFecha() =>
         VigenteDesde <= Fecha && (VigenteHasta is null || VigenteHasta.Value >= Fecha);
 
@@ -212,7 +212,7 @@ public sealed class Feriado
 
     /// <summary>
     /// Determina si desde el 1 de diciembre corresponde emitir el aviso no bloqueante por falta
-    /// de feriados cargados para el año siguiente (<c>CA-9</c>).
+    /// de feriados cargados para el año siguiente.
     /// </summary>
     public static bool RequiereAvisoAnioSiguiente(DateOnly fechaOperativa, IEnumerable<Feriado> feriados)
     {

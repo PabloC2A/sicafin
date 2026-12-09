@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="NivelAprobacion"/>
-/// (<c>cre_nivel_aprobacion</c>; <c>CU-D12.4</c>, <c>SCRUM-66</c>, <c>ADR-035</c>).
+/// (<c>cre_nivel_aprobacion</c>).
 /// </summary>
 public sealed class NivelAprobacionRepositorio : INivelAprobacionRepositorio
 {

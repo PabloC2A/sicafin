@@ -10,7 +10,7 @@ using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Aplicacion.OperacionTecnica;
 
-/// <summary>Comando idempotente para actualizar la versión del esquema y migrar la base (<c>SCRUM-140 / CU-D16.2</c>).</summary>
+/// <summary>Comando idempotente para actualizar la versión del esquema y migrar la base.</summary>
 public sealed record ActualizarVersionYMigrarComando(
     Guid ComandoId,
     int VersionObjetivo);
@@ -24,12 +24,12 @@ public sealed record ResultadoMigracionBaseDto(
     string Huella);
 
 /// <summary>
-/// Caso de uso <c>CU-D16.2 Actualizar versión y migrar la base</c> (<c>SCRUM-140</c>):
+/// Caso de uso Actualizar versión y migrar la base:
 /// exige rol <c>ADMINISTRADOR_SISTEMA</c> y permiso <c>d16.actualizar_version_y_migrar_la_base</c>,
-/// valida ausencia de turnos de caja abiertos y otras sesiones activas (CA-3), verifica respaldo
-/// vigente (CA-2), aplica la migración incremental fuera de transacción (CA-1), comprueba
-/// integridad de <c>v_aud_cadena_rota</c> (CA-5) y registra idempotencia en
-/// <c>aud_comando_procesado</c> (CA-4).
+/// valida ausencia de turnos de caja abiertos y otras sesiones activas, verifica respaldo
+/// vigente, aplica la migración incremental fuera de transacción, comprueba
+/// integridad de <c>v_aud_cadena_rota</c> y registra idempotencia en
+/// <c>aud_comando_procesado</c>.
 /// </summary>
 public sealed class ServicioActualizarVersionYMigrarLaBase(
     IUnidadDeTrabajo unidadDeTrabajo,
@@ -136,15 +136,15 @@ public sealed class ServicioActualizarVersionYMigrarLaBase(
                 }
             }
 
-            // Fase 2 (CA-2): exigir respaldo cifrado vigente antes de migrar.
+            // Fase 2: exigir respaldo cifrado vigente antes de migrar.
             if (!await respaldoBase.HayRespaldoVigente(ct).ConfigureAwait(false))
             {
                 return RespuestaAplicacion.Fallo<ResultadoMigracionBaseDto>(
                     "E-OPE-SIN-RESPALDO",
-                    "No existe un respaldo cifrado vigente; genere un respaldo antes de migrar la base (CU-D16.1).");
+                    "No existe un respaldo cifrado vigente; genere un respaldo antes de migrar la base.");
             }
 
-            // Fase 3 (CA-1): aplicar migración incremental fuera de transacción (wal_checkpoint + foreign_keys=OFF + DDL).
+            // Fase 3: aplicar migración incremental fuera de transacción (wal_checkpoint + foreign_keys=OFF + DDL).
             var versionAnterior = await actualizadorBase.ObtenerVersionActual(ct).ConfigureAwait(false);
             var migracion = await actualizadorBase.AplicarMigraciones(comando.VersionObjetivo, ct).ConfigureAwait(false);
             if (migracion.EsFallo)
@@ -154,7 +154,7 @@ public sealed class ServicioActualizarVersionYMigrarLaBase(
 
             var versionAplicada = await actualizadorBase.ObtenerVersionActual(ct).ConfigureAwait(false);
 
-            // Fase 4 (CA-4 y CA-5): verificar cadena de bitácora íntegra y registrar comprobante idempotente.
+            // Fase 4: verificar cadena de bitácora íntegra y registrar comprobante idempotente.
             await using var txPost = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
             var rupturas = await repositorio.ContarRupturasCadenaBitacora(txPost, ct).ConfigureAwait(false);
             if (rupturas > 0)

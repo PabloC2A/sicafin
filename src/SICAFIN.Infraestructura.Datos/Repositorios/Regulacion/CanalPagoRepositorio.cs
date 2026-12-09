@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="CanalPago"/> (<c>cre_canal_pago</c>) y
-/// <see cref="OrdenImputacion"/> (<c>cre_orden_imputacion</c>; <c>SCRUM-65</c>, <c>ADR-035</c>).
+/// <see cref="OrdenImputacion"/> (<c>cre_orden_imputacion</c>).
 /// </summary>
 public sealed class CanalPagoRepositorio : ICanalPagoRepositorio
 {

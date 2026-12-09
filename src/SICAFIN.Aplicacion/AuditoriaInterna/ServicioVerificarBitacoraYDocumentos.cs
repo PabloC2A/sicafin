@@ -13,7 +13,7 @@ namespace SICAFIN.Aplicacion.AuditoriaInterna;
 
 /// <summary>
 /// Consulta de solo lectura para verificar la cadena SHA-256 de la bitácora, sus sellos y
-/// la muestra de documentos digitales (<c>SCRUM-118 / CU-D14.4</c>).
+/// la muestra de documentos digitales.
 /// </summary>
 public sealed record VerificarBitacoraYDocumentosConsulta(
     long? EventoDesde = null,
@@ -53,7 +53,7 @@ public sealed record DocumentoVerificadoDto(
 
 /// <summary>
 /// Dictamen consolidado de integridad de bitácora, sellos y documentos libre de tipos de
-/// <c>SICAFIN.Dominio</c> (<c>ADR-034</c>, <c>SCRUM-118 / CU-D14.4</c>).
+/// <c>SICAFIN.Dominio</c>.
 /// </summary>
 public sealed record DictamenIntegridadBitacoraYDocumentosDto(
     bool EsIntegro,
@@ -73,7 +73,7 @@ public sealed record DictamenIntegridadBitacoraYDocumentosDto(
     IReadOnlyList<DocumentoVerificadoDto> Documentos);
 
 /// <summary>
-/// Caso de uso <c>CU-D14.4 Verificar bitácora y documentos</c> (<c>SD-D14.4</c>, <c>SCRUM-118</c>):
+/// Caso de uso Verificar bitácora y documentos:
 /// consulta en solo lectura dentro de <c>IUnidadDeTrabajo</c> (<c>BEGIN IMMEDIATE</c>) sin mutar filas
 /// ni invocar <c>YaProcesado</c>, recalculando la cadena SHA-256 de <c>aud_bitacora_auditoria</c>,
 /// comprobando <c>v_aud_cadena_rota</c>, verificando los sellos de <c>aud_sello_bitacora</c> y
@@ -197,7 +197,7 @@ public sealed class ServicioVerificarBitacoraYDocumentos(
         }
     }
 
-    /// <summary>Versión adaptada para el servicio gRPC sin tipos de dominio en la respuesta (<c>ADR-034</c>).</summary>
+    /// <summary>Versión adaptada para el servicio gRPC sin tipos de dominio en la respuesta.</summary>
     public async Task<RespuestaAplicacion<DictamenIntegridadBitacoraYDocumentosDto>> VerificarParaServicio(
         VerificarBitacoraYDocumentosConsulta? consulta = null,
         CancellationToken ct = default) =>

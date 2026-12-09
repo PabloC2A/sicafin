@@ -29,19 +29,19 @@ public static class CuentaContable
             codigoCanonico.StartsWith("2303", StringComparison.Ordinal) ||
             codigoCanonico.StartsWith("2304", StringComparison.Ordinal))
         {
-            return Error.Funcional("E-CON-010", "La caja solo realiza cobros y pagos por obligaciones propias (DEC-53).");
+            return Error.Funcional("E-CON-010", "La caja solo realiza cobros y pagos por obligaciones propias.");
         }
 
         if (codigoCanonico.StartsWith("2690", StringComparison.Ordinal) ||
             codigoCanonico.StartsWith("2990", StringComparison.Ordinal) ||
             codigoCanonico.StartsWith("2903", StringComparison.Ordinal))
         {
-            return Error.Funcional("E-CON-010", "La caja no habilita cuentas de fondos de terceros o en administración (DEC-51).");
+            return Error.Funcional("E-CON-010", "La caja no habilita cuentas de fondos de terceros o en administración.");
         }
 
         if (codigoCanonico[0] == '6' && codigoCanonico != "6404")
         {
-            return Error.Funcional("E-CON-010", "La caja solo puede activar la cuenta de control 6404 del grupo 6 (DEC-57).");
+            return Error.Funcional("E-CON-010", "La caja solo puede activar la cuenta de control 6404 del grupo 6.");
         }
 
         return tieneSubcuentas

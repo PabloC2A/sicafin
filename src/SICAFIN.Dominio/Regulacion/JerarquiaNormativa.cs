@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.Regulacion;
 
 /// <summary>
 /// Nivel de la jerarquía normativa aplicable a la prelación jurídica de la caja
-/// (<c>reg_jerarquia_normativa</c>; SCRUM-36 Flujo 1a / CA-2).
+/// (<c>reg_jerarquia_normativa</c>; Flujo 1a).
 /// </summary>
 public sealed class JerarquiaNormativa
 {

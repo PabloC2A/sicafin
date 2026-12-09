@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
 /// <summary>
 /// Puerto de persistencia de la raíz de agregado <see cref="Usuario"/> sobre <c>aud_usuario</c>
-/// (SCRUM-31, ADR-035).
+///
 /// </summary>
 public interface IUsuarioRepositorio
 {
@@ -28,7 +28,7 @@ public interface IUsuarioRepositorio
 
 /// <summary>
 /// Puerto de administración completa de <see cref="Usuario"/> y sus asignaciones en
-/// <c>aud_usuario_rol</c> (SCRUM-32, ADR-035), segregado de <see cref="IUsuarioRepositorio"/>.
+/// <c>aud_usuario_rol</c>, segregado de <see cref="IUsuarioRepositorio"/>.
 /// </summary>
 public interface IUsuarioAdministracionRepositorio : IUsuarioRepositorio
 {

@@ -10,7 +10,7 @@ using SICAFIN.Dominio.Regulacion;
 
 namespace SICAFIN.Aplicacion.ProcesosProgramados;
 
-/// <summary>Comando para reclasificar el grupo normativo de la caja al cierre del ejercicio (<c>CU-D15.5</c>, <c>SCRUM-115</c>).</summary>
+/// <summary>Comando para reclasificar el grupo normativo de la caja al cierre del ejercicio.</summary>
 public sealed record ReclasificarGrupoDeLaCajaComando(
     Guid ComandoId,
     DateOnly FechaCorte,
@@ -18,7 +18,7 @@ public sealed record ReclasificarGrupoDeLaCajaComando(
     Guid? AsientoCierreId = null,
     string? SegmentoSfps = null);
 
-/// <summary>Resultado confirmado de la reclasificación del grupo de la caja (<c>CU-D15.5</c>, <c>SCRUM-115</c>).</summary>
+/// <summary>Resultado confirmado de la reclasificación del grupo de la caja.</summary>
 public sealed record ReclasificacionGrupoDto(
     Guid InstitucionId,
     DateOnly FechaCorte,
@@ -31,10 +31,10 @@ public sealed record ReclasificacionGrupoDto(
     string? MensajeAlerta);
 
 /// <summary>
-/// Caso de uso <c>CU-D15.5 Reclasificar grupo de la caja</c> (<c>SCRUM-115</c>, SEPS-2025-0148, JPRF Art. 316):
+/// Caso de uso Reclasificar grupo de la caja (SEPS-2025-0148, JPRF Art. 316):
 /// verifica <c>TOPE_ACTIVOS</c> vigente en <c>reg_parametro_normativo</c>, calcula el grupo SEPS (<c>G1</c>/<c>G2</c>/<c>G3</c>),
 /// actualiza <c>reg_historial_grupo</c> y genera alerta en <c>pla_alerta_lavado</c> cuando los activos superan el tope
-/// para decisión humana del contador y representante legal (<c>DEC-43</c>, <c>N-09</c>).
+/// para decisión humana del contador y representante legal (<c>N-09</c>).
 /// </summary>
 public sealed class ServicioReclasificarGrupoDeLaCaja(
     EjecutorComandoIdempotente ejecutor,
@@ -44,7 +44,7 @@ public sealed class ServicioReclasificarGrupoDeLaCaja(
     IProcesosProgramadosRepositorio procesos,
     IAlertaLavadoRepositorio alertasLavado)
 {
-    /// <summary>Permiso funcional asignado a <c>CU-D15.5</c>.</summary>
+    /// <summary>Permiso funcional requerido para reclasificar el grupo de la caja.</summary>
     public const string PermisoReclasificarGrupo = "d15.reclasificar_grupo_de_la_caja";
 
     private const string Operacion = "D15.ReclasificarGrupoDeLaCaja";

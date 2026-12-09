@@ -16,7 +16,7 @@ namespace SICAFIN.Aplicacion.AuditoriaInterna;
 
 /// <summary>
 /// Consulta de solo lectura para seleccionar y evaluar la muestra priorizada de expedientes
-/// de cartera en un período (<c>SCRUM-121 / CU-D14.3</c>).
+/// de cartera en un período.
 /// </summary>
 public sealed record SeleccionarMuestraCarteraConsulta(
     DateOnly FechaDesde,
@@ -49,13 +49,13 @@ public sealed record MuestraCarteraDto(
     long CoberturaProvisiones,
     IReadOnlyList<ElementoMuestraCarteraDto> Elementos);
 
-/// <summary>Entrada de revisión para un expediente elegido en la muestra (<c>SCRUM-121</c>).</summary>
+/// <summary>Entrada de revisión para un expediente elegido en la muestra.</summary>
 public sealed record ExpedienteRevisadoEntrada(
     Guid ExpedienteCreditoId,
     string Resultado,
     string? Observaciones = null);
 
-/// <summary>Comando idempotente para registrar la revisión de cartera y su muestra (<c>SCRUM-121 / CU-D14.3</c>).</summary>
+/// <summary>Comando idempotente para registrar la revisión de cartera y su muestra.</summary>
 public sealed record RevisarCarteraComando(
     Guid ComandoId,
     string Periodicidad,
@@ -72,7 +72,7 @@ public sealed record RevisionExpedienteDto(
     string Resultado,
     string? Observaciones);
 
-/// <summary>Resultado confirmado de una revisión de cartera registrada (<c>SCRUM-121</c>).</summary>
+/// <summary>Resultado confirmado de una revisión de cartera registrada.</summary>
 public sealed record RevisionCarteraRegistradaDto(
     Guid RevisionCarteraId,
     string Periodicidad,
@@ -96,10 +96,10 @@ public sealed record RevisionCarteraDetalleDto(
     IReadOnlyList<RevisionExpedienteDto> Expedientes);
 
 /// <summary>
-/// Caso de uso <c>CU-D14.3 Revisar cartera</c> (<c>SD-D14.3</c>, <c>SCRUM-121</c>):
+/// Caso de uso Revisar cartera:
 /// selecciona la muestra priorizada por factores de riesgo (vinculados, conflicto de interés,
 /// excepciones, morosidad y expedientes incompletos) y registra la revisión de cartera junto
-/// con el resultado de cada expediente evaluado por un auditor independiente (<c>DEC-103</c>).
+/// con el resultado de cada expediente evaluado por un auditor independiente.
 /// </summary>
 public sealed class ServicioRevisarCartera(
     EjecutorComandoIdempotente ejecutor,
@@ -224,7 +224,7 @@ public sealed class ServicioRevisarCartera(
 
     /// <summary>
     /// Registra la revisión periódica de cartera y los resultados de su muestra de expedientes
-    /// (<c>ServicioRevisarCartera.revisarCartera</c>, <c>CA-1</c>, <c>CA-2</c>, <c>CA-3</c>).
+    /// (<c>ServicioRevisarCartera.revisarCartera</c>).
     /// </summary>
     public Task<Resultado<RevisionCarteraRegistradaDto>> RevisarCartera(
         RevisarCarteraComando comando,

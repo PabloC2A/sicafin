@@ -8,7 +8,7 @@ using TipoErrorContrato = SICAFIN.Contratos.Comun.TipoError;
 
 namespace SICAFIN.Servicio.Modulos.Regulacion;
 
-/// <summary>Adaptador gRPC de D12 Normas y parámetros (<c>CU-D12.1</c> SCRUM-38, <c>CU-D12.2</c> SCRUM-64, <c>CU-D12.3</c> SCRUM-65, <c>CU-D12.4</c> SCRUM-66, <c>CU-D12.5</c> SCRUM-63, <c>CU-D12.6</c> SCRUM-96, <c>CU-D12.7</c> SCRUM-116 y <c>CU-D12.8</c> SCRUM-145).</summary>
+/// <summary>Adaptador gRPC de D12 Normas y parámetros.</summary>
 public sealed class NormasYParametrosGrpc(
     ServicioDefinirProductoDeAhorro servicio,
     ServicioConfigurarCanalesDePago? canalesPago = null,
@@ -152,7 +152,7 @@ public sealed class NormasYParametrosGrpc(
         return salida;
     }
 
-    /// <summary>Define y opcionalmente activa un producto de crédito (<c>SCRUM-64</c>).</summary>
+    /// <summary>Define y opcionalmente activa un producto de crédito.</summary>
     public override async Task<ProductoCreditoRespuesta> DefinirProductoCredito(
         DefinirProductoCreditoSolicitud request,
         ServerCallContext context)
@@ -241,7 +241,7 @@ public sealed class NormasYParametrosGrpc(
             : new ProductoCreditoRespuesta { Error = CrearError(respuesta.Error) };
     }
 
-    /// <summary>Activa o reactiva un producto de crédito (<c>SCRUM-64</c>).</summary>
+    /// <summary>Activa o reactiva un producto de crédito.</summary>
     public override async Task<ProductoCreditoRespuesta> ActivarProductoCredito(
         ActivarProductoCreditoSolicitud request,
         ServerCallContext context)
@@ -266,7 +266,7 @@ public sealed class NormasYParametrosGrpc(
             : new ProductoCreditoRespuesta { Error = CrearError(respuesta.Error) };
     }
 
-    /// <summary>Suspende un producto de crédito activo (<c>SCRUM-64/CA-4</c>).</summary>
+    /// <summary>Suspende un producto de crédito activo.</summary>
     public override async Task<ProductoCreditoRespuesta> SuspenderProductoCredito(
         SuspenderProductoCreditoSolicitud request,
         ServerCallContext context)
@@ -290,7 +290,7 @@ public sealed class NormasYParametrosGrpc(
             : new ProductoCreditoRespuesta { Error = CrearError(respuesta.Error) };
     }
 
-    /// <summary>Retira definitivamente un producto de crédito (<c>SCRUM-64/CA-4</c>).</summary>
+    /// <summary>Retira definitivamente un producto de crédito.</summary>
     public override async Task<ProductoCreditoRespuesta> RetirarProductoCredito(
         RetirarProductoCreditoSolicitud request,
         ServerCallContext context)
@@ -315,7 +315,7 @@ public sealed class NormasYParametrosGrpc(
             : new ProductoCreditoRespuesta { Error = CrearError(respuesta.Error) };
     }
 
-    /// <summary>Consulta los productos de crédito registrados (<c>SCRUM-64</c>).</summary>
+    /// <summary>Consulta los productos de crédito registrados.</summary>
     public override async Task<ListadoProductosCreditoRespuesta> ConsultarProductosCredito(
         ConsultarProductosCreditoSolicitud request,
         ServerCallContext context)
@@ -341,7 +341,7 @@ public sealed class NormasYParametrosGrpc(
         return salida;
     }
 
-    /// <summary>Configura o actualiza un canal de pago y su orden de imputación (<c>SCRUM-65</c>).</summary>
+    /// <summary>Configura o actualiza un canal de pago y su orden de imputación.</summary>
     public override async Task<ConfigurarCanalPagoRespuesta> ConfigurarCanalPago(
         ConfigurarCanalPagoSolicitud request,
         ServerCallContext context)
@@ -387,7 +387,7 @@ public sealed class NormasYParametrosGrpc(
         };
     }
 
-    /// <summary>Valida la autorización escrita y el tope de descuento por rol de pagos (<c>SCRUM-65/CA-2</c>).</summary>
+    /// <summary>Valida la autorización escrita y el tope de descuento por rol de pagos.</summary>
     public override async Task<ValidarDescuentoRolPagosRespuesta> ValidarDescuentoRolPagos(
         ValidarDescuentoRolPagosSolicitud request,
         ServerCallContext context)
@@ -433,7 +433,7 @@ public sealed class NormasYParametrosGrpc(
         };
     }
 
-    /// <summary>Consulta los canales de pago y su orden de imputación vigente publicados para socios (<c>SCRUM-65</c>).</summary>
+    /// <summary>Consulta los canales de pago y su orden de imputación vigente publicados para socios.</summary>
     public override async Task<ConsultarCanalesPagoRespuesta> ConsultarCanalesPago(
         ConsultarCanalesPagoSolicitud request,
         ServerCallContext context)
@@ -474,7 +474,7 @@ public sealed class NormasYParametrosGrpc(
         return salida;
     }
 
-    /// <summary>Versiona un parámetro normativo validando fundamento vigente y jerarquía (<c>SCRUM-63</c>).</summary>
+    /// <summary>Versiona un parámetro normativo validando fundamento vigente y jerarquía.</summary>
     public override async Task<ParametroNormativoRespuesta> VersionarParametroNormativo(
         VersionarParametroNormativoSolicitud request,
         ServerCallContext context)
@@ -508,7 +508,7 @@ public sealed class NormasYParametrosGrpc(
             : new ParametroNormativoRespuesta { Error = CrearError(respuesta.Error) };
     }
 
-    /// <summary>Fija una nueva tasa efectiva máxima para un segmento de crédito (<c>SCRUM-63</c>).</summary>
+    /// <summary>Fija una nueva tasa efectiva máxima para un segmento de crédito.</summary>
     public override async Task<TasaMaximaRespuesta> FijarTasaMaximaSegmento(
         FijarTasaMaximaSegmentoSolicitud request,
         ServerCallContext context)
@@ -560,7 +560,7 @@ public sealed class NormasYParametrosGrpc(
         };
     }
 
-    /// <summary>Registra una medida de alivio financiero con cobertura territorial (<c>SCRUM-63</c>).</summary>
+    /// <summary>Registra una medida de alivio financiero con cobertura territorial.</summary>
     public override async Task<MedidaAlivioRespuesta> RegistrarMedidaAlivio(
         RegistrarMedidaAlivioSolicitud request,
         ServerCallContext context)
@@ -624,7 +624,7 @@ public sealed class NormasYParametrosGrpc(
         return new MedidaAlivioRespuesta { Exito = true, Medida = medida };
     }
 
-    /// <summary>Versiona un requisito normativo de cargo por grupo (<c>SCRUM-63</c>).</summary>
+    /// <summary>Versiona un requisito normativo de cargo por grupo.</summary>
     public override async Task<RequisitoCargoRespuesta> VersionarRequisitoCargo(
         VersionarRequisitoCargoSolicitud request,
         ServerCallContext context)
@@ -675,7 +675,7 @@ public sealed class NormasYParametrosGrpc(
         };
     }
 
-    /// <summary>Registra un feriado nacional o local en el calendario de la caja (<c>SCRUM-63/CA-7</c>).</summary>
+    /// <summary>Registra un feriado nacional o local en el calendario de la caja.</summary>
     public override async Task<FeriadoRespuesta> RegistrarFeriado(
         RegistrarFeriadoSolicitud request,
         ServerCallContext context)
@@ -709,7 +709,7 @@ public sealed class NormasYParametrosGrpc(
             : new FeriadoRespuesta { Error = CrearError(respuesta.Error) };
     }
 
-    /// <summary>Corrige un feriado cerrando la versión anterior sin borrarla (<c>SCRUM-63/CA-7</c>).</summary>
+    /// <summary>Corrige un feriado cerrando la versión anterior sin borrarla.</summary>
     public override async Task<FeriadoRespuesta> CorregirFeriado(
         CorregirFeriadoSolicitud request,
         ServerCallContext context)
@@ -747,7 +747,7 @@ public sealed class NormasYParametrosGrpc(
             : new FeriadoRespuesta { Error = CrearError(respuesta.Error) };
     }
 
-    /// <summary>Da de baja un feriado fijando <c>vigente_hasta</c> sin eliminarlo (<c>SCRUM-63/CA-7</c>).</summary>
+    /// <summary>Da de baja un feriado fijando <c>vigente_hasta</c> sin eliminarlo.</summary>
     public override async Task<FeriadoRespuesta> DarDeBajaFeriado(
         DarDeBajaFeriadoSolicitud request,
         ServerCallContext context)
@@ -772,7 +772,7 @@ public sealed class NormasYParametrosGrpc(
             : new FeriadoRespuesta { Error = CrearError(respuesta.Error) };
     }
 
-    /// <summary>Consulta parámetros normativos vigentes o históricos (<c>SCRUM-63</c>).</summary>
+    /// <summary>Consulta parámetros normativos vigentes o históricos.</summary>
     public override async Task<ConsultarParametrosNormativosRespuesta> ConsultarParametrosNormativos(
         ConsultarParametrosNormativosSolicitud request,
         ServerCallContext context)
@@ -805,7 +805,7 @@ public sealed class NormasYParametrosGrpc(
         return salida;
     }
 
-    /// <summary>Consulta el calendario de feriados y el aviso preventivo de diciembre (<c>SCRUM-63/CA-9</c>).</summary>
+    /// <summary>Consulta el calendario de feriados y el aviso preventivo de diciembre.</summary>
     public override async Task<ConsultarCalendarioFeriadosRespuesta> ConsultarCalendarioFeriados(
         ConsultarCalendarioFeriadosSolicitud request,
         ServerCallContext context)
@@ -845,7 +845,7 @@ public sealed class NormasYParametrosGrpc(
         return salida;
     }
 
-    /// <summary>Registra una nueva versión del manual de crédito (<c>SCRUM-66</c>).</summary>
+    /// <summary>Registra una nueva versión del manual de crédito.</summary>
     public override async Task<VersionManualCreditoRespuesta> VersionarManualCredito(
         VersionarManualCreditoSolicitud request,
         ServerCallContext context)
@@ -920,7 +920,7 @@ public sealed class NormasYParametrosGrpc(
             : new VersionManualCreditoRespuesta { Error = CrearError(respuesta.Error) };
     }
 
-    /// <summary>Consulta el manual de crédito vigente y su historial de versiones (<c>SCRUM-66</c>).</summary>
+    /// <summary>Consulta el manual de crédito vigente y su historial de versiones.</summary>
     public override async Task<ConsultarManualCreditoRespuesta> ConsultarManualCredito(
         ConsultarManualCreditoSolicitud request,
         ServerCallContext context)
@@ -969,7 +969,7 @@ public sealed class NormasYParametrosGrpc(
         manualCredito ?? throw new InvalidOperationException(
             "El servicio ServicioMantenerManualDeCredito no está configurado en NormasYParametrosGrpc.");
 
-    /// <summary>Fija una banda de calificación, política de provisión o regla de cumplimiento (<c>SCRUM-96</c>).</summary>
+    /// <summary>Fija una banda de calificación, política de provisión o regla de cumplimiento.</summary>
     public override async Task<FijarPoliticaRiesgoCumplimientoRespuesta> FijarPoliticaRiesgoCumplimiento(
         FijarPoliticaRiesgoCumplimientoSolicitud request,
         ServerCallContext context)
@@ -1089,7 +1089,7 @@ public sealed class NormasYParametrosGrpc(
         return new FijarPoliticaRiesgoCumplimientoRespuesta { Exito = true, Politica = datos };
     }
 
-    /// <summary>Consulta bandas de calificación, políticas de provisión y reglas de cumplimiento (<c>SCRUM-96</c>).</summary>
+    /// <summary>Consulta bandas de calificación, políticas de provisión y reglas de cumplimiento.</summary>
     public override async Task<ConsultarPoliticasRiesgoCumplimientoRespuesta> ConsultarPoliticasRiesgoCumplimiento(
         ConsultarPoliticasRiesgoCumplimientoSolicitud request,
         ServerCallContext context)
@@ -1845,7 +1845,7 @@ public sealed class NormasYParametrosGrpc(
         return msg;
     }
 
-    /// <summary>Asigna responsable y registra la acción correctiva de una alerta de cumplimiento (<c>SCRUM-145</c>).</summary>
+    /// <summary>Asigna responsable y registra la acción correctiva de una alerta de cumplimiento.</summary>
     public override async Task<AlertaCumplimientoRespuesta> GestionarAlertaCumplimiento(
         GestionarAlertaCumplimientoSolicitud request,
         ServerCallContext context)
@@ -1875,7 +1875,7 @@ public sealed class NormasYParametrosGrpc(
             : new AlertaCumplimientoRespuesta { Exito = false, Error = CrearError(respuesta.Error!) };
     }
 
-    /// <summary>Cierra una alerta de cumplimiento con justificación cuando el incumplimiento se corrige (<c>SCRUM-145</c>).</summary>
+    /// <summary>Cierra una alerta de cumplimiento con justificación cuando el incumplimiento se corrige.</summary>
     public override async Task<AlertaCumplimientoRespuesta> CerrarAlertaCumplimiento(
         CerrarAlertaCumplimientoSolicitud request,
         ServerCallContext context)
@@ -1903,7 +1903,7 @@ public sealed class NormasYParametrosGrpc(
             : new AlertaCumplimientoRespuesta { Exito = false, Error = CrearError(respuesta.Error!) };
     }
 
-    /// <summary>Consulta las alertas de cumplimiento normativo registradas (<c>SCRUM-145</c>).</summary>
+    /// <summary>Consulta las alertas de cumplimiento normativo registradas.</summary>
     public override async Task<ConsultarAlertasCumplimientoRespuesta> ConsultarAlertasCumplimiento(
         ConsultarAlertasCumplimientoSolicitud request,
         ServerCallContext context)

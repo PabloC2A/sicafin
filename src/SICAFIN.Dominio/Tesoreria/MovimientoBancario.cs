@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.Tesoreria;
 
 /// <summary>
 /// Movimiento del extracto bancario asociado a una cuenta institucional (<c>tes_movimiento_bancario</c>;
-/// <c>SCRUM-98</c> / <c>CU-D9.1</c>).
+/// ).
 /// </summary>
 public sealed class MovimientoBancario
 {

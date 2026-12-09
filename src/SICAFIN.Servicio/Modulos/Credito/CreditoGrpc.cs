@@ -9,8 +9,8 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.Credito;
 
 /// <summary>
-/// Adaptador gRPC del módulo D5 Originación de crédito (<c>SCRUM-67 / CU-D5.1</c>, <c>SCRUM-68 / CU-D5.2</c>,
-/// <c>SCRUM-69 / CU-D5.3</c> y <c>SCRUM-70 / CU-D5.4</c>); valida sintaxis estricta de transporte y delega
+/// Adaptador gRPC del módulo Originación de crédito (
+/// ); valida sintaxis estricta de transporte y delega
 /// la lógica transaccional en la capa de Aplicación.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
@@ -36,7 +36,7 @@ public sealed class CreditoGrpc(
 
     private readonly ServicioDesembolsarCredito? _servicioDesembolsarCredito = servicioDesembolsarCredito;
 
-    /// <summary>Recibe una solicitud de crédito, abre su expediente y devuelve los documentos por entregar (<c>CU-D5.1</c>).</summary>
+    /// <summary>Recibe una solicitud de crédito, abre su expediente y devuelve los documentos por entregar.</summary>
     public override async Task<PresentarSolicitudCreditoRespuesta> PresentarSolicitudCredito(
         PresentarSolicitudCreditoSolicitud request,
         ServerCallContext context)
@@ -162,7 +162,7 @@ public sealed class CreditoGrpc(
         };
     }
 
-    /// <summary>Consulta el expediente de crédito, sus documentos adjuntos y sus faltantes (<c>CU-D5.2</c>).</summary>
+    /// <summary>Consulta el expediente de crédito, sus documentos adjuntos y sus faltantes.</summary>
     public override async Task<ConsultarExpedienteRespuesta> ConsultarExpediente(
         ConsultarExpedienteSolicitud request,
         ServerCallContext context)
@@ -207,7 +207,7 @@ public sealed class CreditoGrpc(
         return salida;
     }
 
-    /// <summary>Archiva un documento habilitante, lo agrega al expediente y devuelve los faltantes (<c>CU-D5.2</c>).</summary>
+    /// <summary>Archiva un documento habilitante, lo agrega al expediente y devuelve los faltantes.</summary>
     public override async Task<AdjuntarDocumentoRespuesta> AdjuntarDocumento(
         AdjuntarDocumentoSolicitud request,
         ServerCallContext context)
@@ -351,7 +351,7 @@ public sealed class CreditoGrpc(
         };
     }
 
-    /// <summary>Analiza la capacidad de pago de una solicitud con expediente completo (<c>CU-D5.3</c>).</summary>
+    /// <summary>Analiza la capacidad de pago de una solicitud con expediente completo.</summary>
     public override async Task<AnalizarCapacidadPagoRespuesta> AnalizarCapacidadPago(
         AnalizarCapacidadPagoSolicitud request,
         ServerCallContext context)
@@ -511,7 +511,7 @@ public sealed class CreditoGrpc(
         };
     }
 
-    /// <summary>Registra el desistimiento expreso del socio sobre una solicitud de crédito (<c>CU-D5.3 CA-4</c>).</summary>
+    /// <summary>Registra el desistimiento expreso del socio sobre una solicitud de crédito.</summary>
     public override async Task<DesistirSolicitudCreditoRespuesta> DesistirSolicitudCredito(
         DesistirSolicitudCreditoSolicitud request,
         ServerCallContext context)
@@ -569,7 +569,7 @@ public sealed class CreditoGrpc(
         };
     }
 
-    /// <summary>Presenta la solicitud analizada al comité consultando nivel de aprobación y firmas requeridas (<c>CU-D5.4</c>).</summary>
+    /// <summary>Presenta la solicitud analizada al comité consultando nivel de aprobación y firmas requeridas.</summary>
     public override async Task<PresentarSolicitudAComiteRespuesta> PresentarSolicitudAComite(
         PresentarSolicitudAComiteSolicitud request,
         ServerCallContext context)
@@ -626,7 +626,7 @@ public sealed class CreditoGrpc(
         };
     }
 
-    /// <summary>Registra los votos y la resolución del comité sobre la solicitud de crédito (<c>CU-D5.4</c>).</summary>
+    /// <summary>Registra los votos y la resolución del comité sobre la solicitud de crédito.</summary>
     public override async Task<ResolverSolicitudEnComiteRespuesta> ResolverSolicitudEnComite(
         ResolverSolicitudEnComiteSolicitud request,
         ServerCallContext context)
@@ -782,7 +782,7 @@ public sealed class CreditoGrpc(
         };
     }
 
-    /// <summary>Formaliza y concede un crédito aprobado con su tabla de amortización y pagaré en custodia (<c>CU-D5.5</c>).</summary>
+    /// <summary>Formaliza y concede un crédito aprobado con su tabla de amortización y pagaré en custodia.</summary>
     public override async Task<ConcederCreditoRespuesta> ConcederCredito(
         ConcederCreditoSolicitud request,
         ServerCallContext context)
@@ -966,7 +966,7 @@ public sealed class CreditoGrpc(
         };
     }
 
-    /// <summary>Desembolsa un crédito concedido aplicando tasa máxima vigente, control RESU/PLA, R-01 y R-03 (<c>CU-D5.6</c>).</summary>
+    /// <summary>Desembolsa un crédito concedido aplicando tasa máxima vigente, control RESU/PLA, R-01 y R-03.</summary>
     public override async Task<DesembolsarCreditoRespuesta> DesembolsarCredito(
         DesembolsarCreditoSolicitud request,
         ServerCallContext context)
@@ -1139,7 +1139,7 @@ public sealed class CreditoGrpc(
         };
     }
 
-    /// <summary>Anula un crédito concedido antes del desembolso liberando el ahorro bloqueado de garantes (<c>CU-D5.6 CA-3</c>).</summary>
+    /// <summary>Anula un crédito concedido antes del desembolso liberando el ahorro bloqueado de garantes.</summary>
     public override async Task<AnularCreditoConcedidoRespuesta> AnularCreditoConcedido(
         AnularCreditoConcedidoSolicitud request,
         ServerCallContext context)

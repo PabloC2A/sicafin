@@ -13,7 +13,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 /// <summary>
 /// Repositorio SQL directo con Dapper para bloqueos y retenciones sobre cuentas de ahorro
 /// (<c>aho_bloqueo_ahorro</c>, <c>aho_cuenta_ahorro</c>, <c>v_aho_saldo_disponible</c>;
-/// <c>SCRUM-144 / CU-D3.8</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
 {

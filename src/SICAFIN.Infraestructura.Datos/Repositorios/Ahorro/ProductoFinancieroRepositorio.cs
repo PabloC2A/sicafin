@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="ProductoFinanciero"/> (<c>cmp_producto_financiero</c>)
-/// y <see cref="EvaluacionRiesgoProducto"/> (<c>pla_evaluacion_riesgo_producto</c>, ADR-035).
+/// y <see cref="EvaluacionRiesgoProducto"/> (<c>pla_evaluacion_riesgo_producto</c>).
 /// </summary>
 public sealed class ProductoFinancieroRepositorio : IProductoFinancieroRepositorio
 {
@@ -44,7 +44,7 @@ public sealed class ProductoFinancieroRepositorio : IProductoFinancieroRepositor
     /// <item>Adopción por mayoría favorable (<c>votos_favor * 2 &gt; presentes</c> y <c>votos_favor &gt; votos_contra</c>) o empate exacto dirimido por la presidencia humana con evidencia auditable en <c>aud_comando_procesado</c> (<c>operacion = 'ADOPTAR_RESOLUCION'</c>, <c>entidad_tabla = 'gob_resolucion_organo'</c>, <c>$.votoDirimentePresidente = true</c>).</item>
     /// <item>Materia pertinente en esquema SQLite v3: <c>REGLAMENTO</c> (alta, suspensión o retiro) o <c>TASAS</c> (tasa y condiciones tarifarias).</item>
     /// </list>
-    /// Bajo <c>DEC-43</c>, la verificación material de que el texto sustantivo de la resolución elegida corresponde
+    /// Bajo, la verificación material de que el texto sustantivo de la resolución elegida corresponde
     /// al producto y decisión concreta permanece bajo responsabilidad humana del Representante Legal al seleccionarla
     /// desde D4 Gobernanza en <c>PantallaNormativa</c>, sin interpretar texto libre ni alterar el esquema.
     /// </summary>

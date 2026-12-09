@@ -14,7 +14,7 @@ using SICAFIN.Dominio.Regulacion;
 
 namespace SICAFIN.Aplicacion.Regulacion;
 
-/// <summary>Comando idempotente para versionar un parámetro normativo (<c>CU-D12.5</c>).</summary>
+/// <summary>Comando idempotente para versionar un parámetro normativo.</summary>
 public sealed record VersionarParametroNormativoComando(
     Guid ComandoId,
     string Codigo,
@@ -25,7 +25,7 @@ public sealed record VersionarParametroNormativoComando(
     Guid? ParametroSuperiorId = null,
     string? SentidoValidacion = null);
 
-/// <summary>Comando idempotente para fijar una nueva tasa efectiva máxima de segmento (<c>CU-D12.5</c>).</summary>
+/// <summary>Comando idempotente para fijar una nueva tasa efectiva máxima de segmento.</summary>
 public sealed record FijarTasaMaximaSegmentoComando(
     Guid ComandoId,
     Guid SegmentoId,
@@ -40,7 +40,7 @@ public sealed record TerritorioAlivioEntrada(
     string? CantonId = null,
     string? ParroquiaId = null);
 
-/// <summary>Comando idempotente para registrar una medida de alivio financiero (<c>CU-D12.5</c>).</summary>
+/// <summary>Comando idempotente para registrar una medida de alivio financiero.</summary>
 public sealed record RegistrarMedidaAlivioComando(
     Guid ComandoId,
     Guid NormaId,
@@ -50,7 +50,7 @@ public sealed record RegistrarMedidaAlivioComando(
     DateOnly? ReportarHasta,
     IReadOnlyList<TerritorioAlivioEntrada>? Territorios = null);
 
-/// <summary>Comando idempotente para versionar un requisito de cargo por grupo (<c>CU-D12.5</c>).</summary>
+/// <summary>Comando idempotente para versionar un requisito de cargo por grupo.</summary>
 public sealed record VersionarRequisitoCargoComando(
     Guid ComandoId,
     Guid GrupoId,
@@ -59,7 +59,7 @@ public sealed record VersionarRequisitoCargoComando(
     DateOnly VigenteDesde,
     Guid ArticuloId);
 
-/// <summary>Comando idempotente para registrar un feriado nacional o local (<c>CU-D12.5</c>, <c>DEC-92</c>).</summary>
+/// <summary>Comando idempotente para registrar un feriado nacional o local.</summary>
 public sealed record RegistrarFeriadoComando(
     Guid ComandoId,
     DateOnly Fecha,
@@ -69,7 +69,7 @@ public sealed record RegistrarFeriadoComando(
     DateOnly? VigenteHasta = null,
     Guid? NormaId = null);
 
-/// <summary>Comando idempotente para corregir un feriado cerrando su versión previa (<c>CA-7</c>).</summary>
+/// <summary>Comando idempotente para corregir un feriado cerrando su versión previa.</summary>
 public sealed record CorregirFeriadoComando(
     Guid ComandoId,
     Guid FeriadoAnteriorId,
@@ -81,7 +81,7 @@ public sealed record CorregirFeriadoComando(
     Guid? NuevaNormaId = null,
     DateOnly? FechaCierreAnterior = null);
 
-/// <summary>Comando idempotente para dar de baja un feriado fijando <c>vigente_hasta</c> (<c>CA-7</c>).</summary>
+/// <summary>Comando idempotente para dar de baja un feriado fijando <c>vigente_hasta</c>.</summary>
 public sealed record DarDeBajaFeriadoComando(
     Guid ComandoId,
     Guid FeriadoId,
@@ -160,7 +160,7 @@ public sealed record FeriadoDto(
     Guid? NormaId,
     Guid? FeriadoAnteriorCerradoId = null);
 
-/// <summary>Resultado de consultar el calendario de feriados incluyendo el aviso preventivo de diciembre (<c>CA-9</c>).</summary>
+/// <summary>Resultado de consultar el calendario de feriados incluyendo el aviso preventivo de diciembre.</summary>
 public sealed record CalendarioFeriadosDto(
     IReadOnlyList<FeriadoDto> Feriados,
     DateOnly FechaReferencia,
@@ -168,10 +168,10 @@ public sealed record CalendarioFeriadosDto(
     string? MensajeAvisoAnioSiguiente);
 
 /// <summary>
-/// Orquestador de <c>CU-D12.5 Versionar parámetro normativo</c> (<c>SCRUM-63</c>): versiona parámetros
+/// Orquestador de Versionar parámetro normativo: versiona parámetros
 /// normativos, tasas máximas por segmento, medidas de alivio, requisitos de cargo y calendario de
-/// feriados (<c>DEC-92</c>) sin sobrescribir ni borrar versiones previas, respetando la jerarquía
-/// normativa (<c>Art. 425</c>) y rechazando artículos derogados (<c>DEC-65</c>).
+/// feriados sin sobrescribir ni borrar versiones previas, respetando la jerarquía
+/// normativa (<c>Art. 425</c>) y rechazando artículos derogados.
 /// </summary>
 public sealed class ServicioVersionarParametroNormativo(
     EjecutorComandoIdempotente ejecutor,
@@ -234,7 +234,7 @@ public sealed class ServicioVersionarParametroNormativo(
                 sentidoValidacion),
             ct);
 
-    /// <summary>Registra una nueva versión de parámetro normativo sin sobrescribir la anterior (<c>CA-1</c>.. <c>CA-6</c>).</summary>
+    /// <summary>Registra una nueva versión de parámetro normativo sin sobrescribir la anterior.</summary>
     public async Task<RespuestaAplicacion<ParametroNormativoDto>> VersionarParametro(
         VersionarParametroNormativoComando comando,
         CancellationToken ct = default)
@@ -311,7 +311,7 @@ public sealed class ServicioVersionarParametroNormativo(
         return ejecutor.EjecutarParaServicio(new EstrategiaVersionarRequisitoCargo(this, comando, actorId), ct);
     }
 
-    /// <summary>Registra un feriado nacional o local en el calendario de la caja (<c>CA-7</c>, <c>CA-8</c>).</summary>
+    /// <summary>Registra un feriado nacional o local en el calendario de la caja.</summary>
     public Task<RespuestaAplicacion<FeriadoDto>> RegistrarFeriado(
         RegistrarFeriadoComando comando,
         CancellationToken ct = default)
@@ -326,7 +326,7 @@ public sealed class ServicioVersionarParametroNormativo(
         return ejecutor.EjecutarParaServicio(new EstrategiaRegistrarFeriado(this, comando, actorId), ct);
     }
 
-    /// <summary>Corrige un feriado cerrando su versión previa y creando una nueva sin borrar historial (<c>CA-7</c>).</summary>
+    /// <summary>Corrige un feriado cerrando su versión previa y creando una nueva sin borrar historial.</summary>
     public Task<RespuestaAplicacion<FeriadoDto>> CorregirFeriado(
         CorregirFeriadoComando comando,
         CancellationToken ct = default)
@@ -341,7 +341,7 @@ public sealed class ServicioVersionarParametroNormativo(
         return ejecutor.EjecutarParaServicio(new EstrategiaCorregirFeriado(this, comando, actorId), ct);
     }
 
-    /// <summary>Da de baja un feriado fijando <c>vigente_hasta</c> sin eliminarlo (<c>CA-7</c>).</summary>
+    /// <summary>Da de baja un feriado fijando <c>vigente_hasta</c> sin eliminarlo.</summary>
     public Task<RespuestaAplicacion<FeriadoDto>> DarDeBajaFeriado(
         DarDeBajaFeriadoComando comando,
         CancellationToken ct = default)
@@ -384,7 +384,7 @@ public sealed class ServicioVersionarParametroNormativo(
 
     /// <summary>
     /// Consulta el calendario de feriados y evalúa el aviso no bloqueante de diciembre si faltan
-    /// feriados para el año siguiente (<c>CA-9</c>).
+    /// feriados para el año siguiente.
     /// </summary>
     public async Task<RespuestaAplicacion<CalendarioFeriadosDto>> ConsultarCalendarioFeriados(
         int? anio = null,

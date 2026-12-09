@@ -48,7 +48,7 @@ public sealed record BandaProvisionVigente(
     }
 }
 
-/// <summary>Datos de entrada de un crédito vigente para el motor de calificación trimestral (<c>SCRUM-97</c>).</summary>
+/// <summary>Datos de entrada de un crédito vigente para el motor de calificación trimestral.</summary>
 public sealed record EntradaCalificacionCredito(
     Guid CreditoId,
     Guid SegmentoId,
@@ -61,7 +61,7 @@ public sealed record EntradaCalificacionCredito(
     Dinero CoberturaHipotecaria,
     Dinero ProvisionPrevia);
 
-/// <summary>Resultado determinista de la calificación de un crédito (<c>SCRUM-97</c>).</summary>
+/// <summary>Resultado determinista de la calificación de un crédito.</summary>
 public sealed record ResultadoCalificacionCredito(
     Guid CreditoId,
     Guid SegmentoId,
@@ -76,7 +76,7 @@ public sealed record ResultadoCalificacionCredito(
     Dinero ProvisionAdicionalRequerida,
     bool PoliticaAprobadaPorDirectivo);
 
-/// <summary>Datos de entrada para calificar otro activo de riesgo (<c>SCRUM-99</c>).</summary>
+/// <summary>Datos de entrada para calificar otro activo de riesgo.</summary>
 public sealed record EntradaCalificacionActivo(
     DateOnly FechaCorte,
     string TipoActivo,
@@ -92,7 +92,7 @@ public sealed record EntradaCalificacionActivo(
     Dinero Saldo,
     Dinero? ProvisionConstituidaManual = null);
 
-/// <summary>Resultado determinista de la calificación de otro activo de riesgo (<c>SCRUM-99</c>).</summary>
+/// <summary>Resultado determinista de la calificación de otro activo de riesgo.</summary>
 public sealed record ResultadoCalificacionActivo(
     string TipoActivo,
     string Categoria,
@@ -107,7 +107,7 @@ public sealed record ResultadoCalificacionActivo(
 /// <summary>
 /// Motor de dominio puro para calificar cartera de créditos y otros activos de riesgo a partir
 /// únicamente de las bandas versionadas de <c>cre_matriz_calificacion</c> y <c>cre_politica_provision</c>
-/// (<c>N-02</c>, <c>SCRUM-97</c>, <c>SCRUM-99</c>).
+/// (<c>N-02</c>).
 /// </summary>
 public sealed class MotorCalificacion
 {
@@ -140,10 +140,10 @@ public sealed class MotorCalificacion
 
     /// <summary>
     /// Califica un crédito vigente aplicando la matriz única del segmento con que fue concedido y
-    /// calcula su base de provisión y provisión requerida (<c>SCRUM-97 CA-1/CA-2/CA-3</c>).
+    /// calcula su base de provisión y provisión requerida.
     /// </summary>
     [SuppressMessage("Performance", "CA1822:Mark members as static",
-        Justification = "Servicio de dominio inyectable según el contrato de SCRUM-97 y SCRUM-99.")]
+        Justification = "Servicio de dominio inyectable para calificación y provisiones de cartera.")]
     public Resultado<ResultadoCalificacionCredito> CalificarCredito(
         EntradaCalificacionCredito entrada,
         IReadOnlyList<BandaProvisionVigente> bandasVigentes)
@@ -334,10 +334,10 @@ public sealed class MotorCalificacion
 
     /// <summary>
     /// Califica una inversión, cuenta por cobrar, bien adjudicado u otro activo de riesgo según el
-    /// método normativo de su tipo (<c>SCRUM-99 CA-1/CA-2</c>, <c>E-CRE-007</c>, <c>E-CRE-015</c>).
+    /// método normativo de su tipo (<c>E-CRE-007</c>, <c>E-CRE-015</c>).
     /// </summary>
     [SuppressMessage("Performance", "CA1822:Mark members as static",
-        Justification = "Servicio de dominio inyectable según el contrato de SCRUM-99.")]
+        Justification = "Servicio de dominio inyectable para calificación y provisiones de cartera.")]
     public Resultado<ResultadoCalificacionActivo> CalificarActivo(
         EntradaCalificacionActivo entrada,
         IReadOnlyList<BandaProvisionVigente> bandasVigentes,
@@ -645,7 +645,7 @@ public sealed class MotorCalificacion
     }
 }
 
-/// <summary>Estados de la máquina de estados <c>ES-15</c> del informe de calificación.</summary>
+/// <summary>Estados de la máquina de estados del informe de calificación.</summary>
 public enum EstadoInformeCalificacion
 {
     Borrador,
@@ -669,7 +669,7 @@ public sealed record LineaInformeCalificacion(
 
 /// <summary>
 /// Raíz de agregado del informe trimestral de calificación de activos de riesgo
-/// (<c>cre_informe_calificacion</c>; <c>SCRUM-100</c>, <c>ES-15</c>).
+/// (<c>cre_informe_calificacion</c>).
 /// </summary>
 public sealed class InformeCalificacion
 {
@@ -993,7 +993,7 @@ public sealed class InformeCalificacion
 
 /// <summary>
 /// Reglas de dominio para verificar la elegibilidad del castigo contable de un crédito
-/// (<c>COMYF Art. 207</c>, <c>CUC-2023</c>, <c>SCRUM-101 CA-1/CA-2</c>).
+/// (<c>COMYF Art. 207</c>, <c>CUC-2023</c>).
 /// </summary>
 public static class ReglasCastigoCredito
 {

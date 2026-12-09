@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.PrevencionLavado;
 
 /// <summary>
 /// Puerto de persistencia de alertas de lavado en <c>pla_alerta_lavado</c> y resolución de
-/// oficial de cumplimiento vigente, señal de alerta y contraparte (<c>SCRUM-84</c>, <c>ADR-035</c>).
+/// oficial de cumplimiento vigente, señal de alerta y contraparte.
 /// </summary>
 public interface IAlertaLavadoRepositorio
 {

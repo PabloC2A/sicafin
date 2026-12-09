@@ -11,11 +11,11 @@ namespace SICAFIN.Infraestructura.Operacion;
 
 /// <summary>
 /// Implementación operativa de respaldo en línea cifrado, verificación de integridad, restauración
-/// y custodia dividida en dos custodios (ADR-031, DEC-98, SCRUM-87, SCRUM-139).
+/// y custodia dividida en dos custodios.
 /// </summary>
 public sealed class RespaldoBase : IRespaldoBase
 {
-    /// <summary>Ventana máxima RPO por defecto definida por DEC-98 (30 minutos).</summary>
+    /// <summary>Ventana máxima RPO por defecto definida por (30 minutos).</summary>
     public static readonly TimeSpan VentanaRpoPorDefecto = TimeSpan.FromMinutes(30);
 
     /// <summary>Prefijo versionado para fragmentos de clave divididos en dos custodios.</summary>
@@ -221,7 +221,7 @@ public sealed class RespaldoBase : IRespaldoBase
                 }
             }
 
-            // Comprobación obligatoria (SCRUM-87 CA-5): otra clave distinta debe fallar con ErrorConexion.
+            // Comprobación obligatoria: otra clave distinta debe fallar con ErrorConexion.
             var claveErronea = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
             var rechazoOtraClave = false;
             try
@@ -325,7 +325,7 @@ public sealed class RespaldoBase : IRespaldoBase
             {
                 try
                 {
-                    // Toda restauración ejecuta y comprueba wal_checkpoint(TRUNCATE) antes del reemplazo (SCRUM-139 CA-4).
+                    // Toda restauración ejecuta y comprueba wal_checkpoint(TRUNCATE) antes del reemplazo.
                     _fabrica.VaciarWalSiExiste(exclusion);
                 }
                 catch (ErrorConexion error)
@@ -421,7 +421,7 @@ public sealed class RespaldoBase : IRespaldoBase
     }
     /// <summary>
     /// Divide una clave en dos fragmentos criptográficos XOR independientes para custodia dual
-    /// (<c>ADR-031</c>, <c>SCRUM-87 CA-5</c>), con prefijo versionado <c>SICAFIN-K1:</c> y suma
+    /// con prefijo versionado <c>SICAFIN-K1:</c> y suma
     /// SHA-256 interna para verificar integridad al reconstruir.
     /// </summary>
     public static (string Custodio1, string Custodio2) PartirClaveEnDosCustodios(string clave)

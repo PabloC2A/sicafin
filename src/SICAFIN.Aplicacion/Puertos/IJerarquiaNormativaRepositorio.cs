@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>
 /// Puerto de persistencia para los niveles de jerarquía normativa
-/// (<c>reg_jerarquia_normativa</c>; SCRUM-36 Flujo 1a, ADR-035).
+/// (<c>reg_jerarquia_normativa</c>; Flujo 1a).
 /// </summary>
 public interface IJerarquiaNormativaRepositorio
 {

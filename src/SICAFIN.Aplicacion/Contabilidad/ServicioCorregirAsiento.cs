@@ -12,7 +12,7 @@ namespace SICAFIN.Aplicacion.Contabilidad;
 
 /// <summary>
 /// Comando idempotente para corregir un asiento contable: anula si está en borrador o crea su reverso
-/// espejo en el periodo abierto si está aprobado (<c>SCRUM-54</c>, <c>CU-D8.2</c>).
+/// espejo en el periodo abierto si está aprobado.
 /// </summary>
 public sealed record CorregirAsientoComando(
     Guid ComandoId,
@@ -24,14 +24,14 @@ public sealed record CorregirAsientoComando(
 
 /// <summary>
 /// Comando idempotente para aprobar un asiento de reverso aplicando segregación de funciones o excepción
-/// configurable <c>R-05</c> (<c>SCRUM-54</c>, <c>CU-D8.2</c>).
+/// configurable <c>R-05</c>.
 /// </summary>
 public sealed record AprobarReversoAsientoComando(
     Guid ComandoId,
     Guid AsientoId,
     string? JustificacionExcepcion = null);
 
-/// <summary>Proyección devuelta y persistida para idempotencia del flujo de corrección de asientos (<c>SCRUM-54</c>).</summary>
+/// <summary>Proyección devuelta y persistida para idempotencia del flujo de corrección de asientos.</summary>
 public sealed record CorreccionAsientoDto(
     Guid AsientoOriginalId,
     string Accion,
@@ -53,7 +53,7 @@ public sealed record CorreccionAsientoDto(
     IReadOnlyList<LineaAsientoManualDto> Lineas);
 
 /// <summary>
-/// Caso de uso <c>CU-D8.2 Corregir asiento</c> (<c>SCRUM-54</c>): anula asientos en borrador, genera
+/// Caso de uso Corregir asiento: anula asientos en borrador, genera
 /// asientos de reverso en espejo sobre un periodo abierto para asientos aprobados y gestiona la
 /// aprobación del reverso respetando <c>R-05</c> sin borrado físico.
 /// </summary>

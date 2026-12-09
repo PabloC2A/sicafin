@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.Credito";
 
 import "Comun/comun.proto";
 
-// Tipo de documento habilitante permitido por cre_documento_credito.tipo (SCRUM-68 / CU-D5.2).
+// Tipo de documento habilitante permitido por cre_documento_credito.tipo.
 enum TipoDocumentoCreditoContrato {
   TIPO_DOCUMENTO_CREDITO_NO_ESPECIFICADO = 0;
   TIPO_DOCUMENTO_CREDITO_SOLICITUD = 1;
@@ -65,12 +65,12 @@ message DocumentoExpedienteContrato {
   string fecha = 8;
 }
 
-// Solicitud para consultar el expediente documental y sus faltantes (CU-D5.2).
+// Solicitud para consultar el expediente documental y sus faltantes.
 message ConsultarExpedienteSolicitud {
   string solicitud_id = 1;
 }
 
-// Respuesta de consulta del expediente documental y sus requisitos faltantes (CU-D5.2).
+// Respuesta de consulta del expediente documental y sus requisitos faltantes.
 message ConsultarExpedienteRespuesta {
   bool exito = 1;
   string expediente_credito_id = 2;
@@ -85,7 +85,7 @@ message ConsultarExpedienteRespuesta {
   sicafin.comun.v1.Error error = 11;
 }
 
-// Solicitud para adjuntar un documento habilitante al expediente de crédito (CU-D5.2).
+// Solicitud para adjuntar un documento habilitante al expediente de crédito.
 message AdjuntarDocumentoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string solicitud_id = 2;
@@ -111,14 +111,14 @@ message DocumentoAdjuntadoContrato {
   repeated RequisitoDocumentalContrato documentos_faltantes = 13;
 }
 
-// Respuesta de adjunción de documento al expediente de crédito (CU-D5.2).
+// Respuesta de adjunción de documento al expediente de crédito.
 message AdjuntarDocumentoRespuesta {
   bool exito = 1;
   DocumentoAdjuntadoContrato documento = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Estado de la solicitud de crédito (cre_solicitud_credito.estado; SCRUM-67 / CU-D5.1).
+// Estado de la solicitud de crédito (cre_solicitud_credito.estado).
 enum EstadoSolicitudCreditoContrato {
   ESTADO_SOLICITUD_CREDITO_NO_ESPECIFICADO = 0;
   ESTADO_SOLICITUD_CREDITO_INGRESADA = 1;
@@ -128,7 +128,7 @@ enum EstadoSolicitudCreditoContrato {
   ESTADO_SOLICITUD_CREDITO_DESISTIDA = 5;
 }
 
-// Solicitud para presentar una solicitud de crédito y abrir su expediente (SCRUM-67 / CU-D5.1).
+// Solicitud para presentar una solicitud de crédito y abrir su expediente.
 message PresentarSolicitudCreditoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string socio_id = 2;
@@ -143,7 +143,7 @@ message PresentarSolicitudCreditoSolicitud {
   optional int32 max_creditos_simultaneos = 11;
 }
 
-// Proyección de la solicitud de crédito ingresada con su expediente y documentos por entregar (CU-D5.1).
+// Proyección de la solicitud de crédito ingresada con su expediente y documentos por entregar.
 message SolicitudCreditoRecibidaContrato {
   string solicitud_id = 1;
   string expediente_credito_id = 2;
@@ -164,14 +164,14 @@ message SolicitudCreditoRecibidaContrato {
   repeated RequisitoDocumentalContrato documentos_por_entregar = 17;
 }
 
-// Respuesta de recepción de solicitud de crédito (SCRUM-67 / CU-D5.1).
+// Respuesta de recepción de solicitud de crédito.
 message PresentarSolicitudCreditoRespuesta {
   bool exito = 1;
   SolicitudCreditoRecibidaContrato solicitud = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Recomendación del análisis de capacidad de pago (cre_analisis_credito.recomendacion; SCRUM-69 / CU-D5.3).
+// Recomendación del análisis de capacidad de pago (cre_analisis_credito.recomendacion).
 enum RecomendacionAnalisisContrato {
   RECOMENDACION_ANALISIS_NO_ESPECIFICADA = 0;
   RECOMENDACION_ANALISIS_APROBAR = 1;
@@ -179,7 +179,7 @@ enum RecomendacionAnalisisContrato {
   RECOMENDACION_ANALISIS_APROBAR_CON_CONDICIONES = 3;
 }
 
-// Resultado manual opcional del buró de crédito ingresado por el oficial (SCRUM-69 / CU-D5.3 CA-3).
+// Resultado manual opcional del buró de crédito ingresado por el oficial.
 message ConsultaBuroEntradaContrato {
   string buro = 1;
   string fecha_utc = 2;
@@ -202,7 +202,7 @@ message ConsultaBuroRegistradaContrato {
   string archivo_id = 8;
 }
 
-// Solicitud para analizar la capacidad de pago de una solicitud con expediente completo (SCRUM-69 / CU-D5.3).
+// Solicitud para analizar la capacidad de pago de una solicitud con expediente completo.
 message AnalizarCapacidadPagoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string solicitud_id = 2;
@@ -217,7 +217,7 @@ message AnalizarCapacidadPagoSolicitud {
   ConsultaBuroEntradaContrato consulta_buro = 11;
 }
 
-// Proyección del análisis de capacidad de pago registrado (SCRUM-69 / CU-D5.3).
+// Proyección del análisis de capacidad de pago registrado.
 message AnalisisCapacidadPagoContrato {
   string analisis_id = 1;
   string solicitud_id = 2;
@@ -241,35 +241,35 @@ message AnalisisCapacidadPagoContrato {
   ConsultaBuroRegistradaContrato consulta_buro = 20;
 }
 
-// Respuesta de análisis de capacidad de pago (SCRUM-69 / CU-D5.3).
+// Respuesta de análisis de capacidad de pago.
 message AnalizarCapacidadPagoRespuesta {
   bool exito = 1;
   AnalisisCapacidadPagoContrato analisis = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para registrar el desistimiento del socio sobre una solicitud (SCRUM-69 / CU-D5.3 CA-4).
+// Solicitud para registrar el desistimiento del socio sobre una solicitud.
 message DesistirSolicitudCreditoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string solicitud_id = 2;
   string motivo = 3;
 }
 
-// Proyección de la solicitud desistida (SCRUM-69 / CU-D5.3 CA-4).
+// Proyección de la solicitud desistida.
 message SolicitudDesistidaContrato {
   string solicitud_id = 1;
   EstadoSolicitudCreditoContrato estado_solicitud = 2;
   string motivo = 3;
 }
 
-// Respuesta de desistimiento de solicitud de crédito (SCRUM-69 / CU-D5.3 CA-4).
+// Respuesta de desistimiento de solicitud de crédito.
 message DesistirSolicitudCreditoRespuesta {
   bool exito = 1;
   SolicitudDesistidaContrato solicitud = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Decisión individual de un vocal del comité de crédito (cre_aprobacion_credito.decision; SCRUM-70 / CU-D5.4).
+// Decisión individual de un vocal del comité de crédito (cre_aprobacion_credito.decision).
 enum DecisionVotoComiteContrato {
   DECISION_VOTO_COMITE_NO_ESPECIFICADA = 0;
   DECISION_VOTO_COMITE_APRUEBA = 1;
@@ -277,12 +277,12 @@ enum DecisionVotoComiteContrato {
   DECISION_VOTO_COMITE_CONDICIONA = 3;
 }
 
-// Solicitud para presentar una solicitud analizada al comité y consultar nivel/firmas requeridas (SCRUM-70 / CU-D5.4).
+// Solicitud para presentar una solicitud analizada al comité y consultar nivel/firmas requeridas.
 message PresentarSolicitudAComiteSolicitud {
   string solicitud_id = 1;
 }
 
-// Proyección del nivel de aprobación y estado documental al presentar la solicitud al comité (SCRUM-70 / CU-D5.4).
+// Proyección del nivel de aprobación y estado documental al presentar la solicitud al comité.
 message PresentacionComiteContrato {
   string solicitud_id = 1;
   string nivel_id = 2;
@@ -297,27 +297,27 @@ message PresentacionComiteContrato {
   bool expediente_completo = 11;
 }
 
-// Respuesta de presentación de solicitud al comité (SCRUM-70 / CU-D5.4).
+// Respuesta de presentación de solicitud al comité.
 message PresentarSolicitudAComiteRespuesta {
   bool exito = 1;
   PresentacionComiteContrato presentacion = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Voto de un vocal del comité enviado al resolver una solicitud (SCRUM-70 / CU-D5.4).
+// Voto de un vocal del comité enviado al resolver una solicitud.
 message VotoComiteEntradaContrato {
   string dignatario_id = 1;
   DecisionVotoComiteContrato decision = 2;
   bool conflicto_interes = 3;
 }
 
-// Excepción justificada por sobreendeudamiento aceptada por el comité (SCRUM-70 / CU-D5.4 CA-3).
+// Excepción justificada por sobreendeudamiento aceptada por el comité.
 message ExcepcionSobreendeudamientoEntradaContrato {
   string justificacion = 1;
   string politica_exceptuada = 2;
 }
 
-// Solicitud para resolver una solicitud de crédito en sesión de comité (SCRUM-70 / CU-D5.4).
+// Solicitud para resolver una solicitud de crédito en sesión de comité.
 message ResolverSolicitudEnComiteSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string solicitud_id = 2;
@@ -332,7 +332,7 @@ message ResolverSolicitudEnComiteSolicitud {
   ExcepcionSobreendeudamientoEntradaContrato excepcion_sobreendeudamiento = 11;
 }
 
-// Voto persistido de un vocal del comité (cre_aprobacion_credito; SCRUM-70 / CU-D5.4).
+// Voto persistido de un vocal del comité (cre_aprobacion_credito).
 message VotoComiteRegistradoContrato {
   string aprobacion_credito_id = 1;
   string dignatario_id = 2;
@@ -341,7 +341,7 @@ message VotoComiteRegistradoContrato {
   bool conflicto_interes = 5;
 }
 
-// Excepción justificada persistida por el comité (cre_excepcion_credito; SCRUM-70 / CU-D5.4 CA-3).
+// Excepción justificada persistida por el comité (cre_excepcion_credito).
 message ExcepcionCreditoRegistradaContrato {
   string excepcion_id = 1;
   string politica_exceptuada = 2;
@@ -350,7 +350,7 @@ message ExcepcionCreditoRegistradaContrato {
   string resolucion_id = 5;
 }
 
-// Proyección consolidada de la resolución del comité sobre la solicitud de crédito (SCRUM-70 / CU-D5.4).
+// Proyección consolidada de la resolución del comité sobre la solicitud de crédito.
 message ResolucionSolicitudComiteContrato {
   string solicitud_id = 1;
   string resolucion_id = 2;
@@ -369,34 +369,34 @@ message ResolucionSolicitudComiteContrato {
   ExcepcionCreditoRegistradaContrato excepcion_registrada = 15;
 }
 
-// Respuesta de resolución de solicitud en comité (SCRUM-70 / CU-D5.4).
+// Respuesta de resolución de solicitud en comité.
 message ResolverSolicitudEnComiteRespuesta {
   bool exito = 1;
   ResolucionSolicitudComiteContrato resolucion = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Métodos de amortización admitidos para conceder crédito (SCRUM-72 / CU-D5.5).
+// Métodos de amortización admitidos para conceder crédito.
 enum MetodoAmortizacionContrato {
   METODO_AMORTIZACION_NO_ESPECIFICADO = 0;
   METODO_AMORTIZACION_FRANCES = 1;
   METODO_AMORTIZACION_ALEMAN = 2;
 }
 
-// Garante solidario propuesto al conceder un crédito (cre_garante_credito; SCRUM-72 / CU-D5.5).
+// Garante solidario propuesto al conceder un crédito (cre_garante_credito).
 message GaranteCreditoEntradaContrato {
   string socio_garante_id = 1;
   int64 pct_bloqueo_millonesimas = 2;
 }
 
-// Garante solidario registrado en el crédito concedido (SCRUM-72 / CU-D5.5).
+// Garante solidario registrado en el crédito concedido.
 message GaranteCreditoRegistradoContrato {
   string garante_id = 1;
   string socio_garante_id = 2;
   int64 pct_bloqueo_millonesimas = 3;
 }
 
-// Cuota proyectada de la tabla de amortización (cre_cuota_credito; SCRUM-72 / CU-D5.5).
+// Cuota proyectada de la tabla de amortización (cre_cuota_credito).
 message CuotaCreditoContrato {
   string cuota_id = 1;
   int32 numero = 2;
@@ -409,7 +409,7 @@ message CuotaCreditoContrato {
   string estado = 9;
 }
 
-// Solicitud para formalizar y conceder un crédito aprobado (SCRUM-72 / CU-D5.5).
+// Solicitud para formalizar y conceder un crédito aprobado.
 message ConcederCreditoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string solicitud_id = 2;
@@ -434,7 +434,7 @@ message ConcederCreditoSolicitud {
   repeated GaranteCreditoEntradaContrato garantes = 21;
 }
 
-// Proyección consolidada del crédito concedido con tabla de amortización y pagaré en custodia (SCRUM-72 / CU-D5.5).
+// Proyección consolidada del crédito concedido con tabla de amortización y pagaré en custodia.
 message CreditoConcedidoContrato {
   string credito_id = 1;
   string solicitud_id = 2;
@@ -466,14 +466,14 @@ message CreditoConcedidoContrato {
   string condiciones_socio = 28;
 }
 
-// Respuesta de concesión de crédito (SCRUM-72 / CU-D5.5).
+// Respuesta de concesión de crédito.
 message ConcederCreditoRespuesta {
   bool exito = 1;
   CreditoConcedidoContrato credito = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Canales permitidos para ejecutar el desembolso de un crédito (SCRUM-73 / CU-D5.6).
+// Canales permitidos para ejecutar el desembolso de un crédito.
 enum CanalDesembolsoContrato {
   CANAL_DESEMBOLSO_NO_ESPECIFICADO = 0;
   CANAL_DESEMBOLSO_CUENTA_AHORRO = 1;
@@ -481,7 +481,7 @@ enum CanalDesembolsoContrato {
   CANAL_DESEMBOLSO_EFECTIVO = 3;
 }
 
-// Datos de formulario de licitud de fondos cuando el desembolso en efectivo alcanza UMBRAL_LICITUD (SCRUM-73 / R-02).
+// Datos de formulario de licitud de fondos cuando el desembolso en efectivo alcanza UMBRAL_LICITUD (R-02).
 message FormularioLicitudDesembolsoEntradaContrato {
   string beneficiario_final = 1;
   string origen_fondos = 2;
@@ -490,7 +490,7 @@ message FormularioLicitudDesembolsoEntradaContrato {
   string archivo_id = 5;
 }
 
-// Solicitud para desembolsar un crédito concedido (SCRUM-73 / CU-D5.6).
+// Solicitud para desembolsar un crédito concedido.
 message DesembolsarCreditoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string credito_id = 2;
@@ -507,7 +507,7 @@ message DesembolsarCreditoSolicitud {
   FormularioLicitudDesembolsoEntradaContrato formulario_licitud = 13;
 }
 
-// Proyección consolidada del desembolso registrado o de la solicitud pendiente de doble firma (SCRUM-73 / CU-D5.6).
+// Proyección consolidada del desembolso registrado o de la solicitud pendiente de doble firma.
 message DesembolsoCreditoContrato {
   bool pendiente_doble_firma = 1;
   string solicitud_aprobacion_id = 2;
@@ -539,21 +539,21 @@ message DesembolsoCreditoContrato {
   int64 saldo_cuenta_resultante_centavos = 28;
 }
 
-// Respuesta de desembolso de crédito (SCRUM-73 / CU-D5.6).
+// Respuesta de desembolso de crédito.
 message DesembolsarCreditoRespuesta {
   bool exito = 1;
   DesembolsoCreditoContrato desembolso = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Solicitud para anular un crédito concedido antes del desembolso liberando bloqueos de garantes (SCRUM-73 / CU-D5.6 CA-3).
+// Solicitud para anular un crédito concedido antes del desembolso liberando bloqueos de garantes.
 message AnularCreditoConcedidoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string credito_id = 2;
   string motivo = 3;
 }
 
-// Proyección de anulación de crédito concedido (SCRUM-73 / CU-D5.6 CA-3).
+// Proyección de anulación de crédito concedido.
 message CreditoAnuladoContrato {
   string credito_id = 1;
   string numero_operacion = 2;
@@ -565,14 +565,14 @@ message CreditoAnuladoContrato {
   repeated string bloqueos_liberados_ids = 8;
 }
 
-// Respuesta de anulación de crédito concedido (SCRUM-73 / CU-D5.6 CA-3).
+// Respuesta de anulación de crédito concedido.
 message AnularCreditoConcedidoRespuesta {
   bool exito = 1;
   CreditoAnuladoContrato credito = 2;
   sicafin.comun.v1.Error error = 3;
 }
 
-// Contrato gRPC del módulo D5 Originación de crédito (SCRUM-67 / CU-D5.1, SCRUM-68 / CU-D5.2, SCRUM-69 / CU-D5.3, SCRUM-70 / CU-D5.4, SCRUM-72 / CU-D5.5 y SCRUM-73 / CU-D5.6).
+// Contrato gRPC del módulo Originación de crédito.
 service ServicioCredito {
   rpc PresentarSolicitudCredito (PresentarSolicitudCreditoSolicitud) returns (PresentarSolicitudCreditoRespuesta);
   rpc ConsultarExpediente (ConsultarExpedienteSolicitud) returns (ConsultarExpedienteRespuesta);

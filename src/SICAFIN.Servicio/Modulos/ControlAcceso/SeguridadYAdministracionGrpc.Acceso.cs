@@ -15,7 +15,7 @@ public sealed partial class SeguridadYAdministracionGrpc
     private const string MensajeCredencialesUniforme =
         "No se pudo iniciar sesión. Verifique sus credenciales. Si el problema persiste, contacte al administrador.";
 
-    /// <summary>Inicia sesión sin token previo (<c>[AllowAnonymous]</c>, CA-1).</summary>
+    /// <summary>Inicia sesión sin token previo (<c>[AllowAnonymous]</c>).</summary>
     [AllowAnonymous]
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaAutenticacion)]
     public override async Task<IniciarSesionRespuesta> IniciarSesion(
@@ -43,7 +43,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         return ConstruirRespuestaInicioSesion(resultado.Sesion);
     }
 
-    /// <summary>Desbloquea un usuario bloqueado o registra su baja definitiva (<c>CU-D13.9</c>, <c>SCRUM-142</c>).</summary>
+    /// <summary>Desbloquea un usuario bloqueado o registra su baja definitiva.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<GestionarAccesoUsuarioRespuesta> GestionarAccesoUsuario(
         GestionarAccesoUsuarioSolicitud request,

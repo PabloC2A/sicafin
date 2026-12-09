@@ -12,7 +12,7 @@ using SICAFIN.Dominio.Tesoreria;
 
 namespace SICAFIN.Aplicacion.Tesoreria;
 
-/// <summary>Comando idempotente para registrar o actualizar una entidad financiera (<c>SCRUM-98 CA-2/CA-3</c>).</summary>
+/// <summary>Comando idempotente para registrar o actualizar una entidad financiera.</summary>
 public sealed record RegistrarOActualizarEntidadSfnComando(
     Guid ComandoId,
     Guid PersonaId,
@@ -29,7 +29,7 @@ public sealed record EntidadSfnDto(
     bool FueActualizada,
     string Huella);
 
-/// <summary>Comando idempotente para registrar una cuenta bancaria institucional (<c>SCRUM-98 CA-2</c>).</summary>
+/// <summary>Comando idempotente para registrar una cuenta bancaria institucional.</summary>
 public sealed record RegistrarCuentaInstitucionalComando(
     Guid ComandoId,
     Guid? EntidadSfnId,
@@ -52,7 +52,7 @@ public sealed record CuentaInstitucionalDto(
     bool EntidadRegistradaEnOperacion,
     string Huella);
 
-/// <summary>Elemento de entrada para un movimiento del extracto bancario (<c>SCRUM-98 CA-1</c>).</summary>
+/// <summary>Elemento de entrada para un movimiento del extracto bancario.</summary>
 public sealed record MovimientoBancarioEntradaComando(
     string Tipo,
     DateOnly Fecha,
@@ -60,7 +60,7 @@ public sealed record MovimientoBancarioEntradaComando(
     string? Referencia = null,
     Guid? TransaccionId = null);
 
-/// <summary>Comando idempotente para registrar movimientos del estado de cuenta bancario (<c>SCRUM-98 CA-1/CA-2</c>).</summary>
+/// <summary>Comando idempotente para registrar movimientos del estado de cuenta bancario.</summary>
 public sealed record RegistrarMovimientosBancariosComando(
     Guid ComandoId,
     Guid? CuentaInstId,
@@ -93,7 +93,7 @@ public sealed record MovimientosBancariosRegistradosDto(
     IReadOnlyList<MovimientoBancarioDto> Movimientos,
     string Huella);
 
-/// <summary>Comando idempotente para conciliar mensualmente una cuenta bancaria institucional (<c>SCRUM-98 CA-1</c>).</summary>
+/// <summary>Comando idempotente para conciliar mensualmente una cuenta bancaria institucional.</summary>
 public sealed record ConciliarCuentaBancariaComando(
     Guid ComandoId,
     Guid CuentaInstId,
@@ -112,7 +112,7 @@ public sealed record PartidaConciliatoriaDto(
     string Categoria,
     string Descripcion);
 
-/// <summary>Proyección libre de dominio de la conciliación bancaria mensual (<c>SCRUM-98 CA-1</c>).</summary>
+/// <summary>Proyección libre de dominio de la conciliación bancaria mensual.</summary>
 public sealed record ConciliacionBancariaDto(
     Guid ConciliacionId,
     Guid CuentaInstId,
@@ -127,7 +127,7 @@ public sealed record ConciliacionBancariaDto(
     string Huella);
 
 /// <summary>
-/// Caso de uso <c>CU-D9.1 Conciliar cuenta bancaria</c> (<c>SD-D9.1</c>, <c>SCRUM-98</c>):
+/// Caso de uso Conciliar cuenta bancaria:
 /// registra o actualiza entidades del SFN, registra cuentas institucionales, incorpora movimientos
 /// del extracto bancario y concilia el período mensual contrastando el saldo bancario contra libros
 /// y mostrando las partidas conciliatorias.
@@ -171,7 +171,7 @@ public sealed class ServicioConciliarCuentaBancaria(
     private const string TablaMovimientoBancario = "tes_movimiento_bancario";
     private const string TablaConciliacionBancaria = "tes_conciliacion_bancaria";
 
-    /// <summary>Registra una entidad financiera nueva o actualiza su tipo y código (<c>CA-2</c>, <c>CA-3</c>).</summary>
+    /// <summary>Registra una entidad financiera nueva o actualiza su tipo y código.</summary>
     public Task<RespuestaAplicacion<EntidadSfnDto>> RegistrarOActualizarEntidadSfn(
         RegistrarOActualizarEntidadSfnComando comando,
         CancellationToken ct = default)
@@ -197,7 +197,7 @@ public sealed class ServicioConciliarCuentaBancaria(
             ct);
     }
 
-    /// <summary>Registra una cuenta institucional y, si hace falta, su entidad financiera (<c>CA-2</c>).</summary>
+    /// <summary>Registra una cuenta institucional y, si hace falta, su entidad financiera.</summary>
     public Task<RespuestaAplicacion<CuentaInstitucionalDto>> RegistrarCuentaInstitucional(
         RegistrarCuentaInstitucionalComando comando,
         CancellationToken ct = default)
@@ -227,7 +227,7 @@ public sealed class ServicioConciliarCuentaBancaria(
             ct);
     }
 
-    /// <summary>Registra los movimientos del extracto bancario, registrando banco/cuenta si aún no existen (<c>CA-1</c>, <c>CA-2</c>).</summary>
+    /// <summary>Registra los movimientos del extracto bancario, registrando banco/cuenta si aún no existen.</summary>
     public Task<RespuestaAplicacion<MovimientosBancariosRegistradosDto>> RegistrarMovimientos(
         RegistrarMovimientosBancariosComando comando,
         CancellationToken ct = default)
@@ -273,7 +273,7 @@ public sealed class ServicioConciliarCuentaBancaria(
             ct);
     }
 
-    /// <summary>Concilia el mes de una cuenta bancaria contra libros y devuelve sus partidas conciliatorias (<c>CA-1</c>).</summary>
+    /// <summary>Concilia el mes de una cuenta bancaria contra libros y devuelve sus partidas conciliatorias.</summary>
     public Task<RespuestaAplicacion<ConciliacionBancariaDto>> Conciliar(
         ConciliarCuentaBancariaComando comando,
         CancellationToken ct = default)

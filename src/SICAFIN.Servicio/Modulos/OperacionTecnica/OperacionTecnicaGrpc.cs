@@ -6,7 +6,7 @@ using SICAFIN.Contratos.OperacionTecnica;
 namespace SICAFIN.Servicio.Modulos.OperacionTecnica;
 
 /// <summary>
-/// Adaptador gRPC del módulo D16 Operación técnica (<c>SCRUM-140 / CU-D16.2</c>).
+/// Adaptador gRPC del módulo Operación técnica.
 /// </summary>
 public sealed class OperacionTecnicaGrpc(
     ServicioActualizarVersionYMigrarLaBase actualizarVersion)

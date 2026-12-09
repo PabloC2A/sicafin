@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.Identidad;
 
-/// <summary>Estados permitidos de un proveedor (<c>per_proveedor.estado</c>; <c>ES-22 Proveedor</c>).</summary>
+/// <summary>Estados permitidos de un proveedor (<c>per_proveedor.estado</c>; <c> Proveedor</c>).</summary>
 public enum EstadoProveedor
 {
     /// <summary>Proveedor habilitado para operar con la institución.</summary>
@@ -14,7 +14,7 @@ public enum EstadoProveedor
 }
 
 /// <summary>
-/// Raíz de agregado <c>Proveedor</c> (<c>per_proveedor</c>; <c>SCRUM-109 / CU-D3.7</c>, <c>ES-22</c>).
+/// Raíz de agregado <c>Proveedor</c> (<c>per_proveedor</c>).
 /// Puede asociarse a una persona natural o jurídica previamente registrada.
 /// </summary>
 public sealed class Proveedor
@@ -48,7 +48,7 @@ public sealed class Proveedor
     /// <summary>Indica si el proveedor actúa como fondeador de la institución (<c>per_proveedor.es_fondeador</c>).</summary>
     public bool EsFondeador { get; }
 
-    /// <summary>Estado vigente del proveedor según <c>ES-22 Proveedor</c> (<c>per_proveedor.estado</c>).</summary>
+    /// <summary>Estado vigente del proveedor Proveedor</c> (<c>per_proveedor.estado</c>).</summary>
     public EstadoProveedor Estado { get; private set; }
 
     /// <summary>Registra una persona natural o jurídica como proveedor en estado <c>ACTIVO</c>.</summary>
@@ -96,8 +96,8 @@ public sealed class Proveedor
     }
 
     /// <summary>
-    /// Cambia el estado del proveedor según <c>ES-22 Proveedor</c> (<c>Proveedor.cambiarEstado</c>;
-    /// <c>SCRUM-109</c> Flujo 1a, CA-2).
+    /// Cambia el estado del proveedor Proveedor</c> (<c>Proveedor.cambiarEstado</c>;
+    /// Flujo 1a).
     /// </summary>
     public Resultado CambiarEstado(EstadoProveedor nuevoEstado)
     {

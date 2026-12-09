@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 /// <summary>
 /// Repositorio SQL directo con Dapper para validar tokens de sesión humana y cerrar sesiones
 /// vencidas sobre conexiones nuevas sin pool (<c>Pooling=False</c>, <c>BEGIN IMMEDIATE</c>;
-/// <c>ADR-032</c>, <c>ADR-035</c>, <c>ADR-039</c>).
+/// ).
 /// </summary>
 public sealed class RepositorioValidacionSesion : IRepositorioValidacionSesion
 {

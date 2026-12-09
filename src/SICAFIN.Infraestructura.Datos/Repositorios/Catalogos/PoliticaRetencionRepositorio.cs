@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <c>aud_politica_retencion</c>
-/// (SCRUM-36 Flujo 1a, ADR-035).
+/// (Flujo 1a).
 /// </summary>
 public sealed class PoliticaRetencionRepositorio : IPoliticaRetencionRepositorio
 {

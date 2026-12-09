@@ -8,26 +8,26 @@ using SICAFIN.Dominio.Reportes;
 
 namespace SICAFIN.Aplicacion.Reportes;
 
-/// <summary>Comando idempotente para emitir un estado financiero NIIF/SEPS (<c>CU-D10.3</c>, <c>SCRUM-93</c>).</summary>
+/// <summary>Comando idempotente para emitir un estado financiero NIIF/SEPS.</summary>
 public sealed record EmitirEstadoFinancieroComando(
     Guid ComandoId,
     Guid PeriodoContableId,
     string TipoEstado,
     Guid? ArchivoId = null);
 
-/// <summary>Comando idempotente para emitir el juego completo de los 5 estados financieros NIIF/SEPS (<c>SCRUM-93</c>).</summary>
+/// <summary>Comando idempotente para emitir el juego completo de los 5 estados financieros NIIF/SEPS.</summary>
 public sealed record EmitirJuegoEstadosFinancierosComando(
     Guid ComandoId,
     Guid PeriodoContableId);
 
-/// <summary>Comando idempotente para registrar los firmantes manuales de un estado financiero (<c>SCRUM-93</c>, <c>DEC-54</c>).</summary>
+/// <summary>Comando idempotente para registrar los firmantes manuales de un estado financiero.</summary>
 public sealed record FirmarEstadoFinancieroComando(
     Guid ComandoId,
     Guid ReporteEmitidoId,
     Guid RepresentanteDignatarioId,
     Guid? ContadorUsuarioId = null);
 
-/// <summary>Comando idempotente para reemplazar un estado financiero firmado con la siguiente versión (<c>SCRUM-93</c> CA-2).</summary>
+/// <summary>Comando idempotente para reemplazar un estado financiero firmado con la siguiente versión.</summary>
 public sealed record ReemplazarEstadoFinancieroComando(
     Guid ComandoId,
     Guid EmisionAnteriorId,
@@ -39,7 +39,7 @@ public sealed record LineaEstadoFinancieroDto(
     Guid CuentaContableId,
     long ValorCentavos);
 
-/// <summary>Proyección libre de dominio de un estado financiero emitido (<c>SCRUM-93</c>).</summary>
+/// <summary>Proyección libre de dominio de un estado financiero emitido.</summary>
 public sealed record EstadoFinancieroEmitidoDto(
     Guid ReporteEmitidoId,
     Guid PeriodoContableId,
@@ -63,7 +63,7 @@ public sealed record JuegoEstadosFinancierosDto(
     IReadOnlyList<EstadoFinancieroEmitidoDto> Estados);
 
 /// <summary>
-/// Caso de uso <c>CU-D10.3 Emitir estados financieros</c> (<c>SCRUM-93</c>, <c>DEC-54</c>, <c>ES-09</c>):
+/// Caso de uso Emitir estados financieros:
 /// emite los 5 estados financieros NIIF/SEPS sobre un período cerrado (excluyendo <c>BALANCE_SOCIAL</c> y
 /// <c>APORTES</c>), registra los firmantes manuales distintos (contador y representante legal) dejando la
 /// emisión <c>FIRMADO</c> e inmutable (sin aprobarla automáticamente), y permite reemplazos versionados.
@@ -75,7 +75,7 @@ public sealed class ServicioEmitirEstadosFinancieros(
     ISesionUsuarioRepositorio sesiones,
     TimeProvider reloj)
 {
-    /// <summary>Permiso funcional asignado a <c>CU-D10.3</c>.</summary>
+    /// <summary>Permiso funcional requerido para emitir estados financieros.</summary>
     public const string PermisoEmitirEstadosFinancieros = "d10.emitir_estados_financieros";
 
     private const string TablaReporte = "rep_reporte_emitido";
@@ -578,7 +578,7 @@ public sealed class ServicioEmitirEstadosFinancieros(
             r.Version,
             r.ReemplazaEmisionId,
             r.EstadoComoTexto(),
-            AprobadoPorAsamblea: false, // DEC-54: la aprobación ocurre solo en CU-D8.5 con resolución de asamblea.
+            AprobadoPorAsamblea: false, // La aprobación ocurre únicamente mediante resolución de asamblea en el cierre anual.
             r.GeneradoUtc,
             r.ElaboradoPor,
             r.FirmadoContador,

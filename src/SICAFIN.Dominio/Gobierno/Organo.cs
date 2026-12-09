@@ -3,7 +3,7 @@
 
 namespace SICAFIN.Dominio.Gobierno;
 
-/// <summary>Tipo de órgano institucional permitido por <c>gob_organo.tipo</c> (<c>SCRUM-43 / CA-11</c>).</summary>
+/// <summary>Tipo de órgano institucional permitido por <c>gob_organo.tipo</c>.</summary>
 public enum TipoOrgano
 {
     /// <summary>Órgano de gobierno (asamblea general o de representantes).</summary>
@@ -21,11 +21,11 @@ public enum TipoOrgano
     /// <summary>Comité electoral.</summary>
     Electoral,
 
-    /// <summary>Comité de cumplimiento (prevención de lavado, <c>DEC-93</c>).</summary>
+    /// <summary>Comité de cumplimiento (prevención de lavado).</summary>
     Cumplimiento,
 }
 
-/// <summary>Modalidad de asamblea permitida por <c>gob_organo.modalidad_asamblea</c> (<c>SCRUM-43 / CA-11</c>).</summary>
+/// <summary>Modalidad de asamblea permitida por <c>gob_organo.modalidad_asamblea</c>.</summary>
 public enum ModalidadAsamblea
 {
     /// <summary>Asamblea general de socios.</summary>
@@ -37,7 +37,7 @@ public enum ModalidadAsamblea
 
 /// <summary>
 /// Órgano institucional de gobierno, dirección, control o comité (<c>gob_organo</c>;
-/// <c>SCRUM-43 / CU-D4.3 CA-11</c>, <c>DEC-101</c>; extendido posteriormente por <c>SCRUM-106</c>).
+/// extendido posteriormente por).
 /// </summary>
 public sealed class Organo
 {
@@ -66,7 +66,7 @@ public sealed class Organo
     public ModalidadAsamblea ModalidadAsamblea { get; }
 
     /// <summary>
-    /// Crea un órgano institucional validando sus invariantes de dominio (<c>DEC-101</c>, <c>CA-11</c>).
+    /// Crea un órgano institucional validando sus invariantes de dominio.
     /// </summary>
     public static Resultado<Organo> Crear(
         Guid organoId,
@@ -149,7 +149,7 @@ public sealed class Organo
         _ => throw new InvalidOperationException("Modalidad de asamblea no soportada."),
     };
 
-    /// <summary>Posesiona a un socio como dignatario en este órgano (<c>CU-D4.1</c>).</summary>
+    /// <summary>Posesiona a un socio como dignatario en este órgano.</summary>
     public Resultado<Dignatario> Posesionar(
         Guid dignatarioId,
         Guid socioId,
@@ -159,7 +159,7 @@ public sealed class Organo
         Dinero? caucion = null) =>
         Dignatario.Crear(dignatarioId, this, socioId, cargo, calidad, fechaPosesion, caucion);
 
-    /// <summary>Registra el cese de un dignatario perteneciente a este órgano (<c>CU-D4.1</c>, Flujo 1a).</summary>
+    /// <summary>Registra el cese de un dignatario perteneciente a este órgano (Flujo 1a).</summary>
     public Resultado Cesar(Dignatario dignatario, DateOnly fechaCese, string? motivoCese)
     {
         if (dignatario is null)

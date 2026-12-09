@@ -8,7 +8,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 
 /// <summary>
-/// Repositorio SQL directo con Dapper para <c>per_tipo_relacion</c> (<c>SCRUM-33</c>, <c>ADR-035</c>).
+/// Repositorio SQL directo con Dapper para <c>per_tipo_relacion</c>.
 /// </summary>
 public sealed class TipoRelacionRepositorio : ITipoRelacionRepositorio
 {

@@ -18,7 +18,7 @@ using SICAFIN.Dominio.ControlAcceso;
 
 namespace SICAFIN.Aplicacion.CajaOperativa;
 
-/// <summary>Comando idempotente para mover efectivo entre la caja de ventanilla y la bóveda (<c>CU-D1.6</c>, <c>SCRUM-49</c>).</summary>
+/// <summary>Comando idempotente para mover efectivo entre la caja de ventanilla y la bóveda.</summary>
 public sealed record MoverEfectivoConLaBovedaComando(
     Guid ComandoId,
     string Sentido,
@@ -31,14 +31,14 @@ public sealed record MoverEfectivoConLaBovedaComando(
     Guid? TipoTransaccionId = null,
     string? CodigoTipoTransaccion = null);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> para firma del cajero y supervisor (<c>CU-D1.6</c> paso 5).</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> para firma del cajero y supervisor (paso 5).</summary>
 public sealed record ComprobanteMovimientoBovedaDto(
     string NombreArchivo,
     string TipoContenido,
     byte[] Contenido,
     string HuellaSha256);
 
-/// <summary>Resultado confirmado del movimiento de efectivo con la bóveda o solicitud pendiente de doble firma (<c>CU-D1.6</c>, <c>SCRUM-49</c>).</summary>
+/// <summary>Resultado confirmado del movimiento de efectivo con la bóveda o solicitud pendiente de doble firma.</summary>
 public sealed record MovimientoBovedaDto(
     bool PendienteDobleFirma,
     Guid? SolicitudAprobacionId,
@@ -64,16 +64,16 @@ public sealed record MovimientoBovedaDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D1.6 Mover efectivo con la bóveda</c> (<c>SD-D1.6</c>, <c>SCRUM-49</c>):
+/// Caso de uso Mover efectivo con la bóveda:
 /// exige turno <c>ABIERTO</c> del cajero (<c>R-01</c>), valida límite de efectivo de la caja en
-/// dotaciones (<c>CA-2</c>) y disponibilidad en devoluciones, gestiona doble firma con intención
+/// dotaciones y disponibilidad en devoluciones, gestiona doble firma con intención
 /// inmutable (<c>R-03</c>, <c>aud_intencion_financiera</c> + <c>aud_solicitud_aprobacion</c>),
-/// contabiliza atómicamente con <c>Contabilizar</c> (<c>SD-C1</c>), actualiza <c>tes_turno_caja</c>
+/// contabiliza atómicamente con <c>Contabilizar</c>, actualiza <c>tes_turno_caja</c>
 /// y emite el comprobante PDF tras el <c>COMMIT</c>.
 /// </summary>
 public sealed class ServicioMoverEfectivoConLaBoveda
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para mover efectivo con la bóveda (<c>SCRUM-49</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para mover efectivo con la bóveda.</summary>
     public const string PermisoMoverEfectivo = "d1.mover_efectivo_con_la_boveda";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c> y <c>aud_solicitud_aprobacion</c>.</summary>
@@ -109,7 +109,7 @@ public sealed class ServicioMoverEfectivoConLaBoveda
     private readonly TimeProvider _reloj;
     private readonly IExportadorReporte? _exportadorReporte;
 
-    /// <summary>Inicializa el servicio transaccional de movimiento de efectivo entre ventanilla y bóveda (<c>CU-D1.6</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de movimiento de efectivo entre ventanilla y bóveda.</summary>
     public ServicioMoverEfectivoConLaBoveda(
         EjecutorComandoIdempotente ejecutor,
         ISesion sesion,

@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.ProcesosProgramados";
 
 import "Comun/comun.proto";
 
-// Comando CU-D15.7 (SCRUM-61): sella la bitácora por fecha operativa o rango explícito de eventos.
+// Comando: sella la bitácora por fecha operativa o rango explícito de eventos.
 message SellarBitacoraSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   // Fecha opcional en formato AAAA-MM-DD; si se omite, el servidor usa la fecha UTC actual.
@@ -49,7 +49,7 @@ message ConsultarSellosBitacoraRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Comando CU-D15.8 (SCRUM-143): marca cuentas de ahorro inactivas según MESES_INACTIVIDAD_CUENTA vigente.
+// Comando: marca cuentas de ahorro inactivas según MESES_INACTIVIDAD_CUENTA vigente.
 message MarcarCuentasInactivasSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string fecha_corte = 2;
@@ -69,7 +69,7 @@ message MarcarCuentasInactivasRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Comando CU-D15.5 (SCRUM-115): reclasifica el grupo normativo de la caja y evalúa TOPE_ACTIVOS.
+// Comando: reclasifica el grupo normativo de la caja y evalúa TOPE_ACTIVOS.
 message ReclasificarGrupoDeLaCajaSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string fecha_corte = 2;
@@ -96,7 +96,7 @@ message ReclasificarGrupoDeLaCajaRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Comando CU-D15.6 (SCRUM-117): evalúa reglas de cumplimiento normativo y genera alertas.
+// Comando: evalúa reglas de cumplimiento normativo y genera alertas.
 message EvaluarReglasDeCumplimientoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string fecha_corte = 2;
@@ -130,7 +130,7 @@ message EvaluarReglasDeCumplimientoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Comando CU-D15.1 (SCRUM-59): devengar interés diario de ahorro.
+// Comando: devengar interés diario de ahorro.
 message DevengarInteresDiarioSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string fecha = 2;
@@ -151,7 +151,7 @@ message DevengarInteresDiarioRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Comando CU-D15.2 (SCRUM-60): capitalizar intereses de ahorro al cierre de mes.
+// Comando: capitalizar intereses de ahorro al cierre de mes.
 message CapitalizarInteresesSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string fecha_cierre_mes = 2;
@@ -172,7 +172,7 @@ message CapitalizarInteresesRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-// Comando CU-D15.3 (SCRUM-75): generar mora y debitar cuotas vencidas autorizadas.
+// Comando: generar mora y debitar cuotas vencidas autorizadas.
 message GenerarMoraYDebitarCuotasSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string fecha_corte = 2;

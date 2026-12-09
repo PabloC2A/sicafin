@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <c>pla_plan_anual_pla</c>, <c>pla_capacitacion_pla</c>
-/// y <c>pla_asistencia_capacitacion</c> (<c>SCRUM-112 / CU-D11.5</c>, <c>ADR-035</c>).
+/// y <c>pla_asistencia_capacitacion</c>.
 /// </summary>
 public sealed class PlanPrevencionRepositorio : IPlanPrevencionRepositorio
 {

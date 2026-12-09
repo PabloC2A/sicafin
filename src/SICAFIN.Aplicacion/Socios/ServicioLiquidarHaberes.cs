@@ -21,13 +21,13 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.Socios;
 
-/// <summary>Comando idempotente para capitalizar intereses devengados y registrar la liquidación de haberes (<c>CU-D3.6 / SCRUM-77</c>).</summary>
+/// <summary>Comando idempotente para capitalizar intereses devengados y registrar la liquidación de haberes.</summary>
 public sealed record LiquidarHaberesComando(
     Guid ComandoId,
     Guid SocioId,
     int? PlazoDiasEstatuto = null);
 
-/// <summary>Proyección DTO de la liquidación de haberes calculada y persistida (<c>CU-D3.6 / SCRUM-77</c>). Libre de tipos de <c>SICAFIN.Dominio</c>.</summary>
+/// <summary>Proyección DTO de la liquidación de haberes calculada y persistida. Libre de tipos de <c>SICAFIN.Dominio</c>.</summary>
 public sealed record LiquidacionHaberesDto(
     Guid LiquidacionId,
     Guid SocioId,
@@ -49,7 +49,7 @@ public sealed record LiquidacionHaberesDto(
     Guid? AsientoCapitalizacionId,
     string HuellaSolicitud);
 
-/// <summary>Comando idempotente para aprobar/pagar la liquidación de haberes y cancelar la cuenta de ahorro (<c>CU-D3.6 / SCRUM-77</c>).</summary>
+/// <summary>Comando idempotente para aprobar/pagar la liquidación de haberes y cancelar la cuenta de ahorro.</summary>
 public sealed record PagarLiquidacionHaberesComando(
     Guid ComandoId,
     Guid LiquidacionId,
@@ -67,7 +67,7 @@ public sealed record ComprobanteLiquidacionDto(
     byte[] Contenido,
     string HuellaSha256);
 
-/// <summary>Proyección DTO del pago de liquidación de haberes o de la solicitud pendiente de doble firma (<c>CU-D3.6 / SCRUM-77</c>). Libre de tipos de <c>SICAFIN.Dominio</c>.</summary>
+/// <summary>Proyección DTO del pago de liquidación de haberes o de la solicitud pendiente de doble firma. Libre de tipos de <c>SICAFIN.Dominio</c>.</summary>
 public sealed record PagoLiquidacionHaberesDto(
     bool PendienteDobleFirma,
     Guid? SolicitudAprobacionId,
@@ -90,18 +90,18 @@ public sealed record PagoLiquidacionHaberesDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D3.6 Liquidar haberes</c> (<c>SD-D3.6</c>, <c>SCRUM-77</c>):
-/// capitaliza intereses devengados hasta la fecha de liquidación (CA-5), compensa ahorro contra deudas,
-/// cargos y retenciones por garantía dejando el excedente de deuda en cobranza (CA-2),
-/// controla efectivo máximo y licitud de fondos mediante <c>SD-C2</c> con parámetros vigentes en
-/// <c>reg_parametro_normativo</c> (CA-3, CA-12), exige turno abierto solo para pagos en efectivo (CA-7 / R-01),
-/// gestiona doble firma (CA-8 / R-03), contabiliza atómicamente con <c>Contabilizar</c> (CA-4, CA-9),
-/// cierra la cuenta de ahorro en estado <c>CANCELADA</c> salvo orden judicial vigente (CA-1) y
+/// Caso de uso Liquidar haberes:
+/// capitaliza intereses devengados hasta la fecha de liquidación, compensa ahorro contra deudas,
+/// cargos y retenciones por garantía dejando el excedente de deuda en cobranza,
+/// controla efectivo máximo y licitud de fondos mediante con parámetros vigentes en
+/// <c>reg_parametro_normativo</c>, exige turno abierto solo para pagos en efectivo (R-01),
+/// gestiona doble firma (R-03), contabiliza atómicamente con <c>Contabilizar</c>,
+/// cierra la cuenta de ahorro en estado <c>CANCELADA</c> salvo orden judicial vigente y
 /// emite comprobante post-commit.
 /// </summary>
 public sealed class ServicioLiquidarHaberes
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para liquidar haberes (<c>SCRUM-77</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para liquidar haberes.</summary>
     public const string PermisoLiquidarHaberes = "d3.liquidar_haberes";
 
     /// <summary>Nombre estable de la operación de cálculo/liquidación en <c>aud_comando_procesado</c>.</summary>
@@ -145,7 +145,7 @@ public sealed class ServicioLiquidarHaberes
     private readonly TimeProvider _reloj;
     private readonly IExportadorReporte? _exportadorReporte;
 
-    /// <summary>Inicializa el servicio transaccional de liquidación de haberes (<c>CU-D3.6</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de liquidación de haberes.</summary>
     public ServicioLiquidarHaberes(
         EjecutorComandoIdempotente ejecutor,
         IUnidadDeTrabajo unidadDeTrabajo,
@@ -390,7 +390,7 @@ public sealed class ServicioLiquidarHaberes
         {
             return Error.Funcional(
                 "E-PER-SOCIO-ACTIVO-NO-LIQUIDABLE",
-                "Solo se pueden liquidar haberes de un socio previamente dado de baja (CU-D3.5).");
+                "Solo se pueden liquidar haberes de un socio previamente dado de baja.");
         }
 
         var existente = await _liquidaciones.ObtenerPorSocioId(tx, socio.SocioId, ct).ConfigureAwait(false);
@@ -432,7 +432,7 @@ public sealed class ServicioLiquidarHaberes
         Guid? transaccionCapId = null;
         Guid? asientoCapId = null;
 
-        // CA-5 (UR-27, RF-08): capitalizar intereses devengados hasta la fecha de liquidación antes de liquidar.
+        // (UR-27, RF-08): capitalizar intereses devengados hasta la fecha de liquidación antes de liquidar.
         if (interesPendiente.Centavos > 0)
         {
             var productoCtx = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
@@ -631,7 +631,7 @@ public sealed class ServicioLiquidarHaberes
 
         var causalCierre = ResolverCausalCierre(socio);
 
-        // CA-2: cuando las deudas superan los haberes el valor neto es cero; se compensa el saldo y se cierra la cuenta sin egresar efectivo.
+        // cuando las deudas superan los haberes el valor neto es cero; se compensa el saldo y se cierra la cuenta sin egresar efectivo.
         if (liquidacion.ValorNeto.Centavos == 0)
         {
             if (liquidacion.DeudasCompensadas.Centavos > 0 && cuenta.SaldoContable.Centavos > 0)
@@ -703,7 +703,7 @@ public sealed class ServicioLiquidarHaberes
             _ => CodigoTipoRetiroEfectivo,
         };
 
-        // CA-7 (R-01): efectivo exige turno ABIERTO del cajero; sin efectivo no exige turno.
+        // (R-01): efectivo exige turno ABIERTO del cajero; sin efectivo no exige turno.
         TurnoCaja? turno = null;
         if (esEfectivo)
         {
@@ -736,7 +736,7 @@ public sealed class ServicioLiquidarHaberes
         var montoNeto = liquidacion.ValorNeto;
         EvaluacionControlEfectivoEnTransaccion? evalPla = null;
 
-        // CA-3 y CA-12: control de efectivo máximo y licitud (SD-C2) leyendo parámetros vigentes de reg_parametro_normativo.
+        // control de efectivo máximo y licitud leyendo parámetros vigentes de reg_parametro_normativo.
         if (esEfectivo)
         {
             var evalPlaRes = await _controlLavado
@@ -799,7 +799,7 @@ public sealed class ServicioLiquidarHaberes
 
         var componenteId = ResolverComponenteCuenta(cuenta, productoCtx.Componente.ComponenteId);
 
-        // CA-8 (R-03): doble firma desde el monto configurado en tes_tipo_transaccion.
+        // (R-03): doble firma desde el monto configurado en tes_tipo_transaccion.
         var reglaDobleFirma = await _cuentas
             .ObtenerReglaDobleFirmaTipoTransaccion(tx, tipoTxId.Value, ct)
             .ConfigureAwait(false);
@@ -904,7 +904,7 @@ public sealed class ServicioLiquidarHaberes
             ? $"LIQ-{socio.NumeroSocio}"
             : comando.DocumentoSoporte.Trim();
 
-        // CA-4 y CA-9: contabilización atómica (SD-C1) en la misma unidad de trabajo.
+        // contabilización atómica en la misma unidad de trabajo.
         var solicitudContab = new SolicitudContabilizacion(
             tipoTxId.Value,
             montoNeto,

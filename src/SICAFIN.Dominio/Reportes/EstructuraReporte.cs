@@ -248,7 +248,7 @@ public sealed class ReglaCuadre
 
 /// <summary>
 /// Definición versionada de una estructura regulatoria (B11, D01, S01, C01, C02, OF01, RESU)
-/// (<c>rep_estructura_reporte</c>, <c>SCRUM-78</c>, <c>N-05</c>).
+/// (<c>rep_estructura_reporte</c>, <c>N-05</c>).
 /// </summary>
 public sealed class EstructuraReporte
 {

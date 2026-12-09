@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
-/// <summary>Puerto de persistencia para <see cref="ReglaCumplimiento"/> (<c>reg_regla_cumplimiento</c>; <c>SCRUM-96</c>).</summary>
+/// <summary>Puerto de persistencia para <see cref="ReglaCumplimiento"/> (<c>reg_regla_cumplimiento</c>).</summary>
 public interface IReglaCumplimientoRepositorio
 {
     Task<ReglaCumplimiento?> ObtenerPorId(

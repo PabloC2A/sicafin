@@ -9,7 +9,7 @@ using SICAFIN.Dominio.Regulacion;
 
 namespace SICAFIN.Dominio.Credito;
 
-/// <summary>Resultado de dominio al presentar una solicitud de crédito con su expediente inicial (<c>SCRUM-67</c>).</summary>
+/// <summary>Resultado de dominio al presentar una solicitud de crédito con su expediente inicial.</summary>
 public sealed record SolicitudCreditoPresentada(
     SolicitudCredito Solicitud,
     bool AlertaConcentracionNoventaPorCiento,
@@ -35,7 +35,7 @@ public enum EstadoSolicitudCredito
 }
 
 /// <summary>
-/// Solicitud de crédito del socio (<c>cre_solicitud_credito</c>; <c>SCRUM-68 / CU-D5.2</c>).
+/// Solicitud de crédito del socio (<c>cre_solicitud_credito</c>).
 /// </summary>
 public sealed class SolicitudCredito
 {
@@ -197,7 +197,7 @@ public sealed class SolicitudCredito
     }
 
     /// <summary>
-    /// Presenta una nueva solicitud de crédito (<c>SCRUM-67 / CU-D5.1</c>) validando que el socio esté
+    /// Presenta una nueva solicitud de crédito validando que el socio esté
     /// <c>ACTIVO</c>, que el producto admita monto/plazo/garantes/perfil/antigüedad/créditos simultáneos,
     /// que se cumpla <c>PCT_CRED_SOCIO</c> vigente sobre activos totales y abriendo automáticamente
     /// su <see cref="ExpedienteCredito"/> en estado <see cref="EstadoExpedienteCredito.Incompleto"/>.
@@ -426,7 +426,7 @@ public sealed class SolicitudCredito
     /// <summary>
     /// Adjunta un documento habilitante al expediente verificando que la solicitud esté en estado
     /// <see cref="EstadoSolicitudCredito.Ingresada"/> y que el requisito corresponda al producto
-    /// (<c>SolicitudCredito.adjuntarDocumento</c>; <c>SCRUM-68 / CU-D5.2</c>).
+    /// (<c>SolicitudCredito.adjuntarDocumento</c>).
     /// </summary>
     public Resultado<DocumentoCredito> AdjuntarDocumento(
         Guid documentoCreditoId,
@@ -470,7 +470,7 @@ public sealed class SolicitudCredito
     /// Registra el análisis de capacidad de pago y transiciona la solicitud a
     /// <see cref="EstadoSolicitudCredito.EnAnalisis"/> verificando la precondición de expediente
     /// <see cref="EstadoExpedienteCredito.Completo"/> (<c>SolicitudCredito.analizar</c>;
-    /// <c>SCRUM-69 / CU-D5.3 CA-1</c>).
+    /// ).
     /// </summary>
     public Resultado<AnalisisCredito> Analizar(
         Guid analisisId,
@@ -538,7 +538,7 @@ public sealed class SolicitudCredito
     /// <summary>
     /// Registra el desistimiento expreso del socio y transiciona la solicitud a
     /// <see cref="EstadoSolicitudCredito.Desistida"/> tanto antes como durante el análisis
-    /// (<c>SolicitudCredito.desistir</c>; <c>SCRUM-69 / CU-D5.3 CA-4</c>).
+    /// (<c>SolicitudCredito.desistir</c>).
     /// </summary>
     public Resultado<string> Desistir(string motivo)
     {
@@ -563,14 +563,14 @@ public sealed class SolicitudCredito
 
     /// <summary>
     /// Indica si el expediente documental asociado se encuentra completo y sin faltantes obligatorios
-    /// (<c>SolicitudCredito.expedienteCompleto</c>; <c>SCRUM-70 / CU-D5.4 CA-2</c>).
+    /// (<c>SolicitudCredito.expedienteCompleto</c>).
     /// </summary>
     public bool ExpedienteCompleto() =>
         Expediente is not null && Expediente.Estado == EstadoExpedienteCredito.Completo;
 
     /// <summary>
     /// Determina el nivel de riesgo crediticio aplicable al manual de crédito a partir del análisis
-    /// registrado (<c>SCRUM-70 / CU-D5.4</c>).
+    /// registrado.
     /// </summary>
     public static NivelRiesgoAprobacion DeterminarNivelRiesgo(AnalisisCredito analisis)
     {
@@ -591,7 +591,7 @@ public sealed class SolicitudCredito
 
     /// <summary>
     /// Registra el voto de un vocal del comité verificando estado <c>EN_ANALISIS</c>, expediente completo
-    /// y ausencia de conflicto de interés (<c>SolicitudCredito.votar</c>; <c>SCRUM-70 / CU-D5.4</c>).
+    /// y ausencia de conflicto de interés (<c>SolicitudCredito.votar</c>).
     /// </summary>
     public Resultado<AprobacionCredito> Votar(
         Guid aprobacionCreditoId,
@@ -630,7 +630,7 @@ public sealed class SolicitudCredito
     /// <summary>
     /// Aprueba la solicitud en comité y transiciona a <see cref="EstadoSolicitudCredito.Aprobada"/>
     /// exigiendo votos favorables suficientes y excepción justificada cuando existe sobreendeudamiento
-    /// (<c>SolicitudCredito.aprobar</c>; <c>SCRUM-70 / CU-D5.4 CA-1, CA-3</c>).
+    /// (<c>SolicitudCredito.aprobar</c>).
     /// </summary>
     public Resultado Aprobar(
         Guid resolucionId,
@@ -689,7 +689,7 @@ public sealed class SolicitudCredito
     /// <summary>
     /// Niega la solicitud en comité y transiciona a <see cref="EstadoSolicitudCredito.Negada"/>
     /// registrando el motivo de negación y la resolución de sesión
-    /// (<c>SolicitudCredito.negar</c>; <c>SCRUM-70 / CU-D5.4 CA-1</c>).
+    /// (<c>SolicitudCredito.negar</c>).
     /// </summary>
     public Resultado<string> Negar(Guid resolucionId, string motivo)
     {

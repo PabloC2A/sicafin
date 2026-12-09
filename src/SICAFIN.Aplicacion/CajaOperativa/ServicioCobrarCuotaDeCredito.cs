@@ -22,13 +22,13 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.CajaOperativa;
 
-/// <summary>Consulta previa del crédito vigente, cuotas pendientes y mora liquidada (<c>CU-D1.4</c> pasos 1-2).</summary>
+/// <summary>Consulta previa del crédito vigente, cuotas pendientes y mora liquidada (pasos 1-2).</summary>
 public sealed record ConsultarCreditoParaCobroConsulta(
     Guid? CreditoId = null,
     string? NumeroOperacion = null,
     string? CanalCodigo = null);
 
-/// <summary>Detalle por cuota con mora liquidada sobre capital vencido (<c>CU-D1.4</c>).</summary>
+/// <summary>Detalle por cuota con mora liquidada sobre capital vencido.</summary>
 public sealed record CuotaPendienteCobroDto(
     Guid CuotaId,
     int Numero,
@@ -43,7 +43,7 @@ public sealed record CuotaPendienteCobroDto(
     long SaldoPendienteTotalCentavos,
     string Estado);
 
-/// <summary>Proyección del crédito, titular, prelación vigente y cuotas por cobrar (<c>CU-D1.4</c>).</summary>
+/// <summary>Proyección del crédito, titular, prelación vigente y cuotas por cobrar.</summary>
 public sealed record CreditoParaCobroConsultaDto(
     Guid CreditoId,
     string NumeroOperacion,
@@ -67,7 +67,7 @@ public sealed record CreditoParaCobroConsultaDto(
     IReadOnlyList<string> OrdenImputacion,
     IReadOnlyList<CuotaPendienteCobroDto> Cuotas);
 
-/// <summary>Comando idempotente para cobrar total o parcialmente cuotas de crédito (<c>CU-D1.4</c>, <c>SCRUM-74</c>).</summary>
+/// <summary>Comando idempotente para cobrar total o parcialmente cuotas de crédito.</summary>
 public sealed record CobrarCuotaDeCreditoComando(
     Guid ComandoId,
     Guid? CreditoId = null,
@@ -81,7 +81,7 @@ public sealed record CobrarCuotaDeCreditoComando(
     DatosFormularioLicitudEntrada? FormularioLicitud = null,
     string? CodigoTipoTransaccion = null);
 
-/// <summary>Renglón imputado en <c>cre_pago_detalle</c> expuesto sin tipos de dominio (<c>CU-D1.4</c>).</summary>
+/// <summary>Renglón imputado en <c>cre_pago_detalle</c> expuesto sin tipos de dominio.</summary>
 public sealed record DetallePagoCuotaDto(
     Guid PagoDetalleId,
     Guid CuotaId,
@@ -90,14 +90,14 @@ public sealed record DetallePagoCuotaDto(
     string Componente,
     long ValorCentavos);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante <c>SD-C4</c> (<c>SCRUM-74</c>).</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante.</summary>
 public sealed record ComprobanteCobroCuotaDto(
     string NombreArchivo,
     string TipoContenido,
     byte[] Contenido,
     string HuellaSha256);
 
-/// <summary>Resultado confirmado del cobro de cuota o solicitud pendiente de doble firma (<c>CU-D1.4</c>, <c>SCRUM-74</c>).</summary>
+/// <summary>Resultado confirmado del cobro de cuota o solicitud pendiente de doble firma.</summary>
 public sealed record CobroCuotaCreditoDto(
     bool PendienteDobleFirma,
     Guid? SolicitudAprobacionId,
@@ -127,18 +127,18 @@ public sealed record CobroCuotaCreditoDto(
     string HuellaSolicitud);
 
 /// <summary>
-/// Caso de uso <c>CU-D1.4 Cobrar cuota de crédito</c> (<c>SD-D1.4</c>, <c>SCRUM-74</c>):
+/// Caso de uso Cobrar cuota de crédito:
 /// consulta el crédito vigente liquidando interés de mora por tramos vigentes sobre capital vencido
-/// (<c>DEC-50</c>, sin anatocismo), exige turno <c>ABIERTO</c> del cajero en operaciones con efectivo
+/// (sin anatocismo), exige turno <c>ABIERTO</c> del cajero en operaciones con efectivo
 /// (<c>R-01</c>), controla <c>EFECTIVO_MAXIMO</c> y <c>UMBRAL_LICITUD</c> desde <see cref="IParametrosVigentes"/>
-/// (<c>SD-C2</c>), gestiona doble firma con intención inmutable (<c>R-03</c>), imputa el pago según la
+/// gestiona doble firma con intención inmutable (<c>R-03</c>), imputa el pago según la
 /// prelación configurada por producto/canal (<c>MORA → INTERES → CAPITAL</c> por defecto), contabiliza
-/// atómicamente con <c>Contabilizar</c> (<c>SD-C1</c>), persiste pago/detalles/cuotas/crédito en la misma
+/// atómicamente con <c>Contabilizar</c>, persiste pago/detalles/cuotas/crédito en la misma
 /// unidad de trabajo <c>BEGIN IMMEDIATE</c> y emite el comprobante con desglose tras el <c>COMMIT</c>.
 /// </summary>
 public sealed class ServicioCobrarCuotaDeCredito
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para cobrar cuotas de crédito (<c>SCRUM-74</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para cobrar cuotas de crédito.</summary>
     public const string PermisoCobrarCuota = "d1.cobrar_cuota_de_credito";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c> y <c>aud_solicitud_aprobacion</c>.</summary>
@@ -177,7 +177,7 @@ public sealed class ServicioCobrarCuotaDeCredito
     private readonly TimeProvider _reloj;
     private readonly IExportadorReporte? _exportadorReporte;
 
-    /// <summary>Inicializa el servicio transaccional de cobro de cuotas de crédito (<c>CU-D1.4</c>).</summary>
+    /// <summary>Inicializa el servicio transaccional de cobro de cuotas de crédito.</summary>
     public ServicioCobrarCuotaDeCredito(
         EjecutorComandoIdempotente ejecutor,
         IUnidadDeTrabajo unidadDeTrabajo,
@@ -226,7 +226,7 @@ public sealed class ServicioCobrarCuotaDeCredito
         _exportadorReporte = exportadorReporte;
     }
 
-    /// <summary>Consulta el crédito vigente y liquida el interés de mora proyectado a la fecha operativa (<c>CU-D1.4</c> pasos 1-2).</summary>
+    /// <summary>Consulta el crédito vigente y liquida el interés de mora proyectado a la fecha operativa (pasos 1-2).</summary>
     public async Task<RespuestaAplicacion<CreditoParaCobroConsultaDto>> ConsultarCredito(
         ConsultarCreditoParaCobroConsulta consulta,
         CancellationToken ct = default)

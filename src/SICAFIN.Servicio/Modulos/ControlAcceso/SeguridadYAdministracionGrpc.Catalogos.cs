@@ -10,7 +10,7 @@ namespace SICAFIN.Servicio.Modulos.ControlAcceso;
 
 public sealed partial class SeguridadYAdministracionGrpc
 {
-    /// <summary>Carga un catálogo externo con sus valores, homologaciones y ente nuevo si aplica (<c>SCRUM-36 CA-1, CA-3, CA-4</c>).</summary>
+    /// <summary>Carga un catálogo externo con sus valores, homologaciones y ente nuevo si aplica.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<CargarCatalogoExternoRespuesta> CargarCatalogoExterno(
         CargarCatalogoExternoSolicitud request,
@@ -42,7 +42,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         };
     }
 
-    /// <summary>Registra un nivel de jerarquía normativa o política de retención documental (<c>SCRUM-36 Flujo 1a CA-2</c>).</summary>
+    /// <summary>Registra un nivel de jerarquía normativa o política de retención documental (Flujo 1a).</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<RegistrarTablaReferenciaRespuesta> RegistrarTablaReferencia(
         RegistrarTablaReferenciaSolicitud request,
@@ -68,7 +68,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         return MapearRegistrarTablaRespuesta(request.TipoTabla, resultado.Datos);
     }
 
-    /// <summary>Traduce un código interno al valor externo vigente a la fecha del hecho (<c>SCRUM-36 N-06</c>).</summary>
+    /// <summary>Traduce un código interno al valor externo vigente a la fecha del hecho (N-06).</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<TraducirCodigoExternoRespuesta> TraducirCodigoExterno(
         TraducirCodigoExternoSolicitud request,
@@ -114,7 +114,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         return MapearTraduccionRespuesta(resultado.Datos);
     }
 
-    /// <summary>Lista entes reguladores, catálogos externos y tablas de referencia registradas (<c>SCRUM-36</c>).</summary>
+    /// <summary>Lista entes reguladores, catálogos externos y tablas de referencia registradas.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<ListarCatalogosExternosRespuesta> ListarCatalogosExternos(
         ListarCatalogosExternosSolicitud request,

@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="SegmentoCredito"/>
 /// (<c>cre_segmento_credito</c>) y <see cref="TasaMaxima"/> (<c>cre_tasa_maxima</c>;
-/// <c>SCRUM-63</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class SegmentoCreditoRepositorio : ISegmentoCreditoRepositorio
 {

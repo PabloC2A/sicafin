@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="ConceptoCargo"/>
-/// (<c>per_concepto_cargo</c>; <c>SCRUM-43</c>, <c>ADR-035</c>).
+/// (<c>per_concepto_cargo</c>).
 /// </summary>
 public sealed class ConceptoCargoRepositorio : IConceptoCargoRepositorio
 {

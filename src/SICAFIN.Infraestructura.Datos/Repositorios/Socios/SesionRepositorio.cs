@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="Sesion"/> y <see cref="ResolucionOrgano"/>
-/// (<c>gob_sesion</c>, <c>gob_resolucion_organo</c>; <c>SCRUM-43</c>, <c>ADR-035</c>).
+/// (<c>gob_sesion</c>, <c>gob_resolucion_organo</c>).
 /// </summary>
 public sealed class SesionRepositorio : ISesionRepositorio
 {

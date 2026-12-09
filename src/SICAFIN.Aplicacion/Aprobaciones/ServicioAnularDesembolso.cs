@@ -16,14 +16,14 @@ using SICAFIN.Dominio.Credito;
 
 namespace SICAFIN.Aplicacion.Aprobaciones;
 
-/// <summary>Comando idempotente para anular un desembolso de crédito vigente sin pagos (<c>CU-D2.4 / SCRUM-152</c>).</summary>
+/// <summary>Comando idempotente para anular un desembolso de crédito vigente sin pagos.</summary>
 public sealed record AnularDesembolsoComando(
     Guid ComandoId,
     Guid CreditoId,
     string Motivo,
     Guid? SolicitudAprobacionId = null);
 
-/// <summary>Comprobante persistido de la anulación de un desembolso (<c>CU-D2.4 / SCRUM-152</c>).</summary>
+/// <summary>Comprobante persistido de la anulación de un desembolso.</summary>
 public sealed record DesembolsoAnuladoDto(
     Guid CreditoId,
     Guid DesembolsoId,
@@ -45,15 +45,15 @@ public sealed record DesembolsoAnuladoDto(
     string HuellaIntencion);
 
 /// <summary>
-/// Caso de uso <c>CU-D2.4 Anular desembolso</c> (<c>SD-D2.4</c>, <c>SCRUM-152</c>):
+/// Caso de uso Anular desembolso:
 /// exige permiso <c>d2.anular_desembolso</c>, valida que el crédito esté <c>VIGENTE</c> sin pagos registrados,
 /// verifica disponibilidad del neto en la cuenta de ahorro (<c>R-02</c>) y doble firma (<c>R-03</c>),
-/// contabiliza la transacción <c>ANULACION</c> vía <see cref="Contabilizar"/> (<c>SD-C1</c>),
+/// contabiliza la transacción <c>ANULACION</c> vía <see cref="Contabilizar"/>,
 /// debita el neto de la cuenta, libera bloqueos/garantías de ahorro del crédito y deja el crédito <c>CANCELADO</c>.
 /// </summary>
 public sealed class ServicioAnularDesembolso
 {
-    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> (<c>SCRUM-152</c>).</summary>
+    /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c>.</summary>
     public const string PermisoAnularDesembolso = "d2.anular_desembolso";
 
     /// <summary>Nombre estable de la operación idempotente en <c>aud_comando_procesado</c>.</summary>
@@ -73,7 +73,7 @@ public sealed class ServicioAnularDesembolso
     private readonly ITransaccionRepositorio _transacciones;
     private readonly Contabilizar _contabilizar;
 
-    /// <summary>Inicializa el servicio de anulación de desembolsos de supervisión de caja (<c>CU-D2.4</c>).</summary>
+    /// <summary>Inicializa el servicio de anulación de desembolsos de supervisión de caja.</summary>
     public ServicioAnularDesembolso(
         EjecutorComandoIdempotente ejecutor,
         ISesion sesion,
@@ -100,7 +100,7 @@ public sealed class ServicioAnularDesembolso
         _contabilizar = contabilizar;
     }
 
-    /// <summary>Anula el desembolso de un crédito vigente sin pagos en una sola unidad de trabajo idempotente (<c>CU-D2.4</c>).</summary>
+    /// <summary>Anula el desembolso de un crédito vigente sin pagos en una sola unidad de trabajo idempotente.</summary>
     public async Task<RespuestaAplicacion<DesembolsoAnuladoDto>> AnularDesembolso(
         AnularDesembolsoComando comando,
         CancellationToken ct = default)
@@ -221,7 +221,7 @@ public sealed class ServicioAnularDesembolso
                 "La cuenta de ahorro asociada al desembolso está cancelada y no admite débitos.");
         }
 
-        // Regla R-02 (CA-5): saldo disponible = saldo contable - suma de bloqueos VIGENTES.
+        // Regla R-02: saldo disponible = saldo contable - suma de bloqueos VIGENTES.
         var totalBloqueadoVigente = await _repositorio
             .ObtenerTotalBloqueadoVigenteCuenta(tx, desembolso.CuentaAhorroId, ct)
             .ConfigureAwait(false);
@@ -296,7 +296,7 @@ public sealed class ServicioAnularDesembolso
         var glosa = FormarGlosaAnulacion(desembolso.NumeroOperacion, motivoLimpio);
         var valorNeto = Dinero.DeCentavos(desembolso.ValorNetoCentavos);
 
-        // SD-C1: contabilización atómica de la transacción ANULACION y su asiento aprobado.
+        // contabilización atómica de la transacción ANULACION y su asiento aprobado.
         var solicitudContab = new SolicitudContabilizacion(
             tipoAnulacion.TipoId,
             valorNeto,

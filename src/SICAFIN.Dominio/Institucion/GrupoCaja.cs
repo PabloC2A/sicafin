@@ -52,7 +52,7 @@ public sealed class GrupoCaja
         !string.IsNullOrWhiteSpace(cargoNormativo)
         && Requisitos(cargoNormativo, fecha).Any(r => string.Equals(r.Requisito, "CAUCION", StringComparison.Ordinal));
 
-    /// <summary>Indica si el total de activos corresponde al rango normativo del grupo (<c>CU-D15.5</c>, <c>SCRUM-115</c>).</summary>
+    /// <summary>Indica si el total de activos corresponde al rango normativo del grupo.</summary>
     public bool Corresponde(Dinero activosTotales) =>
         activosTotales.Centavos >= ActivosDesde.Centavos
         && (ActivosHasta is not { } hasta || activosTotales.Centavos <= hasta.Centavos);

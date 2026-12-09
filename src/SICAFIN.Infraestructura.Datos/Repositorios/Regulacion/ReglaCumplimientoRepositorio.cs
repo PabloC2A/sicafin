@@ -10,7 +10,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="ReglaCumplimiento"/>
-/// (<c>reg_regla_cumplimiento</c>; <c>CU-D12.6</c>, <c>SCRUM-96</c>, <c>ADR-035</c>).
+/// (<c>reg_regla_cumplimiento</c>).
 /// </summary>
 public sealed class ReglaCumplimientoRepositorio : IReglaCumplimientoRepositorio
 {

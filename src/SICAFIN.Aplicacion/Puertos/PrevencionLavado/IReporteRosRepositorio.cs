@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos.PrevencionLavado;
 
 /// <summary>
 /// Puerto de persistencia de Reportes de Operación Sospechosa en <c>pla_reporte_ros</c>
-/// (<c>CU-D11.3</c>, <c>SCRUM-91</c>, <c>ADR-035</c>).
+///
 /// </summary>
 public interface IReporteRosRepositorio
 {

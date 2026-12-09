@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <c>cmp_catalogo_externo</c>,
-/// <c>cmp_valor_catalogo</c> y <c>cmp_homologacion_codigo</c> (SCRUM-36, ADR-035).
+/// <c>cmp_valor_catalogo</c> y <c>cmp_homologacion_codigo</c>.
 /// </summary>
 public sealed class CatalogoExternoRepositorio : ICatalogoExternoRepositorio
 {

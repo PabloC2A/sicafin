@@ -30,7 +30,7 @@ public sealed record DatosPerfilSocioeconomicoPersona(
     bool EnRegistroEmprendimiento = false,
     bool? EsPep = null);
 
-/// <summary>Dirección domiciliaria o laboral con vigencia controlada (<c>per_persona_direccion</c>; SCRUM-39).</summary>
+/// <summary>Dirección domiciliaria o laboral con vigencia controlada (<c>per_persona_direccion</c>).</summary>
 public sealed class DireccionPersona
 {
     private DireccionPersona(
@@ -166,7 +166,7 @@ public sealed class DireccionPersona
     }
 }
 
-/// <summary>Medio de contacto registrado para una persona (<c>per_persona_contacto</c>; SCRUM-39).</summary>
+/// <summary>Medio de contacto registrado para una persona (<c>per_persona_contacto</c>).</summary>
 public sealed class ContactoPersona
 {
     private ContactoPersona(
@@ -259,7 +259,7 @@ public sealed class ContactoPersona
         new(contactoId, personaId, tipo, valor, principal);
 }
 
-/// <summary>Relación de parentesco, sociedad o dependencia (<c>per_persona_relacion</c>; SCRUM-39).</summary>
+/// <summary>Relación de parentesco, sociedad o dependencia (<c>per_persona_relacion</c>).</summary>
 public sealed class RelacionPersona
 {
     private RelacionPersona(
@@ -396,7 +396,7 @@ public sealed class RelacionPersona
 
 /// <summary>
 /// Raíz de agregado de persona natural o jurídica (<c>per_persona</c>), titular de direcciones,
-/// contactos, relaciones y consentimientos informados por finalidad según la LOPDP (SCRUM-39, SCRUM-40).
+/// contactos, relaciones y consentimientos informados por finalidad según la LOPDP.
 /// </summary>
 public sealed class Persona
 {
@@ -536,7 +536,7 @@ public sealed class Persona
     /// <summary>Historial cronológico e inmutable de consentimientos y revocatorias por finalidad.</summary>
     public IReadOnlyList<ConsentimientoDatos> Consentimientos => _consentimientos.AsReadOnly();
 
-    /// <summary>Valida el algoritmo oficial módulo 10 para cédula ecuatoriana de 10 dígitos (CA-3).</summary>
+    /// <summary>Valida el algoritmo oficial módulo 10 para cédula ecuatoriana de 10 dígitos.</summary>
     public static bool EsCedulaEcuatorianaValida(string? cedula)
     {
         if (string.IsNullOrWhiteSpace(cedula))
@@ -581,7 +581,7 @@ public sealed class Persona
 
     /// <summary>
     /// Valida el tipo y número de identificación según la normativa ecuatoriana vigente
-    /// (cédula módulo 10, RUC dígito verificador, pasaporte o refugiado 3..15; CA-3).
+    /// (cédula módulo 10, RUC dígito verificador, pasaporte o refugiado 3..15).
     /// </summary>
     public static Resultado<string> ValidarIdentificacion(string? tipoIdentificacion, string? identificacion)
     {
@@ -654,7 +654,7 @@ public sealed class Persona
 
     /// <summary>
     /// Crea un nuevo registro de persona validando identificación, nombres/razón social,
-    /// ingreso monetario entero y catálogos obligatorios (<c>CU-D3.1</c>, CA-1, CA-3).
+    /// ingreso monetario entero y catálogos obligatorios.
     /// </summary>
     public static Resultado<Persona> Crear(
         Guid personaId,
@@ -796,7 +796,7 @@ public sealed class Persona
             consentimientos: null);
     }
 
-    /// <summary>Reconstruye la persona con su historial persistido de consentimientos (compatibilidad SCRUM-40).</summary>
+    /// <summary>Reconstruye la persona con su historial persistido de consentimientos (compatibilidad).</summary>
     public static Persona Reconstruir(
         Guid personaId,
         string tipoPersona,
@@ -899,7 +899,7 @@ public sealed class Persona
             consentimientos);
     }
 
-    /// <summary>Agrega una dirección validando ausencia de solape por tipo (<c>Persona.agregarDireccion</c>, SCRUM-39).</summary>
+    /// <summary>Agrega una dirección validando ausencia de solape por tipo (<c>Persona.agregarDireccion</c>).</summary>
     public Resultado<DireccionPersona> AgregarDireccion(
         Guid direccionId,
         string parroquiaId,
@@ -937,7 +937,7 @@ public sealed class Persona
         return nueva;
     }
 
-    /// <summary>Agrega un medio de contacto validando tipo y formato (<c>Persona.agregarContacto</c>, SCRUM-39).</summary>
+    /// <summary>Agrega un medio de contacto validando tipo y formato (<c>Persona.agregarContacto</c>).</summary>
     public Resultado<ContactoPersona> AgregarContacto(
         Guid contactoId,
         string tipo,
@@ -954,7 +954,7 @@ public sealed class Persona
         return creacion.Valor;
     }
 
-    /// <summary>Corrige un medio de contacto existente de la persona (<c>Persona.actualizarContacto</c>, SCRUM-39).</summary>
+    /// <summary>Corrige un medio de contacto existente de la persona (<c>Persona.actualizarContacto</c>).</summary>
     public Resultado<ContactoPersona> ActualizarContacto(
         Guid contactoId,
         string tipo,
@@ -979,7 +979,7 @@ public sealed class Persona
         return creacion.Valor;
     }
 
-    /// <summary>Agrega una relación con otra persona validando ausencia de solape (<c>Persona.relacionarCon</c>, SCRUM-39).</summary>
+    /// <summary>Agrega una relación con otra persona validando ausencia de solape (<c>Persona.relacionarCon</c>).</summary>
     public Resultado<RelacionPersona> RelacionarCon(
         Guid relacionId,
         Guid personaDestinoId,
@@ -1040,7 +1040,7 @@ public sealed class Persona
 
     /// <summary>
     /// Registra un nuevo otorgamiento de consentimiento para la finalidad indicada siempre que no
-    /// exista uno ya vigente (<c>Persona.otorgarConsentimiento</c>; CU-D3.2 CA-1).
+    /// exista uno ya vigente (<c>Persona.otorgarConsentimiento</c>).
     /// </summary>
     public Resultado<ConsentimientoDatos> OtorgarConsentimiento(
         Guid consentimientoId,
@@ -1072,7 +1072,7 @@ public sealed class Persona
 
     /// <summary>
     /// Registra la revocatoria sin eliminar los otorgamientos previos cuando la finalidad se
-    /// encuentra vigente (<c>Persona.revocarConsentimiento</c>; CU-D3.2 CA-2, LOPDP Art. 12).
+    /// encuentra vigente (<c>Persona.revocarConsentimiento</c>; LOPDP Art. 12).
     /// </summary>
     public Resultado<ConsentimientoDatos> RevocarConsentimiento(
         Guid consentimientoId,
@@ -1113,7 +1113,7 @@ public sealed class Persona
     /// <summary>
     /// Determina si una persona está vinculada a dignatarios o empleados vigentes de la caja, ya sea
     /// por serlo directamente o por mantener una relación vigente dentro del grado máximo normativo
-    /// (<c>Persona.esVinculadaA</c>; <c>SCRUM-69 / CU-D5.3 CA-2</c>).
+    /// (<c>Persona.esVinculadaA</c>).
     /// </summary>
     public static bool EsVinculadaA(
         Guid personaId,
@@ -1158,7 +1158,7 @@ public sealed class Persona
 
     /// <summary>
     /// Evalúa si esta instancia de persona está vinculada a dignatarios o empleados vigentes
-    /// (<c>Persona.esVinculadaA</c>; <c>SCRUM-69 / CU-D5.3 CA-2</c>).
+    /// (<c>Persona.esVinculadaA</c>).
     /// </summary>
     public bool EsVinculadaA(
         IReadOnlySet<Guid> personasDignatariosOEmpleadosVigentes,
@@ -1166,7 +1166,7 @@ public sealed class Persona
         EsVinculadaA(PersonaId, personasDignatariosOEmpleadosVigentes, relacionesVigentes);
 }
 
-/// <summary>Relación vigente proyectada para evaluar vinculación con dignatarios o empleados (<c>SCRUM-69</c>).</summary>
+/// <summary>Relación vigente proyectada para evaluar vinculación con dignatarios o empleados.</summary>
 public sealed record VinculoPersonaEvaluacion(
     Guid PersonaOrigenId,
     Guid PersonaDestinoId,

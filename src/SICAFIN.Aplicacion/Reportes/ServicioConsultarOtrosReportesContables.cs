@@ -6,7 +6,7 @@ using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Aplicacion.Reportes;
 
-/// <summary>Catálogo de otros reportes contables operativos (<c>CU-D10.1</c>, <c>SCRUM-58</c>).</summary>
+/// <summary>Catálogo de otros reportes contables operativos.</summary>
 public enum TipoOtroReporteContable
 {
     DiarioGeneral = 1,
@@ -16,7 +16,7 @@ public enum TipoOtroReporteContable
     PlanDeCuentas = 5,
 }
 
-/// <summary>Solicitud de consulta de otros reportes contables de solo lectura (<c>SCRUM-58</c>).</summary>
+/// <summary>Solicitud de consulta de otros reportes contables de solo lectura.</summary>
 public sealed record ConsultarOtroReporteContableSolicitud(
     TipoOtroReporteContable Tipo,
     DateOnly? FechaDesde = null,
@@ -31,7 +31,7 @@ public sealed record OtroReporteContableDto(
     ArchivoSalida? ArchivoExportado);
 
 /// <summary>
-/// Caso de uso <c>CU-D10.1 Consultar otros reportes contables</c> (<c>SCRUM-58</c>):
+/// Caso de uso Consultar otros reportes contables:
 /// consulta vistas operativas sobre asientos aprobados (diario general, saldos al corte, flujo de
 /// efectivo, presupuesto contra real o plan de cuentas) y opcionalmente genera PDF o Excel sin guardar
 /// registros en base de datos.
@@ -44,7 +44,7 @@ public sealed class ServicioConsultarOtrosReportesContables(
     ISesionUsuarioRepositorio sesiones,
     TimeProvider reloj)
 {
-    /// <summary>Permiso funcional asignado a <c>CU-D10.1</c>.</summary>
+    /// <summary>Permiso funcional requerido para consultar reportes contables complementarios.</summary>
     public const string PermisoConsultarOtrosReportes = "d10.consultar_otros_reportes_contables";
 
     /// <summary>Consulta el reporte contable operativo solicitado y, si se pidió, genera el archivo de salida.</summary>
