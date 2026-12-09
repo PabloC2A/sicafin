@@ -117,7 +117,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if ("${{ github.event_name }}" -eq "pull_request") {
-            dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga" --max-threads 4
+            dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga" --filter-not-trait "Categoria=Medicion" --max-threads 4
             exit $LASTEXITCODE
           }
 

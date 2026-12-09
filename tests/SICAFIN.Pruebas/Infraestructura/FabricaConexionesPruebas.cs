@@ -329,6 +329,18 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "SCRUM-80/CA-6")]
+    public void BaseCifradaConClaveCruda_AbreYRechazaOtraClave()
+    {
+        var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
+        var rutaCruda = CrearCopiaCifrada("clave-cruda.db", claveCruda);
+
+        Assert.Equal(EstadoArranque.Operativo, Fabrica(rutaCruda, claveCruda).VerificarArranque().Estado);
+        Assert.False(VerificacionArranque.CabeceraEsTextoPlano(rutaCruda));
+        Assert.Throws<ErrorConexion>(Fabrica(rutaCruda, "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'").AbrirSinVerificar);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-80/CA-6")]
     [Trait("Categoria", "Medicion")]
     public void CostoDeApertura_ClaveDerivadaFrenteAClaveCruda()
     {
@@ -337,11 +349,6 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
         var rutaDerivada = CrearCopiaCifrada("costo-derivada.db", claveDerivada);
         var rutaCruda = CrearCopiaCifrada("costo-cruda.db", claveCruda);
-
-        // La clave cruda con legacy=4: abre, no deja la cabecera en claro y no abre con otra clave.
-        Assert.Equal(EstadoArranque.Operativo, Fabrica(rutaCruda, claveCruda).VerificarArranque().Estado);
-        Assert.False(VerificacionArranque.CabeceraEsTextoPlano(rutaCruda));
-        Assert.Throws<ErrorConexion>(Fabrica(rutaCruda, "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'").AbrirSinVerificar);
 
         var derivada = MedirAperturas(Fabrica(rutaDerivada, claveDerivada), Aperturas);
         var cruda = MedirAperturas(Fabrica(rutaCruda, claveCruda), Aperturas);
