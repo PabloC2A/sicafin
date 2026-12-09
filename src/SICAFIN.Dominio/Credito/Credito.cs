@@ -1420,6 +1420,50 @@ public sealed class Credito
             DiasMora);
     }
 
+    /// <summary>
+    /// Valida y calcula una recuperación parcial o total de cartera previamente castigada
+    /// (cuentas de orden <c>710310/7203</c> e ingreso <c>560405</c>).
+    /// </summary>
+    public Resultado<ResultadoRecuperacionCastigo> RegistrarRecuperacionCastigo(
+        Dinero montoRecuperado,
+        Dinero saldoCastigadoPendiente)
+    {
+        if (Estado != EstadoCredito.Castigado)
+        {
+            return Error.Funcional(
+                "E-CRE-RECUPERACION-ESTADO",
+                "Solo un crédito en estado CASTIGADO admite registro de recuperación de cartera castigada.");
+        }
+
+        if (montoRecuperado.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-RECUPERACION-MONTO",
+                "El monto recuperado de cartera castigada debe ser mayor que cero.");
+        }
+
+        if (saldoCastigadoPendiente.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-RECUPERACION-SIN-SALDO",
+                "El crédito castigado no mantiene saldo pendiente en cuentas de orden por recuperar.");
+        }
+
+        if (montoRecuperado.Centavos > saldoCastigadoPendiente.Centavos)
+        {
+            return Error.Funcional(
+                "E-CRE-RECUPERACION-EXCEDE",
+                "El monto recuperado supera el saldo pendiente registrado en cuentas de orden.");
+        }
+
+        var saldoResultante = Dinero.DeCentavos(checked(saldoCastigadoPendiente.Centavos - montoRecuperado.Centavos));
+        return new ResultadoRecuperacionCastigo(
+            montoRecuperado,
+            saldoCastigadoPendiente,
+            saldoResultante,
+            RecuperacionTotal: saldoResultante.Centavos == 0);
+    }
+
     private Resultado<PlanImputacion> CalcularImputacion(
         Guid pagoId,
         Dinero monto,
@@ -1867,3 +1911,10 @@ public sealed class Credito
             : limpio[..LongitudMaximaCampoCorto];
     }
 }
+
+/// <summary>Resultado validado de una recuperación parcial o total sobre cartera castigada.</summary>
+public sealed record ResultadoRecuperacionCastigo(
+    Dinero MontoRecuperado,
+    Dinero SaldoCastigadoAnterior,
+    Dinero SaldoCastigadoResultante,
+    bool RecuperacionTotal);

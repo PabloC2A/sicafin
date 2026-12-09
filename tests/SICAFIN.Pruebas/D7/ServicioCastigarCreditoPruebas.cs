@@ -195,6 +195,83 @@ public sealed class ServicioCastigarCreditoPruebas : BaseDePrueba
         Assert.Equal(0L, cnVerif.ExecuteScalar<long>("SELECT COUNT(*) FROM cre_castigo_credito;"));
     }
 
+    [Fact]
+    public async Task RecuperarCarteraCastigada_ParcialYTotal_ContabilizaIngresoYRevierteCuentasDeOrden()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var esc = await SembrarEscenarioAsync(categoriaCorte: "E", provisionConstituidaCentavos: 150_000L, interesDevengadoCentavos: 0L, ct);
+        var servicioCastigo = CrearServicio();
+        var servicioRecuperacion = CrearServicioRecuperacion();
+
+        using var ambito = EstablecerSesion(esc.Contador);
+        var castigo = await servicioCastigo.Castigar(new CastigarCreditoComando(
+            Guid.CreateVersion7(),
+            esc.CreditoId,
+            esc.ResolucionDirectivoId,
+            esc.SolicitudAprobacionId), ct);
+        Assert.False(castigo.EsFallo, castigo.EsFallo ? castigo.Error?.Mensaje : null);
+
+        var parcial = await servicioRecuperacion.Recuperar(new RecuperarCreditoCastigadoComando(
+            Guid.CreateVersion7(),
+            esc.CreditoId,
+            MontoCentavos: 60_000L), ct);
+        Assert.False(parcial.EsFallo, parcial.EsFallo ? parcial.Error?.Mensaje : null);
+        Assert.Equal(60_000L, parcial.Datos!.MontoRecuperadoCentavos);
+        Assert.Equal(90_000L, parcial.Datos.SaldoCastigadoResultanteCentavos);
+        Assert.False(parcial.Datos.RecuperacionTotal);
+
+        var exceso = await servicioRecuperacion.Recuperar(new RecuperarCreditoCastigadoComando(
+            Guid.CreateVersion7(),
+            esc.CreditoId,
+            MontoCentavos: 95_000L), ct);
+        Assert.True(exceso.EsFallo);
+        Assert.Equal("E-CRE-RECUPERACION-EXCEDE", exceso.Error!.Codigo);
+
+        var total = await servicioRecuperacion.Recuperar(new RecuperarCreditoCastigadoComando(
+            Guid.CreateVersion7(),
+            esc.CreditoId,
+            MontoCentavos: 90_000L), ct);
+        Assert.False(total.EsFallo, total.EsFallo ? total.Error?.Mensaje : null);
+        Assert.Equal(0L, total.Datos!.SaldoCastigadoResultanteCentavos);
+        Assert.True(total.Datos.RecuperacionTotal);
+
+        using var cn = AbrirConexion();
+        var ingresoTotal = cn.ExecuteScalar<long>(
+            """
+            SELECT COALESCE(SUM(d.haber), 0)
+            FROM con_asiento_detalle d
+            JOIN con_plan_cuenta pc ON pc.cuenta_contable_id = d.cuenta_contable_id
+            WHERE pc.codigo = '560405';
+            """);
+        var ordenCredito = cn.ExecuteScalar<long>(
+            """
+            SELECT COALESCE(SUM(d.haber), 0)
+            FROM con_asiento_detalle d
+            JOIN con_plan_cuenta pc ON pc.cuenta_contable_id = d.cuenta_contable_id
+            WHERE pc.codigo = '710310';
+            """);
+        Assert.Equal(150_000L, ingresoTotal);
+        Assert.Equal(150_000L, ordenCredito);
+    }
+
+    private ServicioRecuperarCreditoCastigado CrearServicioRecuperacion()
+    {
+        var sesion = new SesionActual();
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
+            () => sesion.SesionId ?? SesionDePrueba);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        var traductor = new TraductorErrores();
+        var udt = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
+        var ejecutor = new EjecutorComandoIdempotente(udt, traductor);
+        return new ServicioRecuperarCreditoCastigado(
+            ejecutor,
+            new RiesgoYProvisionesRepositorio(),
+            new AsientoContableRepositorio(),
+            new SesionUsuarioRepositorio(),
+            sesion);
+    }
+
     private ServicioCastigarCredito CrearServicio()
     {
         var sesion = new SesionActual();

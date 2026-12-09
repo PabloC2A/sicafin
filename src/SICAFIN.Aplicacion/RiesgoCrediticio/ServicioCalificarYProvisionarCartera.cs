@@ -237,8 +237,7 @@ public sealed class ServicioCalificarYProvisionarCartera(
 
             var homologadas = arrastreRes.Valor;
             var resultados = new List<(CreditoParaCorteDatos Credito, ResultadoCalificacionCredito Calificacion)>(creditos.Count);
-            long ajusteNetoConsumo = 0;
-            long ajusteNetoMicro = 0;
+            var ajustesPorSegmento = new Dictionary<Guid, (string CodigoSegmento, long DeltaCentavos)>();
             var todasAprobadas = creditos.Count > 0;
 
             for (var i = 0; i < preparacion.Count; i++)
@@ -282,28 +281,31 @@ public sealed class ServicioCalificarYProvisionarCartera(
                 var deltaProvision = checked(cal.ProvisionConstituida.Centavos - credito.ProvisionPreviaCentavos);
                 if (deltaProvision != 0)
                 {
-                    if (string.Equals(credito.CodigoSegmento, "CONSUMO", StringComparison.OrdinalIgnoreCase))
+                    if (ajustesPorSegmento.TryGetValue(credito.SegmentoId, out var acumulado))
                     {
-                        ajusteNetoConsumo = checked(ajusteNetoConsumo + deltaProvision);
+                        ajustesPorSegmento[credito.SegmentoId] = (acumulado.CodigoSegmento, checked(acumulado.DeltaCentavos + deltaProvision));
                     }
                     else
                     {
-                        ajusteNetoMicro = checked(ajusteNetoMicro + deltaProvision);
+                        ajustesPorSegmento[credito.SegmentoId] = (credito.CodigoSegmento, deltaProvision);
                     }
                 }
             }
 
             Guid? asientoId = null;
             string? numeroAsiento = null;
-            var totalContabilizado = checked(ajusteNetoConsumo + ajusteNetoMicro);
+            var segmentosConAjuste = ajustesPorSegmento
+                .Where(static kv => kv.Value.DeltaCentavos != 0)
+                .OrderBy(static kv => kv.Value.CodigoSegmento, StringComparer.Ordinal)
+                .ToArray();
+            var totalContabilizado = segmentosConAjuste.Aggregate(0L, static (acc, kv) => checked(acc + kv.Value.DeltaCentavos));
 
-            if (ajusteNetoConsumo != 0 || ajusteNetoMicro != 0)
+            if (segmentosConAjuste.Length > 0)
             {
                 var contabilizacion = await ContabilizarProvisionAsync(
                     tx,
                     periodo,
-                    ajusteNetoConsumo,
-                    ajusteNetoMicro,
+                    segmentosConAjuste,
                     ct).ConfigureAwait(false);
 
                 if (contabilizacion.EsFallo)
@@ -350,8 +352,7 @@ public sealed class ServicioCalificarYProvisionarCartera(
         private async Task<Resultado<(Guid AsientoId, string Numero)>> ContabilizarProvisionAsync(
             ITransaccionUnidadDeTrabajo tx,
             PeriodoContableContexto periodo,
-            long montoConsumo,
-            long montoMicro,
+            IReadOnlyList<KeyValuePair<Guid, (string CodigoSegmento, long DeltaCentavos)>> ajustesPorSegmento,
             CancellationToken ct)
         {
             var numero = await padre._asientos.GenerarSiguienteNumeroAsiento(tx, comando.FechaCorte, ct).ConfigureAwait(false);
@@ -375,68 +376,35 @@ public sealed class ServicioCalificarYProvisionarCartera(
 
             var asiento = borradorRes.Valor;
 
-            if (montoConsumo != 0)
+            foreach (var (segmentoId, (codigoSegmento, deltaCentavos)) in ajustesPorSegmento)
             {
-                var gasto = await padre._repositorio
-                    .ObtenerCuentaContableMovimientoPorCodigo(tx, CodigoCuentaGastoConsumo, comando.FechaCorte, ct)
-                    .ConfigureAwait(false);
-                var provision = await padre._repositorio
-                    .ObtenerCuentaContableMovimientoPorCodigo(tx, CodigoCuentaProvisionConsumo, comando.FechaCorte, ct)
-                    .ConfigureAwait(false);
-
-                if (gasto is null || provision is null)
+                var esLiberacion = deltaCentavos < 0;
+                var cuentas = await ResolverCuentasProvisionSegmentoAsync(
+                    tx,
+                    segmentoId,
+                    codigoSegmento,
+                    esLiberacion,
+                    ct).ConfigureAwait(false);
+                if (cuentas.EsFallo)
                 {
-                    return Error.Funcional(
-                        CodigosError.Con013,
-                        "No se encontraron vigentes las cuentas contables 440220 y 149910 para provisión de consumo.");
+                    return cuentas.Error;
                 }
 
-                var montoAbs = Dinero.DeCentavos(Math.Abs(montoConsumo));
-                var (cuentaDebe, cuentaHaber, referencia) = montoConsumo > 0
-                    ? (gasto.Value, provision.Value, "PROVISION-CONSUMO")
-                    : (provision.Value, gasto.Value, "LIBERACION-PROVISION-CONSUMO");
+                var montoAbs = Dinero.DeCentavos(Math.Abs(deltaCentavos));
+                var segmentoTag = string.IsNullOrWhiteSpace(codigoSegmento)
+                    ? "CARTERA"
+                    : codigoSegmento.Trim().ToUpperInvariant();
+                var referencia = esLiberacion
+                    ? $"LIBERACION-PROVISION-{segmentoTag}"
+                    : $"PROVISION-{segmentoTag}";
 
-                var d = asiento.Debitar(cuentaDebe, montoAbs, null, referencia);
+                var d = asiento.Debitar(cuentas.Valor.CuentaDebeId, montoAbs, null, referencia);
                 if (d.EsFallo)
                 {
                     return d.Error;
                 }
 
-                var h = asiento.Acreditar(cuentaHaber, montoAbs, null, referencia);
-                if (h.EsFallo)
-                {
-                    return h.Error;
-                }
-            }
-
-            if (montoMicro != 0)
-            {
-                var gasto = await padre._repositorio
-                    .ObtenerCuentaContableMovimientoPorCodigo(tx, CodigoCuentaGastoMicro, comando.FechaCorte, ct)
-                    .ConfigureAwait(false);
-                var provision = await padre._repositorio
-                    .ObtenerCuentaContableMovimientoPorCodigo(tx, CodigoCuentaProvisionMicro, comando.FechaCorte, ct)
-                    .ConfigureAwait(false);
-
-                if (gasto is null || provision is null)
-                {
-                    return Error.Funcional(
-                        CodigosError.Con013,
-                        "No se encontraron vigentes las cuentas contables 440240 y 149920 para provisión de microcrédito.");
-                }
-
-                var montoAbs = Dinero.DeCentavos(Math.Abs(montoMicro));
-                var (cuentaDebe, cuentaHaber, referencia) = montoMicro > 0
-                    ? (gasto.Value, provision.Value, "PROVISION-MICRO")
-                    : (provision.Value, gasto.Value, "LIBERACION-PROVISION-MICRO");
-
-                var d = asiento.Debitar(cuentaDebe, montoAbs, null, referencia);
-                if (d.EsFallo)
-                {
-                    return d.Error;
-                }
-
-                var h = asiento.Acreditar(cuentaHaber, montoAbs, null, referencia);
+                var h = asiento.Acreditar(cuentas.Valor.CuentaHaberId, montoAbs, null, referencia);
                 if (h.EsFallo)
                 {
                     return h.Error;
@@ -456,6 +424,44 @@ public sealed class ServicioCalificarYProvisionarCartera(
             }
 
             return (asiento.AsientoId, asiento.Numero);
+        }
+
+        private async Task<Resultado<(Guid CuentaDebeId, Guid CuentaHaberId)>> ResolverCuentasProvisionSegmentoAsync(
+            ITransaccionUnidadDeTrabajo tx,
+            Guid segmentoId,
+            string codigoSegmento,
+            bool esLiberacion,
+            CancellationToken ct)
+        {
+            var desdeMatriz = await padre._repositorio
+                .ObtenerCuentasProvisionDesdeMatriz(tx, segmentoId, comando.FechaCorte, esLiberacion, ct)
+                .ConfigureAwait(false);
+            if (desdeMatriz is { } parMatriz)
+            {
+                return parMatriz;
+            }
+
+            var (codigoGasto, codigoProvision) = string.Equals(codigoSegmento, "CONSUMO", StringComparison.OrdinalIgnoreCase)
+                ? (CodigoCuentaGastoConsumo, CodigoCuentaProvisionConsumo)
+                : (CodigoCuentaGastoMicro, CodigoCuentaProvisionMicro);
+
+            var gasto = await padre._repositorio
+                .ObtenerCuentaContableMovimientoPorCodigo(tx, codigoGasto, comando.FechaCorte, ct)
+                .ConfigureAwait(false);
+            var provision = await padre._repositorio
+                .ObtenerCuentaContableMovimientoPorCodigo(tx, codigoProvision, comando.FechaCorte, ct)
+                .ConfigureAwait(false);
+
+            if (gasto is null || provision is null)
+            {
+                return Error.Funcional(
+                    CodigosError.Con013,
+                    $"No se encontraron vigentes las cuentas contables {codigoGasto} y {codigoProvision} para provisión del segmento {codigoSegmento}.");
+            }
+
+            return esLiberacion
+                ? (provision.Value, gasto.Value)
+                : (gasto.Value, provision.Value);
         }
     }
 }

@@ -1063,4 +1063,43 @@ public static class ReglasCastigoCredito
 
         return Resultado.Exito();
     }
+
+    /// <summary>
+    /// Valida una recuperación parcial o total sobre un crédito castigado (ingreso <c>560405</c> y reverso de orden <c>710310/7203</c>).
+    /// </summary>
+    public static Resultado<Dinero> ValidarRecuperacion(
+        string estadoCredito,
+        Dinero montoRecuperado,
+        Dinero saldoCastigadoPendiente)
+    {
+        if (!string.Equals(estadoCredito, "CASTIGADO", StringComparison.Ordinal))
+        {
+            return Error.Funcional(
+                "E-CRE-RECUPERACION-ESTADO",
+                "Solo un crédito en estado CASTIGADO admite recuperación de cartera castigada.");
+        }
+
+        if (montoRecuperado.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-RECUPERACION-MONTO",
+                "El monto recuperado debe ser mayor que cero.");
+        }
+
+        if (saldoCastigadoPendiente.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-RECUPERACION-SIN-SALDO",
+                "El crédito castigado ya no mantiene saldo pendiente en cuentas de orden.");
+        }
+
+        if (montoRecuperado.Centavos > saldoCastigadoPendiente.Centavos)
+        {
+            return Error.Funcional(
+                "E-CRE-RECUPERACION-EXCEDE",
+                "El monto recuperado supera el saldo pendiente del castigo en cuentas de orden.");
+        }
+
+        return Dinero.DeCentavos(checked(saldoCastigadoPendiente.Centavos - montoRecuperado.Centavos));
+    }
 }

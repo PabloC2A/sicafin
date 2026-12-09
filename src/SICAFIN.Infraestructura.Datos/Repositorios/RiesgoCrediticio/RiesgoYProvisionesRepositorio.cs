@@ -953,6 +953,99 @@ public sealed class RiesgoYProvisionesRepositorio : IRiesgoYProvisionesRepositor
         return count > 0;
     }
 
+    /// <inheritdoc />
+    public async Task<(Guid CuentaDebeId, Guid CuentaHaberId)?> ObtenerCuentasProvisionDesdeMatriz(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid segmentoId,
+        DateOnly fechaCorte,
+        bool esLiberacion,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT cuenta_debe_id AS CuentaDebeId,
+                   cuenta_haber_id AS CuentaHaberId
+            FROM con_matriz_contable
+            WHERE componente = @componente
+              AND (segmento_id = @segmentoId OR segmento_id IS NULL)
+              AND vigente_desde <= @fechaCorte
+            ORDER BY CASE WHEN segmento_id = @segmentoId THEN 0 ELSE 1 END,
+                     vigente_desde DESC
+            LIMIT 1;
+            """;
+
+        var componente = esLiberacion ? "LIBERACION_PROVISION" : "PROVISION";
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaParCuentasMatriz>(
+            new CommandDefinition(
+                sql,
+                new { componente, segmentoId, fechaCorte },
+                tx.Transaccion,
+                cancellationToken: ct))
+            .ConfigureAwait(false);
+
+        if (fila is null && esLiberacion)
+        {
+            var constitucion = await tx.Conexion.QuerySingleOrDefaultAsync<FilaParCuentasMatriz>(
+                new CommandDefinition(
+                    sql,
+                    new { componente = "PROVISION", segmentoId, fechaCorte },
+                    tx.Transaccion,
+                    cancellationToken: ct))
+                .ConfigureAwait(false);
+            return constitucion is null ? null : (constitucion.CuentaHaberId, constitucion.CuentaDebeId);
+        }
+
+        return fila is null ? null : (fila.CuentaDebeId, fila.CuentaHaberId);
+    }
+
+    /// <inheritdoc />
+    public async Task<CastigoParaRecuperacionDatos?> ObtenerCastigoParaRecuperacion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT cc.castigo_id AS CastigoId,
+                   c.credito_id AS CreditoId,
+                   c.numero_operacion AS NumeroOperacion,
+                   c.socio_id AS SocioId,
+                   c.estado AS EstadoCredito,
+                   cc.capital AS CapitalCastigadoCentavos,
+                   COALESCE((
+                       SELECT SUM(d.haber)
+                       FROM con_asiento_detalle d
+                       JOIN con_asiento_contable a ON a.asiento_id = d.asiento_id
+                       JOIN con_plan_cuenta pc ON pc.cuenta_contable_id = d.cuenta_contable_id
+                       WHERE a.estado = 'APROBADO'
+                         AND pc.codigo = '710310'
+                         AND d.referencia = ('RECUP-CASTIGO:' || c.numero_operacion)
+                   ), 0) AS CapitalRecuperadoPrevioCentavos
+            FROM cre_castigo_credito cc
+            JOIN cre_credito c ON c.credito_id = cc.credito_id
+            WHERE cc.credito_id = @creditoId
+            ORDER BY cc.fecha DESC, cc.castigo_id DESC
+            LIMIT 1;
+            """;
+
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaCastigoRecuperacion>(
+            new CommandDefinition(sql, new { creditoId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+
+        return fila is null
+            ? null
+            : new CastigoParaRecuperacionDatos(
+                fila.CastigoId,
+                fila.CreditoId,
+                fila.NumeroOperacion,
+                fila.SocioId,
+                fila.EstadoCredito,
+                fila.CapitalCastigadoCentavos,
+                fila.CapitalRecuperadoPrevioCentavos);
+    }
+
     private static async Task<InformeCalificacion> CompletarInformeAsync(
         ITransaccionUnidadDeTrabajo tx,
         FilaInforme cabecera,
@@ -1148,5 +1241,22 @@ public sealed class RiesgoYProvisionesRepositorio : IRiesgoYProvisionesRepositor
         public long? SaldoUltimoCorteCentavos { get; init; }
         public long? ProvisionConstituidaUltimoCorteCentavos { get; init; }
         public DateOnly? FechaUltimoCorte { get; init; }
+    }
+
+    private sealed class FilaParCuentasMatriz
+    {
+        public Guid CuentaDebeId { get; init; }
+        public Guid CuentaHaberId { get; init; }
+    }
+
+    private sealed class FilaCastigoRecuperacion
+    {
+        public Guid CastigoId { get; init; }
+        public Guid CreditoId { get; init; }
+        public string NumeroOperacion { get; init; } = string.Empty;
+        public Guid SocioId { get; init; }
+        public string EstadoCredito { get; init; } = string.Empty;
+        public long CapitalCastigadoCentavos { get; init; }
+        public long CapitalRecuperadoPrevioCentavos { get; init; }
     }
 }

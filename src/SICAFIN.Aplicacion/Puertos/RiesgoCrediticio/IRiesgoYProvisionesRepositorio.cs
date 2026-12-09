@@ -98,6 +98,16 @@ public sealed record CastigoCreditoRegistro(
     Guid ResolucionId,
     Guid AsientoId);
 
+/// <summary>Datos consolidados de un crédito castigado y sus recuperaciones previas en cuentas de orden.</summary>
+public sealed record CastigoParaRecuperacionDatos(
+    Guid CastigoId,
+    Guid CreditoId,
+    string NumeroOperacion,
+    Guid SocioId,
+    string EstadoCredito,
+    long CapitalCastigadoCentavos,
+    long CapitalRecuperadoPrevioCentavos);
+
 /// <summary>
 /// Puerto de persistencia del módulo D7 Riesgo y provisiones
 /// (<c>SCRUM-97</c>, <c>SCRUM-99</c>, <c>SCRUM-100</c>, <c>SCRUM-101</c>; <c>ADR-035</c>).
@@ -220,5 +230,17 @@ public interface IRiesgoYProvisionesRepositorio
         Guid? segmentoId,
         string estadoCartera,
         DateOnly fecha,
+        CancellationToken ct = default);
+
+    Task<(Guid CuentaDebeId, Guid CuentaHaberId)?> ObtenerCuentasProvisionDesdeMatriz(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid segmentoId,
+        DateOnly fechaCorte,
+        bool esLiberacion,
+        CancellationToken ct = default);
+
+    Task<CastigoParaRecuperacionDatos?> ObtenerCastigoParaRecuperacion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
         CancellationToken ct = default);
 }

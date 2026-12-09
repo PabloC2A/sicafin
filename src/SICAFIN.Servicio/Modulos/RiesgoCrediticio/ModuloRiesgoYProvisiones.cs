@@ -35,6 +35,7 @@ public sealed class ModuloRiesgoYProvisiones : IModuloServicio
         servicios.AddScoped<ServicioCalificarOtrosActivosDeRiesgo>();
         servicios.AddScoped<ServicioElaborarInformeDeCalificacion>();
         servicios.AddScoped<ServicioCastigarCredito>();
+        servicios.AddScoped<ServicioRecuperarCreditoCastigado>();
     }
 
     /// <inheritdoc />
