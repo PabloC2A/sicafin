@@ -2,14 +2,16 @@
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Gobierno;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Socios;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Gobierno;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para multas estatutarias a socios en <c>per_cargo_socio</c>
-/// (<c>SCRUM-108 / CU-D4.4</c>, <c>ES-20</c>, <c>ADR-035</c>).
+///
 /// </summary>
 public sealed class MultaSocioRepositorio : IMultaSocioRepositorio
 {

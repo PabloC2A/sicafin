@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Construye schema_completo.sql y caja-inicial.db desde los SQL versionados (SCRUM-82).
+"""Construye schema_completo.sql y caja-inicial.db desde los SQL versionados.
 
 Uso recomendado (aislado y UTF-8):
     python -I -X utf8 database/sqlite/pruebas/construir_base.py
@@ -132,7 +132,7 @@ def construir_base(dir_sql: pathlib.Path, salida_schema: pathlib.Path, salida_db
 
 def main(argv: list[str] | None = None) -> int:
     predeterminado = pathlib.Path(__file__).resolve().parent.parent
-    parser = argparse.ArgumentParser(description="Regenera schema_completo.sql y caja-inicial.db (SCRUM-82).")
+    parser = argparse.ArgumentParser(description="Regenera schema_completo.sql y caja-inicial.db.")
     parser.add_argument("--dir-sql", type=pathlib.Path, default=predeterminado)
     parser.add_argument("--salida-schema", type=pathlib.Path, default=None)
     parser.add_argument("--salida-db", type=pathlib.Path, default=None)

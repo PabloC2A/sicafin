@@ -168,7 +168,7 @@ public sealed class FormularioFlotanteEscritorioPruebas
         {
             Assert.EndsWith("/IniciarSesion", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
             var resp = ContratosGrpcPrueba.Crear(
-                "D13.IniciarSesionRespuesta",
+                "ControlAcceso.IniciarSesionRespuesta",
                 ("exito", true),
                 ("sesion_usuario_id", Id),
                 ("usuario_id", Id),

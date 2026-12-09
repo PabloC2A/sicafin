@@ -66,7 +66,7 @@ public sealed partial class CachePruebas
         }
 
         Assert.True(camposProhibidos.Count == 0,
-            "Campos estáticos de caché fuera de la lista permitida (CA-15): " + string.Join(", ", camposProhibidos));
+            "Campos estáticos de caché fuera de la lista permitida: " + string.Join(", ", camposProhibidos));
     }
 
     private static bool EsTipoDiccionarioOColeccionCache(Type tipo)

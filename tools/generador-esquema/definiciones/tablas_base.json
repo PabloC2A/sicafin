@@ -2267,7 +2267,7 @@
         },
         {
           "nombre": "tasa_efectiva_maxima",
-          "ddl": "tasa_efectiva_maxima INTEGER NOT NULL CHECK (abs(tasa_efectiva_maxima) <= 999999999)"
+          "ddl": "tasa_efectiva_maxima INTEGER NOT NULL CHECK (tasa_efectiva_maxima >= 0 AND abs(tasa_efectiva_maxima) <= 999999999)"
         },
         {
           "nombre": "vigente_desde",
@@ -2310,7 +2310,7 @@
         },
         {
           "nombre": "tasa_nominal_anual",
-          "ddl": "tasa_nominal_anual INTEGER NOT NULL CHECK (abs(tasa_nominal_anual) <= 999999999)"
+          "ddl": "tasa_nominal_anual INTEGER NOT NULL CHECK (tasa_nominal_anual >= 0 AND abs(tasa_nominal_anual) <= 999999999)"
         },
         {
           "nombre": "monto_maximo",
@@ -2527,11 +2527,11 @@
         },
         {
           "nombre": "tasa_nominal_anual",
-          "ddl": "tasa_nominal_anual INTEGER NOT NULL CHECK (abs(tasa_nominal_anual) <= 999999999)"
+          "ddl": "tasa_nominal_anual INTEGER NOT NULL CHECK (tasa_nominal_anual >= 0 AND abs(tasa_nominal_anual) <= 999999999)"
         },
         {
           "nombre": "tasa_efectiva_anual",
-          "ddl": "tasa_efectiva_anual INTEGER NOT NULL CHECK (abs(tasa_efectiva_anual) <= 999999999)"
+          "ddl": "tasa_efectiva_anual INTEGER NOT NULL CHECK (tasa_efectiva_anual >= 0 AND abs(tasa_efectiva_anual) <= 999999999)"
         },
         {
           "nombre": "fecha_desembolso",
@@ -2539,7 +2539,7 @@
         },
         {
           "nombre": "tasa_maxima_aplicada",
-          "ddl": "tasa_maxima_aplicada INTEGER CHECK (abs(tasa_maxima_aplicada) <= 999999999)"
+          "ddl": "tasa_maxima_aplicada INTEGER CHECK (tasa_maxima_aplicada >= 0 AND abs(tasa_maxima_aplicada) <= 999999999)"
         },
         {
           "nombre": "interes_devengado",
@@ -2873,7 +2873,7 @@
         },
         {
           "nombre": "tasa_nominal_anual",
-          "ddl": "tasa_nominal_anual INTEGER NOT NULL CHECK (abs(tasa_nominal_anual) <= 999999999)"
+          "ddl": "tasa_nominal_anual INTEGER NOT NULL CHECK (tasa_nominal_anual >= 0 AND abs(tasa_nominal_anual) <= 999999999)"
         },
         {
           "nombre": "registrado_en",
@@ -8268,6 +8268,7 @@
     "CREATE INDEX ix_reg_evaluacion_cumplimiento__regla_id_fecha_corte ON reg_evaluacion_cumplimiento (regla_id, fecha_corte);",
     "CREATE INDEX ix_pla_consulta_lista__persona_id_fecha_consulta ON pla_consulta_lista (persona_id, fecha_consulta);",
     "CREATE INDEX ix_con_asiento_contable__periodo_contable_id_estado ON con_asiento_contable (periodo_contable_id, estado);",
+    "CREATE INDEX ix_con_asiento_contable__estado_fecha ON con_asiento_contable (estado, fecha);",
     "CREATE INDEX ix_cre_calificacion_activo__fecha_corte_tipo_activo ON cre_calificacion_activo (fecha_corte, tipo_activo);",
     "CREATE INDEX ix_reg_grupo_caja__regimen_prevencion ON reg_grupo_caja (regimen_prevencion);",
     "CREATE INDEX ix_tes_inversion__cuenta_contable_id ON tes_inversion (cuenta_contable_id);",

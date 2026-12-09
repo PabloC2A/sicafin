@@ -1,12 +1,14 @@
 ﻿using System.Data;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Dapper;
 using SICAFIN.Dominio.Comun;
+
 
 namespace SICAFIN.Infraestructura.Datos.Persistencia;
 
 /// <summary>
-/// Registro único de manejadores de tipo de Dapper para SQLite (U-01 CA-10, ADR-035):
+/// Registro único de manejadores de tipo de Dapper para SQLite:
 /// <see cref="Guid"/> en 36 caracteres minúsculas, <see cref="DateOnly"/> como <c>yyyy-MM-dd</c>,
 /// <see cref="DateTimeOffset"/> en UTC (<c>...Z</c>), <see cref="Dinero"/> y <see cref="Tasa"/> en
 /// enteros <see cref="long"/>.
@@ -15,6 +17,12 @@ public static class ManejadoresDeTipo
 {
     private static readonly Lock Bloqueo = new();
     private static bool _registrados;
+
+    /// <summary>Registro automático al cargar el ensamblado de datos.</summary>
+#pragma warning disable CA2255 // Registro único de TypeHandlers Dapper al cargar la capa de datos
+    [ModuleInitializer]
+#pragma warning restore CA2255
+    internal static void InicializarModulo() => Registrar();
 
     /// <summary>Registra los manejadores de tipo una sola vez de forma segura entre hilos.</summary>
     public static void Registrar()

@@ -1,17 +1,19 @@
 ﻿using SICAFIN.Dominio.Comun;
 
+
+
 namespace SICAFIN.Dominio.AuditoriaInterna;
 
 /// <summary>
 /// Resultado de registrar un seguimiento sobre un plan de acción: plan con estado actualizado
-/// y el registro inmutable de seguimiento (<c>SCRUM-120 / CU-D14.2</c>).
+/// y el registro inmutable de seguimiento.
 /// </summary>
 public sealed record ResultadoSeguimientoPlan(
     PlanAccion PlanActualizado,
     SeguimientoPlanAccion Seguimiento);
 
 /// <summary>
-/// Plan de acción comprometido para subsanar un hallazgo de auditoría (<c>aud_plan_accion</c>, <c>ES-18</c>, <c>SCRUM-120</c>).
+/// Plan de acción comprometido para subsanar un hallazgo de auditoría (<c>aud_plan_accion</c>).
 /// </summary>
 public sealed class PlanAccion
 {
@@ -137,8 +139,8 @@ public sealed class PlanAccion
     }
 
     /// <summary>
-    /// Registra un seguimiento de avance y transiciona el estado del plan según <c>ES-18</c>,
-    /// exigiendo verificación independiente por un auditor (<c>DEC-103</c>) para cerrar como <c>CUMPLIDO</c>.
+    /// Registra un seguimiento de avance y transiciona el estado del plan,
+    /// exigiendo verificación independiente por un auditor para cerrar como <c>CUMPLIDO</c>.
     /// </summary>
     public Resultado<ResultadoSeguimientoPlan> Seguir(
         DateOnly fecha,
@@ -220,7 +222,7 @@ public sealed class PlanAccion
 }
 
 /// <summary>
-/// Registro de seguimiento periódico sobre un plan de acción (<c>aud_seguimiento</c>, <c>SCRUM-120</c>).
+/// Registro de seguimiento periódico sobre un plan de acción (<c>aud_seguimiento</c>).
 /// Registro inmutable una vez persistido.
 /// </summary>
 public sealed class SeguimientoPlanAccion

@@ -14,15 +14,15 @@ using SICAFIN.Servicio.Sesion;
 namespace SICAFIN.Pruebas.Carga;
 
 /// <summary>
-/// Pruebas de concurrencia sostenida de 5 escritores humanos (SCRUM-26 CA-1) y recuperación tras
-/// apagado brusco de proceso durante una transacción <c>BEGIN IMMEDIATE</c> (SCRUM-26 CA-2) sobre
-/// base cifrada SQLite3 Multiple Ciphers con clave cruda de 256 bits (<c>ADR-039</c>).
+/// Pruebas de concurrencia sostenida de 5 escritores humanos y recuperación tras
+/// apagado brusco de proceso durante una transacción <c>BEGIN IMMEDIATE</c> sobre
+/// base cifrada SQLite3 Multiple Ciphers con clave cruda de 256 bits.
 /// </summary>
 [Trait("Historia", "SCRUM-26")]
 public sealed class VentanillaConcurrentePruebas : IDisposable
 {
     private const int CantidadEscritores = 5;
-    private const int FilasVolcadoWalCa2 = 120;
+    private const int FilasVolcadoWalCorteAbrupto = 120;
     private const string PoliticaRetencionSemilla = "01920000-0000-7000-8000-0000000000b1";
 
     private const string EnvCargaActiva = "SICAFIN_PRUEBA_CARGA";
@@ -46,7 +46,7 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
     {
         Assert.SkipUnless(
             string.Equals(Environment.GetEnvironmentVariable(EnvCargaActiva), "1", StringComparison.Ordinal),
-            "Defina SICAFIN_PRUEBA_CARGA=1 para ejecutar la prueba de carga de 30 minutos (SCRUM-26/CA-1).");
+            "Defina SICAFIN_PRUEBA_CARGA=1 para ejecutar la prueba de carga de 30 minutos.");
 
         var ct = TestContext.Current.CancellationToken;
         var minutosTexto = Environment.GetEnvironmentVariable(EnvCargaMinutos);
@@ -196,7 +196,7 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
 
         var resumen = string.Create(
             CultureInfo.InvariantCulture,
-            $"[SCRUM-26/CA-1] Escritores={CantidadEscritores} | Duracion={transcurrido.TotalSeconds:F1}s | Confirmadas={confirmadas} | Muestras={ordenadas.Length} | p50={p50Ms:F2}ms | p95={p95Ms:F2}ms | p99={p99Ms:F2}ms | max={maxMs:F2}ms | Errores={errores.Count}");
+            $"[CARGA-CONCURRENCIA] Escritores={CantidadEscritores} | Duracion={transcurrido.TotalSeconds:F1}s | Confirmadas={confirmadas} | Muestras={ordenadas.Length} | p50={p50Ms:F2}ms | p95={p95Ms:F2}ms | p99={p99Ms:F2}ms | max={maxMs:F2}ms | Errores={errores.Count}");
         TestContext.Current.TestOutputHelper?.WriteLine(resumen);
         Console.WriteLine(resumen);
 
@@ -307,12 +307,12 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
         var walInicial = long.Parse(senal["walInicial"], CultureInfo.InvariantCulture);
         var walAntesDelCorte = long.Parse(senal["walActual"], CultureInfo.InvariantCulture);
 
-        Assert.Equal(FilasVolcadoWalCa2, filasVolcadas);
+        Assert.Equal(FilasVolcadoWalCorteAbrupto, filasVolcadas);
         Assert.True(
             walAntesDelCorte > walInicial && walAntesDelCorte > 0,
             $"Las páginas sin confirmar debían crecer el archivo -wal antes del corte (inicial={walInicial}, antesDelCorte={walAntesDelCorte}).");
         TestContext.Current.TestOutputHelper?.WriteLine(
-            $"[SCRUM-26/CA-2] Filas sin confirmar={filasVolcadas} | WAL inicial={walInicial} B | WAL antes de Process.Kill={walAntesDelCorte} B");
+            $"[CARGA-CORTE-WAL] Filas sin confirmar={filasVolcadas} | WAL inicial={walInicial} B | WAL antes de Process.Kill={walAntesDelCorte} B");
 
         var fabrica = new FabricaConexiones(
             new OpcionesConexion { RutaBase = rutaBase, ClaveBase = claveCruda, Proteccion = ProteccionClave.Ninguna },
@@ -390,7 +390,7 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
         var rutaBase = Environment.GetEnvironmentVariable(EnvHijoBase);
         if (string.IsNullOrWhiteSpace(rutaBase))
         {
-            Assert.Skip("Solo se ejecuta como proceso hijo de CA-2.");
+            Assert.Skip("Solo se ejecuta como proceso hijo de la prueba de corte abrupto WAL.");
         }
 
         var claveCruda = Environment.GetEnvironmentVariable(EnvHijoClave)
@@ -428,7 +428,7 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
 
         Guid primerArchivoId = default;
         var rellenoNombre = new string('W', 150);
-        for (var i = 0; i < FilasVolcadoWalCa2; i++)
+        for (var i = 0; i < FilasVolcadoWalCorteAbrupto; i++)
         {
             var archivoId = Guid.CreateVersion7();
             if (i == 0)
@@ -464,10 +464,10 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
         // y que las páginas sin confirmar ya crecieron físicamente el archivo -wal.
         var visiblesEnTx = await tx.Conexion.ExecuteScalarAsync<long>(
             new CommandDefinition("SELECT count(*) FROM cmp_archivo_digital;", transaction: tx.Transaccion, cancellationToken: ct));
-        if (visiblesEnTx != FilasVolcadoWalCa2)
+        if (visiblesEnTx != FilasVolcadoWalCorteAbrupto)
         {
             throw new InvalidOperationException(
-                $"Las inserciones no se reflejaron en la transacción abierta (esperadas={FilasVolcadoWalCa2}, reales={visiblesEnTx}).");
+                $"Las inserciones no se reflejaron en la transacción abierta (esperadas={FilasVolcadoWalCorteAbrupto}, reales={visiblesEnTx}).");
         }
 
         var tamanoWalActual = ObtenerTamanoArchivo(rutaWal);
@@ -479,7 +479,7 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
 
         var contenidoSenal = string.Create(
             CultureInfo.InvariantCulture,
-            $"archivoId={primerArchivoId:D}\nfilas={FilasVolcadoWalCa2}\nwalInicial={tamanoWalInicial}\nwalActual={tamanoWalActual}\n");
+            $"archivoId={primerArchivoId:D}\nfilas={FilasVolcadoWalCorteAbrupto}\nwalInicial={tamanoWalInicial}\nwalActual={tamanoWalActual}\n");
         var rutaTemporal = rutaSenal + ".tmp";
         await File.WriteAllTextAsync(rutaTemporal, contenidoSenal, ct);
         File.Move(rutaTemporal, rutaSenal, overwrite: true);
@@ -561,7 +561,7 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
             EjecutarSql(conexionCreacion, "PRAGMA journal_mode = WAL;");
         }
 
-        Assert.False(VerificacionArranque.CabeceraEsTextoPlano(rutaBase), "La base de prueba de SCRUM-26 debe quedar cifrada.");
+        Assert.False(VerificacionArranque.CabeceraEsTextoPlano(rutaBase), "La base de prueba de carga debe quedar cifrada.");
 
         var fabricaSiembra = new FabricaConexiones(
             new OpcionesConexion { RutaBase = rutaBase, ClaveBase = claveCruda, Proteccion = ProteccionClave.Ninguna },

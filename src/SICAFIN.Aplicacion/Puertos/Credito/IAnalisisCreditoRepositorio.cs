@@ -1,11 +1,12 @@
 ﻿using SICAFIN.Dominio.Credito;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
+using SICAFIN.Dominio.Identidad;
+
 
 namespace SICAFIN.Aplicacion.Puertos.Credito;
 
 /// <summary>
 /// Datos vigentes de vinculación de un socio con dignatarios o empleados de la caja
-/// (<c>SCRUM-69 / CU-D5.3 CA-2</c>).
+///
 /// </summary>
 public sealed record DatosVinculacionSocio(
     Guid SocioId,
@@ -16,7 +17,7 @@ public sealed record DatosVinculacionSocio(
 /// <summary>
 /// Puerto de persistencia y consulta para análisis de capacidad de pago, consulta manual de buró
 /// y verificación de vinculación (<c>cre_analisis_credito</c>, <c>cre_consulta_buro</c>,
-/// <c>per_consentimiento_datos</c>, <c>per_persona_relacion</c>; <c>SCRUM-69</c>, <c>ADR-035</c>).
+/// <c>per_consentimiento_datos</c>, <c>per_persona_relacion</c>).
 /// </summary>
 public interface IAnalisisCreditoRepositorio
 {
@@ -56,7 +57,7 @@ public interface IAnalisisCreditoRepositorio
 
     /// <summary>
     /// Resuelve un consentimiento de datos vigente (<c>otorgado = 1</c> y no revocado posteriormente)
-    /// de la persona indicada para respaldar el registro manual de buró (<c>CA-3</c>).
+    /// de la persona indicada para respaldar el registro manual de buró.
     /// </summary>
     Task<Guid?> ObtenerConsentimientoBuroVigente(
         ITransaccionUnidadDeTrabajo transaccion,

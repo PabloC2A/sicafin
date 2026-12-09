@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Pruebas.Humo;
 
-/// <summary>Humo del propio proyecto de pruebas: la copia temporal de la base (U-00 CA-3).</summary>
+/// <summary>Humo del propio proyecto de pruebas: la copia temporal de la base.</summary>
 [Trait("Categoria", "Humo")]
 [Trait("Historia", "U-00")]
 public sealed class PruebasHumoPruebas : BaseDePrueba

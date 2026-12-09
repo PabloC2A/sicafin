@@ -1,5 +1,9 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.TiposCompartidos;
+
+using SICAFIN.Dominio.GestionDocumental;
+
+using SICAFIN.Dominio.Productos;
+
 
 namespace SICAFIN.Dominio.Credito;
 
@@ -15,7 +19,7 @@ public enum EstadoExpedienteCredito
 
 /// <summary>
 /// Expediente documental de una solicitud de crédito (<c>cre_expediente_credito</c>;
-/// <c>SCRUM-68 / CU-D5.2</c>).
+/// ).
 /// </summary>
 public sealed class ExpedienteCredito
 {
@@ -143,7 +147,7 @@ public sealed class ExpedienteCredito
 
     /// <summary>
     /// Devuelve los requisitos documentales obligatorios y aplicables que aún no cuentan con documento
-    /// adjunto en el expediente (<c>ExpedienteCredito.faltantes</c>; <c>SCRUM-68</c>).
+    /// adjunto en el expediente (<c>ExpedienteCredito.faltantes</c>).
     /// </summary>
     public IReadOnlyList<RequisitoDocumental> Faltantes()
     {

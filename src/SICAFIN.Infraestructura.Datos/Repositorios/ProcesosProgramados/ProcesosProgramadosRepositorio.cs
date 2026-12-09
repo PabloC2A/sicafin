@@ -2,13 +2,16 @@
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.RegulacionYLimites;
+using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.Institucion;
+using SICAFIN.Dominio.Regulacion;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.ProcesosProgramados;
 
-/// <summary>Repositorio SQL directo con Dapper para los procesos programados <c>D15</c> (<c>ADR-035</c>).</summary>
+/// <summary>Repositorio SQL directo con Dapper para los procesos programados <c>D15</c>.</summary>
 public sealed class ProcesosProgramadosRepositorio : IProcesosProgramadosRepositorio
 {
     public ProcesosProgramadosRepositorio() => ManejadoresDeTipo.Registrar();

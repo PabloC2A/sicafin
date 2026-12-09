@@ -1,0 +1,591 @@
+syntax = "proto3";
+
+package sicafin.contabilidad.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.Contabilidad";
+
+import "Comun/comun.proto";
+
+// Cuenta del Catálogo Único de Cuentas. Las fechas usan AAAA-MM-DD.
+message CuentaContableDatos {
+  string codigo = 1;
+  string nombre = 2;
+  int32 nivel = 3;
+  string codigo_padre = 4;
+  string naturaleza = 5;
+  bool movimiento = 6;
+  bool reportable_seps = 7;
+  bool usada_por_caja = 8;
+  string vigente_desde = 9;
+}
+
+message MatrizContableDatos {
+  string tipo_id = 1;
+  string componente = 2;
+  string producto_id = 3;
+  string segmento_id = 4;
+  string estado_cartera = 5;
+  string cuenta_debe_id = 6;
+  string cuenta_haber_id = 7;
+  string vigente_desde = 8;
+}
+
+message ConceptoNominaDatos {
+  string codigo = 1;
+  string nombre = 2;
+  string tipo = 3;
+  string calculo = 4;
+  optional int64 porcentaje_millonesimas = 5;
+  string cuenta_debe_id = 6;
+  string cuenta_haber_id = 7;
+  string articulo_id = 8;
+  string vigente_desde = 9;
+}
+
+message MantenerContabilidadSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  // Las cuentas activas requieren una resolución DIRECTIVO con acta. Su texto incluye una
+  // línea PLAN_CUENTAS_SHA256=<SHA-256 UTF-8 en hex minúsculo> del alcance aprobado.
+  // Ordenar las cuentas activas por codigo ordinal. Por cuenta usar codigo,nivel,codigo_padre,
+  // naturaleza,movimiento,reportable_seps,vigente_desde, con indicadores 0 o 1.
+  // Separar las cuentas por LF y omitir el LF final. Aplicar la misma regla al cargar un lote.
+  string resolucion_id = 2;
+  oneof elemento {
+    CuentaContableDatos cuenta = 3;
+    MatrizContableDatos matriz = 4;
+    ConceptoNominaDatos concepto = 5;
+  }
+}
+
+message CargarPlanCuentasSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string resolucion_id = 2;
+  // CSV UTF-8 con comas, fechas AAAA-MM-DD y booleanos 0 o 1.
+  // Encabezado: codigo,nombre,nivel,codigo_padre,naturaleza,movimiento,reportable_seps,usada_por_caja,vigente_desde
+  bytes csv_utf8 = 3;
+}
+
+message ObservacionFilaPlan {
+  int64 fila = 1;
+  sicafin.comun.v1.Error error = 2;
+}
+
+message ContabilidadRespuesta {
+  repeated string registros_id = 1;
+  sicafin.comun.v1.Error error = 2;
+  repeated ObservacionFilaPlan errores_fila = 3;
+  string resolucion_id = 4;
+  string acta_id = 5;
+  string fecha_aprobacion = 6;
+}
+
+message ConsultarPlanCuentasSolicitud {
+  string filtro_texto = 1;
+  bool solo_vigentes = 2;
+  bool solo_movimiento = 3;
+}
+
+message PlanCuentaResumen {
+  string cuenta_contable_id = 1;
+  string codigo = 2;
+  string nombre = 3;
+  int32 nivel = 4;
+  string padre_id = 5;
+  string codigo_padre = 6;
+  string naturaleza = 7;
+  bool movimiento = 8;
+  bool reportable_seps = 9;
+  bool usada_por_caja = 10;
+  string vigente_desde = 11;
+  string vigente_hasta = 12;
+}
+
+message ConsultarPlanCuentasRespuesta {
+  bool exito = 1;
+  repeated PlanCuentaResumen cuentas = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarMatrizContableSolicitud {
+  string filtro_texto = 1;
+  string modulo = 2;
+  string vigente_desde_minima = 3;
+}
+
+message TipoTransaccionContableResumen {
+  string tipo_id = 1;
+  string codigo = 2;
+  string modulo = 3;
+  string naturaleza = 4;
+  bool afecta_efectivo = 5;
+  bool permitida_norma = 6;
+  bool requiere_doble_firma = 7;
+  sicafin.comun.v1.Dinero monto_doble_firma = 8;
+}
+
+message MatrizContableResumen {
+  string matriz_id = 1;
+  string tipo_id = 2;
+  string tipo_codigo = 3;
+  string tipo_modulo = 4;
+  string tipo_naturaleza = 5;
+  string componente = 6;
+  string producto_id = 7;
+  string producto_codigo = 8;
+  string producto_nombre = 9;
+  string segmento_id = 10;
+  string segmento_codigo = 11;
+  string segmento_nombre = 12;
+  string estado_cartera = 13;
+  string cuenta_debe_id = 14;
+  string cuenta_debe_codigo = 15;
+  string cuenta_debe_nombre = 16;
+  string cuenta_haber_id = 17;
+  string cuenta_haber_codigo = 18;
+  string cuenta_haber_nombre = 19;
+  string vigente_desde = 20;
+  string registrado_en_utc = 21;
+}
+
+message ConsultarMatrizContableRespuesta {
+  bool exito = 1;
+  repeated MatrizContableResumen reglas = 2;
+  repeated TipoTransaccionContableResumen tipos_transaccion = 3;
+  sicafin.comun.v1.Error error = 4;
+}
+
+message LineaAsientoManualDatos {
+  string cuenta_contable_id = 1;
+  sicafin.comun.v1.Dinero debe = 2;
+  sicafin.comun.v1.Dinero haber = 3;
+  string socio_id = 4;
+  string referencia = 5;
+}
+
+message RegistrarAsientoManualSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string periodo_contable_id = 2;
+  string fecha = 3;
+  string tipo = 4;
+  string glosa = 5;
+  repeated LineaAsientoManualDatos lineas = 6;
+}
+
+message AprobarAsientoManualSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string asiento_id = 2;
+  string arqueo_id = 3;
+  string justificacion_excepcion = 4;
+}
+
+message RechazarAsientoManualSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string asiento_id = 2;
+  string motivo = 3;
+}
+
+message LineaAsientoManualRespuesta {
+  string detalle_id = 1;
+  string cuenta_contable_id = 2;
+  string socio_id = 3;
+  sicafin.comun.v1.Dinero debe = 4;
+  sicafin.comun.v1.Dinero haber = 5;
+  string referencia = 6;
+}
+
+message AsientoManualRespuesta {
+  bool exito = 1;
+  string asiento_id = 2;
+  string numero = 3;
+  string periodo_contable_id = 4;
+  string fecha = 5;
+  string tipo = 6;
+  string glosa = 7;
+  string estado = 8;
+  bool cuadra = 9;
+  sicafin.comun.v1.Dinero total_debe = 10;
+  sicafin.comun.v1.Dinero total_haber = 11;
+  string elaborado_por = 12;
+  string aprobado_por = 13;
+  bool excepcion_sin_segunda_persona = 14;
+  string arqueo_id = 15;
+  repeated LineaAsientoManualRespuesta lineas = 16;
+  sicafin.comun.v1.Error error = 17;
+}
+
+message CorregirAsientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string asiento_id = 2;
+  string motivo = 3;
+  string fecha_reverso = 4;
+  string periodo_contable_id = 5;
+  string glosa_reverso = 6;
+}
+
+message AprobarReversoAsientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string asiento_id = 2;
+  string justificacion_excepcion = 3;
+}
+
+message CorreccionAsientoRespuesta {
+  bool exito = 1;
+  string accion = 2;
+  string asiento_original_id = 3;
+  string asiento_resultante_id = 4;
+  string numero = 5;
+  string periodo_contable_id = 6;
+  string fecha = 7;
+  string tipo = 8;
+  string glosa = 9;
+  string estado = 10;
+  string revierte_asiento_id = 11;
+  string motivo_reverso = 12;
+  bool cuadra = 13;
+  sicafin.comun.v1.Dinero total_debe = 14;
+  sicafin.comun.v1.Dinero total_haber = 15;
+  string elaborado_por = 16;
+  string aprobado_por = 17;
+  bool excepcion_sin_segunda_persona = 18;
+  repeated LineaAsientoManualRespuesta lineas = 19;
+  sicafin.comun.v1.Error error = 20;
+}
+
+message CuadrarAuxiliaresSolicitud {
+  string fecha_corte = 1;
+  string periodo_contable_id = 2;
+}
+
+message TransaccionSinAsientoResumen {
+  string transaccion_id = 1;
+  string comprobante = 2;
+  string fecha_contable = 3;
+  sicafin.comun.v1.Dinero valor = 4;
+  string asiento_id = 5;
+  string estado_asiento = 6;
+  sicafin.comun.v1.Dinero total_debe_asiento = 7;
+}
+
+message DiscrepanciaSaldoAhorroResumen {
+  string cuenta_ahorro_id = 1;
+  string componente_id = 2;
+  sicafin.comun.v1.Dinero saldo_guardado = 3;
+  sicafin.comun.v1.Dinero saldo_movimientos = 4;
+  sicafin.comun.v1.Dinero diferencia = 5;
+}
+
+message DiferenciaCuadreAuxiliarResumen {
+  string auxiliar = 1;
+  string codigo_cuenta = 2;
+  string nombre_cuenta = 3;
+  sicafin.comun.v1.Dinero saldo_auxiliar = 4;
+  sicafin.comun.v1.Dinero saldo_mayor = 5;
+  sicafin.comun.v1.Dinero diferencia = 6;
+  bool cuadra = 7;
+  string fuente_mayor = 8;
+}
+
+message CuadrarAuxiliaresRespuesta {
+  bool exito = 1;
+  string fecha_corte = 2;
+  string periodo_contable_id = 3;
+  bool integridad_aprobada = 4;
+  bool auxiliares_cuadrados = 5;
+  repeated TransaccionSinAsientoResumen transacciones_sin_asiento = 6;
+  repeated DiscrepanciaSaldoAhorroResumen discrepancias_ahorro = 7;
+  repeated DiferenciaCuadreAuxiliarResumen partidas = 8;
+  repeated DiferenciaCuadreAuxiliarResumen diferencias = 9;
+  sicafin.comun.v1.Error error = 10;
+}
+
+message CerrarPeriodoContableSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string periodo_contable_id = 2;
+  string directorio_respaldo = 3;
+}
+
+message CerrarPeriodoContableRespuesta {
+  bool exito = 1;
+  string periodo_contable_id = 2;
+  string ejercicio_id = 3;
+  int32 anio = 4;
+  int32 mes = 5;
+  string fecha_corte = 6;
+  string estado = 7;
+  string cerrado_por = 8;
+  string fecha_cierre_utc = 9;
+  int32 cantidad_saldos_congelados = 10;
+  int32 cantidad_cortes_ahorro_congelados = 11;
+  string siguiente_periodo_contable_id = 12;
+  int32 siguiente_mes = 13;
+  string ruta_respaldo = 14;
+  string huella_respaldo_sha256 = 15;
+  sicafin.comun.v1.Error error = 16;
+}
+
+message ExcedenteSocioResumen {
+  string socio_id = 1;
+  sicafin.comun.v1.Dinero base_socio = 2;
+  sicafin.comun.v1.Dinero valor = 3;
+}
+
+message CerrarEjercicioSolicitud {
+  string ejercicio_id = 1;
+  string base_reparto = 2;
+  optional int64 pct_reserva_aprobado_millonesimas = 3;
+}
+
+message PropuestaCierreEjercicioRespuesta {
+  bool exito = 1;
+  string ejercicio_id = 2;
+  int32 anio = 3;
+  sicafin.comun.v1.Dinero resultado = 4;
+  sicafin.comun.v1.Dinero excedente_socios = 5;
+  sicafin.comun.v1.Dinero utilidad_terceros = 6;
+  bool es_excedente = 7;
+  int64 pct_reserva_minimo_millonesimas = 8;
+  int64 pct_reserva_aplicado_millonesimas = 9;
+  sicafin.comun.v1.Dinero valor_reserva_legal = 10;
+  sicafin.comun.v1.Dinero monto_distribuible = 11;
+  string base_reparto = 12;
+  repeated ExcedenteSocioResumen socios = 13;
+  sicafin.comun.v1.Error error = 14;
+}
+
+message AprobarCierreEjercicioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string ejercicio_id = 2;
+  string resolucion_asamblea_id = 3;
+  string auditoria_control_id = 4;
+  string base_reparto = 5;
+  optional int64 pct_reserva_aprobado_millonesimas = 6;
+  string directorio_respaldo = 7;
+}
+
+message AprobarCierreEjercicioRespuesta {
+  bool exito = 1;
+  string cierre_id = 2;
+  string ejercicio_id = 3;
+  int32 anio = 4;
+  string estado_ejercicio = 5;
+  sicafin.comun.v1.Dinero resultado = 6;
+  sicafin.comun.v1.Dinero excedente_socios = 7;
+  sicafin.comun.v1.Dinero utilidad_terceros = 8;
+  bool es_excedente = 9;
+  string resolucion_asamblea_id = 10;
+  string auditoria_control_id = 11;
+  string reserva_id = 12;
+  int64 pct_reserva_millonesimas = 13;
+  sicafin.comun.v1.Dinero valor_reserva_legal = 14;
+  string asiento_cierre_id = 15;
+  string distribucion_id = 16;
+  string base_reparto = 17;
+  sicafin.comun.v1.Dinero monto_distribuido = 18;
+  repeated ExcedenteSocioResumen socios = 19;
+  string siguiente_ejercicio_id = 20;
+  int32 siguiente_anio = 21;
+  string siguiente_primer_periodo_id = 22;
+  string ruta_respaldo = 23;
+  string huella_respaldo_sha256 = 24;
+  sicafin.comun.v1.Error error = 25;
+}
+
+message AjusteConceptoNominaDatos {
+  string empleado_id = 1;
+  string concepto_nomina_id = 2;
+  sicafin.comun.v1.Dinero valor = 3;
+}
+
+message LiquidarRolDePagosSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string periodo_contable_id = 2;
+  repeated AjusteConceptoNominaDatos ajustes_manuales = 3;
+}
+
+message AprobarRolDePagosSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string rol_pagos_id = 2;
+  string solicitud_aprobacion_id = 3;
+  string tipo_transaccion_id = 4;
+  string glosa = 5;
+}
+
+message ResumenEmpleadoRolResumen {
+  string empleado_id = 1;
+  sicafin.comun.v1.Dinero ingresos = 2;
+  sicafin.comun.v1.Dinero descuentos = 3;
+  sicafin.comun.v1.Dinero neto_a_pagar = 4;
+  sicafin.comun.v1.Dinero aporte_patronal = 5;
+  sicafin.comun.v1.Dinero provisiones = 6;
+  sicafin.comun.v1.Dinero costo_patronal = 7;
+}
+
+message DetalleRolPagosResumen {
+  string empleado_id = 1;
+  string concepto_nomina_id = 2;
+  string codigo_concepto = 3;
+  string tipo_concepto = 4;
+  sicafin.comun.v1.Dinero base = 5;
+  sicafin.comun.v1.Dinero valor = 6;
+}
+
+message RolDePagosRespuesta {
+  bool exito = 1;
+  string rol_pagos_id = 2;
+  string periodo_contable_id = 3;
+  string periodo = 4;
+  string estado = 5;
+  string elaborado_por = 6;
+  string aprobado_por = 7;
+  string asiento_id = 8;
+  string transaccion_id = 9;
+  string numero_asiento = 10;
+  string comprobante = 11;
+  sicafin.comun.v1.Dinero total_ingresos = 12;
+  sicafin.comun.v1.Dinero total_descuentos = 13;
+  sicafin.comun.v1.Dinero neto_a_pagar = 14;
+  sicafin.comun.v1.Dinero total_costo_patronal = 15;
+  repeated ResumenEmpleadoRolResumen empleados = 16;
+  repeated DetalleRolPagosResumen detalles = 17;
+  sicafin.comun.v1.Error error = 18;
+}
+
+message PartidaPresupuestoDatos {
+  string cuenta_contable_id = 1;
+  int32 mes = 2;
+  sicafin.comun.v1.Dinero valor = 3;
+}
+
+message RegistrarPresupuestoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string ejercicio_id = 2;
+  string resolucion_id = 3;
+  repeated PartidaPresupuestoDatos partidas = 4;
+}
+
+message ReformarPresupuestoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string ejercicio_id = 2;
+  string resolucion_id = 3;
+  string cuenta_contable_id = 4;
+  int32 mes = 5;
+  sicafin.comun.v1.Dinero nuevo_valor = 6;
+  string motivo = 7;
+}
+
+message PartidaPresupuestoResumen {
+  string presupuesto_id = 1;
+  string ejercicio_id = 2;
+  string cuenta_contable_id = 3;
+  string codigo_cuenta = 4;
+  string nombre_cuenta = 5;
+  int32 mes = 6;
+  sicafin.comun.v1.Dinero valor = 7;
+  string resolucion_id = 8;
+}
+
+message PresupuestoRespuesta {
+  bool exito = 1;
+  string ejercicio_id = 2;
+  int32 anio = 3;
+  string resolucion_id = 4;
+  sicafin.comun.v1.Dinero total_presupuestado = 5;
+  repeated PartidaPresupuestoResumen partidas = 6;
+  sicafin.comun.v1.Error error = 7;
+}
+
+message ConsultarEjecucionPresupuestoSolicitud {
+  string ejercicio_id = 1;
+  optional int32 mes = 2;
+  string cuenta_contable_id = 3;
+}
+
+message EjecucionPartidaPresupuestoResumen {
+  string cuenta_contable_id = 1;
+  string codigo_cuenta = 2;
+  string nombre_cuenta = 3;
+  int32 mes = 4;
+  sicafin.comun.v1.Dinero presupuestado = 5;
+  sicafin.comun.v1.Dinero ejecutado = 6;
+  sicafin.comun.v1.Dinero variacion = 7;
+  int64 porcentaje_ejecucion_millonesimas = 8;
+}
+
+message EjecucionPresupuestoRespuesta {
+  bool exito = 1;
+  string ejercicio_id = 2;
+  int32 anio = 3;
+  bool es_preliminar = 4;
+  sicafin.comun.v1.Dinero total_presupuestado = 5;
+  sicafin.comun.v1.Dinero total_ejecutado = 6;
+  sicafin.comun.v1.Dinero total_variacion = 7;
+  int64 porcentaje_ejecucion_total_millonesimas = 8;
+  repeated EjecucionPartidaPresupuestoResumen partidas = 9;
+  sicafin.comun.v1.Error error = 10;
+}
+
+service ServicioContabilidadYCierre {
+  rpc Mantener (MantenerContabilidadSolicitud) returns (ContabilidadRespuesta);
+  rpc CargarPlanCuentas (CargarPlanCuentasSolicitud) returns (ContabilidadRespuesta);
+  rpc ConsultarPlanCuentas (ConsultarPlanCuentasSolicitud) returns (ConsultarPlanCuentasRespuesta);
+  rpc ConsultarMatrizContable (ConsultarMatrizContableSolicitud) returns (ConsultarMatrizContableRespuesta);
+  rpc RegistrarAsientoManual (RegistrarAsientoManualSolicitud) returns (AsientoManualRespuesta);
+  rpc AprobarAsientoManual (AprobarAsientoManualSolicitud) returns (AsientoManualRespuesta);
+  rpc RechazarAsientoManual (RechazarAsientoManualSolicitud) returns (AsientoManualRespuesta);
+  rpc CorregirAsiento (CorregirAsientoSolicitud) returns (CorreccionAsientoRespuesta);
+  rpc AprobarReversoAsiento (AprobarReversoAsientoSolicitud) returns (CorreccionAsientoRespuesta);
+  rpc CuadrarAuxiliares (CuadrarAuxiliaresSolicitud) returns (CuadrarAuxiliaresRespuesta);
+  rpc CerrarPeriodoContable (CerrarPeriodoContableSolicitud) returns (CerrarPeriodoContableRespuesta);
+  rpc CerrarEjercicio (CerrarEjercicioSolicitud) returns (PropuestaCierreEjercicioRespuesta);
+  rpc AprobarCierreEjercicio (AprobarCierreEjercicioSolicitud) returns (AprobarCierreEjercicioRespuesta);
+  rpc LiquidarRolDePagos (LiquidarRolDePagosSolicitud) returns (RolDePagosRespuesta);
+  rpc AprobarRolDePagos (AprobarRolDePagosSolicitud) returns (RolDePagosRespuesta);
+  rpc RegistrarPresupuesto (RegistrarPresupuestoSolicitud) returns (PresupuestoRespuesta);
+  rpc ReformarPresupuesto (ReformarPresupuestoSolicitud) returns (PresupuestoRespuesta);
+  rpc ConsultarEjecucionPresupuesto (ConsultarEjecucionPresupuestoSolicitud) returns (EjecucionPresupuestoRespuesta);
+  rpc RegistrarNotaDebitoOCredito (RegistrarNotaDebitoOCreditoSolicitud) returns (RegistrarNotaDebitoOCreditoRespuesta);
+}
+
+// Comando idempotente para registrar nota de débito o crédito sobre cuenta de ahorro.
+message RegistrarNotaDebitoOCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string cuenta_ahorro_id = 2;
+  string numero_cuenta = 3;
+  string tipo_nota = 4;
+  sicafin.comun.v1.Dinero monto = 5;
+  string motivo = 6;
+  string documento_soporte = 7;
+  string solicitud_aprobacion_id = 8;
+  string aprobado_por = 9;
+}
+
+// Alerta informativa o regulatoria emitida al registrar nota de crédito.
+message AlertaNotaContableContrato {
+  string destinatario = 1;
+  string codigo = 2;
+  string mensaje = 3;
+}
+
+// Resultado confirmado de nota de débito/crédito o pendiente de doble firma.
+message RegistrarNotaDebitoOCreditoRespuesta {
+  bool exito = 1;
+  bool pendiente_doble_firma = 2;
+  string solicitud_aprobacion_id = 3;
+  string intencion_financiera_id = 4;
+  string movimiento_id = 5;
+  string transaccion_id = 6;
+  string comprobante = 7;
+  string asiento_id = 8;
+  string numero_asiento = 9;
+  string cuenta_ahorro_id = 10;
+  string numero_cuenta = 11;
+  string tipo_nota = 12;
+  string fecha_contable = 13;
+  sicafin.comun.v1.Dinero monto = 14;
+  sicafin.comun.v1.Dinero saldo_anterior = 15;
+  sicafin.comun.v1.Dinero saldo_resultante = 16;
+  string documento_soporte = 17;
+  bool alerta_regimen_arranque = 18;
+  repeated AlertaNotaContableContrato alertas = 19;
+  sicafin.comun.v1.Error error = 20;
+}

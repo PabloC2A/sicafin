@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Grpc.Core;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -10,17 +11,17 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
-using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
+using SICAFIN.Aplicacion.Puertos.Regulacion;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
-using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
-using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
-using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
-using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
+using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
+using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Infraestructura.Reportes;
 using SICAFIN.Servicio.Host;
@@ -31,7 +32,7 @@ namespace SICAFIN.Servicio.Modulos.Comun;
 /// <summary>
 /// Registro de piezas transversales compartidas del servicio: fábrica SQLite3MC, unidad de trabajo,
 /// manejadores Dapper, consultas SQL, parámetros vigentes, reloj único, sesión y servicio gRPC común
-/// (U-01 CA-11, CA-14).
+///
 /// </summary>
 public sealed partial class ModuloComun : IModuloServicio
 {
@@ -78,7 +79,7 @@ public sealed partial class ModuloComun : IModuloServicio
             if (proteccion == ProteccionClave.Ninguna && entorno?.IsDevelopment() != true)
             {
                 throw new InvalidOperationException(
-                    "No se permite Datos:Proteccion=Ninguna fuera del entorno Development; proteja Datos:ClaveBase con DPAPI (ADR-031).");
+                    "No se permite Datos:Proteccion=Ninguna fuera del entorno Development; proteja Datos:ClaveBase con DPAPI.");
             }
 
             var opciones = new OpcionesConexion
@@ -127,6 +128,10 @@ public sealed partial class ModuloComun : IModuloServicio
             return ActualizadorBase.ConMigraciones(fabrica, scripts, respaldo);
         });
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.TryAddScoped<IContextoActor, ContextoActor>();
+        servicios.TryAddScoped<EjecutorComandoIdempotente>();
+        servicios.TryAddScoped<EjecutorConsultaAutorizada>();
+        servicios.TryAddScoped<EvaluadorControlLavado>();
         servicios.TryAddScoped<IConsultasContables>(sp => new ConsultasContables(
             sp.GetRequiredService<ConsultaSql>(),
             reloj: sp.GetRequiredService<TimeProvider>()));
@@ -272,7 +277,7 @@ public sealed partial class ModuloComun : IModuloServicio
 
     /// <summary>
     /// Reconstruye la traza solo con marcos propios (tipo, método y línea), sin texto libre ni rutas
-    /// de la traza original (U-01 CA-14).
+    /// de la traza original.
     /// </summary>
     private static string? ConstruirTrazaSegura(Exception excepcion)
     {
@@ -359,9 +364,79 @@ public sealed partial class ModuloComun : IModuloServicio
     }
 }
 
-/// <summary>Implementación gRPC del servicio común para verificación de comandos inciertos (U-01 CA-13).</summary>
-public sealed class ServicioComunGrpc(IUnidadDeTrabajo unidadDeTrabajo, ISesion sesion) : ServicioComun.ServicioComunBase
+/// <summary>Implementación gRPC del servicio común para verificación de comandos, salud y contexto de sesión.</summary>
+public sealed class ServicioComunGrpc(
+    IUnidadDeTrabajo unidadDeTrabajo,
+    ISesion sesion,
+    ISesionUsuarioRepositorio? sesiones = null,
+    TimeProvider? reloj = null) : ServicioComun.ServicioComunBase
 {
+    private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
+
+    /// <inheritdoc />
+    [AllowAnonymous]
+    public override Task<VerificarSaludRespuesta> VerificarSalud(
+        VerificarSaludSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var ahoraUtc = _reloj.GetUtcNow();
+        var fechaOperativa = RelojNegocio.FechaActual(_reloj);
+        return Task.FromResult(new VerificarSaludRespuesta
+        {
+            Saludable = true,
+            Estado = "OPERATIVO",
+            HoraServidorUtc = ahoraUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+            FechaOperativa = fechaOperativa.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        });
+    }
+
+    /// <inheritdoc />
+    public override async Task<ObtenerContextoSesionRespuesta> ObtenerContextoSesion(
+        ObtenerContextoSesionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is not { } usuarioId || usuarioId == Guid.Empty)
+        {
+            return new ObtenerContextoSesionRespuesta
+            {
+                Exito = false,
+                Error = new Error
+                {
+                    Codigo = "E-SEG-SESION-REQUERIDA",
+                    Mensaje = "Se requiere una sesión de usuario humano válida.",
+                    Tipo = TipoError.Funcional,
+                },
+            };
+        }
+
+        var respuesta = new ObtenerContextoSesionRespuesta
+        {
+            Exito = true,
+            UsuarioId = usuarioId.ToString("D"),
+            NombreUsuario = sesion.NombreUsuario ?? string.Empty,
+            FechaOperativa = RelojNegocio.FechaActual(_reloj).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        };
+
+        if (sesiones is not null)
+        {
+            var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(usuarioId, context.CancellationToken).ConfigureAwait(false);
+            respuesta.Roles.AddRange(rolesYPermisos.Roles);
+            respuesta.Permisos.AddRange(rolesYPermisos.Permisos);
+        }
+        else
+        {
+            respuesta.Roles.AddRange(sesion.Roles);
+        }
+
+        return respuesta;
+    }
+
     /// <inheritdoc />
     public override async Task<ConsultaEstadoComandoRespuesta> ConsultarEstadoComando(
         ConsultaEstadoComandoSolicitud request,

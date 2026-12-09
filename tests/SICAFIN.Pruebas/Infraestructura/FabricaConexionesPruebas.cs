@@ -10,7 +10,7 @@ using SICAFIN.Pruebas.Comun;
 namespace SICAFIN.Pruebas.Infraestructura;
 
 /// <summary>
-/// Fábrica de conexiones y verificación de arranque (SCRUM-80, ADR-031, ADR-039). Las bases
+/// Fábrica de conexiones y verificación de arranque. Las bases
 /// cifradas se crean en la carpeta temporal de cada prueba con una clave generada en la propia
 /// prueba, copiando <c>caja-inicial.db</c> con la API de respaldo hacia un destino ya cifrado.
 /// </summary>
@@ -20,7 +20,7 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
 {
     private readonly ITestOutputHelper _salida = TestContext.Current.TestOutputHelper!;
 
-    // ---------- CA-1 ----------
+    // ---------- ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-80/CA-1")]
@@ -37,7 +37,7 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         Assert.True(infractores.Length == 0, "Código que abre conexiones fuera de FabricaConexiones: " + string.Join(", ", infractores));
     }
 
-    // ---------- CA-2 ----------
+    // ---------- ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-80/CA-2")]
@@ -182,7 +182,7 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         Assert.Equal(DBNull.Value, Escalar(conexion, "SELECT ctx_sesion();"));
     }
 
-    // ---------- CA-3 ----------
+    // ---------- ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-80/CA-3")]
@@ -260,7 +260,7 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         Assert.Equal(EstadoArranque.Operativo, Fabrica(ruta, clave).VerificarArranque().Estado);
     }
 
-    // ---------- CA-4 ----------
+    // ---------- ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-80/CA-4")]
@@ -284,7 +284,7 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         Assert.Null(typeof(OpcionesConexion).GetProperty(nameof(OpcionesConexion.SinCifradoParaPruebas), BindingFlags.Instance | BindingFlags.Public));
     }
 
-    // ---------- CA-5 ----------
+    // ---------- ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-80/CA-5")]
@@ -325,7 +325,19 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         Assert.Equal(EstadoArranque.Operativo, Fabrica(ruta, clave).VerificarArranque().Estado);
     }
 
-    // ---------- CA-6 · ADR-039 ----------
+    // ---------- · ----------
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-80/CA-6")]
+    public void BaseCifradaConClaveCruda_AbreYRechazaOtraClave()
+    {
+        var claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
+        var rutaCruda = CrearCopiaCifrada("clave-cruda.db", claveCruda);
+
+        Assert.Equal(EstadoArranque.Operativo, Fabrica(rutaCruda, claveCruda).VerificarArranque().Estado);
+        Assert.False(VerificacionArranque.CabeceraEsTextoPlano(rutaCruda));
+        Assert.Throws<ErrorConexion>(Fabrica(rutaCruda, "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'").AbrirSinVerificar);
+    }
 
     [Fact]
     [Trait("Criterio", "SCRUM-80/CA-6")]
@@ -338,16 +350,11 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         var rutaDerivada = CrearCopiaCifrada("costo-derivada.db", claveDerivada);
         var rutaCruda = CrearCopiaCifrada("costo-cruda.db", claveCruda);
 
-        // La clave cruda con legacy=4: abre, no deja la cabecera en claro y no abre con otra clave.
-        Assert.Equal(EstadoArranque.Operativo, Fabrica(rutaCruda, claveCruda).VerificarArranque().Estado);
-        Assert.False(VerificacionArranque.CabeceraEsTextoPlano(rutaCruda));
-        Assert.Throws<ErrorConexion>(Fabrica(rutaCruda, "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'").AbrirSinVerificar);
-
         var derivada = MedirAperturas(Fabrica(rutaDerivada, claveDerivada), Aperturas);
         var cruda = MedirAperturas(Fabrica(rutaCruda, claveCruda), Aperturas);
         var plana = MedirAperturas(new FabricaConexiones(new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true }, () => null), Aperturas);
 
-        _salida.WriteLine($"ADR-039 · {Aperturas} aperturas por modalidad (Pooling=False, pragmas y funciones incluidos):");
+        _salida.WriteLine($"Medición · {Aperturas} aperturas por modalidad (Pooling=False, pragmas y funciones incluidos):");
         _salida.WriteLine($"  Clave derivada (PBKDF2, legacy=4): media {derivada.Media:F2} ms · mediana {derivada.Mediana:F2} ms · p95 {derivada.P95:F2} ms · total {derivada.Total:F0} ms");
         _salida.WriteLine($"  Clave cruda de 256 bits (x'…'):    media {cruda.Media:F2} ms · mediana {cruda.Mediana:F2} ms · p95 {cruda.P95:F2} ms · total {cruda.Total:F0} ms");
         _salida.WriteLine($"  Referencia sin cifrar (solo pruebas): media {plana.Media:F2} ms · mediana {plana.Mediana:F2} ms · p95 {plana.P95:F2} ms · total {plana.Total:F0} ms");
@@ -389,7 +396,7 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
     private static readonly Guid SesionInstalacion = Guid.Parse("01920000-0000-7000-8000-000000000001");
 
     /// <summary>
-    /// Reconstruye <c>caja-inicial.db</c> directamente cifrada (CA-4): crea la base vacía con la clave,
+    /// Reconstruye <c>caja-inicial.db</c> directamente cifrada: crea la base vacía con la clave,
     /// fija <c>application_id</c> y <c>user_version</c>, ejecuta <c>schema_completo.sql</c> y luego
     /// <c>05_semilla.sql</c> con la sesión de instalación y, después del esquema,
     /// <c>PRAGMA auto_vacuum = INCREMENTAL; VACUUM;</c> (orden del LEEME del modelo físico). No hay

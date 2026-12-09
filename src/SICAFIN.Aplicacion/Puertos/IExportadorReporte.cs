@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Aplicacion.Puertos;
 
-/// <summary>Formatos documentales soportados en servidor (ADR-033, DEC-78).</summary>
+/// <summary>Formatos documentales soportados en servidor.</summary>
 public enum FormatoSalida
 {
     /// <summary>Documento PDF generado con QuestPDF.</summary>
@@ -27,7 +27,7 @@ public sealed record MetadatosArchivoSalida(
     string HuellaSha256);
 
 /// <summary>
-/// Puerto de generación documental en servidor (<c>SICAFIN.Infraestructura.Reportes</c>; U-01 CA-3).
+/// Puerto de generación documental en servidor (<c>SICAFIN.Infraestructura.Reportes</c>).
 /// </summary>
 public interface IExportadorReporte
 {

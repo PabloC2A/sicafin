@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos;
 
 /// <summary>
 /// Puerto para consultar la versión física y aplicar migraciones incrementales de <c>sqlite/</c>
-/// fijando <c>PRAGMA user_version</c> (U-01 CA-3, SCRUM-140).
+/// fijando <c>PRAGMA user_version</c>.
 /// </summary>
 public interface IActualizadorBase
 {

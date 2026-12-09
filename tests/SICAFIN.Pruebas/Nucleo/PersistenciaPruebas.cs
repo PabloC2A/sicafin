@@ -1,5 +1,6 @@
 ﻿using Dapper;
 using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;

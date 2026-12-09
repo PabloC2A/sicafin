@@ -164,6 +164,63 @@ public sealed class CompensarReversoPruebas : BaseDePrueba
         Assert.Contains("anulación", res.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task CompensarDepositoAhorro_CuandoViolariaSaldoBloqueado_RechazaConAho004()
+    {
+        var esc = SembrarBase();
+        var tipoDep = ObtenerTipoId("DEP_AHO");
+        var txDepOrig = InsertarTransaccionYAsiento(esc, tipoDep, 10_000, esc.SocioAId, documentoSoporte: null);
+        InsertarMovimientoAhorro(esc.CuentaAId, esc.ComponenteId, txDepOrig, "C", 10_000, 15_000, 2);
+        var txDepRev = InsertarTransaccionReversoYAsientoEspejo(esc, txDepOrig, tipoDep, 10_000, esc.SocioAId, "Error depósito con bloqueo");
+
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute(
+                "UPDATE aho_cuenta_ahorro SET saldo_bloqueado = 8000 WHERE cuenta_ahorro_id = @id;",
+                new { id = esc.CuentaAId });
+        }
+
+        var (uow, compensar) = CrearCompensar();
+        using var sesion = SesionActual.Establecer(SesionActual.UsuarioSistemaId, "sistema", SesionActual.SesionTecnicaSistemaId, ["SISTEMA"]);
+
+        await using var tx = await uow.Iniciar(TestContext.Current.CancellationToken);
+        var res = await compensar.EjecutarEnTransaccion(tx, new(txDepOrig, txDepRev, FechaOperativa), TestContext.Current.CancellationToken);
+        await tx.Deshacer(TestContext.Current.CancellationToken);
+
+        Assert.True(res.EsFallo);
+        Assert.Equal("E-AHO-004", res.Error.Codigo);
+    }
+
+    [Fact]
+    public async Task CompensarPagoCredito_ConPagoPosteriorVigente_RechazaPorOrdenLifo()
+    {
+        var esc = SembrarBase();
+        var (creditoId, _) = SembrarCreditoCanceladoPorPago(esc, out var txPagoOrig);
+        var tipoPago = ObtenerTipoId("PAGO_CRE");
+        var txPagoPosterior = InsertarTransaccionYAsiento(esc, tipoPago, 1_000, esc.SocioAId, documentoSoporte: null);
+
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using (var cn = AbrirConexion())
+        {
+            var canalId = cn.ExecuteScalar<Guid>("SELECT canal_id FROM cre_canal_pago LIMIT 1;");
+            cn.Execute(
+                "INSERT INTO cre_pago_credito (pago_id, transaccion_id, credito_id, canal_id, valor) VALUES (@pid, @tid, @cid, @canal, 1000);",
+                new { pid = Guid.CreateVersion7(), tid = txPagoPosterior, cid = creditoId, canal = canalId });
+        }
+
+        var txPagoRev = InsertarTransaccionReversoYAsientoEspejo(esc, txPagoOrig, tipoPago, 11_000, esc.SocioAId, "Intento fuera de orden");
+        var (uow, compensar) = CrearCompensar();
+        using var sesion = SesionActual.Establecer(SesionActual.UsuarioSistemaId, "sistema", SesionActual.SesionTecnicaSistemaId, ["SISTEMA"]);
+
+        await using var tx = await uow.Iniciar(TestContext.Current.CancellationToken);
+        var res = await compensar.EjecutarEnTransaccion(tx, new(txPagoOrig, txPagoRev, FechaOperativa), TestContext.Current.CancellationToken);
+        await tx.Deshacer(TestContext.Current.CancellationToken);
+
+        Assert.True(res.EsFallo);
+        Assert.Equal("E-CRE-REVERSO-ORDEN", res.Error.Codigo);
+    }
+
     private (UnidadDeTrabajo Uow, CompensarReverso Compensar) CrearCompensar()
     {
         var fabrica = new FabricaConexiones(

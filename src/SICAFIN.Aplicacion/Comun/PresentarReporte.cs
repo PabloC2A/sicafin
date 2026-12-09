@@ -1,11 +1,12 @@
 ﻿using System.Globalization;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Dominio.Comun;
+
 
 namespace SICAFIN.Aplicacion.Comun;
 
-/// <summary>Catálogo de reportes contables soportados por la secuencia común SD-C4.</summary>
+/// <summary>Catálogo de reportes contables soportados por la secuencia común.</summary>
 public enum TipoReporteContable
 {
     BalanceGeneral = 1,
@@ -26,7 +27,7 @@ public sealed record SolicitudReporteContable(
     Guid? CuentaContableId = null);
 
 /// <summary>
-/// Caso de uso transversal <c>SD-C4 Presentar y exportar un reporte</c> (<c>SCRUM-147</c>):
+/// Caso de uso transversal Presentar y exportar un reporte:
 /// consulta las proyecciones contables al corte y delega la generación documental al puerto
 /// <see cref="IExportadorReporte"/> sin persistir binarios en base de datos.
 /// </summary>
@@ -71,7 +72,7 @@ public sealed class PresentarReporte
     {
         ArgumentNullException.ThrowIfNull(solicitud);
 
-        var hoy = DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+        var hoy = RelojNegocio.FechaActual(_reloj);
         if (solicitud.FechaCorte > hoy)
         {
             return Task.FromResult(Resultado<TablaReporte>.Fallo(
@@ -165,8 +166,7 @@ public sealed class PresentarReporte
             return Error.Funcional("E-SEG-SESION", "Se requiere una sesión de usuario activa para consultar o exportar reportes.");
         }
 
-        await using var tx = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-        var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(actorId, ct).ConfigureAwait(false);
         var autorizado = tipo switch
         {
             TipoReporteContable.BalanceGeneral

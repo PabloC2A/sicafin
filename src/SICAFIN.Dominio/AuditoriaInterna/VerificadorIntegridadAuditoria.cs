@@ -1,13 +1,16 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Dominio.TiposCompartidos;
+using SICAFIN.Dominio.Bitacora;
+
+
+using SICAFIN.Dominio.GestionDocumental;
+
 
 namespace SICAFIN.Dominio.AuditoriaInterna;
 
 /// <summary>
 /// Proyección determinista de un evento de <c>aud_bitacora_auditoria</c> conservando el literal exacto de
-/// <c>fecha_hora_utc</c> para recalcular la huella SHA-256 de la cadena (<c>SCRUM-118 / CU-D14.4</c>).
+/// <c>fecha_hora_utc</c> para recalcular la huella SHA-256 de la cadena.
 /// </summary>
 public sealed record EventoBitacoraVerificable(
     long EventoId,
@@ -59,7 +62,7 @@ public sealed record ResultadoVerificacionDocumento(
     bool Integro,
     string? Motivo);
 
-/// <summary>Dictamen consolidado de integridad de bitácora, sellos y documentos (<c>SCRUM-118 / CU-D14.4</c>).</summary>
+/// <summary>Dictamen consolidado de integridad de bitácora, sellos y documentos.</summary>
 public sealed record DictamenIntegridadAuditoria(
     bool EsIntegro,
     bool CadenaBitacoraIntegra,
@@ -73,7 +76,7 @@ public sealed record DictamenIntegridadAuditoria(
 
 /// <summary>
 /// Servicio de dominio puro para la verificación criptográfica determinista de la cadena SHA-256 de
-/// bitácora, sus sellos y las huellas SHA-256 de documentos digitales (<c>SCRUM-118</c>, SEPS-2025-0174 Art. 53).
+/// bitácora, sus sellos y las huellas SHA-256 de documentos digitales (SEPS-2025-0174 Art. 53).
 /// </summary>
 public static class VerificadorIntegridadAuditoria
 {

@@ -2,13 +2,14 @@
 using System.Runtime.CompilerServices;
 using SICAFIN.Dominio.Comun;
 
+
 [assembly: InternalsVisibleTo("SICAFIN.Pruebas")]
 
 namespace SICAFIN.Aplicacion.Comun;
 
 /// <summary>
 /// Error desacoplado de <c>SICAFIN.Dominio</c> para cruzar fronteras hacia la capa de servicio
-/// (<c>ADR-034</c>).
+///
 /// </summary>
 public sealed record ErrorAplicacion
 {
@@ -46,7 +47,7 @@ public sealed record ErrorAplicacion
 
 /// <summary>
 /// Respuesta genérica de aplicación libre de tipos de <c>SICAFIN.Dominio</c> para adaptadores de
-/// transporte (<c>ADR-034</c>).
+/// transporte.
 /// </summary>
 /// <typeparam name="T">Tipo de los datos devueltos en caso de éxito.</typeparam>
 public sealed record RespuestaAplicacion<T>

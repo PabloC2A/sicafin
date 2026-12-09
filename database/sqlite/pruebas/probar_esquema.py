@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pruebas automatizadas del esquema fisico SQLite de SICAFIN (SCRUM-82).
+"""Pruebas automatizadas del esquema fisico SQLite de SICAFIN.
 
 Modo por defecto (sin dependencia de refs/agents/):
     python -I -X utf8 database/sqlite/pruebas/probar_esquema.py
@@ -2370,7 +2370,101 @@ def prueba_v4_dec101_y_issues_61_64(ctx: ContextoBd) -> str:
 
     if ctx.cn.execute("SELECT count(*) FROM v_aud_cadena_rota;").fetchone()[0] != 0:
         raise AssertionError("v4: v_aud_cadena_rota no esta vacia al finalizar")
-    return "DEC-101 (convocatoria 1|2, ELECCION, resolucion_condonacion_id), Issue #61 y Issue #64 verificados"
+    return "Convocatoria de asamblea (1|2), tipo ELECCION, resolucion de condonacion, y reglas de gobierno verificados"
+
+
+def prueba_integridad_permisos_tasas_flujo_efectivo_y_reversos(ctx: ContextoBd) -> str:
+    # 1. Permisos iniciales de ADMINISTRADOR_SISTEMA en aud_rol_permiso
+    permisos_admin = ctx.cn.execute(
+        "SELECT count(*) FROM aud_rol_permiso WHERE rol_id = ?",
+        (ROL_ADMIN,),
+    ).fetchone()[0]
+    if permisos_admin < 7:
+        raise AssertionError(f"Se esperaban >= 7 permisos para ADMINISTRADOR_SISTEMA, real={permisos_admin}")
+
+    # 2. Indice compuesto con_asiento_contable(estado, fecha)
+    if not ctx.existe_objeto("index", "ix_con_asiento_contable__estado_fecha"):
+        raise AssertionError("Falta indice ix_con_asiento_contable__estado_fecha")
+
+    # 3. Tasas no negativas en CHECK
+    seg_id = ctx.cn.execute("SELECT segmento_id FROM cre_segmento_credito LIMIT 1").fetchone()[0]
+    norma_id = ctx.cn.execute("SELECT norma_id FROM reg_norma LIMIT 1").fetchone()[0]
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO cre_tasa_maxima (tasa_maxima_id, segmento_id, tasa_efectiva_maxima, vigente_desde, norma_id, registrado_en) VALUES (?, ?, -100, '2026-01-01', ?, '2026-01-01T00:00:00.000Z')",
+            (nuevo_id(), seg_id, norma_id),
+        ),
+        "cre_tasa_maxima negativa",
+    )
+    prod_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, vigente_desde) VALUES (?, 'CREDITO', 'CRE-TASA-PRU', 'Producto prueba tasa', 'EN_EVALUACION', '2026-01-01')",
+        (prod_id,),
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO cre_producto_credito (producto_id, segmento_id, nombre, metodo, tasa_nominal_anual, monto_maximo, plazo_max_meses, pct_encaje, garantes_requeridos) VALUES (?, ?, 'Producto prueba tasa', 'FRANCES', -50000, 100000, 12, 0, 0)",
+            (prod_id, seg_id),
+        ),
+        "cre_producto_credito tasa negativa",
+    )
+
+    # 4. Flujo de efectivo NIC 7 acumulado del ejercicio y signos (-Delta Activo, +Delta Pasivo)
+    ej_id, per_ene = ctx.crear_ejercicio_y_periodo(2026, 1)
+    per_feb = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO con_periodo_contable (periodo_contable_id, ejercicio_id, mes, estado) VALUES (?, ?, 2, 'ABIERTO')",
+        (per_feb, ej_id),
+    )
+    cta_ef = ctx.cn.execute("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '110105'").fetchone()[0]
+    cta_aho = ctx.cn.execute("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '210135'").fetchone()[0]
+    cta_car = ctx.cn.execute("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '140205'").fetchone()[0]
+
+    # Enero: captacion de ahorro +50000 (Debe 110105 / Haber 210135)
+    a1 = ctx.crear_asiento_cabecera(per_ene, 9001, USUARIO_SISTEMA, origen="AUTOMATICO", total=50000, fecha="2026-01-15")
+    ctx.cn.execute(
+        "INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 50000, 0), (?, ?, ?, 0, 50000)",
+        (nuevo_id(), a1, cta_ef, nuevo_id(), a1, cta_aho),
+    )
+    ctx.cn.execute("UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?", (USUARIO_SISTEMA, a1))
+
+    # Febrero: colocacion de cartera 20000 (Debe 140205 / Haber 110105)
+    a2 = ctx.crear_asiento_cabecera(per_feb, 9002, USUARIO_SISTEMA, origen="AUTOMATICO", total=20000, fecha="2026-02-10")
+    ctx.cn.execute(
+        "INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 20000, 0), (?, ?, ?, 0, 20000)",
+        (nuevo_id(), a2, cta_car, nuevo_id(), a2, cta_ef),
+    )
+    ctx.cn.execute("UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?", (USUARIO_SISTEMA, a2))
+
+    flujo = dict(
+        ctx.cn.execute(
+            "SELECT cuenta, variacion FROM v_con_flujo_efectivo WHERE periodo_contable_id = ? AND cuenta IN ('110105', '210135', '140205')",
+            (per_feb,),
+        ).fetchall()
+    )
+    if flujo.get("110105") != 30000 or flujo.get("210135") != 50000 or flujo.get("140205") != -20000:
+        raise AssertionError(f"Signos o acumulado NIC 7 incorrectos en febrero: {flujo}")
+    if flujo["210135"] + flujo["140205"] != flujo["110105"]:
+        raise AssertionError(f"Conciliacion de flujo de efectivo distinta de variacion de efectivo: {flujo}")
+
+    # 5. Disparadores reales de inmutabilidad (E-DAT-002 / E-CON-002 y E-DAT-001 / E-CON-004)
+    err_con2 = exige_error(
+        lambda: ctx.cn.execute("UPDATE con_asiento_contable SET glosa = 'Alterada' WHERE asiento_id = ?", (a1,)),
+        "E-DAT-002/E-CON-002 modificar asiento aprobado",
+    )
+    if "E-DAT-002" not in err_con2 and "E-CON-002" not in err_con2:
+        raise AssertionError(f"Se esperaba E-DAT-002 o E-CON-002, real: {err_con2}")
+
+    err_con4 = exige_error(
+        lambda: ctx.cn.execute("DELETE FROM con_asiento_contable WHERE asiento_id = ?", (a1,)),
+        "E-DAT-001/E-CON-004 eliminar asiento",
+    )
+    if "E-DAT-001" not in err_con4 and "E-CON-004" not in err_con4:
+        raise AssertionError(f"Se esperaba bloqueo de eliminacion contable, real: {err_con4}")
+
+    if ctx.cn.execute("SELECT count(*) FROM v_aud_cadena_rota;").fetchone()[0] != 0:
+        raise AssertionError("v_aud_cadena_rota no esta vacia al finalizar")
+    return "Permisos iniciales de administrador, tasas >= 0, indice contable, flujo NIC 7 acumulado e inmutabilidad verificados"
 
 
 @dataclass(frozen=True)
@@ -2382,36 +2476,37 @@ class CasoPrueba:
 
 
 CASOS: tuple[CasoPrueba, ...] = (
-    CasoPrueba("CA-1", "SCRUM-82/CA-1", prueba_ca1_saldo_protegido, es_t_oficial=False),
-    CasoPrueba("CA-2", "SCRUM-82/CA-2", prueba_ca2_saldo_resultante, es_t_oficial=False),
-    CasoPrueba("CA-3", "SCRUM-82/CA-3", prueba_ca3_idempotencia_unica, es_t_oficial=False),
-    CasoPrueba("CA-4", "SCRUM-82/CA-4", prueba_ca4_vista_conciliacion, es_t_oficial=False),
-    CasoPrueba("T01", "SCRUM-82/CA-5", prueba_t01_before_insert_estados_finales),
-    CasoPrueba("T02", "SCRUM-82/CA-6", prueba_t02_r05_por_origen),
-    CasoPrueba("T03", "SCRUM-82/CA-7", prueba_t03_matriz_contable_segmento_y_contexto),
-    CasoPrueba("T04", "SCRUM-82/CA-8", prueba_t04_vista_saldo_corte_sin_cierre),
-    CasoPrueba("T05", "SCRUM-82/CA-9", prueba_t05_tasa_maxima_fail_closed),
-    CasoPrueba("T06", "SCRUM-82/CA-10", prueba_t06_privacidad_bitacora_e_incidente),
-    CasoPrueba("T07", "SCRUM-82/CA-11", prueba_t07_fk_regimen_prevencion_y_pla),
-    CasoPrueba("T08", "SCRUM-82/CA-11", prueba_t08_dia_limite_no_reporte),
-    CasoPrueba("T09", "SCRUM-82/CA-11", prueba_t09_coherencia_vigencias),
-    CasoPrueba("T10", "SCRUM-82/CA-11", prueba_t10_blindaje_sesion_actor_sistema),
-    CasoPrueba("T11", "SCRUM-82/CA-12", prueba_t11_suplencia_oc_y_feriados),
-    CasoPrueba("CA-13", "SCRUM-82/CA-13", prueba_ca13_orden_juez_uafe, es_t_oficial=False),
-    CasoPrueba("R01", "FASE-3.1/D1", prueba_r01_con_sesion_activa, es_t_oficial=False),
-    CasoPrueba("R02", "FASE-3.1/D2", prueba_r02_bloqueo_ahorro_y_saldo_disponible, es_t_oficial=False),
-    CasoPrueba("R03", "FASE-3.1/D3", prueba_r03_cre_credito_producto_y_no_delete, es_t_oficial=False),
-    CasoPrueba("R04", "FASE-3.1/D4", prueba_r04_tes_turno_caja_cierre_y_unicidad_update, es_t_oficial=False),
-    CasoPrueba("R05", "FASE-3.1/D5", prueba_r05_tes_transaccion_estado_not_null, es_t_oficial=False),
-    CasoPrueba("R06", "FASE-3.1/D6", prueba_r06_reg_feriado_versionado_y_duplicado, es_t_oficial=False),
-    CasoPrueba("R07", "FASE-3.1/D7", prueba_r07_aud_usuario_sistema_totalmente_inmutable, es_t_oficial=False),
-    CasoPrueba("R08", "FASE-3.1/D8", prueba_r08_consultas_reportes_basicos, es_t_oficial=False),
-    CasoPrueba("U02-CA3", "U-02/CA-3", prueba_u02_ca3_codigos_raise, es_t_oficial=False),
-    CasoPrueba("U02-CA4", "U-02/CA-4", prueba_u02_ca4_fecha_operativa_y_vistas, es_t_oficial=False),
-    CasoPrueba("U02-CA5", "U-02/CA-5", prueba_u02_ca5_integridad_y_version, es_t_oficial=False),
-    CasoPrueba("U02-CA6", "U-02/CA-6", prueba_u02_ca6_nucleo_financiero, es_t_oficial=False),
-    CasoPrueba("DEC-99", "SCRUM-38/CA-5,CA-9", prueba_scrum38_esquema_ahorro, es_t_oficial=False),
-    CasoPrueba("DEC-101", "SCRUM-43,I61,I64", prueba_v4_dec101_y_issues_61_64, es_t_oficial=False),
+    CasoPrueba("AHO-SALDO", "Integridad de saldo de ahorro", prueba_ca1_saldo_protegido, es_t_oficial=False),
+    CasoPrueba("AHO-MOVIMIENTO", "Secuencia y saldo resultante de ahorro", prueba_ca2_saldo_resultante, es_t_oficial=False),
+    CasoPrueba("AUD-IDEMPOTENCIA", "Idempotencia e inmutabilidad de comandos", prueba_ca3_idempotencia_unica, es_t_oficial=False),
+    CasoPrueba("AHO-CONCILIACION", "Vista de conciliacion de saldos", prueba_ca4_vista_conciliacion, es_t_oficial=False),
+    CasoPrueba("ESTADOS-FINALES", "Prohibicion de insercion en estados finales", prueba_t01_before_insert_estados_finales),
+    CasoPrueba("DOBLE-CONTROL", "Origen automatico y doble aprobacion manual", prueba_t02_r05_por_origen),
+    CasoPrueba("MATRIZ-CONTABLE", "Segmento y cuentas de matriz contable", prueba_t03_matriz_contable_segmento_y_contexto),
+    CasoPrueba("SALDO-CORTE", "Vista de saldo al corte sin cierre", prueba_t04_vista_saldo_corte_sin_cierre),
+    CasoPrueba("TASAS-BCE", "Topes de tasas maximas BCE", prueba_t05_tasa_maxima_fail_closed),
+    CasoPrueba("PRIVACIDAD-BITACORA", "Cero fugas PII/PLA e incidentes de seguridad", prueba_t06_privacidad_bitacora_e_incidente),
+    CasoPrueba("REGIMEN-PLA", "Regimen de prevencion y normas PLA", prueba_t07_fk_regimen_prevencion_y_pla),
+    CasoPrueba("PLAZO-NO-REPORTE", "Dia limite de no reporte UAFE", prueba_t08_dia_limite_no_reporte),
+    CasoPrueba("VIGENCIAS-NORMATIVAS", "Coherencia de vigencias de parametros", prueba_t09_coherencia_vigencias),
+    CasoPrueba("BLINDAJE-SESION", "Blindaje de sesion, actor y usuario sistema", prueba_t10_blindaje_sesion_actor_sistema),
+    CasoPrueba("SUPLENCIA-OC", "Suplencia de Oficial de Cumplimiento y feriados", prueba_t11_suplencia_oc_y_feriados),
+    CasoPrueba("BLOQUEO-JUDICIAL-UAFE", "Orden judicial y retencion UAFE en ahorro", prueba_ca13_orden_juez_uafe, es_t_oficial=False),
+    CasoPrueba("SESION-ACTIVA", "Bitacora exige sesion vigente y exitosa", prueba_r01_con_sesion_activa, es_t_oficial=False),
+    CasoPrueba("SALDO-DISPONIBLE", "Bloqueos vigentes en saldo disponible", prueba_r02_bloqueo_ahorro_y_saldo_disponible, es_t_oficial=False),
+    CasoPrueba("CREDITO-INMUTABLE", "Revalidacion de tasa y no borrado fisico de credito", prueba_r03_cre_credito_producto_y_no_delete, es_t_oficial=False),
+    CasoPrueba("TURNO-CAJA", "Inmutabilidad y unicidad de turno de caja", prueba_r04_tes_turno_caja_cierre_y_unicidad_update, es_t_oficial=False),
+    CasoPrueba("ESTADO-TRANSACCION", "Estado obligatorio de transaccion de tesoreria", prueba_r05_tes_transaccion_estado_not_null, es_t_oficial=False),
+    CasoPrueba("FERIADO-VERSIONADO", "Versionado y no solapamiento de feriados", prueba_r06_reg_feriado_versionado_y_duplicado, es_t_oficial=False),
+    CasoPrueba("USUARIO-SISTEMA", "Inmutabilidad total de cuenta tecnica sistema", prueba_r07_aud_usuario_sistema_totalmente_inmutable, es_t_oficial=False),
+    CasoPrueba("REPORTES-BASICOS", "Cuadre de balance general y flujo de efectivo", prueba_r08_consultas_reportes_basicos, es_t_oficial=False),
+    CasoPrueba("CODIGOS-ERROR-SQL", "Codigos de error estructurados en disparadores", prueba_u02_ca3_codigos_raise, es_t_oficial=False),
+    CasoPrueba("FECHA-OPERATIVA", "Ciclo de fecha operativa y vistas sin reloj de sistema", prueba_u02_ca4_fecha_operativa_y_vistas, es_t_oficial=False),
+    CasoPrueba("INTEGRIDAD-ESQUEMA", "Integridad, version de esquema y cortes congelados", prueba_u02_ca5_integridad_y_version, es_t_oficial=False),
+    CasoPrueba("NUCLEO-FINANCIERO", "Intencion financiera, turno de efectivo y doble firma", prueba_u02_ca6_nucleo_financiero, es_t_oficial=False),
+    CasoPrueba("PRODUCTOS-AHORRO", "Reglas de productos de ahorro y unicidad", prueba_scrum38_esquema_ahorro, es_t_oficial=False),
+    CasoPrueba("GOBIERNO-ASAMBLEA", "Convocatoria de asamblea, elecciones y condonacion", prueba_v4_dec101_y_issues_61_64, es_t_oficial=False),
+    CasoPrueba("FLUJO-INTEGRIDAD", "Permisos, tasas, NIC 7 e inmutabilidad", prueba_integridad_permisos_tasas_flujo_efectivo_y_reversos, es_t_oficial=False),
 )
 
 
@@ -2490,7 +2585,7 @@ def ejecutar_suite_sobre_db(ruta_db_plantilla: pathlib.Path, tmpdir: pathlib.Pat
 def main(argv: list[str] | None = None) -> int:
     dir_modelo = pathlib.Path(__file__).resolve().parent.parent
     repo_raiz = dir_modelo.parent.parent
-    parser = argparse.ArgumentParser(description="Pruebas automatizadas del esquema SQLite (SCRUM-82).")
+    parser = argparse.ArgumentParser(description="Pruebas automatizadas del esquema SQLite de SICAFIN.")
     parser.add_argument("--db", type=pathlib.Path, default=dir_modelo / "caja-inicial.db")
     parser.add_argument(
         "--esquema-antes",
@@ -2505,7 +2600,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: No existe la base {ruta_db_actual}", file=sys.stderr)
         return 2
 
-    with tempfile.TemporaryDirectory(prefix="sicafin-scrum82-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="sicafin-esquema-") as tmp:
         tmpdir = pathlib.Path(tmp)
         res_actual = ejecutar_suite_sobre_db(ruta_db_actual, tmpdir)
 

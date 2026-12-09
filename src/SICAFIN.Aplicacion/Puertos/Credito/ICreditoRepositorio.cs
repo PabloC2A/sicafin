@@ -3,7 +3,7 @@
 /// <summary>
 /// Puerto de persistencia del agregado de crédito concedido (<c>cre_credito</c>,
 /// <c>cre_cuota_credito</c>, <c>cre_titulo_credito</c> y <c>cre_garante_credito</c>;
-/// <c>SCRUM-72 / CU-D5.5</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface ICreditoRepositorio
 {
@@ -49,7 +49,7 @@ public interface ICreditoRepositorio
         Guid solicitudId,
         CancellationToken ct = default);
 
-    /// <summary>Obtiene un crédito por su número de operación exacto, o <c>null</c> si no existe (<c>SCRUM-74</c>).</summary>
+    /// <summary>Obtiene un crédito por su número de operación exacto, o <c>null</c> si no existe.</summary>
     Task<SICAFIN.Dominio.Credito.Credito?> ObtenerPorNumeroOperacion(
         ITransaccionUnidadDeTrabajo transaccion,
         string numeroOperacion,
@@ -61,13 +61,13 @@ public interface ICreditoRepositorio
         SICAFIN.Dominio.Credito.Credito credito,
         CancellationToken ct = default);
 
-    /// <summary>Actualiza estado, fecha de desembolso, tasa máxima aplicada y saldo de capital tras desembolsar (<c>SCRUM-73</c>).</summary>
+    /// <summary>Actualiza estado, fecha de desembolso, tasa máxima aplicada y saldo de capital tras desembolsar.</summary>
     Task ActualizarEstadoDesembolso(
         ITransaccionUnidadDeTrabajo transaccion,
         SICAFIN.Dominio.Credito.Credito credito,
         CancellationToken ct = default);
 
-    /// <summary>Actualiza el estado del crédito a <c>CANCELADO</c> tras su anulación sin desembolso (<c>SCRUM-73 CA-3</c>).</summary>
+    /// <summary>Actualiza el estado del crédito a <c>CANCELADO</c> tras su anulación sin desembolso.</summary>
     Task ActualizarEstadoAnulado(
         ITransaccionUnidadDeTrabajo transaccion,
         SICAFIN.Dominio.Credito.Credito credito,

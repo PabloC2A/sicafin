@@ -1,0 +1,292 @@
+﻿using System.Net.Http;
+using System.Text;
+using Google.Protobuf;
+using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Pruebas.Comun;
+
+namespace SICAFIN.Pruebas.Socios;
+
+[Trait("Categoria", "Escritorio")]
+public sealed class SociosEscritorioPruebas
+{
+    [Fact]
+    public Task CicloSocio_AdmiteDaBajaLiquidaYPagaConDobleFirmaYAutorizacionSeparada() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteSocios();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-de-prueba");
+
+            using var pantalla = new PantallaSociosViewModel(canal);
+            pantalla.CambiarUsuario(Guid.CreateVersion7());
+            pantalla.EstablecerAutorizacion(
+                puedePersona: true, puedeAdmitir: true, puedeDarBaja: true, puedeLiquidar: true, puedePagarLiquidacion: false);
+            Assert.False(pantalla.PuedePagarLiquidacion);
+
+            pantalla.EstablecerAutorizacion(
+                puedePersona: false, puedeAdmitir: false, puedeDarBaja: false, puedeLiquidar: false, puedePagarLiquidacion: true);
+            Assert.Equal(3, pantalla.IndicePestana);
+
+            pantalla.EstablecerAutorizacion(
+                puedePersona: true, puedeAdmitir: true, puedeDarBaja: true, puedeLiquidar: true, puedePagarLiquidacion: true);
+            pantalla.AdmisionPersonaId = Guid.CreateVersion7().ToString("D");
+            pantalla.AdmisionVinculoId = Guid.CreateVersion7().ToString("D");
+            pantalla.AdmisionPoliticaRetencionId = Guid.CreateVersion7().ToString("D");
+            pantalla.AdmisionFechaSolicitud = "2026-12-07";
+            await using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("solicitud-admision-pdf")))
+            {
+                await pantalla.CargarSolicitudAdmisionAsync("solicitud.pdf", stream, CancellationToken.None);
+            }
+
+            await pantalla.AdmitirSocioCommand.ExecuteAsync(null);
+            Assert.Contains("Socio admitido", pantalla.Mensaje);
+            Assert.Equal(transporte.SocioId, pantalla.BajaSocioId);
+            Assert.Equal(transporte.SocioId, pantalla.LiquidacionSocioId);
+
+            pantalla.BajaCausa = pantalla.CausasBaja[0];
+            pantalla.BajaFechaSolicitud = "2026-12-07";
+            pantalla.BajaMotivoSalida = "Retiro voluntario del socio";
+            await pantalla.DarDeBajaSocioCommand.ExecuteAsync(null);
+            Assert.Contains("Baja registrada", pantalla.Mensaje);
+
+            await pantalla.LiquidarHaberesCommand.ExecuteAsync(null);
+            Assert.Contains("Liquidación calculada", pantalla.Mensaje);
+            Assert.Equal(transporte.LiquidacionId, pantalla.PagoLiquidacionId);
+
+            pantalla.PagoMedio = pantalla.MediosPagoLiquidacion[0];
+            pantalla.PagoTurnoId = Guid.CreateVersion7().ToString("D");
+            await pantalla.PagarLiquidacionCommand.ExecuteAsync(null);
+            Assert.Contains("doble firma", pantalla.ResumenPagoLiquidacion);
+            Assert.Equal(transporte.SolicitudAprobacionId, pantalla.PagoSolicitudAprobacionId);
+        });
+
+    [Fact]
+    public Task AperturaBloqueosYEmpleados_OperanSobreContratosSociosYSesion() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteSocios();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-de-prueba");
+
+            using var apertura = new PantallaAperturaAhorroViewModel(canal);
+            apertura.CambiarUsuario(Guid.CreateVersion7());
+            apertura.SocioId = transporte.SocioId;
+            apertura.DepositoInicialTexto = "25.50";
+            apertura.TurnoId = Guid.CreateVersion7().ToString("D");
+            await apertura.AbrirCuentaCommand.ExecuteAsync(null);
+            var cuenta = Assert.Single(apertura.PaginadorCuentas.Elementos);
+            Assert.Equal("AHO-0001", cuenta.NumeroCuenta);
+            Assert.Equal(2550L, transporte.UltimoDepositoInicialCentavos);
+
+            using var bloqueos = new PantallaBloqueosCuentaViewModel(canal);
+            bloqueos.CambiarUsuario(Guid.CreateVersion7());
+            bloqueos.BusquedaCuenta = "AHO-0001";
+            await bloqueos.BuscarBloqueosCommand.ExecuteAsync(null);
+            Assert.Equal(8, bloqueos.PaginadorBloqueos.Elementos.Count);
+            Assert.Equal(2, bloqueos.PaginadorBloqueos.TotalPaginas);
+            bloqueos.BloqueoSeleccionado = bloqueos.PaginadorBloqueos.Elementos[0];
+
+            bloqueos.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
+            bloqueos.TipoMedida = bloqueos.TiposMedida[0];
+            bloqueos.MontoTexto = "10.00";
+            bloqueos.OrdenNumero = "ORD-2026-01";
+            bloqueos.OrdenAutoridad = "Juzgado Civil";
+            await using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("oficio-judicial-pdf")))
+            {
+                await bloqueos.CargarOficioAsync("oficio.pdf", stream, CancellationToken.None);
+            }
+
+            await bloqueos.AplicarOrdenCommand.ExecuteAsync(null);
+            Assert.Equal(2, transporte.ConsultasBloqueos);
+
+            bloqueos.NumeroActuacion = "ACT-2026-01";
+            await bloqueos.LevantarOrdenCommand.ExecuteAsync(null);
+            await bloqueos.RatificarUafeCommand.ExecuteAsync(null);
+            await bloqueos.TrasladarFondosBceCommand.ExecuteAsync(null);
+            Assert.Equal(5, transporte.ConsultasBloqueos);
+
+            bloqueos.CambiarUsuario(Guid.CreateVersion7());
+            Assert.Empty(bloqueos.PaginadorBloqueos.Elementos);
+
+            using var emp = new PantallaEmpleadosProveedoresViewModel(canal);
+            emp.CambiarUsuario(Guid.CreateVersion7());
+            emp.TipoIdentificacionBusqueda = emp.TiposIdentificacion[0];
+            emp.IdentificacionBusqueda = "1710034065";
+            await emp.BuscarPersonaCommand.ExecuteAsync(null);
+            Assert.Equal(transporte.PersonaId, emp.PersonaId);
+
+            emp.TipoRolRegistro = emp.TiposRol[0];
+            emp.Cargo = "Cajero auxiliar";
+            emp.SueldoMensualTexto = "520.00";
+            await emp.RegistrarRolCommand.ExecuteAsync(null);
+            Assert.Equal(transporte.RolId, emp.RolIdTerminacion);
+            await emp.TerminarRolCommand.ExecuteAsync(null);
+            Assert.Contains("actualizado", emp.Mensaje);
+        });
+
+    private sealed class TransporteSocios : HttpMessageHandler
+    {
+        public string PersonaId { get; } = Guid.CreateVersion7().ToString("D");
+        public string SocioId { get; } = Guid.CreateVersion7().ToString("D");
+        public string LiquidacionId { get; } = Guid.CreateVersion7().ToString("D");
+        public string SolicitudAprobacionId { get; } = Guid.CreateVersion7().ToString("D");
+        public string CuentaAhorroId { get; } = Guid.CreateVersion7().ToString("D");
+        public string RolId { get; } = Guid.CreateVersion7().ToString("D");
+        public long UltimoDepositoInicialCentavos { get; private set; }
+        public int ConsultasBloqueos { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var payload = await request.Content!.ReadAsByteArrayAsync(ct);
+            var ruta = request.RequestUri!.AbsolutePath;
+            if (ruta.EndsWith("/AdmitirSocio", StringComparison.Ordinal))
+            {
+                return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                    "Socios.AdmitirSocioRespuesta",
+                    ("exito", true),
+                    ("socio", ContratosGrpcPrueba.Crear(
+                        "Socios.SocioResumen",
+                        ("socio_id", SocioId),
+                        ("persona_id", PersonaId),
+                        ("numero_socio", "SOC-001"),
+                        ("estado", "ACTIVO")))));
+            }
+
+            if (ruta.EndsWith("/DarDeBajaSocio", StringComparison.Ordinal))
+            {
+                return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                    "Socios.DarDeBajaSocioRespuesta",
+                    ("exito", true),
+                    ("baja", ContratosGrpcPrueba.Crear(
+                        "Socios.SocioBajaResumen",
+                        ("socio_id", SocioId),
+                        ("numero_socio", "SOC-001"),
+                        ("estado_anterior", "ACTIVO"),
+                        ("estado_nuevo", "INACTIVO"),
+                        ("liquidacion_pendiente", true)))));
+            }
+
+            if (ruta.EndsWith("/LiquidarHaberes", StringComparison.Ordinal))
+            {
+                return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                    "Socios.LiquidarHaberesRespuesta",
+                    ("exito", true),
+                    ("liquidacion", ContratosGrpcPrueba.Crear(
+                        "Socios.LiquidacionHaberesResumen",
+                        ("liquidacion_id", LiquidacionId),
+                        ("socio_id", SocioId),
+                        ("haberes_brutos_centavos", 50000L),
+                        ("valor_neto_centavos", 50000L),
+                        ("fecha_limite", "2027-01-06"),
+                        ("estado", "PENDIENTE")))));
+            }
+
+            if (ruta.EndsWith("/PagarLiquidacionHaberes", StringComparison.Ordinal))
+            {
+                return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                    "Socios.PagarLiquidacionHaberesRespuesta",
+                    ("exito", true),
+                    ("pago", ContratosGrpcPrueba.Crear(
+                        "Socios.PagoLiquidacionHaberesResumen",
+                        ("pendiente_doble_firma", true),
+                        ("solicitud_aprobacion_id", SolicitudAprobacionId),
+                        ("liquidacion_id", LiquidacionId)))));
+            }
+
+            if (ruta.EndsWith("/AbrirCuentaDeAhorro", StringComparison.Ordinal))
+            {
+                var sol = ContratosGrpcPrueba.LeerSolicitud("Socios.AbrirCuentaDeAhorroSolicitud", payload);
+                UltimoDepositoInicialCentavos = ContratosGrpcPrueba.Campo<long>(sol, "deposito_inicial_centavos");
+                return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                    "Socios.AbrirCuentaDeAhorroRespuesta",
+                    ("exito", true),
+                    ("cuenta", ContratosGrpcPrueba.Crear(
+                        "Socios.CuentaAhorroResumen",
+                        ("cuenta_ahorro_id", CuentaAhorroId),
+                        ("socio_id", SocioId),
+                        ("numero_cuenta", "AHO-0001"),
+                        ("estado", "ACTIVA"),
+                        ("saldo_disponible_centavos", UltimoDepositoInicialCentavos),
+                        ("fecha_apertura", "2026-12-07")))));
+            }
+
+            if (ruta.EndsWith("/ConsultarBloqueosCuenta", StringComparison.Ordinal))
+            {
+                ConsultasBloqueos++;
+                var resp = ContratosGrpcPrueba.Crear(
+                    "Socios.ConsultarBloqueosCuentaRespuesta",
+                    ("exito", true),
+                    ("cuenta_ahorro_id", CuentaAhorroId),
+                    ("numero_cuenta", "AHO-0001"),
+                    ("estado_cuenta", "ACTIVA"),
+                    ("saldo_contable_centavos", 2550L),
+                    ("saldo_bloqueado_centavos", 1000L),
+                    ("saldo_disponible_centavos", 1550L));
+                for (var i = 0; i < 9; i++)
+                {
+                    ContratosGrpcPrueba.Agregar(
+                        resp,
+                        "bloqueos",
+                        ContratosGrpcPrueba.Crear(
+                            "Socios.BloqueoAhorroResumen",
+                            ("bloqueo_id", Guid.CreateVersion7().ToString("D")),
+                            ("tipo", "JUDICIAL"),
+                            ("modalidad", "RETENCION_MONTO"),
+                            ("monto_ordenado_centavos", 1000L),
+                            ("valor_retenido_centavos", 1000L),
+                            ("estado", "VIGENTE"),
+                            ("orden_numero", $"ORD-{i}")));
+                }
+
+                return ContratosGrpcPrueba.Enmarcar(resp);
+            }
+
+            if (ruta.EndsWith("/AplicarOrdenJudicial", StringComparison.Ordinal)
+                || ruta.EndsWith("/LevantarOrdenJudicial", StringComparison.Ordinal)
+                || ruta.EndsWith("/RatificarOrdenUafe", StringComparison.Ordinal))
+            {
+                return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                    "Socios.OrdenJudicialRespuesta",
+                    ("exito", true),
+                    ("bloqueo", ContratosGrpcPrueba.Crear(
+                        "Socios.BloqueoAhorroResumen",
+                        ("bloqueo_id", Guid.CreateVersion7().ToString("D")),
+                        ("estado", "ACTUALIZADO"),
+                        ("orden_numero", "ORD-2026-01"),
+                        ("saldo_disponible_centavos", 2550L)))));
+            }
+
+            if (ruta.EndsWith("/TrasladarFondosOrdenJudicial", StringComparison.Ordinal))
+            {
+                return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                    "Socios.TrasladarFondosOrdenJudicialRespuesta",
+                    ("exito", true),
+                    ("traslado", ContratosGrpcPrueba.Crear(
+                        "Socios.TrasladoFondosJudicialResumen",
+                        ("monto_trasladado_centavos", 1000L),
+                        ("comprobante", "COMP-BCE-1"),
+                        ("numero_asiento", "ASI-BCE-1")))));
+            }
+
+            if (ruta.EndsWith("/BuscarPersona", StringComparison.Ordinal))
+            {
+                return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                    "Socios.BuscarPersonaRespuesta",
+                    ("exito", true),
+                    ("encontrada", true),
+                    ("persona", ContratosGrpcPrueba.Crear(
+                        "Socios.PersonaResumen",
+                        ("persona_id", PersonaId),
+                        ("nombres", "Ana"),
+                        ("apellidos", "Pérez")))));
+            }
+
+            return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                "Socios.RolEmpleadoOProveedorRespuesta",
+                ("exito", true),
+                ("tipo_rol", "EMPLEADO"),
+                ("empleado", ContratosGrpcPrueba.Crear("Socios.EmpleadoResumen", ("empleado_id", RolId)))));
+        }
+    }
+}

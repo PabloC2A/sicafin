@@ -7,7 +7,7 @@ namespace SICAFIN.Servicio.Sesion;
 
 /// <summary>
 /// Contexto de sesión por flujo asíncrono (<see cref="AsyncLocal{T}"/>) con restablecimiento
-/// determinista y conmutación controlada hacia la sesión técnica <c>sistema</c> (U-01 CA-6).
+/// determinista y conmutación controlada hacia la sesión técnica <c>sistema</c>.
 /// </summary>
 public sealed class SesionActual : ISesion
 {

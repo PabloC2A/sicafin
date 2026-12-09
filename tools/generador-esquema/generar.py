@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generador reproducible del esquema SQLite de SICAFIN (U-02 / SCRUM-156, ADR-038).
+"""Generador reproducible del esquema SQLite de SICAFIN.
 
 Solo usa biblioteca estandar de Python 3.13+.
 
@@ -433,10 +433,26 @@ def _sha256_archivo(ruta: pathlib.Path) -> str:
     return hashlib.sha256(ruta.read_bytes()).hexdigest()
 
 
+def validar_integridad_tablas_base(tablas_def: dict[str, object]) -> None:
+    """Valida integridad estructural interna de definiciones/tablas_base.json como SSOT unico."""
+    lista_def = tablas_def["tablas"]
+    assert isinstance(lista_def, list) and len(lista_def) > 0, "tablas_base.json no define tablas"
+    vistos: set[str] = set()
+    for tabla in lista_def:
+        nombre = tabla["nombre"]
+        if nombre in vistos:
+            raise AssertionError(f"Tabla duplicada en tablas_base.json: {nombre}")
+        vistos.add(nombre)
+        cols = tabla["columnas"]
+        assert isinstance(cols, list) and len(cols) > 0, f"Tabla sin columnas en tablas_base.json: {nombre}"
+        nombres_col = [c["nombre"] for c in cols]
+        if len(nombres_col) != len(set(nombres_col)):
+            raise AssertionError(f"Columnas duplicadas en {nombre}")
+
+
 def emitir_todo(
     raiz: pathlib.Path,
     dir_sql_destino: pathlib.Path,
-    dir_despliegue_destino: pathlib.Path,
 ) -> dict[str, object]:
     dir_def = raiz / "tools" / "generador-esquema" / "definiciones"
     ruta_xlsx = raiz / "database" / "diccionario-datos-caja-ahorro.xlsx"
@@ -448,9 +464,11 @@ def emitir_todo(
     semilla_sql = (dir_def / "semilla.sql").read_text(encoding="utf-8")
 
     if "'now'" in vistas_sql.lower() or "current_date" in vistas_sql.lower() or "current_timestamp" in vistas_sql.lower():
-        raise AssertionError("04_vistas.sql no puede contener 'now' ni CURRENT_* (ADR-036 / U-02 CA-4)")
+        raise AssertionError("04_vistas.sql no puede contener 'now' ni CURRENT_* (fecha operativa determinista)")
 
-    validar_diccionario_vs_tablas(ruta_xlsx, tablas_def)
+    validar_integridad_tablas_base(tablas_def)
+    if ruta_xlsx.exists():
+        validar_diccionario_vs_tablas(ruta_xlsx, tablas_def)
 
     pragmas_origen = raiz / "database" / "sqlite" / "00_pragmas.sql"
     if not pragmas_origen.exists():
@@ -473,13 +491,8 @@ def emitir_todo(
         dir_sql_destino / "caja-inicial.db",
     )
 
-    dir_despliegue_destino.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(pragmas_origen, dir_despliegue_destino / "00_pragmas.sql")
-    shutil.copy2(dir_sql_destino / "schema_completo.sql", dir_despliegue_destino / "schema_completo.sql")
-    shutil.copy2(dir_sql_destino / "caja-inicial.db", dir_despliegue_destino / "caja-inicial.db")
-
     manifiesto = {
-        "unidad": "U-02",
+        "esquema": "SICAFIN",
         "user_version": construir.USER_VERSION,
         "application_id": construir.APPLICATION_ID,
         "conteos": {
@@ -493,7 +506,7 @@ def emitir_todo(
             "filas_totales": resumen["filas_totales"],
         },
         "sha256": {
-            "00_pragmas.sql": _sha256_archivo(dir_despliegue_destino / "00_pragmas.sql"),
+            "00_pragmas.sql": _sha256_archivo(dir_sql_destino / "00_pragmas.sql"),
             "01_tablas.sql": _sha256_archivo(dir_sql_destino / "01_tablas.sql"),
             "02_indices.sql": _sha256_archivo(dir_sql_destino / "02_indices.sql"),
             "03_disparadores.sql": _sha256_archivo(dir_sql_destino / "03_disparadores.sql"),
@@ -502,7 +515,7 @@ def emitir_todo(
             "schema_completo.sql": str(resumen["sha256_schema"]),
         },
     }
-    escribir_lf(dir_despliegue_destino / "manifiesto.json", json.dumps(manifiesto, ensure_ascii=False, indent=2) + "\n")
+    escribir_lf(dir_sql_destino / "manifiesto.json", json.dumps(manifiesto, ensure_ascii=False, indent=2) + "\n")
 
     catalogo = {
         "codigos_clase_i": CODIGOS_CLASE_I,
@@ -525,7 +538,7 @@ def emitir_todo(
         ],
     }
     escribir_lf(
-        dir_despliegue_destino / "catalogo_disparadores.json",
+        dir_sql_destino / "catalogo_disparadores.json",
         json.dumps(catalogo, ensure_ascii=False, indent=2) + "\n",
     )
     return resumen
@@ -550,7 +563,7 @@ def _verificar_paridad_sqlite(db_a: pathlib.Path, db_b: pathlib.Path) -> None:
         tablas = [r[0] for r in cn_a.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()]
         for t in tablas:
             if t == "aud_bitacora_auditoria":
-                # Ignora fecha_hora_utc y cadena de hashes dependiente del timestamp (U-02 CA-1)
+                # Ignora fecha_hora_utc y cadena de hashes dependiente del timestamp de generacion
                 cols = "sesion_usuario_id, politica_retencion_id, tabla, registro_id, accion, valor_anterior, valor_nuevo"
                 fa = cn_a.execute(f"SELECT {cols} FROM {t} ORDER BY evento_id").fetchall()
                 fb = cn_b.execute(f"SELECT {cols} FROM {t} ORDER BY evento_id").fetchall()
@@ -572,32 +585,22 @@ def _verificar_paridad_sqlite(db_a: pathlib.Path, db_b: pathlib.Path) -> None:
 
 def verificar_reproducibilidad(raiz: pathlib.Path) -> int:
     dir_sql_repo = raiz / "database" / "sqlite"
-    dir_despliegue_repo = raiz / "sqlite"
 
     with tempfile.TemporaryDirectory(prefix="sicafin-u02-verif-") as tmp:
         tmp_path = pathlib.Path(tmp)
         dir_sql_tmp = tmp_path / "database_sqlite"
-        dir_desp_tmp = tmp_path / "sqlite"
-        resumen = emitir_todo(raiz, dir_sql_tmp, dir_desp_tmp)
+        resumen = emitir_todo(raiz, dir_sql_tmp)
 
-        archivos_sql = list(ARCHIVOS_GENERADOS_SQL) + ["schema_completo.sql"]
+        archivos_sql = list(ARCHIVOS_GENERADOS_SQL) + ["schema_completo.sql", "manifiesto.json", "catalogo_disparadores.json"]
         for nombre in archivos_sql:
             b_repo = (dir_sql_repo / nombre).read_bytes()
+            if nombre.endswith(".json"):
+                b_repo = b_repo.replace(b"\r\n", b"\n")
             b_gen = (dir_sql_tmp / nombre).read_bytes()
             if b_repo != b_gen:
                 raise AssertionError(f"Divergencia en database/sqlite/{nombre} frente al generador")
 
-        for nombre in ("00_pragmas.sql", "schema_completo.sql", "manifiesto.json", "catalogo_disparadores.json"):
-            b_repo = (dir_despliegue_repo / nombre).read_bytes()
-            if nombre.endswith(".json"):
-                # Git en Windows (core.autocrlf=true) puede convertir JSON a CRLF al hacer checkout.
-                b_repo = b_repo.replace(b"\r\n", b"\n")
-            b_gen = (dir_desp_tmp / nombre).read_bytes()
-            if b_repo != b_gen:
-                raise AssertionError(f"Divergencia en sqlite/{nombre} frente al generador")
-
         _verificar_paridad_sqlite(dir_sql_repo / "caja-inicial.db", dir_sql_tmp / "caja-inicial.db")
-        _verificar_paridad_sqlite(dir_despliegue_repo / "caja-inicial.db", dir_desp_tmp / "caja-inicial.db")
 
     print(
         "[PASS] Regeneracion reproducible verificada: "
@@ -611,7 +614,7 @@ def verificar_reproducibilidad(raiz: pathlib.Path) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     raiz = pathlib.Path(__file__).resolve().parents[2]
-    parser = argparse.ArgumentParser(description="Generador reproducible del esquema SQLite (U-02 / SCRUM-156).")
+    parser = argparse.ArgumentParser(description="Generador reproducible del esquema SQLite de SICAFIN.")
     parser.add_argument(
         "--verificar",
         action="store_true",
@@ -622,8 +625,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.verificar:
         return verificar_reproducibilidad(raiz)
 
-    resumen = emitir_todo(raiz, raiz / "database" / "sqlite", raiz / "sqlite")
-    print("Esquema SQLite y artefactos sqlite/ generados correctamente:")
+    resumen = emitir_todo(raiz, raiz / "database" / "sqlite")
+    print("Esquema SQLite en database/sqlite/ generado correctamente:")
     for clave, valor in resumen.items():
         print(f"  {clave}: {valor}")
     return 0

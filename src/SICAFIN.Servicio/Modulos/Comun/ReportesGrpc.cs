@@ -11,7 +11,7 @@ namespace SICAFIN.Servicio.Modulos.Comun;
 
 /// <summary>
 /// Implementación gRPC de <see cref="ServicioReportes"/> para vista previa tabular y exportación
-/// documental por server-streaming en fragmentos de 64 KB (<c>SCRUM-147</c>).
+/// documental por server-streaming en fragmentos de 64 KB.
 /// </summary>
 public sealed class ReportesGrpc(
     PresentarReporte presentar,
@@ -156,7 +156,7 @@ public sealed class ReportesGrpc(
                     "Indique la fecha de corte en formato yyyy-MM-dd.");
             }
 
-            fechaCorte = DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+            fechaCorte = RelojNegocio.FechaActual(_reloj);
         }
         else if (!DateOnly.TryParseExact(
             request.FechaCorte.Trim(),

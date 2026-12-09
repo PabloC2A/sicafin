@@ -670,7 +670,7 @@ CREATE TABLE cre_tasa_maxima (
     tasa_maxima_id TEXT PRIMARY KEY CHECK (length(tasa_maxima_id) = 36),
     segmento_id TEXT NOT NULL CHECK (length(segmento_id) = 36),
     norma_id TEXT NOT NULL CHECK (length(norma_id) = 36),
-    tasa_efectiva_maxima INTEGER NOT NULL CHECK (abs(tasa_efectiva_maxima) <= 999999999),
+    tasa_efectiva_maxima INTEGER NOT NULL CHECK (tasa_efectiva_maxima >= 0 AND abs(tasa_efectiva_maxima) <= 999999999),
     vigente_desde TEXT NOT NULL CHECK (date(vigente_desde) IS vigente_desde),
     vigente_hasta TEXT CHECK (date(vigente_hasta) IS vigente_hasta),
     registrado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')) CHECK (strftime('%Y-%m-%dT%H:%M:%S', registrado_en) IS substr(registrado_en, 1, 19) AND registrado_en LIKE '%Z'),
@@ -683,7 +683,7 @@ CREATE TABLE cre_producto_credito (
     segmento_id TEXT NOT NULL CHECK (length(segmento_id) = 36),
     nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200),
     metodo TEXT NOT NULL CHECK (metodo IN ('FRANCES', 'ALEMAN')),
-    tasa_nominal_anual INTEGER NOT NULL CHECK (abs(tasa_nominal_anual) <= 999999999),
+    tasa_nominal_anual INTEGER NOT NULL CHECK (tasa_nominal_anual >= 0 AND abs(tasa_nominal_anual) <= 999999999),
     monto_maximo INTEGER NOT NULL CHECK (monto_maximo >= 0 AND abs(monto_maximo) <= 999999999999999),
     plazo_max_meses INTEGER NOT NULL CHECK (plazo_max_meses >= 0),
     pct_encaje INTEGER NOT NULL CHECK (abs(pct_encaje) <= 999999999),
@@ -745,10 +745,10 @@ CREATE TABLE cre_credito (
     clase_garantia TEXT CHECK (clase_garantia IN ('GQ', 'GR')),
     fecha_concesion TEXT NOT NULL CHECK (date(fecha_concesion) IS fecha_concesion),
     fecha_vencimiento TEXT NOT NULL CHECK (date(fecha_vencimiento) IS fecha_vencimiento),
-    tasa_nominal_anual INTEGER NOT NULL CHECK (abs(tasa_nominal_anual) <= 999999999),
-    tasa_efectiva_anual INTEGER NOT NULL CHECK (abs(tasa_efectiva_anual) <= 999999999),
+    tasa_nominal_anual INTEGER NOT NULL CHECK (tasa_nominal_anual >= 0 AND abs(tasa_nominal_anual) <= 999999999),
+    tasa_efectiva_anual INTEGER NOT NULL CHECK (tasa_efectiva_anual >= 0 AND abs(tasa_efectiva_anual) <= 999999999),
     fecha_desembolso TEXT CHECK (date(fecha_desembolso) IS fecha_desembolso),
-    tasa_maxima_aplicada INTEGER CHECK (abs(tasa_maxima_aplicada) <= 999999999),
+    tasa_maxima_aplicada INTEGER CHECK (tasa_maxima_aplicada >= 0 AND abs(tasa_maxima_aplicada) <= 999999999),
     interes_devengado INTEGER NOT NULL DEFAULT 0 CHECK (interes_devengado >= 0 AND abs(interes_devengado) <= 999999999999999),
     interes_en_suspenso INTEGER NOT NULL DEFAULT 0 CHECK (interes_en_suspenso >= 0 AND abs(interes_en_suspenso) <= 999999999999999),
     saldo_capital INTEGER NOT NULL DEFAULT 0 CHECK (saldo_capital >= 0 AND abs(saldo_capital) <= 999999999999999),
@@ -848,7 +848,7 @@ CREATE TABLE cre_criterio_tasa (
     plazo_hasta INTEGER CHECK (plazo_hasta >= 0),
     tipo_garantia TEXT NOT NULL CHECK (tipo_garantia IN ('GQ', 'GR')),
     destino TEXT NOT NULL CHECK (length(trim(destino)) > 0 AND length(destino) <= 200),
-    tasa_nominal_anual INTEGER NOT NULL CHECK (abs(tasa_nominal_anual) <= 999999999),
+    tasa_nominal_anual INTEGER NOT NULL CHECK (tasa_nominal_anual >= 0 AND abs(tasa_nominal_anual) <= 999999999),
     registrado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')) CHECK (strftime('%Y-%m-%dT%H:%M:%S', registrado_en) IS substr(registrado_en, 1, 19) AND registrado_en LIKE '%Z'),
     CHECK (monto_hasta IS NULL OR monto_hasta >= monto_desde),
     CHECK (plazo_hasta IS NULL OR plazo_hasta >= plazo_desde),
@@ -2768,6 +2768,7 @@ CREATE INDEX ix_reg_parametro_normativo__codigo_vigente_desde ON reg_parametro_n
 CREATE INDEX ix_reg_evaluacion_cumplimiento__regla_id_fecha_corte ON reg_evaluacion_cumplimiento (regla_id, fecha_corte);
 CREATE INDEX ix_pla_consulta_lista__persona_id_fecha_consulta ON pla_consulta_lista (persona_id, fecha_consulta);
 CREATE INDEX ix_con_asiento_contable__periodo_contable_id_estado ON con_asiento_contable (periodo_contable_id, estado);
+CREATE INDEX ix_con_asiento_contable__estado_fecha ON con_asiento_contable (estado, fecha);
 CREATE INDEX ix_cre_calificacion_activo__fecha_corte_tipo_activo ON cre_calificacion_activo (fecha_corte, tipo_activo);
 CREATE INDEX ix_reg_grupo_caja__regimen_prevencion ON reg_grupo_caja (regimen_prevencion);
 CREATE INDEX ix_tes_inversion__cuenta_contable_id ON tes_inversion (cuenta_contable_id);
@@ -2933,7 +2934,7 @@ CREATE TRIGGER trg_cre_solicitud_credito__no_delete BEFORE DELETE ON cre_solicit
 BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_solicitud_credito: registro no eliminable (I)'); END;
 
 CREATE TRIGGER trg_cre_credito__no_delete BEFORE DELETE ON cre_credito
-BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_credito: operacion financiera no eliminable (DEC-05)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_credito: operacion financiera no eliminable'); END;
 
 CREATE TRIGGER trg_cre_titulo_credito__no_delete BEFORE DELETE ON cre_titulo_credito
 BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_titulo_credito: registro no eliminable (I)'); END;
@@ -9353,7 +9354,7 @@ CREATE TRIGGER trg_cmp_producto_financiero__estado BEFORE UPDATE OF estado ON cm
 WHEN NOT ((OLD.estado = 'EN_EVALUACION' AND NEW.estado = 'ACTIVO')
        OR (OLD.estado = 'ACTIVO' AND NEW.estado IN ('SUSPENDIDO', 'RETIRADO'))
        OR (OLD.estado = 'SUSPENDIDO' AND NEW.estado IN ('ACTIVO', 'RETIRADO')))
-BEGIN SELECT RAISE(ABORT, 'E-CMP-001: cmp_producto_financiero: transicion de estado no permitida (ES-14)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CMP-001: cmp_producto_financiero: transicion de estado no permitida'); END;
 
 CREATE TRIGGER trg_tes_turno_caja__cerrado_inmutable BEFORE UPDATE ON tes_turno_caja
 WHEN OLD.estado = 'CERRADO'
@@ -9513,7 +9514,7 @@ WHEN (
       AND replace(NEW.codigo, '.', '') NOT IN ('6', '64')
       AND replace(NEW.codigo, '.', '') NOT GLOB '6404*')
 )
-BEGIN SELECT RAISE(ABORT, 'E-CON-010: con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316 (DEC-51, DEC-53, DEC-57)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-CON-010: con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316'); END;
 
 CREATE TRIGGER trg_con_plan_cuenta__jerarquia BEFORE INSERT ON con_plan_cuenta
 WHEN NEW.padre_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM con_plan_cuenta p WHERE p.cuenta_contable_id = NEW.padre_id
@@ -9646,11 +9647,11 @@ BEGIN SELECT RAISE(ABORT, 'E-PLA-001: pla_alerta_lavado: la alerta se asigna al 
 
 CREATE TRIGGER trg_reg_parametro_normativo__articulo_vigente BEFORE INSERT ON reg_parametro_normativo
 WHEN (SELECT estado_vigencia FROM reg_articulo_norma WHERE articulo_id = NEW.articulo_id) = 'DEROGADO'
-BEGIN SELECT RAISE(ABORT, 'E-REG-003: reg_parametro_normativo: el articulo que lo fundamenta esta derogado (DEC-65)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-003: reg_parametro_normativo: el articulo que lo fundamenta esta derogado'); END;
 
 CREATE TRIGGER trg_reg_articulo_norma__derogar_sin_parametros BEFORE UPDATE OF estado_vigencia ON reg_articulo_norma
 WHEN NEW.estado_vigencia = 'DEROGADO' AND EXISTS (SELECT 1 FROM reg_parametro_normativo p WHERE p.articulo_id = NEW.articulo_id AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= NEW.fecha_derogacion))
-BEGIN SELECT RAISE(ABORT, 'E-REG-004: reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta (DEC-65)'); END;
+BEGIN SELECT RAISE(ABORT, 'E-REG-004: reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta'); END;
 
 CREATE TRIGGER trg_pla_oficial_cumplimiento__uno_vigente BEFORE INSERT ON pla_oficial_cumplimiento
 WHEN NEW.fecha_separacion IS NULL AND EXISTS (SELECT 1 FROM pla_oficial_cumplimiento WHERE fecha_separacion IS NULL)
@@ -10139,11 +10140,11 @@ SELECT p.periodo_contable_id, e.anio, p.mes, date(printf('%04d-%02d-01', e.anio,
            AND (substr(pc.codigo, 1, 1) NOT IN ('4', '5') OR e2.anio = e.anio)), 0) AS saldo
 FROM con_periodo_contable p JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id CROSS JOIN con_plan_cuenta pc;
 
--- 5. Flujo de efectivo (NIC 7): variacion monetaria de cuentas 1, 2 y 3 excluyendo partidas no monetarias (depreciacion, provision y cierre)
+-- 5. Flujo de efectivo (NIC 7): variacion acumulada del ejercicio de cuentas 1, 2 y 3 con signos de flujo de efectivo (-Delta Activo no monetario, +Delta Pasivo/Patrimonio), excluyendo partidas no monetarias (depreciacion, provision y cierre)
 CREATE VIEW v_con_flujo_efectivo AS
 WITH mov_mon AS (
   SELECT p.periodo_contable_id, e.anio, p.mes, pc.cuenta_contable_id, pc.codigo AS cuenta, pc.nombre AS nombre_cuenta,
-         substr(pc.codigo, 1, 1) AS grupo,
+         substr(pc.codigo, 1, 1) AS grupo, pc.naturaleza,
          CASE WHEN substr(replace(pc.codigo, '.', ''), 1, 2) = '11' THEN 'EFECTIVO'
               WHEN substr(replace(pc.codigo, '.', ''), 1, 2) IN ('13', '18') THEN 'INVERSION'
               WHEN substr(replace(pc.codigo, '.', ''), 1, 2) = '26' OR substr(replace(pc.codigo, '.', ''), 1, 1) = '3' THEN 'FINANCIAMIENTO'
@@ -10156,15 +10157,25 @@ WITH mov_mon AS (
              AND (e2.anio * 100 + p2.mes) <= (e.anio * 100 + p.mes)), 0) AS saldo_monetario
   FROM con_periodo_contable p JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id CROSS JOIN con_plan_cuenta pc
   WHERE substr(pc.codigo, 1, 1) IN ('1', '2', '3')
+),
+flujo_base AS (
+  SELECT m.periodo_contable_id,
+         date(printf('%04d-%02d-01', m.anio, m.mes), '+1 month', '-1 day') AS fecha_corte,
+         m.cuenta_contable_id, m.cuenta, m.nombre_cuenta, m.grupo, m.naturaleza, m.actividad,
+         m.saldo_monetario AS saldo_final,
+         COALESCE((SELECT m0.saldo_monetario FROM mov_mon m0 WHERE m0.cuenta_contable_id = m.cuenta_contable_id
+                   AND m0.anio < m.anio ORDER BY m0.anio DESC, m0.mes DESC LIMIT 1), 0) AS saldo_inicial
+  FROM mov_mon m
 )
-SELECT m.periodo_contable_id, date(printf('%04d-%02d-01', m.anio, m.mes), '+1 month', '-1 day') AS fecha_corte,
-       m.cuenta_contable_id, m.cuenta, m.nombre_cuenta, m.grupo, m.actividad,
-       m.saldo_monetario AS saldo_final,
-       COALESCE((SELECT m0.saldo_monetario FROM mov_mon m0 WHERE m0.cuenta_contable_id = m.cuenta_contable_id
-                 AND (m0.anio * 100 + m0.mes) < (m.anio * 100 + m.mes) ORDER BY m0.anio DESC, m0.mes DESC LIMIT 1), 0) AS saldo_inicial,
-       m.saldo_monetario - COALESCE((SELECT m0.saldo_monetario FROM mov_mon m0 WHERE m0.cuenta_contable_id = m.cuenta_contable_id
-                 AND (m0.anio * 100 + m0.mes) < (m.anio * 100 + m.mes) ORDER BY m0.anio DESC, m0.mes DESC LIMIT 1), 0) AS variacion
-FROM mov_mon m;
+SELECT f.periodo_contable_id, f.fecha_corte,
+       f.cuenta_contable_id, f.cuenta, f.nombre_cuenta, f.grupo, f.actividad,
+       f.saldo_final, f.saldo_inicial,
+       CASE
+         WHEN f.actividad = 'EFECTIVO' THEN (f.saldo_final - f.saldo_inicial)
+         WHEN f.grupo = '1' THEN CASE WHEN f.naturaleza = 'D' THEN -(f.saldo_final - f.saldo_inicial) ELSE (f.saldo_final - f.saldo_inicial) END
+         ELSE CASE WHEN f.naturaleza = 'A' THEN (f.saldo_final - f.saldo_inicial) ELSE -(f.saldo_final - f.saldo_inicial) END
+       END AS variacion
+FROM flujo_base f;
 
 -- 6. Presupuesto contra real por cuenta y mes; da el balance y el resumen de presupuesto
 CREATE VIEW v_con_presupuesto_real AS

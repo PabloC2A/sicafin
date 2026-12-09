@@ -2,7 +2,7 @@
 
 /// <summary>
 /// Puerto de consultas operativas previas y posteriores a la migración de esquema
-/// (<c>SCRUM-140 / CU-D16.2</c>).
+///
 /// </summary>
 public interface IOperacionTecnicaRepositorio
 {

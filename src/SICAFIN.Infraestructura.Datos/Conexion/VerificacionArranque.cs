@@ -15,7 +15,7 @@ public enum EstadoArranque
 
     /// <summary>
     /// La base tiene una versión de esquema anterior a la que espera el software: solo se permite
-    /// administración técnica (respaldo y actualización) hasta migrar (SCRUM-140).
+    /// administración técnica (respaldo y actualización) hasta migrar.
     /// </summary>
     Restringido,
 
@@ -31,7 +31,7 @@ public enum EstadoArranque
 public sealed record ResultadoArranque(EstadoArranque Estado, int? VersionEsquema, int VersionEsperada, IReadOnlyList<string> Fallas);
 
 /// <summary>
-/// Verificación de arranque de la base (SCRUM-80 CA-2): cabecera cifrada, que no abra sin clave,
+/// Verificación de arranque de la base: cabecera cifrada, que no abra sin clave,
 /// pragmas efectivos, funciones registradas, integridad y versión de esquema.
 /// </summary>
 public static class VerificacionArranque

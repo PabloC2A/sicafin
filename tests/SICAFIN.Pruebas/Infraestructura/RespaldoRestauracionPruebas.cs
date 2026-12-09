@@ -7,6 +7,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Pruebas.Comun;
@@ -16,7 +17,7 @@ namespace SICAFIN.Pruebas.Infraestructura;
 /// <summary>
 /// Pruebas reales con SQLite3 Multiple Ciphers de respaldo cifrado, restauración, custodia en dos
 /// custodios, rotación de clave con WAL y actualización física del esquema
-/// (<c>SCRUM-87</c>, <c>SCRUM-139</c>, <c>SCRUM-140</c>, <c>ADR-031</c>).
+///
 /// </summary>
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-87")]
@@ -24,6 +25,21 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
 {
     private static readonly Guid SesionInstalacion = Guid.Parse("01920000-0000-7000-8000-000000000001");
 
+    [Fact]
+    public async Task GenerarCopia_CuandoNoPuedeCrearDirectorio_DevuelveErrorTecnico()
+    {
+        var clave = ClaveAleatoria();
+        var fabrica = Fabrica(CrearCopiaCifrada("origen-directorio.db", clave), clave);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        var archivo = Path.Combine(CarpetaTemporal, "archivo-existente");
+        await File.WriteAllTextAsync(archivo, "ocupado", TestContext.Current.CancellationToken);
+
+        var resultado = await new RespaldoBase(fabrica, TimeProvider.System).GenerarCopia(Path.Combine(archivo, "respaldo.db"), TestContext.Current.CancellationToken);
+
+        Assert.True(resultado.EsFallo);
+        Assert.Equal("E-OPE-RESPALDO-IO", resultado.Error.Codigo);
+        Assert.False(File.Exists(Path.Combine(archivo, "respaldo.db")));
+    }
     [Fact]
     [Trait("Criterio", "SCRUM-87/CA-1")]
     public async Task RespaldoYRestauracionEnOtraPc_ConservaDatosIntegridadYBitacora()
@@ -181,7 +197,7 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
         Assert.Equal("2041-12-04", Escalar(conexion, $"SELECT conservar_hasta FROM cmp_archivo_digital WHERE archivo_id = '{archivoId}';"));
         Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM v_aud_cadena_rota;"));
 
-        // Los disparadores impiden eliminar políticas de retención o archivos digitales archivados (DEC-69).
+        // Los disparadores impiden eliminar políticas de retención o archivos digitales archivados.
         var errPolitica = Assert.Throws<SqliteException>(() => Ejecutar(conexion, "DELETE FROM aud_politica_retencion;"));
         Assert.Contains("E-DAT-001", errPolitica.Message, StringComparison.Ordinal);
 
@@ -543,6 +559,9 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
     {
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 
@@ -621,6 +640,9 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
     {
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 
@@ -662,6 +684,9 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
     {
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 
@@ -706,6 +731,9 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
     {
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 
@@ -780,6 +808,9 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
 
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 

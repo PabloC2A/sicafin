@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Persistencia;
@@ -15,7 +16,7 @@ namespace SICAFIN.Infraestructura.Datos;
 
 /// <summary>
 /// Métricas nativas de persistencia publicadas mediante <see cref="Meter"/>
-/// (<c>System.Diagnostics.Metrics</c>; U-01 CA-14).
+/// (<c>System.Diagnostics.Metrics</c>).
 /// </summary>
 public static class MetricasPersistencia
 {
@@ -42,8 +43,8 @@ public static class MetricasPersistencia
 }
 
 /// <summary>
-/// Traductor de respaldo de rechazos SQLite hasta que <c>SCRUM-81</c> incorpore el catálogo
-/// completo de códigos <c>E-…</c> (U-01 CA-4). Nunca expone el texto crudo del motor al usuario.
+/// Traductor de respaldo de rechazos SQLite hasta que incorpore el catálogo
+/// completo de códigos <c>E-…</c>. Nunca expone el texto crudo del motor al usuario.
 /// </summary>
 public sealed partial class TraductorErroresRespaldo : ITraductorErrores
 {
@@ -131,8 +132,8 @@ public sealed partial class TraductorErroresRespaldo : ITraductorErrores
 }
 
 /// <summary>
-/// Unidad de trabajo sobre conexión nueva sin pool (<c>Pooling=False</c>, <c>ADR-039</c>) y
-/// transacción inmediata <c>BEGIN IMMEDIATE … COMMIT</c> (U-01 CA-4, CA-5, ADR-035).
+/// Unidad de trabajo sobre conexión nueva sin pool (<c>Pooling=False</c>) y
+/// transacción inmediata <c>BEGIN IMMEDIATE … COMMIT</c>.
 /// </summary>
 public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
 {
@@ -204,7 +205,7 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
     /// Abre una conexión nueva sin pool e inicia una transacción <c>BEGIN IMMEDIATE</c>.
     /// La espera del bloqueo SQLite (<c>busy_timeout</c> de 5 s) ocurre de forma síncrona dentro
     /// del proveedor sin cancelar a mitad de espera; su comportamiento bajo contención se evalúa
-    /// en la prueba de carga de <c>SCRUM-26</c>.
+    /// bajo carga concurrente sostenida.
     /// </summary>
     public async Task<ITransaccionUnidadDeTrabajo> Iniciar(CancellationToken ct = default)
     {
@@ -234,7 +235,7 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
         ArgumentNullException.ThrowIfNull(registroSecuencial);
 
         // Con escritor único en SQLite, primero se revierte y cierra la transacción rechazada
-        // antes de abrir una segunda conexión/transacción para guardar la evidencia (CA-4).
+        // antes de abrir una segunda conexión/transacción para guardar la evidencia.
         // Ambos pasos y el delegado de evidencia usan CancellationToken.None para que una
         // cancelación del cliente tras el rechazo no aborte la reversión ni la persistencia obligatoria.
         _ = ct;

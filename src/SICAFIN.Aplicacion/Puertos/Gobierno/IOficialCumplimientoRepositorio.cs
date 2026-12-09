@@ -1,10 +1,10 @@
-﻿using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
+﻿using SICAFIN.Dominio.PrevencionLavado;
 
 namespace SICAFIN.Aplicacion.Puertos.Gobierno;
 
 /// <summary>
 /// Puerto de persistencia transaccional para oficiales de cumplimiento (<c>pla_oficial_cumplimiento</c>;
-/// <c>SCRUM-106 / CU-D4.1</c> Flujo 3a, <c>ADR-035</c>).
+/// Flujo 3a).
 /// </summary>
 public interface IOficialCumplimientoRepositorio
 {

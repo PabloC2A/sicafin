@@ -5,16 +5,18 @@ using System.Text;
 using System.Text.Json;
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
+using SICAFIN.Dominio.Bitacora;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.ProteccionDatos;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos;
 
 /// <summary>
 /// Implementación del puerto <see cref="IBitacora"/> para consulta sensible, sellado diario y
-/// verificación continua de la cadena SHA-256 en <c>aud_bitacora_auditoria</c> (<c>U-01 CA-3</c>, <c>SCRUM-61</c>).
+/// verificación continua de la cadena SHA-256 en <c>aud_bitacora_auditoria</c>.
 /// </summary>
 public sealed class Bitacora : IBitacora
 {

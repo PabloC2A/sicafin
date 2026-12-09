@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verificacion integral de paridad SQLite <-> .xlsx <-> .drawio <-> documentacion y CA-13 (SCRUM-82).
+"""Verificacion integral de paridad SQLite <-> tablas_base.json <-> documentacion y bloqueos judiciales/UAFE.
 
 Uso recomendado (aislado y UTF-8, solo biblioteca estandar de Python):
     python -I -X utf8 database/sqlite/pruebas/verificar_entrega.py
@@ -230,6 +230,33 @@ def verificar_paridad_xlsx(ruta_xlsx: pathlib.Path, info_bd: dict[str, object]) 
     return f"{total_tablas}/{total_tablas} tablas y {total_cols} columnas coinciden 100 % con diccionario-datos-caja-ahorro.xlsx"
 
 
+def verificar_paridad_definiciones_json(ruta_json: pathlib.Path, info_bd: dict[str, object]) -> str:
+    import json
+
+    datos = json.loads(ruta_json.read_text(encoding="utf-8"))
+    tablas_def = datos["tablas"]
+    tablas_json = {t["nombre"] for t in tablas_def}
+    tablas_bd: set[str] = info_bd["lista_tablas"]  # type: ignore[assignment]
+    if tablas_json != tablas_bd:
+        raise AssertionError(
+            f"Desfase de tablas SQLite vs tablas_base.json: solo_bd={sorted(tablas_bd - tablas_json)}, "
+            f"solo_json={sorted(tablas_json - tablas_bd)}"
+        )
+
+    cols_bd: dict[str, list[str]] = info_bd["columnas_por_tabla"]  # type: ignore[assignment]
+    diferencias = []
+    for tabla in tablas_def:
+        t = tabla["nombre"]
+        cols_json = {c["nombre"] for c in tabla["columnas"]}
+        if set(cols_bd.get(t, [])) != cols_json:
+            diferencias.append((t, sorted(set(cols_bd.get(t, [])) - cols_json), sorted(cols_json - set(cols_bd.get(t, [])))))
+    if diferencias:
+        raise AssertionError(f"Desfase de columnas SQLite vs tablas_base.json: {diferencias[:5]}")
+    total_cols = sum(len(v) for v in cols_bd.values())
+    total_tablas = len(tablas_bd)
+    return f"{total_tablas}/{total_tablas} tablas y {total_cols} columnas coinciden 100 % con tablas_base.json (SSOT)"
+
+
 def verificar_paridad_documentacion(repo_raiz: pathlib.Path, dir_modelo: pathlib.Path, info_bd: dict[str, object]) -> str:
     conteos = (
         str(info_bd["tablas"]),
@@ -272,7 +299,7 @@ def verificar_ca13_orden_juez_uafe(ruta_db: pathlib.Path) -> str:
                     cn.execute(sql, params)
                 except sqlite3.IntegrityError:
                     return
-                raise AssertionError(f"CA-13 debio rechazar: {desc}")
+                raise AssertionError(f"Bloqueo judicial/UAFE debio rechazar: {desc}")
 
             # 1-3: JUDICIAL y RETENCION_PLA exigen orden completa
             for tipo in ("JUDICIAL", "RETENCION_PLA"):
@@ -331,16 +358,16 @@ def verificar_ca13_orden_juez_uafe(ruta_db: pathlib.Path) -> str:
                 (id_pla,),
             )
             if cn.execute("SELECT count(*) FROM v_aud_cadena_rota;").fetchone()[0] != 0:
-                raise AssertionError("v_aud_cadena_rota rota tras pruebas CA-13")
+                raise AssertionError("v_aud_cadena_rota rota tras pruebas de bloqueos judiciales/UAFE")
         finally:
             cn.close()
-    return "11 escenarios CA-13 verificados + PLAZO_VIGENCIA_INMOVILIZACION_UAFE = 8 DIAS + cadena integra"
+    return "11 escenarios de bloqueo judicial/UAFE verificados + PLAZO_VIGENCIA_INMOVILIZACION_UAFE = 8 DIAS + cadena integra"
 
 
 def main(argv: list[str] | None = None) -> int:
     dir_modelo = pathlib.Path(__file__).resolve().parent.parent
     repo_raiz = dir_modelo.parent.parent
-    parser = argparse.ArgumentParser(description="Verificacion integral de paridad y CA-13 (SCRUM-82).")
+    parser = argparse.ArgumentParser(description="Verificacion integral de paridad del esquema SQLite y bloqueos judiciales/UAFE.")
     parser.add_argument(
         "--dir-planificacion",
         type=pathlib.Path,
@@ -356,8 +383,14 @@ def main(argv: list[str] | None = None) -> int:
         f"{info_bd['bitacora']} bitacora, {info_bd['filas_totales']} filas totales"
     )
 
-    res_xlsx = verificar_paridad_xlsx(dir_modelo.parent / "diccionario-datos-caja-ahorro.xlsx", info_bd)
-    print(f"[PASS] Paridad SQLite <-> .xlsx: {res_xlsx}")
+    ruta_tablas_json = repo_raiz / "tools" / "generador-esquema" / "definiciones" / "tablas_base.json"
+    res_json = verificar_paridad_definiciones_json(ruta_tablas_json, info_bd)
+    print(f"[PASS] Paridad SQLite <-> tablas_base.json: {res_json}")
+
+    ruta_xlsx = dir_modelo.parent / "diccionario-datos-caja-ahorro.xlsx"
+    if ruta_xlsx.exists():
+        res_xlsx = verificar_paridad_xlsx(ruta_xlsx, info_bd)
+        print(f"[PASS] Paridad SQLite <-> .xlsx: {res_xlsx}")
 
     ruta_drawio = args.dir_planificacion / "01_diagramas" / "D_persistencia" / "modelo-bd-caja-ahorro.drawio"
     if ruta_drawio.exists():
@@ -373,8 +406,8 @@ def main(argv: list[str] | None = None) -> int:
     res_docs = verificar_paridad_documentacion(repo_raiz, dir_modelo, info_bd)
     print(f"[PASS] Paridad SQLite <-> documentacion del repo: {res_docs}")
 
-    res_ca13 = verificar_ca13_orden_juez_uafe(dir_modelo / "caja-inicial.db")
-    print(f"[PASS] CA-13 (orden juez/UAFE en aho_bloqueo_ahorro): {res_ca13}")
+    res_bloqueos = verificar_ca13_orden_juez_uafe(dir_modelo / "caja-inicial.db")
+    print(f"[PASS] Bloqueos judiciales y UAFE (aho_bloqueo_ahorro): {res_bloqueos}")
     return 0
 
 

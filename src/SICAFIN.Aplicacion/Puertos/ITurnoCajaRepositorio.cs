@@ -1,8 +1,8 @@
-﻿using SICAFIN.Dominio.CajaYTesoreria;
+﻿using SICAFIN.Dominio.CajaOperativa;
 
-namespace SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
+namespace SICAFIN.Aplicacion.Puertos.CajaOperativa;
 
-/// <summary>Persiste un turno de caja en la unidad de trabajo del comando de apertura (SCRUM-45).</summary>
+/// <summary>Persiste un turno de caja en la unidad de trabajo del comando de apertura.</summary>
 public interface ITurnoCajaRepositorio
 {
     /// <summary>Consulta los turnos abiertos de la caja y del cajero en la misma transacción de apertura.</summary>
@@ -19,7 +19,7 @@ public interface ITurnoCajaRepositorio
     Task<TurnoCaja?> ObtenerTurnoAbiertoPorCajero(
         ITransaccionUnidadDeTrabajo transaccion, Guid cajeroId, CancellationToken ct = default);
 
-    /// <summary>Obtiene el turno actualmente abierto para la caja indicada, o <c>null</c> si no existe (<c>CU-D2.3</c>).</summary>
+    /// <summary>Obtiene el turno actualmente abierto para la caja indicada, o <c>null</c> si no existe.</summary>
     Task<TurnoCaja?> ObtenerTurnoAbiertoPorCaja(
         ITransaccionUnidadDeTrabajo transaccion, Guid cajaId, CancellationToken ct = default);
 

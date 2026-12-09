@@ -2,15 +2,17 @@
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Supervision;
-using SICAFIN.Dominio.CajaYTesoreria;
+using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Credito;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Supervision;
 
 /// <summary>
-/// Repositorio SQL directo con Dapper para compensación de reversos (<c>SCRUM-153</c>),
-/// reverso de transacciones (<c>SCRUM-51</c>) y anulación de desembolso (<c>SCRUM-152</c>).
+/// Repositorio SQL directo con Dapper para compensación de reversos,
+/// reverso de transacciones y anulación de desembolso.
 /// </summary>
 public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
 {
@@ -246,15 +248,25 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
                    m.cuenta_ahorro_id AS CuentaAhorroId,
                    c.estado AS EstadoCuenta,
                    c.saldo_contable AS SaldoContableCuentaCentavos,
-                   c.saldo_bloqueado AS SaldoBloqueadoCuentaCentavos,
+                   MAX(
+                       c.saldo_bloqueado,
+                       COALESCE((
+                           SELECT SUM(b.valor)
+                           FROM aho_bloqueo_ahorro b
+                           WHERE b.cuenta_ahorro_id = c.cuenta_ahorro_id
+                             AND b.estado = 'VIGENTE'
+                       ), 0)
+                   ) AS SaldoBloqueadoCuentaCentavos,
                    m.componente_id AS ComponenteId,
                    m.naturaleza AS Naturaleza,
                    m.valor AS ValorCentavos,
                    m.saldo_resultante AS SaldoResultanteOriginalCentavos,
                    m.fecha_valor AS FechaValor,
-                   m.secuencia_movimiento AS SecuenciaMovimiento
+                   m.secuencia_movimiento AS SecuenciaMovimiento,
+                   comp.saldo_minimo AS SaldoMinimoComponenteCentavos
             FROM aho_movimiento_ahorro m
             JOIN aho_cuenta_ahorro c ON c.cuenta_ahorro_id = m.cuenta_ahorro_id
+            JOIN aho_componente_ahorro comp ON comp.componente_id = m.componente_id
             WHERE m.transaccion_id = @transaccionOriginalId
             ORDER BY m.secuencia_movimiento ASC, m.movimiento_id ASC;
             """;
@@ -276,7 +288,8 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
                 f.ValorCentavos,
                 f.SaldoResultanteOriginalCentavos,
                 f.FechaValor,
-                f.SecuenciaMovimiento)),
+                f.SecuenciaMovimiento,
+                f.SaldoMinimoComponenteCentavos)),
         ];
     }
 
@@ -577,12 +590,55 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<bool> ExisteOperacionPosteriorVigenteEnCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        Guid pagoId,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT CASE WHEN EXISTS (
+                SELECT 1
+                FROM cre_pago_credito p2
+                JOIN tes_transaccion t2 ON t2.transaccion_id = p2.transaccion_id
+                JOIN tes_transaccion t1 ON t1.transaccion_id = @transaccionOriginalId
+                WHERE p2.credito_id = @creditoId
+                  AND p2.pago_id <> @pagoId
+                  AND t2.estado = 'V'
+                  AND (t2.fecha_hora_real > t1.fecha_hora_real
+                       OR (t2.fecha_hora_real = t1.fecha_hora_real AND p2.pago_id > @pagoId))
+            ) OR EXISTS (
+                SELECT 1
+                FROM cre_cancelacion_anticipada ca
+                JOIN tes_transaccion t1 ON t1.transaccion_id = @transaccionOriginalId
+                WHERE ca.credito_id = @creditoId
+                  AND ca.fecha >= t1.fecha_contable
+            ) OR EXISTS (
+                SELECT 1
+                FROM cre_credito_alivio al
+                WHERE al.credito_id = @creditoId
+            ) THEN 1 ELSE 0 END;
+            """;
+
+        return await tx.Conexion.ExecuteScalarAsync<long>(
+            new CommandDefinition(
+                sql,
+                new { creditoId, pagoId, transaccionOriginalId },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false) != 0;
+    }
+
+    /// <inheritdoc />
     public async Task ActualizarCreditoTrasReversoPago(
         ITransaccionUnidadDeTrabajo tx,
         Guid creditoId,
         long saldoCapitalCentavos,
         string estado,
         DateOnly? fechaOperativa = null,
+        long interesRevertidoCentavos = 0L,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(tx);
@@ -592,6 +648,7 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
             const string sqlBasico = """
                 UPDATE cre_credito
                 SET saldo_capital = @saldoCapitalCentavos,
+                    interes_devengado = interes_devengado + @interesRevertidoCentavos,
                     estado = @estado
                 WHERE credito_id = @creditoId;
                 """;
@@ -599,7 +656,7 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
             await tx.Conexion.ExecuteAsync(
                 new CommandDefinition(
                     sqlBasico,
-                    new { creditoId, saldoCapitalCentavos, estado },
+                    new { creditoId, saldoCapitalCentavos, interesRevertidoCentavos, estado },
                     tx.Transaccion,
                     cancellationToken: ct)).ConfigureAwait(false);
             return;
@@ -608,6 +665,7 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
         const string sqlConCartera = """
             UPDATE cre_credito
             SET saldo_capital = @saldoCapitalCentavos,
+                interes_devengado = interes_devengado + @interesRevertidoCentavos,
                 estado = @estado,
                 capital_vencido = COALESCE((
                     SELECT SUM(capital - capital_pagado)
@@ -643,6 +701,7 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
                 {
                     creditoId,
                     saldoCapitalCentavos,
+                    interesRevertidoCentavos,
                     estado,
                     fechaOperativa = fechaOperativa.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 },
@@ -1155,6 +1214,7 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
         public long SaldoResultanteOriginalCentavos { get; init; }
         public DateOnly FechaValor { get; init; }
         public long SecuenciaMovimiento { get; init; }
+        public long SaldoMinimoComponenteCentavos { get; init; }
     }
 
     private sealed class FilaPagoCredito

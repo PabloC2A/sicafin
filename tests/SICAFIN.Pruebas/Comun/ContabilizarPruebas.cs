@@ -6,14 +6,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.Gobierno;
+using SICAFIN.Dominio.Socios;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
-using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
-using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
-using SICAFIN.Pruebas.Comun;
+using SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
+using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 using SICAFIN.Servicio.Modulos.Comun;
 using SICAFIN.Servicio.Sesion;
 
@@ -1122,7 +1125,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 return Task.FromResult(Resultado.Exito());
             }
 
-            // 1) FechaContable distinta de reg_fecha_operativa (ADR-036).
+            // 1) FechaContable distinta de reg_fecha_operativa.
             var fechaDistinta = await servicio.Ejecutar(
                 new ComandoContabilizacion(
                     Guid.CreateVersion7(),

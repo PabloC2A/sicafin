@@ -1,10 +1,10 @@
-﻿using SICAFIN.Dominio.CajaYTesoreria;
+﻿using SICAFIN.Dominio.CajaOperativa;
 
-namespace SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
+namespace SICAFIN.Aplicacion.Puertos.CajaOperativa;
 
 /// <summary>
 /// Puerto de persistencia para el catálogo configurable de tipos de transacción
-/// (<c>tes_tipo_transaccion</c>; <c>SCRUM-35</c>, <c>ADR-035</c>).
+/// (<c>tes_tipo_transaccion</c>).
 /// </summary>
 public interface ITipoTransaccionRepositorio
 {

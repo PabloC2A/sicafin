@@ -1,5 +1,7 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.OriginacionDeCredito;
+
+using SICAFIN.Dominio.Productos;
+
 
 namespace SICAFIN.Dominio.Credito;
 
@@ -18,14 +20,14 @@ public enum RecomendacionAnalisisCredito
 
 /// <summary>
 /// Resultado de consulta externa de buró ingresado manualmente por el oficial con consentimiento
-/// previo del socio (<c>cre_consulta_buro</c>; <c>SCRUM-69 / CU-D5.3</c>, <c>CA-3</c>).
+/// previo del socio (<c>cre_consulta_buro</c>).
 /// </summary>
 public sealed class ConsultaBuroManual
 {
     /// <summary>Longitud máxima del nombre del buró en <c>cre_consulta_buro.buro</c>.</summary>
     public const int LongitudMaximaBuro = 200;
 
-    private const long MontoMaximoCentavos = 999_999_999_999_999L;
+    private const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
     private ConsultaBuroManual(
         Guid consultaBuroId,
@@ -175,7 +177,7 @@ public sealed class ConsultaBuroManual
 
 /// <summary>
 /// Análisis de capacidad de pago y evaluación 5C de una solicitud de crédito (<c>cre_analisis_credito</c>;
-/// <c>SCRUM-69 / CU-D5.3</c>). No emplea el género como criterio de evaluación (<c>DEC-61</c>,
+/// ). No emplea el género como criterio de evaluación (
 /// JPRFM-2026-008-F Art. 4).
 /// </summary>
 public sealed class AnalisisCredito
@@ -189,8 +191,8 @@ public sealed class AnalisisCredito
     /// <summary>Base de días por año por defecto (360) cuando no existe parámetro vigente.</summary>
     public const int BaseDiasAnioDefecto = 360;
 
-    private const long MontoMaximoCentavos = 999_999_999_999_999L;
-    private const long RatioMaximoMillonesimas = 999_999_999L;
+    private const long MontoMaximoCentavos = Dinero.MaximoCentavos;
+    private const long RatioMaximoMillonesimas = Tasa.MaximoMillonesimas;
     private const decimal UmbralPromedio5CNegar = 50m;
     private const decimal UmbralPromedio5CAprobar = 75m;
 
@@ -282,13 +284,13 @@ public sealed class AnalisisCredito
     /// <summary>Identificador del usuario oficial de crédito que ejecutó el análisis.</summary>
     public Guid AnalistaId { get; }
 
-    /// <summary>Indica si el socio está vinculado a dignatarios o empleados vigentes de la caja (<c>CA-2</c>).</summary>
+    /// <summary>Indica si el socio está vinculado a dignatarios o empleados vigentes de la caja.</summary>
     public bool SocioVinculado { get; }
 
-    /// <summary>Indica si la resolución exige el nivel de aprobación de operaciones con vinculados (<c>CA-2</c>).</summary>
+    /// <summary>Indica si la resolución exige el nivel de aprobación de operaciones con vinculados.</summary>
     public bool RequiereAprobacionVinculados => SocioVinculado;
 
-    /// <summary>Resultado de buró ingresado manualmente por el oficial cuando aplica (<c>CA-3</c>).</summary>
+    /// <summary>Resultado de buró ingresado manualmente por el oficial cuando aplica.</summary>
     public ConsultaBuroManual? ConsultaBuro { get; }
 
     /// <summary>

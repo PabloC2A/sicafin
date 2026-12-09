@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos;
 
 /// <summary>
 /// Puerto de bitácora encadenada SHA-256, registro de acceso a datos personales y sellado diario
-/// (U-01 CA-3, LOPDP).
+/// (LOPDP).
 /// </summary>
 public interface IBitacora
 {

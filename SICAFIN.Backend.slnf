@@ -1,0 +1,14 @@
+{
+  "solution": {
+    "path": "SICAFIN.slnx",
+    "projects": [
+      "src\\SICAFIN.Aplicacion\\SICAFIN.Aplicacion.csproj",
+      "src\\SICAFIN.Contratos\\SICAFIN.Contratos.csproj",
+      "src\\SICAFIN.Dominio\\SICAFIN.Dominio.csproj",
+      "src\\SICAFIN.Infraestructura.Datos\\SICAFIN.Infraestructura.Datos.csproj",
+      "src\\SICAFIN.Infraestructura.Operacion\\SICAFIN.Infraestructura.Operacion.csproj",
+      "src\\SICAFIN.Infraestructura.Reportes\\SICAFIN.Infraestructura.Reportes.csproj",
+      "src\\SICAFIN.Servicio\\SICAFIN.Servicio.csproj"
+    ]
+  }
+}

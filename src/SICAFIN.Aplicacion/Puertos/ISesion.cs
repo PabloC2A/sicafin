@@ -2,7 +2,7 @@
 
 /// <summary>
 /// Sesión autenticada del operador que invoca el servicio y conmutación controlada hacia la sesión
-/// técnica interna <c>sistema</c> (U-01 CA-6, ADR-032).
+/// técnica interna <c>sistema</c>.
 /// </summary>
 public interface ISesion
 {
@@ -27,8 +27,8 @@ public interface ISesion
     /// <summary>
     /// Conmuta <c>ctx_sesion()</c> a la sesión técnica interna de <c>sistema</c> y restablece
     /// incondicionalmente la sesión previa al salir del bloque (<c>Dispose</c>).
-    /// Permanecen en <see cref="ISesion"/> por especificación explícita de <c>U-01</c> para que
-    /// los servicios de aplicación (por ejemplo <c>SCRUM-83</c>) ejecuten asientos automáticos
+    /// Permanecen en <see cref="ISesion"/> por especificación explícita de para que
+    /// los servicios de aplicación (por ejemplo) ejecuten asientos automáticos
     /// internos mientras <c>ValidadorSesion</c> bloquea su uso por red.
     /// </summary>
     IDisposable AmbitoSistema();

@@ -213,6 +213,7 @@ public sealed partial class FabricaConexiones
             }
 
             EliminarIntencionRotacion(_opciones.RutaBase);
+            IntentarEliminarArchivo(rutaBak);
             return new OpcionesConexion
             {
                 RutaBase = _opciones.RutaBase,

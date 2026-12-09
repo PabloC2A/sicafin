@@ -1,11 +1,12 @@
 ﻿using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.RiesgoCrediticio;
 
 namespace SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 
 /// <summary>
 /// Puerto de persistencia y consulta de cartera para revisión independiente
 /// (<c>cre_revision_cartera</c>, <c>cre_revision_expediente</c> y fuentes crediticias;
-/// <c>SCRUM-121 / CU-D14.3</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface IRevisionCarteraRepositorio
 {

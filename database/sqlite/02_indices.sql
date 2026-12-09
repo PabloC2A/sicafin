@@ -340,6 +340,7 @@ CREATE INDEX ix_reg_parametro_normativo__codigo_vigente_desde ON reg_parametro_n
 CREATE INDEX ix_reg_evaluacion_cumplimiento__regla_id_fecha_corte ON reg_evaluacion_cumplimiento (regla_id, fecha_corte);
 CREATE INDEX ix_pla_consulta_lista__persona_id_fecha_consulta ON pla_consulta_lista (persona_id, fecha_consulta);
 CREATE INDEX ix_con_asiento_contable__periodo_contable_id_estado ON con_asiento_contable (periodo_contable_id, estado);
+CREATE INDEX ix_con_asiento_contable__estado_fecha ON con_asiento_contable (estado, fecha);
 CREATE INDEX ix_cre_calificacion_activo__fecha_corte_tipo_activo ON cre_calificacion_activo (fecha_corte, tipo_activo);
 CREATE INDEX ix_reg_grupo_caja__regimen_prevencion ON reg_grupo_caja (regimen_prevencion);
 CREATE INDEX ix_tes_inversion__cuenta_contable_id ON tes_inversion (cuenta_contable_id);

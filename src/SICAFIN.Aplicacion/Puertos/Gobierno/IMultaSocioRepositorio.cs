@@ -1,10 +1,10 @@
-﻿using SICAFIN.Dominio.PersonasSociosYOrganos;
+﻿using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.Puertos.Gobierno;
 
 /// <summary>
 /// Puerto de persistencia transaccional para imposición y consulta de multas estatutarias a socios
-/// (<c>per_cargo_socio</c>, <c>per_concepto_cargo</c>; <c>SCRUM-108 / CU-D4.4</c>, <c>ADR-035</c>).
+/// (<c>per_cargo_socio</c>, <c>per_concepto_cargo</c>).
 /// </summary>
 public interface IMultaSocioRepositorio
 {

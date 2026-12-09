@@ -1,10 +1,10 @@
 ﻿using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>
 /// Estado actual de saldo y créditos en la ventana vigente consultado desde <c>v_pla_tope_resu</c>
-/// (<c>SCRUM-85</c> CA-4).
+///
 /// </summary>
 public sealed record TopeResuCuentaDatos(
     Guid CuentaAhorroId,
@@ -14,7 +14,7 @@ public sealed record TopeResuCuentaDatos(
 
 /// <summary>
 /// Datos necesarios para registrar una alerta PLA en <c>pla_alerta_lavado</c> en estado
-/// <c>PENDIENTE</c> tras un rechazo por límite normativo (<c>SCRUM-85</c> CA-5).
+/// <c>PENDIENTE</c> tras un rechazo por límite normativo.
 /// </summary>
 public sealed record AlertaLavadoRegistro(
     Guid AlertaLavadoId,
@@ -27,7 +27,7 @@ public sealed record AlertaLavadoRegistro(
 
 /// <summary>
 /// Puerto de persistencia de soporte para verificación de límites normativos y registro de alertas
-/// por rechazo de tope RESU dentro de transacciones <c>BEGIN IMMEDIATE</c> (<c>ADR-034</c>, <c>ADR-035</c>).
+/// por rechazo de tope RESU dentro de transacciones <c>BEGIN IMMEDIATE</c>.
 /// </summary>
 public interface ILimitesNormativosRepositorio
 {

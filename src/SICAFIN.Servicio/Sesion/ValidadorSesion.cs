@@ -6,18 +6,22 @@ using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
-using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Conexion;
-using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 
 namespace SICAFIN.Servicio.Sesion;
 
-/// <summary>Parámetros de seguridad configurables de sesión (ADR-032, U-01 CA-6).</summary>
+/// <summary>Parámetros de seguridad configurables de sesión.</summary>
 public sealed class OpcionesSeguridad
 {
     /// <summary>Tiempo de inactividad deslizante en minutos (30 por defecto).</summary>
     [Range(1, 480)]
     public int MinutosInactividad { get; init; } = 30;
+
+    /// <summary>Duración absoluta máxima de una sesión en minutos (8 horas por defecto, ASVS 7.3.2).</summary>
+    [Range(30, 1440)]
+    public int MinutosExpiracionAbsoluta { get; init; } = 480;
 
     /// <summary>Número máximo de intentos fallidos antes de bloquear (5 por defecto).</summary>
     [Range(1, 20)]
@@ -52,7 +56,7 @@ public sealed record ResultadoValidacionSesion(
 /// <summary>
 /// Interceptor gRPC que valida el encabezado <c>sicafin-sesion</c> contra
 /// <c>aud_sesion_usuario.huella_token</c>, rechaza la sesión técnica de <c>sistema</c> por red y
-/// propaga la sesión validada en <see cref="SesionActual"/> (U-01 CA-6, ADR-032).
+/// propaga la sesión validada en <see cref="SesionActual"/>.
 /// </summary>
 public sealed partial class ValidadorSesion : Interceptor
 {
@@ -106,7 +110,7 @@ public sealed partial class ValidadorSesion : Interceptor
     /// <summary>Cantidad de sesiones rastreadas en memoria (diagnóstico y pruebas).</summary>
     internal int CantidadSesionesRastreadas => _ultimaActividad.Count;
 
-    /// <summary>Registra la actividad inicial o reciente de una sesión humana abierta (SCRUM-31 CA-3).</summary>
+    /// <summary>Registra la actividad inicial o reciente de una sesión humana abierta.</summary>
     public void RegistrarActividad(Guid sesionId)
     {
         if (sesionId == Guid.Empty || sesionId == SesionActual.SesionTecnicaSistemaId)

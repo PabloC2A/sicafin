@@ -3,7 +3,9 @@ using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
@@ -11,7 +13,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 /// <summary>
 /// Repositorio SQL directo con Dapper para bloqueos y retenciones sobre cuentas de ahorro
 /// (<c>aho_bloqueo_ahorro</c>, <c>aho_cuenta_ahorro</c>, <c>v_aho_saldo_disponible</c>;
-/// <c>SCRUM-144 / CU-D3.8</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
 {
@@ -68,16 +70,6 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
         FROM tes_tipo_transaccion
         WHERE codigo = @codigo
         LIMIT 1;
-        """;
-
-    private const string SqlListarFeriadosVigentes = """
-        SELECT fecha
-        FROM reg_feriado
-        WHERE fecha >= @desde
-          AND fecha <= @hasta
-          AND vigente_desde <= fecha
-          AND (vigente_hasta IS NULL OR vigente_hasta >= fecha)
-        ORDER BY fecha ASC;
         """;
 
     private const string SqlPoliticaRetencionExiste = """
@@ -249,10 +241,10 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
     {
         ArgumentNullException.ThrowIfNull(transaccion);
 
-        var filas = await ConsultaSql.ConsultarEnTransaccion<DateOnly>(
+        var filas = await ConsultorFeriadosSql.ListarVigentesEnTransaccion(
             transaccion,
-            SqlListarFeriadosVigentes,
-            new { desde, hasta },
+            desde,
+            hasta,
             ct).ConfigureAwait(false);
 
         return filas.ToHashSet();

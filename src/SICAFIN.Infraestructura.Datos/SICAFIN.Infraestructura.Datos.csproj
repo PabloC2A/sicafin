@@ -7,6 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Include="../../database/sqlite/06_consultas_reportes_basicos.sql"
+             Link="06_consultas_reportes_basicos.sql"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="Errores/catalogo_errores.json" LogicalName="catalogo_errores.json" />
   </ItemGroup>
 

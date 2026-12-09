@@ -5,7 +5,7 @@ namespace SICAFIN.Dominio.Comun;
 
 /// <summary>
 /// Tasa o porcentaje exacto almacenado en millonésimas enteras (<see cref="long"/>), por ejemplo
-/// <c>50_000</c> representa <c>0.05</c> (<c>5 %</c>) (U-01 CA-2).
+/// <c>50_000</c> representa <c>0.05</c> (<c>5 %</c>).
 /// </summary>
 public readonly record struct Tasa : IComparable<Tasa>
 {

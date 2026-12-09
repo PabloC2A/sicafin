@@ -1,11 +1,14 @@
-﻿using SICAFIN.Dominio.ContabilidadYNomina;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
+﻿using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.Identidad;
+
+using SICAFIN.Dominio.Nomina;
+
 
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 
 /// <summary>
 /// Puerto transaccional de persistencia del agregado <see cref="RolPagos"/> y sus insumos
-/// (<c>con_rol_pagos</c>, <c>con_rol_pagos_detalle</c>, <c>con_concepto_nomina</c>; <c>SCRUM-127</c>, <c>ADR-035</c>).
+/// (<c>con_rol_pagos</c>, <c>con_rol_pagos_detalle</c>, <c>con_concepto_nomina</c>).
 /// </summary>
 public interface IRolPagosRepositorio
 {

@@ -6,7 +6,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 namespace SICAFIN.Infraestructura.Datos.Repositorios.OperacionTecnica;
 
 /// <summary>
-/// Repositorio SQLite/Dapper del módulo D16 Operación técnica (<c>SCRUM-140 / CU-D16.2</c>).
+/// Repositorio SQLite/Dapper del módulo Operación técnica.
 /// </summary>
 public sealed class OperacionTecnicaRepositorio : IOperacionTecnicaRepositorio
 {

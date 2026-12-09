@@ -4,16 +4,23 @@ package sicafin.comun.v1;
 
 option csharp_namespace = "SICAFIN.Contratos.Comun";
 
-// Identificador único de comando de escritura (UUIDv7 en minúsculas) para idempotencia (U-01 CA-5).
+// Identificador único de comando de escritura (UUIDv7 en minúsculas) para idempotencia.
 message ComandoId {
   string valor = 1;
 }
 
-// Clasificación del rechazo devuelto al cliente de escritorio (U-01 CA-1).
+// Clasificación del rechazo devuelto al cliente de escritorio.
 enum TipoError {
   TIPO_ERROR_NO_ESPECIFICADO = 0;
   TIPO_ERROR_FUNCIONAL = 1;
   TIPO_ERROR_TECNICO = 2;
+}
+
+// Detalle de error asociado a un campo específico de un formulario.
+message ErrorCampo {
+  string campo = 1;
+  string codigo = 2;
+  string mensaje = 3;
 }
 
 // Error estructurado con código estable y mensaje redactado en español de Ecuador.
@@ -21,6 +28,23 @@ message Error {
   string codigo = 1;
   string mensaje = 2;
   TipoError tipo = 3;
+  repeated ErrorCampo detalles = 4;
+}
+
+// Parámetros estándar de paginación y ordenamiento para consultas de listado.
+message SolicitudPaginada {
+  int32 pagina = 1;
+  int32 tamano_pagina = 2;
+  string ordenar_por = 3;
+  bool descendente = 4;
+}
+
+// Metadatos estándar de paginación devueltos por consultas de listado.
+message MetadatosPaginacion {
+  int32 pagina = 1;
+  int32 tamano_pagina = 2;
+  int32 total_registros = 3;
+  bool hay_mas = 4;
 }
 
 // Monto monetario exacto expresado en centavos enteros (long, nunca punto flotante).
@@ -34,12 +58,25 @@ message Tasa {
 }
 
 // Descriptor del encabezado gRPC obligatorio para llamadas autenticadas (sicafin-sesion).
+// Obsoleto: los clientes envían directamente el metadato HTTP/2 "sicafin-sesion".
 message EncabezadoSesion {
+  option deprecated = true;
   string nombre = 1;
   string token = 2;
 }
 
-// Consulta del resultado de un comando previo ante incertidumbre de red (U-01 CA-13).
+// Fragmento reutilizable de transferencia binaria por server-streaming en bloques de 64 KB.
+message FragmentoArchivoBinario {
+  string nombre_archivo = 1;
+  string tipo_contenido = 2;
+  string huella_sha256 = 3;
+  int32 indice = 4;
+  bool es_ultimo = 5;
+  bytes datos = 6;
+  Error error = 7;
+}
+
+// Consulta del resultado de un comando previo ante incertidumbre de red.
 message ConsultaEstadoComandoSolicitud {
   ComandoId comando_id = 1;
 }
@@ -55,7 +92,32 @@ message ConsultaEstadoComandoRespuesta {
   Error error = 7;
 }
 
-// Contrato común del núcleo compartido (U-01 CA-7, CA-13).
+// Verificación de salud del servicio sin requerir sesión autenticada.
+message VerificarSaludSolicitud {}
+
+message VerificarSaludRespuesta {
+  bool saludable = 1;
+  string estado = 2;
+  string hora_servidor_utc = 3;
+  string fecha_operativa = 4;
+}
+
+// Contexto compuesto de la sesión activa (identidad, roles, permisos y fecha operativa).
+message ObtenerContextoSesionSolicitud {}
+
+message ObtenerContextoSesionRespuesta {
+  bool exito = 1;
+  string usuario_id = 2;
+  string nombre_usuario = 3;
+  repeated string roles = 4;
+  repeated string permisos = 5;
+  string fecha_operativa = 6;
+  Error error = 7;
+}
+
+// Contrato común del núcleo compartido.
 service ServicioComun {
   rpc ConsultarEstadoComando (ConsultaEstadoComandoSolicitud) returns (ConsultaEstadoComandoRespuesta);
+  rpc VerificarSalud (VerificarSaludSolicitud) returns (VerificarSaludRespuesta);
+  rpc ObtenerContextoSesion (ObtenerContextoSesionSolicitud) returns (ObtenerContextoSesionRespuesta);
 }

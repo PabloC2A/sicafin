@@ -1,12 +1,14 @@
 ﻿using System.Data;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+using SICAFIN.Aplicacion.Puertos.Regulacion;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.RegulacionYLimites;
+using SICAFIN.Dominio.Regulacion;
+
 
 namespace SICAFIN.Aplicacion.Comun;
 
-/// <summary>Solicitud de evaluación de límites prudenciales vigentes (<c>SD-C3</c>, <c>SCRUM-85</c>).</summary>
+/// <summary>Solicitud de evaluación de límites prudenciales vigentes.</summary>
 public sealed record VerificarLimitesPrudencialesComando(
     Dinero? ActivosProyectados = null,
     Dinero? AhorroSocioProyectado = null,
@@ -19,7 +21,7 @@ public sealed record VerificarLimitesPrudencialesComando(
     int? SociosConSaldoActuales = null,
     Dinero? TotalDepositosActuales = null);
 
-/// <summary>Solicitud de verificación del tope RESU sobre una cuenta de ahorro (<c>SD-C3</c>, <c>SCRUM-85</c>).</summary>
+/// <summary>Solicitud de verificación del tope RESU sobre una cuenta de ahorro.</summary>
 public sealed record VerificarTopeResuComando(
     Guid CuentaAhorroId,
     Dinero MontoCreditoOperacion,
@@ -28,7 +30,7 @@ public sealed record VerificarTopeResuComando(
 
 /// <summary>
 /// Resultado de evaluar el tope RESU dentro de una transacción <c>BEGIN IMMEDIATE</c> activa
-/// sin cerrarla, para composición con comandos financieros (<c>SD-C3</c>, <c>SCRUM-85</c>).
+/// sin cerrarla, para composición con comandos financieros.
 /// </summary>
 public sealed record EvaluacionTopeResuEnTransaccion(
     EvaluacionLimite Evaluacion,
@@ -42,7 +44,7 @@ public sealed record ResultadoVerificacionTopeResu(
     Guid? AlertaLavadoId = null);
 
 /// <summary>
-/// Secuencia común <c>SD-C3 Verificar límites normativos</c> (<c>SCRUM-85</c>): consulta parámetros
+/// Secuencia común Verificar límites normativos: consulta parámetros
 /// vigentes desde <c>reg_parametro_normativo</c> dentro de <c>BEGIN IMMEDIATE</c>, delega la
 /// decisión al dominio (<see cref="ValidadorLimites"/>) y registra secuencialmente las alertas PLA
 /// tras un rechazo por tope RESU. Expone operaciones componibles sobre una transacción activa
@@ -97,8 +99,8 @@ public sealed class VerificarLimites(
     }
 
     /// <summary>
-    /// Evalúa el límite <c>PCT_AHO_SOCIO</c> y el régimen de arranque <c>LIM5_*</c> (<c>DEC-72</c>)
-    /// dentro de la transacción <c>BEGIN IMMEDIATE</c> activa para un depósito de ahorro (<c>SCRUM-46</c>).
+    /// Evalúa el límite <c>PCT_AHO_SOCIO</c> y el régimen de arranque <c>LIM5_*</c>
+    /// dentro de la transacción <c>BEGIN IMMEDIATE</c> activa para un depósito de ahorro.
     /// </summary>
     public async Task<Resultado<EvaluacionDepositoLimite>> VerificarDepositoEnTransaccion(
         ITransaccionUnidadDeTrabajo tx,
@@ -289,7 +291,7 @@ public sealed class VerificarLimites(
     /// <summary>
     /// Verifica el tope RESU de una cuenta dentro de <c>BEGIN IMMEDIATE</c>. Si la operación alcanza
     /// el umbral, revierte la transacción de verificación y registra secuencialmente la alerta PLA
-    /// en estado <c>PENDIENTE</c> (<c>NUCLEO_FINANCIERO.md</c> §4, <c>SCRUM-85</c> CA-4, CA-5).
+    /// en estado <c>PENDIENTE</c> (<c>NUCLEO_FINANCIERO.md</c> §4).
     /// </summary>
     public async Task<Resultado<ResultadoVerificacionTopeResu>> VerificarTopeResu(
         VerificarTopeResuComando comando,
@@ -651,7 +653,7 @@ public sealed class VerificarLimites(
             ? vigente
             : Error.Funcional(
                 CodigosError.Reg013,
-                "No existe una fecha operativa abierta o en cierre para verificar límites normativos (ADR-036).");
+                "No existe una fecha operativa abierta o en cierre para verificar límites normativos.");
     }
 
     private async Task<Resultado<Tasa?>> ObtenerTasaPorCodigo(string codigo, DateOnly fecha, CancellationToken ct)

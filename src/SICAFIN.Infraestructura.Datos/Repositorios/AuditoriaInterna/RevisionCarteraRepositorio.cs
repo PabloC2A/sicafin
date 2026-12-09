@@ -1,14 +1,16 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
-using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.RiesgoCrediticio;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.AuditoriaInterna;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para revisión independiente de cartera
-/// (<c>cre_revision_cartera</c> y <c>cre_revision_expediente</c>; <c>SCRUM-121 / CU-D14.3</c>, <c>ADR-035</c>).
+/// (<c>cre_revision_cartera</c> y <c>cre_revision_expediente</c>).
 /// </summary>
 public sealed class RevisionCarteraRepositorio : IRevisionCarteraRepositorio
 {

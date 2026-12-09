@@ -1,10 +1,10 @@
-﻿using SICAFIN.Dominio.CajaYTesoreria;
+﻿using SICAFIN.Dominio.CajaOperativa;
 
-namespace SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
+namespace SICAFIN.Aplicacion.Puertos.CajaOperativa;
 
 /// <summary>
 /// Puerto de persistencia para las cajas y fondos operativos (<c>tes_caja</c>;
-/// <c>SCRUM-35</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface ICajaRepositorio
 {

@@ -1,0 +1,17 @@
+﻿using SICAFIN.Dominio.Regulacion;
+
+namespace SICAFIN.Aplicacion.Puertos.Regulacion;
+
+/// <summary>Puerto de persistencia para <see cref="ConflictoNormativo"/> (<c>reg_conflicto_normativo</c>).</summary>
+public interface IConflictoNormativoRepositorio
+{
+    Task<IReadOnlyList<ConflictoNormativo>> ListarPorNorma(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid? normaId,
+        CancellationToken ct = default);
+
+    Task Insertar(
+        ITransaccionUnidadDeTrabajo tx,
+        ConflictoNormativo conflicto,
+        CancellationToken ct = default);
+}
