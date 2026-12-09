@@ -22,7 +22,7 @@ env:
   AVALONIA_TELEMETRY_OPTOUT: "1"
 
 jobs:
-  # Protección de database/** (U-00 CA-6). Complementa, sin reemplazar:
+  # Protección de rutas de datos protegidas (U-00 CA-6). Complementa, sin reemplazar:
   # 1. la protección de master en GitHub (solo PR, sin force push, este check obligatorio);
   # 2. .github/CODEOWNERS, que exige la aprobación de @PabloC2A;
   # 3. las reglas Edit(**/database/**) de los agentes.
@@ -37,23 +37,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Verificar cambios en database/**
+      - name: Verificar cambios en rutas de datos protegidas
         shell: pwsh
         env:
           ETIQUETAS: ${{ toJson(github.event.pull_request.labels.*.name) }}
         run: |
           $ErrorActionPreference = 'Stop'
           if ("${{ github.event_name }}" -eq "pull_request") {
-            $cambios = git diff --name-only "origin/${{ github.base_ref }}...HEAD" | Where-Object { $_ -match '^database/' }
+            $archivos = git diff --no-renames --name-only "origin/${{ github.base_ref }}...HEAD"
           } else {
             $base = if (git rev-parse --verify --quiet HEAD~1) { "HEAD~1" } else { "HEAD" }
-            $cambios = git diff --name-only $base HEAD | Where-Object { $_ -match '^database/' }
+            $archivos = git diff --no-renames --name-only $base HEAD
           }
-          if (-not $cambios) { Write-Host "Sin modificaciones en database/**."; exit 0 }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $cambios = @($archivos | Where-Object { $_ -match '^"?(?:database|sqlite|tools/generador-esquema)/' })
+          if (-not $cambios) { Write-Host "Sin modificaciones en rutas de datos protegidas."; exit 0 }
 
           if ("${{ github.event_name }}" -ne "pull_request") {
             # push o ejecución manual sobre master: el cambio ya llegó por un PR revisado.
-            Write-Host "Cambios en database/ ya integrados en ${{ github.ref_name }}:"
+            Write-Host "Cambios en rutas protegidas ya integrados en ${{ github.ref_name }}:"
             $cambios | ForEach-Object { Write-Host "  $_" }
             exit 0
           }
@@ -61,10 +63,10 @@ jobs:
           $etiquetas = if ($env:ETIQUETAS -and $env:ETIQUETAS -ne 'null') { @($env:ETIQUETAS | ConvertFrom-Json) } else { @() }
           $traza = @($etiquetas | Where-Object { $_ -in @('excepcion-scrum-82', 'excepcion-u-02') -or $_ -cmatch '^excepcion-scrum-(1[0-5][0-9]|[1-9][0-9])$' })
           if ($traza.Count -gt 0) {
-            Write-Host "Cambios en database/ con trazabilidad $($traza -join ', '); requieren además la aprobación de @PabloC2A (CODEOWNERS):"
+            Write-Host "Cambios en rutas protegidas con trazabilidad $($traza -join ', '); requieren además la aprobación de @PabloC2A (CODEOWNERS):"
             $cambios | ForEach-Object { Write-Host "  $_" }
           } else {
-            Write-Error ("Cambio en database/** sin etiqueta de excepción de la unidad que lo autoriza:`n" + ($cambios -join "`n"))
+            Write-Error ("Cambio en rutas protegidas sin etiqueta de excepción de la unidad que lo autoriza:`n" + ($cambios -join "`n"))
           }
 
   esquema-generado:

@@ -5,6 +5,8 @@
 
 # Base de datos: diccionario, modelo físico SQLite y base entregada (exclusivo @PabloC2A)
 /database/**                         @PabloC2A
+/sqlite/**                           @PabloC2A
+/tools/generador-esquema/**          @PabloC2A
 
 # Inventario oficial de licencias de terceros DEC-88 (exclusivo @PabloC2A)
 /docs/LICENCIAS_TERCEROS.md          @PabloC2A
