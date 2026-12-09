@@ -98,7 +98,7 @@
         <TabItem Header="Diferimiento extraordinario" IsVisible="{Binding PuedeGestionarCobranza}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Dependencia de consulta: D6 aún no expone un catálogo de medidas de alivio ni proyección previa; ingrese el UUID de la medida vigente y el UUID de resolución del órgano."
+              <TextBlock Text="Ingresa el UUID de la medida de alivio vigente y el de la resolución del órgano. Esta pantalla no muestra una proyección antes de aplicar el diferimiento."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta">

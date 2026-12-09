@@ -89,7 +89,17 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [ObservableProperty] public partial string FechaDesdeStreaming { get; set; } = string.Empty;
     [ObservableProperty] public partial string NivelStreamingTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string CuentaStreamingId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ResumenStreaming { get; private set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TituloVistaPreviaVacia), nameof(MensajeVistaPreviaVacia))]
+    public partial string ResumenStreaming { get; private set; } = string.Empty;
+
+    public string TituloVistaPreviaVacia => string.IsNullOrEmpty(ResumenStreaming)
+        ? "Sin vista previa cargada"
+        : "Sin resultados en la vista previa";
+
+    public string MensajeVistaPreviaVacia => string.IsNullOrEmpty(ResumenStreaming)
+        ? "Selecciona Vista previa para consultar el reporte."
+        : "El reporte no tiene filas con estos filtros. Ajusta los filtros y vuelve a consultar.";
 
     internal void EstablecerAutorizacion(bool puedeBasicos, bool puedeOtros, bool puedeStreaming)
     {

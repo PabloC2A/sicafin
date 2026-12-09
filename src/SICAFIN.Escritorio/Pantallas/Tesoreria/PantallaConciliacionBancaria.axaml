@@ -35,11 +35,24 @@
                   <TextBox Text="{Binding CuentaInstMovimientosId}" />
                 </StackPanel>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
-                  <ComboBox ItemsSource="{Binding TiposMovimiento}" SelectedItem="{Binding TipoMovimiento}" HorizontalAlignment="Stretch" />
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaTipoMovimiento" Text="Tipo de movimiento" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposMovimiento}" SelectedItem="{Binding TipoMovimiento}" HorizontalAlignment="Stretch"
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaTipoMovimiento}" />
+                  </StackPanel>
                   <form:CampoFecha PlaceholderText="Fecha (DD/MM/AAAA)" SelectedDate="{Binding FechaMovimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha del movimiento" />
-                  <TextBox Text="{Binding ValorMovimientoTexto}" PlaceholderText="Valor (USD)" />
-                  <TextBox Text="{Binding ReferenciaMovimiento}" PlaceholderText="Referencia bancaria" />
-                  <TextBox Text="{Binding TransaccionMovimientoId}" PlaceholderText="UUID transacción (opcional)" />
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaValorMovimiento" Text="Valor (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ValorMovimientoTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaValorMovimiento}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaReferenciaMovimiento" Text="Referencia bancaria" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ReferenciaMovimiento}" AutomationProperties.LabeledBy="{Binding #EtiquetaReferenciaMovimiento}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaTransaccionMovimiento" Text="UUID de la transacción (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TransaccionMovimientoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaTransaccionMovimiento}" />
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Button Classes="boton-secundario" Content="Agregar movimiento" Command="{Binding AgregarMovimientoBancoCommand}" />

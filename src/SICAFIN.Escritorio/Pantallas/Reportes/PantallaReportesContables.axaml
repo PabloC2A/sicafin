@@ -163,11 +163,11 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Exportación en flujo" IsVisible="{Binding PuedeStreaming}">
+        <TabItem Header="Vista previa y exportación" IsVisible="{Binding PuedeStreaming}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Vista previa y exportación en flujo (64 KB + SHA-256)" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Consultar y exportar a PDF o Excel" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Reporte" Classes="etiqueta-campo" />
@@ -224,8 +224,8 @@
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
                 <Border IsVisible="{Binding PuedeMostrarEstadoVacioConsulta}">
-                  <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin vista previa cargada"
-                                    Mensaje="{Binding MensajeSinFilasConsulta}"
+                  <prim:EstadoVacio Icono="Contabilidad" Titulo="{Binding TituloVistaPreviaVacia}"
+                                    Mensaje="{Binding MensajeVistaPreviaVacia}"
                                     MostrarAccion="False" IsVisible="{Binding PaginadorStreaming.Vacio}" />
                 </Border>
               </StackPanel>

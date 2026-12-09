@@ -22,7 +22,7 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Dependencia de consulta: D1 aún no expone un listado de bóvedas; el servidor resuelve la bóveda predeterminada de la oficina o acepta su UUID explícito."
+          <TextBlock Text="Ingresa el UUID de la bóveda que quieres usar. Si dejas el campo vacío, se busca la bóveda predeterminada de la oficina."
                      TextWrapping="Wrap" />
         </Border>
         <Border Classes="tarjeta">

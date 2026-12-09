@@ -36,7 +36,7 @@
         <TabItem Header="Garantías reales">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Dependencia de consulta: D6 aún no expone un listado de garantías por crédito; aquí se registran y revalúan garantías reales conservando el historial de esta sesión."
+              <TextBlock Text="La lista solo muestra las garantías registradas en esta sesión. Desde aquí puedes registrar o revaluar una garantía real."
                          TextWrapping="Wrap" />
             </Border>
 
@@ -123,7 +123,7 @@
         <TabItem Header="Garantes y liberación">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Dependencia de consulta: D6 aún no expone un listado de garantes por crédito; aquí se registran garantes solidarios y se liberan bloqueos al cancelar el crédito."
+              <TextBlock Text="La lista solo muestra los garantes registrados en esta sesión. Desde aquí puedes registrar un garante solidario o solicitar la liberación de garantías."
                          TextWrapping="Wrap" />
             </Border>
 

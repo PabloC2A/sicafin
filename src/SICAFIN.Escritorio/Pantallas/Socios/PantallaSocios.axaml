@@ -116,7 +116,7 @@
         <TabItem Header="Admisión de socio" IsVisible="{Binding PuedeAdmitirSocio}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Dependencia de consulta: el servicio aún no expone un padrón de socios; ingrese o precargue desde Ficha el UUID de persona."
+              <TextBlock Text="Ingresa el UUID de la persona que quieres admitir. Si tienes acceso a Ficha y contactos, puedes buscarla allí para cargarlo."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta">
@@ -219,7 +219,7 @@
         <TabItem Header="Liquidación y pago" IsVisible="{Binding PuedeVerLiquidacion}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Dependencia de consulta: el backend aún no lista liquidaciones pendientes; use el UUID generado al liquidar."
+              <TextBlock Text="Esta pantalla no lista las liquidaciones pendientes. Para registrar un pago, usa el UUID que se genera al calcular la liquidación."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta" IsVisible="{Binding PuedeLiquidarHaberes}">

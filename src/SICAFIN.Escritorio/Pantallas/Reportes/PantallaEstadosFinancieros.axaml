@@ -27,7 +27,7 @@
         <TabItem Header="Emisión">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Dependencia de consulta: D10 aún no expone un listado histórico de reportes emitidos; los estados emitidos en esta sesión se conservan abajo para firmarlos o reemplazarlos."
+              <TextBlock Text="Esta lista solo muestra los estados financieros emitidos en esta sesión. Desde aquí puedes firmarlos o reemplazarlos."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta">

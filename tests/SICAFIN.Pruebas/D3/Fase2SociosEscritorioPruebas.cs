@@ -1,6 +1,10 @@
 ﻿using System.Net.Http;
 using System.Text;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Google.Protobuf;
+using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -10,6 +14,33 @@ namespace SICAFIN.Pruebas.D3;
 [Trait("Categoria", "Escritorio")]
 public sealed class Fase2SociosEscritorioPruebas
 {
+    [Fact]
+    public Task BuscadorDeEmpleadosYProveedoresNoRestringeElRotuloACedulaORuc() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSociosFase2();
+            using var canal = new CanalServicio(transporte);
+            using var modelo = new PantallaEmpleadosProveedoresViewModel(canal);
+            var vista = new PantallaEmpleadosProveedores { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1200, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var buscador = Assert.Single(vista.GetVisualDescendants().OfType<CampoBusqueda>());
+                Assert.Equal("Número de identificación", buscador.MarcadorPosicion);
+                Assert.Contains(modelo.TiposIdentificacion, tipo => tipo.Etiqueta == "Pasaporte");
+                Assert.Contains(modelo.TiposIdentificacion, tipo => tipo.Etiqueta == "Refugiado");
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
     [Fact]
     public Task CicloSocio_AdmiteDaBajaLiquidaYPagaConDobleFirmaYAutorizacionSeparada() =>
         SesionAvalonia.EjecutarAsync(async () =>

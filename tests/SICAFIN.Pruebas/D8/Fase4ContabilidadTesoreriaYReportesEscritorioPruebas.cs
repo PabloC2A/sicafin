@@ -2,6 +2,7 @@
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
@@ -22,6 +23,88 @@ namespace SICAFIN.Pruebas.D8;
 [Trait("Categoria", "Escritorio")]
 public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
 {
+    [Fact]
+    public Task VistaPreviaDistingueNoConsultadaDeConsultaSinFilas() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteFase4Completo(vistaPreviaVacia: true);
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-reportes");
+            using var modelo = new PantallaReportesContablesViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            modelo.EstablecerAutorizacion(puedeBasicos: false, puedeOtros: false, puedeStreaming: true);
+            var vista = new PantallaReportesContables { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1200, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var estado = Assert.Single(vista.GetVisualDescendants().OfType<EstadoVacio>());
+                Assert.Equal("Sin vista previa cargada", estado.Titulo);
+                Assert.Contains("Vista previa", estado.Mensaje, StringComparison.Ordinal);
+
+                await modelo.ConsultarStreamingCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Equal("ConsultarReporteContable", Assert.Single(transporte.Metodos));
+                Assert.True(modelo.PaginadorStreaming.Vacio);
+                Assert.Equal("Sin resultados en la vista previa", estado.Titulo);
+                Assert.Contains("filtros", estado.Mensaje, StringComparison.OrdinalIgnoreCase);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
+    public Task VistaPreviaConNivelFueraDeRangoNoConsultaAlServicio() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteFase4Completo();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-reportes");
+            using var modelo = new PantallaReportesContablesViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            modelo.NivelStreamingTexto = "10";
+
+            await modelo.ConsultarStreamingCommand.ExecuteAsync(null);
+
+            Assert.Empty(transporte.Metodos);
+            Assert.Contains("entre 1 y 9", modelo.Mensaje);
+        });
+
+    [Fact]
+    public Task AsientoManualMantieneIdentificadosDebeYHaberConImportesCargados() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new HttpClientHandler();
+            using var canal = new CanalServicio(transporte);
+            using var modelo = new PantallaAsientosContablesViewModel(canal);
+            modelo.DebeLineaTexto = "21.50";
+            modelo.HaberLineaTexto = "7.25";
+            var vista = new PantallaAsientosContables { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1200, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var campos = vista.GetVisualDescendants().OfType<TextBox>().ToArray();
+                var debe = Assert.Single(campos, campo => campo.Text == "21.50");
+                var haber = Assert.Single(campos, campo => campo.Text == "7.25");
+                Assert.Equal("Debe (USD)", Assert.IsType<TextBlock>(AutomationProperties.GetLabeledBy(debe)).Text);
+                Assert.Equal("Haber (USD)", Assert.IsType<TextBlock>(AutomationProperties.GetLabeledBy(haber)).Text);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
     [Fact]
     public Task SeparacionRoles_ContadorCajeroAuditorYOficialRespetanPermisosFase4() =>
         SesionAvalonia.EjecutarAsync(async () =>
@@ -756,7 +839,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
         }
     }
 
-    private sealed class TransporteFase4Completo : HttpMessageHandler
+    private sealed class TransporteFase4Completo(bool vistaPreviaVacia = false) : HttpMessageHandler
     {
         private bool _notaAutorizada;
         private bool _ordenPagoAutorizada;
@@ -962,7 +1045,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                         ("estado_credito_resultante", "CASTIGADO")))),
                 "ConsultarReporteContableBasico" => CrearReporteBasicoD10(cuerpo),
                 "ConsultarOtroReporteContable" => CrearOtroReporteD10(cuerpo),
-                "ConsultarReporteContable" => CrearReporteComun(),
+                "ConsultarReporteContable" => CrearReporteComun(vistaPreviaVacia),
                 "ExportarReporte" => CrearFragmentoStreaming(),
                 "EmitirEstadoFinanciero" or "FirmarEstadoFinanciero" or "ReemplazarEstadoFinanciero" =>
                     ContratosGrpcPrueba.Crear(
@@ -1216,13 +1299,18 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
             return resp;
         }
 
-        private static IMessage CrearReporteComun()
+        private static IMessage CrearReporteComun(bool sinFilas)
         {
             var resp = ContratosGrpcPrueba.Crear(
                 "Comun.ConsultaReporteContableRespuesta",
                 ("titulo", "Balance de Comprobación"),
                 ("fecha_corte", "2026-12-01"));
             ContratosGrpcPrueba.Agregar(resp, "columnas", ContratosGrpcPrueba.Crear("Comun.ColumnaReporteProto", ("nombre", "codigo"), ("etiqueta", "Código")));
+            if (sinFilas)
+            {
+                return resp;
+            }
+
             var fila = ContratosGrpcPrueba.Crear("Comun.FilaReporteProto");
             ContratosGrpcPrueba.Agregar(fila, "celdas", ContratosGrpcPrueba.Crear("Comun.CeldaReporteProto", ("columna", "codigo"), ("valor", "1101")));
             ContratosGrpcPrueba.Agregar(resp, "filas", fila);
