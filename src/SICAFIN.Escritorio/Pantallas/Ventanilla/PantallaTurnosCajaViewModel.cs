@@ -319,12 +319,12 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
-        CancelarConsultaActiva(CargarCajasCommand, AbrirTurnoCommand, CalcularArqueoCommand, CerrarTurnoConArqueoCommand);
+        CancelarConsultaActiva(CargarCajasCommand, CalcularArqueoCommand);
     }
 
     protected override void AlLiberar()
     {
-        CancelarConsultaActiva(CargarCajasCommand, AbrirTurnoCommand, CalcularArqueoCommand, CerrarTurnoConArqueoCommand);
+        CancelarConsultaActiva(CargarCajasCommand, CalcularArqueoCommand);
         _seleccionarActa = null;
         base.AlLiberar();
     }

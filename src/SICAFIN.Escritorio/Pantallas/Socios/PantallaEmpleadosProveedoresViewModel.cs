@@ -212,7 +212,11 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
             ct);
     }
 
-    protected override void AlLiberar() => CancelarConsultaActiva(BuscarPersonaCommand, RegistrarRolCommand, TerminarRolCommand);
+    protected override void AlLiberar()
+    {
+        CancelarConsultaActiva(BuscarPersonaCommand);
+        base.AlLiberar();
+    }
 
     protected override void LimpiarFormulario()
     {

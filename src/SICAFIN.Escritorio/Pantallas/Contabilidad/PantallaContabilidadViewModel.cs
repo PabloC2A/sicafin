@@ -225,10 +225,12 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     /// <inheritdoc />
     protected override void AlCambiarUsuario()
     {
+        base.AlCambiarUsuario();
         SeccionActiva = SeccionContable.Cuenta;
         _generacion++;
         Cancelar();
         ReiniciarConsultasContables();
+        Ocupado = false;
     }
     /// <inheritdoc />
     protected override void LimpiarFormulario()
@@ -247,11 +249,6 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     }
     private void Cancelar()
     {
-        GuardarCuentaCommand.Cancel();
-        GuardarMatrizCommand.Cancel();
-        GuardarConceptoCommand.Cancel();
-        ImportarCommand.Cancel();
-        VerificarCommand.Cancel();
         ElegirCsvCommand.Cancel();
         GuardarPlantillaCommand.Cancel();
     }
@@ -516,10 +513,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         }
         finally
         {
-            if (generacion == _generacion)
-            {
-                Ocupado = false;
-            }
+            Ocupado = false;
         }
     }
     internal async Task CargarCsvAsync(string nombre, Stream contenido, CancellationToken ct)

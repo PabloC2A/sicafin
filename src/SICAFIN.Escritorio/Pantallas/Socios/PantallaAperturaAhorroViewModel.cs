@@ -228,7 +228,11 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
             ct);
     }
 
-    protected override void AlLiberar() => CancelarConsultaActiva(AbrirCuentaCommand);
+    protected override void AlLiberar()
+    {
+        CancelarConsultaActiva(BuscarSocioCommand);
+        base.AlLiberar();
+    }
 
     protected override void LimpiarFormulario()
     {

@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Microsoft.Win32.SafeHandles;
 
 namespace SICAFIN.Escritorio.Servicios;
 
@@ -27,7 +28,7 @@ public sealed class ServicioApariencia : IServicioApariencia
 {
     private readonly IAlmacenPreferenciaApariencia? _almacen;
     private readonly IDetectorTemaSistema _detectorTemaSistema;
-    private bool _liberado;
+    private int _liberado;
     private IDisposable? _vigilanteSistema;
     private IPlatformSettings? _platformSettings;
     private SynchronizationContext? _contextoUi;
@@ -64,7 +65,7 @@ public sealed class ServicioApariencia : IServicioApariencia
     /// <inheritdoc />
     public void Aplicar()
     {
-        if (_liberado || !AdaptadorUiAvalonia.EstaEnHiloUi)
+        if (Volatile.Read(ref _liberado) != 0 || !AdaptadorUiAvalonia.EstaEnHiloUi)
         {
             return;
         }
@@ -106,7 +107,7 @@ public sealed class ServicioApariencia : IServicioApariencia
     /// <inheritdoc />
     public string? EstablecerModo(ModoApariencia modo)
     {
-        ObjectDisposedException.ThrowIf(_liberado, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
         if (!Enum.IsDefined(modo))
         {
             throw new ArgumentOutOfRangeException(nameof(modo));
@@ -134,12 +135,11 @@ public sealed class ServicioApariencia : IServicioApariencia
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_liberado)
+        if (Interlocked.Exchange(ref _liberado, 1) != 0)
         {
             return;
         }
 
-        _liberado = true;
         _vigilanteSistema?.Dispose();
         _vigilanteSistema = null;
         if (_platformSettings is not null)
@@ -168,7 +168,7 @@ public sealed class ServicioApariencia : IServicioApariencia
 
     private void ActualizarTemaSistema()
     {
-        if (_liberado || Modo != ModoApariencia.Sistema)
+        if (Volatile.Read(ref _liberado) != 0 || Modo != ModoApariencia.Sistema)
         {
             return;
         }
@@ -264,8 +264,9 @@ public sealed class ServicioApariencia : IServicioApariencia
             }
 
             var codigo = RegOpenKeyExW(HkeyCurrentUser, SubclavePersonalize, 0, KeyNotify, out var hkey);
-            if (codigo != 0 || hkey == nint.Zero)
+            if (codigo != 0 || hkey.IsInvalid)
             {
+                hkey.Dispose();
                 return null;
             }
 
@@ -290,31 +291,27 @@ public sealed class ServicioApariencia : IServicioApariencia
             string lpSubKey,
             uint ulOptions,
             uint samDesired,
-            out nint phkResult);
+            out SafeRegistryHandle phkResult);
 
         [DllImport("advapi32.dll", ExactSpelling = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int RegNotifyChangeKeyValue(
-            nint hkey,
+            SafeRegistryHandle hkey,
             [MarshalAs(UnmanagedType.Bool)] bool bWatchSubtree,
             uint dwNotifyFilter,
             nint hEvent,
             [MarshalAs(UnmanagedType.Bool)] bool fAsynchronous);
 
-        [DllImport("advapi32.dll", ExactSpelling = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        private static extern int RegCloseKey(nint hkey);
-
         private sealed class VigilanteRegistroWindows : IDisposable
         {
-            private readonly nint _hkey;
+            private readonly SafeRegistryHandle _hkey;
             private readonly Action _alCambiar;
             private readonly CancellationTokenSource _cts = new();
             private readonly AutoResetEvent _eventoCambio = new(false);
             private readonly Thread _hilo;
             private int _liberado;
 
-            public VigilanteRegistroWindows(nint hkey, Action alCambiar)
+            public VigilanteRegistroWindows(SafeRegistryHandle hkey, Action alCambiar)
             {
                 _hkey = hkey;
                 _alCambiar = alCambiar;
@@ -334,32 +331,65 @@ public sealed class ServicioApariencia : IServicioApariencia
                 }
 
                 _cts.Cancel();
-                _ = RegCloseKey(_hkey);
-                _hilo.Join(TimeSpan.FromMilliseconds(500));
-                _eventoCambio.Dispose();
-                _cts.Dispose();
+                var termino = _hilo.Join(TimeSpan.FromSeconds(2));
+                if (termino)
+                {
+                    _hkey.Dispose();
+                    _eventoCambio.Dispose();
+                    _cts.Dispose();
+                }
             }
 
             private void BucleObservacion()
             {
-                WaitHandle[] manejadores = [_eventoCambio, _cts.Token.WaitHandle];
-                var handleEvento = _eventoCambio.SafeWaitHandle.DangerousGetHandle();
-
-                while (!_cts.IsCancellationRequested)
+                try
                 {
-                    var codigo = RegNotifyChangeKeyValue(_hkey, false, RegNotifyChangeLastSet, handleEvento, true);
-                    if (codigo != 0)
-                    {
-                        break;
-                    }
+                    WaitHandle[] manejadores = [_eventoCambio, _cts.Token.WaitHandle];
+                    var safeEvento = _eventoCambio.SafeWaitHandle;
 
-                    var senal = WaitHandle.WaitAny(manejadores);
-                    if (senal != 0 || _cts.IsCancellationRequested)
+                    while (!_cts.IsCancellationRequested)
                     {
-                        break;
-                    }
+                        var refAdquirida = false;
+                        int codigo;
+                        try
+                        {
+                            safeEvento.DangerousAddRef(ref refAdquirida);
+                            codigo = RegNotifyChangeKeyValue(_hkey, false, RegNotifyChangeLastSet, safeEvento.DangerousGetHandle(), true);
+                        }
+                        finally
+                        {
+                            if (refAdquirida)
+                            {
+                                safeEvento.DangerousRelease();
+                            }
+                        }
 
-                    _alCambiar();
+                        if (codigo != 0)
+                        {
+                            break;
+                        }
+
+                        var senal = WaitHandle.WaitAny(manejadores);
+                        if (senal != 0 || _cts.IsCancellationRequested)
+                        {
+                            break;
+                        }
+
+                        _alCambiar();
+                    }
+                }
+                catch (ObjectDisposedException)
+                {
+                    // Liberación concurrente durante cierre de la aplicación.
+                }
+                finally
+                {
+                    if (Volatile.Read(ref _liberado) != 0)
+                    {
+                        _hkey.Dispose();
+                        _eventoCambio.Dispose();
+                        _cts.Dispose();
+                    }
                 }
             }
         }

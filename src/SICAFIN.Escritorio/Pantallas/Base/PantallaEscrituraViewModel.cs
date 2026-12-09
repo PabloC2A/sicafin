@@ -21,7 +21,9 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     private int _versionSesion;
     private int _liberado;
     private int _generacionConsulta;
+    private bool _escrituraActiva;
     private bool _consultando;
+    private bool _cargandoArchivo;
     private CancellationTokenSource? _cancelacionArchivo;
     private int _generacionArchivo;
     private Func<Guid, CancellationToken, Task>? _verificarPersonalizado;
@@ -206,7 +208,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
             return;
         }
 
-        Ocupado = true;
+        _escrituraActiva = true;
+        ActualizarOcupado();
         Mensaje = null;
         var version = _versionSesion;
         var captura = new Operacion(Guid.CreateVersion7(), operacion, _usuarioId);
@@ -253,7 +256,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         finally
         {
             Canal.LiberarCapturaPantalla();
-            Ocupado = false;
+            _escrituraActiva = false;
+            ActualizarOcupado();
             ActualizarEstado();
         }
     }
@@ -272,7 +276,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
             return;
         }
 
-        Ocupado = true;
+        _escrituraActiva = true;
+        ActualizarOcupado();
         Mensaje = null;
         var version = _versionSesion;
         var captura = new Operacion(Guid.CreateVersion7(), operacion, _usuarioId);
@@ -303,7 +308,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
             {
                 _verificarPersonalizado = null;
             }
-            Ocupado = false;
+            _escrituraActiva = false;
+            ActualizarOcupado();
             ActualizarEstado();
         }
     }
@@ -329,7 +335,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
 
         var generacion = _generacionConsulta;
         _consultando = true;
-        Ocupado = true;
+        ActualizarOcupado();
         ConsultaFallida = false;
         Mensaje = mensajeConfirmacionPrevio;
         try
@@ -381,7 +387,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
             if (generacion == _generacionConsulta && Volatile.Read(ref _liberado) == 0)
             {
                 _consultando = false;
-                Ocupado = false;
+                ActualizarOcupado();
             }
         }
     }
@@ -400,9 +406,11 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         if (_consultando)
         {
             _consultando = false;
-            Ocupado = false;
+            ActualizarOcupado();
         }
     }
+
+    private void ActualizarOcupado() => Ocupado = _escrituraActiva || _consultando || _cargandoArchivo;
 
     private void NotificarFalloConsulta(
         string? codigo,
@@ -438,12 +446,20 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     protected void CancelarCargaArchivoActiva()
     {
         _generacionArchivo++;
-        var cancelacion = _cancelacionArchivo;
-        _cancelacionArchivo = null;
+        var cancelacion = Interlocked.Exchange(ref _cancelacionArchivo, null);
         if (cancelacion is not null)
         {
-            cancelacion.Cancel();
-            Ocupado = false;
+            try
+            {
+                cancelacion.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // El origen de cancelación ya fue liberado al finalizar la lectura.
+            }
+
+            _cargandoArchivo = false;
+            ActualizarOcupado();
         }
     }
 
@@ -493,7 +509,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         var generacion = _generacionArchivo;
         using var cancelacion = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _cancelacionArchivo = cancelacion;
-        Ocupado = true;
+        _cargandoArchivo = true;
+        ActualizarOcupado();
         try
         {
             await cargar(generacion, cancelacion.Token);
@@ -512,8 +529,9 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         {
             if (Volatile.Read(ref _liberado) == 0 && generacion == _generacionArchivo)
             {
-                _cancelacionArchivo = null;
-                Ocupado = false;
+                Interlocked.CompareExchange(ref _cancelacionArchivo, null, cancelacion);
+                _cargandoArchivo = false;
+                ActualizarOcupado();
             }
         }
     }

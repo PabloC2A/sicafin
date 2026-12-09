@@ -444,26 +444,12 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
-        CancelarConsultaActiva(
-            ConsultarSolicitudCommand,
-            AprobarSolicitudCommand,
-            RechazarSolicitudCommand,
-            PrevisualizarSorpresivoCommand,
-            CerrarArqueoSorpresivoCommand,
-            RevertirTransaccionCommand,
-            AnularDesembolsoCommand);
+        CancelarConsultaActiva(ConsultarSolicitudCommand, PrevisualizarSorpresivoCommand);
     }
 
     protected override void AlLiberar()
     {
-        CancelarConsultaActiva(
-            ConsultarSolicitudCommand,
-            AprobarSolicitudCommand,
-            RechazarSolicitudCommand,
-            PrevisualizarSorpresivoCommand,
-            CerrarArqueoSorpresivoCommand,
-            RevertirTransaccionCommand,
-            AnularDesembolsoCommand);
+        CancelarConsultaActiva(ConsultarSolicitudCommand, PrevisualizarSorpresivoCommand);
         _seleccionarActa = null;
         base.AlLiberar();
     }

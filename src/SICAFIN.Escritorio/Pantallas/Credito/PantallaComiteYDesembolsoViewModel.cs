@@ -600,23 +600,9 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             },
             ct);
 
-    protected override void AlCambiarUsuario()
-    {
-        base.AlCambiarUsuario();
-        CancelarConsultaActiva(
-            PresentarAComiteCommand,
-            ResolverEnComiteCommand,
-            ConcederCreditoCommand);
-    }
+    protected override void AlCambiarUsuario() => base.AlCambiarUsuario();
 
-    protected override void AlLiberar()
-    {
-        CancelarConsultaActiva(
-            PresentarAComiteCommand,
-            ResolverEnComiteCommand,
-            ConcederCreditoCommand);
-        base.AlLiberar();
-    }
+    protected override void AlLiberar() => base.AlLiberar();
 
     protected override void LimpiarFormulario()
     {

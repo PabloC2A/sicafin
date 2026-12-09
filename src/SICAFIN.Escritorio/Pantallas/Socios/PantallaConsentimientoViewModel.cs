@@ -97,8 +97,10 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     /// <inheritdoc />
     protected override void AlCambiarUsuario()
     {
+        base.AlCambiarUsuario();
         _generacion++;
         CancelarLlamadas();
+        Ocupado = false;
     }
 
     /// <inheritdoc />
@@ -124,8 +126,6 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     private void CancelarLlamadas()
     {
         ConsultarCommand.Cancel();
-        OtorgarCommand.Cancel();
-        RevocarCommand.Cancel();
         ElegirArchivoCommand.Cancel();
         GuardarRespaldoCommand.Cancel();
     }
@@ -499,10 +499,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         }
         finally
         {
-            if (generacion == _generacion)
-            {
-                Ocupado = false;
-            }
+            Ocupado = false;
         }
     }
 

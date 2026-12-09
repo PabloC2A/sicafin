@@ -650,7 +650,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
 
     protected override void AlLiberar()
     {
-        CancelarConsultaActiva(ConsultarExpedienteCommand, PresentarSolicitudCommand, AdjuntarDocumentoCommand, AnalizarCapacidadCommand, DesistirSolicitudCommand);
+        CancelarConsultaActiva(ConsultarExpedienteCommand, BuscarSocioCommand, CargarProductosCatalogoCommand);
         _seleccionarArchivo = null;
         base.AlLiberar();
     }

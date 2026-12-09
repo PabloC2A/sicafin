@@ -97,7 +97,7 @@ public sealed class OpcionesCanalServicio
         catch (Exception ex) when (ex is JsonException or IOException)
         {
             throw new InvalidOperationException(
-                $"El archivo de configuración '{ruta}' no tiene un formato JSON legible: {ex.Message}",
+                $"El archivo de configuración '{ruta}' no tiene un formato JSON válido.",
                 ex);
         }
 
@@ -111,13 +111,13 @@ public sealed class OpcionesCanalServicio
             || uri.Scheme != Uri.UriSchemeHttps)
         {
             throw new InvalidOperationException(
-                $"La configuración DireccionServidor en '{ruta}' debe ser una URL HTTPS válida (ADR-032).");
+                $"La configuración DireccionServidor en '{ruta}' debe ser una URL HTTPS válida.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.RutaCertificadoCaInterna))
         {
             throw new InvalidOperationException(
-                $"Falta RutaCertificadoCaInterna en '{ruta}' para validar la cadena TLS contra la CA interna privada (ADR-032).");
+                $"Falta RutaCertificadoCaInterna en '{ruta}' para validar la cadena TLS contra la autoridad certificadora interna.");
         }
 
         var directorioBase = Path.GetDirectoryName(ruta) ?? AppContext.BaseDirectory;
@@ -128,14 +128,14 @@ public sealed class OpcionesCanalServicio
         if (!File.Exists(rutaCa))
         {
             throw new InvalidOperationException(
-                $"No se encontró el certificado de la CA interna privada configurado en RutaCertificadoCaInterna: '{rutaCa}'.");
+                $"No se encontró el certificado de la autoridad certificadora interna configurado en RutaCertificadoCaInterna: '{rutaCa}'.");
         }
 
         var huella = dto.HuellaSpkiCaSha256?.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(huella) || huella.Length != 64 || !huella.All(Uri.IsHexDigit))
         {
             throw new InvalidOperationException(
-                $"La configuración HuellaSpkiCaSha256 en '{ruta}' debe contener 64 caracteres hexadecimales SHA-256 del SPKI de la CA interna (ADR-032).");
+                $"La configuración HuellaSpkiCaSha256 en '{ruta}' debe contener 64 caracteres hexadecimales SHA-256 de la clave pública de la autoridad certificadora.");
         }
 
         return new OpcionesCanalServicio
@@ -149,7 +149,7 @@ public sealed class OpcionesCanalServicio
     }
 }
 
-/// <summary>Resultado de ejecutar un comando de escritura con tolerancia a fallos de red (U-01 CA-13).</summary>
+/// <summary>Resultado de ejecutar un comando de escritura con tolerancia a fallos de red.</summary>
 public enum EstadoComandoEscritura
 {
     /// <summary>El comando se confirmó en el servidor (en el intento inicial, reintento o consulta posterior).</summary>
@@ -177,9 +177,8 @@ public sealed record ResultadoComandoEscritura<T>(
     int IntentosRealizados);
 
 /// <summary>
-/// Canal gRPC único del cliente de escritorio con pinning SPKI, límites &gt;= 32 MB, envío del
-/// encabezado <c>sicafin-sesion</c> y protocolo de reintento acotado ante resultado incierto
-/// (U-01 CA-9, CA-13, ADR-032).
+/// Canal gRPC único del cliente de escritorio con fijación de certificado (SPKI), límites &gt;= 32 MB,
+/// encabezado <c>sicafin-sesion</c> y protocolo de reintento acotado ante resultado incierto.
 /// </summary>
 public sealed class CanalServicio : IDisposable
 {
@@ -193,6 +192,8 @@ public sealed class CanalServicio : IDisposable
     private readonly GrpcChannel _canal;
     private readonly CallInvoker _invocador;
     private readonly Lock _bloqueoEstado = new();
+    private bool _escrituraEnCurso;
+    private Guid? _comandoEnCursoId;
     private bool _verificacionPendiente;
     private Guid? _comandoPendienteId;
     private string? _mensajeEstado;
@@ -231,7 +232,7 @@ public sealed class CanalServicio : IDisposable
             || direccionUri.Scheme != Uri.UriSchemeHttps)
         {
             throw new InvalidOperationException(
-                "La dirección del servicio debe usar esquema https:// obligatorio (ADR-032).");
+                "La dirección del servicio debe usar esquema https:// obligatorio.");
         }
 
         if (_opciones.LimiteMensajeBytes < 32 * 1024 * 1024)
@@ -241,7 +242,7 @@ public sealed class CanalServicio : IDisposable
 
         if (_opciones.MaximoIntentosEscritura is < 1 or > 3)
         {
-            throw new ArgumentOutOfRangeException(nameof(opciones), "El máximo de intentos debe estar entre 1 y 3 (CA-13).");
+            throw new ArgumentOutOfRangeException(nameof(opciones), "El máximo de intentos debe estar entre 1 y 3.");
         }
 
         DireccionServidor = direccionUri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped);
@@ -426,15 +427,50 @@ public sealed class CanalServicio : IDisposable
         ArgumentNullException.ThrowIfNull(consultarResultadoOriginal);
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
 
-        if (VerificacionPendiente)
+        lock (_bloqueoEstado)
         {
-            throw new InvalidOperationException(
-                "Existe una operación en verificación pendiente; no se habilita una nueva captura hasta conocer su resultado.");
+            if (_verificacionPendiente)
+            {
+                throw new InvalidOperationException(
+                    "Existe una operación en verificación pendiente; no se habilita una nueva captura hasta conocer su resultado.");
+            }
+
+            if (_escrituraEnCurso)
+            {
+                throw new InvalidOperationException(
+                    "Ya existe una operación de escritura en curso; espere su confirmación antes de iniciar otra.");
+            }
+
+            _escrituraEnCurso = true;
+            _comandoEnCursoId = comandoId;
         }
 
-        // Se utiliza bucle explícito en lugar de Grpc.Net.Client ServiceConfig.RetryPolicy porque
-        // CA-13 exige transicionar a «verificación pendiente», consultar aud_comando_procesado y
-        // bloquear nuevas capturas incluso cuando la falla ocurre después de recibir cabeceras.
+        try
+        {
+            return await EjecutarComandoEscrituraInternoAsync(comandoId, enviar, consultarResultadoOriginal, ct)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (_bloqueoEstado)
+            {
+                if (_comandoEnCursoId == comandoId)
+                {
+                    _escrituraEnCurso = false;
+                    _comandoEnCursoId = null;
+                }
+            }
+        }
+    }
+
+    private async Task<ResultadoComandoEscritura<T>> EjecutarComandoEscrituraInternoAsync<T>(
+        Guid comandoId,
+        Func<Guid, CancellationToken, Task<T>> enviar,
+        Func<Guid, CancellationToken, Task<T?>> consultarResultadoOriginal,
+        CancellationToken ct)
+    {
+        // Se utiliza bucle explícito para garantizar transición a «verificación pendiente»,
+        // consulta del comprobante original y bloqueo de nuevas capturas incluso ante falla tardía.
         var intentos = 0;
         var algunIntentoPudoLlegar = false;
         (string Codigo, string Mensaje)? falloPrevioAlEnvio = null;
@@ -528,6 +564,7 @@ public sealed class CanalServicio : IDisposable
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(consultarResultadoOriginal);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
         Guid comandoId;
         lock (_bloqueoEstado)
         {
@@ -597,6 +634,8 @@ public sealed class CanalServicio : IDisposable
             return;
         }
 
+        Interlocked.Exchange(ref _tokenSesion, null);
+        Operativo.Limpiar();
         _canal.Dispose();
         _certificadoCaInterna?.Dispose();
     }
@@ -656,6 +695,12 @@ public sealed class CanalServicio : IDisposable
     {
         lock (_bloqueoEstado)
         {
+            if (_comandoEnCursoId == comandoId)
+            {
+                _escrituraEnCurso = false;
+                _comandoEnCursoId = null;
+            }
+
             _verificacionPendiente = true;
             _comandoPendienteId = comandoId;
             _mensajeEstado = "Verificación pendiente";

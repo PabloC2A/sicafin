@@ -112,7 +112,7 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
             ct);
     }
 
-    protected override void AlLiberar() => CancelarConsultaActiva(RegistrarMovimientoCommand);
+    protected override void AlLiberar() => base.AlLiberar();
 
     protected override void LimpiarFormulario()
     {
