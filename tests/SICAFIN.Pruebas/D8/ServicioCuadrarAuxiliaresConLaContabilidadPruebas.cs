@@ -64,7 +64,7 @@ public sealed class ServicioCuadrarAuxiliaresConLaContabilidadPruebas : BaseDePr
         Assert.True(primero.IntegridadAprobada);
         Assert.Empty(primero.TransaccionesSinAsiento);
         Assert.Empty(primero.DiscrepanciasAhorro);
-        Assert.Equal(7, primero.Partidas.Count);
+        Assert.Equal(8, primero.Partidas.Count);
         Assert.False(primero.AuxiliaresCuadrados);
         Assert.All(primero.Partidas, static p => Assert.Equal("v_con_saldo_cuenta_corte", p.FuenteMayor));
 

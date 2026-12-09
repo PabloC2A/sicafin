@@ -420,8 +420,14 @@ public sealed class ServicioEmitirEstadosFinancieros(
         Guid? archivoId,
         CancellationToken ct)
     {
-        var cuentasConValor = await ObtenerRenglonesParaEstadoAsync(tx, periodo.PeriodoContableId, tipoEstado, ct)
+        var cuentasRes = await ObtenerRenglonesParaEstadoAsync(tx, periodo.PeriodoContableId, tipoEstado, ct)
             .ConfigureAwait(false);
+        if (cuentasRes.EsFallo)
+        {
+            return cuentasRes.Error;
+        }
+
+        var cuentasConValor = cuentasRes.Valor;
 
         var reporteRes = ReporteEmitido.CrearEstadoFinanciero(
             tipoEstado,
@@ -470,7 +476,7 @@ public sealed class ServicioEmitirEstadosFinancieros(
         return reporte;
     }
 
-    private async Task<IReadOnlyList<(Guid CuentaContableId, long ValorCentavos)>> ObtenerRenglonesParaEstadoAsync(
+    private async Task<Resultado<IReadOnlyList<(Guid CuentaContableId, long ValorCentavos)>>> ObtenerRenglonesParaEstadoAsync(
         ITransaccionUnidadDeTrabajo tx,
         Guid periodoContableId,
         TipoEstadoFinanciero tipoEstado,
@@ -479,10 +485,20 @@ public sealed class ServicioEmitirEstadosFinancieros(
         if (tipoEstado == TipoEstadoFinanciero.FlujoEfectivo)
         {
             var flujo = await repositorio.ObtenerFlujoEfectivoPeriodo(tx, periodoContableId, ct).ConfigureAwait(false);
-            return [.. flujo.Select(static f => (f.CuentaContableId, f.VariacionCentavos))];
+            return Resultado<IReadOnlyList<(Guid CuentaContableId, long ValorCentavos)>>.Exito(
+                [.. flujo.Select(static f => (f.CuentaContableId, f.VariacionCentavos))]);
         }
 
         var saldos = await repositorio.ObtenerSaldosCierrePeriodo(tx, periodoContableId, ct).ConfigureAwait(false);
+        if (tipoEstado == TipoEstadoFinanciero.SituacionFinanciera)
+        {
+            var cuadre = ValidarEcuacionSituacionFinanciera(saldos);
+            if (cuadre.EsFallo)
+            {
+                return cuadre.Error;
+            }
+        }
+
         IEnumerable<SaldoCuentaCierreInfo> filtrados = tipoEstado switch
         {
             TipoEstadoFinanciero.SituacionFinanciera => saldos.Where(static s => s.Grupo is "1" or "2" or "3"),
@@ -492,7 +508,48 @@ public sealed class ServicioEmitirEstadosFinancieros(
             _ => [],
         };
 
-        return [.. filtrados.Select(static s => (s.CuentaContableId, s.SaldoCentavos))];
+        return Resultado<IReadOnlyList<(Guid CuentaContableId, long ValorCentavos)>>.Exito(
+            [.. filtrados.Select(static s => (s.CuentaContableId, s.SaldoCentavos))]);
+    }
+
+    private static Resultado ValidarEcuacionSituacionFinanciera(IReadOnlyList<SaldoCuentaCierreInfo> saldos)
+    {
+        long activo = 0L;
+        long pasivo = 0L;
+        long patrimonio = 0L;
+        long ingresos = 0L;
+        long gastos = 0L;
+
+        foreach (var s in saldos)
+        {
+            if (!s.Movimiento)
+            {
+                continue;
+            }
+
+            var esDeudora = string.Equals(s.Naturaleza, "D", StringComparison.Ordinal);
+            switch (s.Grupo)
+            {
+                case "1":
+                    activo = checked(activo + (esDeudora ? s.SaldoCentavos : -s.SaldoCentavos));
+                    break;
+                case "2":
+                    pasivo = checked(pasivo + (esDeudora ? -s.SaldoCentavos : s.SaldoCentavos));
+                    break;
+                case "3":
+                    patrimonio = checked(patrimonio + (esDeudora ? -s.SaldoCentavos : s.SaldoCentavos));
+                    break;
+                case "4":
+                    gastos = checked(gastos + (esDeudora ? s.SaldoCentavos : -s.SaldoCentavos));
+                    break;
+                case "5":
+                    ingresos = checked(ingresos + (esDeudora ? -s.SaldoCentavos : s.SaldoCentavos));
+                    break;
+            }
+        }
+
+        var resultado = checked(ingresos - gastos);
+        return ValidadorCuadreContable.ValidarEcuacionBalance(activo, pasivo, patrimonio, resultado);
     }
 
     private static EstadoFinancieroEmitidoDto MapearDto(ReporteEmitido r) =>

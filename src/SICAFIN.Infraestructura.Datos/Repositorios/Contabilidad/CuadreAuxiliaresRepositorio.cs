@@ -168,21 +168,41 @@ public sealed class CuadreAuxiliaresRepositorio : ICuadreAuxiliaresRepositorio
         var saldoAhorros = await ConsultarEscalarLongAsync(
             transaccion,
             """
-            SELECT COALESCE(SUM(sc.saldo), 0)
-            FROM aho_saldo_componente sc
-            JOIN aho_cuenta_ahorro c ON c.cuenta_ahorro_id = sc.cuenta_ahorro_id
-            WHERE c.estado <> 'CANCELADA';
+            SELECT CASE
+                WHEN EXISTS (SELECT 1 FROM aho_corte_cuenta_ahorro WHERE fecha_corte = @fechaCorte) THEN
+                    (SELECT COALESCE(SUM(saldo_final), 0)
+                     FROM aho_corte_cuenta_ahorro
+                     WHERE fecha_corte = @fechaCorte)
+                WHEN EXISTS (SELECT 1 FROM aho_movimiento_ahorro WHERE fecha_valor > @fechaCorte) THEN
+                    (SELECT COALESCE(SUM(CASE WHEN m.naturaleza = 'C' THEN m.valor ELSE -m.valor END), 0)
+                     FROM aho_movimiento_ahorro m
+                     JOIN aho_cuenta_ahorro c ON c.cuenta_ahorro_id = m.cuenta_ahorro_id
+                     WHERE c.estado <> 'CANCELADA'
+                       AND m.fecha_valor <= @fechaCorte)
+                ELSE
+                    (SELECT COALESCE(SUM(sc.saldo), 0)
+                     FROM aho_saldo_componente sc
+                     JOIN aho_cuenta_ahorro c ON c.cuenta_ahorro_id = sc.cuenta_ahorro_id
+                     WHERE c.estado <> 'CANCELADA')
+            END;
             """,
-            null,
+            new { fechaCorte },
             ct).ConfigureAwait(false);
 
         var saldoCartera = await ConsultarEscalarLongAsync(
             transaccion,
             """
-            SELECT COALESCE(SUM(saldo_capital), 0)
-            FROM cre_credito
-            WHERE estado = 'VIGENTE'
-              AND COALESCE(fecha_desembolso, fecha_concesion) <= @fechaCorte;
+            SELECT CASE
+                WHEN EXISTS (SELECT 1 FROM cre_corte_credito WHERE fecha_corte = @fechaCorte) THEN
+                    (SELECT COALESCE(SUM(saldo_total), 0)
+                     FROM cre_corte_credito
+                     WHERE fecha_corte = @fechaCorte)
+                ELSE
+                    (SELECT COALESCE(SUM(saldo_capital), 0)
+                     FROM cre_credito
+                     WHERE estado = 'VIGENTE'
+                       AND COALESCE(fecha_desembolso, fecha_concesion) <= @fechaCorte)
+            END;
             """,
             new { fechaCorte },
             ct).ConfigureAwait(false);
@@ -249,9 +269,24 @@ public sealed class CuadreAuxiliaresRepositorio : ICuadreAuxiliaresRepositorio
             new { fechaCorte },
             ct).ConfigureAwait(false);
 
+        var saldoBancos = await ConsultarEscalarLongAsync(
+            transaccion,
+            """
+            SELECT COALESCE(SUM(
+                CASE
+                    WHEN tipo IN ('TRANSFERENCIA_ENTRANTE', 'DEPOSITO', 'NOTA_CREDITO') THEN valor
+                    ELSE -valor
+                END), 0)
+            FROM tes_movimiento_bancario
+            WHERE fecha <= @fechaCorte;
+            """,
+            new { fechaCorte },
+            ct).ConfigureAwait(false);
+
         var mayorAhorros = await ConsultarSaldoMayorAsync(transaccion, fechaCorte, periodoContableId, usaSaldoMaterializado, "2101", null, ct).ConfigureAwait(false);
         var mayorCartera = await ConsultarSaldoMayorAsync(transaccion, fechaCorte, periodoContableId, usaSaldoMaterializado, "14", "1499", ct).ConfigureAwait(false);
         var mayorCaja = await ConsultarSaldoMayorAsync(transaccion, fechaCorte, periodoContableId, usaSaldoMaterializado, "1101", null, ct).ConfigureAwait(false);
+        var mayorBancos = await ConsultarSaldoMayorAsync(transaccion, fechaCorte, periodoContableId, usaSaldoMaterializado, "1103", null, ct).ConfigureAwait(false);
         var mayorInversiones = await ConsultarSaldoMayorAsync(transaccion, fechaCorte, periodoContableId, usaSaldoMaterializado, "13", null, ct).ConfigureAwait(false);
         var mayorActivosFijos = await ConsultarSaldoMayorAsync(transaccion, fechaCorte, periodoContableId, usaSaldoMaterializado, "18", "1899", ct).ConfigureAwait(false);
         var mayorDepreciacion = await ConsultarSaldoMayorAsync(transaccion, fechaCorte, periodoContableId, usaSaldoMaterializado, "1899", null, ct).ConfigureAwait(false);
@@ -262,6 +297,7 @@ public sealed class CuadreAuxiliaresRepositorio : ICuadreAuxiliaresRepositorio
             new PartidaAuxiliarContable("AHORROS", "2101", "Depósitos a la vista (ahorros)", Dinero.DeCentavos(saldoAhorros), Dinero.DeCentavos(mayorAhorros), fuenteMayor),
             new PartidaAuxiliarContable("CARTERA", "14", "Cartera de créditos (capital)", Dinero.DeCentavos(saldoCartera), Dinero.DeCentavos(mayorCartera), fuenteMayor),
             new PartidaAuxiliarContable("CAJA", "1101", "Caja y turnos", Dinero.DeCentavos(saldoCaja), Dinero.DeCentavos(mayorCaja), fuenteMayor),
+            new PartidaAuxiliarContable("BANCOS", "1103", "Bancos e instituciones financieras", Dinero.DeCentavos(saldoBancos), Dinero.DeCentavos(mayorBancos), fuenteMayor),
             new PartidaAuxiliarContable("INVERSIONES", "13", "Inversiones", Dinero.DeCentavos(saldoInversiones), Dinero.DeCentavos(mayorInversiones), fuenteMayor),
             new PartidaAuxiliarContable("ACTIVOS_FIJOS", "18", "Propiedades y equipo (costo)", Dinero.DeCentavos(saldoActivosFijos), Dinero.DeCentavos(mayorActivosFijos), fuenteMayor),
             new PartidaAuxiliarContable("DEPRECIACION_ACUMULADA", "1899", "Depreciación acumulada", Dinero.DeCentavos(saldoDepreciacion), Dinero.DeCentavos(mayorDepreciacion), fuenteMayor),
