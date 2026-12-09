@@ -265,6 +265,7 @@ public sealed class AsientoContableRepositorio :
             SELECT asiento_id
             FROM con_asiento_contable
             WHERE revierte_asiento_id = @asientoOriginalId
+              AND estado <> 'ANULADO'
             LIMIT 1;
             """;
 
