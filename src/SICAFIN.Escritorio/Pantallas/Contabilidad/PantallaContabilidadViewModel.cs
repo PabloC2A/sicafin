@@ -1,7 +1,6 @@
 ﻿using System.Buffers;
 using System.Globalization;
 using System.Text.Json;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Google.Protobuf;
@@ -562,6 +561,8 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         Cancelar();
         CancelarConsultasContables();
         _csv = null;
+        _archivos = null;
+        base.AlLiberar();
     }
     private sealed record ResultadoConfirmado(Guid[]? RegistrosId, AprobacionConfirmada? Aprobacion);
 

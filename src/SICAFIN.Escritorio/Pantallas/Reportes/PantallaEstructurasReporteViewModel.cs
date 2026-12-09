@@ -508,10 +508,25 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
             return;
         }
 
-        var guardado = await _guardarArchivo(_archivoGeneradoNombre, datos, ct);
-        if (guardado)
+        Ocupado = true;
+        try
         {
-            PublicarAviso(TipoNotificacion.Exito, $"Archivo guardado: {_archivoGeneradoNombre}.");
+            var guardado = await _guardarArchivo(_archivoGeneradoNombre, datos, ct);
+            if (guardado)
+            {
+                PublicarAviso(TipoNotificacion.Exito, $"Archivo guardado: {_archivoGeneradoNombre}.");
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+        {
+            PublicarAviso(TipoNotificacion.Error, "No se pudo guardar el archivo de estructura en la ubicación seleccionada.");
+        }
+        finally
+        {
+            Ocupado = false;
         }
     }
 
@@ -623,6 +638,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     protected override void AlLiberar()
     {
         CancelarConsultaActiva(ListarEstructurasCommand);
+        _guardarArchivo = null;
         base.AlLiberar();
     }
 

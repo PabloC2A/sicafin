@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Security.Cryptography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
@@ -347,21 +348,34 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
         var tipoNombre = consulta.Tipo.ToString().ToLowerInvariant();
         var ext = formato == FormatoSalidaProto.Pdf ? "pdf" : "xlsx";
-        var destino = await _seleccionarRuta($"reporte-{tipoNombre}.{ext}");
-        if (string.IsNullOrWhiteSpace(destino) || ct.IsCancellationRequested)
-        {
-            return;
-        }
-
-        var vista = new VistaPreviaReporteViewModel(Canal, consulta, _ => Task.FromResult<string?>(destino));
+        string? destino;
+        Ocupado = true;
         try
         {
+            destino = await _seleccionarRuta($"reporte-{tipoNombre}.{ext}");
+            if (string.IsNullOrWhiteSpace(destino) || ct.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var vista = new VistaPreviaReporteViewModel(Canal, consulta, _ => Task.FromResult<string?>(destino));
             await vista.ExportarAsync(formato, destino, ct);
             PublicarAviso(TipoNotificacion.Exito, $"Reporte exportado con verificación SHA-256 en {Path.GetFileName(destino)}.");
         }
-        catch (Exception ex) when (ex is RpcException or IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (InvalidDataException ex)
         {
             PublicarAviso(TipoNotificacion.Error, ex.Message);
+        }
+        catch (Exception ex) when (ex is RpcException or IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+        {
+            PublicarAviso(TipoNotificacion.Error, "No se pudo exportar el reporte en la ubicación seleccionada.");
+        }
+        finally
+        {
+            Ocupado = false;
         }
     }
 
@@ -404,13 +418,39 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             return;
         }
 
-        var nombre = string.IsNullOrWhiteSpace(archivo.NombreArchivo)
-            ? $"reporte-contable-{DateTime.UtcNow:yyyyMMddHHmmss}.bin"
-            : archivo.NombreArchivo;
-        var guardado = await _guardarArchivo(nombre, archivo.Contenido.ToByteArray(), ct);
-        if (guardado)
+        var bytes = archivo.Contenido.ToByteArray();
+        if (!string.IsNullOrWhiteSpace(archivo.HuellaSha256))
         {
-            PublicarAviso(TipoNotificacion.Exito, $"Archivo exportado: {nombre} (SHA-256: {archivo.HuellaSha256}).");
+            var huellaCalculada = Convert.ToHexStringLower(SHA256.HashData(bytes));
+            if (!string.Equals(huellaCalculada, archivo.HuellaSha256.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                PublicarAviso(TipoNotificacion.Error, "La huella SHA-256 del archivo recibido no coincide; se canceló el guardado.");
+                return;
+            }
+        }
+
+        var nombre = string.IsNullOrWhiteSpace(archivo.NombreArchivo)
+            ? $"reporte-contable-{Canal.Reloj.GetUtcNow():yyyyMMddHHmmss}.bin"
+            : archivo.NombreArchivo;
+        Ocupado = true;
+        try
+        {
+            var guardado = await _guardarArchivo(nombre, bytes, ct);
+            if (guardado)
+            {
+                PublicarAviso(TipoNotificacion.Exito, $"Archivo exportado: {nombre} (SHA-256: {archivo.HuellaSha256}).");
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+        {
+            PublicarAviso(TipoNotificacion.Error, "No se pudo guardar el archivo del reporte en la ubicación seleccionada.");
+        }
+        finally
+        {
+            Ocupado = false;
         }
     }
 
@@ -459,6 +499,8 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     protected override void AlLiberar()
     {
         CancelarConsultaActiva(ConsultarBasicoCommand, ConsultarOtroCommand, ConsultarStreamingCommand);
+        _guardarArchivo = null;
+        _seleccionarRuta = null;
         base.AlLiberar();
     }
 

@@ -86,3 +86,18 @@ internal static class SelectorArchivosAvalonia
             return destino?.TryGetLocalPath();
         };
 }
+
+/// <summary>Enlaza el selector de archivos y el guardador de Avalonia con una pantalla operativa.</summary>
+internal static class ConexionArchivos
+{
+    public static void Enlazar(UserControl vista) =>
+        vista.DataContextChanged += (_, _) =>
+        {
+            if (vista.DataContext is PantallaOperativaViewModel modelo)
+            {
+                modelo.ConectarArchivos(
+                    SelectorArchivosAvalonia.CrearPara(vista, "Seleccione el archivo"),
+                    SelectorArchivosAvalonia.CrearGuardadorPara(vista, "Guardar archivo"));
+            }
+        };
+}

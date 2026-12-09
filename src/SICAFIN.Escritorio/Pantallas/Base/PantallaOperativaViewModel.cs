@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel;
-using Avalonia.Controls;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio.Navegacion;
@@ -166,19 +165,12 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
 
     /// <summary>Error por defecto cuando la respuesta no trae detalle.</summary>
     protected static Error ErrorPorDefecto(Error? error, string mensaje) => error ?? new Error { Mensaje = mensaje };
-}
 
-/// <summary>Enlaza el selector de archivos y el guardador de Avalonia con una pantalla operativa.</summary>
-internal static class ConexionArchivos
-{
-    public static void Enlazar(UserControl vista) =>
-        vista.DataContextChanged += (_, _) =>
-        {
-            if (vista.DataContext is PantallaOperativaViewModel modelo)
-            {
-                modelo.ConectarArchivos(
-                    SelectorArchivosAvalonia.CrearPara(vista, "Seleccione el archivo"),
-                    SelectorArchivosAvalonia.CrearGuardadorPara(vista, "Guardar archivo"));
-            }
-        };
+    /// <inheritdoc />
+    protected override void AlLiberar()
+    {
+        _selector = null;
+        _guardador = null;
+        base.AlLiberar();
+    }
 }

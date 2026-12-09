@@ -532,7 +532,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     private void MostrarRpc(RpcException error) => MostrarMensaje(error.Trailers.GetValue("codigo-error"),
         error.StatusCode is StatusCode.Unavailable or StatusCode.DeadlineExceeded
             ? "No se pudo comunicar con el servidor. Compruebe la conexión."
-            : error.Status.Detail);
+            : "No se pudo completar la consulta de consentimientos. Intente nuevamente.");
 
     private void MostrarMensaje(string? codigo, string? mensaje)
     {
@@ -551,6 +551,8 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         _generacion++;
         CancelarLlamadas();
         LimpiarArchivo();
+        _archivos = null;
+        base.AlLiberar();
     }
 
     private sealed record Respuesta(bool Exito, Error? Error);
