@@ -1,9 +1,9 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Google.Protobuf;
 using Grpc.Core;
 using SICAFIN.Aplicacion.Socios;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D3;
+using SICAFIN.Contratos.Socios;
 
 namespace SICAFIN.Servicio.Modulos.Socios;
 

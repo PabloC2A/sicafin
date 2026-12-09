@@ -85,6 +85,9 @@ public sealed partial class GrafoDominioAciclicoPruebas
         VerificarTaxonomiaPura(
             typeof(SICAFIN.Infraestructura.Datos.Persistencia.ManejadoresDeTipo).Assembly,
             "SICAFIN.Infraestructura.Datos.Repositorios.");
+        VerificarTaxonomiaPura(
+            typeof(SICAFIN.Contratos.Comun.ComandoId).Assembly,
+            "SICAFIN.Contratos.");
     }
 
     private static void VerificarTaxonomiaPura(Assembly ensamblado, string prefijo)

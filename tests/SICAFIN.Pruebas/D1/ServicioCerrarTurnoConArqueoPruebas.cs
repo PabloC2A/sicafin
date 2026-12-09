@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using Dapper;
 using Google.Protobuf;
@@ -337,8 +337,8 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
         RegistroServicios.Mapear(aplicacion, modulos);
 
         var rutas = ((IEndpointRouteBuilder)aplicacion).DataSources.SelectMany(f => f.Endpoints).OfType<RouteEndpoint>().ToArray();
-        Assert.Contains(rutas, r => r.RoutePattern.RawText == "/sicafin.d1.v1.ServicioVentanilla/ArquearTurno");
-        Assert.Contains(rutas, r => r.RoutePattern.RawText == "/sicafin.d1.v1.ServicioVentanilla/CerrarTurnoConArqueo");
+        Assert.Contains(rutas, r => r.RoutePattern.RawText == "/sicafin.caja_operativa.v1.ServicioVentanilla/ArquearTurno");
+        Assert.Contains(rutas, r => r.RoutePattern.RawText == "/sicafin.caja_operativa.v1.ServicioVentanilla/CerrarTurnoConArqueo");
 
         await using var ambito = aplicacion.Services.CreateAsyncScope();
         Assert.NotNull(ActivatorUtilities.CreateInstance<VentanillaGrpc>(ambito.ServiceProvider));
@@ -522,7 +522,7 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
 
     private sealed class ContextoGrpc(CancellationToken token) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d1.v1.ServicioVentanilla/ArquearTurno";
+        protected override string MethodCore => "/sicafin.caja_operativa.v1.ServicioVentanilla/ArquearTurno";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.MaxValue;

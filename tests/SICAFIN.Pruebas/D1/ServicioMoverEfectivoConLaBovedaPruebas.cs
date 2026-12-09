@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using Dapper;
 using Google.Protobuf;
@@ -451,7 +451,7 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
         Assert.Contains(modulos, modulo => modulo is ModuloVentanilla);
         var rutas = ((IEndpointRouteBuilder)aplicacion).DataSources.SelectMany(fuente => fuente.Endpoints);
         Assert.Single(rutas.OfType<RouteEndpoint>(), ruta =>
-            ruta.RoutePattern.RawText == "/sicafin.d1.v1.ServicioVentanilla/MoverEfectivoConLaBoveda");
+            ruta.RoutePattern.RawText == "/sicafin.caja_operativa.v1.ServicioVentanilla/MoverEfectivoConLaBoveda");
 
         await using var ambito = aplicacion.Services.CreateAsyncScope();
         Assert.NotNull(ActivatorUtilities.CreateInstance<VentanillaGrpc>(ambito.ServiceProvider));

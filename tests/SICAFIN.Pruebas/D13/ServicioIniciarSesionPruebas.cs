@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
@@ -1461,7 +1461,7 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
 
     private static readonly Method<byte[], byte[]> MetodoIniciarSesion = new(
         MethodType.Unary,
-        "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+        "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
         "IniciarSesion",
         Marshallers.Create(static b => b, static b => b),
         Marshallers.Create(static b => b, static b => b));

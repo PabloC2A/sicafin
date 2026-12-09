@@ -1,9 +1,9 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.ProcesosProgramados;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D15;
+using SICAFIN.Contratos.ProcesosProgramados;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.ProcesosProgramados;

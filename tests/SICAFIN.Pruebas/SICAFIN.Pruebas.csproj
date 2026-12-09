@@ -28,12 +28,39 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\SICAFIN.Escritorio\SICAFIN.Escritorio.csproj" />
+    <ProjectReference Include="..\..\src\SICAFIN.Escritorio\SICAFIN.Escritorio.csproj" Condition="'$(SoloBackend)' != 'true'" />
     <ProjectReference Include="..\..\src\SICAFIN.Servicio\SICAFIN.Servicio.csproj" />
     <ProjectReference Include="..\..\src\SICAFIN.Aplicacion\SICAFIN.Aplicacion.csproj" />
     <ProjectReference Include="..\..\src\SICAFIN.Dominio\SICAFIN.Dominio.csproj" />
     <ProjectReference Include="..\..\src\SICAFIN.Infraestructura.Datos\SICAFIN.Infraestructura.Datos.csproj" />
     <ProjectReference Include="..\..\src\SICAFIN.Infraestructura.Reportes\SICAFIN.Infraestructura.Reportes.csproj" />
     <ProjectReference Include="..\..\src\SICAFIN.Infraestructura.Operacion\SICAFIN.Infraestructura.Operacion.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(SoloBackend)' == 'true'">
+    <DefineConstants>$(DefineConstants);SOLO_BACKEND</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(SoloBackend)' == 'true'">
+    <Compile Remove="**\*EscritorioPruebas.cs" />
+    <Compile Remove="Comun\SesionAvalonia*.cs" />
+    <Compile Remove="Comun\PresentarReportePruebas.cs" />
+    <Compile Remove="D11\ListasDeControlEscritorioPruebas.cs" />
+    <Compile Remove="D13\ServicioAdministrarUsuariosYRolesPruebas.cs" />
+    <Compile Remove="D13\ServicioConfigurarInstitucionYOficinasPruebas.cs" />
+    <Compile Remove="D13\ServicioIniciarSesionPruebas.cs" />
+    <Compile Remove="D16\ServicioActualizarVersionYMigrarLaBasePruebas.cs" />
+    <Compile Remove="D3\ServicioRegistrarPersonaPruebas.cs" />
+    <Compile Remove="D4\ServicioRegistrarSesionYResolucionesPruebas.cs" />
+    <Compile Remove="D8\ServicioMantenerPlanDeCuentasYMatrizContablePruebas.cs" />
+    <Compile Remove="Humo\AvisosTercerosHumoPruebas.cs" />
+    <Compile Remove="Humo\EscritorioHumoPruebas.cs" />
+    <Compile Remove="Nucleo\CanalServicioPruebas.cs" />
+    <Compile Remove="Nucleo\CarcasaPrincipalPruebas.cs" />
+    <Compile Remove="Nucleo\ComposicionPruebas.cs" />
+    <Compile Remove="Nucleo\ControlesBasePruebas.cs" />
+    <Compile Remove="Nucleo\NavegacionPruebas.cs" />
+    <Compile Remove="Nucleo\ServidorGrpcPruebas.cs" />
+    <Compile Remove="Nucleo\SistemaVisualPruebas.cs" />
   </ItemGroup>
 </Project>

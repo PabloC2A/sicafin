@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -545,7 +545,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridadPruebas : BaseDePrueba
 
     private sealed class ContextoGrpcPrueba(CancellationToken ct) : Grpc.Core.ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d13.v1.ServicioSeguridadYAdministracion/Prueba";
+        protected override string MethodCore => "/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/Prueba";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.MaxValue;

@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Dapper;
@@ -311,7 +311,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
                 CrearServicioConsentimientos(reloj),
                 CrearServicioRegistrarPersona(reloj),
                 servicioOrdenJudicial: servicio);
-            var reqConsulta = CrearMensajeContrato("SICAFIN.Contratos.D3.ConsultarBloqueosCuentaSolicitud");
+            var reqConsulta = CrearMensajeContrato("SICAFIN.Contratos.Socios.ConsultarBloqueosCuentaSolicitud");
             FijarPropiedad(reqConsulta, "CuentaAhorroId", esc.Cuenta1Id.ToString("D"));
             var respGrpc = await InvocarGrpcAsync(grpc, nameof(SociosGrpc.ConsultarBloqueosCuenta), reqConsulta, new ContextoLlamadaGrpcPrueba(ct));
             Assert.True((bool)ObtenerPropiedad(respGrpc, "Exito")!);
@@ -797,7 +797,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
 
     private sealed class ContextoLlamadaGrpcPrueba(CancellationToken ct) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d3.v1.ServicioSocios/ConsultarBloqueosCuenta";
+        protected override string MethodCore => "/sicafin.socios.v1.ServicioSocios/ConsultarBloqueosCuenta";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1:5001";
         protected override DateTime DeadlineCore => DateTime.UtcNow.AddMinutes(5);

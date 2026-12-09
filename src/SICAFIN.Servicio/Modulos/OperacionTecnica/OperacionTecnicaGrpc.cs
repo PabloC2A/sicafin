@@ -1,7 +1,7 @@
-﻿using Grpc.Core;
+using Grpc.Core;
 using SICAFIN.Aplicacion.OperacionTecnica;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D16;
+using SICAFIN.Contratos.OperacionTecnica;
 
 namespace SICAFIN.Servicio.Modulos.OperacionTecnica;
 

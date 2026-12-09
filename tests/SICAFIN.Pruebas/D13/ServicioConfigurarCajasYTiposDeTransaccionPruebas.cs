@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Globalization;
 using System.Net;
 using System.Net.Http;
@@ -36,7 +36,7 @@ public sealed class ColeccionConfiguracionCajasYTiposTransaccion { }
 [Trait("Historia", "SCRUM-35")]
 public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePrueba
 {
-    private const string ServicioNombreGrpc = "sicafin.d13.v1.ServicioSeguridadYAdministracion";
+    private const string ServicioNombreGrpc = "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion";
     private const string RolAdminId = "a07564e0-6d4c-5561-9aa2-8530b9132c29";
     private const string RolCajeroId = "3a261ac5-b646-55ae-b064-d7fed20997c5";
     private const string RolAuditorId = "52eb93ee-18da-5c06-bc11-6359f09e6550";

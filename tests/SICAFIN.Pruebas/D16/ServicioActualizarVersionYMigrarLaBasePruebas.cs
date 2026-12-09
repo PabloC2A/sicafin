@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Runtime.Versioning;
@@ -245,8 +245,8 @@ public sealed class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
             });
 
             var contratos = Assembly.Load("SICAFIN.Contratos");
-            var tipoAuth = contratos.GetType("SICAFIN.Contratos.D13.ServicioSeguridadYAdministracion+ServicioSeguridadYAdministracionClient", throwOnError: true)!;
-            var tipoD16 = contratos.GetType("SICAFIN.Contratos.D16.ServicioOperacionTecnica+ServicioOperacionTecnicaClient", throwOnError: true)!;
+            var tipoAuth = contratos.GetType("SICAFIN.Contratos.ControlAcceso.ServicioSeguridadYAdministracion+ServicioSeguridadYAdministracionClient", throwOnError: true)!;
+            var tipoD16 = contratos.GetType("SICAFIN.Contratos.OperacionTecnica.ServicioOperacionTecnica+ServicioOperacionTecnicaClient", throwOnError: true)!;
             var metodoCliente = typeof(CanalServicio).GetMethod(nameof(CanalServicio.Cliente))!;
             dynamic auth = metodoCliente.MakeGenericMethod(tipoAuth).Invoke(canal, null)!;
             dynamic d16 = metodoCliente.MakeGenericMethod(tipoD16).Invoke(canal, null)!;

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Reflection;
 using Dapper;
 using Google.Protobuf;
@@ -422,9 +422,9 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
 
         Assert.Contains(modulos, static modulo => modulo is ModuloNormasYParametros);
         var rutas = ((IEndpointRouteBuilder)aplicacion).DataSources.SelectMany(static fuente => fuente.Endpoints);
-        Assert.Single(rutas.OfType<RouteEndpoint>(), static r => r.RoutePattern.RawText == "/sicafin.d12.v1.ServicioNormasYParametros/ConfigurarCanalPago");
-        Assert.Single(rutas.OfType<RouteEndpoint>(), static r => r.RoutePattern.RawText == "/sicafin.d12.v1.ServicioNormasYParametros/ValidarDescuentoRolPagos");
-        Assert.Single(rutas.OfType<RouteEndpoint>(), static r => r.RoutePattern.RawText == "/sicafin.d12.v1.ServicioNormasYParametros/ConsultarCanalesPago");
+        Assert.Single(rutas.OfType<RouteEndpoint>(), static r => r.RoutePattern.RawText == "/sicafin.regulacion.v1.ServicioNormasYParametros/ConfigurarCanalPago");
+        Assert.Single(rutas.OfType<RouteEndpoint>(), static r => r.RoutePattern.RawText == "/sicafin.regulacion.v1.ServicioNormasYParametros/ValidarDescuentoRolPagos");
+        Assert.Single(rutas.OfType<RouteEndpoint>(), static r => r.RoutePattern.RawText == "/sicafin.regulacion.v1.ServicioNormasYParametros/ConsultarCanalesPago");
 
         await using var ambito = aplicacion.Services.CreateAsyncScope();
         var grpc = ActivatorUtilities.CreateInstance<NormasYParametrosGrpc>(ambito.ServiceProvider);
@@ -744,7 +744,7 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
 
     private sealed class ContextoGrpc(CancellationToken ct) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d12.v1.ServicioNormasYParametros/Prueba";
+        protected override string MethodCore => "/sicafin.regulacion.v1.ServicioNormasYParametros/Prueba";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.MaxValue;

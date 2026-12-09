@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using Dapper;
 using Google.Protobuf;
@@ -708,7 +708,7 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManualPruebas : BaseDePr
         private readonly Metadata _responseTrailers = [];
         private readonly AuthContext _authContext = new("prueba", []);
 
-        protected override string MethodCore => "/sicafin.d11.v1.ServicioPrevencionDeLavado/ConsultarReportesResu";
+        protected override string MethodCore => "/sicafin.prevencion_lavado.v1.ServicioPrevencionDeLavado/ConsultarReportesResu";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.UtcNow.AddMinutes(5);

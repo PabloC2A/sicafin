@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
@@ -6,12 +6,12 @@ using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Reportes;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D10;
+using SICAFIN.Contratos.Reportes;
 using SICAFIN.Servicio.Host;
 using OtroReporteSolicitudApp = SICAFIN.Aplicacion.Reportes.ConsultarOtroReporteContableSolicitud;
-using OtroReporteSolicitudProto = SICAFIN.Contratos.D10.ConsultarOtroReporteContableSolicitud;
+using OtroReporteSolicitudProto = SICAFIN.Contratos.Reportes.ConsultarOtroReporteContableSolicitud;
 using ReporteBasicoSolicitudApp = SICAFIN.Aplicacion.Reportes.ConsultarReporteContableBasicoSolicitud;
-using ReporteBasicoSolicitudProto = SICAFIN.Contratos.D10.ConsultarReporteContableBasicoSolicitud;
+using ReporteBasicoSolicitudProto = SICAFIN.Contratos.Reportes.ConsultarReporteContableBasicoSolicitud;
 
 namespace SICAFIN.Servicio.Modulos.Reportes;
 
@@ -755,9 +755,9 @@ public sealed class ReportesEIndicadoresGrpc(
         return true;
     }
 
-    private static TablaD10 MapearTabla(TablaReporte tabla)
+    private static TablaReporteTabular MapearTabla(TablaReporte tabla)
     {
-        var proto = new TablaD10
+        var proto = new TablaReporteTabular
         {
             Titulo = tabla.Titulo,
             FechaCorte = tabla.FechaCorte.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -765,16 +765,16 @@ public sealed class ReportesEIndicadoresGrpc(
         };
         foreach (var col in tabla.Columnas)
         {
-            proto.Columnas.Add(new ColumnaD10 { Nombre = col.Nombre, Etiqueta = col.Etiqueta });
+            proto.Columnas.Add(new ColumnaReporteTabular { Nombre = col.Nombre, Etiqueta = col.Etiqueta });
         }
 
         foreach (var fila in tabla.Filas)
         {
-            var filaProto = new FilaD10();
+            var filaProto = new FilaReporteTabular();
             foreach (var col in tabla.Columnas)
             {
                 fila.TryGetValue(col.Nombre, out var val);
-                filaProto.Celdas.Add(new CeldaD10
+                filaProto.Celdas.Add(new CeldaReporteTabular
                 {
                     Columna = col.Nombre,
                     Valor = PresentarReporte.FormatearCeldaTexto(val),
@@ -787,7 +787,7 @@ public sealed class ReportesEIndicadoresGrpc(
         return proto;
     }
 
-    private static ArchivoExportadoD10 MapearArchivo(ArchivoSalida archivo) =>
+    private static ArchivoExportadoReporte MapearArchivo(ArchivoSalida archivo) =>
         new()
         {
             NombreArchivo = archivo.NombreArchivo,

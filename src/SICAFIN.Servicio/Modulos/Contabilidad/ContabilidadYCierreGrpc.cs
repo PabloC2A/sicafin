@@ -1,9 +1,9 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Grpc.Core;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Contabilidad;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D8;
+using SICAFIN.Contratos.Contabilidad;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 using ErrorContrato = SICAFIN.Contratos.Comun.Error;
 using TipoErrorContrato = SICAFIN.Contratos.Comun.TipoError;

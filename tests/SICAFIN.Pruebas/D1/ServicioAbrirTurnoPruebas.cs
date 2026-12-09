@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using Dapper;
 using Google.Protobuf;
 using Grpc.Core;
@@ -350,7 +350,7 @@ public sealed class ServicioAbrirTurnoPruebas : BaseDePrueba
         Assert.Contains(modulos, modulo => modulo is ModuloVentanilla);
         var rutas = ((IEndpointRouteBuilder)aplicacion).DataSources.SelectMany(fuente => fuente.Endpoints);
         Assert.Single(rutas.OfType<RouteEndpoint>(), ruta =>
-            ruta.RoutePattern.RawText == "/sicafin.d1.v1.ServicioVentanilla/AbrirTurno");
+            ruta.RoutePattern.RawText == "/sicafin.caja_operativa.v1.ServicioVentanilla/AbrirTurno");
 
         await using var ambito = aplicacion.Services.CreateAsyncScope();
         Assert.NotNull(ActivatorUtilities.CreateInstance<VentanillaGrpc>(ambito.ServiceProvider));
@@ -497,7 +497,7 @@ public sealed class ServicioAbrirTurnoPruebas : BaseDePrueba
 
     private sealed class ContextoGrpc(CancellationToken token) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d1.v1.ServicioVentanilla/AbrirTurno";
+        protected override string MethodCore => "/sicafin.caja_operativa.v1.ServicioVentanilla/AbrirTurno";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.MaxValue;

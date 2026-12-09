@@ -1,10 +1,10 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Aplicacion.Tesoreria;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D9;
+using SICAFIN.Contratos.Tesoreria;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.Tesoreria;

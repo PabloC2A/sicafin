@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.Versioning;
@@ -349,7 +349,7 @@ public sealed class PresentarReportePruebas : BaseDePrueba
                 });
                 var contratos = Assembly.Load("SICAFIN.Contratos");
                 var tipoReportesClient = contratos.GetType("SICAFIN.Contratos.Comun.ServicioReportes+ServicioReportesClient", throwOnError: true)!;
-                var tipoAuthClient = contratos.GetType("SICAFIN.Contratos.D13.ServicioSeguridadYAdministracion+ServicioSeguridadYAdministracionClient", throwOnError: true)!;
+                var tipoAuthClient = contratos.GetType("SICAFIN.Contratos.ControlAcceso.ServicioSeguridadYAdministracion+ServicioSeguridadYAdministracionClient", throwOnError: true)!;
                 var metodoCliente = typeof(CanalServicio).GetMethod(nameof(CanalServicio.Cliente))!;
                 dynamic cliente = metodoCliente.MakeGenericMethod(tipoReportesClient).Invoke(canal, null)!;
                 dynamic authCliente = metodoCliente.MakeGenericMethod(tipoAuthClient).Invoke(canal, null)!;
@@ -434,7 +434,7 @@ public sealed class PresentarReportePruebas : BaseDePrueba
             });
             var contratosGrande = Assembly.Load("SICAFIN.Contratos");
             var tipoReportesClientG = contratosGrande.GetType("SICAFIN.Contratos.Comun.ServicioReportes+ServicioReportesClient", throwOnError: true)!;
-            var tipoAuthClientG = contratosGrande.GetType("SICAFIN.Contratos.D13.ServicioSeguridadYAdministracion+ServicioSeguridadYAdministracionClient", throwOnError: true)!;
+            var tipoAuthClientG = contratosGrande.GetType("SICAFIN.Contratos.ControlAcceso.ServicioSeguridadYAdministracion+ServicioSeguridadYAdministracionClient", throwOnError: true)!;
             var metodoClienteG = typeof(CanalServicio).GetMethod(nameof(CanalServicio.Cliente))!;
             dynamic authClienteGrande = metodoClienteG.MakeGenericMethod(tipoAuthClientG).Invoke(canal, null)!;
             var tokenGrande = await IniciarSesionHostAsync(authClienteGrande, "contador.rep", "ClavePrueba#2026", ct);

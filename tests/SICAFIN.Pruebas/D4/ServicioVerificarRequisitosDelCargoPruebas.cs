@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Globalization;
 using System.Security.Cryptography;
 using Dapper;
@@ -617,8 +617,8 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
 
         Assert.Contains(modulos, modulo => modulo is ModuloGobierno);
         var rutas = ((IEndpointRouteBuilder)aplicacion).DataSources.SelectMany(fuente => fuente.Endpoints).OfType<RouteEndpoint>().ToArray();
-        Assert.Single(rutas, r => r.RoutePattern.RawText == "/sicafin.d4.v1.ServicioGobierno/ConsultarRequisitosDignatario");
-        Assert.Single(rutas, r => r.RoutePattern.RawText == "/sicafin.d4.v1.ServicioGobierno/VerificarRequisito");
+        Assert.Single(rutas, r => r.RoutePattern.RawText == "/sicafin.gobierno.v1.ServicioGobierno/ConsultarRequisitosDignatario");
+        Assert.Single(rutas, r => r.RoutePattern.RawText == "/sicafin.gobierno.v1.ServicioGobierno/VerificarRequisito");
 
         await using var ambito = aplicacion.Services.CreateAsyncScope();
         var grpc = ActivatorUtilities.CreateInstance<GobiernoGrpc>(ambito.ServiceProvider);
@@ -953,7 +953,7 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
 
     private sealed class ContextoGrpc(CancellationToken token) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d4.v1.ServicioGobierno/VerificarRequisito";
+        protected override string MethodCore => "/sicafin.gobierno.v1.ServicioGobierno/VerificarRequisito";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.MaxValue;

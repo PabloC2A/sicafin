@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.Collections;
 using System.Net;
 using System.Net.Http.Headers;
@@ -378,7 +378,7 @@ public sealed class NormativaEscritorioPruebas
 
             Assert.Equal("sesion-sintetica", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
             var datos = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
-            if (request.RequestUri.AbsolutePath == "/sicafin.d12.v1.ServicioNormasYParametros/DefinirProductoAhorro")
+            if (request.RequestUri.AbsolutePath == "/sicafin.regulacion.v1.ServicioNormasYParametros/DefinirProductoAhorro")
             {
                 var alta = Mensaje("D12.DefinirProductoAhorroSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
                 Altas.Add(alta);
@@ -444,7 +444,7 @@ public sealed class NormativaEscritorioPruebas
                     ("vigente_hasta", operacion == "RetirarProductoAhorro" ? Campo<string>(cambio, "vigente_hasta") : string.Empty)))));
             }
 
-            Assert.Equal("/sicafin.d12.v1.ServicioNormasYParametros/ConsultarProductosAhorro", request.RequestUri.AbsolutePath);
+            Assert.Equal("/sicafin.regulacion.v1.ServicioNormasYParametros/ConsultarProductosAhorro", request.RequestUri.AbsolutePath);
             var solicitud = Mensaje("D12.ConsultarProductosAhorroSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
             var filtro = solicitud.Descriptor.FindFieldByName("solo_activos");
             Filtros.Add((bool)filtro.Accessor.GetValue(solicitud));

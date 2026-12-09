@@ -1,9 +1,9 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.RiesgoCrediticio;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D7;
+using SICAFIN.Contratos.RiesgoCrediticio;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.RiesgoCrediticio;

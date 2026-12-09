@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Globalization;
 using System.Security.Cryptography;
 using Dapper;
@@ -411,8 +411,8 @@ public sealed class ServicioCompletarExpedienteDeCreditoPruebas : BaseDePrueba
         RegistroServicios.Mapear(app, modulos);
 
         var rutas = ((IEndpointRouteBuilder)app).DataSources.SelectMany(f => f.Endpoints).OfType<RouteEndpoint>().ToArray();
-        Assert.Single(rutas, r => r.RoutePattern.RawText == "/sicafin.d5.v1.ServicioCredito/ConsultarExpediente");
-        Assert.Single(rutas, r => r.RoutePattern.RawText == "/sicafin.d5.v1.ServicioCredito/AdjuntarDocumento");
+        Assert.Single(rutas, r => r.RoutePattern.RawText == "/sicafin.credito.v1.ServicioCredito/ConsultarExpediente");
+        Assert.Single(rutas, r => r.RoutePattern.RawText == "/sicafin.credito.v1.ServicioCredito/AdjuntarDocumento");
 
         using var alcance = app.Services.CreateScope();
         var grpc = ActivatorUtilities.CreateInstance<CreditoGrpc>(alcance.ServiceProvider);
@@ -793,7 +793,7 @@ public sealed class ServicioCompletarExpedienteDeCreditoPruebas : BaseDePrueba
 
     private sealed class ContextoGrpc(CancellationToken token) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d5.v1.ServicioCredito/AdjuntarDocumento";
+        protected override string MethodCore => "/sicafin.credito.v1.ServicioCredito/AdjuntarDocumento";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.MaxValue;

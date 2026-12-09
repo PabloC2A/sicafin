@@ -1,10 +1,10 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D11;
+using SICAFIN.Contratos.PrevencionLavado;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Servicio.Host;
 

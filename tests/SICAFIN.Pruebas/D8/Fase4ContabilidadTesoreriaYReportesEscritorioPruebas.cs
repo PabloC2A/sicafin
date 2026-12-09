@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -1180,10 +1180,10 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
         {
             var req = ContratosGrpcPrueba.LeerSolicitud("D10.ConsultarReporteContableBasicoSolicitud", cuerpo);
             var formato = ContratosGrpcPrueba.Campo<string>(req, "formato_exportacion");
-            var tabla = ContratosGrpcPrueba.Crear("D10.TablaD10", ("titulo", "Balance General"), ("fecha_corte", "2026-12-01"));
-            ContratosGrpcPrueba.Agregar(tabla, "columnas", ContratosGrpcPrueba.Crear("D10.ColumnaD10", ("nombre", "cuenta"), ("etiqueta", "Cuenta")));
-            var fila = ContratosGrpcPrueba.Crear("D10.FilaD10");
-            ContratosGrpcPrueba.Agregar(fila, "celdas", ContratosGrpcPrueba.Crear("D10.CeldaD10", ("columna", "cuenta"), ("valor", "1101 Caja")));
+            var tabla = ContratosGrpcPrueba.Crear("D10.TablaReporteTabular", ("titulo", "Balance General"), ("fecha_corte", "2026-12-01"));
+            ContratosGrpcPrueba.Agregar(tabla, "columnas", ContratosGrpcPrueba.Crear("D10.ColumnaReporteTabular", ("nombre", "cuenta"), ("etiqueta", "Cuenta")));
+            var fila = ContratosGrpcPrueba.Crear("D10.FilaReporteTabular");
+            ContratosGrpcPrueba.Agregar(fila, "celdas", ContratosGrpcPrueba.Crear("D10.CeldaReporteTabular", ("columna", "cuenta"), ("valor", "1101 Caja")));
             ContratosGrpcPrueba.Agregar(tabla, "filas", fila);
 
             var resp = ContratosGrpcPrueba.Crear(
@@ -1203,7 +1203,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
         {
             var req = ContratosGrpcPrueba.LeerSolicitud("D10.ConsultarOtroReporteContableSolicitud", cuerpo);
             var formato = ContratosGrpcPrueba.Campo<string>(req, "formato_exportacion");
-            var tabla = ContratosGrpcPrueba.Crear("D10.TablaD10", ("titulo", "Diario General"), ("fecha_corte", "2026-12-01"));
+            var tabla = ContratosGrpcPrueba.Crear("D10.TablaReporteTabular", ("titulo", "Diario General"), ("fecha_corte", "2026-12-01"));
             var resp = ContratosGrpcPrueba.Crear(
                 "D10.ConsultarOtroReporteContableRespuesta",
                 ("exito", true),
@@ -1291,7 +1291,7 @@ internal static class ExtensionesContratosPruebaFase4
     public static void BuscarYAsignarArchivoD10(IMessage respuesta, string nombre, string tipo, byte[] contenido)
     {
         var arch = ContratosGrpcPrueba.Crear(
-            "D10.ArchivoExportadoD10",
+            "D10.ArchivoExportadoReporte",
             ("nombre_archivo", nombre),
             ("tipo_contenido", tipo),
             ("contenido", ByteString.CopyFrom(contenido)),

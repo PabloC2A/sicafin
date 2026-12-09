@@ -1,10 +1,10 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.Cobranza;
 using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D6;
+using SICAFIN.Contratos.Cobranza;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.Cobranza;

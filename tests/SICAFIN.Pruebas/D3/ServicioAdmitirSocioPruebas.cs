@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Dapper;
@@ -778,7 +778,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
 
     private sealed class ContextoLlamadaGrpcPrueba(CancellationToken ct) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d3.v1.ServicioSocios/AdmitirSocio";
+        protected override string MethodCore => "/sicafin.socios.v1.ServicioSocios/AdmitirSocio";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1:5001";
         protected override DateTime DeadlineCore => DateTime.UtcNow.AddMinutes(5);
@@ -824,7 +824,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
         var solBytes = Encoding.UTF8.GetBytes("%PDF-1.4\nSolicitud gRPC.\n");
         var evBytes = Encoding.UTF8.GetBytes("%PDF-1.4\nEvidencia gRPC.\n");
 
-        var solicitud = CrearMensajeContrato("SICAFIN.Contratos.D3.ArchivoRespaldoSolicitud");
+        var solicitud = CrearMensajeContrato("SICAFIN.Contratos.Socios.ArchivoRespaldoSolicitud");
         FijarPropiedad(solicitud, "Nombre", "solicitud-grpc.pdf");
         FijarPropiedad(solicitud, "TipoDocumental", "FORMULARIO");
         FijarPropiedad(solicitud, "Clasificacion", "CONFIDENCIAL");
@@ -833,7 +833,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
         FijarPropiedad(solicitud, "PoliticaRetencionId", PoliticaRetencionId.ToString("D"));
         FijarPropiedad(solicitud, "Contenido", CrearByteStringContrato(solBytes));
 
-        var evidencia = CrearMensajeContrato("SICAFIN.Contratos.D3.ArchivoRespaldoSolicitud");
+        var evidencia = CrearMensajeContrato("SICAFIN.Contratos.Socios.ArchivoRespaldoSolicitud");
         FijarPropiedad(evidencia, "Nombre", "evidencia-grpc.pdf");
         FijarPropiedad(evidencia, "TipoDocumental", "EVIDENCIA");
         FijarPropiedad(evidencia, "Clasificacion", "CONFIDENCIAL");
@@ -842,7 +842,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
         FijarPropiedad(evidencia, "PoliticaRetencionId", PoliticaRetencionId.ToString("D"));
         FijarPropiedad(evidencia, "Contenido", CrearByteStringContrato(evBytes));
 
-        var req = CrearMensajeContrato("SICAFIN.Contratos.D3.AdmitirSocioSolicitud");
+        var req = CrearMensajeContrato("SICAFIN.Contratos.Socios.AdmitirSocioSolicitud");
         FijarPropiedad(req, "ComandoId", CrearComandoIdContrato(comandoId));
         FijarPropiedad(req, "PersonaId", personaId.ToString("D"));
         FijarPropiedad(req, "Solicitud", solicitud);

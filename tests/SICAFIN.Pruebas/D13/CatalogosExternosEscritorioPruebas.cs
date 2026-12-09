@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.Collections;
 using System.Net;
 using System.Net.Http.Headers;
@@ -411,7 +411,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 return await ProbarTraduccionAsync(request, cancellationToken);
             }
 
-            Assert.Equal("/sicafin.d13.v1.ServicioSeguridadYAdministracion/ListarCatalogosExternos", request.RequestUri.AbsolutePath);
+            Assert.Equal("/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/ListarCatalogosExternos", request.RequestUri.AbsolutePath);
             Assert.Equal("sesion-sintetica", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
             var bytes = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
             var solicitud = Mensaje("D13.ListarCatalogosExternosSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
@@ -544,7 +544,7 @@ public sealed class CatalogosExternosEscritorioPruebas
 
         private async Task<HttpResponseMessage> ProbarTraduccionAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            Assert.Equal("/sicafin.d13.v1.ServicioSeguridadYAdministracion/TraducirCodigoExterno", request.RequestUri!.AbsolutePath);
+            Assert.Equal("/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/TraducirCodigoExterno", request.RequestUri!.AbsolutePath);
             Assert.Equal("sesion-sintetica", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
             var bytes = await request.Content!.ReadAsByteArrayAsync(ct);
             var solicitud = Mensaje("D13.TraducirCodigoExternoSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);

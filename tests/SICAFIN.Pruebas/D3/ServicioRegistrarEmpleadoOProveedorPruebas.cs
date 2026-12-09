@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Dapper;
 using Grpc.Core;
 using Microsoft.Extensions.Configuration;
@@ -215,7 +215,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
                 CrearServicioRegistrarPersona(reloj),
                 servicioRegistrarEmpleadoOProveedor: servicio);
 
-            var reqTerminarProv = CrearMensajeContrato("SICAFIN.Contratos.D3.TerminarRolEmpleadoOProveedorSolicitud");
+            var reqTerminarProv = CrearMensajeContrato("SICAFIN.Contratos.Socios.TerminarRolEmpleadoOProveedorSolicitud");
             FijarPropiedad(reqTerminarProv, "ComandoId", CrearComandoIdContrato(Guid.CreateVersion7()));
             FijarPropiedad(reqTerminarProv, "TipoRol", "PROVEEDOR");
             FijarPropiedad(reqTerminarProv, "RolId", proveedorId.ToString("D"));
@@ -242,7 +242,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
             Assert.Equal("ACTIVO", reactivar.Datos!.Proveedor!.Estado);
 
             // Validar también RegistrarRolEmpleadoOProveedor por gRPC (persona natural como proveedor).
-            var reqRegGrpc = CrearMensajeContrato("SICAFIN.Contratos.D3.RegistrarRolEmpleadoOProveedorSolicitud");
+            var reqRegGrpc = CrearMensajeContrato("SICAFIN.Contratos.Socios.RegistrarRolEmpleadoOProveedorSolicitud");
             FijarPropiedad(reqRegGrpc, "ComandoId", CrearComandoIdContrato(Guid.CreateVersion7()));
             FijarPropiedad(reqRegGrpc, "PersonaId", esc.PersonaNaturalId.ToString("D"));
             FijarPropiedad(reqRegGrpc, "TipoRol", "PROVEEDOR");
@@ -500,7 +500,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
 
     private sealed class ContextoLlamadaGrpcPrueba(CancellationToken ct) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d3.v1.ServicioSocios/RegistrarRolEmpleadoOProveedor";
+        protected override string MethodCore => "/sicafin.socios.v1.ServicioSocios/RegistrarRolEmpleadoOProveedor";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1:5001";
         protected override DateTime DeadlineCore => DateTime.UtcNow.AddMinutes(5);

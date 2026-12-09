@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Reflection;
 using Dapper;
 using Google.Protobuf;
@@ -764,7 +764,7 @@ public sealed class ServicioVersionarParametroNormativoPruebas : BaseDePrueba
 
     private sealed class ContextoGrpc(CancellationToken ct) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d12.v1.ServicioNormasYParametros/Prueba";
+        protected override string MethodCore => "/sicafin.regulacion.v1.ServicioNormasYParametros/Prueba";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.MaxValue;

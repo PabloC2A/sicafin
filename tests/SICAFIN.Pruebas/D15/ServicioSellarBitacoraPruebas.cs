@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Dapper;
@@ -434,8 +434,8 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
 
         Assert.Contains(modulos, m => m is ModuloProcesosProgramados);
         var rutas = ((IEndpointRouteBuilder)app).DataSources.SelectMany(f => f.Endpoints).OfType<RouteEndpoint>().ToArray();
-        Assert.Single(rutas, r => r.RoutePattern.RawText == "/sicafin.d15.v1.ServicioProcesosProgramados/SellarBitacora");
-        Assert.Single(rutas, r => r.RoutePattern.RawText == "/sicafin.d15.v1.ServicioProcesosProgramados/ConsultarSellosBitacora");
+        Assert.Single(rutas, r => r.RoutePattern.RawText == "/sicafin.procesos_programados.v1.ServicioProcesosProgramados/SellarBitacora");
+        Assert.Single(rutas, r => r.RoutePattern.RawText == "/sicafin.procesos_programados.v1.ServicioProcesosProgramados/ConsultarSellosBitacora");
 
         await using var scope = app.Services.CreateAsyncScope();
         var grpc = ActivatorUtilities.CreateInstance<ProcesosProgramadosGrpc>(scope.ServiceProvider);
@@ -597,7 +597,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
 
     private sealed class ContextoGrpc(CancellationToken token) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d15.v1.ServicioProcesosProgramados/SellarBitacora";
+        protected override string MethodCore => "/sicafin.procesos_programados.v1.ServicioProcesosProgramados/SellarBitacora";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.MaxValue;

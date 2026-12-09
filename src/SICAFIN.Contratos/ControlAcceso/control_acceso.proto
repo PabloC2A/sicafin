@@ -1,0 +1,1115 @@
+syntax = "proto3";
+
+package sicafin.control_acceso.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.ControlAcceso";
+
+import "Comun/comun.proto";
+
+// Solicitud de inicio de sesión interactivo (SCRUM-31 / CU-D13.1).
+message IniciarSesionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string nombre_usuario = 2;
+  string contrasenia = 3;
+  string ip = 4;
+  string dispositivo = 5;
+}
+
+// Resultado del inicio de sesión con roles, permisos y token opaco emitido una única vez sobre TLS.
+message IniciarSesionRespuesta {
+  bool exito = 1;
+  string sesion_usuario_id = 2;
+  string usuario_id = 3;
+  string nombre_usuario = 4;
+  string token_sesion = 5;
+  repeated string roles = 6;
+  repeated string permisos = 7;
+  string inicio_utc = 8;
+  sicafin.comun.v1.Error error = 9;
+}
+
+// Estado del ciclo de vida de una suplencia temporal del Oficial de Cumplimiento (ES-24, SCRUM-32).
+enum EstadoSuplenciaRol {
+  ESTADO_SUPLENCIA_ROL_NO_ESPECIFICADO = 0;
+  ESTADO_SUPLENCIA_ROL_VIGENTE = 1;
+  ESTADO_SUPLENCIA_ROL_FINALIZADA = 2;
+  ESTADO_SUPLENCIA_ROL_REVOCADA = 3;
+}
+
+// Permiso asignado a un rol con su monto máximo autorizado en centavos (SCRUM-32).
+message PermisoRolContrato {
+  string permiso = 1;
+  sicafin.comun.v1.Dinero monto_limite = 2;
+}
+
+// Rol solicitado para asignación al crear un usuario con vigencias ISO yyyy-MM-dd (SCRUM-32).
+message AsignacionRolSolicitudItem {
+  string rol_id = 1;
+  string desde = 2;
+  string hasta = 3;
+}
+
+// Asignación de rol persistida para un usuario en aud_usuario_rol (SCRUM-32).
+message AsignacionRolResultado {
+  string usuario_id = 1;
+  string rol_id = 2;
+  string desde = 3;
+  string hasta = 4;
+  string asignado_por = 5;
+}
+
+// Solicitud de creación de usuario y asignación inicial de roles compatibles (CU-D13.2 CA-1, CA-4).
+message CrearUsuarioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string persona_id = 2;
+  string nombre_usuario = 3;
+  string contrasenia_inicial = 4;
+  bool segundo_factor_activo = 5;
+  string fecha_alta = 6;
+  repeated AsignacionRolSolicitudItem roles = 7;
+}
+
+// Resultado de la creación de usuario con su estado inicial y roles asignados.
+message CrearUsuarioRespuesta {
+  bool exito = 1;
+  string usuario_id = 2;
+  string persona_id = 3;
+  string nombre_usuario = 4;
+  string estado = 5;
+  string fecha_alta = 6;
+  repeated AsignacionRolResultado roles = 7;
+  sicafin.comun.v1.Error error = 8;
+}
+
+// Solicitud de asignación de un rol adicional con vigencia a un usuario existente (CU-D13.2 CA-4, CA-8).
+message AsignarRolSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string usuario_id = 2;
+  string rol_id = 3;
+  string desde = 4;
+  string hasta = 5;
+}
+
+// Resultado de la asignación de rol al usuario.
+message AsignarRolRespuesta {
+  bool exito = 1;
+  AsignacionRolResultado asignacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud de retiro de rol con registro de fecha de cierre (CU-D13.2 Flujo 1a CA-2).
+message RetirarRolSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string usuario_id = 2;
+  string rol_id = 3;
+  string fecha_retiro = 4;
+}
+
+// Resultado del retiro de rol de un usuario.
+message RetirarRolRespuesta {
+  bool exito = 1;
+  AsignacionRolResultado asignacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud de creación de un rol institucional con permisos e incompatibilidades (CU-D13.2 Flujo 1b CA-3).
+message CrearRolSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string nombre = 2;
+  repeated PermisoRolContrato permisos = 3;
+  repeated string roles_incompatibles_id = 4;
+}
+
+// Resultado de la creación de rol en el catálogo de seguridad.
+message CrearRolRespuesta {
+  bool exito = 1;
+  string rol_id = 2;
+  string nombre = 3;
+  repeated PermisoRolContrato permisos = 4;
+  repeated string roles_incompatibles_id = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
+// Solicitud de registro directo de suplencia temporal del Representante Legal como Oficial de Cumplimiento (CU-D13.2 Flujo 1c CA-7..CA-13).
+message RegistrarSuplenciaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string usuario_suplente_id = 2;
+  string rol_titular_id = 3;
+  string rol_suplido_id = 4;
+  string resolucion_organo_control_id = 5;
+  string desde = 6;
+  string hasta = 7;
+  string motivo = 8;
+  bool omitir_asignacion_rol = 9;
+}
+
+// Resultado del registro de suplencia temporal en estado VIGENTE.
+message RegistrarSuplenciaRespuesta {
+  bool exito = 1;
+  string suplencia_rol_id = 2;
+  string usuario_suplente_id = 3;
+  string rol_titular_id = 4;
+  string rol_suplido_id = 5;
+  string desde = 6;
+  string hasta = 7;
+  EstadoSuplenciaRol estado = 8;
+  int32 dias_habiles = 9;
+  sicafin.comun.v1.Error error = 10;
+}
+
+// Solicitud de cierre atómico (FINALIZADA o REVOCADA) de una suplencia vigente (CU-D13.2 CA-9).
+message CerrarSuplenciaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string suplencia_rol_id = 2;
+  EstadoSuplenciaRol nuevo_estado = 3;
+  string fecha_cierre = 4;
+}
+
+// Resultado del cierre atómico de suplencia y vencimiento del rol temporal.
+message CerrarSuplenciaRespuesta {
+  bool exito = 1;
+  string suplencia_rol_id = 2;
+  EstadoSuplenciaRol estado = 3;
+  string fecha_cierre = 4;
+  string rol_suplido_hasta = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
+// Tipo institucional reconocido por la SEPS (SEPS-2025-0148 Arts. 4 y 5; SCRUM-34).
+enum TipoEntidadInstitucionContrato {
+  TIPO_ENTIDAD_INSTITUCION_NO_ESPECIFICADO = 0;
+  TIPO_ENTIDAD_INSTITUCION_COMUNAL = 1;
+  TIPO_ENTIDAD_INSTITUCION_AHORRO = 2;
+}
+
+// Estado jurídico de la institución en reg_institucion.
+enum EstadoJuridicoInstitucionContrato {
+  ESTADO_JURIDICO_INSTITUCION_NO_ESPECIFICADO = 0;
+  ESTADO_JURIDICO_INSTITUCION_ACTIVA = 1;
+  ESTADO_JURIDICO_INSTITUCION_EN_LIQUIDACION = 2;
+  ESTADO_JURIDICO_INSTITUCION_LIQUIDADA = 3;
+}
+
+// Estado de regularización institucional conforme a la norma SEPS.
+enum EstadoRegularizacionInstitucionContrato {
+  ESTADO_REGULARIZACION_NO_ESPECIFICADO = 0;
+  ESTADO_REGULARIZACION_CONSTITUCION_EXTRAORDINARIA = 1;
+  ESTADO_REGULARIZACION_ADECUACION = 2;
+  ESTADO_REGULARIZACION_REGULARIZADA = 3;
+}
+
+// Regla institucional aplicable ante salida de socio garante.
+enum ReglaSocioGaranteContrato {
+  REGLA_SOCIO_GARANTE_NO_ESPECIFICADA = 0;
+  REGLA_SOCIO_GARANTE_RECHAZAR_BAJA = 1;
+  REGLA_SOCIO_GARANTE_RETENER_AHORRO = 2;
+}
+
+// Clasificación del vínculo común permitido según el tipo de entidad (reg_vinculo_comun).
+enum TipoVinculoComunContrato {
+  TIPO_VINCULO_COMUN_NO_ESPECIFICADO = 0;
+  TIPO_VINCULO_COMUN_GEOGRAFICO = 1;
+  TIPO_VINCULO_COMUN_GREMIO = 2;
+  TIPO_VINCULO_COMUN_INSTITUCION = 3;
+  TIPO_VINCULO_COMUN_EMPLEADOR = 4;
+  TIPO_VINCULO_COMUN_FAMILIAR = 5;
+  TIPO_VINCULO_COMUN_BARRIAL = 6;
+  TIPO_VINCULO_COMUN_COOPERATIVA_NO_AYC = 7;
+}
+
+// Datos de la única institución configurada en la instalación (CU-D13.3 CA-1, CA-5).
+message InstitucionDatosContrato {
+  string institucion_id = 1;
+  string ruc = 2;
+  string denominacion = 3;
+  TipoEntidadInstitucionContrato tipo_entidad = 4;
+  string resolucion_seps = 5;
+  string fecha_resolucion = 6;
+  string codigo_catastro = 7;
+  string codigo_uafe = 8;
+  string fecha_ultima_actualizacion_uafe = 9;
+  EstadoJuridicoInstitucionContrato estado_juridico = 10;
+  EstadoRegularizacionInstitucionContrato estado_regularizacion = 11;
+  string fecha_limite_regularizacion = 12;
+  bool seguro_depositos = 13;
+  string telefono = 14;
+  string correo_electronico = 15;
+  ReglaSocioGaranteContrato regla_socio_garante = 16;
+  bool exige_aprobacion_asiento = 17;
+  bool exige_testigo_arqueo = 18;
+}
+
+// Datos de la única oficina activa de la caja (Art. 316 JPRF; CU-D13.3 CA-2, CA-6).
+message OficinaDatosContrato {
+  string oficina_id = 1;
+  string institucion_id = 2;
+  string parroquia_id = 3;
+  string codigo_seps = 4;
+  string direccion = 5;
+  string referencia = 6;
+  bool exhibe_autorizacion = 7;
+}
+
+// Datos del vínculo común asociado a la institución con fechas ISO yyyy-MM-dd (CA-3, CA-4).
+message VinculoComunDatosContrato {
+  string vinculo_id = 1;
+  string institucion_id = 2;
+  TipoVinculoComunContrato tipo = 3;
+  string entidad_referencia = 4;
+  string documento_legal = 5;
+  string vigente_desde = 6;
+  string vigente_hasta = 7;
+}
+
+// Solicitud inicial para configurar institución, única oficina y vínculo común (CU-D13.3 CA-1).
+message ConfigurarInstitucionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  InstitucionDatosContrato institucion = 2;
+  OficinaDatosContrato oficina = 3;
+  VinculoComunDatosContrato vinculo_comun = 4;
+}
+
+// Respuesta tras configurar la institución, oficina y vínculo común inicial.
+message ConfigurarInstitucionRespuesta {
+  bool exito = 1;
+  InstitucionDatosContrato institucion = 2;
+  OficinaDatosContrato oficina = 3;
+  VinculoComunDatosContrato vinculo_comun = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
+// Solicitud para actualizar dirección y datos operativos de la oficina (Flujo 1a CA-2).
+message ActualizarOficinaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string oficina_id = 2;
+  string direccion = 3;
+  string referencia = 4;
+  string parroquia_id = 5;
+  optional bool exhibe_autorizacion = 6;
+}
+
+// Respuesta con el estado actualizado de la oficina.
+message ActualizarOficinaRespuesta {
+  bool exito = 1;
+  OficinaDatosContrato oficina = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para cerrar el vínculo vigente y registrar uno nuevo compatible (Flujo 1b CA-3).
+message CambiarVinculoComunSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string institucion_id = 2;
+  string fecha_cierre_anterior = 3;
+  VinculoComunDatosContrato nuevo_vinculo = 4;
+}
+
+// Respuesta con el vínculo cerrado y el nuevo vínculo vigente.
+message CambiarVinculoComunRespuesta {
+  bool exito = 1;
+  VinculoComunDatosContrato vinculo_cerrado = 2;
+  VinculoComunDatosContrato vinculo_vigente = 3;
+  sicafin.comun.v1.Error error = 4;
+}
+
+// Consulta la configuración institucional, oficina única e historial de vínculos comunes.
+message ObtenerConfiguracionInstitucionalSolicitud {}
+
+// Respuesta con la configuración institucional vigente y su historial de vínculos.
+message ObtenerConfiguracionInstitucionalRespuesta {
+  bool exito = 1;
+  bool configurada = 2;
+  InstitucionDatosContrato institucion = 3;
+  OficinaDatosContrato oficina = 4;
+  VinculoComunDatosContrato vinculo_vigente = 5;
+  repeated VinculoComunDatosContrato historial_vinculos = 6;
+  sicafin.comun.v1.Error error = 7;
+}
+
+// Servicio gRPC de seguridad y administración (D13).
+service ServicioSeguridadYAdministracion {
+  rpc IniciarSesion (IniciarSesionSolicitud) returns (IniciarSesionRespuesta);
+  rpc CrearUsuario (CrearUsuarioSolicitud) returns (CrearUsuarioRespuesta);
+  rpc AsignarRol (AsignarRolSolicitud) returns (AsignarRolRespuesta);
+  rpc RetirarRol (RetirarRolSolicitud) returns (RetirarRolRespuesta);
+  rpc CrearRol (CrearRolSolicitud) returns (CrearRolRespuesta);
+  rpc RegistrarSuplencia (RegistrarSuplenciaSolicitud) returns (RegistrarSuplenciaRespuesta);
+  rpc CerrarSuplencia (CerrarSuplenciaSolicitud) returns (CerrarSuplenciaRespuesta);
+  // CU-D13.9: desbloquea un usuario bloqueado o da de baja a un usuario activo/bloqueado (SCRUM-142).
+  rpc GestionarAccesoUsuario (GestionarAccesoUsuarioSolicitud) returns (GestionarAccesoUsuarioRespuesta);
+  rpc ConfigurarInstitucion (ConfigurarInstitucionSolicitud) returns (ConfigurarInstitucionRespuesta);
+  rpc ActualizarOficina (ActualizarOficinaSolicitud) returns (ActualizarOficinaRespuesta);
+  rpc CambiarVinculoComun (CambiarVinculoComunSolicitud) returns (CambiarVinculoComunRespuesta);
+  rpc ObtenerConfiguracionInstitucional (ObtenerConfiguracionInstitucionalSolicitud) returns (ObtenerConfiguracionInstitucionalRespuesta);
+  rpc CargarCatalogoExterno (CargarCatalogoExternoSolicitud) returns (CargarCatalogoExternoRespuesta);
+  rpc RegistrarTablaReferencia (RegistrarTablaReferenciaSolicitud) returns (RegistrarTablaReferenciaRespuesta);
+  rpc TraducirCodigoExterno (TraducirCodigoExternoSolicitud) returns (TraducirCodigoExternoRespuesta);
+  rpc ListarCatalogosExternos (ListarCatalogosExternosSolicitud) returns (ListarCatalogosExternosRespuesta);
+  rpc ConfigurarCajasYTiposTransaccion (ConfigurarCajasYTiposTransaccionSolicitud) returns (ConfigurarCajasYTiposTransaccionRespuesta);
+  rpc ListarCajasYTiposTransaccion (ListarCajasYTiposTransaccionSolicitud) returns (ListarCajasYTiposTransaccionRespuesta);
+  rpc ConsultarUsuarios (ConsultarUsuariosSolicitud) returns (ConsultarUsuariosRespuesta);
+  rpc ConsultarRoles (ConsultarRolesSolicitud) returns (ConsultarRolesRespuesta);
+  rpc ConsultarSuplencias (ConsultarSuplenciasSolicitud) returns (ConsultarSuplenciasRespuesta);
+  // CU-D13.6 (SCRUM-33): mantiene división territorial y tipos de relación entre personas.
+  rpc MantenerDivisionTerritorialYTiposRelacion (MantenerDivisionTerritorialYTiposRelacionSolicitud) returns (MantenerDivisionTerritorialYTiposRelacionRespuesta);
+  rpc ListarDivisionTerritorialYTiposRelacion (ListarDivisionTerritorialYTiposRelacionSolicitud) returns (ListarDivisionTerritorialYTiposRelacionRespuesta);
+  // CU-D13.7 (SCRUM-110): atiende solicitudes de derechos LOPDP del titular y exportación de portabilidad.
+  rpc RegistrarSolicitudDerecho (RegistrarSolicitudDerechoSolicitud) returns (RegistrarSolicitudDerechoRespuesta);
+  rpc ResponderSolicitudDerecho (ResponderSolicitudDerechoSolicitud) returns (ResponderSolicitudDerechoRespuesta);
+  rpc ExportarDatosPortabilidad (ExportarDatosPortabilidadSolicitud) returns (ExportarDatosPortabilidadRespuesta);
+  rpc ListarSolicitudesDerechos (ListarSolicitudesDerechosSolicitud) returns (ListarSolicitudesDerechosRespuesta);
+  // CU-D13.8 (SCRUM-111): gestiona incidentes de seguridad y vulneraciones de datos personales (LOPDP Arts. 43 y 46).
+  rpc RegistrarIncidenteSeguridad (RegistrarIncidenteSeguridadSolicitud) returns (RegistrarIncidenteSeguridadRespuesta);
+  rpc RegistrarContencionIncidente (RegistrarContencionIncidenteSolicitud) returns (RegistrarContencionIncidenteRespuesta);
+  rpc MarcarRiesgoImprobableIncidente (MarcarRiesgoImprobableIncidenteSolicitud) returns (MarcarRiesgoImprobableIncidenteRespuesta);
+  rpc NotificarIncidenteSeguridad (NotificarIncidenteSeguridadSolicitud) returns (NotificarIncidenteSeguridadRespuesta);
+  rpc CerrarIncidenteSeguridad (CerrarIncidenteSeguridadSolicitud) returns (CerrarIncidenteSeguridadRespuesta);
+  rpc ListarIncidentesSeguridad (ListarIncidentesSeguridadSolicitud) returns (ListarIncidentesSeguridadRespuesta);
+}
+
+// ============================================================================
+// SCRUM-36 (CU-D13.5): Mantener catálogos externos
+// ============================================================================
+
+// Soporte documental admitido en aud_politica_retencion (FISICO / DIGITAL).
+enum SoportePoliticaRetencionContrato {
+  SOPORTE_POLITICA_RETENCION_NO_ESPECIFICADO = 0;
+  SOPORTE_POLITICA_RETENCION_FISICO = 1;
+  SOPORTE_POLITICA_RETENCION_DIGITAL = 2;
+}
+
+// Tabla normativa o de auditoría que registra el Flujo 1a (CA-2).
+enum TipoTablaReferenciaContrato {
+  TIPO_TABLA_REFERENCIA_NO_ESPECIFICADO = 0;
+  TIPO_TABLA_REFERENCIA_JERARQUIA_NORMATIVA = 1;
+  TIPO_TABLA_REFERENCIA_POLITICA_RETENCION = 2;
+}
+
+// Ente regulador emisor de catálogos externos (reg_ente_regulador).
+message EnteReguladorDatosContrato {
+  string ente_id = 1;
+  string codigo = 2;
+  string nombre = 3;
+}
+
+// Valor de catálogo de entrada para carga masiva o actualización (cmp_valor_catalogo).
+message ValorCatalogoEntradaContrato {
+  string codigo = 1;
+  string descripcion = 2;
+  string vigente_desde = 3;
+  string vigente_hasta = 4;
+}
+
+// Valor persistido de catálogo externo con vigencia ISO yyyy-MM-dd (cmp_valor_catalogo).
+message ValorCatalogoDatosContrato {
+  string valor_id = 1;
+  string catalogo_id = 2;
+  string codigo = 3;
+  string descripcion = 4;
+  string vigente_desde = 5;
+  string vigente_hasta = 6;
+}
+
+// Homologación de código interno a código del ente para carga (cmp_homologacion_codigo).
+message HomologacionCodigoEntradaContrato {
+  string lista_interna = 1;
+  string valor_interno = 2;
+  string codigo_externo = 3;
+  string vigente_desde = 4;
+  string vigente_hasta = 5;
+}
+
+// Homologación persistida de código interno a código externo (cmp_homologacion_codigo).
+message HomologacionCodigoDatosContrato {
+  string homologacion_id = 1;
+  string lista_interna = 2;
+  string valor_interno = 3;
+  string valor_id = 4;
+  string codigo_externo = 5;
+  string vigente_desde = 6;
+  string vigente_hasta = 7;
+}
+
+// Catálogo externo oficial con su ente, valores y homologaciones (cmp_catalogo_externo).
+message CatalogoExternoDatosContrato {
+  string catalogo_id = 1;
+  string ente_id = 2;
+  string ente_codigo = 3;
+  string ente_nombre = 4;
+  string numero = 5;
+  string nombre = 6;
+  string version_fuente = 7;
+  string vigente_desde = 8;
+  repeated ValorCatalogoDatosContrato valores = 9;
+  repeated HomologacionCodigoDatosContrato homologaciones = 10;
+}
+
+// Nivel de jerarquía normativa (reg_jerarquia_normativa; Flujo 1a CA-2).
+message JerarquiaNormativaDatosContrato {
+  int32 nivel = 1;
+  string nombre = 2;
+  string ejemplo = 3;
+}
+
+// Política de retención documental (aud_politica_retencion; Flujo 1a CA-2).
+message PoliticaRetencionDatosContrato {
+  string politica_retencion_id = 1;
+  string tipo_registro = 2;
+  SoportePoliticaRetencionContrato soporte = 3;
+  string evento_inicio = 4;
+  int32 anios = 5;
+  string articulo_id = 6;
+}
+
+// Comando para cargar un catálogo externo con valores, homologaciones y verificación opcional (CA-1, CA-3, CA-4).
+message CargarCatalogoExternoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string ente_codigo = 2;
+  string ente_nombre = 3;
+  string numero = 4;
+  string nombre = 5;
+  string version_fuente = 6;
+  string vigente_desde = 7;
+  repeated ValorCatalogoEntradaContrato valores = 8;
+  repeated HomologacionCodigoEntradaContrato homologaciones = 9;
+  string lista_verificacion = 10;
+  string valor_verificacion = 11;
+  string fecha_verificacion = 12;
+}
+
+// Respuesta de carga de catálogo externo.
+message CargarCatalogoExternoRespuesta {
+  bool exito = 1;
+  bool ente_registrado = 2;
+  CatalogoExternoDatosContrato catalogo = 3;
+  string codigo_verificado = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
+// Comando para registrar un nivel de jerarquía normativa o política de retención (Flujo 1a CA-2).
+message RegistrarTablaReferenciaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  TipoTablaReferenciaContrato tipo_tabla = 2;
+  JerarquiaNormativaDatosContrato jerarquia = 3;
+  PoliticaRetencionDatosContrato politica_retencion = 4;
+}
+
+// Respuesta del registro en tabla normativa o de retención.
+message RegistrarTablaReferenciaRespuesta {
+  bool exito = 1;
+  TipoTablaReferenciaContrato tipo_tabla = 2;
+  JerarquiaNormativaDatosContrato jerarquia = 3;
+  PoliticaRetencionDatosContrato politica_retencion = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
+// Consulta para traducir un código interno al código del ente vigente a la fecha del hecho (regla SCRUM-36 / N-06).
+message TraducirCodigoExternoSolicitud {
+  string lista_interna = 1;
+  string valor_interno = 2;
+  string fecha_hecho = 3;
+  string catalogo_numero = 4;
+  string ente_codigo = 5;
+  string catalogo_id = 6;
+}
+
+// Resultado de la traducción de código interno a código del ente.
+message TraducirCodigoExternoRespuesta {
+  bool exito = 1;
+  bool encontrado = 2;
+  string catalogo_id = 3;
+  string catalogo_numero = 4;
+  string valor_id = 5;
+  string codigo_externo = 6;
+  string descripcion = 7;
+  sicafin.comun.v1.Error error = 8;
+}
+
+// Consulta los entes, catálogos externos, jerarquía normativa y políticas de retención registradas.
+message ListarCatalogosExternosSolicitud {
+  string ente_codigo = 1;
+  bool incluir_valores = 2;
+}
+
+// Respuesta de consulta general de catálogos externos y tablas de referencia.
+message ListarCatalogosExternosRespuesta {
+  bool exito = 1;
+  repeated EnteReguladorDatosContrato entes = 2;
+  repeated CatalogoExternoDatosContrato catalogos = 3;
+  repeated JerarquiaNormativaDatosContrato jerarquias = 4;
+  repeated PoliticaRetencionDatosContrato politicas_retencion = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
+// ============================================================================
+// SCRUM-142 (CU-D13.9): Desbloquear o dar de baja a un usuario
+// ============================================================================
+
+// Acción administrativa permitida sobre el acceso de un usuario (SD-D13.9, ES-10).
+enum AccionAccesoUsuarioContrato {
+  ACCION_ACCESO_USUARIO_NO_ESPECIFICADA = 0;
+  ACCION_ACCESO_USUARIO_DESBLOQUEAR = 1;
+  ACCION_ACCESO_USUARIO_DAR_DE_BAJA = 2;
+}
+
+// Comando para desbloquear o dar de baja a un usuario sin incluir contraseñas.
+message GestionarAccesoUsuarioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string usuario_id = 2;
+  AccionAccesoUsuarioContrato accion = 3;
+  string fecha_baja = 4;
+}
+
+// Resultado del desbloqueo o baja definitiva de un usuario.
+// Al desbloquear se reinicia el contador de intentos fallidos y se revocan las sesiones
+// activas (sesiones_cerradas) para exigir nueva autenticación. Por decisión de alcance del PO,
+// el cambio obligatorio de clave en el siguiente ingreso (Issue #60: columna debe_cambiar_clave
+// y RPC CambiarClave) queda diferido a V2 sin alterar database/** en V1; requiere_cambio_clave
+// retorna false en V1 y se conserva en el contrato para V2.
+message GestionarAccesoUsuarioRespuesta {
+  bool exito = 1;
+  string usuario_id = 2;
+  string nombre_usuario = 3;
+  string estado = 4;
+  string fecha_baja = 5;
+  // Decisión PO (Issue #60 diferido a V2): retorna false en V1 y se conserva en el contrato para V2.
+  bool requiere_cambio_clave = 6;
+  int32 intentos_fallidos_actuales = 7;
+  int32 roles_cerrados = 8;
+  // Total de sesiones activas revocadas en aud_sesion_usuario (aplica tanto a desbloqueo como a baja).
+  int32 sesiones_cerradas = 9;
+  sicafin.comun.v1.Error error = 10;
+}
+
+// ============================================================================
+// SCRUM-35 (CU-D13.4): Configurar cajas y tipos de transacción
+// ============================================================================
+
+// Tipo de caja operativo admitido en tes_caja (VENTANILLA / FONDO).
+enum TipoCajaContrato {
+  TIPO_CAJA_NO_ESPECIFICADO = 0;
+  TIPO_CAJA_VENTANILLA = 1;
+  TIPO_CAJA_FONDO = 2;
+}
+
+// Módulo funcional del tipo de transacción admitido en tes_tipo_transaccion.
+enum ModuloTransaccionContrato {
+  MODULO_TRANSACCION_NO_ESPECIFICADO = 0;
+  MODULO_TRANSACCION_AHO = 1;
+  MODULO_TRANSACCION_CRE = 2;
+  MODULO_TRANSACCION_PER = 3;
+  MODULO_TRANSACCION_TES = 4;
+  MODULO_TRANSACCION_CON = 5;
+}
+
+// Naturaleza operativa del tipo de transacción en tes_tipo_transaccion (I / E).
+enum NaturalezaTransaccionContrato {
+  NATURALEZA_TRANSACCION_NO_ESPECIFICADA = 0;
+  NATURALEZA_TRANSACCION_INGRESO = 1;
+  NATURALEZA_TRANSACCION_EGRESO = 2;
+}
+
+// Datos de entrada para registrar o actualizar una caja o fondo en tes_caja.
+// Si caja_id está vacío se realiza un alta; si contiene un UUID se actualiza el registro existente.
+message CajaEntradaContrato {
+  string caja_id = 1;
+  string oficina_id = 2;
+  TipoCajaContrato tipo = 3;
+  sicafin.comun.v1.Dinero limite_efectivo = 4;
+}
+
+// Datos de entrada para configurar un tipo de transacción permitido de tes_tipo_transaccion.
+// El catálogo es cerrado: tipo_id es obligatorio y codigo debe coincidir con el registrado.
+message TipoTransaccionEntradaContrato {
+  string tipo_id = 1;
+  string codigo = 2;
+  ModuloTransaccionContrato modulo = 3;
+  NaturalezaTransaccionContrato naturaleza = 4;
+  bool afecta_efectivo = 5;
+  // El servidor ignora este campo: la elegibilidad normativa se resuelve desde el catálogo.
+  bool permitida_norma = 6;
+  bool requiere_doble_firma = 7;
+  sicafin.comun.v1.Dinero monto_doble_firma = 8;
+}
+
+// Datos persistidos de una caja o fondo en tes_caja.
+message CajaDatosContrato {
+  string caja_id = 1;
+  string oficina_id = 2;
+  TipoCajaContrato tipo = 3;
+  sicafin.comun.v1.Dinero limite_efectivo = 4;
+}
+
+// Datos persistidos de un tipo de transacción en tes_tipo_transaccion.
+message TipoTransaccionDatosContrato {
+  string tipo_id = 1;
+  string codigo = 2;
+  ModuloTransaccionContrato modulo = 3;
+  NaturalezaTransaccionContrato naturaleza = 4;
+  bool afecta_efectivo = 5;
+  bool permitida_norma = 6;
+  bool requiere_doble_firma = 7;
+  sicafin.comun.v1.Dinero monto_doble_firma = 8;
+}
+
+// Comando para configurar cajas, fondos y tipos de transacción vigentes (CU-D13.4 CA-1, CA-2).
+message ConfigurarCajasYTiposTransaccionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  repeated CajaEntradaContrato cajas = 2;
+  repeated TipoTransaccionEntradaContrato tipos_transaccion = 3;
+}
+
+// Respuesta con las cajas y tipos de transacción vigentes tras ejecutar la configuración.
+message ConfigurarCajasYTiposTransaccionRespuesta {
+  bool exito = 1;
+  repeated CajaDatosContrato cajas = 2;
+  repeated TipoTransaccionDatosContrato tipos_transaccion = 3;
+  sicafin.comun.v1.Error error = 4;
+}
+
+// Consulta de cajas y tipos de transacción vigentes, filtrable por oficina y permiso normativo.
+message ListarCajasYTiposTransaccionSolicitud {
+  string oficina_id = 1;
+  bool solo_permitidos_norma = 2;
+}
+
+// Respuesta con el listado de cajas y tipos de transacción consultados.
+message ListarCajasYTiposTransaccionRespuesta {
+  bool exito = 1;
+  repeated CajaDatosContrato cajas = 2;
+  repeated TipoTransaccionDatosContrato tipos_transaccion = 3;
+  sicafin.comun.v1.Error error = 4;
+}
+
+// ============================================================================
+// Consultas de lectura proyectadas D13 (eliminar UUIDs manuales; máximo 500 filas)
+// ============================================================================
+
+// Solicitud de consulta de usuarios registrados en aud_usuario (sin secretos).
+message ConsultarUsuariosSolicitud {
+  string filtro_texto = 1;
+  string estado = 2;
+  bool solo_vigentes = 3;
+}
+
+// Asignación de rol proyectada dentro de la consulta de usuarios.
+message AsignacionRolUsuarioResumenContrato {
+  string rol_id = 1;
+  string nombre_rol = 2;
+  string desde = 3;
+  string hasta = 4;
+  string asignado_por = 5;
+}
+
+// Proyección sin credenciales del usuario registrado en aud_usuario.
+message UsuarioResumenContrato {
+  string usuario_id = 1;
+  string persona_id = 2;
+  string nombre_usuario = 3;
+  string identificacion_persona = 4;
+  string nombre_persona = 5;
+  bool segundo_factor_activo = 6;
+  string estado = 7;
+  string fecha_alta = 8;
+  string fecha_baja = 9;
+  repeated AsignacionRolUsuarioResumenContrato roles = 10;
+}
+
+// Respuesta con la lista proyectada de usuarios (máximo 500 filas).
+message ConsultarUsuariosRespuesta {
+  bool exito = 1;
+  repeated UsuarioResumenContrato usuarios = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud de consulta de roles institucionales en aud_rol.
+message ConsultarRolesSolicitud {
+  string filtro_texto = 1;
+}
+
+// Proyección de un rol institucional con sus permisos e incompatibilidades RBAC.
+message RolResumenContrato {
+  string rol_id = 1;
+  string nombre = 2;
+  repeated PermisoRolContrato permisos = 3;
+  repeated string roles_incompatibles_id = 4;
+}
+
+// Respuesta con la lista proyectada de roles (máximo 500 filas).
+message ConsultarRolesRespuesta {
+  bool exito = 1;
+  repeated RolResumenContrato roles = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud de consulta de suplencias registradas en aud_suplencia_rol.
+message ConsultarSuplenciasSolicitud {
+  string filtro_texto = 1;
+  EstadoSuplenciaRol estado = 2;
+  bool solo_vigentes = 3;
+  string usuario_suplente_id = 4;
+}
+
+// Proyección de lectura de una suplencia temporal con nombres de usuario y roles.
+message SuplenciaResumenContrato {
+  string suplencia_rol_id = 1;
+  string usuario_suplente_id = 2;
+  string nombre_usuario_suplente = 3;
+  string rol_titular_id = 4;
+  string nombre_rol_titular = 5;
+  string rol_suplido_id = 6;
+  string nombre_rol_suplido = 7;
+  string resolucion_organo_control_id = 8;
+  string numero_resolucion = 9;
+  string desde = 10;
+  string hasta = 11;
+  string motivo = 12;
+  EstadoSuplenciaRol estado = 13;
+  string registrado_por = 14;
+  string cerrado_por = 15;
+  string fecha_cierre = 16;
+}
+
+// Respuesta con la lista proyectada de suplencias (máximo 500 filas).
+message ConsultarSuplenciasRespuesta {
+  bool exito = 1;
+  repeated SuplenciaResumenContrato suplencias = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// ============================================================================
+// SCRUM-33 (CU-D13.6): Mantener división territorial y tipos de relación
+// ============================================================================
+
+// Clasificación territorial de una parroquia en reg_parroquia (URBANA / RURAL).
+enum TipoParroquiaContrato {
+  TIPO_PARROQUIA_NO_ESPECIFICADO = 0;
+  TIPO_PARROQUIA_URBANA = 1;
+  TIPO_PARROQUIA_RURAL = 2;
+}
+
+// Datos de provincia en reg_provincia (código INEC y nombre).
+message ProvinciaDatosContrato {
+  string provincia_id = 1;
+  string nombre = 2;
+}
+
+// Datos de cantón en reg_canton (código INEC, provincia y nombre).
+message CantonDatosContrato {
+  string canton_id = 1;
+  string provincia_id = 2;
+  string nombre = 3;
+}
+
+// Datos de parroquia en reg_parroquia (código INEC, cantón, nombre y tipo).
+message ParroquiaDatosContrato {
+  string parroquia_id = 1;
+  string canton_id = 2;
+  string nombre = 3;
+  TipoParroquiaContrato tipo = 4;
+}
+
+// Datos de tipo de relación entre personas en per_tipo_relacion.
+// Si tipo_relacion_id está vacío en la solicitud se crea uno nuevo; si es UUID se actualiza.
+message TipoRelacionDatosContrato {
+  string tipo_relacion_id = 1;
+  string codigo = 2;
+  int32 grado_maximo = 3;
+}
+
+// Comando para registrar o actualizar una provincia, cantón, parroquia o tipo de relación (CU-D13.6).
+message MantenerDivisionTerritorialYTiposRelacionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  oneof elemento {
+    ProvinciaDatosContrato provincia = 2;
+    CantonDatosContrato canton = 3;
+    ParroquiaDatosContrato parroquia = 4;
+    TipoRelacionDatosContrato tipo_relacion = 5;
+  }
+}
+
+// Respuesta del mantenimiento de división territorial o tipo de relación.
+message MantenerDivisionTerritorialYTiposRelacionRespuesta {
+  bool exito = 1;
+  string tabla = 2;
+  string registro_id = 3;
+  ProvinciaDatosContrato provincia = 4;
+  CantonDatosContrato canton = 5;
+  ParroquiaDatosContrato parroquia = 6;
+  TipoRelacionDatosContrato tipo_relacion = 7;
+  sicafin.comun.v1.Error error = 8;
+}
+
+// Consulta de división territorial y tipos de relación registrados, filtrable por provincia o cantón.
+message ListarDivisionTerritorialYTiposRelacionSolicitud {
+  string provincia_id = 1;
+  string canton_id = 2;
+}
+
+// Respuesta con el catálogo de provincias, cantones, parroquias y tipos de relación vigentes.
+message ListarDivisionTerritorialYTiposRelacionRespuesta {
+  bool exito = 1;
+  repeated ProvinciaDatosContrato provincias = 2;
+  repeated CantonDatosContrato cantones = 3;
+  repeated ParroquiaDatosContrato parroquias = 4;
+  repeated TipoRelacionDatosContrato tipos_relacion = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
+// ============================================================================
+// SCRUM-110 (CU-D13.7): Atender derechos del titular LOPDP
+// ============================================================================
+
+// Derechos del titular reconocidos por la LOPDP Arts. 13-20 en aud_solicitud_derecho_datos.
+enum DerechoTitularContrato {
+  DERECHO_TITULAR_NO_ESPECIFICADO = 0;
+  DERECHO_TITULAR_ACCESO = 1;
+  DERECHO_TITULAR_RECTIFICACION = 2;
+  DERECHO_TITULAR_ELIMINACION = 3;
+  DERECHO_TITULAR_OPOSICION = 4;
+  DERECHO_TITULAR_PORTABILIDAD = 5;
+  DERECHO_TITULAR_SUSPENSION = 6;
+  DERECHO_TITULAR_NO_DECISION_AUTOMATIZADA = 7;
+}
+
+// Resultado definitivo de atención de la solicitud en aud_solicitud_derecho_datos.
+enum ResultadoSolicitudDerechoContrato {
+  RESULTADO_SOLICITUD_DERECHO_NO_ESPECIFICADO = 0;
+  RESULTADO_SOLICITUD_DERECHO_ATENDIDA = 1;
+  RESULTADO_SOLICITUD_DERECHO_NEGADA = 2;
+}
+
+// Formato estructurado permitido para la portabilidad LOPDP Art. 17.
+enum FormatoPortabilidadContrato {
+  FORMATO_PORTABILIDAD_NO_ESPECIFICADO = 0;
+  FORMATO_PORTABILIDAD_CSV = 1;
+  FORMATO_PORTABILIDAD_JSON = 2;
+}
+
+// Proyección de una solicitud de derechos del titular LOPDP.
+message SolicitudDerechoDatosContrato {
+  string solicitud_derecho_id = 1;
+  string socio_id = 2;
+  DerechoTitularContrato derecho = 3;
+  string recibida_utc = 4;
+  string fecha_limite = 5;
+  string respondida_utc = 6;
+  ResultadoSolicitudDerechoContrato resultado = 7;
+  string codigo_parametro_plazo = 8;
+  bool subsiste_conservacion_legal = 9;
+  string sustento_conservacion = 10;
+  string acceso_dato_id = 11;
+}
+
+// Comando para registrar la solicitud de derechos del titular (CU-D13.7 CA-1, CA-2).
+message RegistrarSolicitudDerechoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string socio_id = 2;
+  DerechoTitularContrato derecho = 3;
+  string recibida_utc = 4;
+}
+
+// Respuesta del registro de solicitud de derechos del titular.
+message RegistrarSolicitudDerechoRespuesta {
+  bool exito = 1;
+  SolicitudDerechoDatosContrato solicitud = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando para responder motivadamente una solicitud de derechos LOPDP (CU-D13.7 CA-1, CA-3).
+message ResponderSolicitudDerechoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string solicitud_derecho_id = 2;
+  ResultadoSolicitudDerechoContrato resultado = 3;
+  string motivo = 4;
+  string sustento_conservacion = 5;
+  string respondida_utc = 6;
+}
+
+// Respuesta de la atención de la solicitud de derechos.
+message ResponderSolicitudDerechoRespuesta {
+  bool exito = 1;
+  SolicitudDerechoDatosContrato solicitud = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando para generar exportación estructurada de portabilidad LOPDP Art. 17 (CU-D13.7 CA-6).
+message ExportarDatosPortabilidadSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string solicitud_derecho_id = 2;
+  FormatoPortabilidadContrato formato = 3;
+  bool titular_acreditado = 4;
+  bool tratamiento_automatizado = 5;
+  bool existe_excepcion_legal = 6;
+  string detalle_excepcion_legal = 7;
+}
+
+// Respuesta con el archivo estructurado generado para portabilidad.
+message ExportarDatosPortabilidadRespuesta {
+  bool exito = 1;
+  string solicitud_derecho_id = 2;
+  string socio_id = 3;
+  FormatoPortabilidadContrato formato = 4;
+  string tipo_contenido = 5;
+  string nombre_archivo = 6;
+  bytes contenido = 7;
+  string huella_sha256 = 8;
+  string acceso_dato_id = 9;
+  string exportado_en_utc = 10;
+  sicafin.comun.v1.Error error = 11;
+}
+
+// Consulta de solicitudes de derechos del titular, opcionalmente filtrada por socio.
+message ListarSolicitudesDerechosSolicitud {
+  string socio_id = 1;
+}
+
+// Respuesta con el listado de solicitudes de derechos del titular.
+message ListarSolicitudesDerechosRespuesta {
+  bool exito = 1;
+  repeated SolicitudDerechoDatosContrato solicitudes = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// ============================================================================
+// SCRUM-111 (CU-D13.8): Gestionar incidente de seguridad (LOPDP Arts. 43 y 46)
+// ============================================================================
+
+// Clasificación del incidente admitida en aud_incidente_seguridad.tipo.
+enum TipoIncidenteSeguridadContrato {
+  TIPO_INCIDENTE_SEGURIDAD_NO_ESPECIFICADO = 0;
+  TIPO_INCIDENTE_SEGURIDAD_ACCESO_INDEBIDO = 1;
+  TIPO_INCIDENTE_SEGURIDAD_FUGA = 2;
+  TIPO_INCIDENTE_SEGURIDAD_ALTERACION = 3;
+  TIPO_INCIDENTE_SEGURIDAD_PERDIDA = 4;
+}
+
+// Destinatario de notificación legal o constancia de aviso en aud_incidente_seguridad.
+enum DestinatarioIncidenteContrato {
+  DESTINATARIO_INCIDENTE_NO_ESPECIFICADO = 0;
+  DESTINATARIO_INCIDENTE_AUTORIDAD = 1;
+  DESTINATARIO_INCIDENTE_SEPS = 2;
+  DESTINATARIO_INCIDENTE_CSIRT = 3;
+  DESTINATARIO_INCIDENTE_TITULARES = 4;
+  DESTINATARIO_INCIDENTE_ENCARGADO = 5;
+}
+
+// Proyección de un incidente de seguridad y sus vencimientos calculados desde parámetros normativos vigentes.
+message IncidenteSeguridadDatosContrato {
+  string incidente_id = 1;
+  string detectado_utc = 2;
+  string fecha_conocimiento_utc = 3;
+  TipoIncidenteSeguridadContrato tipo = 4;
+  bool afecta_datos_personales = 5;
+  int64 titulares_afectados = 6;
+  string notificado_autoridad_utc = 7;
+  string notificado_seps_utc = 8;
+  string notificado_csirt_utc = 9;
+  string notificado_titulares_utc = 10;
+  string notificado_desde_encargado_utc = 11;
+  bool riesgo_improbable = 12;
+  string justificacion_riesgo = 13;
+  string medidas = 14;
+  string fecha_limite_autoridades = 15;
+  string fecha_limite_titulares = 16;
+  string fecha_limite_encargado = 17;
+  int64 plazo_autoridades_valor = 18;
+  int64 plazo_titulares_valor = 19;
+  int64 plazo_encargado_valor = 20;
+  bool autoridad_en_plazo = 21;
+  bool seps_en_plazo = 22;
+  bool csirt_en_plazo = 23;
+  bool titulares_en_plazo = 24;
+  bool encargado_en_plazo = 25;
+  repeated string archivo_evidencia_ids = 26;
+}
+
+// Comando para registrar un incidente de seguridad con medidas iniciales de contención (CU-D13.8 CA-1, CA-2).
+message RegistrarIncidenteSeguridadSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string detectado_utc = 2;
+  string fecha_conocimiento_utc = 3;
+  TipoIncidenteSeguridadContrato tipo = 4;
+  bool afecta_datos_personales = 5;
+  int64 titulares_afectados = 6;
+  string medidas = 7;
+  repeated string archivo_evidencia_ids = 8;
+}
+
+// Respuesta del registro de incidente de seguridad.
+message RegistrarIncidenteSeguridadRespuesta {
+  bool exito = 1;
+  IncidenteSeguridadDatosContrato incidente = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando para actualizar medidas de contención y opcionalmente registrar la fecha de conocimiento.
+message RegistrarContencionIncidenteSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string incidente_id = 2;
+  string medidas = 3;
+  string fecha_conocimiento_utc = 4;
+  repeated string archivo_evidencia_ids = 5;
+}
+
+// Respuesta de actualización de contención del incidente.
+message RegistrarContencionIncidenteRespuesta {
+  bool exito = 1;
+  IncidenteSeguridadDatosContrato incidente = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando para clasificar un incidente bajo excepción de riesgo improbable con justificación (LOPDP Art. 43; CA-3).
+message MarcarRiesgoImprobableIncidenteSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string incidente_id = 2;
+  string justificacion_riesgo = 3;
+}
+
+// Respuesta de clasificación de riesgo improbable.
+message MarcarRiesgoImprobableIncidenteRespuesta {
+  bool exito = 1;
+  IncidenteSeguridadDatosContrato incidente = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando para documentar la notificación manual separada a un destinatario o aviso del encargado (CA-1).
+message NotificarIncidenteSeguridadSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string incidente_id = 2;
+  DestinatarioIncidenteContrato destinatario = 3;
+  string fecha_notificacion_utc = 4;
+}
+
+// Respuesta del registro de notificación del incidente.
+message NotificarIncidenteSeguridadRespuesta {
+  bool exito = 1;
+  IncidenteSeguridadDatosContrato incidente = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando para registrar las medidas correctivas de cierre del incidente de seguridad.
+message CerrarIncidenteSeguridadSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string incidente_id = 2;
+  string medidas_correctivas = 3;
+  repeated string archivo_evidencia_ids = 4;
+}
+
+// Respuesta del cierre del incidente de seguridad.
+message CerrarIncidenteSeguridadRespuesta {
+  bool exito = 1;
+  IncidenteSeguridadDatosContrato incidente = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Consulta de incidentes de seguridad registrados.
+message ListarIncidentesSeguridadSolicitud {
+  optional bool solo_datos_personales = 1;
+}
+
+// Respuesta con la lista de incidentes de seguridad y sus vencimientos normativos vigentes.
+message ListarIncidentesSeguridadRespuesta {
+  bool exito = 1;
+  repeated IncidenteSeguridadDatosContrato incidentes = 2;
+  sicafin.comun.v1.Error error = 3;
+}

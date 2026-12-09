@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Dapper;
 using Google.Protobuf;
 using Grpc.Core;
@@ -646,7 +646,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
 
     private sealed class ContextoGrpcPrueba(CancellationToken ct) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d13.v1.ServicioSeguridadYAdministracion/Prueba";
+        protected override string MethodCore => "/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/Prueba";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.MaxValue;

@@ -1,9 +1,9 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.AuditoriaInterna;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D14;
+using SICAFIN.Contratos.AuditoriaInterna;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.AuditoriaInterna;

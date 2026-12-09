@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Dapper;
@@ -691,7 +691,7 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
 
     private sealed class ContextoLlamadaGrpcPrueba(CancellationToken ct) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d3.v1.ServicioSocios/DarDeBajaSocio";
+        protected override string MethodCore => "/sicafin.socios.v1.ServicioSocios/DarDeBajaSocio";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1:5001";
         protected override DateTime DeadlineCore => DateTime.UtcNow.AddMinutes(5);
@@ -739,7 +739,7 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
         byte[] bytesDocumento,
         string tipoDocumental)
     {
-        var doc = CrearMensajeContrato("SICAFIN.Contratos.D3.ArchivoRespaldoSolicitud");
+        var doc = CrearMensajeContrato("SICAFIN.Contratos.Socios.ArchivoRespaldoSolicitud");
         FijarPropiedad(doc, "Nombre", "acta-defuncion.pdf");
         FijarPropiedad(doc, "TipoDocumental", tipoDocumental);
         FijarPropiedad(doc, "Clasificacion", "CONFIDENCIAL");
@@ -748,7 +748,7 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
         FijarPropiedad(doc, "PoliticaRetencionId", PoliticaRetencionId.ToString("D"));
         FijarPropiedad(doc, "Contenido", CrearByteStringContrato(bytesDocumento));
 
-        var req = CrearMensajeContrato("SICAFIN.Contratos.D3.DarDeBajaSocioSolicitud");
+        var req = CrearMensajeContrato("SICAFIN.Contratos.Socios.DarDeBajaSocioSolicitud");
         FijarPropiedad(req, "ComandoId", CrearComandoIdContrato(comandoId));
         FijarPropiedad(req, "SocioId", socioId.ToString("D"));
         FijarPropiedad(req, "Causa", causa);

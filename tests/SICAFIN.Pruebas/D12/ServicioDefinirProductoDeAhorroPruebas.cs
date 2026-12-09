@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -16,8 +16,10 @@ using SICAFIN.Aplicacion.Gobierno;
 using SICAFIN.Aplicacion.Regulacion;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Gobierno;
+#if !SOLO_BACKEND
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
+#endif
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Seguridad;
@@ -1716,7 +1718,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         private readonly Metadata _responseTrailers = [];
         private readonly AuthContext _authContext = new("prueba", []);
 
-        protected override string MethodCore => "/sicafin.d12.v1.ServicioNormasYParametros/Prueba";
+        protected override string MethodCore => "/sicafin.regulacion.v1.ServicioNormasYParametros/Prueba";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.UtcNow.AddMinutes(5);
@@ -1734,6 +1736,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
     }
 }
 
+#if !SOLO_BACKEND
 [Collection(D3.ColeccionAccesoEscritorioConServidor.Nombre)]
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-38")]
@@ -1800,7 +1803,7 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
                 .Features.GetRequiredFeature<IServerAddressesFeature>().Addresses.Single();
 
             var contratos = Assembly.Load("SICAFIN.Contratos");
-            var tipoCliente = contratos.GetType("SICAFIN.Contratos.D12.ServicioNormasYParametros+ServicioNormasYParametrosClient", throwOnError: true)!;
+            var tipoCliente = contratos.GetType("SICAFIN.Contratos.Regulacion.ServicioNormasYParametros+ServicioNormasYParametrosClient", throwOnError: true)!;
             var metodoCliente = typeof(CanalServicio).GetMethod(nameof(CanalServicio.Cliente))!.MakeGenericMethod(tipoCliente);
 
             using var canalPinInvalido = new CanalServicio(new OpcionesCanalServicio
@@ -1812,7 +1815,7 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
             var clientePinInvalido = metodoCliente.Invoke(canalPinInvalido, null)!;
             var metodoConsultarPin = tipoCliente.GetMethod(
                 "ConsultarProductosAhorroAsync",
-                [contratos.GetType("SICAFIN.Contratos.D12.ConsultarProductosAhorroSolicitud", throwOnError: true)!, typeof(Metadata), typeof(DateTime?), typeof(CancellationToken)])!;
+                [contratos.GetType("SICAFIN.Contratos.Regulacion.ConsultarProductosAhorroSolicitud", throwOnError: true)!, typeof(Metadata), typeof(DateTime?), typeof(CancellationToken)])!;
             await Assert.ThrowsAsync<RpcException>(async () =>
             {
                 dynamic llamada = metodoConsultarPin.Invoke(
@@ -2000,3 +2003,5 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
         cmd.ExecuteNonQuery();
     }
 }
+
+#endif

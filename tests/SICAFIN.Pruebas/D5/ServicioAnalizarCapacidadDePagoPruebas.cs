@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using Dapper;
 using Google.Protobuf;
@@ -729,7 +729,7 @@ public sealed class ServicioAnalizarCapacidadDePagoPruebas : BaseDePrueba
 
     private sealed class ContextoGrpc(CancellationToken token) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d5.v1.ServicioCredito/AnalizarCapacidadPago";
+        protected override string MethodCore => "/sicafin.credito.v1.ServicioCredito/AnalizarCapacidadPago";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.MaxValue;

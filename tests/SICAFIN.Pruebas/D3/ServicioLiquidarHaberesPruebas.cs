@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using Dapper;
 using Grpc.Core;
@@ -444,7 +444,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
         using (Establecer(esc.Secretario, "SECRETARIO"))
         {
             var reqLiq = CrearMensajeGrpc(
-                "SICAFIN.Contratos.D3.LiquidarHaberesSolicitud",
+                "SICAFIN.Contratos.Socios.LiquidarHaberesSolicitud",
                 ("ComandoId", CrearComandoIdGrpc(Guid.CreateVersion7())),
                 ("SocioId", esc.SocioId.ToString("D")));
             var respLiq = await InvocarGrpcAsync(grpc, nameof(SociosGrpc.LiquidarHaberes), reqLiq, new ContextoGrpcPrueba(ct));
@@ -453,7 +453,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
             var liqIdTexto = (string)ObtenerPropiedad(liqResumen, "LiquidacionId")!;
 
             var reqPago = CrearMensajeGrpc(
-                "SICAFIN.Contratos.D3.PagarLiquidacionHaberesSolicitud",
+                "SICAFIN.Contratos.Socios.PagarLiquidacionHaberesSolicitud",
                 ("ComandoId", CrearComandoIdGrpc(Guid.CreateVersion7())),
                 ("LiquidacionId", liqIdTexto),
                 ("MedioPago", "TRANSFERENCIA"));
@@ -902,7 +902,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
 
     private sealed class ContextoGrpcPrueba(CancellationToken ct) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d3.v1.ServicioSocios/Test";
+        protected override string MethodCore => "/sicafin.socios.v1.ServicioSocios/Test";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1:5443";
         protected override DateTime DeadlineCore => DateTime.UtcNow.AddMinutes(5);

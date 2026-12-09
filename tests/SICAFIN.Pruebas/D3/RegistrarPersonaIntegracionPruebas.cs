@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -445,7 +445,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         var sesionSecSinPermiso = await IniciarSesionAsync(servicioLogin, "secretario.personas", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionSecSinPermiso.UsuarioId, sesionSecSinPermiso.NombreUsuario, sesionSecSinPermiso.SesionUsuarioId, sesionSecSinPermiso.Roles))
         {
-            var reqBuscar = CrearMensajeContrato("SICAFIN.Contratos.D3.BuscarPersonaSolicitud");
+            var reqBuscar = CrearMensajeContrato("SICAFIN.Contratos.Socios.BuscarPersonaSolicitud");
             FijarPropiedad(reqBuscar, "Identificacion", CedulaExistente);
             FijarPropiedad(reqBuscar, "TipoIdentificacion", "C");
             var buscarDenegado = await InvocarGrpcAsync(grpc, nameof(SociosGrpc.BuscarPersona), reqBuscar, contexto);
@@ -466,7 +466,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         var sesionCajero = await IniciarSesionAsync(servicioLogin, "cajero.personas", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionCajero.UsuarioId, sesionCajero.NombreUsuario, sesionCajero.SesionUsuarioId, sesionCajero.Roles))
         {
-            var reqBuscarCajero = CrearMensajeContrato("SICAFIN.Contratos.D3.BuscarPersonaSolicitud");
+            var reqBuscarCajero = CrearMensajeContrato("SICAFIN.Contratos.Socios.BuscarPersonaSolicitud");
             FijarPropiedad(reqBuscarCajero, "Identificacion", CedulaExistente);
             var buscarCajero = await InvocarGrpcAsync(grpc, nameof(SociosGrpc.BuscarPersona), reqBuscarCajero, contexto);
             Assert.False((bool)ObtenerPropiedad(buscarCajero, "Exito")!);
@@ -489,14 +489,14 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             var pdfBytes = Encoding.UTF8.GetBytes("%PDF-1.4\nConsentimiento gRPC SCRUM-39.\n");
             var huella = Convert.ToHexStringLower(SHA256.HashData(pdfBytes));
 
-            var reqFechaInvalida = CrearMensajeContrato("SICAFIN.Contratos.D3.RegistrarPersonaSolicitud");
+            var reqFechaInvalida = CrearMensajeContrato("SICAFIN.Contratos.Socios.RegistrarPersonaSolicitud");
             FijarPropiedad(reqFechaInvalida, "ComandoId", CrearComandoIdContrato(Guid.CreateVersion7()));
             FijarPropiedad(reqFechaInvalida, "FechaNacimiento", "no-es-fecha");
             var fechaInvalida = await InvocarGrpcAsync(grpc, nameof(SociosGrpc.RegistrarPersona), reqFechaInvalida, contexto);
             Assert.False((bool)ObtenerPropiedad(fechaInvalida, "Exito")!);
             Assert.Equal("E-PER-FECHA-NACIMIENTO", ObtenerCodigoErrorContrato(fechaInvalida));
 
-            var reqRegistro = CrearMensajeContrato("SICAFIN.Contratos.D3.RegistrarPersonaSolicitud");
+            var reqRegistro = CrearMensajeContrato("SICAFIN.Contratos.Socios.RegistrarPersonaSolicitud");
             FijarPropiedad(reqRegistro, "ComandoId", CrearComandoIdContrato(Guid.CreateVersion7()));
             FijarPropiedad(reqRegistro, "TipoPersona", "N");
             FijarPropiedad(reqRegistro, "TipoIdentificacion", "C");
@@ -513,27 +513,27 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             FijarPropiedad(reqRegistro, "ActividadEconomica", "SERVICIOS");
             FijarPropiedad(reqRegistro, "IngresoMensualCentavos", 110000L);
 
-            var dirContrato = CrearMensajeContrato("SICAFIN.Contratos.D3.DireccionPersonaEntrada");
+            var dirContrato = CrearMensajeContrato("SICAFIN.Contratos.Socios.DireccionPersonaEntrada");
             FijarPropiedad(dirContrato, "ParroquiaId", ParroquiaPruebaId);
             FijarPropiedad(dirContrato, "Tipo", "DOMICILIO");
             FijarPropiedad(dirContrato, "Direccion", "Av. Remigio Crespo 400");
             FijarPropiedad(dirContrato, "VigenteDesde", "2026-11-29");
             AgregarAColeccion(reqRegistro, "Direcciones", dirContrato);
 
-            var conContrato = CrearMensajeContrato("SICAFIN.Contratos.D3.ContactoPersonaEntrada");
+            var conContrato = CrearMensajeContrato("SICAFIN.Contratos.Socios.ContactoPersonaEntrada");
             FijarPropiedad(conContrato, "Tipo", "CELULAR");
             FijarPropiedad(conContrato, "Valor", "0997776655");
             FijarPropiedad(conContrato, "Principal", true);
             AgregarAColeccion(reqRegistro, "Contactos", conContrato);
 
-            var relContrato = CrearMensajeContrato("SICAFIN.Contratos.D3.RelacionPersonaEntrada");
+            var relContrato = CrearMensajeContrato("SICAFIN.Contratos.Socios.RelacionPersonaEntrada");
             FijarPropiedad(relContrato, "PersonaDestinoId", destinoId.ToString("D"));
             FijarPropiedad(relContrato, "TipoRelacionId", TipoRelacionConsanguinidadId.ToString("D"));
             FijarPropiedad(relContrato, "Grado", 2);
             FijarPropiedad(relContrato, "VigenteDesde", "2026-11-29");
             AgregarAColeccion(reqRegistro, "Relaciones", relContrato);
 
-            var respaldoContrato = CrearMensajeContrato("SICAFIN.Contratos.D3.ArchivoRespaldoSolicitud");
+            var respaldoContrato = CrearMensajeContrato("SICAFIN.Contratos.Socios.ArchivoRespaldoSolicitud");
             FijarPropiedad(respaldoContrato, "Nombre", "consentimiento-grpc.pdf");
             FijarPropiedad(respaldoContrato, "TipoDocumental", "FORMULARIO");
             FijarPropiedad(respaldoContrato, "Clasificacion", "CONFIDENCIAL");
@@ -542,7 +542,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             FijarPropiedad(respaldoContrato, "PoliticaRetencionId", PoliticaRetencionId.ToString("D"));
             FijarPropiedad(respaldoContrato, "Contenido", CrearByteStringContrato(pdfBytes));
 
-            var consInicialContrato = CrearMensajeContrato("SICAFIN.Contratos.D3.ConsentimientoInicialEntrada");
+            var consInicialContrato = CrearMensajeContrato("SICAFIN.Contratos.Socios.ConsentimientoInicialEntrada");
             FijarPropiedad(consInicialContrato, "Finalidad", "Afiliación y consulta LOPDP");
             FijarPropiedad(consInicialContrato, "Respaldo", respaldoContrato);
             FijarPropiedad(reqRegistro, "ConsentimientoInicial", consInicialContrato);
@@ -553,7 +553,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             Assert.Equal(CedulaNueva, ObtenerPropiedad(personaRes, "Identificacion"));
             Assert.NotNull(ObtenerPropiedad(registroGrpc, "ConsentimientoInicial"));
 
-            var reqBusqueda = CrearMensajeContrato("SICAFIN.Contratos.D3.BuscarPersonaSolicitud");
+            var reqBusqueda = CrearMensajeContrato("SICAFIN.Contratos.Socios.BuscarPersonaSolicitud");
             FijarPropiedad(reqBusqueda, "Identificacion", CedulaNueva);
             FijarPropiedad(reqBusqueda, "TipoIdentificacion", "C");
             var busquedaGrpc = await InvocarGrpcAsync(grpc, nameof(SociosGrpc.BuscarPersona), reqBusqueda, contexto);
@@ -943,7 +943,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
 
     private sealed class ContextoLlamadaGrpcPrueba(CancellationToken ct) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d3.v1.ServicioSocios/Prueba";
+        protected override string MethodCore => "/sicafin.socios.v1.ServicioSocios/Prueba";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1:5001";
         protected override DateTime DeadlineCore => DateTime.UtcNow.AddMinutes(5);
@@ -991,10 +991,10 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         string valor,
         bool principal)
     {
-        var req = CrearMensajeContrato("SICAFIN.Contratos.D3.ActualizarContactosPersonaSolicitud");
+        var req = CrearMensajeContrato("SICAFIN.Contratos.Socios.ActualizarContactosPersonaSolicitud");
         FijarPropiedad(req, "ComandoId", CrearComandoIdContrato(comandoId));
         FijarPropiedad(req, "PersonaId", personaId.ToString("D"));
-        var c = CrearMensajeContrato("SICAFIN.Contratos.D3.ContactoPersonaEntrada");
+        var c = CrearMensajeContrato("SICAFIN.Contratos.Socios.ContactoPersonaEntrada");
         FijarPropiedad(c, "Tipo", tipo);
         FijarPropiedad(c, "Valor", valor);
         FijarPropiedad(c, "Principal", principal);

@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.Collections;
 using System.Globalization;
 using System.Net;
@@ -267,7 +267,7 @@ public sealed class OrganoEscritorioPruebas
             var datos = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
             if (metodo == "RegistrarOrgano")
             {
-                Assert.Equal("/sicafin.d4.v1.ServicioGobierno/RegistrarOrgano", request.RequestUri.AbsolutePath);
+                Assert.Equal("/sicafin.gobierno.v1.ServicioGobierno/RegistrarOrgano", request.RequestUri.AbsolutePath);
                 var solicitud = Mensaje("D4.RegistrarOrganoSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
                 Altas.Add(solicitud);
                 if (Escenario == "fecha")
@@ -284,7 +284,7 @@ public sealed class OrganoEscritorioPruebas
 
             if (metodo == "RegistrarSesion")
             {
-                Assert.Equal("/sicafin.d4.v1.ServicioGobierno/RegistrarSesion", request.RequestUri.AbsolutePath);
+                Assert.Equal("/sicafin.gobierno.v1.ServicioGobierno/RegistrarSesion", request.RequestUri.AbsolutePath);
                 var solicitud = Mensaje("D4.RegistrarSesionSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
                 Sesiones.Add(solicitud);
                 string FechaRespuesta(string campo)

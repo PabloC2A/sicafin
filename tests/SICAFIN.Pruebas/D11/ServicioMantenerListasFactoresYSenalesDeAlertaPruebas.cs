@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.Data.Sqlite;
@@ -673,7 +673,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         private readonly Metadata _responseTrailers = [];
         private readonly AuthContext _authContext = new("prueba", []);
 
-        protected override string MethodCore => "/sicafin.d11.v1.ServicioPrevencionDeLavado/Prueba";
+        protected override string MethodCore => "/sicafin.prevencion_lavado.v1.ServicioPrevencionDeLavado/Prueba";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.UtcNow.AddMinutes(5);

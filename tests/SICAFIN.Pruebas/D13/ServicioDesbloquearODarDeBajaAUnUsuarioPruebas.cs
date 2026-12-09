@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Net.Security;
@@ -963,7 +963,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 ("accion", 1));
             var exSinToken = await Assert.ThrowsAsync<RpcException>(() => InvocarUnaryAsync(
                 invocador,
-                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "GestionarAccesoUsuario",
                 solicitudSinToken,
                 "D13.GestionarAccesoUsuarioRespuesta",
@@ -974,7 +974,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
             // 2. Autenticación real del administrador y del cajero activo sobre TLS + SPKI.
             var loginAdmin = await InvocarUnaryAsync(
                 invocador,
-                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "IniciarSesion",
                 MensajeContrato(
                     "D13.IniciarSesionSolicitud",
@@ -991,7 +991,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
 
             var loginCajero = await InvocarUnaryAsync(
                 invocador,
-                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "IniciarSesion",
                 MensajeContrato(
                     "D13.IniciarSesionSolicitud",
@@ -1008,7 +1008,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
 
             var loginCajeroBloq = await InvocarUnaryAsync(
                 invocador,
-                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "IniciarSesion",
                 MensajeContrato(
                     "D13.IniciarSesionSolicitud",
@@ -1037,7 +1037,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
             // 3. Desbloqueo real vía gRPC/TLS: revoca la sesión abierta previa y exige nueva autenticación.
             var respDesbloqueo = await InvocarUnaryAsync(
                 invocador,
-                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "GestionarAccesoUsuario",
                 MensajeContrato(
                     "D13.GestionarAccesoUsuarioSolicitud",
@@ -1049,7 +1049,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 ct);
             var respUsuarioInvalido = await InvocarUnaryAsync(
                 invocador,
-                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "GestionarAccesoUsuario",
                 MensajeContrato(
                     "D13.GestionarAccesoUsuarioSolicitud",
@@ -1073,7 +1073,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
             // El token previo del usuario desbloqueado queda rechazado por ValidadorSesion y debe autenticarse de nuevo.
             var exTokenDesbloqRevocado = await Assert.ThrowsAsync<RpcException>(() => InvocarUnaryAsync(
                 invocador,
-                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "ObtenerConfiguracionInstitucional",
                 MensajeContrato("D13.ObtenerConfiguracionInstitucionalSolicitud"),
                 "D13.ObtenerConfiguracionInstitucionalRespuesta",
@@ -1083,7 +1083,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
 
             var reingresoBloq = await InvocarUnaryAsync(
                 invocador,
-                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "IniciarSesion",
                 MensajeContrato(
                     "D13.IniciarSesionSolicitud",
@@ -1101,7 +1101,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
             // 4. Baja definitiva vía gRPC/TLS revoca la sesión abierta del cajero de forma inmediata.
             var respBaja = await InvocarUnaryAsync(
                 invocador,
-                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "GestionarAccesoUsuario",
                 MensajeContrato(
                     "D13.GestionarAccesoUsuarioSolicitud",
@@ -1121,7 +1121,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
             // 5. El token previo del cajero dado de baja queda rechazado de inmediato en ValidadorSesion (ASVS 5.0 V7.4.2).
             var exTokenRevocado = await Assert.ThrowsAsync<RpcException>(() => InvocarUnaryAsync(
                 invocador,
-                "sicafin.d13.v1.ServicioSeguridadYAdministracion",
+                "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "ObtenerConfiguracionInstitucional",
                 MensajeContrato("D13.ObtenerConfiguracionInstitucionalSolicitud"),
                 "D13.ObtenerConfiguracionInstitucionalRespuesta",

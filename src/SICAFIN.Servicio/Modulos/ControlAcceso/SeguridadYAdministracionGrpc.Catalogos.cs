@@ -1,9 +1,9 @@
-﻿using Google.Protobuf.Collections;
+using Google.Protobuf.Collections;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D13;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.ControlAcceso;

@@ -1,0 +1,206 @@
+syntax = "proto3";
+
+package sicafin.procesos_programados.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.ProcesosProgramados";
+
+import "Comun/comun.proto";
+
+// Comando CU-D15.7 (SCRUM-61): sella la bitácora por fecha operativa o rango explícito de eventos.
+message SellarBitacoraSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  // Fecha opcional en formato AAAA-MM-DD; si se omite, el servidor usa la fecha UTC actual.
+  string fecha = 2;
+  // Rango opcional de eventos [evento_desde, evento_hasta]; ambos deben ser positivos si se especifican.
+  optional int64 evento_desde = 3;
+  optional int64 evento_hasta = 4;
+  // Política de retención documental opcional (UUID); por defecto usa la política BITACORA DIGITAL.
+  string politica_retencion_id = 5;
+}
+
+message SelloBitacoraDatos {
+  string sello_id = 1;
+  string fecha = 2;
+  int64 evento_desde = 3;
+  int64 evento_hasta = 4;
+  int32 cantidad_eventos = 5;
+  string hash_raiz = 6;
+  string comprobante_archivo_id = 7;
+  string comprobante_nombre = 8;
+  string comprobante_huella_sha256 = 9;
+  int64 comprobante_tamano_bytes = 10;
+  string emitido_en_utc = 11;
+}
+
+message SellarBitacoraRespuesta {
+  bool exito = 1;
+  SelloBitacoraDatos sello = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ConsultarSellosBitacoraSolicitud {
+  // Fecha opcional en formato AAAA-MM-DD; si se omite, lista los sellos registrados.
+  string fecha = 1;
+}
+
+message ConsultarSellosBitacoraRespuesta {
+  bool exito = 1;
+  repeated SelloBitacoraDatos sellos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando CU-D15.8 (SCRUM-143): marca cuentas de ahorro inactivas según MESES_INACTIVIDAD_CUENTA vigente.
+message MarcarCuentasInactivasSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_corte = 2;
+}
+
+message MarcarCuentasInactivasDatos {
+  string fecha_corte = 1;
+  int32 meses_inactividad_vigentes = 2;
+  int32 cuentas_evaluadas = 3;
+  int32 cuentas_inactivadas = 4;
+  repeated string cuentas_inactivadas_ids = 5;
+}
+
+message MarcarCuentasInactivasRespuesta {
+  bool exito = 1;
+  MarcarCuentasInactivasDatos resultado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando CU-D15.5 (SCRUM-115): reclasifica el grupo normativo de la caja y evalúa TOPE_ACTIVOS.
+message ReclasificarGrupoDeLaCajaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_corte = 2;
+  optional int64 activos_totales_centavos = 3;
+  string asiento_cierre_id = 4;
+  string segmento_sfps = 5;
+}
+
+message ReclasificacionGrupoDatos {
+  string institucion_id = 1;
+  string fecha_corte = 2;
+  string grupo_id = 3;
+  string codigo_grupo = 4;
+  int64 activos_totales_centavos = 5;
+  int64 tope_activos_vigente_centavos = 6;
+  bool supera_tope_activos = 7;
+  string alerta_id = 8;
+  string mensaje_alerta = 9;
+}
+
+message ReclasificarGrupoDeLaCajaRespuesta {
+  bool exito = 1;
+  ReclasificacionGrupoDatos resultado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando CU-D15.6 (SCRUM-117): evalúa reglas de cumplimiento normativo y genera alertas.
+message EvaluarReglasDeCumplimientoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_corte = 2;
+  string momento = 3;
+  string responsable_alerta_id = 4;
+  map<string, int64> valores_medidos = 5;
+}
+
+message EvaluacionReglaResultadoDatos {
+  string evaluacion_id = 1;
+  string regla_id = 2;
+  string codigo_regla = 3;
+  int64 valor_medido = 4;
+  int64 valor_limite = 5;
+  string resultado = 6;
+  string alerta_cumplimiento_id = 7;
+}
+
+message EvaluarReglasDeCumplimientoDatos {
+  string fecha_corte = 1;
+  int32 reglas_evaluadas = 2;
+  int32 reglas_cumplidas = 3;
+  int32 reglas_incumplidas = 4;
+  int32 alertas_generadas = 5;
+  repeated EvaluacionReglaResultadoDatos detalle = 6;
+}
+
+message EvaluarReglasDeCumplimientoRespuesta {
+  bool exito = 1;
+  EvaluarReglasDeCumplimientoDatos resultado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando CU-D15.1 (SCRUM-59): devengar interés diario de ahorro.
+message DevengarInteresDiarioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha = 2;
+}
+
+message DevengarInteresDiarioDatos {
+  string fecha = 1;
+  int32 base_dias_anio = 2;
+  int32 cuentas_evaluadas = 3;
+  int32 devengos_registrados = 4;
+  int32 devengos_omitidos_ya_existentes = 5;
+  int64 total_interes_millonesimas_centavo = 6;
+}
+
+message DevengarInteresDiarioRespuesta {
+  bool exito = 1;
+  DevengarInteresDiarioDatos resultado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando CU-D15.2 (SCRUM-60): capitalizar intereses de ahorro al cierre de mes.
+message CapitalizarInteresesSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_cierre_mes = 2;
+}
+
+message CapitalizarInteresesDatos {
+  string periodo = 1;
+  string fecha_cierre_mes = 2;
+  int32 cuentas_capitalizadas = 3;
+  int32 cuentas_con_error = 4;
+  int64 total_interes_capitalizado_centavos = 5;
+  int32 alertas_resu_generadas = 6;
+}
+
+message CapitalizarInteresesRespuesta {
+  bool exito = 1;
+  CapitalizarInteresesDatos resultado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Comando CU-D15.3 (SCRUM-75): generar mora y debitar cuotas vencidas autorizadas.
+message GenerarMoraYDebitarCuotasSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_corte = 2;
+  repeated string creditos_con_debito_autorizado = 3;
+}
+
+message GenerarMoraYDebitarCuotasDatos {
+  string fecha_corte = 1;
+  int32 cuotas_vencidas_procesadas = 2;
+  int64 mora_generada_delta_centavos = 3;
+  int32 cuotas_debitadas = 4;
+  int64 total_debitado_centavos = 5;
+  int32 debitos_omitidos_por_saldo_insuficiente = 6;
+}
+
+message GenerarMoraYDebitarCuotasRespuesta {
+  bool exito = 1;
+  GenerarMoraYDebitarCuotasDatos resultado = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+service ServicioProcesosProgramados {
+  rpc SellarBitacora (SellarBitacoraSolicitud) returns (SellarBitacoraRespuesta);
+  rpc ConsultarSellosBitacora (ConsultarSellosBitacoraSolicitud) returns (ConsultarSellosBitacoraRespuesta);
+  rpc MarcarCuentasInactivas (MarcarCuentasInactivasSolicitud) returns (MarcarCuentasInactivasRespuesta);
+  rpc ReclasificarGrupoDeLaCaja (ReclasificarGrupoDeLaCajaSolicitud) returns (ReclasificarGrupoDeLaCajaRespuesta);
+  rpc EvaluarReglasDeCumplimiento (EvaluarReglasDeCumplimientoSolicitud) returns (EvaluarReglasDeCumplimientoRespuesta);
+  rpc DevengarInteresDiario (DevengarInteresDiarioSolicitud) returns (DevengarInteresDiarioRespuesta);
+  rpc CapitalizarIntereses (CapitalizarInteresesSolicitud) returns (CapitalizarInteresesRespuesta);
+  rpc GenerarMoraYDebitarCuotas (GenerarMoraYDebitarCuotasSolicitud) returns (GenerarMoraYDebitarCuotasRespuesta);
+}

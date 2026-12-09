@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -2742,21 +2742,21 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
 
         private static readonly Method<byte[], byte[]> MetodoRegistrarOrgano = new(
             MethodType.Unary,
-            "sicafin.d4.v1.ServicioGobierno",
+            "sicafin.gobierno.v1.ServicioGobierno",
             "RegistrarOrgano",
             MarshallerCrudo,
             MarshallerCrudo);
 
         private static readonly Method<byte[], byte[]> MetodoRegistrarSesion = new(
             MethodType.Unary,
-            "sicafin.d4.v1.ServicioGobierno",
+            "sicafin.gobierno.v1.ServicioGobierno",
             "RegistrarSesion",
             MarshallerCrudo,
             MarshallerCrudo);
 
         private static readonly Method<byte[], byte[]> MetodoAdoptarResolucion = new(
             MethodType.Unary,
-            "sicafin.d4.v1.ServicioGobierno",
+            "sicafin.gobierno.v1.ServicioGobierno",
             "AdoptarResolucion",
             MarshallerCrudo,
             MarshallerCrudo);

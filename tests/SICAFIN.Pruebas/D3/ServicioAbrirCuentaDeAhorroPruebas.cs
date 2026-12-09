@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Dapper;
 using Grpc.Core;
 using Microsoft.Extensions.Configuration;
@@ -138,7 +138,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
                 CrearServicioConsentimientos(reloj),
                 CrearServicioRegistrarPersona(reloj),
                 servicioAbrirCuentaDeAhorro: servicio);
-            var reqGrpc = CrearMensajeContrato("SICAFIN.Contratos.D3.AbrirCuentaDeAhorroSolicitud");
+            var reqGrpc = CrearMensajeContrato("SICAFIN.Contratos.Socios.AbrirCuentaDeAhorroSolicitud");
             FijarPropiedad(reqGrpc, "ComandoId", CrearComandoIdContrato(Guid.CreateVersion7()));
             FijarPropiedad(reqGrpc, "SocioId", esc.SocioActivoId.ToString("D"));
 
@@ -665,7 +665,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
 
     private sealed class ContextoLlamadaGrpcPrueba(CancellationToken ct) : ServerCallContext
     {
-        protected override string MethodCore => "/sicafin.d3.v1.ServicioSocios/AbrirCuentaDeAhorro";
+        protected override string MethodCore => "/sicafin.socios.v1.ServicioSocios/AbrirCuentaDeAhorro";
         protected override string HostCore => "localhost";
         protected override string PeerCore => "ipv4:127.0.0.1:5001";
         protected override DateTime DeadlineCore => DateTime.UtcNow.AddMinutes(5);

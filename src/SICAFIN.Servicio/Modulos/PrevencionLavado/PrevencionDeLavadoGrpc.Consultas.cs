@@ -1,9 +1,9 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Grpc.Core;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D11;
+using SICAFIN.Contratos.PrevencionLavado;
 using SICAFIN.Servicio.Modulos.Comun;
 
 namespace SICAFIN.Servicio.Modulos.PrevencionLavado;

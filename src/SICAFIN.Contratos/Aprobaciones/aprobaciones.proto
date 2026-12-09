@@ -1,0 +1,190 @@
+syntax = "proto3";
+package sicafin.aprobaciones.v1;
+option csharp_namespace = "SICAFIN.Contratos.Aprobaciones";
+import "Comun/comun.proto";
+
+// Consulta por identificador; la autorización se comprueba en el servidor.
+message ConsultarSolicitudAprobacionSolicitud { string solicitud_id = 1; }
+
+// El supervisor decide sobre la intención ya registrada; no suministra montos ni identidad.
+message ResolverSolicitudAprobacionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string solicitud_id = 2;
+  optional bool aprobar = 3;
+  string motivo_rechazo = 4;
+}
+
+// Vista autorizada de la solicitud con evidencia de su resolución.
+message SolicitudAprobacionContrato {
+  string solicitud_id = 1;
+  string operacion = 2;
+  string solicitante_id = 3;
+  string solicitante = 4;
+  string aprobador_id = 5;
+  string estado = 6;
+  int64 monto_centavos = 7;
+  string fecha_solicitud_utc = 8;
+  string fecha_resolucion_utc = 9;
+  string motivo_rechazo = 10;
+}
+message ConsultarSolicitudAprobacionRespuesta {
+  SolicitudAprobacionContrato solicitud = 1;
+  sicafin.comun.v1.Error error = 2;
+}
+message ResolverSolicitudAprobacionRespuesta {
+  string solicitud_id = 1;
+  string estado = 2;
+  string resuelta_por = 3;
+  string fecha_resolucion_utc = 4;
+  string motivo_rechazo = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
+// Resuelve solicitudes; las operaciones financieras se ejecutan en sus servicios propietarios.
+service ServicioSupervisionDeCaja {
+  rpc ConsultarSolicitud (ConsultarSolicitudAprobacionSolicitud) returns (ConsultarSolicitudAprobacionRespuesta);
+  rpc ResolverSolicitud (ResolverSolicitudAprobacionSolicitud) returns (ResolverSolicitudAprobacionRespuesta);
+  rpc ArquearSorpresivo (ArquearSorpresivoSolicitud) returns (ArquearSorpresivoRespuesta);
+  rpc CerrarArqueoSorpresivo (CerrarArqueoSorpresivoSolicitud) returns (CerrarArqueoSorpresivoRespuesta);
+  rpc RevertirTransaccion (RevertirTransaccionSolicitud) returns (RevertirTransaccionRespuesta);
+  rpc AnularDesembolso (AnularDesembolsoSolicitud) returns (AnularDesembolsoRespuesta);
+}
+
+// Conteo por denominación en arqueo sorpresivo (CU-D2.3 / SCRUM-52).
+message DetalleConteoSorpresivoContrato {
+  sicafin.comun.v1.Dinero denominacion = 1;
+  int32 cantidad = 2;
+}
+
+// Acta digitalizada que respalda el cierre del arqueo sorpresivo (cmp_archivo_digital).
+message ActaArqueoSorpresivoContrato {
+  string nombre_archivo = 1;
+  string clasificacion = 2;
+  bytes contenido = 3;
+  string politica_retencion_id = 4;
+  string huella_sha256_esperada = 5;
+  int64 tamano_bytes_declarado = 6;
+  string conservar_hasta = 7;
+}
+
+// Consulta de previsualización del arqueo sorpresivo (CU-D2.3 pasos 1-3).
+message ArquearSorpresivoSolicitud {
+  string caja_id = 1;
+  string turno_id = 2;
+  repeated DetalleConteoSorpresivoContrato detalles = 3;
+}
+
+// Resultado calculado del arqueo sorpresivo sin cerrar el turno.
+message ArquearSorpresivoRespuesta {
+  bool exito = 1;
+  string turno_id = 2;
+  string caja_id = 3;
+  string cajero_id = 4;
+  string fecha = 5;
+  sicafin.comun.v1.Dinero total_sistema = 6;
+  sicafin.comun.v1.Dinero total_fisico = 7;
+  sicafin.comun.v1.Dinero diferencia = 8;
+  string resultado = 9;
+  bool requiere_justificacion = 10;
+  repeated DetalleConteoSorpresivoContrato detalles = 11;
+  sicafin.comun.v1.Error error = 12;
+}
+
+// Comando idempotente para cerrar un arqueo sorpresivo con acta sin cerrar el turno (CU-D2.3 pasos 4-5).
+message CerrarArqueoSorpresivoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string caja_id = 2;
+  string turno_id = 3;
+  repeated DetalleConteoSorpresivoContrato detalles = 4;
+  string testigo_id = 5;
+  string justificacion = 6;
+  ActaArqueoSorpresivoContrato acta = 7;
+}
+
+// Resultado confirmado del arqueo sorpresivo cerrado (el turno continúa ABIERTO).
+message CerrarArqueoSorpresivoRespuesta {
+  bool exito = 1;
+  string arqueo_id = 2;
+  string turno_id = 3;
+  string caja_id = 4;
+  string cajero_id = 5;
+  string estado_turno = 6;
+  string tipo_arqueo = 7;
+  string fecha_hora_utc = 8;
+  sicafin.comun.v1.Dinero total_sistema = 9;
+  sicafin.comun.v1.Dinero total_fisico = 10;
+  sicafin.comun.v1.Dinero diferencia = 11;
+  string resultado = 12;
+  string realizado_por = 13;
+  string testigo_id = 14;
+  string archivo_id = 15;
+  string huella_acta_sha256 = 16;
+  int64 tamano_acta_bytes = 17;
+  string justificacion = 18;
+  repeated DetalleConteoSorpresivoContrato detalles = 19;
+  sicafin.comun.v1.Error error = 20;
+}
+
+// Comando idempotente para revertir una transacción vigente (CU-D2.2 / SCRUM-51).
+message RevertirTransaccionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string transaccion_original_id = 2;
+  string motivo = 3;
+  string turno_id = 4;
+  string solicitud_aprobacion_id = 5;
+  string cargo_socio_id = 6;
+}
+
+// Resultado confirmado del reverso de transacción con su asiento espejo y compensación (CU-D2.2).
+message RevertirTransaccionRespuesta {
+  bool exito = 1;
+  string transaccion_original_id = 2;
+  string transaccion_reverso_id = 3;
+  string comprobante_reverso = 4;
+  string asiento_reverso_id = 5;
+  string numero_asiento_reverso = 6;
+  string codigo_tipo = 7;
+  sicafin.comun.v1.Dinero valor = 8;
+  string fecha_contable = 9;
+  string tipo_compensacion = 10;
+  int32 movimientos_ahorro_compensados = 11;
+  int32 cuotas_restauradas = 12;
+  string credito_restaurado_id = 13;
+  string estado_credito_resultante = 14;
+  string cargo_restaurado_id = 15;
+  string turno_id = 16;
+  string aprobado_por = 17;
+  string solicitud_aprobacion_id = 18;
+  sicafin.comun.v1.Error error = 19;
+}
+
+// Comando idempotente para anular un desembolso de crédito vigente sin pagos (CU-D2.4 / SCRUM-152).
+message AnularDesembolsoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  string motivo = 3;
+  string solicitud_aprobacion_id = 4;
+}
+
+// Resultado confirmado de la anulación de desembolso con débito y liberación de garantías (CU-D2.4).
+message AnularDesembolsoRespuesta {
+  bool exito = 1;
+  string credito_id = 2;
+  string desembolso_id = 3;
+  string numero_operacion = 4;
+  string transaccion_anulacion_id = 5;
+  string comprobante_anulacion = 6;
+  string asiento_id = 7;
+  string numero_asiento = 8;
+  string cuenta_ahorro_id = 9;
+  string movimiento_debito_id = 10;
+  sicafin.comun.v1.Dinero valor_neto_debitado = 11;
+  sicafin.comun.v1.Dinero saldo_contable_resultante = 12;
+  int32 bloqueos_liberados = 13;
+  sicafin.comun.v1.Dinero monto_bloqueos_liberados = 14;
+  string estado_credito_resultante = 15;
+  string fecha_contable = 16;
+  string aprobado_por = 17;
+  string solicitud_aprobacion_id = 18;
+  sicafin.comun.v1.Error error = 19;
+}
