@@ -165,7 +165,7 @@ public sealed class ServicioMantenerManualDeCredito(
 
                 var fechaRef = fechaReferencia
                     ?? await manuales.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false)
-                    ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+                    ?? RelojNegocio.FechaActual(_reloj);
 
                 var huellas = new Dictionary<Guid, string>();
                 foreach (var version in manual.Versiones)

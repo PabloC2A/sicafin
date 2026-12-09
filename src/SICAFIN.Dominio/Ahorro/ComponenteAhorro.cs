@@ -8,7 +8,7 @@ namespace SICAFIN.Dominio.Ahorro;
 /// </summary>
 public sealed record TasaAhorro
 {
-    private const long TasaMaximaMillonesimas = 999_999_999L;
+    private const long TasaMaximaMillonesimas = Tasa.MaximoMillonesimas;
 
     private TasaAhorro(
         Guid tasaId,
@@ -127,7 +127,7 @@ public sealed class ComponenteAhorro
 {
     public const string CodigoVistaPorDefecto = "AHORRO_VISTA";
 
-    private const long MontoMaximoCentavos = 999_999_999_999_999L;
+    private const long MontoMaximoCentavos = Dinero.MaximoCentavos;
     private const int LongitudMaximaCodigo = 200;
 
     private static readonly HashSet<string> CodigosProhibidosV1 = new(StringComparer.Ordinal)

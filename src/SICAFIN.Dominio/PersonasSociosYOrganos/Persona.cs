@@ -399,7 +399,7 @@ public sealed class RelacionPersona
 /// </summary>
 public sealed class Persona
 {
-    private const long MontoMaximoCentavos = 999_999_999_999_999L;
+    private const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
     private readonly List<DireccionPersona> _direcciones;
     private readonly List<ContactoPersona> _contactos;

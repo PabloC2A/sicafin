@@ -81,7 +81,7 @@ public sealed class ServicioMarcarCuentasInactivas(
             }
         }
 
-        var fechaCorte = comando.FechaCorte ?? DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime);
+        var fechaCorte = comando.FechaCorte ?? RelojNegocio.FechaActual(reloj);
         var mesesRes = await parametros.MesesInactividad(fechaCorte, ct).ConfigureAwait(false);
         if (mesesRes.EsFallo)
         {

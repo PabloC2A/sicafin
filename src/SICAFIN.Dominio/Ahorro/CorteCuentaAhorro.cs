@@ -7,8 +7,8 @@ namespace SICAFIN.Dominio.Ahorro;
 /// </summary>
 public sealed class CorteCuentaAhorro
 {
-    private const long LimiteCentavos = 999_999_999_999_999L;
-    private const long LimiteTasaMillonesimas = 999_999_999L;
+    private const long LimiteCentavos = Dinero.MaximoCentavos;
+    private const long LimiteTasaMillonesimas = Tasa.MaximoMillonesimas;
 
     private CorteCuentaAhorro(
         Guid cuentaAhorroId,

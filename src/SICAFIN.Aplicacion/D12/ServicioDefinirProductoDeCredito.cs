@@ -248,7 +248,7 @@ public sealed class ServicioDefinirProductoDeCredito(
 
                 var lista = await productos.ListarCredito(tx, soloActivos, ct).ConfigureAwait(false);
                 var fechaOperativa = await productos.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
-                var fechaRef = fechaOperativa ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+                var fechaRef = fechaOperativa ?? RelojNegocio.FechaActual(_reloj);
                 var segmentosCache = new Dictionary<Guid, SegmentoCredito>();
                 var canalIds = lista.SelectMany(static p => p.OrdenesImputacion.Select(static o => o.CanalId)).Distinct();
                 var codigosCanales = await productos.ObtenerCodigosCanales(tx, canalIds, ct).ConfigureAwait(false);

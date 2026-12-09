@@ -1297,6 +1297,9 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
     {
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 

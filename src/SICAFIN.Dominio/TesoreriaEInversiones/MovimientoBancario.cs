@@ -14,7 +14,7 @@ public sealed class MovimientoBancario
     public const string TipoRetiro = "RETIRO";
     public const string TipoNotaDebito = "NOTA_DEBITO";
     public const string TipoNotaCredito = "NOTA_CREDITO";
-    public const long MontoMaximoCentavos = 999_999_999_999_999L;
+    public const long MontoMaximoCentavos = Dinero.MaximoCentavos;
     public const int LongitudMaximaReferencia = 200;
     public const string CodigoErrorDatos = "E-TES-MOVIMIENTO-DATOS";
 

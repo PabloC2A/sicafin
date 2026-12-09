@@ -20,7 +20,7 @@ public sealed record PerfilSujetoCredito
 {
     public const int LongitudMaximaActividades = 2000;
     public const int LongitudMaximaGenero = 30;
-    private const long MontoMaximoCentavos = 999_999_999_999_999L;
+    private const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
     private PerfilSujetoCredito(
         Guid perfilSujetoId,
@@ -151,8 +151,8 @@ public sealed record PerfilSujetoCredito
 /// </summary>
 public sealed class ProductoCredito
 {
-    public const long MontoMaximoCentavos = 999_999_999_999_999L;
-    public const long TasaMaximaMillonesimas = 999_999_999L;
+    public const long MontoMaximoCentavos = Dinero.MaximoCentavos;
+    public const long TasaMaximaMillonesimas = Tasa.MaximoMillonesimas;
     public const long PorcentajeCienMillonesimas = 1_000_000L;
     public const int LongitudMaximaTexto = 200;
     public const int AntiguedadMinimaMesesDefecto = 3;

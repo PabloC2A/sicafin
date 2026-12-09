@@ -204,7 +204,7 @@ public sealed class ServicioRetirarAhorro
             }
 
             var fechaOperativa = await _usuarios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false)
-                ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+                ?? RelojNegocio.FechaActual(_reloj);
 
             var resumen = await _cuentas
                 .ObtenerResumenParaRetiro(tx, consulta.CuentaAhorroId, consulta.NumeroCuenta, fechaOperativa, ct)

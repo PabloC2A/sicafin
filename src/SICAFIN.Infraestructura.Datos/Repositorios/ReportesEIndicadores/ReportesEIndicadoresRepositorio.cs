@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using Dapper;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.ReportesEIndicadores;
 using SICAFIN.Dominio.ReportesEIndicadores;
@@ -441,7 +442,7 @@ public sealed class ReportesEIndicadoresRepositorio : IReportesEIndicadoresRepos
             ORDER BY codigo ASC, vigente_desde DESC;
             """;
 
-        var fechaTxt = (fechaReferencia ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime))
+        var fechaTxt = (fechaReferencia ?? RelojNegocio.FechaActual(_reloj))
             .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         var filas = await tx.Conexion.QueryAsync<FilaEstructura>(new CommandDefinition(

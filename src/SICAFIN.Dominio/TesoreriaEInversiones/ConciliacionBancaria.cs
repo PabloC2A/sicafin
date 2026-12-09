@@ -10,7 +10,7 @@ namespace SICAFIN.Dominio.TesoreriaEInversiones;
 /// </summary>
 public sealed class ConciliacionBancaria
 {
-    public const long MontoMaximoCentavos = 999_999_999_999_999L;
+    public const long MontoMaximoCentavos = Dinero.MaximoCentavos;
     public const int LongitudMaximaPeriodo = 30;
     public const string CodigoErrorDatos = "E-TES-CONCILIACION-DATOS";
     public const string CodigoErrorPeriodo = "E-TES-CONCILIACION-PERIODO";

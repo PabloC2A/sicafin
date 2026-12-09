@@ -22,7 +22,7 @@ public sealed class ConceptoCargo
     public const int LongitudMaximaCodigo = 30;
 
     /// <summary>Valor monetario máximo permitido por el esquema SQLite en centavos.</summary>
-    public const long ValorMaximoCentavos = 999_999_999_999_999L;
+    public const long ValorMaximoCentavos = Dinero.MaximoCentavos;
 
     /// <summary>Valor máximo de tasa porcentual equivalente al 100 % en millonésimas.</summary>
     public const long ValorMaximoMillonesimas = 1_000_000L;

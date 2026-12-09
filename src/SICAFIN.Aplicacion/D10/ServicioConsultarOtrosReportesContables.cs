@@ -59,7 +59,7 @@ public sealed class ServicioConsultarOtrosReportesContables(
             return RespuestaAplicacion.Desde(Resultado<OtroReporteContableDto>.Fallo(auth.Error));
         }
 
-        var hoy = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime);
+        var hoy = RelojNegocio.FechaActual(reloj);
         var fechaCorte = solicitud.FechaCorte ?? hoy;
         var fechaDesde = solicitud.FechaDesde ?? new DateOnly(fechaCorte.Year, fechaCorte.Month, 1);
 

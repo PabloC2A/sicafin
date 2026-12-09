@@ -71,7 +71,7 @@ public sealed class PresentarReporte
     {
         ArgumentNullException.ThrowIfNull(solicitud);
 
-        var hoy = DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+        var hoy = RelojNegocio.FechaActual(_reloj);
         if (solicitud.FechaCorte > hoy)
         {
             return Task.FromResult(Resultado<TablaReporte>.Fallo(

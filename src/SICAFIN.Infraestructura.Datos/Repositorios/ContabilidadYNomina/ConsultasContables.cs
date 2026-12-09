@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Infraestructura.Datos.Persistencia;
@@ -567,7 +568,7 @@ public sealed class ConsultasContables : IConsultasContables
         var fechaOperativa = await _consultas.ConsultarEscalar<string>(sqlFecha, ct: ct).ConfigureAwait(false);
         var corte = DateOnly.TryParseExact(fechaOperativa, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha)
             ? fecha
-            : DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+            : RelojNegocio.FechaActual(_reloj);
 
         const string sql = """
             SELECT codigo,

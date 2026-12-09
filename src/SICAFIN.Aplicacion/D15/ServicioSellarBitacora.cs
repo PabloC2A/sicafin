@@ -165,7 +165,7 @@ public sealed class ServicioSellarBitacora(
         out DateOnly fechaObjetivo,
         out Guid politicaId)
     {
-        fechaObjetivo = comando.Fecha ?? DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime);
+        fechaObjetivo = comando.Fecha ?? RelojNegocio.FechaActual(reloj);
         politicaId = comando.PoliticaRetencionId ?? PoliticaRetencionBitacoraDigitalId;
 
         if (fechaObjetivo == default)

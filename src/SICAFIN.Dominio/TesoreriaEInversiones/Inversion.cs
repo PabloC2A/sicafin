@@ -42,8 +42,8 @@ public sealed class Inversion
 
     public const int BaseDias360 = 360;
     public const int BaseDias365 = 365;
-    public const long MontoMaximoCentavos = 999_999_999_999_999L;
-    public const long TasaMaximaMillonesimas = 999_999_999L;
+    public const long MontoMaximoCentavos = Dinero.MaximoCentavos;
+    public const long TasaMaximaMillonesimas = Tasa.MaximoMillonesimas;
 
     public const string CodigoErrorDatos = "E-TES-INVERSION-DATOS";
     public const string CodigoErrorEstado = "E-TES-INVERSION-ESTADO";

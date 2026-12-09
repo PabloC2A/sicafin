@@ -239,7 +239,7 @@ public sealed class ServicioRegistrarNormaYObligaciones(
 
                 var fechaRef = filtro.FechaReferencia
                     ?? await normas.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false)
-                    ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+                    ?? RelojNegocio.FechaActual(_reloj);
 
                 IReadOnlyList<Norma> listaNormas;
                 if (filtro.NormaId is { } normaId && normaId != Guid.Empty)
@@ -419,7 +419,7 @@ public sealed class ServicioRegistrarNormaYObligaciones(
         if (comando.Conflictos is { Count: > 0 })
         {
             var fechaOperativa = await normas.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false)
-                ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+                ?? RelojNegocio.FechaActual(_reloj);
 
             foreach (var conf in comando.Conflictos)
             {

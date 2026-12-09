@@ -20,7 +20,7 @@ public enum TipoCaja
 public sealed class Caja
 {
     /// <summary>Límite físico superior admitido por <c>tes_caja.limite_efectivo</c> en centavos.</summary>
-    public const long MontoMaximoCentavos = 999_999_999_999_999L;
+    public const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
     private Caja(
         Guid cajaId,

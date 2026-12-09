@@ -231,7 +231,7 @@ public sealed class ServicioFijarPoliticasDeRiesgoYCumplimiento(
 
                 var fechaRef = filtro.FechaReferencia
                     ?? await matrices.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false)
-                    ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+                    ?? RelojNegocio.FechaActual(_reloj);
 
                 var bandas = await matrices.Listar(tx, tipoActivo, filtro.SegmentoId, filtro.SoloVigentes, fechaRef, ct)
                     .ConfigureAwait(false);

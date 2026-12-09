@@ -156,7 +156,7 @@ public sealed class ReportesGrpc(
                     "Indique la fecha de corte en formato yyyy-MM-dd.");
             }
 
-            fechaCorte = DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+            fechaCorte = RelojNegocio.FechaActual(_reloj);
         }
         else if (!DateOnly.TryParseExact(
             request.FechaCorte.Trim(),

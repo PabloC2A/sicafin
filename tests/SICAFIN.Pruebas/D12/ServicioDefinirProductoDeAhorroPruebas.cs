@@ -1745,6 +1745,9 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
     {
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 

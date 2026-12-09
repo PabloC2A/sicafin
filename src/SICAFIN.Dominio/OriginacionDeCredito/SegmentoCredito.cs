@@ -9,7 +9,7 @@ namespace SICAFIN.Dominio.OriginacionDeCredito;
 /// </summary>
 public sealed class TasaMaxima
 {
-    public const long TasaMaximaMillonesimas = 999_999_999L;
+    public const long TasaMaximaMillonesimas = Tasa.MaximoMillonesimas;
 
     private TasaMaxima(
         Guid tasaMaximaId,

@@ -87,7 +87,7 @@ public sealed record DistribucionExcedente(
 /// </summary>
 public sealed class CierreEjercicio
 {
-    private const long MontoMaximoCentavos = 999_999_999_999_999L;
+    private const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
     private CierreEjercicio(
         Guid cierreId,

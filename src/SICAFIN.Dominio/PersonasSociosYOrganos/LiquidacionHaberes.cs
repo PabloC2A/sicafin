@@ -36,7 +36,7 @@ public sealed record DesgloseLiquidacionHaberes(
 public sealed class LiquidacionHaberes
 {
     /// <summary>Monto máximo permitido por las restricciones <c>CHECK</c> de SQLite en centavos.</summary>
-    public const long MontoMaximoCentavos = 999_999_999_999_999L;
+    public const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
     /// <summary>Plazo por defecto del estatuto para el pago de haberes cuando no se parametrizó otro valor.</summary>
     public const int PlazoEstatutoDefectoDias = 30;

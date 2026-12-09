@@ -66,7 +66,7 @@ public sealed partial class ContabilidadYCierreGrpc
         }
 
         var filtro = ConsultasGrpcComun.NormalizarFiltroLike(request.FiltroTexto);
-        var fechaHoy = DateOnly.FromDateTime(ConsultasGrpcComun.ResolverReloj(context).GetUtcNow().UtcDateTime);
+        var fechaHoy = RelojNegocio.FechaActual(ConsultasGrpcComun.ResolverReloj(context));
         var filas = await ejecutor.Consultar<FilaPlanCuenta>(
             """
             SELECT pc.cuenta_contable_id AS CuentaContableId,

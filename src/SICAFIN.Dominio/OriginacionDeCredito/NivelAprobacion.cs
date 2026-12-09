@@ -17,7 +17,7 @@ public enum NivelRiesgoAprobacion
 /// </summary>
 public sealed class NivelAprobacion
 {
-    public const long MontoMaximoPermitidoCentavos = 999_999_999_999_999L;
+    public const long MontoMaximoPermitidoCentavos = Dinero.MaximoCentavos;
 
     private NivelAprobacion(
         Guid nivelId,

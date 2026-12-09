@@ -15,7 +15,7 @@ public sealed record PermisoRol(string Permiso, Dinero MontoLimite);
 public sealed class Rol
 {
     /// <summary>Límite físico superior permitido por la restricción de <c>aud_rol_permiso.monto_limite</c>.</summary>
-    public const long MontoLimiteMaximoCentavos = 999_999_999_999_999L;
+    public const long MontoLimiteMaximoCentavos = Dinero.MaximoCentavos;
 
     /// <summary>Permiso requerido para ejecutar operaciones de administración de usuarios y roles.</summary>
     public const string PermisoAdministrarUsuariosYRoles = "d13.administrar_usuarios_y_roles";

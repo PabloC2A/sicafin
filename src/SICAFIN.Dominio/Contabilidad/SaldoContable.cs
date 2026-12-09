@@ -7,7 +7,7 @@ namespace SICAFIN.Dominio.Contabilidad;
 /// </summary>
 public sealed class SaldoContable
 {
-    private const long LimiteCentavos = 999_999_999_999_999L;
+    private const long LimiteCentavos = Dinero.MaximoCentavos;
 
     private SaldoContable(
         Guid cuentaContableId,

@@ -57,7 +57,7 @@ public sealed class CuentaAhorro
     public const int LongitudMaximaNumeroCuenta = 32;
 
     /// <summary>Monto máximo permitido por las restricciones <c>CHECK</c> de SQLite en centavos.</summary>
-    public const long MontoMaximoCentavos = 999_999_999_999_999L;
+    public const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
     private readonly List<SaldoComponenteAhorro> _saldosComponentes = [];
     private readonly List<MovimientoAhorro> _movimientos = [];

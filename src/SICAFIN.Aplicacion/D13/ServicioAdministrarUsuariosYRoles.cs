@@ -355,7 +355,7 @@ public sealed class ServicioAdministrarUsuariosYRoles
                     "Ya existe un usuario registrado con ese nombre de usuario.");
             }
 
-            var fechaAlta = comando.FechaAlta ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+            var fechaAlta = comando.FechaAlta ?? RelojNegocio.FechaActual(_reloj);
             var usuarioId = Guid.CreateVersion7();
             var creacion = Usuario.Crear(
                 usuarioId,

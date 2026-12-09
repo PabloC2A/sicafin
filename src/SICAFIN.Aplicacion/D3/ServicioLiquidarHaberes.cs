@@ -1188,7 +1188,7 @@ public sealed class ServicioLiquidarHaberes
 
         var tabla = new TablaReporte(
             Titulo: $"Comprobante de liquidación de haberes {datos.Comprobante ?? datos.LiquidacionId.ToString("D", CultureInfo.InvariantCulture)}",
-            FechaCorte: datos.FechaPago ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime),
+            FechaCorte: datos.FechaPago ?? RelojNegocio.FechaActual(_reloj),
             EsPreliminar: false,
             Columnas:
             [

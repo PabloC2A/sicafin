@@ -395,7 +395,7 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
             }
 
             var fechaOperativa = await _socios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false)
-                ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+                ?? RelojNegocio.FechaActual(_reloj);
 
             var plazoEjecucionRes = await ObtenerParametroEnteroAsync(CodigoPlazoEjecucionUafe, UnidadHoras, fechaOperativa, ct).ConfigureAwait(false);
             if (plazoEjecucionRes.EsFallo)

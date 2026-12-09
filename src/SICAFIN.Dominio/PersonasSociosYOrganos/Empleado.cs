@@ -12,7 +12,7 @@ public sealed class Empleado
     public const int LongitudMaximaCargo = 200;
 
     /// <summary>Monto máximo permitido en centavos para <c>per_empleado.sueldo_mensual</c>.</summary>
-    public const long MontoMaximoSueldoCentavos = 999_999_999_999_999L;
+    public const long MontoMaximoSueldoCentavos = Dinero.MaximoCentavos;
 
     private Empleado(
         Guid empleadoId,

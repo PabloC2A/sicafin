@@ -21,6 +21,9 @@ public sealed class RotacionDurableProcesoPruebas : BaseDePrueba
     {
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 

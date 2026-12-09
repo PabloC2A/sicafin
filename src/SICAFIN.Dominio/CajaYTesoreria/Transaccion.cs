@@ -30,7 +30,7 @@ public sealed record TipoTransaccionDatos(
 /// </summary>
 public sealed class Transaccion
 {
-    private const long MontoMaximoCentavos = 999_999_999_999_999L;
+    private const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
     private Transaccion(
         Guid transaccionId,

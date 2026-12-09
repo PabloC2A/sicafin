@@ -72,7 +72,7 @@ public sealed class ServicioConsultarReportesContablesBasicos(
         }
 
         // CA-2 (Flujo 1a): la fecha de corte no puede ser posterior a hoy.
-        var hoy = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime);
+        var hoy = RelojNegocio.FechaActual(reloj);
         if (solicitud.FechaCorte > hoy)
         {
             return RespuestaAplicacion.Fallo<ReporteContableBasicoDto>(

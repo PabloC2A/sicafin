@@ -70,16 +70,6 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
         LIMIT 1;
         """;
 
-    private const string SqlListarFeriadosVigentes = """
-        SELECT fecha
-        FROM reg_feriado
-        WHERE fecha >= @desde
-          AND fecha <= @hasta
-          AND vigente_desde <= fecha
-          AND (vigente_hasta IS NULL OR vigente_hasta >= fecha)
-        ORDER BY fecha ASC;
-        """;
-
     private const string SqlPoliticaRetencionExiste = """
         SELECT CASE WHEN EXISTS (
             SELECT 1
@@ -249,10 +239,10 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
     {
         ArgumentNullException.ThrowIfNull(transaccion);
 
-        var filas = await ConsultaSql.ConsultarEnTransaccion<DateOnly>(
+        var filas = await ConsultorFeriadosSql.ListarVigentesEnTransaccion(
             transaccion,
-            SqlListarFeriadosVigentes,
-            new { desde, hasta },
+            desde,
+            hasta,
             ct).ConfigureAwait(false);
 
         return filas.ToHashSet();

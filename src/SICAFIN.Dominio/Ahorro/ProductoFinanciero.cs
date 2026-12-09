@@ -172,7 +172,7 @@ public sealed record EvaluacionRiesgoProducto
 /// </summary>
 public sealed class ProductoFinanciero
 {
-    private const long MontoMaximoCentavos = 999_999_999_999_999L;
+    private const long MontoMaximoCentavos = Dinero.MaximoCentavos;
     private const int LongitudMaximaTexto = 200;
 
     private static readonly string[] TerminosFueraDeAlcance =

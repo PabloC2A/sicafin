@@ -406,7 +406,7 @@ public sealed class ServicioVersionarParametroNormativo(
 
             var fechaActual = fechaReferencia
                 ?? await feriados.ObtenerFechaOperativaLectura(ct).ConfigureAwait(false)
-                ?? DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime);
+                ?? RelojNegocio.FechaActual(_reloj);
 
             var requiereAviso = Feriado.RequiereAvisoAnioSiguiente(fechaActual, todos);
             var mensajeAviso = requiereAviso

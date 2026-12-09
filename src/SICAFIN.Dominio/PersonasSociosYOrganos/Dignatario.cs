@@ -18,7 +18,7 @@ public sealed record VerificacionRequisito(
 public sealed class Dignatario
 {
     /// <summary>Límite físico superior en centavos permitido para <c>gob_dignatario.caucion</c>.</summary>
-    public const long MaximoCaucionCentavos = 999_999_999_999_999L;
+    public const long MaximoCaucionCentavos = Dinero.MaximoCentavos;
 
     private Dignatario(
         Guid dignatarioId,

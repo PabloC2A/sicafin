@@ -93,7 +93,7 @@ public sealed record DatosPartidaPresupuesto(
 /// </summary>
 public sealed class PartidaPresupuesto
 {
-    private const long ValorMaximoCentavos = 999_999_999_999_999L;
+    private const long ValorMaximoCentavos = Dinero.MaximoCentavos;
 
     private PartidaPresupuesto(
         Guid presupuestoId,

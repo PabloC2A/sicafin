@@ -558,6 +558,9 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
     {
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 
@@ -636,6 +639,9 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
     {
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 
@@ -677,6 +683,9 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
     {
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 
@@ -721,6 +730,9 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
     {
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 
@@ -795,6 +807,9 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
 
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 

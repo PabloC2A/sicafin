@@ -30,7 +30,7 @@ public sealed class TipoTransaccion
     public const string CodigoNoPermitido = "E-TES-TIPO-NO-PERMITIDO";
 
     /// <summary>Límite físico superior admitido por <c>tes_tipo_transaccion.monto_doble_firma</c> en centavos.</summary>
-    public const long MontoMaximoCentavos = 999_999_999_999_999L;
+    public const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
     private TipoTransaccion(
         Guid tipoId,

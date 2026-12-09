@@ -46,7 +46,7 @@ public sealed record LineaAsiento(
 /// </summary>
 public sealed class AsientoContable
 {
-    private const long MontoMaximoCentavos = 999_999_999_999_999L;
+    private const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
     /// <summary>Longitud máxima de glosa y justificaciones contables.</summary>
     public const int LongitudMaximaTexto = 2000;

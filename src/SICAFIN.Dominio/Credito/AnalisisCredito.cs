@@ -25,7 +25,7 @@ public sealed class ConsultaBuroManual
     /// <summary>Longitud máxima del nombre del buró en <c>cre_consulta_buro.buro</c>.</summary>
     public const int LongitudMaximaBuro = 200;
 
-    private const long MontoMaximoCentavos = 999_999_999_999_999L;
+    private const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
     private ConsultaBuroManual(
         Guid consultaBuroId,
@@ -189,8 +189,8 @@ public sealed class AnalisisCredito
     /// <summary>Base de días por año por defecto (360) cuando no existe parámetro vigente.</summary>
     public const int BaseDiasAnioDefecto = 360;
 
-    private const long MontoMaximoCentavos = 999_999_999_999_999L;
-    private const long RatioMaximoMillonesimas = 999_999_999L;
+    private const long MontoMaximoCentavos = Dinero.MaximoCentavos;
+    private const long RatioMaximoMillonesimas = Tasa.MaximoMillonesimas;
     private const decimal UmbralPromedio5CNegar = 50m;
     private const decimal UmbralPromedio5CAprobar = 75m;
 
