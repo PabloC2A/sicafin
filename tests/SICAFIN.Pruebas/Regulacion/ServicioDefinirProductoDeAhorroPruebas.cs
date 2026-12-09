@@ -1737,7 +1737,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
 }
 
 #if !SOLO_BACKEND
-[Collection(D3.ColeccionAccesoEscritorioConServidor.Nombre)]
+[Collection(Socios.ColeccionAccesoEscritorioConServidor.Nombre)]
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-38")]
 public sealed class NormasYParametrosTlsPruebas : BaseDePrueba

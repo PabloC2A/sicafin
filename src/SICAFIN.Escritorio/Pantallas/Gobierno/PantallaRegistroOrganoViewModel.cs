@@ -1,7 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D4;
+using SICAFIN.Contratos.Gobierno;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 

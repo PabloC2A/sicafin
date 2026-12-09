@@ -447,7 +447,7 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
 }
 
 
-[Collection(D3.ColeccionAccesoEscritorioConServidor.Nombre)]
+[Collection(Socios.ColeccionAccesoEscritorioConServidor.Nombre)]
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-37")]
 public sealed class PlanCuentasEscritorioPruebas : BaseDePrueba

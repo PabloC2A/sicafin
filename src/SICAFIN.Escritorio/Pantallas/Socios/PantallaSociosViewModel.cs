@@ -2,7 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D3;
+using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 

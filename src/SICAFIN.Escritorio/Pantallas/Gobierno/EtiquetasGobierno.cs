@@ -1,4 +1,4 @@
-﻿using SICAFIN.Contratos.D4;
+﻿using SICAFIN.Contratos.Gobierno;
 
 namespace SICAFIN.Escritorio.Pantallas;
 

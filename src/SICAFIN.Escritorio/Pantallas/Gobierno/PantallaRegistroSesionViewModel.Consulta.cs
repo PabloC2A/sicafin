@@ -1,7 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SICAFIN.Contratos.D4;
+using SICAFIN.Contratos.Gobierno;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 
 namespace SICAFIN.Escritorio.Pantallas;

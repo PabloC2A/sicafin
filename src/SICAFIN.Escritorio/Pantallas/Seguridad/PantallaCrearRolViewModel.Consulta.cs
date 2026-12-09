@@ -1,5 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.Input;
-using SICAFIN.Contratos.D13;
+using SICAFIN.Contratos.ControlAcceso;
 
 namespace SICAFIN.Escritorio.Pantallas;
 

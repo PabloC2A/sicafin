@@ -1,8 +1,8 @@
 ﻿using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SICAFIN.Contratos.D15;
-using SICAFIN.Contratos.D16;
+using SICAFIN.Contratos.ProcesosProgramados;
+using SICAFIN.Contratos.OperacionTecnica;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;

@@ -43,7 +43,7 @@ using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.ControlAcceso;
 
-[Collection(D3.ColeccionAccesoEscritorioConServidor.Nombre)]
+[Collection(Socios.ColeccionAccesoEscritorioConServidor.Nombre)]
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-31")]
 public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
