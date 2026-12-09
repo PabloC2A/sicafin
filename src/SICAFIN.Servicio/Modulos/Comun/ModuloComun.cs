@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Grpc.Core;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -363,9 +364,79 @@ public sealed partial class ModuloComun : IModuloServicio
     }
 }
 
-/// <summary>Implementación gRPC del servicio común para verificación de comandos inciertos (U-01 CA-13).</summary>
-public sealed class ServicioComunGrpc(IUnidadDeTrabajo unidadDeTrabajo, ISesion sesion) : ServicioComun.ServicioComunBase
+/// <summary>Implementación gRPC del servicio común para verificación de comandos, salud y contexto de sesión (U-01 CA-13).</summary>
+public sealed class ServicioComunGrpc(
+    IUnidadDeTrabajo unidadDeTrabajo,
+    ISesion sesion,
+    ISesionUsuarioRepositorio? sesiones = null,
+    TimeProvider? reloj = null) : ServicioComun.ServicioComunBase
 {
+    private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
+
+    /// <inheritdoc />
+    [AllowAnonymous]
+    public override Task<VerificarSaludRespuesta> VerificarSalud(
+        VerificarSaludSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var ahoraUtc = _reloj.GetUtcNow();
+        var fechaOperativa = RelojNegocio.FechaActual(_reloj);
+        return Task.FromResult(new VerificarSaludRespuesta
+        {
+            Saludable = true,
+            Estado = "OPERATIVO",
+            HoraServidorUtc = ahoraUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+            FechaOperativa = fechaOperativa.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        });
+    }
+
+    /// <inheritdoc />
+    public override async Task<ObtenerContextoSesionRespuesta> ObtenerContextoSesion(
+        ObtenerContextoSesionSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is not { } usuarioId || usuarioId == Guid.Empty)
+        {
+            return new ObtenerContextoSesionRespuesta
+            {
+                Exito = false,
+                Error = new Error
+                {
+                    Codigo = "E-SEG-SESION-REQUERIDA",
+                    Mensaje = "Se requiere una sesión de usuario humano válida.",
+                    Tipo = TipoError.Funcional,
+                },
+            };
+        }
+
+        var respuesta = new ObtenerContextoSesionRespuesta
+        {
+            Exito = true,
+            UsuarioId = usuarioId.ToString("D"),
+            NombreUsuario = sesion.NombreUsuario ?? string.Empty,
+            FechaOperativa = RelojNegocio.FechaActual(_reloj).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        };
+
+        if (sesiones is not null)
+        {
+            var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(usuarioId, context.CancellationToken).ConfigureAwait(false);
+            respuesta.Roles.AddRange(rolesYPermisos.Roles);
+            respuesta.Permisos.AddRange(rolesYPermisos.Permisos);
+        }
+        else
+        {
+            respuesta.Roles.AddRange(sesion.Roles);
+        }
+
+        return respuesta;
+    }
+
     /// <inheritdoc />
     public override async Task<ConsultaEstadoComandoRespuesta> ConsultarEstadoComando(
         ConsultaEstadoComandoSolicitud request,

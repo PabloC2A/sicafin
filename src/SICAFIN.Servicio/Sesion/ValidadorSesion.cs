@@ -19,6 +19,10 @@ public sealed class OpcionesSeguridad
     [Range(1, 480)]
     public int MinutosInactividad { get; init; } = 30;
 
+    /// <summary>Duración absoluta máxima de una sesión en minutos (8 horas por defecto, ASVS 7.3.2).</summary>
+    [Range(30, 1440)]
+    public int MinutosExpiracionAbsoluta { get; init; } = 480;
+
     /// <summary>Número máximo de intentos fallidos antes de bloquear (5 por defecto).</summary>
     [Range(1, 20)]
     public int MaxIntentosFallidos { get; init; } = 5;
