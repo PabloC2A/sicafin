@@ -28,7 +28,7 @@ using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
-using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
+using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Infraestructura.Reportes;
 using SICAFIN.Pruebas.D12;

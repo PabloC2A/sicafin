@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Conexion;
-using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 
 namespace SICAFIN.Servicio.Sesion;
 

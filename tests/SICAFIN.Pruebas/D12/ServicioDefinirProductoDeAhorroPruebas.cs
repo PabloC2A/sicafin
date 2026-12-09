@@ -25,9 +25,9 @@ using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Comun;
-using SICAFIN.Servicio.Modulos.D12;
-using SICAFIN.Servicio.Modulos.D13;
-using SICAFIN.Servicio.Modulos.D4;
+using SICAFIN.Servicio.Modulos.ControlAcceso;
+using SICAFIN.Servicio.Modulos.Gobierno;
+using SICAFIN.Servicio.Modulos.Regulacion;
 using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.D12;

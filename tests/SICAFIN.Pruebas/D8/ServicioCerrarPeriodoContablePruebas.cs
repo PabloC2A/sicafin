@@ -14,9 +14,9 @@ using SICAFIN.Dominio.Socios;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
-using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
-using SICAFIN.Infraestructura.Datos.Repositorios.ProductosYAhorro;
-using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
+using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 

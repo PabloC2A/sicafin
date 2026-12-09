@@ -10,8 +10,8 @@ using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
-using SICAFIN.Infraestructura.Datos.Repositorios.ReportesEIndicadores;
-using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
+using SICAFIN.Infraestructura.Datos.Repositorios.Reportes;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 

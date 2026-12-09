@@ -24,13 +24,13 @@ using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
-using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionDeLavado;
-using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
-using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
+using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
+using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Pruebas.D12;
 using SICAFIN.Servicio.Host;
-using SICAFIN.Servicio.Modulos.D11;
+using SICAFIN.Servicio.Modulos.PrevencionLavado;
 using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.D11;

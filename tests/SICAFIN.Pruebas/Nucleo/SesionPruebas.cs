@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Conexion;
-using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.Comun;
 using SICAFIN.Servicio.Sesion;

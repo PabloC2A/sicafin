@@ -13,13 +13,13 @@ using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
-using SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
-using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;
+using SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
+using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
-using SICAFIN.Servicio.Modulos.D3;
+using SICAFIN.Servicio.Modulos.Socios;
 using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.D3;

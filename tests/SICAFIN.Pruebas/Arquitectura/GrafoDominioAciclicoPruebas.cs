@@ -76,6 +76,41 @@ public sealed partial class GrafoDominioAciclicoPruebas
             $"Namespaces de Aplicacion con conector compuesto Y/E prohibido: {string.Join(", ", conConectorCompuesto)}");
     }
 
+    [Fact]
+    public void ModulosDeServicioYRepositorios_UsanTaxonomiaPuraDeNegocioSinPrefijosDiagramaNiConectores()
+    {
+        VerificarTaxonomiaPura(
+            typeof(SICAFIN.Servicio.Host.InterceptorErroresGrpc).Assembly,
+            "SICAFIN.Servicio.Modulos.");
+        VerificarTaxonomiaPura(
+            typeof(SICAFIN.Infraestructura.Datos.Persistencia.ManejadoresDeTipo).Assembly,
+            "SICAFIN.Infraestructura.Datos.Repositorios.");
+    }
+
+    private static void VerificarTaxonomiaPura(Assembly ensamblado, string prefijo)
+    {
+        var segmentos = ensamblado
+            .GetTypes()
+            .Select(static t => t.Namespace)
+            .Where(ns => !string.IsNullOrEmpty(ns) && ns.StartsWith(prefijo, StringComparison.Ordinal))
+            .SelectMany(ns => ns![prefijo.Length..].Split('.'))
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(static s => s, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.NotEmpty(segmentos);
+
+        var conPrefijoDiagrama = segmentos.Where(s => RegexPrefijoDiagrama().IsMatch(s)).ToArray();
+        var conConectorCompuesto = segmentos.Where(s => RegexConectorCompuesto().IsMatch(s)).ToArray();
+
+        Assert.True(
+            conPrefijoDiagrama.Length == 0,
+            $"{prefijo} con prefijo de diagrama prohibido: {string.Join(", ", conPrefijoDiagrama)}");
+        Assert.True(
+            conConectorCompuesto.Length == 0,
+            $"{prefijo} con conector compuesto Y/E prohibido: {string.Join(", ", conConectorCompuesto)}");
+    }
+
     private static Dictionary<string, HashSet<string>> ConstruirGrafoContextos(Assembly ensamblado)
     {
         var grafo = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);

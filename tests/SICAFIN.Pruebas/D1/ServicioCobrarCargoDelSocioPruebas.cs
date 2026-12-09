@@ -15,12 +15,12 @@ using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
-using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
-using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
-using SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;
-using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionDeLavado;
-using SICAFIN.Infraestructura.Datos.Repositorios.RegulacionYLimites;
-using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
+using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
+using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
+using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
+using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 

@@ -9,8 +9,8 @@ using SICAFIN.Dominio.Productos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.Comun;
-using SICAFIN.Servicio.Modulos.D12;
-using SICAFIN.Servicio.Modulos.D13;
+using SICAFIN.Servicio.Modulos.ControlAcceso;
+using SICAFIN.Servicio.Modulos.Regulacion;
 using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.D12;

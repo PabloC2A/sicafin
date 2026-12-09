@@ -14,10 +14,10 @@ using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Pruebas.D12;
 using SICAFIN.Servicio.Host;
-using SICAFIN.Servicio.Modulos.D11;
-using SICAFIN.Servicio.Modulos.D13;
-using SICAFIN.Servicio.Modulos.D4;
-using SICAFIN.Servicio.Modulos.D8;
+using SICAFIN.Servicio.Modulos.Contabilidad;
+using SICAFIN.Servicio.Modulos.ControlAcceso;
+using SICAFIN.Servicio.Modulos.Gobierno;
+using SICAFIN.Servicio.Modulos.PrevencionLavado;
 using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.Servicio;

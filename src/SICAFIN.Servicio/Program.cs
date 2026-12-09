@@ -1,6 +1,6 @@
 ﻿using System.Reflection;
 using SICAFIN.Infraestructura.Datos.Conexion;
-using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
+using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio;

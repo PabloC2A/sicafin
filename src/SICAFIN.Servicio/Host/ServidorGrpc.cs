@@ -68,6 +68,7 @@ public static partial class ServidorGrpc
                 opciones.MaxReceiveMessageSize = LimiteMensajeBytes;
                 opciones.MaxSendMessageSize = LimiteMensajeBytes;
                 opciones.EnableDetailedErrors = false;
+                opciones.Interceptors.Add<InterceptorErroresGrpc>();
                 opciones.Interceptors.Add<ValidadorSesion>();
             });
 

@@ -33,8 +33,8 @@ using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Comun;
-using SICAFIN.Servicio.Modulos.D13;
-using SICAFIN.Servicio.Modulos.D8;
+using SICAFIN.Servicio.Modulos.Contabilidad;
+using SICAFIN.Servicio.Modulos.ControlAcceso;
 using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.D8;
