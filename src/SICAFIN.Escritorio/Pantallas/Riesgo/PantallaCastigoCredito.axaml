@@ -22,7 +22,7 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Dependencia de consulta: D7 aún no expone bandeja de créditos elegibles para castigo; ingrese el UUID del crédito en categoría E y su resolución aprobada."
+          <TextBlock Text="Ingresa el UUID del crédito en categoría E y el UUID de la resolución aprobada. Esta pantalla no lista los créditos elegibles."
                      TextWrapping="Wrap" />
         </Border>
         <Border Classes="tarjeta">

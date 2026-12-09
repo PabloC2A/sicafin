@@ -50,8 +50,9 @@
                 <TextBlock Text="Emisiones RESU registradas" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Estado" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding FiltroEstado}" HorizontalAlignment="Stretch" />
+                    <TextBlock x:Name="EtiquetaEstadoEmisionResu" Text="Estado de la emisión" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding FiltroEstado}" HorizontalAlignment="Stretch"
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaEstadoEmisionResu}" />
                   </StackPanel>
                   <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar emisiones"
                           Command="{Binding ConsultarResuCommand}" />

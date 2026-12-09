@@ -31,10 +31,13 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Consultar manual de crédito" Classes="encabezado-tarjeta" />
-            <form:CampoBusqueda TextoBusqueda="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" LongitudMaxima="10"
-                                MarcadorPosicion="Fecha referencia DD/MM/AAAA (opcional)"
-                                MostrarBotonLimpiar="False"
-                                ComandoBuscar="{Binding ConsultarManualCommand}" />
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaFechaReferencia" Text="Fecha de referencia (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
+              <form:CampoBusqueda TextoBusqueda="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" LongitudMaxima="10"
+                                  MarcadorPosicion="{Binding #EtiquetaFechaReferencia.Text}"
+                                  MostrarBotonLimpiar="False"
+                                  ComandoBuscar="{Binding ConsultarManualCommand}" />
+            </StackPanel>
             <SelectableTextBlock Text="{Binding ResumenManual}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenManual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
