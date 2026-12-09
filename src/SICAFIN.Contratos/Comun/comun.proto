@@ -58,9 +58,22 @@ message Tasa {
 }
 
 // Descriptor del encabezado gRPC obligatorio para llamadas autenticadas (sicafin-sesion).
+// Obsoleto: los clientes envían directamente el metadato HTTP/2 "sicafin-sesion".
 message EncabezadoSesion {
+  option deprecated = true;
   string nombre = 1;
   string token = 2;
+}
+
+// Fragmento reutilizable de transferencia binaria por server-streaming en bloques de 64 KB.
+message FragmentoArchivoBinario {
+  string nombre_archivo = 1;
+  string tipo_contenido = 2;
+  string huella_sha256 = 3;
+  int32 indice = 4;
+  bool es_ultimo = 5;
+  bytes datos = 6;
+  Error error = 7;
 }
 
 // Consulta del resultado de un comando previo ante incertidumbre de red (U-01 CA-13).
