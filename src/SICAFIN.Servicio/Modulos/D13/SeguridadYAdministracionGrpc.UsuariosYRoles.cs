@@ -1,6 +1,7 @@
 ﻿using Google.Protobuf.Collections;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D13;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D13;
@@ -421,10 +422,10 @@ public sealed partial class SeguridadYAdministracionGrpc
         RolSuplidoHasta = FormatearFechaOpcional(datos.RolSuplidoHasta),
     };
 
-    private static Error MapearError<T>(RespuestaServicioD13<T> respuesta) => CrearError(
-        respuesta.CodigoError,
-        respuesta.MensajeError,
-        respuesta.EsErrorTecnico,
+    private static Error MapearError<T>(RespuestaAplicacion<T> respuesta) => CrearError(
+        respuesta.Error?.Codigo,
+        respuesta.Error?.Mensaje,
+        respuesta.Error?.EsTecnico ?? false,
         CodigoErrorPorDefecto,
         "No se pudo completar la operación solicitada.");
 

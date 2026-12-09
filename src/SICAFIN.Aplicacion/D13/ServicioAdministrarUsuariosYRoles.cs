@@ -118,14 +118,6 @@ public sealed record SuplenciaCerradaDto(
     DateOnly FechaCierre,
     DateOnly? RolSuplidoHasta);
 
-/// <summary>Respuesta libre de tipos de dominio para adaptadores gRPC externos (ADR-034).</summary>
-public sealed record RespuestaServicioD13<T>(
-    bool Exito,
-    T? Datos,
-    string? CodigoError,
-    string? MensajeError,
-    bool EsErrorTecnico);
-
 /// <summary>
 /// Caso de uso <c>CU-D13.2 Administrar usuarios y roles</c> (<c>SD-D13.2</c>, <c>SCRUM-32</c>):
 /// gestiona usuarios, roles, compatibilidades RBAC, retiro de roles y suplencia temporal del
@@ -196,40 +188,40 @@ public sealed class ServicioAdministrarUsuariosYRoles
     }
 
     /// <summary>Ejecuta <see cref="CrearUsuario"/> devolviendo una respuesta libre de tipos de dominio.</summary>
-    public async Task<RespuestaServicioD13<UsuarioCreadoDto>> CrearUsuarioParaServicio(
+    public async Task<RespuestaAplicacion<UsuarioCreadoDto>> CrearUsuarioParaServicio(
         CrearUsuarioComando comando,
         CancellationToken ct = default) =>
-        AplanarRespuesta(await CrearUsuario(comando, ct).ConfigureAwait(false));
+        RespuestaAplicacion.Desde(await CrearUsuario(comando, ct).ConfigureAwait(false));
 
     /// <summary>Ejecuta <see cref="AsignarRol"/> devolviendo una respuesta libre de tipos de dominio.</summary>
-    public async Task<RespuestaServicioD13<AsignacionRolDto>> AsignarRolParaServicio(
+    public async Task<RespuestaAplicacion<AsignacionRolDto>> AsignarRolParaServicio(
         AsignarRolComando comando,
         CancellationToken ct = default) =>
-        AplanarRespuesta(await AsignarRol(comando, ct).ConfigureAwait(false));
+        RespuestaAplicacion.Desde(await AsignarRol(comando, ct).ConfigureAwait(false));
 
     /// <summary>Ejecuta <see cref="RetirarRol"/> devolviendo una respuesta libre de tipos de dominio.</summary>
-    public async Task<RespuestaServicioD13<AsignacionRolDto>> RetirarRolParaServicio(
+    public async Task<RespuestaAplicacion<AsignacionRolDto>> RetirarRolParaServicio(
         RetirarRolComando comando,
         CancellationToken ct = default) =>
-        AplanarRespuesta(await RetirarRol(comando, ct).ConfigureAwait(false));
+        RespuestaAplicacion.Desde(await RetirarRol(comando, ct).ConfigureAwait(false));
 
     /// <summary>Ejecuta <see cref="CrearRol"/> devolviendo una respuesta libre de tipos de dominio.</summary>
-    public async Task<RespuestaServicioD13<RolCreadoDto>> CrearRolParaServicio(
+    public async Task<RespuestaAplicacion<RolCreadoDto>> CrearRolParaServicio(
         CrearRolComando comando,
         CancellationToken ct = default) =>
-        AplanarRespuesta(await CrearRol(comando, ct).ConfigureAwait(false));
+        RespuestaAplicacion.Desde(await CrearRol(comando, ct).ConfigureAwait(false));
 
     /// <summary>Ejecuta <see cref="RegistrarSuplencia"/> devolviendo una respuesta libre de tipos de dominio.</summary>
-    public async Task<RespuestaServicioD13<SuplenciaRegistradaDto>> RegistrarSuplenciaParaServicio(
+    public async Task<RespuestaAplicacion<SuplenciaRegistradaDto>> RegistrarSuplenciaParaServicio(
         RegistrarSuplenciaComando comando,
         CancellationToken ct = default) =>
-        AplanarRespuesta(await RegistrarSuplencia(comando, ct).ConfigureAwait(false));
+        RespuestaAplicacion.Desde(await RegistrarSuplencia(comando, ct).ConfigureAwait(false));
 
     /// <summary>Ejecuta <see cref="CerrarSuplencia"/> devolviendo una respuesta libre de tipos de dominio.</summary>
-    public async Task<RespuestaServicioD13<SuplenciaCerradaDto>> CerrarSuplenciaParaServicio(
+    public async Task<RespuestaAplicacion<SuplenciaCerradaDto>> CerrarSuplenciaParaServicio(
         CerrarSuplenciaComando comando,
         CancellationToken ct = default) =>
-        AplanarRespuesta(await CerrarSuplencia(comando, ct).ConfigureAwait(false));
+        RespuestaAplicacion.Desde(await CerrarSuplencia(comando, ct).ConfigureAwait(false));
 
     /// <summary>Crea un usuario activo con clave Argon2id y sus roles iniciales compatibles (CA-1, CA-4, CA-5).</summary>
     public async Task<Resultado<UsuarioCreadoDto>> CrearUsuario(
@@ -1250,14 +1242,4 @@ public sealed class ServicioAdministrarUsuariosYRoles
 
     private static AsignacionRolDto MapearAsignacionDto(Guid usuarioId, AsignacionRolUsuario asignacion) =>
         new(usuarioId, asignacion.RolId, asignacion.Desde, asignacion.Hasta, asignacion.AsignadoPor);
-
-    private static RespuestaServicioD13<T> AplanarRespuesta<T>(Resultado<T> resultado) =>
-        resultado.EsExito
-            ? new RespuestaServicioD13<T>(true, resultado.Valor, null, null, false)
-            : new RespuestaServicioD13<T>(
-                false,
-                default,
-                resultado.Error.Codigo,
-                resultado.Error.Mensaje,
-                resultado.Error.Tipo == TipoError.Tecnico);
 }

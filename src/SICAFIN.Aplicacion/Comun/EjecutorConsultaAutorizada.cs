@@ -41,26 +41,27 @@ public sealed class EjecutorConsultaAutorizada
         IReadOnlyList<string> permisosPermitidos,
         bool excluirSoloAuditor = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(mensajeDenegado);
-        ArgumentNullException.ThrowIfNull(rolesPermitidos);
-        ArgumentNullException.ThrowIfNull(permisosPermitidos);
+        var politica = PoliticaAutorizacion.AlgunoDe(mensajeDenegado, rolesPermitidos, permisosPermitidos, excluirSoloAuditor);
+        return politica.Evaluar;
+    }
 
-        return rolesYPermisos =>
-        {
-            var esAdministrador = rolesYPermisos.Roles.Contains("ADMINISTRADOR_SISTEMA", StringComparer.Ordinal);
-            if (excluirSoloAuditor
-                && !esAdministrador
-                && rolesYPermisos.Roles.Contains("AUDITOR", StringComparer.Ordinal))
-            {
-                return Error.Funcional("E-SEG-PERMISO-DENEGADO", mensajeDenegado);
-            }
+    /// <summary>Autoriza la sesión humana actual contra una política declarativa sin abrir transacción.</summary>
+    public Task<RespuestaAplicacion<bool>> AutorizarParaServicioAsync(
+        PoliticaAutorizacion politica,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(politica);
+        return AutorizarParaServicioAsync(politica.Evaluar, ct);
+    }
 
-            var tieneRol = rolesPermitidos.Any(rol => rolesYPermisos.Roles.Contains(rol, StringComparer.Ordinal));
-            var tienePermiso = permisosPermitidos.Any(permiso => rolesYPermisos.Permisos.Contains(permiso, StringComparer.Ordinal));
-            return tieneRol || tienePermiso
-                ? Resultado.Exito()
-                : Error.Funcional("E-SEG-PERMISO-DENEGADO", mensajeDenegado);
-        };
+    /// <summary>Valida sesión humana, autoriza en solo lectura contra política declarativa y ejecuta la consulta.</summary>
+    public Task<RespuestaAplicacion<T>> EjecutarParaServicioAsync<T>(
+        PoliticaAutorizacion politica,
+        Func<Guid, CancellationToken, Task<Resultado<T>>> consulta,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(politica);
+        return EjecutarParaServicioAsync(politica.Evaluar, consulta, ct);
     }
 
     /// <summary>Autoriza la sesión humana actual contra una política de lectura sin abrir transacción de escritura.</summary>

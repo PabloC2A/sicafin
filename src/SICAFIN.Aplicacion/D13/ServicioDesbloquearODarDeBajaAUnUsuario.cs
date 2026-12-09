@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
 
@@ -259,20 +260,10 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuario(
     }
 
     /// <summary>Proyecta <see cref="GestionarAcceso"/> sin tipos de dominio para el adaptador gRPC (<c>ADR-034</c>).</summary>
-    public async Task<RespuestaServicioD13<AccesoUsuarioGestionadoDto>> GestionarAccesoParaServicio(
+    public async Task<RespuestaAplicacion<AccesoUsuarioGestionadoDto>> GestionarAccesoParaServicio(
         GestionarAccesoUsuarioComando comando,
-        CancellationToken ct = default)
-    {
-        var resultado = await GestionarAcceso(comando, ct).ConfigureAwait(false);
-        return resultado.EsExito
-            ? new RespuestaServicioD13<AccesoUsuarioGestionadoDto>(true, resultado.Valor, null, null, false)
-            : new RespuestaServicioD13<AccesoUsuarioGestionadoDto>(
-                false,
-                null,
-                resultado.Error.Codigo,
-                resultado.Error.Mensaje,
-                resultado.Error.Tipo == TipoError.Tecnico);
-    }
+        CancellationToken ct = default) =>
+        RespuestaAplicacion.Desde(await GestionarAcceso(comando, ct).ConfigureAwait(false));
 
     private async Task<Resultado<AccesoUsuarioGestionadoDto>> EjecutarDesbloqueoAsync(
         ITransaccionUnidadDeTrabajo tx,

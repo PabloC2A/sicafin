@@ -127,7 +127,10 @@ public sealed partial class ModuloComun : IModuloServicio
             return ActualizadorBase.ConMigraciones(fabrica, scripts, respaldo);
         });
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.TryAddScoped<IContextoActor, ContextoActor>();
+        servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.TryAddScoped<EjecutorConsultaAutorizada>();
+        servicios.TryAddScoped<EvaluadorControlLavado>();
         servicios.TryAddScoped<IConsultasContables>(sp => new ConsultasContables(
             sp.GetRequiredService<ConsultaSql>(),
             reloj: sp.GetRequiredService<TimeProvider>()));

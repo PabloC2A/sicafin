@@ -99,7 +99,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                 RolesIncompatiblesId = [cajero, secretaria],
             };
             var inicial = await servicio.CrearRolParaServicio(comando, ct);
-            Assert.True(inicial.Exito, inicial.MensajeError);
+            Assert.True(inicial.Exito, inicial.Error?.Mensaje);
             var datos = Assert.IsType<RolCreadoDto>(inicial.Datos);
             Assert.NotEqual(Guid.Empty, datos.RolId);
 
@@ -126,7 +126,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             {
                 var conflicto = await servicio.CrearRolParaServicio(variante, ct);
                 Assert.False(conflicto.Exito);
-                Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflicto.CodigoError);
+                Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflicto.Error?.Codigo);
             }
 
             Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
@@ -151,7 +151,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
         ConAdministradorPorGrpcAsync(async (_, servicio, cn, sesion, ct) =>
         {
             var resultado = await servicio.CrearRolParaServicio(ComandoCrearRol("ROL_AUDITORIA_SCRUM_32"), ct);
-            Assert.True(resultado.Exito, resultado.MensajeError);
+            Assert.True(resultado.Exito, resultado.Error?.Mensaje);
             var datos = Assert.IsType<RolCreadoDto>(resultado.Datos);
             var evento = await cn.QuerySingleAsync<long>("""
                 SELECT evento_id FROM aud_bitacora_auditoria
@@ -550,14 +550,14 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                 using var contexto = SesionActual.Establecer(sesion.UsuarioId, sesion.NombreUsuario, sesion.SesionUsuarioId, sesion.Roles);
                 var rol = await servicio.CrearRolParaServicio(ComandoCrearRol(nombreRol), ct);
                 Assert.False(rol.Exito);
-                Assert.Equal("E-SEG-PERMISO-DENEGADO", rol.CodigoError);
+                Assert.Equal("E-SEG-PERMISO-DENEGADO", rol.Error?.Codigo);
 
                 var alta = await servicio.CrearUsuarioParaServicio(
                     new CrearUsuarioComando(
                         Guid.CreateVersion7(), Guid.CreateVersion7(), "alta.legado", clave, false, null,
                         [new AsignacionRolSolicitada(Guid.Parse(RolCajeroId), new DateOnly(2026, 1, 1), null)]), ct);
                 Assert.False(alta.Exito);
-                Assert.Equal("E-SEG-PERMISO-DENEGADO", alta.CodigoError);
+                Assert.Equal("E-SEG-PERMISO-DENEGADO", alta.Error?.Codigo);
             });
             Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_rol WHERE nombre = @nombreRol;", new { nombreRol }));
             Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_usuario WHERE nombre_usuario = 'alta.legado';"));
@@ -708,14 +708,14 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             using (SesionActual.Establecer(representante.UsuarioId, representante.NombreUsuario, representante.SesionUsuarioId, representante.Roles))
             {
                 var registro = await servicio.RegistrarSuplenciaParaServicio(suplencia, ct);
-                Assert.True(registro.Exito, registro.MensajeError);
+                Assert.True(registro.Exito, registro.Error?.Mensaje);
             }
 
             DateOnly? hasta = sinFechaFin ? null : suplencia.Hasta.AddDays(1);
             var rechazo = await servicio.AsignarRolParaServicio(
                 new AsignarRolComando(Guid.CreateVersion7(), representante.UsuarioId, Rol.OficialCumplimientoId, suplencia.Desde, hasta), ct);
             Assert.False(rechazo.Exito);
-            Assert.Equal("E-AUD-012", rechazo.CodigoError);
+            Assert.Equal("E-AUD-012", rechazo.Error?.Codigo);
 
             FuncionesSql.Registrar(cn, () => admin.SesionUsuarioId);
             await ComprobarRechazoSqliteAsync(cn, "E-AUD-012", """
@@ -734,7 +734,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                 """, new { usuarioId = representante.UsuarioId.ToString("D"), rolId = Rol.OficialCumplimientoId.ToString("D") }));
             var permitida = await servicio.AsignarRolParaServicio(
                 new AsignarRolComando(Guid.CreateVersion7(), representante.UsuarioId, Rol.OficialCumplimientoId, suplencia.Desde, suplencia.Hasta), ct);
-            Assert.True(permitida.Exito, permitida.MensajeError);
+            Assert.True(permitida.Exito, permitida.Error?.Mensaje);
             Assert.Equal(1L, await cn.ExecuteScalarAsync<long>("""
                 SELECT count(*) FROM aud_usuario_rol WHERE usuario_id = @usuarioId AND rol_id = @rolId
                     AND desde = '2026-11-30' AND hasta = '2026-12-18';
@@ -754,7 +754,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             using var contexto = SesionActual.Establecer(representante.UsuarioId, representante.NombreUsuario, representante.SesionUsuarioId, representante.Roles);
             var rechazo = await servicio.RegistrarSuplenciaParaServicio(comando, ct);
             Assert.False(rechazo.Exito);
-            Assert.Equal("E-AUD-017", rechazo.CodigoError);
+            Assert.Equal("E-AUD-017", rechazo.Error?.Codigo);
 
             FuncionesSql.Registrar(cn, () => representante.SesionUsuarioId);
             await ComprobarRechazoSqliteAsync(cn, "E-AUD-017", SqlInsertarSuplenciaPrueba, new
@@ -793,7 +793,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             using var contexto = SesionActual.Establecer(representante.UsuarioId, representante.NombreUsuario, representante.SesionUsuarioId, representante.Roles);
             var rechazo = await servicio.RegistrarSuplenciaParaServicio(comando, ct);
             Assert.False(rechazo.Exito);
-            Assert.Equal("E-AUD-018", rechazo.CodigoError);
+            Assert.Equal("E-AUD-018", rechazo.Error?.Codigo);
             Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_suplencia_rol;"));
 
             FuncionesSql.Registrar(cn, () => representante.SesionUsuarioId);
@@ -808,7 +808,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
 
             var corta = comando with { ComandoId = Guid.CreateVersion7(), Hasta = new DateOnly(2026, 12, 11) };
             var aceptada = await servicio.RegistrarSuplenciaParaServicio(corta, ct);
-            Assert.True(aceptada.Exito, aceptada.MensajeError);
+            Assert.True(aceptada.Exito, aceptada.Error?.Mensaje);
             var datos = Assert.IsType<SuplenciaRegistradaDto>(aceptada.Datos);
             Assert.InRange(datos.DiasHabiles, 1, 10);
             Assert.Equal(1L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_suplencia_rol WHERE hasta = '2026-12-11';"));
@@ -821,7 +821,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
         {
             var rechazo = await servicio.RegistrarSuplenciaParaServicio(PrepararComandoSuplencia(representante.UsuarioId), ct);
             Assert.False(rechazo.Exito);
-            Assert.Equal("E-AUD-017", rechazo.CodigoError);
+            Assert.Equal("E-AUD-017", rechazo.Error?.Codigo);
 
             FuncionesSql.Registrar(cn, () => admin.SesionUsuarioId);
             await ComprobarRechazoSqliteAsync(cn, "E-AUD-017", SqlInsertarSuplenciaPrueba, new

@@ -149,6 +149,7 @@ public sealed class EjecutorComandoIdempotente
         string entidadTabla,
         Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado<SalidaComando<T>>>> ejecutar,
         Func<ComandoProcesado, Resultado<T>>? resolverIdempotencia = null,
+        Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>>? autorizar = null,
         CancellationToken ct = default) =>
         RespuestaAplicacion.Desde(await Ejecutar(
             comandoId,
@@ -156,7 +157,46 @@ public sealed class EjecutorComandoIdempotente
             entidadTabla,
             ejecutar,
             resolverIdempotencia,
-            ct: ct).ConfigureAwait(false));
+            autorizar,
+            ct).ConfigureAwait(false));
+
+    /// <summary>
+    /// Ejecuta un comando idempotente autorizando declarativamente contra <see cref="PoliticaAutorizacion"/>
+    /// dentro de la misma transacción <c>BEGIN IMMEDIATE</c>.
+    /// </summary>
+    public Task<RespuestaAplicacion<T>> EjecutarParaServicio<T>(
+        Guid comandoId,
+        string operacion,
+        string entidadTabla,
+        IContextoActor actor,
+        PoliticaAutorizacion politica,
+        Func<ITransaccionUnidadDeTrabajo, Guid, CancellationToken, Task<Resultado<SalidaComando<T>>>> ejecutar,
+        Func<ComandoProcesado, Resultado<T>>? resolverIdempotencia = null,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(politica);
+        ArgumentNullException.ThrowIfNull(ejecutar);
+
+        var actorValidado = actor.RequerirActorHumano();
+        if (actorValidado.EsFallo)
+        {
+            return Task.FromResult(RespuestaAplicacion.Desde<T>(actorValidado.Error));
+        }
+
+        return EjecutarParaServicio(
+            comandoId,
+            operacion,
+            entidadTabla,
+            (tx, token) => ejecutar(tx, actorValidado.Valor, token),
+            resolverIdempotencia,
+            async (tx, token) =>
+            {
+                var autorizado = await actor.AutorizarAsync(tx, politica, token).ConfigureAwait(false);
+                return autorizado.EsFallo ? autorizado.Error : Resultado.Exito();
+            },
+            ct);
+    }
 
     private static Resultado ValidarMetadatosComando<T>(IEstrategiaComandoIdempotente<T> estrategia)
     {
